@@ -1,3 +1,4 @@
+# Build output, local Terraform state, secrets, and private working notes never enter the repo.
 node_modules/
 dist/
 .terraform/
@@ -6,3 +7,4 @@ dist/
 .DS_Store
 .claude/
 .meta/
+infra/**/.placeholder-*.zip
