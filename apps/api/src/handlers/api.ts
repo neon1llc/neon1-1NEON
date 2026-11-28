@@ -70,7 +70,7 @@ async function stripe() {
   if (!cfg.stripeKeyParam || !cfg.stripeWebhookParam) return undefined;
   // A read that fails (say, access not granted yet) leaves online payment off rather than the whole API down
   const r = await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.stripeKeyParam, cfg.stripeWebhookParam], WithDecryption: true })).catch((e: unknown) => {
-    console.error(JSON.stringify({ level: "error", message: "stripe keys unreadable; online payment off", error: String(e) }));
+    console.error(JSON.stringify({ level: "error", message: "stripe keys unreadable; online payment off", error: (e as Error).name || "Error" }));
     return undefined;
   });
   if (!r) return undefined;
@@ -92,7 +92,7 @@ const payments = await stripe();
 async function turnstile() {
   if (!cfg.signup || !cfg.turnstileSecretParam) return undefined;
   const r = await new SSMClient({}).send(new GetParametersCommand({ Names: [cfg.turnstileSecretParam], WithDecryption: true })).catch((e: unknown) => {
-    console.error(JSON.stringify({ level: "error", message: "turnstile secret unreadable; sign-up shut", error: String(e) }));
+    console.error(JSON.stringify({ level: "error", message: "turnstile secret unreadable; sign-up shut", error: (e as Error).name || "Error" }));
     return undefined;
   });
   const secret = r?.Parameters?.[0]?.Value;
@@ -207,7 +207,7 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     // Bug reports waiting for their screenshots to scan go out, with the clean ones attached
     const bugs = await beforeDeadline(sweepBugs({ repo, storage, mailer, notifier, cfg }, { deadline: end - 400 }), end).catch((e) => {
       // The reason too (no report text or addresses are in these messages), so a held report that never goes out can be traced
-      console.error(JSON.stringify({ level: "error", message: "bug report sweep failed", error: (e as Error).name, detail: String((e as Error).message ?? "").slice(0, 300) }));
+      console.error(JSON.stringify({ level: "error", message: "bug report sweep failed", error: (e as Error).name || "Error" }));
       return { held: 0, sent: 0, error: (e as Error).name };
     });
     // Assessment requests half an hour past their last change (and an hour past the last email) go to neon1

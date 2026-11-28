@@ -199,9 +199,11 @@ export class S3Storage implements Storage {
   // `scanning` is false only where the bucket has no GuardDuty plan (dev); it defaults to waiting
   constructor(private bucket: string, private scanning = true) {}
 
-  // The declared size is signed into the link, so S3 refuses a body of any other length
+  // The declared size is signed into the link, so S3 refuses a body of any other length. The signed
+  // If-None-Match makes the link create the object once: a second PUT, even inside the five minutes,
+  // gets 412 and can't swap the bytes after they were scanned and recorded
   async putUrl(key: string, contentType: string, size: number) {
-    return getSignedUrl(this.s3, new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType, ContentLength: size }), { expiresIn: LINK_SECONDS, signableHeaders: new Set(["content-length", "content-type"]) });
+    return getSignedUrl(this.s3, new PutObjectCommand({ Bucket: this.bucket, Key: key, ContentType: contentType, ContentLength: size, IfNoneMatch: "*" }), { expiresIn: LINK_SECONDS, signableHeaders: new Set(["content-length", "content-type", "if-none-match"]) });
   }
 
   // The bucket refuses this download until GuardDuty tags the object clean

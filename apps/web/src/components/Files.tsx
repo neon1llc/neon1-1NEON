@@ -62,7 +62,7 @@ export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTa
         const timer = setTimeout(() => stop.abort(), transferDeadline(f.size));
         const cancel = () => stop.abort();
         signal?.addEventListener("abort", cancel);
-        const r = await send(upload, { method: "PUT", headers: { "content-type": f.type || "application/octet-stream" }, body: f, signal: stop.signal }).catch(() => undefined);
+        const r = await send(upload, { method: "PUT", headers: { "content-type": f.type || "application/octet-stream", "if-none-match": "*" }, body: f, signal: stop.signal }).catch(() => undefined);
         clearTimeout(timer);
         signal?.removeEventListener("abort", cancel);
         if (!r?.ok) throw new Error(signal?.aborted ? "cancelled" : stop.signal.aborted ? "took too long to send" : "couldn't reach storage");

@@ -78,7 +78,7 @@ resource "aws_s3_bucket_cors_configuration" "docs" {
   cors_rule {
     allowed_methods = ["PUT", "GET"]
     allowed_origins = [var.allowed_origin]
-    allowed_headers = ["content-type", "content-md5", "x-amz-*"]
+    allowed_headers = ["content-type", "content-md5", "if-none-match", "x-amz-*"]
     max_age_seconds = 600
   }
 }

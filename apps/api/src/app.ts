@@ -93,8 +93,10 @@ export function createApp(d: Deps) {
       c.header("retry-after", "2");
       return c.json({ error: "busy", message: "1NEON is busy. Nothing was saved. Try again." }, 503);
     }
-    // Anything else is logged in full for us and shown to people as a plain apology
-    console.error(JSON.stringify({ level: "error", message: String(err), stack: (err as Error).stack }));
+    // Anything else is logged for us and shown to people as a plain apology. Only the error's name and
+    // stack frames are logged: a message can echo what someone sent or what a provider answered
+    const e = err as Error;
+    console.error(JSON.stringify({ level: "error", message: "unhandled", name: e?.name ?? typeof err, frames: (e?.stack ?? "").split("\n").slice(1, 9).map((l) => l.trim()) }));
     return c.json({ error: "server_error", message: "Something went wrong on our side. Try again." }, 500);
   });
 
