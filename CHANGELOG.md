@@ -9,6 +9,7 @@
 - Files: Download, Move, and Delete are round action buttons under File and Actions headings, with an icon for files at the project or organization level and the layer's name on hover. A file can no longer show "malware check running" for days.
 - People: actions have their own column, and opening one moves nothing. Resend, Tidy up, Reset, Mark all read, and Discard mine ask first.
 - Home cards sit one gap apart, with no empty grid under a short card. The organization chooser's name and arrow are centered, and the Potentials list spaces its tags.
+- The tab icon has no dark square behind it: brand green in a light browser, Matrix green in a dark one.
 - The stage board is now the Board view of Projects, beside List and Timeline; the menu's Board entry and its old address lead there.
 - A Workbench project's Overview no longer shows Ready for Execute or asks for a decision maker.
 - Service agreement edition 2.5: deposits are due before work begins, a pause over an overdue amount needs 2 business days' notice to pay, an ending for a delay needs 14 days' notice, and one confidentiality clause. Earlier signers sign 2.5 before a new approval.
