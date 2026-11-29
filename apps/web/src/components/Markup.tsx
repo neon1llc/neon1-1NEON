@@ -115,7 +115,7 @@ export function MarkupReview({ doc, rev, all, path, onClose }: { doc: DocumentRe
         const opt = byCode.get(u.code);
         return (
           <section key={u.code} className="md-opt">
-            <h3><span className="opt-code">{u.code}</span> {opt?.title ?? ""}{opt?.status === "approved" && <span className="tag client" style={{ marginLeft: 6 }}>approved</span>}</h3>
+            <h3><span className="opt-code">{u.code}</span> {opt?.title ?? ""}{opt?.status === "approved" && <span className="tag client" style={{ marginLeft: "var(--sp-1)" }}>approved</span>}</h3>
             <ul className="md-says">
               {u.says.map((s, i) => (
                 <li key={i}>

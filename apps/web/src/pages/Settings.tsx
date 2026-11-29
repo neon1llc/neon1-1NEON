@@ -129,7 +129,7 @@ export function Settings() {
       </div>
       {/* Save and undo, with the strong sign-in requirement spelled out */}
       {canAdmin && (
-        <div className="actions" style={{ marginTop: 14 }}>
+        <div className="actions" style={{ marginTop: "var(--sp-3)" }}>
           <button className="btn btn-primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save workflow"}</button>
           {dirty && <button className="btn btn-ghost" onClick={() => setStages(org.stages)}>Undo changes</button>}
           <span className="muted small">Saving may ask you to confirm it's you with a passkey, an authenticator app, or a text code.</span>
@@ -176,7 +176,7 @@ function ExportData() {
   const missed = m?.files.filter((f) => f.status === "omitted") ?? [];
   const SHOWN = 20;
   return (
-    <div className="card" style={{ display: "grid", gap: 10, maxWidth: 620 }}>
+    <div className="card" style={{ display: "grid", gap: "var(--sp-2)", maxWidth: 620 }}>
       <h2 className="card-h" id="your-data">Your data</h2>
       <p className="small" style={{ margin: 0 }}>A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
       <div className="actions" style={{ marginTop: 0 }}>
@@ -185,7 +185,7 @@ function ExportData() {
       </div>
       {/* Before a large export this browser would build in memory: go on, or stop and switch browsers */}
       {ask && (
-        <div className="notice" role="alert" style={{ display: "grid", gap: 8 }}>
+        <div className="notice" role="alert" style={{ display: "grid", gap: "var(--sp-2)" }}>
           <span className="small">{ask.warning}</span>
           <div className="actions" style={{ marginTop: 0 }}>
             <button type="button" className="btn btn-primary" onClick={() => ask.answer(true)}>Export anyway</button>
@@ -195,13 +195,13 @@ function ExportData() {
       )}
       {/* How it ended: complete, or partial with what's missing and what to do */}
       {result && m && (
-        <div className="small" role="status" style={{ display: "grid", gap: 6 }}>
+        <div className="small" role="status" style={{ display: "grid", gap: "var(--sp-1)" }}>
           <span>Saved <b>{result.name}</b>. {verdict(m)}</span>
           {m.complete && <span className="muted">{plural(m.counts.projects, "project")}{m.counts.trashedProjects ? ` and ${m.counts.trashedProjects} in Trash` : ""}, {m.counts.members} people, {plural(m.counts.comments ?? 0, "comment")}, {plural(m.counts.activity ?? 0, "activity record")}, and {plural(m.counts.files.included, "file")} ({size(m.counts.bytes.included)}).</span>}
           {missed.length > 0 && (
             <>
               <span>Not included:</span>
-              <ul style={{ margin: 0, paddingLeft: 18 }}>
+              <ul style={{ margin: 0, paddingLeft: "var(--sp-4)" }}>
                 {missed.slice(0, SHOWN).map((f) => <li key={f.id}>{f.path}: {f.reason}</li>)}
                 {missed.length > SHOWN && <li>and {missed.length - SHOWN} more, listed in manifest.json and README.txt</li>}
               </ul>

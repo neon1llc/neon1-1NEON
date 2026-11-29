@@ -361,7 +361,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
         <p className="eyebrow">Welcome to 1NEON</p>
         <h2>New here? Take the 1-minute tour.</h2>
         {!me.user.name && (
-          <div style={{ margin: "12px 0" }}>
+          <div style={{ margin: "var(--sp-3) 0" }}>
             <label htmlFor="welcome-name">Your name</label>
             <input id="welcome-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} autoComplete="name" placeholder="First and last name" onBlur={() => setNameLeft(true)} onFocus={() => setNameLeft(false)} aria-invalid={nameLeft && nameError ? true : undefined} aria-describedby={nameLeft && nameError ? "welcome-name-error" : undefined} />
             {nameLeft && nameError && <p className="small field-error" id="welcome-name-error" role="status">{nameError}</p>}

@@ -103,7 +103,7 @@ export function People() {
               const editable = canAdmin && m.userId !== me.user.id && (!m.neon1 || me.operator);
               return (
               <tr key={m.userId} id={`member-${m.userId}`} style={m.status === "deactivated" ? { opacity: 0.55 } : undefined}>
-                <td><span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}><Avatar id={m.userId} name={m.name || m.email} /><span>{m.name || <span className="muted">{m.status === "invited" ? "Name comes when they join" : "No name yet"}</span>}<br /><span className="muted small">{m.title}</span><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></span></span></td>
+                <td><span style={{ display: "inline-flex", gap: "var(--sp-2)", alignItems: "center" }}><Avatar id={m.userId} name={m.name || m.email} /><span>{m.name || <span className="muted">{m.status === "invited" ? "Name comes when they join" : "No name yet"}</span>}<br /><span className="muted small">{m.title}</span><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></span></span></td>
                 <td className="mono small"><span className="cell-line">{m.email}{m.neon1 && <span className="tag client" title="super reaches every organization, and only super changes its access">super</span>}</span></td>
                 <td>
                   {editable && m.status !== "deactivated" ? (
@@ -160,7 +160,7 @@ function Invite() {
   const [access, setAccess] = useState<AccessLevel>("editor");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  if (!open) return <button className="btn btn-primary" data-tour="invite" style={{ marginBottom: 18 }} onClick={() => setOpen(true)}>Invite people</button>;
+  if (!open) return <button className="btn btn-primary" data-tour="invite" style={{ marginBottom: "var(--sp-4)" }} onClick={() => setOpen(true)}>Invite people</button>;
   // Accept commas, semicolons, spaces, or new lines between addresses
   const list = emails.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
   // One request for every address; the API emails each person
@@ -181,12 +181,12 @@ function Invite() {
     refresh();
   };
   return (
-    <form className="card form" style={{ marginBottom: 22 }} onSubmit={(e) => { e.preventDefault(); if (list.length) void submit(); }}>
+    <form className="card form" style={{ marginBottom: "var(--sp-5)" }} onSubmit={(e) => { e.preventDefault(); if (list.length) void submit(); }}>
       {/* Addresses, then the access level they all get */}
       <div>
         <label htmlFor="emails">Email addresses</label>
         <textarea id="emails" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="e.g. dana@example.com, lee@example.com" style={{ minHeight: 64 }} autoFocus />
-        <p className="muted small" style={{ margin: "6px 0 0" }}>They get an email from neon1 with a link to sign in. Only invited emails can sign in.</p>
+        <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>They get an email from neon1 with a link to sign in. Only invited emails can sign in.</p>
       </div>
       <div>
         <label htmlFor="acc">Access</label>
@@ -195,7 +195,7 @@ function Invite() {
         </select>
       </div>
       {error && <p className="notice" role="alert">{error}</p>}
-      <div style={{ display: "flex", gap: 8 }}>
+      <div style={{ display: "flex", gap: "var(--sp-2)" }}>
         <button className="btn btn-primary" disabled={!list.length || busy}>{busy ? "Sending…" : `Send ${list.length > 1 ? `${list.length} invitations` : "invitation"}`}</button>
         <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Cancel</button>
       </div>

@@ -498,7 +498,7 @@ function SignIn() {
         {/* Local builds also offer the demo people under the real form */}
         {pickPerson && !IN_DEMO && (
           <div className="dev" aria-label="Local demo accounts">
-            <p className="fine" style={{ margin: "6px 0 0" }}>Local demo: sign in as</p>
+            <p className="fine" style={{ margin: "var(--sp-1) 0 0" }}>Local demo: sign in as</p>
             {PEOPLE.map(([e, name]) => (
               <button key={e} onClick={() => pick(e)}>{name}</button>
             ))}
@@ -1158,7 +1158,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
       )}
       {open && (
         <div ref={menu} className="menu menu-fit" id="org-list" style={{ top: "calc(100% + 6px)", left: 0, right: 0 }}>
-          {me.orgs.length > 6 && <input aria-label="Search organizations" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: 6 }} />}
+          {me.orgs.length > 6 && <input aria-label="Search organizations" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: "var(--sp-1)" }} />}
           {/* Search stays put; the entries scroll under it */}
           <div className="menu-scroll">
           {/* The operator can always jump to All clients */}

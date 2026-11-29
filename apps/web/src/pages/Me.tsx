@@ -255,7 +255,7 @@ export function MePage() {
     <div>
       {/* Who this is */}
       <div className="page-head settings-head">
-        <h1 className="page-title" style={{ display: "flex", gap: 12, alignItems: "center" }}><Avatar id={me.user.id} name={me.user.name || me.user.email} size={40} />Your profile</h1>
+        <h1 className="page-title" style={{ display: "flex", gap: "var(--sp-3)", alignItems: "center" }}><Avatar id={me.user.id} name={me.user.name || me.user.email} size={40} />Your profile</h1>
         {/* Everything here saves by itself; the phone and text consent keep their own button, since saving a new number texts it */}
         <span className="muted small" role="status" aria-live="polite">
           {status === "saving" ? "Saving…" : status === "failed" ? "Couldn't save your changes." : waiting ? (pendingQuick.current ? "Saving in a moment…" : "Saves when you leave the field.") : status === "saved" ? "All changes saved." : ""}
@@ -307,8 +307,8 @@ export function MePage() {
         {/* Motion: smooth by default; Reduced turns every animation off in this browser at once, and a device
             that asks for less motion keeps it reduced (lib/motion.ts) */}
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend style={{ marginBottom: 8 }}>Motion</legend>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <legend style={{ marginBottom: "var(--sp-2)" }}>Motion</legend>
+          <div style={{ display: "flex", gap: "var(--sp-2)", flexWrap: "wrap" }}>
             {(["smooth", "reduced"] as const).map((m) => (
               <label key={m} className={`chip${(m === "reduced") === less ? " on" : ""}`} style={{ cursor: deviceLess ? "default" : "pointer" }}>
                 <input type="radio" name="motion" className="sr" disabled={deviceLess} checked={(m === "reduced") === less} onChange={() => { setLessMotion(m === "reduced"); setLess(m === "reduced"); }} />
@@ -316,12 +316,12 @@ export function MePage() {
               </label>
             ))}
           </div>
-          <p className="small muted" style={{ marginTop: 6 }}>{deviceLess ? "Your device asks for less motion, so 1NEON keeps it reduced." : "Applies right away, in this browser."}</p>
+          <p className="small muted" style={{ marginTop: "var(--sp-1)" }}>{deviceLess ? "Your device asks for less motion, so 1NEON keeps it reduced." : "Applies right away, in this browser."}</p>
         </fieldset>
         {/* Menu: default opens it from the menu buttons; mini also keeps a slim icon menu on screen */}
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-          <legend style={{ marginBottom: 8 }}>Menu</legend>
-          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <legend style={{ marginBottom: "var(--sp-2)" }}>Menu</legend>
+          <div style={{ display: "flex", gap: "var(--sp-2)", flexWrap: "wrap" }}>
             {(["default", "mini"] as const).map((m) => (
               <label key={m} className={`chip${draft.menu === m ? " on" : ""}`} style={{ cursor: "pointer" }}>
                 <input type="radio" name="menu" className="sr" checked={draft.menu === m} onChange={() => { setDraft({ ...draft, menu: m }); previewMenu(m); }} />
@@ -329,7 +329,7 @@ export function MePage() {
               </label>
             ))}
           </div>
-          <p className="muted small" style={{ margin: "6px 0 0" }}>{draft.menu === "mini" ? "A slim menu of icons stays on the left. The menu button opens the full menu over it." : "The menu button opens the full menu. Tap outside it to close it."}</p>
+          <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>{draft.menu === "mini" ? "A slim menu of icons stays on the left. The menu button opens the full menu over it." : "The menu button opens the full menu. Tap outside it to close it."}</p>
         </fieldset>
         </section>
       </form>

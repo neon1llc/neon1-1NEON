@@ -148,7 +148,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
       {/* Only on screen: the way back, print or save, and Word */}
       <div className="pp-tools">
         <Link className="btn btn-ghost btn-sm" to={`${base}/needs#options`}>{quick ? "Back to the quote" : "Back to options"}</Link>
-        <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <span style={{ display: "flex", gap: "var(--sp-2)", flexWrap: "wrap" }}>
           {/* A quick fix has no Word copy: the quote is read here, or printed */}
           {rev && !quick && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void docx()}><FileText size={15} aria-hidden="true" /> Download Word</button>}
           <button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}><Printer size={15} aria-hidden="true" /> Print or save as PDF</button>

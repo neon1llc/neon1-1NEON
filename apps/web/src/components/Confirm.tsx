@@ -105,7 +105,7 @@ export function ConfirmDialog({ me }: { me: Me }) {
           {noPasskey ? <>No passkey works on this site yet. Add one on <Link to="/me" onClick={() => setOpen(false)}>your profile</Link>, or use a code.</> : error}
         </p>
       )}
-      <div className="form" style={{ gap: 12 }}>
+      <div className="form" style={{ gap: "var(--sp-3)" }}>
         {f?.passkey && <button className="btn btn-primary" disabled={busy} onClick={() => void byPasskey()}>Use my passkey</button>}
         {f?.totp && (
           <form className="actions" onSubmit={(e) => { e.preventDefault(); void byCode(); }}>

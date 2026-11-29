@@ -109,8 +109,8 @@ describe("text fields on a touch screen", () => {
 
 // The collapsed rail on a pointer screen
 describe("the mini rail", () => {
-  it("shares its height among sixteen rows, so the whole rail fits a desktop window without scrolling", () => {
-    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 16\), 40px\); \}/);
+  it("shares its height among its twelve rows, so the whole rail fits a desktop window without scrolling", () => {
+    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 12\), 40px\); \}/);
   });
 });
 
@@ -124,7 +124,7 @@ describe("the menu's site link", () => {
 describe("the menu's mark rows", () => {
   it("light as rounded pills that hug their content, like the other rows", () => {
     expect(css).toMatch(/\.side :is\(\.brand, \.site-end\)::before \{[^}]*inset: calc\(\(100% - var\(--row\)\) \/ 2\) 0;[^}]*border-radius: var\(--r-sm\)/);
-    expect(css).toMatch(/\.side\.open :is\(\.brand, \.site-end\), \.side\.open \.side-head \.brand \{ flex: none; width: auto; padding-left: 6px; padding-right: 6px; \}/);
+    expect(css).toMatch(/\.side\.open :is\(\.brand, \.site-end\), \.side\.open \.side-head \.brand \{ flex: none; width: auto; padding-left: var\(--sp-1\); padding-right: var\(--sp-1\); \}/);
     expect(css).toMatch(/\.side\.open \.side-head \{ gap: var\(--sp-3\); justify-content: space-between; \}/);
   });
 });

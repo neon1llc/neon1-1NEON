@@ -215,7 +215,7 @@ export function Board({
               </div>
             ))}
             {ghost(s.id, rest.length)}
-            {cards.length === 0 && slot?.stageId !== s.id && <p className="muted small none" style={{ padding: "4px" }}>No projects here.</p>}
+            {cards.length === 0 && slot?.stageId !== s.id && <p className="muted small none" style={{ padding: "var(--sp-1)" }}>No projects here.</p>}
           </div>
         );
       })}

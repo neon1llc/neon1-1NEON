@@ -547,7 +547,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {failed && <span className="warn-text">the bank payment of {money(failed.amountCents)} started {dateLabel(failed.receivedAt)} didn't go through</span>}
                 {f.voided && <span className="muted">voided: {f.voided.reason}</span>}
               </div>
-              <div className="line" style={{ marginTop: 6 }}>
+              <div className="line" style={{ marginTop: "var(--sp-1)" }}>
                 {/* The client pays what's left; neon1 manages its drafts and records what arrives */}
                 {payable > 0 && (!me.operator || own) && <button className="btn btn-primary btn-sm" onClick={() => void pay(inv)}>{failed ? "Pay again: " : "Pay "}{money(payable)}</button>}
                 {/* neon1 in a client's organization: the client pays from here; neon1 can send them the page */}
@@ -562,7 +562,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
           </div>
         );
       })}
-      {me.operator && <div className="actions" style={{ marginTop: 10 }}><button className="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>New invoice</button></div>}
+      {me.operator && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button className="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>New invoice</button></div>}
       <NewInvoice open={creating} onClose={() => setCreating(false)} path={path} items={items} issued={invoices.filter((i) => i.status === "issued" || i.status === "paid")} />
       <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { const inv = paying!; setPaying(undefined); void act(`${path}/invoices/${inv.id}/payments`, body, "Payment recorded."); }} />
       {payPage}

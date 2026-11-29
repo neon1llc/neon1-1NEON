@@ -143,7 +143,7 @@ export function ProjectPage() {
       {/* Key, current stage with its age, then the name with where it stands (health, or closed and when) and archive state */}
       {/* Key, then the stage as one control that lists every stage (it used to be a row of chips under the lenses) */}
       <div className="proj-meta mono small muted">{p.key} · <StagePill stages={bench ? [{ id: "open", name: "Open" }, { id: "done", name: "Done" }] : org.stages.filter((s) => !s.hidden || s.id === p.stageId)} current={bench ? (isClosed(org.stages, p.stageId) ? "done" : "open") : p.stageId} since={inStageFor(p.stageEnteredAt)} /></div>
-      <h1 className="page-title" style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+      <h1 className="page-title" style={{ display: "flex", gap: "var(--sp-3)", alignItems: "center", flexWrap: "wrap" }}>
         {p.name} <Standing health={p.health} closed={isClosed(org.stages, p.stageId)} since={p.stageEnteredAt} />
         <OnionProgress progress={prog} size={44} />
         {p.archived && <span className="tag warn">archived</span>}
@@ -412,7 +412,7 @@ function Presence({ edits }: { edits: EditMarker[] }) {
   const others = [...new Map(edits.filter((e) => e.userId !== me.user.id).map((e) => [e.userId, e])).values()];
   if (!others.length) return null;
   return (
-    <span className="avs" style={{ marginLeft: 12, display: "inline-flex", verticalAlign: "middle" }}>
+    <span className="avs" style={{ marginLeft: "var(--sp-3)", display: "inline-flex", verticalAlign: "middle" }}>
       {others.map((e) => <Avatar key={e.userId} id={e.userId} name={e.name} editing size={22} />)}
     </span>
   );
@@ -533,9 +533,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project level files, and archiving */}
       <aside>
-        <div className="card" style={{ display: "grid", gap: 10 }}>
+        <div className="card" style={{ display: "grid", gap: "var(--sp-2)" }}>
           <h2 className="card-h">Status</h2>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
             <span className="small muted">Health</span>
             {canWrite ? (
               <select aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })} style={{ maxWidth: 160 }}>
@@ -550,10 +550,10 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               : p.health === "not_started" ? "Nobody has assessed health yet." : "Assessed before assessments were recorded."}
           </p>
           {/* The target date: editors change it in place; clearing it leaves the project open-ended */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
             <span className="small muted">Target date</span>
             {canWrite ? (
-              <input type="date" aria-label="Target date" value={p.targetDate ?? ""} style={{ width: "auto", minHeight: 36, padding: "4px 10px" }}
+              <input type="date" aria-label="Target date" value={p.targetDate ?? ""} style={{ width: "auto", minHeight: 36, padding: "var(--sp-1) var(--sp-2)" }}
                 onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
@@ -583,10 +583,10 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         <section className="kind-group">
           <h2 className="section-h">Project level files <small>{docs.filter((d) => d.uploaded && !d.layer).length}</small></h2>
           <FileList docs={docs.filter((d) => !d.layer)} empty="No project level files yet." />
-          {canWrite && <div className="actions" style={{ marginTop: 10 }}><UploadButton target={{ projectId: p.id }} label="Upload project level files" /></div>}
+          {canWrite && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ projectId: p.id }} label="Upload project level files" /></div>}
         </section>
         {canWrite && (
-          <p className="small" style={{ marginTop: 18 }}>
+          <p className="small" style={{ marginTop: "var(--sp-4)" }}>
             {/* Archiving asks first, as deleting does: the project leaves every list and locks. Restoring doesn't need to */}
 <Acts>
             <Act icon={p.archived ? ArchiveRestore : Archive} label={p.archived ? "Restore from archive" : "Archive this project"} tone={p.archived ? undefined : "danger"} run={() => void archive()} />
@@ -725,7 +725,7 @@ function MetricCard({ item, path, onReading }: { item: Item; path: string; onRea
       {pct !== undefined && <div className="progress" role="img" aria-label={`${Math.round(pct * 100)} percent of the way`}><i style={{ width: `${pct * 100}%` }} /></div>}
       {/* Editors log a reading dated today */}
       {onReading && (
-        <form style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }} onSubmit={(e) => {
+        <form style={{ display: "flex", gap: "var(--sp-1)", marginTop: "var(--sp-2)", flexWrap: "wrap" }} onSubmit={(e) => {
           e.preventDefault();
           // A reading that isn't a number says so and keeps the text, rather than doing nothing (EP-08)
           const bad = numberProblem(value, { required: true });
@@ -737,8 +737,8 @@ function MetricCard({ item, path, onReading }: { item: Item; path: string; onRea
           setSavingReading(true);
           void onReading(n.value).then((saved) => { setSavingReading(false); if (saved) setValue((now) => (now === sent ? "" : now)); });
         }}>
-          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={`Today's reading${m.unit ? `, in ${m.unit}` : ""}`} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} style={{ minHeight: 32, padding: "4px 10px" }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
-          <button className="btn btn-ghost" style={{ minHeight: 32, padding: "4px 12px" }} disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
+          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={`Today's reading${m.unit ? `, in ${m.unit}` : ""}`} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} style={{ minHeight: 32, padding: "var(--sp-1) var(--sp-2)" }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
+          <button className="btn btn-ghost" style={{ minHeight: 32, padding: "var(--sp-1) var(--sp-3)" }} disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
           {readingError && <span id={`reading-err-${item.id}`} className="small late" role="alert" style={{ flexBasis: "100%" }}>{readingError}</span>}
         </form>
       )}
@@ -832,7 +832,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
       <section className="kind-group">
         <h2 className="section-h">Files <small>{docs.filter((d) => d.uploaded && d.layer === layer).length}</small></h2>
         <FileList docs={docs.filter((d) => d.layer === layer)} empty={`No ${layerName(layer)} files yet.`} />
-        <div className="actions" style={{ marginTop: 10 }}><UploadButton target={{ layer, projectId: project.id }} label={`Upload ${layerName(layer)} files`} /></div>
+        <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ layer, projectId: project.id }} label={`Upload ${layerName(layer)} files`} /></div>
       </section>
     </div>
   );
@@ -872,7 +872,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         {item.body && <div className="body clamp">{item.body}</div>}
-        {otherEditing && <div className="small" style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 4 }}><Avatar id={otherEditing.userId} name={otherEditing.name} editing size={18} /> {otherEditing.name} is editing</div>}
+        {otherEditing && <div className="small" style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center", marginTop: "var(--sp-1)" }}><Avatar id={otherEditing.userId} name={otherEditing.name} editing size={18} /> {otherEditing.name} is editing</div>}
         {extra}
       </div>
       {/* Owner, due date, and status at a glance */}
@@ -1017,7 +1017,7 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
       {(!guide || guide.body) && <textarea aria-label="Details" placeholder={guide?.body ? `${guide.body} (optional)` : "Details (optional)"} value={body} onChange={(e) => setBody(e.target.value)} rows={2} />}
       {/* Measures need a unit, a baseline, and a target; options need a cost */}
       {kind === "metric" && (
-        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "1fr 1fr 1fr" }}>
+        <div style={{ display: "grid", gap: "var(--sp-2)", gridTemplateColumns: "1fr 1fr 1fr" }}>
           <input aria-label="Unit" placeholder="Unit, e.g. hours" value={extra.unit} onChange={(e) => setExtra({ ...extra, unit: e.target.value })} />
           <input id="add-now" aria-label="Now" placeholder="Now" inputMode="decimal" value={extra.baseline} onChange={(e) => setExtra({ ...extra, baseline: e.target.value })} aria-invalid={numBad.baseline ? true : undefined} aria-describedby={numBad.baseline ? "add-now-err" : undefined} />
           <input id="add-target" aria-label="Target" placeholder="Target" inputMode="decimal" value={extra.target} onChange={(e) => setExtra({ ...extra, target: e.target.value })} aria-invalid={numBad.target ? true : undefined} aria-describedby={numBad.target ? "add-target-err" : undefined} />
@@ -1026,7 +1026,7 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
       {numBad.baseline && <p id="add-now-err" className="small late" style={{ margin: 0 }}>Now: {numBad.baseline}</p>}
       {numBad.target && <p id="add-target-err" className="small late" style={{ margin: 0 }}>Target: {numBad.target}</p>}
       {kind === "option" && <input aria-label="Cost" placeholder="Cost, e.g. $3,500 to $4,200 estimate" value={extra.cost} onChange={(e) => setExtra({ ...extra, cost: e.target.value })} />}
-      <div style={{ display: "flex", gap: 8 }}>
+      <div style={{ display: "flex", gap: "var(--sp-2)" }}>
         <button className="btn btn-primary" type="submit" disabled={!title.trim() || adding}>{adding ? "Adding…" : "Add"}</button>
         <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Cancel</button>
       </div>
@@ -1104,19 +1104,19 @@ function DecisionCard({ d, names, superseded }: { d: Item; names?: Map<string, s
   return (
     <div className={`decision${superseded ? " superseded" : ""}`} id={`item-${d.id}`}>
       <b>{d.title}</b>
-      {superseded && <span className="tag" style={{ marginLeft: 8 }}>replaced by a later decision</span>}
+      {superseded && <span className="tag" style={{ marginLeft: "var(--sp-2)" }}>replaced by a later decision</span>}
       <div className="small muted">by {by} · {ago(String(f.approvedAt))} · {f.code ? <span className="opt-code">{f.code}</span> : `option version ${String(f.optionVersion)}`}{f.signature ? ` · signed "${f.signature.typedName}"` : ""}{f.initials ? ` · initialed ${f.initials} for items neon1 buys` : ""}</div>
       {f.terms ? (
-        <div className="small" style={{ margin: "6px 0 0" }}>
+        <div className="small" style={{ margin: "var(--sp-1) 0 0" }}>
           {(f.terms.cost || f.terms.timeline) && <div className="mono">Agreed: {[f.terms.cost, f.terms.timeline].filter(Boolean).join(" · ")}</div>}
-          {f.terms.body && <p style={{ margin: "4px 0 0", whiteSpace: "pre-wrap" }}>{f.terms.body}</p>}
+          {f.terms.body && <p style={{ margin: "var(--sp-1) 0 0", whiteSpace: "pre-wrap" }}>{f.terms.body}</p>}
           <PriceBasis terms={f.terms as Priced} />
         </div>
       ) : (
-        <p className="small muted" style={{ margin: "6px 0 0" }}>Recorded before 1NEON kept approved terms, so only the option and version are on record.</p>
+        <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Recorded before 1NEON kept approved terms, so only the option and version are on record.</p>
       )}
-      {f.reason && <p className="small" style={{ margin: "6px 0 0" }}><b>Why it changed:</b> {f.reason}</p>}
-      {d.body && <p className="small" style={{ margin: "6px 0 0" }}>Conditions: {d.body}</p>}
+      {f.reason && <p className="small" style={{ margin: "var(--sp-1) 0 0" }}><b>Why it changed:</b> {f.reason}</p>}
+      {d.body && <p className="small" style={{ margin: "var(--sp-1) 0 0" }}>Conditions: {d.body}</p>}
     </div>
   );
 }
@@ -1377,7 +1377,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
           return (
             <article key={o.id} id={`item-${o.id}`} className={`card option${f.recommended ? " rec" : ""}`}>
               <div className="card-head">
-                <span style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                <span style={{ display: "flex", gap: "var(--sp-1)", flexWrap: "wrap", alignItems: "center" }}>
                   {/* One quote has nothing to be recommended over, so a quick fix doesn't say it */}
                   {f.recommended && !quick && <span className="tag rec">recommended</span>}
                   {replacedOpt(o) ? <span className="tag" title="Approved once, then the decision changed to another option">replaced</span> : <span className={`tag${o.status === "approved" ? " client" : ""}`}>{STATUS_WORDS[o.status]?.toLowerCase() ?? o.status}</span>}
@@ -1392,11 +1392,11 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               {f.revises && (() => {
                 const was = all.find((i) => i.id === f.revises);
                 const diff = was ? termChanges(OptionFields.parse(was.fields), f, was, o) : [];
-                return <div className="notice revised-terms"><p className="small" style={{ margin: 0 }}><b>Revised terms for {was ? `${inRev(was)?.code ?? ""} ${was.title}`.trim() : "an approved option"}.</b> {diff.length ? "What changes:" : "Nothing differs yet from the approved terms."}</p>{diff.length > 0 && <ul className="small" style={{ margin: "4px 0 0", paddingLeft: 18 }}>{diff.map((d) => <li key={d}>{d}</li>)}</ul>}</div>;
+                return <div className="notice revised-terms"><p className="small" style={{ margin: 0 }}><b>Revised terms for {was ? `${inRev(was)?.code ?? ""} ${was.title}`.trim() : "an approved option"}.</b> {diff.length ? "What changes:" : "Nothing differs yet from the approved terms."}</p>{diff.length > 0 && <ul className="small" style={{ margin: "var(--sp-1) 0 0", paddingLeft: "var(--sp-4)" }}>{diff.map((d) => <li key={d}>{d}</li>)}</ul>}</div>;
               })()}
-              {f.cost && <p className="mono small" style={{ margin: "0 0 8px" }}>{f.cost}{f.timeline ? ` · ${f.timeline}` : ""}{DEMO && <span className="tag" style={{ marginLeft: 6 }}>illustrative</span>}</p>}
-              {(f.hours || f.outsideCosts) && <p className="small muted" style={{ margin: "0 0 8px" }}>{[f.hours && `neon1's time: ${f.hours}${f.rateCents && f.pricing === "estimate" && !DEMO ? ` at ${wholeDollars(f.rateCents)} an hour` : ""}`, f.outsideCosts && `Paid directly: ${f.outsideCosts}`].filter(Boolean).join(" · ")}</p>}
-              {f.purchases.length > 0 && <p className="small muted" style={{ margin: "0 0 8px" }}>To buy: {f.purchases.map((x) => `${x.name}${x.estimate ? ` (${x.estimate})` : ""}${x.buyer === "neon1" ? ", neon1 buys" : ""}`).join("; ")}</p>}
+              {f.cost && <p className="mono small" style={{ margin: "0 0 var(--sp-2)" }}>{f.cost}{f.timeline ? ` · ${f.timeline}` : ""}{DEMO && <span className="tag" style={{ marginLeft: "var(--sp-1)" }}>illustrative</span>}</p>}
+              {(f.hours || f.outsideCosts) && <p className="small muted" style={{ margin: "0 0 var(--sp-2)" }}>{[f.hours && `neon1's time: ${f.hours}${f.rateCents && f.pricing === "estimate" && !DEMO ? ` at ${wholeDollars(f.rateCents)} an hour` : ""}`, f.outsideCosts && `Paid directly: ${f.outsideCosts}`].filter(Boolean).join(" · ")}</p>}
+              {f.purchases.length > 0 && <p className="small muted" style={{ margin: "0 0 var(--sp-2)" }}>To buy: {f.purchases.map((x) => `${x.name}${x.estimate ? ` (${x.estimate})` : ""}${x.buyer === "neon1" ? ", neon1 buys" : ""}`).join("; ")}</p>}
               <CostSplit cost={f.cost} />
               {/* The reason behind the recommendation, or when a different option is the better pick */}
               {f.why && <p className="small option-why"><b>{f.recommended ? "Why neon1 recommends it" : "When to pick it"}:</b> {f.why}</p>}
@@ -1456,7 +1456,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         {/* A change says what it replaces and what happens to the money before anyone signs */}
         {change && (
           <div className="change-box">
-            <p style={{ margin: "0 0 6px" }}><b>This replaces {change.was}</b>{change.when ? `, approved ${dateLabel(change.when)}` : ""}{change.by ? ` by ${change.by}` : ""}. That decision stays on record, marked replaced.</p>
+            <p style={{ margin: "0 0 var(--sp-1)" }}><b>This replaces {change.was}</b>{change.when ? `, approved ${dateLabel(change.when)}` : ""}{change.by ? ` by ${change.by}` : ""}. That decision stays on record, marked replaced.</p>
             <ul className="small">
               <li>{change.invoiced > 0 ? `${dollars(change.invoiced)} already invoiced for it counts toward this option. Nothing is billed twice.` : "Nothing has been invoiced for it yet."}</li>
               {change.price?.kind === "estimate" && change.hours > 0 && <li>{hoursText(change.hours)} already logged count toward this option's hours, and its high end still caps the total.</li>}
@@ -1478,20 +1478,20 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         {/* A first-time client on a quick fix reads and signs the agreement here, above the one name box */}
         {oneScreen && (
           <section className="notice agreement-inline" aria-labelledby="agree-h">
-            <h3 id="agree-h" style={{ margin: "0 0 6px" }}>First, neon1's service agreement</h3>
-            <p className="small" style={{ margin: "0 0 6px" }}>You sign it once for {org.name}, and it covers every project. In short:</p>
-            <ul className="small" style={{ margin: "0 0 6px", paddingLeft: 18 }}>
+            <h3 id="agree-h" style={{ margin: "0 0 var(--sp-1)" }}>First, neon1's service agreement</h3>
+            <p className="small" style={{ margin: "0 0 var(--sp-1)" }}>You sign it once for {org.name}, and it covers every project. In short:</p>
+            <ul className="small" style={{ margin: "0 0 var(--sp-1)", paddingLeft: "var(--sp-4)" }}>
               <li>Each approved quote fixes the scope and price of that work.</li>
               <li>Invoices are due in 15 days. Paying doesn't depend on, or count as, accepting the work, and what neon1 makes for you is yours once you've paid.</li>
               <li>You review the work within 10 business days of handover, and silence never counts as acceptance.</li>
               <li>Either of us can end the agreement with 14 days' written notice.</li>
             </ul>
-            <p className="small" style={{ margin: "0 0 6px" }}><a href={`${BASE_PATH}/o/${org.slug}/agreement`} target="_blank" rel="noopener noreferrer">Read the full agreement (opens in a new tab)</a></p>
+            <p className="small" style={{ margin: "0 0 var(--sp-1)" }}><a href={`${BASE_PATH}/o/${org.slug}/agreement`} target="_blank" rel="noopener noreferrer">Read the full agreement (opens in a new tab)</a></p>
             <AgreeFields id="approve-agree" value={agree} onChange={setAgree} />
             <label className="sign-consent">
               <input type="checkbox" checked={agreeRead} onChange={(e) => setAgreeRead(e.target.checked)} /> I have read neon1's service agreement{agreement.data ? `, edition ${agreement.data.edition},` : ""} and agree to it for {org.name}.
             </label>
-            {agreeError && <p className="small warn-text" role="alert" style={{ margin: "6px 0 0" }}>The agreement was not signed, so nothing was approved. {agreeError}</p>}
+            {agreeError && <p className="small warn-text" role="alert" style={{ margin: "var(--sp-1) 0 0" }}>The agreement was not signed, so nothing was approved. {agreeError}</p>}
           </section>
         )}
         {!quick && !inForce && !isBench(project) && (
@@ -1607,24 +1607,24 @@ function QuoteForm({ path, cur, option }: { path: string; cur?: ReturnType<typeo
   });
   if (!open) {
     return (
-      <p className="small muted" id="quote" style={{ margin: "0 0 12px" }}>
+      <p className="small muted" id="quote" style={{ margin: "0 0 var(--sp-3)" }}>
         The quote is issued and waiting on the client. <button type="button" className="linkish" onClick={() => setOpen(true)}>Change the quote</button>
       </p>
     );
   }
   return (
-    <form className="card quote-form" id="quote" style={{ display: "grid", gap: 12, marginBottom: 16 }} onSubmit={(e) => { e.preventDefault(); if (!problemText) void send(); }}>
+    <form className="card quote-form" id="quote" style={{ display: "grid", gap: "var(--sp-3)", marginBottom: "var(--sp-4)" }} onSubmit={(e) => { e.preventDefault(); if (!problemText) void send(); }}>
       <h3 style={{ margin: 0 }}>{cur ? "Change the quote" : "Quote and issue"}</h3>
       <div><label htmlFor="q-title">The fix</label><input id="q-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="e.g. Fix the front desk printer" /></div>
       <div><label htmlFor="q-body">What neon1 will do (optional)</label><textarea id="q-body" rows={2} value={body} onChange={(e) => setBody(e.target.value)} maxLength={8000} placeholder="e.g. reinstall the driver and set the printer up again on the office network" /></div>
       {/* Hours at a rate (capped at the high end) or one fixed price */}
-      <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", gap: 16, flexWrap: "wrap" }}>
-        <legend className="small" style={{ marginBottom: 6 }}>Price</legend>
-        <label style={{ display: "flex", gap: 6, alignItems: "center" }}><input type="radio" name="q-pricing" checked={pricing === "estimate"} onChange={() => setPricing("estimate")} /> Estimate: hours at a rate</label>
-        <label style={{ display: "flex", gap: 6, alignItems: "center" }}><input type="radio" name="q-pricing" checked={pricing === "fixed"} onChange={() => setPricing("fixed")} /> Fixed price, for a small, well-defined job</label>
+      <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", gap: "var(--sp-4)", flexWrap: "wrap" }}>
+        <legend className="small" style={{ marginBottom: "var(--sp-1)" }}>Price</legend>
+        <label style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center" }}><input type="radio" name="q-pricing" checked={pricing === "estimate"} onChange={() => setPricing("estimate")} /> Estimate: hours at a rate</label>
+        <label style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center" }}><input type="radio" name="q-pricing" checked={pricing === "fixed"} onChange={() => setPricing("fixed")} /> Fixed price, for a small, well-defined job</label>
       </fieldset>
       {pricing === "estimate" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: "var(--sp-3)" }}>
           <div><label htmlFor="q-rate">Rate an hour ($)</label><input id="q-rate" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="e.g. 150" /></div>
           <div><label htmlFor="q-low">Fewest hours</label><input id="q-low" inputMode="decimal" value={low} onChange={(e) => setLow(e.target.value)} /></div>
           <div><label htmlFor="q-high">Most hours</label><input id="q-high" inputMode="decimal" value={high} onChange={(e) => setHigh(e.target.value)} /></div>
@@ -1692,7 +1692,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
             <button className="btn btn-ghost btn-sm" disabled={!initials.trim()}>Sign with initials</button>
           </form>
         )}
-        {waitsOnAgreement && !decider && <p className="small muted" style={{ margin: "4px 0 0" }}>Waiting on the decision maker's initials before neon1 buys it.</p>}
+        {waitsOnAgreement && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials before neon1 buys it.</p>}
         <div className="file-ask"><UploadButton target={{ layer: "execution", projectId: item.projectId, itemId: item.id }} label={receipts.length ? "Add another receipt" : "Attach the receipt"} className="chip" /></div>
       </div>
       <span className="item-meta">
@@ -1800,7 +1800,7 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button>
           </div>
         </form>
-      ) : <div className="actions" style={{ marginTop: 8 }}><button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>{quick ? "Accept the fix" : "Accept the handover"}</button></div>}
+      ) : <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>{quick ? "Accept the fix" : "Accept the handover"}</button></div>}
     </div>
   );
 }
