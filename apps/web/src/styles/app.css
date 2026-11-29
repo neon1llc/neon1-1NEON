@@ -606,6 +606,9 @@ fieldset legend { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .search-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--fs-sm) var(--sans, inherit); cursor: pointer; }
 .search-btn:hover { color: var(--text); border-color: var(--accent); }
 .search-btn .kbd { margin-left: var(--sp-2); }
+/* The magnifier's glyph starts 2px inside its box; one fine step out puts its ink as far from the edge as the
+   shortcut box's border on the other side */
+.search-btn > svg { margin-inline-start: calc(-1 * var(--sp-0)); }
 .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--panel); color: var(--accent); cursor: pointer; }
 .help-btn { font: 700 var(--fs-md) var(--mono); }
 .icon-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
@@ -2876,7 +2879,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* The action button (components/Act.tsx): a round icon that opens sideways to its name on the first press and acts
    on the second. Danger actions (suspend, deactivate) take red once open. --act-h is its one size */
 .vm-acts, .act-row { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
-.act { --act-h: 34px; display: inline-flex; align-items: center; height: var(--act-h); min-width: var(--act-h); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; }
+.act { --act-h: 34px; display: inline-flex; align-items: center; justify-content: center; height: var(--act-h); min-width: var(--act-h); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; }
 .act:hover, .act:focus-visible { color: var(--accent); border-color: var(--accent); }
 .act.open { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .act.danger.open { color: var(--red); border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
