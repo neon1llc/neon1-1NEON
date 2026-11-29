@@ -19,7 +19,7 @@
     "jszip.min": 97147,
     "LayerPage": 3015,
     "Legal": 33794,
-    "Lenses": 7877,
+    "Lenses": 8773,
     "lifecycle": 2937,
     "LiveBar": 11999,
     "Markdown": 2905,
@@ -33,7 +33,7 @@
     "plural": 83,
     "printer": 353,
     "Project": 117578,
-    "Projects": 9554,
+    "Projects": 12099,
     "Proposal": 17150,
     "Prospects": 9611,
     "scenarios": 62930,
@@ -43,10 +43,10 @@
     "signin": 1420,
     "story": 40702,
     "where": 45012,
-    "Workflow": 2318,
     "Workspace": 56974,
     "yjs": 86311,
     "pencil": 310,
-    "play": 224
+    "play": 224,
+    "kanban": 219
   }
 }

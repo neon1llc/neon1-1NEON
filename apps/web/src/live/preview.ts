@@ -4,6 +4,7 @@
 // away in the controls' menu. Which engagement it follows is the scenario in play (scenario.ts).
 
 
+import { openTab } from "./tabs.ts";
 import { liveEngine } from "../lib/api.ts";
 import { opening } from "./opening.ts";
 import type { Show } from "./player.ts";
@@ -120,7 +121,7 @@ export const PREVIEW: Show = {
           await finishWork();
           if (S.revision) await failedDryRun();
         }, 700, "Pradeep finished four tasks");
-        await s.click({ sel: "nav.tabs a", text: "Execute" }, 900);
+        await openTab(s, "Execute", 900);
         await s.hover({ sel: ".item", text: S.tasks[3] }, 900);
         await s.hover("#hours .hours-table", 1300);
       },
@@ -131,7 +132,7 @@ export const PREVIEW: Show = {
       run: async (s) => {
         await s.say("At handover, the accounts and the know-how become hers");
         await s.others(async () => { await moveTo("verify"); await dryRun(); await handOver(); }, 700, "Pradeep uploaded the runbook");
-        await s.click({ sel: "nav.tabs a", text: "Normalize" }, 900);
+        await openTab(s, "Normalize", 900);
         await s.think(S.voice.stepAccounts);
         await s.click('input[aria-label="Done: Accounts are in the client\'s name"]', 500);
         await s.think(S.voice.stepDocs);

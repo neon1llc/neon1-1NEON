@@ -4,6 +4,7 @@
 // notification bell. Three made-up engagements share these chapters, and each brings its own friction.
 
 
+import { openTab } from "./tabs.ts";
 import { demoPaymentEvent } from "../components/Billing.tsx";
 import { liveEngine } from "../lib/api.ts";
 import { CARE, fileText, sum } from "../lib/scenarios.ts";
@@ -379,6 +380,7 @@ export const STORY: Section[] = [
       await s.type("#mg0", String(m.target));
       await s.click({ sel: "button", text: "Create project" }, 1600);
       await s.say("Its Overview says how ready it is for Execute, and what would help next");
+      await openTab(s, "Overview", 900);
       await s.think("Five of six parts are written. It says who and what it touches is still open, and where to write it.");
       await s.hover(".readiness", 1500);
     },
@@ -390,7 +392,7 @@ export const STORY: Section[] = [
     run: async (s) => {
       const n = S.needs;
       await s.say("In Needs, she builds her request from a few taps");
-      await s.click({ sel: "nav.tabs a", text: "Needs" }, 900);
+      await openTab(s, "Needs", 900);
       // An action button: the first press opens its name, the second adds
       await s.click('button.act[title="Add request"]', 500);
       await s.click('button.act[title="Add request"]', 600);
@@ -466,7 +468,7 @@ export const STORY: Section[] = [
       await s.click(".bell-btn", 300);
       await s.top();
       await s.hover(".next-step, .card", 900);
-      await s.click({ sel: "nav.tabs a", text: "Overview" }, 1000);
+      await openTab(s, "Overview", 1000);
       await s.say("Overview shows the project's readiness for Execute: outline, assessment, and options done");
       await s.think("Eighty percent. The only step left is mine: approve one option.");
       await s.hover(".readiness", 1400);
@@ -583,13 +585,14 @@ export const STORY: Section[] = [
     why: "The work's started. Let me sign in and see how it's going.",
     run: async (s) => {
       await s.say("On the board, she drags the project into Build");
-      await s.go(`${base}/projects?view=board`, "Board");
+      await s.go(`${base}/projects`, "Projects");
+      await s.click({ sel: ".switch button", text: "Board" }, 700);
       await s.drag({ sel: "article.pcard", text: KEY }, '.col[aria-label^="Build"]');
       await s.wait(600);
       await s.say("Pradeep plans the work and posts an update");
       await s.others(planWork, 900, "Pradeep planned the work and posted an update");
       await s.click({ sel: "article.pcard a.name", text: S.project.name }, 1200);
-      await s.click({ sel: "nav.tabs a", text: "Execute" }, 1000);
+      await openTab(s, "Execute", 1000);
       await s.say("She opens a task and leaves a comment");
       await s.think(S.voice.commentThink);
       await s.click({ sel: ".item-open", text: S.tasks[S.comment.task]! }, 900);
@@ -623,12 +626,12 @@ export const STORY: Section[] = [
     run: async (s: Stage) => {
       await s.say("Pradeep replays a week of real data. The first dry run finds a wrong assumption of his");
       await s.others(async () => { await moveTo("verify"); await failedDryRun(); await reviseTerms(); }, 1200, "Pradeep posted the failed dry run and revised terms");
-      await s.click({ sel: "nav.tabs a", text: "Overview" }, 1000);
+      await openTab(s, "Overview", 1000);
       await s.say("His update says what went wrong, including that it was his assumption");
       await s.think("He says the dry run flagged too much because he assumed the wrong thing.");
       await s.hover({ sel: ".card, article, section", text: S.updates.fail.title }, 1600);
       await s.say("The fix is outside what she approved, so it comes as revised terms, not a surprise invoice");
-      await s.click({ sel: "nav.tabs a", text: "Needs" }, 1000);
+      await openTab(s, "Needs", 1000);
       await s.think(`Ten more hours, and nothing else changes. ${MONEY.firstHours} becomes ${MONEY.hours}.`);
       await s.hover(".revised-terms", 1600);
       await s.say("She approves the revised terms, and signs again");
@@ -661,10 +664,10 @@ export const STORY: Section[] = [
         }
         await uploadFiles("observe");
       }, 900, "Pradeep posted the test results and recorded the numbers");
-      await s.click({ sel: "nav.tabs a", text: "Overview" }, 1000);
+      await openTab(s, "Overview", 1000);
       if (!S.revision && (await s.has({ sel: ".card, article, section", text: S.updates.fail.title }))) await s.hover({ sel: ".card, article, section", text: S.updates.fail.title }, 1500);
       await s.hover({ sel: ".card, article, section", text: S.updates.pass.title }, 1500);
-      await s.click({ sel: "nav.tabs a", text: "Observe" }, 1000);
+      await openTab(s, "Observe", 1000);
       await s.say("Each measure shows its baseline, its target, and where it is now");
       await s.think(S.voice.numbersThink);
       await s.hover(".scores > *", 1200);
@@ -690,7 +693,7 @@ export const STORY: Section[] = [
       // The page remembers List or Timeline; the project row is in List
       await s.click({ sel: ".switch button", text: "List" }, 500);
       await s.click({ sel: ".ptr a", text: S.project.name }, 1000);
-      await s.click({ sel: "nav.tabs a", text: "Normalize" }, 1000);
+      await openTab(s, "Normalize", 1000);
       await s.say("She checks off the handover as each step is done");
       const steps: [string, string][] = [
         ["Accounts are in the client's name", S.voice.stepAccounts],

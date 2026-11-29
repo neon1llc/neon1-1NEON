@@ -5,6 +5,7 @@
 // the controls says whose side it is. Every name, business, and form here is made up.
 
 
+import { openTab } from "./tabs.ts";
 import { CONTACT_TO } from "../../../api/src/routes/contact.ts";
 import { liveEngine } from "../lib/api.ts";
 import type { Show, Stage } from "./player.ts";
@@ -191,7 +192,7 @@ export const JOURNEY: Show = {
         await s.say("He opens her project, as neon1 can in every account");
         await s.go(`${base}/projects`, "Projects");
         await s.click({ sel: ".ptr a, .tl-row a", text: PROJECT.name }, 1000);
-        await s.click({ sel: "nav.tabs a", text: "Needs" }, 900);
+        await openTab(s, "Needs", 900);
         await s.click({ sel: ".item-open", text: "One real example" }, 900);
         await s.say("He asks his question in a comment, which she sees in 1NEON and by email");
         await s.type('textarea[aria-label="Write a comment"]', "Thanks, Noor. How many people use the office PC, and is the register on the same network?");

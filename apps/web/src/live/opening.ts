@@ -4,6 +4,7 @@
 // and a link from the FAQs into the middle of the story all start this way.
 
 
+import { openTab } from "./tabs.ts";
 import { liveEngine } from "../lib/api.ts";
 import type { Section, Stage } from "./player.ts";
 import { MailWindow } from "./props.ts";
@@ -84,11 +85,11 @@ export async function walkTo(s: Stage, path: string) {
   if (page === "projects" && key && key !== "new") {
     await s.think("Our project is under Projects.");
     await s.go(`${org}/projects`, "Projects");
-    // Each row opens through its link in either layout: List's .ptr or Timeline's .tl-row
-    await s.click({ sel: `.ptr a[href$="/projects/${key}"], .tl-row a[href$="/projects/${key}"]` }, 900);
+    // Each project opens through its link in any view: List's .ptr, Board's card, or Timeline's .tl-row
+    await s.click({ sel: `.ptr a[href$="/projects/${key}"], article.pcard a[href$="/projects/${key}"], .tl-row a[href$="/projects/${key}"]` }, 900);
     if (tab && TAB[tab]) {
       await s.think(`${TAB[tab]} is the tab I want.`);
-      await s.click({ sel: "nav.tabs a", text: TAB[tab]! }, 900);
+      await openTab(s, TAB[tab]!, 900);
     }
   } else if (PAGE[page!]) {
     await s.go(`${org}/${page}`, PAGE[page!]);
