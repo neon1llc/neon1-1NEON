@@ -103,6 +103,14 @@ textarea { min-height: 96px; resize: vertical; }
    the accent, so it suits both themes and never floats far off to the side */
 /* A dropdown's arrow sits well inside its box (room on both sides), in the accent. Browsers that can style
    the open list get neon1's own arrow instead (Motion, at the end of this file) */
+/* Browser defaults that sit off the shared scale, set to its steps (decision A): a button's 1px 6px padding on
+   fixed-size icon buttons, a checkbox's 3px margins, a paragraph's or list's 1em margins, a list's 40px indent.
+   :where() keeps these at zero specificity, so every styled rule still wins */
+:where(.icon-act, .icon-btn, .row-menu-btn) { padding: 0; }
+:where(input[type=checkbox], input[type=radio]) { margin: 0; }
+:where(p, ul, ol, dl, blockquote, figure) { margin-block: var(--sp-4); }
+:where(p, ul, ol).small, :where(.small) :where(p, ul, ol) { margin-block: var(--sp-3); }
+:where(ul, ol) { padding-inline-start: var(--sp-5); }
 /* A select's arrow sits as far in from its right edge as its text sits from its left: one inset, --sel-in, sets both, and
    a smaller select (.sel-sm, a board card's stage) changes only that */
 select { --sel-in: var(--sp-3); appearance: none; -webkit-appearance: none; width: auto; max-width: 100%; padding-left: var(--sel-in); padding-right: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); cursor: pointer; text-overflow: ellipsis; --arr-color: var(--accent); }
@@ -1333,7 +1341,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .side .badge { font-size: min(var(--fs-xs), calc(var(--box) * .5)); }
 /* Collapsed, every rail icon sits on the rail's middle whatever size a short window gives it (a smaller icon
    kept its left inset and left the spare width on the right) */
-.side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
+.side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
+.side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
 
 
 /* --- Phones sideways: the camera cutout (2026-11-09) ---
@@ -1341,7 +1350,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    space under it in its own color: the menu rail in Mini (its width already includes the inset), or
    the top bar, page, and tab bar themselves in Default, which pad their contents past it. The same on
    the right edge, where the other side's inset is */
-:root { --gut: 28px; --inl: 0px; }
+:root { --gut: var(--sp-5); --inl: 0px; }
 @media (max-width: 900px) { :root { --gut: 16px; } }
 .shell:not(.mini) { --inl: env(safe-area-inset-left); }
 .top { padding-left: calc(var(--gut) + var(--inl)); padding-right: calc(var(--gut) + env(safe-area-inset-right)); }
@@ -2456,7 +2465,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
    boxes' (gold only in All clients, as the banner). The arrow is the site's drawn one, in the accent, turning down
    as the list unrolls in the same time */
 .side { --air: calc((var(--row) - var(--box)) / 2); }
-.side.open .org-full { margin: var(--air) var(--sp-1) 0; flex: none; } /* never squeezed when the menu scrolls */
+.side.open .org-full { margin: var(--sp-1) var(--sp-1) 0; flex: none; } /* never squeezed when the menu scrolls */
 .side .org-mini { flex: none; }
 .shell.mini .side:not(.open) .org-mini { margin-top: var(--air); }
 .side .org-full .org { height: var(--box); border-radius: var(--sp-2); } /* the icon boxes' corner */
@@ -2690,7 +2699,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .shell.mini .side:not(.open):not(.leaving) .side-head .brand { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
   /* Collapsed, every icon sits on the rail's middle whatever size short windows give it (a smaller icon used to
      keep its left inset and leave the extra width on the right) */
-  .shell.mini .side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
+  .shell.mini .side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
+  .shell.mini .side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
   /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
      rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
   .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
@@ -2773,7 +2783,10 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* Every portal page ends with room for Neo's button: scrolled to the bottom, the content stops one gap above it, the same
    gap the button keeps from the screen's side and from the edge or the tab bar under it */
 :root { --neo-gap: 16px; --neo-size: 48px; }
-.shell:not(.example) .content { --neo-clear: calc(var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom))) + var(--neo-size) + var(--neo-gap)); padding-bottom: var(--neo-clear); }
+/* Room under the last thing on a page for the Neo button: a spacer as tall as it needs, so the page's own
+   padding stays on the scale */
+.shell:not(.example) .content { --neo-clear: calc(var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom))) + var(--neo-size) + var(--neo-gap)); padding-bottom: 0; }
+.shell:not(.example) .content::after { content: ""; display: block; height: var(--neo-clear); }
 /* The last thing on a page keeps no space of its own under it, so the gap above the button stays that one gap */
 .shell:not(.example) .content :is(.page-in > :last-child, .page-in > :last-child > :last-child, .page-in > :last-child > :last-child > :last-child) { margin-bottom: 0; }
 
