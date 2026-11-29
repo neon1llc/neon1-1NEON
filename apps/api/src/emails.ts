@@ -37,26 +37,31 @@ export function inviteEmail(opts: { orgName: string; inviter: string; url: strin
 /** The sign-in code email Cognito sends through the custom message trigger. `code` may be Cognito's
  * {####} placeholder; the browser demo passes a real one */
 export function signInCodeEmail(opts: { code: string; portal: string; at?: Date; zone?: string; gate?: boolean }) {
-  // Mail apps that offer to copy a code (Gmail's "Code requested") look for a plain sentence naming the
-  // code; the preheader and the first line both say it that way. Cognito fills in the code in the body
-  // only, so the subject carries the time it was sent: mail apps then don't stack every code into one
-  // conversation, where an old one is easy to grab
+  // With the real code (the custom email sender, the browser demo) the subject leads with it, which mail apps
+  // that offer to copy a code read first. Cognito's {####} fills in the body only, so there the subject carries
+  // the time instead. Either way each subject differs, so codes never stack into one conversation
   const sent = when(opts.at ?? new Date(), opts.zone).match(/\d{1,2}:\d{2}\s[AP]M\s[^\s(]+/)?.[0];
   // The private dev site's gate signs in through the same pool; its email says so, and `portal` is where its link lands
   const to = opts.gate ? "neon1 dev" : "1NEON";
-  return codeEmail({ kind: "sign-in code", title: "Your sign-in code", says: `Your ${to} sign-in code is`, lead: `Use it to sign in to ${to}.`, to, subject: `Your ${to} sign-in code, sent ${sent}`, code: opts.code, portal: opts.portal, at: opts.at, zone: opts.zone, action: "Sign in with this code" });
+  return codeEmail({ kind: "sign-in code", title: "Your sign-in code", says: `Your ${to} sign-in code is`, to, subject: codeSubject(opts.code, `${to} sign-in code`, `Your ${to} sign-in code, sent ${sent}`), code: opts.code, portal: opts.portal, at: opts.at, zone: opts.zone, action: "Sign in with this code" });
 }
 
 
+/** "123456 is your 1NEON sign-in code" once the code is known. The words after the code keep the phrases the
+ * mailbox code filters match ("sign-in code", "reset code", "verification code") */
+export const codeSubject = (code: string, name: string, without: string) => (code === "{####}" ? without : `${code} is your ${name}`);
+
+
 /** One code email, for each kind of code Cognito sends. `portal` is the sign-in page */
-export function codeEmail(o: { kind: string; title: string; says: string; lead: string; subject: string; code: string; portal: string; at?: Date; zone?: string; action?: string; to?: string }) {
+export function codeEmail(o: { kind: string; title: string; says: string; lead?: string; subject: string; code: string; portal: string; at?: Date; zone?: string; action?: string; to?: string }) {
   const at = o.at ?? new Date();
   const signIn = o.action !== undefined;
   const mail = factMail({
     kicker: o.kind,
     title: o.title,
     preheader: `${o.says} ${o.code}. It works for a few minutes.`,
-    intro: [`${o.says} ${o.code}. ${o.lead}`],
+    // The code shows once, large, straight under the words that name it
+    intro: [`${o.says}:`],
     code: o.code,
     facts: [
       { k: "Works for", v: "A few minutes" },
@@ -67,7 +72,7 @@ export function codeEmail(o: { kind: string; title: string; says: string; lead: 
     action: signIn ? { label: o.action!, url: `${o.portal}#code=${o.code}` } : { label: "Open 1NEON", url: o.portal },
     why: signIn
       ? `Someone asked to sign in to ${o.to ?? "1NEON"} with this email address. The link works in the browser where you asked for the code. The code works anywhere for a few minutes.`
-      : "Someone asked for this code for your 1NEON account.",
+      : `Someone asked for this code for your 1NEON account.${o.lead ? ` ${o.lead}` : ""}`,
     settings: { text: "If it wasn't you, ignore this email. The code expires on its own." },
   });
   return { subject: o.subject, ...mail, as: "security" as SenderKind };

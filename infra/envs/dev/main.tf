@@ -117,6 +117,8 @@ module "api" {
   records_bucket_arn      = module.records.bucket_arn
   public_url              = local.public_url
   gate_client_id          = data.aws_ssm_parameter.gate_client_id.value
+  code_sender             = true
+  code_from               = local.security_from
   auth_domain             = local.auth_domain
   mail_from               = local.mail_from
   ses_identity_arn        = local.ses_identity_arn
@@ -171,6 +173,7 @@ module "auth" {
   ses_configuration_set          = aws_sesv2_configuration_set.dev.configuration_set_name
   mail_from                      = local.security_from
   pre_sign_up_arn                = module.api.trigger_arn
+  code_key_arn                   = module.api.code_key_arn
   google_client_id               = ""
   google_client_secret_parameter = "/1neon/dev/google_client_secret"
 }

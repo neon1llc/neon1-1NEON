@@ -13,6 +13,11 @@ variable "ses_identity_arn" { type = string }
 variable "ses_configuration_set" { type = string }
 variable "mail_from" { type = string }
 variable "pre_sign_up_arn" { type = string }
+# Set to have the trigger send code emails itself (custom email sender); empty leaves Cognito sending
+variable "code_key_arn" {
+  type    = string
+  default = null
+}
 variable "google_client_id" {
   type    = string
   default = ""
@@ -78,10 +83,18 @@ resource "aws_cognito_user_pool" "main" {
     configuration_set     = var.ses_configuration_set
   }
 
-  # One trigger function: refuses first-time Google sign-ins without an invite, and brands code emails
+  # One trigger function: refuses first-time Google sign-ins without an invite, and brands or sends code emails
   lambda_config {
     pre_sign_up    = var.pre_sign_up_arn
     custom_message = var.pre_sign_up_arn
+    kms_key_id     = var.code_key_arn
+    dynamic "custom_email_sender" {
+      for_each = var.code_key_arn == null ? [] : [var.code_key_arn]
+      content {
+        lambda_arn     = var.pre_sign_up_arn
+        lambda_version = "V1_0"
+      }
+    }
   }
 
   # An email change takes effect only after the new address is verified
