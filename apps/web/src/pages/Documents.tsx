@@ -109,11 +109,14 @@ export function Documents() {
               return (
                 <div className={`revision${r.status !== "issued" || stale ? " faded" : ""}`} key={r.id}>
                   <div>
+                    {/* Pieces on a line are spaced by a gap, never by typed spaces */}
+                    <div className="rev-line">
                     <Link to={`/o/${org.slug}/projects/${r.key}/proposal?r=${r.rev}`} {...NEW_TAB}><b>{r.title}</b></Link>
-                    <span className="small muted"> · {r.key} · issued {new Date(r.issuedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{r.issuerName ? ` by ${r.issuerName}` : ""}</span>
-                    <div className="small">
+                    <span className="small muted">· {r.key} · issued {new Date(r.issuedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{r.issuerName ? ` by ${r.issuerName}` : ""}</span>
+                    </div>
+                    <div className="small rev-line">
                       {r.decided.length ? <span className="tag client">approved {r.decided.join(", ")}</span> : r.status === "superseded" ? <span className="tag">replaced by a later revision</span> : stale ? <span className="tag warn">prices may have changed</span> : <span className="tag">waiting on a decision</span>}
-                      {r.note && <span className="muted"> {r.note}</span>}
+                      {r.note && <span className="muted">{r.note}</span>}
                     </div>
                     {markups.length > 0 && <FileList docs={markups} empty="" />}
                   </div>

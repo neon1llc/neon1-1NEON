@@ -566,9 +566,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         <h2 className="section-h" id="people">People {canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</h2>
         {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{(me.operator ? isOwnOrg(org.slug) : access === "admin") ? ", or name a decision maker under People" : ""}.</p>}
         {p.people.length === 0 ? <p className="muted small">No one on this project yet.</p> : (
-          <div className="rows">
+          <div className="rows rows-people">
             {p.people.map((x) => (
-              <div className="row" key={x.userId} style={{ gridTemplateColumns: "auto 1fr auto" }}>
+              <div className="row" key={x.userId}>
                 <Avatar id={x.userId} name={names.get(x.userId) ?? "?"} />
                 <span>{names.get(x.userId) ?? (members.data ? "Former member" : "Name not loaded")}</span>
                 <span className="s">{ROLE_SHORT[x.role]}</span>
@@ -795,7 +795,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
             {kind === "option" ? (
               <Options items={list} all={items} docs={docs} path={path} project={project} />
             ) : kind === "purchase" ? (
-              <div>{list.map((i) => <PurchaseRow key={i.id} item={i} path={path} project={project} receipts={docs.filter((d) => d.itemId === i.id)} onStatus={(status) => void patch(i, { status })} />)}</div>
+              <div className="item-list">{list.map((i) => <PurchaseRow key={i.id} item={i} path={path} project={project} receipts={docs.filter((d) => d.itemId === i.id)} onStatus={(status) => void patch(i, { status })} />)}</div>
             ) : kind === "metric" ? (
               list.length ? <div className="scores">{list.map((m) => (
                 <MetricCard key={m.id} item={m} path={path} onReading={canWrite ? (value) => {
@@ -804,7 +804,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
                 } : undefined} />
               ))}</div> : null
             ) : (
-              <div>{list.map((i) => (
+              <div className="item-list">{list.map((i) => (
                 <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void patch(i, { status: i.status === "done" ? "open" : "done" }) : undefined}
                   extra={kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
                     : kind === "discovery" && !i.body.trim() && canWrite ? <Answer question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" })} />
