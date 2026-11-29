@@ -9,9 +9,8 @@
     <meta name="description" content="1NEON: the neon1 client project portal." />
     <title>1NEON · neon1</title>
     <!-- The 1NEON rings, with no ground. A tab sits in the browser's own bar, so they follow the browser's light or dark, not the app's mode:
-         the PNGs by media query, the SVG (listed last, so tabs prefer it) by its own. The ICO can't follow, so it carries the light drawing.
+         the PNGs by media query, the SVG by its own. No ICO is linked: Chrome would pick it over these in dark mode.
          The app's files cache for a year, so a redrawn icon takes a new name -->
-    <link rel="icon" href="/1NEON/1neon-tab.ico" sizes="16x16 32x32 48x48" vite-ignore />
     <link rel="icon" href="/1NEON/1neon-tab-light.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: light)" vite-ignore />
     <link rel="icon" href="/1NEON/1neon-tab-dark.png" type="image/png" sizes="48x48" media="(prefers-color-scheme: dark)" vite-ignore />
     <link rel="icon" href="/1NEON/1neon-icon.svg" type="image/svg+xml" sizes="any" vite-ignore />
