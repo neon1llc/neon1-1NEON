@@ -29,7 +29,7 @@ import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
-import { Act } from "../components/Act.tsx";
+import { Act, Acts } from "../components/Act.tsx";
 
 
 // Singular and plural labels for each kind of item
@@ -588,8 +588,10 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {canWrite && (
           <p className="small" style={{ marginTop: 18 }}>
             {/* Archiving asks first, as deleting does: the project leaves every list and locks. Restoring doesn't need to */}
+<Acts>
             <Act icon={p.archived ? ArchiveRestore : Archive} label={p.archived ? "Restore from archive" : "Archive this project"} tone={p.archived ? undefined : "danger"} run={() => void archive()} />
             {!p.archived && !isQuickFix(p) && <Act icon={Shuffle} label={isBench(p) ? "Run on NEON's stages" : "Run as a Workbench"} run={() => void switchWay()} />}
+            </Acts>
           </p>
         )}
       </aside>

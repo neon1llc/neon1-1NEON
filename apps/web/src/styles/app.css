@@ -2885,6 +2885,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 :root { --k-urgent: var(--red); --k-suggested: var(--amber); --k-general: var(--accent); }
 .cpills { display: inline-flex; align-items: center; gap: 4px; }
 .cpill { --k: var(--k-general); display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 .5em; border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: 99px; background: color-mix(in srgb, var(--k) 12%, var(--panel)); color: var(--k); font: 600 var(--fs-xs) var(--mono); line-height: 1; white-space: nowrap; }
+/* Ink centering: a short label in a box is trimmed to its cap height, so flex or grid centering puts the
+   letters (not the font's line box, with its descender room) on the box's middle. Count pills sat 1px high */
+.ink-c { display: block; text-box: trim-both cap alphabetic; }
 .cpill.urgent { --k: var(--k-urgent); }
 .cpill.suggested { --k: var(--k-suggested); }
 .cpill.general { --k: var(--k-general); }

@@ -36,7 +36,7 @@ function Totals({ rows }: { rows: ViewRow[] }) {
   return (
     <span className="cpills">
       <span className="sr-only">{said}</span>
-      <span className={`cpill ${held.kind}`} aria-hidden="true" title={said}>{held.n}{held.kind === "urgent" ? " !" : ""}</span>
+      <span className={`cpill ${held.kind}`} aria-hidden="true" title={said}><span className="ink-c">{held.n}{held.kind === "urgent" ? " !" : ""}</span></span>
     </span>
   );
 }

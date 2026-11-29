@@ -35,8 +35,9 @@ function FeedbackGlyph() {
 export function ReportBug({ kind = "link" }: { kind?: "row" | "feedbackRow" | "link" | "button" | "buttons" | "corner" }) {
   if (LIVE) return null;
   const arrow = <span className="out-arrow" aria-hidden="true" />;
-  const props = { href: reportBug(), target: "_blank", rel: "noopener", title: "Opens in a new tab" } as const;
-  const fprops = { href: sendFeedback(), target: "_blank", rel: "noopener", title: "Opens in a new tab" } as const;
+  // The title is the only name a mini rail icon shows on hover, so it names the place as well as the new tab
+  const props = { href: reportBug(), target: "_blank", rel: "noopener", title: "Report a bug (opens in a new tab)" } as const;
+  const fprops = { href: sendFeedback(), target: "_blank", rel: "noopener", title: "Feedback (opens in a new tab)" } as const;
   return kind === "row" ? (
     <a className="out bug-link bug-row" {...props}><span className="ico" aria-hidden="true"><BugGlyph /></span><span className="lbl">Report a bug{arrow}</span></a>
   ) : kind === "feedbackRow" ? (

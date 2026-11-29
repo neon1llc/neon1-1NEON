@@ -35,9 +35,9 @@ export function CountPills({ counts, className = "" }: { counts?: Counts; classN
   if (!counts || !(counts.urgent || counts.suggested || counts.general)) return null;
   return (
     <span className={`cpills ${className}`}>
-      {counts.urgent > 0 && <span className="cpill urgent" title={`${counts.urgent} urgent`}>{counts.urgent}</span>}
-      {counts.suggested > 0 && <span className="cpill suggested" title={`${counts.suggested} suggested`}>{counts.suggested}</span>}
-      {counts.general > 0 && <span className="cpill general" title={`${counts.general} to know`}>{counts.general}</span>}
+      {counts.urgent > 0 && <span className="cpill urgent" title={`${counts.urgent} urgent`}><span className="ink-c">{counts.urgent}</span></span>}
+      {counts.suggested > 0 && <span className="cpill suggested" title={`${counts.suggested} suggested`}><span className="ink-c">{counts.suggested}</span></span>}
+      {counts.general > 0 && <span className="cpill general" title={`${counts.general} to know`}><span className="ink-c">{counts.general}</span></span>}
     </span>
   );
 }
