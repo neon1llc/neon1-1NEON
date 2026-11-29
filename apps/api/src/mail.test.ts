@@ -118,6 +118,28 @@ describe("notice emails", () => {
     expect(noticeEmail({ ...base, by: "You", action: "prospect.signedup", summary: "x signed up", operator: true, important: true }).replyTo).toBeUndefined();
   });
 
+  it("uses plain operator wording in alerts", async () => {
+    const { noticeEmail } = await import("./emails.ts");
+    const m = noticeEmail({ ...base, action: "prospect.signedup", summary: "x signed up", operator: true, important: true });
+    expect(m.text).toContain("You receive this as an operator in 1NEON.");
+    expect(m.text).not.toContain("You're super");
+  });
+
+  it("does not repeat security changes or reply instructions", async () => {
+    const { passkeyEmail, factorRemovedEmail, requestEmail } = await import("./emails.ts");
+    const passkey = passkeyEmail({ url: "https://x/me", what: "A passkey" });
+    const removed = factorRemovedEmail({ url: "https://x/me", what: "Your authenticator app", how: "removed" });
+    const request = requestEmail({ kind: "assessment", what: "an assessment", note: "", who: "Dana", email: "dana@example.com", org: "Kim Dental", free: true, url: "https://x/o", at: new Date("2026-11-19T22:45:00Z") });
+    expect(passkey.text).toContain("You can now use it to confirm admin actions.");
+    expect(passkey.text).not.toContain("A passkey was just added");
+    expect(passkey.text).not.toMatch(/Change\s+Added/);
+    expect(removed.text).not.toContain("Your authenticator app was just removed");
+    expect(removed.text).not.toMatch(/Change\s+Removed/);
+    expect(removed.text.toLowerCase().match(/reply to this email/g)).toHaveLength(1);
+    expect(request.text.toLowerCase().match(/reply to this email/g)).toHaveLength(1);
+    expect(request.replyTo).toBe("dana@example.com");
+  });
+
   it("escapes what people typed", async () => {
     const { noticeEmail } = await import("./emails.ts");
     const m = noticeEmail({ ...base, orgName: "<b>Org</b>", action: "comment.created", summary: 'FLOW-1: <script>x</script> commented on "y"' });
@@ -144,7 +166,7 @@ describe("every email", () => {
   it("has a short subject with no dev tag, one action, a reason for arriving, and the same facts in text and HTML", async () => {
     const { samples } = await import("./scripts/mail-samples.ts");
     const all = samples();
-    expect(all.length).toBeGreaterThanOrEqual(22);
+    expect(all.length).toBeGreaterThanOrEqual(30);
     for (const m of all) {
       const at = `${m.name}: ${m.subject}`;
       expect(m.subject.length, at).toBeLessThanOrEqual(90);
@@ -167,6 +189,7 @@ describe("every email", () => {
       // One primary action: a single button, and its address is in the text too
       const buttons = m.html.match(/class="btn" href="([^"]+)"/g) ?? [];
       expect(buttons.length, at).toBe(1);
+      expect(/<a class="btn"[^>]*style="[^"]*padding:14px 22px 10\.815px/.test(m.html), at).toBe(true);
       const href = /class="btn" href="([^"]+)"/.exec(m.html)![1]!.replace(/&#38;/g, "&").replace(/&#35;/g, "#").replace(/&#61;/g, "=").replace(/&#37;/g, "%");
       expect(m.text.replace(/\s/g, ""), at).toContain(href.replace(/&#\d+;/g, "").replace(/\s/g, "").slice(0, 20));
       // Nothing to scroll sideways at 320px: no fixed widths wider than a phone

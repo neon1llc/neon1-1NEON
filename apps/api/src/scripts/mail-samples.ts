@@ -10,10 +10,14 @@ import { neon1Only } from "../dev-guard.ts";
 import { bugMail, bugSubject } from "../lib/bugmail.ts";
 import { contactMail, contactSubject } from "../lib/contactmail.ts";
 import { feedbackMail, feedbackSubject } from "../lib/feedbackmail.ts";
+import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
+import { messageMail } from "../lib/messagemail.ts";
 import { codeEmail, factorRemovedEmail, inviteEmail, noticeEmail, passkeyEmail, prospectFacts, requestEmail, signInCodeEmail } from "../emails.ts";
 import { quietEmail } from "../routes/prospects.ts";
+import { decisionEmail, optionsEmail } from "../routes/reminders.ts";
 import { fromHeader, type SenderKind } from "../mail.ts";
-import type { Tenant } from "@1neon/domain";
+import { INACTIVE_DAYS, type Tenant } from "@1neon/domain";
+import { factMail, subjectOf } from "../lib/factmail.ts";
 
 export interface Sample { name: string; as: SenderKind; subject: string; text: string; html: string; replyTo?: string; attachments?: Attachment[] }
 
@@ -75,6 +79,51 @@ export function samples(): Sample[] {
   add("1neon-security-email-code", "security", codeEmail({ kind: "email confirmation", title: "Confirm your email", says: "Your 1NEON confirmation code is", lead: "Enter it in 1NEON to confirm this address.", subject: "Confirm your email for 1NEON", code: "305918", portal: "https://dev.neon1.tech/1NEON/", at }));
   add("1neon-security-passkey", "security", passkeyEmail({ url: "https://dev.neon1.tech/1NEON/me", email: "tomas@example.com", at }));
   add("1neon-security-factor-removed", "security", factorRemovedEmail({ url: "https://dev.neon1.tech/1NEON/me", what: "Your authenticator app", how: "removed", email: "tomas@example.com", at }));
+
+  // Decisions, quotes, project messages, and chat use the same mail layout
+  add("1neon-decision-reminder", "portal", decisionEmail({ name: "Harborline Outfitters", slug: "harborline" } as Tenant, [{ title: "Approve the stock export", projectKey: "FLOW-1" } as never], true, "https://dev.neon1.tech/1NEON/", false));
+  const before = [{ id: "a", title: "Weekly export", version: 1 }] as never;
+  const after = [{ id: "a", title: "Weekly export", version: 2 }, { id: "b", title: "Nightly sync", version: 1 }] as never;
+  add("1neon-options-issued", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Proposal 0041-r2", before, after, named: true, quick: false, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
+  add("1neon-quote-ready", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after, named: true, quick: true, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
+  add("1neon-outline-tip", "portal", {
+    subject: subjectOf("Outline tips", "FLOW-1 Stock export"),
+    ...factMail({
+      kicker: "outline tip",
+      title: "Outline tips",
+      sub: "Harborline Outfitters",
+      preheader: "FLOW-1: name the source file and who reviews it.",
+      intro: ["FLOW-1 Stock export has 4 of 8 outline parts written. A few words on what's missing make the assessment and our call sharper.", "When it reads right to you, ask for an assessment from Next step on Home."],
+      facts: [{ k: "FLOW-1", v: "Stock export · 4 of 8", href: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1" }],
+      blocks: [["FLOW-1 tips", "Name the source file and who reviews it."]],
+      action: { label: "Open FLOW-1", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1" },
+      why: "You're a member of Harborline Outfitters on 1NEON, and an outline there isn't finished yet.",
+      settings: { text: "Turn outline tips off in your 1NEON profile, under Notifications.", url: "https://dev.neon1.tech/1NEON/me#notifications" },
+      reply: "Reply to this email to reach me.",
+    }),
+    as: "portal",
+    replyTo: "hello@neon1.tech",
+  });
+  add("1neon-inactivity-reminder", "portal", {
+    subject: subjectOf("Sign in by December 16, 2026", "Harborline Outfitters"),
+    ...factMail({
+      kicker: "account activity",
+      title: "Sign in before December 16, 2026 to keep Harborline Outfitters active",
+      sub: "Harborline Outfitters",
+      preheader: "Signing in is enough.",
+      intro: ["Nobody has opened Harborline Outfitters in 1NEON for a while. Without a sign-in by December 16, 2026, it's suspended.", "A suspension deletes nothing, and you can ask to recommission it any time. Reply to this email to talk."],
+      facts: [{ k: "Suspended on", v: "December 16, 2026" }],
+      action: { label: "Open 1NEON", url: "https://dev.neon1.tech/1NEON/o/harborline" },
+      why: `You're an admin of Harborline Outfitters in 1NEON. An organization with no activity for ${INACTIVE_DAYS} days is suspended.`,
+      reply: "Reply to this email to reach me.",
+    }),
+    as: "portal",
+    replyTo: "hello@neon1.tech",
+  });
+  add("1neon-chat-alert", "reach", chatAlertMail({ name: "Dana Kim", email: "dana@example.com", org: "Kim Dental", free: true, body: "Could we review the intake steps?", replyable: true, unread: 2, url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-chat-reply", "portal", chatReplyMail({ body: "I can review the intake steps with you.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "A message was reported", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-project-message", "portal", messageMail({ by: "Tomas Greer", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "The sample file is ready to review.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", at, zone: "America/New_York" }));
   return out;
 }
 
