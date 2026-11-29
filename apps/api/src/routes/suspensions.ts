@@ -217,7 +217,7 @@ export function suspensionRoutes(app: App, k: Kit) {
 
 
 /** The reminder before an inactivity suspension: to the organization's admins, with the date it happens */
-function dormantEmail(t: Tenant, when: string, url: string) {
+export function dormantEmail(t: Tenant, when: string, url: string) {
   const mail = factMail({
     kicker: "account activity",
     title: `Sign in before ${when} to keep ${t.name} active`,

@@ -118,6 +118,21 @@ describe("notice emails", () => {
     expect(noticeEmail({ ...base, by: "You", action: "prospect.signedup", summary: "x signed up", operator: true, important: true }).replyTo).toBeUndefined();
   });
 
+  it("does not repeat security changes or reply instructions", async () => {
+    const { passkeyEmail, factorRemovedEmail, requestEmail } = await import("./emails.ts");
+    const passkey = passkeyEmail({ url: "https://x/me", what: "A passkey" });
+    const removed = factorRemovedEmail({ url: "https://x/me", what: "Your authenticator app", how: "removed" });
+    const request = requestEmail({ kind: "assessment", what: "an assessment", note: "", who: "Dana", email: "dana@example.com", org: "Kim Dental", free: true, url: "https://x/o", at: new Date("2026-11-19T22:45:00Z") });
+    expect(passkey.text).toContain("You can now use it to confirm admin actions.");
+    expect(passkey.text).not.toContain("A passkey was just added");
+    expect(passkey.text).not.toMatch(/Change\s+Added/);
+    expect(removed.text).not.toContain("Your authenticator app was just removed");
+    expect(removed.text).not.toMatch(/Change\s+Removed/);
+    expect(removed.text.toLowerCase().match(/reply to this email/g)).toHaveLength(1);
+    expect(request.text.toLowerCase().match(/reply to this email/g)).toHaveLength(1);
+    expect(request.replyTo).toBe("dana@example.com");
+  });
+
   it("escapes what people typed", async () => {
     const { noticeEmail } = await import("./emails.ts");
     const m = noticeEmail({ ...base, orgName: "<b>Org</b>", action: "comment.created", summary: 'FLOW-1: <script>x</script> commented on "y"' });
@@ -144,7 +159,7 @@ describe("every email", () => {
   it("has a short subject with no dev tag, one action, a reason for arriving, and the same facts in text and HTML", async () => {
     const { samples } = await import("./scripts/mail-samples.ts");
     const all = samples();
-    expect(all.length).toBeGreaterThanOrEqual(22);
+    expect(all.length).toBeGreaterThanOrEqual(30);
     for (const m of all) {
       const at = `${m.name}: ${m.subject}`;
       expect(m.subject.length, at).toBeLessThanOrEqual(90);

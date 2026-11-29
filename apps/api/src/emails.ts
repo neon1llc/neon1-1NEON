@@ -86,14 +86,12 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
     intro: [opts.effect],
     facts: [
       { k: "Sign-in method", v: opts.what },
-      { k: "Change", v: opts.how[0]!.toUpperCase() + opts.how.slice(1) },
       ...(opts.email ? [{ k: "Account", v: opts.email }] : []),
       { k: "Sent", v: when(at, opts.zone) },
     ],
     todo: "If this wasn't you, reply to this email now.",
     action: { label: "Open your profile", url: opts.url },
     why: "Every change to how you sign in to 1NEON is emailed to you, even one you made yourself.",
-    reply: "Reply to this email to reach me.",
   });
   return { subject: subjectOf(`${opts.what} was ${opts.how}`, "your 1NEON account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
 }
@@ -102,14 +100,14 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
 /** Notice that a passkey (or other sign-in method) was added, with where to check */
 export function passkeyEmail(opts: { url: string; what?: string; email?: string; at?: Date; zone?: string }) {
   const what = opts.what ?? "A passkey";
-  return securityEmail({ ...opts, what, how: "added", effect: `${what} was just added to your 1NEON account. You can now use it to confirm admin actions.` });
+  return securityEmail({ ...opts, what, how: "added", effect: "You can now use it to confirm admin actions." });
 }
 
 
 /** Notice that a sign-in method was removed or replaced */
 export function factorRemovedEmail(opts: { url: string; what: string; how: "removed" | "replaced"; email?: string; at?: Date; zone?: string }) {
   const after = opts.how === "replaced" ? "Codes from the old one no longer work." : "It can no longer confirm admin actions.";
-  return securityEmail({ ...opts, effect: `${opts.what} was just ${opts.how} on your 1NEON account. ${after} Other sessions must confirm again before admin actions.` });
+  return securityEmail({ ...opts, effect: `${after} Other sessions must confirm again before admin actions.` });
 }
 
 
@@ -283,7 +281,6 @@ export function requestEmail(o: { kind: "assessment" | "call"; what: string; upd
     todo: "Reply to this email to answer them, or open their account.",
     action: { label: "Open the account", url: o.url },
     why: `You're super in 1NEON, and someone in ${o.free ? "a free account" : "a client organization"} asked for the next step.`,
-    reply: "Reply to this email to answer them directly.",
   });
   return { subject: subjectOf(title, `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
 }

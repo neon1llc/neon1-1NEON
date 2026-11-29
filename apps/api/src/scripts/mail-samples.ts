@@ -10,10 +10,15 @@ import { neon1Only } from "../dev-guard.ts";
 import { bugMail, bugSubject } from "../lib/bugmail.ts";
 import { contactMail, contactSubject } from "../lib/contactmail.ts";
 import { feedbackMail, feedbackSubject } from "../lib/feedbackmail.ts";
+import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
+import { messageMail } from "../lib/messagemail.ts";
 import { codeEmail, factorRemovedEmail, inviteEmail, noticeEmail, passkeyEmail, prospectFacts, requestEmail, signInCodeEmail } from "../emails.ts";
 import { quietEmail } from "../routes/prospects.ts";
+import { decisionEmail, optionsEmail } from "../routes/reminders.ts";
 import { fromHeader, type SenderKind } from "../mail.ts";
 import type { Tenant } from "@1neon/domain";
+import { outlineEmail } from "../routes/nudges.ts";
+import { dormantEmail } from "../routes/suspensions.ts";
 
 export interface Sample { name: string; as: SenderKind; subject: string; text: string; html: string; replyTo?: string; attachments?: Attachment[] }
 
@@ -75,6 +80,21 @@ export function samples(): Sample[] {
   add("1neon-security-email-code", "security", codeEmail({ kind: "email confirmation", title: "Confirm your email", says: "Your 1NEON confirmation code is", lead: "Enter it in 1NEON to confirm this address.", subject: "Confirm your email for 1NEON", code: "305918", portal: "https://dev.neon1.tech/1NEON/", at }));
   add("1neon-security-passkey", "security", passkeyEmail({ url: "https://dev.neon1.tech/1NEON/me", email: "tomas@example.com", at }));
   add("1neon-security-factor-removed", "security", factorRemovedEmail({ url: "https://dev.neon1.tech/1NEON/me", what: "Your authenticator app", how: "removed", email: "tomas@example.com", at }));
+
+  // Decisions, quotes, project messages, and chat use the same mail layout
+  add("1neon-decision-reminder", "portal", decisionEmail({ name: "Harborline Outfitters", slug: "harborline" } as Tenant, [{ title: "Approve the stock export", projectKey: "FLOW-1" } as never], true, "https://dev.neon1.tech/1NEON/", false));
+  const before = [{ id: "a", title: "Weekly export", version: 1 }] as never;
+  const after = [{ id: "a", title: "Weekly export", version: 2 }, { id: "b", title: "Nightly sync", version: 1 }] as never;
+  add("1neon-options-issued", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Proposal 0041-r2", before, after, named: true, quick: false, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
+  add("1neon-quote-ready", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after, named: true, quick: true, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
+  const tipsOrg = { name: "Harborline Outfitters", slug: "harborline" } as Tenant;
+  const unfinished = [{ p: { key: "FLOW-1", name: "Stock export" }, have: 4, missing: ["today", "measure"], last: at.toISOString() }] as never;
+  add("1neon-outline-tip", "portal", outlineEmail(tipsOrg, unfinished, 1, "https://dev.neon1.tech/1NEON/"));
+  add("1neon-inactivity-reminder", "portal", { ...dormantEmail(tipsOrg, "December 16, 2026", "https://dev.neon1.tech/1NEON/o/harborline"), replyTo: "hello@neon1.tech" });
+  add("1neon-chat-alert", "reach", chatAlertMail({ name: "Dana Kim", email: "dana@example.com", org: "Kim Dental", free: true, body: "Could we review the intake steps?", replyable: true, unread: 2, url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-chat-reply", "portal", chatReplyMail({ body: "I can review the intake steps with you.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "A message was reported", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-project-message", "portal", messageMail({ by: "Tomas Greer", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "The sample file is ready to review.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", at, zone: "America/New_York" }));
   return out;
 }
 
