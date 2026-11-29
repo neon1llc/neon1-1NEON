@@ -35,9 +35,10 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | | Kept by super (off the inactivity clock) | Settings, super section |
 | Agreement | Signed at 2.3 (2025, by a now-deactivated admin) and at the current edition | Agreement |
 | | Case-study and naming choices changed over time | Agreement |
-| Board | Listen renamed Discover; custom Security review stage; hidden Parked stage | Workflow, Settings |
-| | WIP limits Build 2 (holds 5), Verify 1 | Workflow |
-| Ways of working | Steps (NEON) | NEB-1 and every NEON project |
+| Board | Listen renamed Discover; custom Security review stage; hidden Parked stage | Projects (Board view), Settings |
+| | WIP limits Build 2 (holds 5), Verify 1 | Projects (Board view) |
+| Ways of working | Overview (no lens set: opens first) | SRC-1, KEY-1, most projects |
+| | NEON (opens on the stage's layer) | NEB-1 (Needs); any project's NEON lens |
 | | Board | MORPH-1, TANK-1 |
 | | Timeline | APOC-1 |
 | | Page (Workbench) | NOTE-1 (beginning), MOUSE-1 (done) |

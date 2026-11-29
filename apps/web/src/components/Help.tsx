@@ -36,7 +36,7 @@ interface Guide {
 
 
 // The pages that have guidance; every signed-in route maps to one
-export type PageKey = "home" | "board" | "projects" | "project" | "newproject" | "layer" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "prospects" | "needs" | "execute" | "observe" | "normalize";
+export type PageKey = "home" | "projects" | "project" | "newproject" | "layer" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "prospects" | "needs" | "execute" | "observe" | "normalize";
 
 
 // Plain words, one idea per line. The tours point at data-tour names that pages put on their elements
@@ -56,30 +56,23 @@ export const GUIDES: Record<PageKey, Guide> = {
       { at: "activity", title: "Activity log", text: "What people did lately, newest first, with each edit's changes. Scroll inside it for more." },
     ],
   },
-  board: {
-    title: "Board",
-    purpose: "Every project as a card, in the stage it's in right now.",
-    howto: ["Editors and admins drag a card or use its Move to menu.", "Moving past Decide without an approved option asks for a reason."],
+  projects: {
+    title: "Projects",
+    purpose: "Every project, as a list, a board by stage, or a timeline.",
+    howto: ["Switch between List, Board, and Timeline.", "Search, filter by layer, or sort the list.", "On the Board, editors and admins hold a card or use its Move to menu. Moving past Decide without an approved option asks for a reason.", "Editors and admins start a New project, and archive or restore one from its row menu."],
     tour: [
+      { at: "new-project", title: "New project", text: "A name and how you like to see the work." },
+          { at: "project-list", title: "Your projects", text: "Each row shows the stage, health, and target date." },
       { at: "board-column", title: "Stages", text: "Columns run left to right, from the first call to care after handover." },
       { at: "board-card", title: "Projects", text: "Hold a card to move it to another stage, or open it to see the work." },
     ],
   },
-  projects: {
-    title: "Projects",
-    purpose: "Every project, as a list or a timeline.",
-    howto: ["Switch between List and Timeline.", "Search, filter by layer, or sort the list.", "Editors and admins start a New project, and archive or restore one from its row menu."],
-    tour: [
-      { at: "new-project", title: "New project", text: "Answer a few questions to start with the right checklist." },
-      { at: "project-list", title: "Your projects", text: "Each row shows the stage, health, and target date." },
-    ],
-  },
   project: {
     title: "Project",
-    purpose: "One project, seen the way you work: a shared page, a board, a timeline, or NEON's steps.",
-    howto: ["Pick how to look at it: Page to write together, Board to move cards, Timeline to plan by dates, Steps for NEON. Everyone sees the same work, and your pick is remembered.", "Start with Next step.", "Each layer tab has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.", "Editors and admins set health and post updates under How is it going?", "A client admin names the decision maker under People."],
+    purpose: "One project, seen the way you work. Overview says what it is and where it stands.",
+    howto: ["Pick how to look at it: Overview, Page to write together, Updates to talk it through, Board to move cards, Timeline to plan by dates, or NEON for its four layers. Everyone sees the same work, and your pick is remembered.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.", "Editors and admins post a status update under Updates, with the project's health.", "A client admin names the decision maker under People."],
     tour: [
-      { at: "lenses", title: "Ways to look at it", text: "Page, Updates, Board, Timeline, or Steps. Same work, your choice." },
+      { at: "lenses", title: "Ways to look at it", text: "Overview, Page, Updates, Board, Timeline, or NEON. Same work, your choice." },
       { at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." },
       { at: "readiness", title: "Ready for Execute", text: "0 to 100% before work starts: six outline parts, the assessment, options, and a decision." },
       { at: "stage", title: "Stage", text: "Where the project is. It moves on when this stage's work is done." },
@@ -90,30 +83,30 @@ export const GUIDES: Record<PageKey, Guide> = {
     title: "Needs",
     purpose: "What's wanted, the options, and the decision.",
     howto: ["Anyone here can add a request and comment.", "Send a file neon1 asked for with Upload beside it.", "Compare options, then Read the proposal for the full terms. A quick fix has one quote instead.", "To approve, type your name as your signature. That's for the decision maker, or a client admin if none is named, once your organization signs the service agreement."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. Overview sums them up." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
   },
   execute: {
     title: "Execute",
     purpose: "The work: tasks, purchases, hours, and invoices.",
     howto: ["Tap an item's title for its owner, due date, details, and comments.", "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.", "neon1 logs hours. On an estimate, they're shown against its range.", "Open an invoice to read, print, or pay it, or to dispute part of it.", "Delivery and review shows the handover, your review date, the defect period, and anything neon1 is waiting on."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. Overview sums them up." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
   },
   observe: {
     title: "Observe",
     purpose: "Whether it worked: measures, checks, and incidents.",
     howto: ["Editors and admins add a dated reading to a measure, shown against its starting number and target.", "Tick a check once it's tested."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. Overview sums them up." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
   },
   normalize: {
     title: "Normalize",
     purpose: "Handover, training, and care.",
     howto: ["Tick handover steps as they're done.", "When neon1 records the handover, please review within 10 business days. The decision maker signs once to accept, and silence never counts as acceptance. Check it and accept takes one step early.", "How did it go? is optional. neon1 quotes it only if you tick the box, without names."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. Overview sums them up." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
   },
   newproject: {
     title: "New project",
     purpose: "Start a project on one screen.",
-    howto: ["Only the name is required.", "Pick how you like to see the work: Page, Updates, Board, Timeline, or Steps. Anyone can switch later.", "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.", "Ask for a quote or a proposal from inside the project."],
+    howto: ["Only the name is required.", "Pick how you like to see the work: Page, Updates, Board, Timeline, or NEON. Anyone can switch later, and every project has an Overview.", "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.", "Ask for a quote or a proposal from inside the project."],
     tour: [{ at: "wizard", title: "One screen", text: "A name and how you like to see the work. You can change everything later." }],
   },
   layer: {
@@ -191,7 +184,7 @@ export const GUIDES: Record<PageKey, Guide> = {
 // A free account's own people see less on these pages, so their help differs
 export const FREE: Partial<Record<PageKey, { purpose?: string; howto: string[] }>> = {
   home: { howto: ["Outline up to three projects, then ask for an assessment under Next step.", "On the calendar, choose a day to see it or add to it.", "Your account shows how long it's kept, with Keep it 30 more days and Download a copy.", "View shows or hides any card; Arrange moves and resizes them; Tidy up repacks them."] },
-  project: { howto: ["Pick how to look at it: Page, Updates, Board, Timeline, or Steps. Everyone sees the same work.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each layer tab has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Ready for Execute shows what's left to outline. Everything in it is optional.", "Set health and post updates under How is it going?"] },
+  project: { howto: ["Pick how to look at it: Overview, Page, Updates, Board, Timeline, or NEON. Everyone sees the same work.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Ready for Execute shows what's left to outline. Everything in it is optional.", "Post a status update under Updates, with the project's health."] },
   needs: { purpose: "What's wanted.", howto: ["Add requests and the details behind them. Tap an item's title to comment.", "Options and approvals start once we're working together."] },
   execute: { purpose: "The work: tasks, milestones, and changes.", howto: ["Tap an item's title for its owner, due date, details, and comments."] },
   normalize: { howto: ["Tick handover steps as they're done."] },
@@ -217,7 +210,6 @@ export function pageKey(path: string): PageKey {
   if (/\/projects\/[^/]+/.test(path)) return "project";
   if (path.endsWith("/agreement")) return "agreement";
   if (path.endsWith("/projects")) return "projects";
-  if (path.includes("/workflow")) return "board";
   if (path.includes("/layer/")) return "layer";
   if (path.endsWith("/people")) return "people";
   if (path.endsWith("/documents")) return "files";
@@ -287,8 +279,7 @@ export function runTour(steps: Step[], onDone?: () => void) {
 // The welcome tour: the frame first (menu, search, help), then this page's own steps, then where to replay it
 const FRAME: Step[] = [
   { at: "nav-home", title: "Home", text: "Start here. It shows what needs you." },
-  { at: "nav-board", title: "Board", text: "Every project, in the stage it's in." },
-  { at: "nav-projects", title: "Projects and files", text: "Each project keeps its needs, work, results, and files together." },
+  { at: "nav-projects", title: "Projects and files", text: "Every project as a list, a board by stage, or a timeline; each keeps its needs, work, results, and files together." },
   { at: "nav-layers", title: "N E O N", text: "Needs, Execute, Observe, Normalize: the four layers of every project." },
   { at: "menu", title: "Menu", text: "Every page and the four layers. Choose Mini on your profile to keep the menu's icons on screen." },
   { at: "search", title: "Search", text: "Jump to any page or project, or start something new." },

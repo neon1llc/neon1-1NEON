@@ -1,10 +1,12 @@
-// apps/web/src/pages/Projects.tsx - Projects hub: every project as a sortable, filterable list, or on a
-// timeline from start to target date. The list and timeline views follow Kaneo and Plane.
+// apps/web/src/pages/Projects.tsx - Projects hub: every project as a sortable, filterable list, on the
+// stage board (Workflow.tsx), or on a timeline from start to target date. The list and timeline views
+// follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
 import { isClosed, type Layer, type Project } from "@1neon/domain";
 import { useMemo, useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
@@ -25,6 +27,10 @@ const SORTS = {
 type Sort = keyof typeof SORTS;
 
 
+// The views, left to right; switching pans that way
+const VIEWS = ["list", "board", "timeline"] as const;
+type View = (typeof VIEWS)[number];
+
 // The person's last view and sort, kept in this browser only
 const VIEW_KEY = "1neon.projects.view";
 const read = (k: string, d: string) => prefs.get(k, d);
@@ -39,7 +45,9 @@ export function Projects() {
   const [archived, setArchived] = useState(false);
   const [layer, setLayer] = useState<Layer | "all">("all");
   const [sort, setSort] = useState<Sort>(() => read(`${VIEW_KEY}.sort`, "stage") as Sort);
-  const [view, setView] = useState<"list" | "timeline">(() => read(VIEW_KEY, "list") as "list" | "timeline");
+  // ?view=board (the old Board address lands here) wins over the remembered view
+  const [params] = useSearchParams();
+  const [view, setView] = useState<View>(() => (VIEWS.find((v) => v === params.get("view")) ?? read(VIEW_KEY, "list")) as View);
   useTopBar(<span>{org.name} · Projects</span>, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
   const stage = new Map(org.stages.map((s, i) => [s.id, { ...s, at: i }]));
@@ -79,23 +87,25 @@ export function Projects() {
   };
   const menu = (p: Project) => canWrite && <RowMenu label={`More for ${p.key}`} actions={[p.archived ? { label: "Restore from archive", run: () => void setArchived_(p, false) } : { label: "Archive…", run: () => void setArchived_(p, true) }]} />;
 
-  // List sits left of Timeline, so switching pans that way
-  const pick = (v: "list" | "timeline") => { if (v === view) return; write(VIEW_KEY, v); slide(v === "timeline" ? "next" : "back", () => setView(v)); };
+  const pick = (v: View) => { if (v === view) return; write(VIEW_KEY, v); slide(VIEWS.indexOf(v) > VIEWS.indexOf(view) ? "next" : "back", () => setView(v)); };
   const order = (s: Sort) => { setSort(s); write(`${VIEW_KEY}.sort`, s); };
   // Loading, or failed with nothing to show: no empty list and no "No projects yet" until it answers
   const wait = gate([projects]);
   return (
     <>
-      {/* Title, the list or timeline switch, and New project for editors */}
+      {/* Title, the list, board, or timeline switch, and New project for editors */}
       <div className="page-head">
         <h1 className="page-title">Projects</h1>
         {/* Two plain toggle buttons: Tab reaches each, Enter or Space picks it, and the pressed one is announced */}
         <div className="switch" role="group" aria-label="View">
           <button type="button" aria-pressed={view === "list"} onClick={() => pick("list")}>List</button>
+          <button type="button" aria-pressed={view === "board"} onClick={() => pick("board")} data-tour="nav-board">Board</button>
           <button type="button" aria-pressed={view === "timeline"} onClick={() => pick("timeline")}>Timeline</button>
         </div>
         {canWrite && <Link className="btn btn-primary" data-tour="new-project" to={`/o/${summary.slug}/projects/new`}>New project</Link>}
       </div>
+      {/* The board is every live project by stage, with its own moves */}
+      {view === "board" ? <div className="slide-stage"><Workflow embedded /></div> : <>
       {/* Search, layer filter, sort, and archived */}
       <div className="filters">
         <input type="search" aria-label="Search projects" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -142,6 +152,7 @@ export function Projects() {
       ) : (
         <Timeline projects={list} slug={summary.slug} menu={menu} stageOf={(p) => { const st = stage.get(p.stageId); return { name: st?.name ?? "", layer: st?.layer ?? "needs", last: isClosed(org.stages, p.stageId) }; }} />
       )}
+      </>}
     </>
   );
 }

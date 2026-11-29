@@ -1,5 +1,5 @@
-// apps/web/src/pages/Project.tsx - One project: an overview, then a tab per layer (Needs,
-// Execute, Observe, Normalize).
+// apps/web/src/pages/Project.tsx - One project: the lens switch (Lenses.tsx), Next step above every lens,
+// the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
 import { benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage } from "@1neon/domain";
@@ -104,15 +104,18 @@ export function ProjectPage() {
   const wait = gate([detail], { out });
   if (wait || !detail.data) return wait;
   const { project: p, items } = detail.data;
-  // The lens in the address, else the one this person (or the project) opens on. Steps is NEON's
-  // Overview and layer tabs
-  const lens: Lens = tabParam === "page" || tabParam === "updates" || tabParam === "board" || tabParam === "timeline" ? tabParam : tabParam ? "steps" : lensFor(p);
-  const tab = lens === "steps" ? (tabParam ?? "overview") : lens;
+  // The lens in the address, else the one this person (or the project) opens on. A layer's word in the
+  // address (needs, execute, ...) is the NEON lens on that layer
+  const named = (["overview", "page", "updates", "board", "timeline"] as const).find((l) => l === tabParam);
+  const lens: Lens = named ?? (tabParam ? "steps" : lensFor(p));
+  // NEON opens on the layer of the project's stage: Decide opens Needs, Build opens Execute
+  const stageLayer = org.stages.find((s) => s.id === p.stageId)?.layer ?? "needs";
+  const tab = lens === "steps" ? (tabParam ?? layerSlug(isBench(p) ? "execution" : stageLayer)) : lens;
   const kindLabel = (k: ItemKind) => KIND_LABEL[k][0];
   // Stage progress: earlier stages are done, the current one is lit
   const stageAt = org.stages.findIndex((s) => s.id === p.stageId);
-  // The open tab's position, so moving to a later tab pans left and an earlier one pans right
-  const at = tab === "overview" ? 0 : LAYERS.indexOf(tab as Layer) + 1;
+  // The open layer's position, so moving to a later layer pans left and an earlier one pans right
+  const at = LAYERS.indexOf(layerFromSlug(tab) ?? "needs");
   // A tab slides to the next one when the browser can. When it can't (no support, less motion asked
   // for, a walkthrough setting up out of sight), it's a plain move: a transition the router can't
   // make would only have it draw the page late
@@ -145,27 +148,25 @@ export function ProjectPage() {
         <OnionProgress progress={prog} size={44} />
         {p.archived && <span className="tag warn">archived</span>}
       </h1>
-      {/* How to look at it: the shared page, a board, a timeline, or NEON's steps */}
-      <LensBar base={base} current={lens} pid={p.id} />
+      {/* How to look at it: the overview, the shared page, updates, a board, a timeline, or NEON's layers */}
+      <LensBar base={base} current={lens} pid={p.id} neon={layerSlug(isBench(p) ? "execution" : stageLayer)} />
       {/* What's waiting on someone shows the same above every lens */}
-      {lens !== "steps" && <NextStep project={p} items={items} stage={org.stages[stageAt]} base={base} />}
+      <NextStep project={p} items={items} stage={org.stages[stageAt]} base={base} />
+      {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <UpdatesLens project={p} base={base} />}
       {lens === "board" && <BoardLens project={p} items={items} kindLabel={kindLabel} />}
       {lens === "timeline" && <TimelineLens project={p} items={items} kindLabel={kindLabel} />}
       {lens === "steps" && <>
-      {/* What to do now, worked out from the stage and the items */}
-      <NextStep project={p} items={items} stage={org.stages[stageAt]} base={base} />
-      {/* Overview, then one tab per layer with its item count; at is the open tab's position */}
-      <nav className="tabs" aria-label="Project sections" data-tour="layers">
-        <NavLink to={`${base}/overview`} viewTransition onClick={(e) => toTab(e, `${base}/overview`, 0)} className={() => (tab === "overview" ? "active" : "")}>Overview</NavLink>
+      {/* One tab per layer with its item count; at is the open tab's position */}
+      <nav className="tabs" aria-label="NEON layers" data-tour="layers">
         {tabs.map((l) => (
-          <NavLink key={l} to={`${base}/${layerSlug(l)}`} viewTransition onClick={(e) => toTab(e, `${base}/${layerSlug(l)}`, LAYERS.indexOf(l) + 1)}><LayerBadge layer={l} /><span className="tab-name">{bench && l === "execution" ? "Workbench" : layerName(l)}<small className="sub"><span className="sr">, </span>{bench && l === "execution" ? "Notes, to-dos, and files" : layerHint(l)}</small></span> {prog[l][1] > 0 && <span className="muted" aria-label={`${prog[l][0]} of ${prog[l][1]} done`} title={`${prog[l][0]} of ${prog[l][1]} done`}>{prog[l][0]}/{prog[l][1]}</span>}</NavLink>
+          <NavLink key={l} to={`${base}/${layerSlug(l)}`} viewTransition onClick={(e) => toTab(e, `${base}/${layerSlug(l)}`, LAYERS.indexOf(l))}><LayerBadge layer={l} /><span className="tab-name">{bench && l === "execution" ? "Workbench" : layerName(l)}<small className="sub"><span className="sr">, </span>{bench && l === "execution" ? "Notes, to-dos, and files" : layerHint(l)}</small></span> {prog[l][1] > 0 && <span className="muted" aria-label={`${prog[l][0]} of ${prog[l][1]} done`} title={`${prog[l][0]} of ${prog[l][1]} done`}>{prog[l][0]}/{prog[l][1]}</span>}</NavLink>
         ))}
       </nav>
       {/* The section under the tabs pans by tab order */}
       <div className="slide-stage">
-      {tab === "overview" ? <Overview project={p} items={items} docs={detail.data.docs} /> : layerFromSlug(tab) ? <LayerTab layer={layerFromSlug(tab)!} project={p} items={items} docs={detail.data.docs} edits={detail.data.edits} /> : <Empty text="That section doesn't exist." />}
+      {layerFromSlug(tab) ? <LayerTab layer={layerFromSlug(tab)!} project={p} items={items} docs={detail.data.docs} edits={detail.data.edits} /> : <Empty text="That section doesn't exist." />}
       </div>
       </>}
     </>
@@ -422,7 +423,7 @@ function Presence({ edits }: { edits: EditMarker[] }) {
 
 
 /** Overview: decision, summary and outcome, measures, status, and people */
-function Overview({ project: p, items, docs }: { project: Project; items: Item[]; docs: DocumentRecord[] }) {
+function Overview({ project: p, items, docs, base }: { project: Project; items: Item[]; docs: DocumentRecord[]; base: string }) {
   const { org, canWrite, access, prospect } = useOrg();
   const me = useSession();
   const members = useMembers(org.id);
@@ -438,21 +439,6 @@ function Overview({ project: p, items, docs }: { project: Project; items: Item[]
   // A save that hit a newer version: that version, and the change being saved, until the person chooses
   const [conflict, setConflict] = useState<{ current: Project; patch: Record<string, unknown> }>();
   const [peopleOpen, setPeopleOpen] = useState(false);
-  // A written status update with its health, shown on Home; one post at a time
-  const [posting, setPosting] = useState(false);
-  const [post, setPost] = useState({ title: "", health: p.health as string });
-  const [sending, runSend] = useSubmit();
-  const postUpdate = () => runSend(async () => {
-    try {
-      await api(`/t/${org.id}/projects/${p.id}/items`, { method: "POST", body: { kind: "update", title: post.title, fields: { health: post.health } } });
-      setPosting(false);
-      setPost({ title: "", health: post.health }); // reset again from the project when the next update opens
-      toast("Update posted");
-    } catch (e) {
-      toast(problem(e));
-    }
-    refresh();
-  });
   // The current decision (the same one Next step names), measures, and status update feed the overview
   const decision = currentDecision(items).decision;
   const metrics = items.filter((i) => i.kind === "metric");
@@ -522,7 +508,7 @@ function Overview({ project: p, items, docs }: { project: Project; items: Item[]
         {decision && <DecisionCard d={decision} names={names} />}
         {/* Editors can change the summary and outcome in place */}
         {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
-        {!editing && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
+        {!editing && !isBench(p) && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
         {/* Editors change the basics in place, under the same questions the new-project form asked */}
         {editing ? (
           <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) void save(editBase, { name: draft.name.trim(), summary: draft.summary, outcome: draft.outcome, targetDate: draft.targetDate || null }); }}>
@@ -572,16 +558,13 @@ function Overview({ project: p, items, docs }: { project: Project; items: Item[]
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
           {update && <div className="small"><span className="muted">Latest update ({ago(update.updatedAt)})</span><br />{update.title}</div>}
-          {canWrite && <button className="btn btn-ghost btn-sm" style={{ justifySelf: "start" }} onClick={() => {
-            // A new update starts from the project's health as it is now; an unsent draft keeps its own (EP-01)
-            if (!post.title.trim()) setPost({ title: "", health: p.health });
-            setPosting(true);
-          }}>Post an update</button>}
+          {/* Status updates are written where every update lives, with the health that goes with them */}
+          {!p.archived && <Link className="btn btn-ghost btn-sm" style={{ justifySelf: "start" }} to={`${base}/updates#status`}>Post an update</Link>}
           {p.flags.length > 0 && <div className="small"><span className="tag warn">sensitive data: {p.flags.join(", ")}</span></div>}
         </div>
         {/* Project roles, with a fallback for people who left the organization */}
         <h2 className="section-h" id="people">People {canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</h2>
-        {!p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{(me.operator ? isOwnOrg(org.slug) : access === "admin") ? ", or name a decision maker under People" : ""}.</p>}
+        {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{(me.operator ? isOwnOrg(org.slug) : access === "admin") ? ", or name a decision maker under People" : ""}.</p>}
         {p.people.length === 0 ? <p className="muted small">No one on this project yet.</p> : (
           <div className="rows">
             {p.people.map((x) => (
@@ -610,21 +593,6 @@ function Overview({ project: p, items, docs }: { project: Project; items: Item[]
           </p>
         )}
       </aside>
-      {/* Post an update: one line on how it's going, and the health that goes with it */}
-      <Dialog open={posting} onClose={() => setPosting(false)} label="Post an update">
-        <h2>How is it going?</h2>
-        <form className="form" onSubmit={(e) => { e.preventDefault(); if (post.title.trim()) void postUpdate(); }}>
-          <div><label htmlFor="up-h">Health</label>
-            <select id="up-h" value={post.health} onChange={(e) => setPost({ ...post, health: e.target.value })} aria-describedby={post.health !== p.health ? "up-h-now" : undefined}>
-              <option value="on_track">On track</option><option value="at_risk">At risk</option><option value="off_track">Off track</option><option value="not_started">Not assessed</option>
-            </select>
-            {/* Posting sets the project's health, so a difference from the current one is said out loud */}
-            {post.health !== p.health && <p id="up-h-now" className="small muted" style={{ margin: "4px 0 0" }}>The project is {HEALTH_LABEL[p.health as keyof typeof HEALTH_LABEL]?.toLowerCase() ?? p.health} now; posting changes it.</p>}
-          </div>
-          <div><label htmlFor="up-t">In a sentence</label><textarea id="up-t" rows={2} style={{ minHeight: 0 }} value={post.title} onChange={(e) => setPost({ ...post, title: e.target.value })} maxLength={160} placeholder="e.g. migration finished. Testing starts Monday" /></div>
-          <div className="actions"><button className="btn btn-primary" disabled={!post.title.trim() || sending}>{sending ? "Posting…" : "Post"}</button><button type="button" className="btn btn-ghost" onClick={() => setPosting(false)}>Cancel</button></div>
-        </form>
-      </Dialog>
       {/* Who's on the project and in what role; the decision maker approves options */}
       {/* Stays open until it saves, so a "Confirm it's you" check in the way never loses the choice */}
       <PeopleDialog open={peopleOpen} onClose={() => setPeopleOpen(false)} people={p.people} version={p.version} onSave={(list, version) => void save(version, { people: list }).then((done) => { if (done) setPeopleOpen(false); })} />

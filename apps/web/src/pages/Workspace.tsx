@@ -420,7 +420,7 @@ export function WorkspacePage() {
       { key: "file", icon: FilePlus2, label: "Add a file", note: "Share documents and exports", to: `${base}/documents`, when: canWrite },
       { key: "invite", icon: UserPlus, label: "Invite someone", note: "Bring in your team", to: `${base}/people`, when: canAdmin },
       { key: "chat", icon: MessageSquare, label: "Message me", note: "Ask anything, right here", act: () => dispatchEvent(new Event("1neon:chat")), when: !me.operator },
-      { key: "board", icon: Kanban, label: "Board", note: "Every item by stage", to: `${base}/workflow`, when: true },
+      { key: "board", icon: Kanban, label: "Board", note: "Every project by stage", to: `${base}/projects?view=board`, when: true },
       { key: "projects", icon: Folder, label: "All projects", note: "Status and history", to: `${base}/projects`, when: true },
       { key: "settings", icon: SlidersHorizontal, label: "Settings", note: "Your organization", to: `${base}/settings`, when: admin },
       { key: "faqs", icon: CircleHelp, label: "FAQs", note: "Short answers", to: "/faqs", when: true },

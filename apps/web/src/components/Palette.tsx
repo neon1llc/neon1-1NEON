@@ -73,7 +73,7 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
             {org && (
               <>
                 <Command.Item onSelect={go(() => nav(`${base}/workspace`))}>Home</Command.Item>
-                <Command.Item onSelect={go(() => nav(`${base}/workflow`))}>Board</Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/projects?view=board`))}>Board</Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/projects`))}>Projects</Command.Item>
                 <Command.Item onSelect={go(() => nav(`${base}/documents`))}>Files</Command.Item>
                 

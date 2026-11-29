@@ -23,12 +23,12 @@ import { Act } from "../components/Act.tsx";
 // The kinds of work, Blank first, then lightest to most involved, Quick fix among them
 const KINDS = [...TEMPLATES].sort((a, b) => (a.id === "blank" ? -1 : b.id === "blank" ? 1 : a.level - b.level));
 // One line under each lens: what you'd do there
-const LENS_LINE: Record<Lens, string> = {
+const LENS_LINE: Record<Exclude<Lens, "overview">, string> = {
   page: "One shared page everyone writes in. Notes, needs, ideas, links.",
   updates: "Messages to everyone on it, answered here or by email, beside what changed.",
-  board: "Cards in To do, In progress, Done. Move them as work happens.",
+  board: "Cards in To do, In progress, Blocked, Done. Move them as work happens.",
   timeline: "Work placed on dates, with today and the target marked.",
-  steps: "NEON, step by step: needs, options, the work, results, handover.",
+  steps: "Needs, Execute, Observe, Normalize: options to approve, the work, results, handover.",
 };
 
 
@@ -39,8 +39,8 @@ export function NewProject() {
   const nav = useNavigate();
   const toast = useToast();
   const refresh = useRefresh(org.id);
-  // Clients start on the shared page, neon1 on NEON's steps
-  const [lens, setLens] = useState<Lens>(me.operator ? "steps" : "page");
+  // Clients start on the shared page, neon1 on NEON
+  const [lens, setLens] = useState<Exclude<Lens, "overview">>(me.operator ? "steps" : "page");
   const [kind, setKind] = useState("blank");
   const [name, setName] = useState("");
   const [projectSummary, setSummary] = useState("");
@@ -75,7 +75,7 @@ export function NewProject() {
       keepLens(p.id, lens);
       refresh();
       toast(`${p.key} created`);
-      nav(`/o/${summary.slug}/projects/${p.key}${lens === "steps" ? "" : `/${lens}`}`);
+      nav(`/o/${summary.slug}/projects/${p.key}/${lens === "steps" ? "needs" : lens}`);
     } catch (e) {
       const lost = e instanceof Unconfirmed;
       setUnsure(lost);
@@ -94,13 +94,14 @@ export function NewProject() {
         <fieldset className="np-q">
           <legend>How do you like to see the work?</legend>
           <div className="options np-lenses">
-            {LENSES.map((l) => {
+            {/* Every project has an Overview, so the choice is among the ways to work */}
+            {LENSES.filter((l) => l.id !== "overview").map((l) => {
               const Icon = l.icon;
               return (
                 <label key={l.id} className={`card option np-lens${lens === l.id ? " rec" : ""}`}>
-                  <input type="radio" name="lens" value={l.id} checked={lens === l.id} onChange={() => setLens(l.id)} className="sr" />
+                  <input type="radio" name="lens" value={l.id} checked={lens === l.id} onChange={() => setLens(l.id as Exclude<Lens, "overview">)} className="sr" />
                   <span className="np-lens-head"><Icon size={18} aria-hidden="true" /><b>{l.label}</b></span>
-                  <span className="helper">{LENS_LINE[l.id]}</span>
+                  <span className="helper">{LENS_LINE[l.id as Exclude<Lens, "overview">]}</span>
                 </label>
               );
             })}

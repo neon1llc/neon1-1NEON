@@ -97,7 +97,7 @@ const router = createBrowserRouter(
           children: [{ errorElement: <RouteError inFrame />, children: [
             { index: true, element: <Navigate to="workspace" replace /> },
             { path: "workspace", lazy: page(() => import("./pages/Workspace.tsx"), "WorkspacePage") },
-            { path: "workflow", lazy: page(() => import("./pages/Workflow.tsx"), "Workflow") },
+            { path: "workflow", element: <Navigate to="../projects?view=board" relative="path" replace /> },
             { path: "projects", lazy: page(() => import("./pages/Projects.tsx"), "Projects") },
             { path: "projects/new", lazy: page(() => import("./pages/NewProject.tsx"), "NewProject") },
             { path: "projects/:key", lazy: page(() => import("./pages/Project.tsx"), "ProjectPage") },

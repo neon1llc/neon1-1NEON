@@ -1,4 +1,5 @@
-// apps/web/src/pages/Workflow.tsx - Workflow: this organization's projects on the stage board.
+// apps/web/src/pages/Workflow.tsx - This organization's projects on the stage board: the Board view of
+// Projects (one place for projects, viewed as a list, a board, or a timeline, as Linear's Projects page).
 
 
 import { useState } from "react";
@@ -11,8 +12,8 @@ import { api, HttpError } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 
 
-// The organization's board; editors can move cards
-export function Workflow() {
+// The organization's board; editors can move cards. Inside Projects it leaves the title to that page
+export function Workflow({ embedded = false }: { embedded?: boolean }) {
   const { org, summary, canWrite } = useOrg();
   const projects = useProjects(org.id);
   const refresh = useRefresh(org.id);
@@ -20,7 +21,7 @@ export function Workflow() {
   // A move waiting on a reason, and the reason being typed
   const [pending, setPending] = useState<{ move: MoveRequest; message: string; back: boolean }>();
   const [reason, setReason] = useState("");
-  useTopBar(<span>{org.name} · Board</span>, [org.name]);
+  useTopBar(embedded ? null : <span>{org.name} · Board</span>, [org.name, embedded]);
 
   // Ask the API to move; it may need a reason (428) or report that someone moved the card first (409)
   const move = async (m: MoveRequest, why?: string) => {
@@ -49,8 +50,8 @@ export function Workflow() {
   const wait = gate([projects]);
   return (
     <>
-      <h1 className="page-title">Board</h1>
-      <p className="lead">
+      {!embedded && <h1 className="page-title">Board</h1>}
+      <p className={embedded ? "helper board-hint" : "lead"}>
         {/* Touch screens can't drag cards, so they hear only about the menu */}
         {!canWrite ? "Every project and where it stands." : "Hold a card to move it, or use its Move to menu."}
       </p>

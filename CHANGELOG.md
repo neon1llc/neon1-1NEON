@@ -5,14 +5,16 @@
 ## Unreleased
 
 ### Changed
+- The stage board is now the Board view of Projects, beside List and Timeline; the menu's Board entry and its old address lead there.
+- A Workbench project's Overview no longer shows Ready for Execute or asks for a decision maker.
 - Service agreement edition 2.5: deposits are due before work begins, a pause over an overdue amount needs 2 business days' notice to pay, an ending for a delay needs 14 days' notice, and one confidentiality clause. Earlier signers sign 2.5 before a new approval.
 - A fixed-price option can state what's due if it ends early. Changing case-study or naming choices asks the admin to confirm they're authorized.
 - A deleted account's confirmed number is held 30 days as a keyed identifier, not the number, and a STOP reply releases the number.
 
 ### Added
 - super can delete a client organization when it asks, from its Settings, by typing its name and recording who asked. Locked copies of its signatures and records are written first, and nothing is removed if they can't be.
-- New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on Steps.
-- Five views of one project's work: Page, Updates, Board, Timeline, and Steps. Each person's choice is remembered on their device.
+- New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on NEON.
+- Six views of one project: Overview first, then Page, Updates, Board, Timeline, and NEON, which opens on the layer of the project's stage. Each person's choice is remembered on their device. Status updates, with the project's health, are posted in Updates.
 - Shared pages, opened from the pen in the top bar or a project's Page view: several people write at once, and a page can be saved to Files.
 - Trin, a tab in the Neo panel, answers from the organization's own projects, pages, and files, with links to its sources, within daily and monthly limits. It's off until a model is configured.
 - Updates, a project's conversation: write to everyone on it, and see messages, status updates, comments on its items, and what changed in one stream, newest first. Everyone else gets each message by email and can answer by replying to that email; the answer posts as them, marked by email, only from their own address while they're still in the organization.

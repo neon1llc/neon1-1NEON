@@ -359,8 +359,8 @@ export const STORY: Section[] = [
       await s.type("#n", S.project.name);
       await s.think(S.voice.nowThink);
       await s.type("#s", S.project.today);
-      await s.think("We like to be walked through it. Steps.");
-      await s.click({ sel: "label.np-lens", text: "Steps" }, 500);
+      await s.think("We like to be walked through it. NEON.");
+      await s.click({ sel: "label.np-lens", text: "NEON" }, 500);
       await s.say("More about it holds the kind of work, what done looks like, an example, a date, and measures");
       await s.click({ sel: "summary", text: "More about it" }, 600);
       await s.think(S.voice.wrongTemplate);
@@ -583,7 +583,7 @@ export const STORY: Section[] = [
     why: "The work's started. Let me sign in and see how it's going.",
     run: async (s) => {
       await s.say("On the board, she drags the project into Build");
-      await s.go(`${base}/workflow`, "Board");
+      await s.go(`${base}/projects?view=board`, "Board");
       await s.drag({ sel: "article.pcard", text: KEY }, '.col[aria-label^="Build"]');
       await s.wait(600);
       await s.say("Pradeep plans the work and posts an update");

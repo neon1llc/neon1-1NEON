@@ -589,7 +589,7 @@ fieldset legend { font: var(--fs-xs) var(--mono); color: var(--muted); }
   /* Phones keep the compact rail, and the tab bar starts where it ends */
   .shell.mini .side:not(.open) { --padl: calc(6px + env(safe-area-inset-left)); --padr: 6px; }
   .shell.mini .tabbar { left: calc(var(--rail) + env(safe-area-inset-left)); }
-  .tabbar { box-sizing: border-box; display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 4px calc(env(safe-area-inset-bottom) + var(--under)); }
+  .tabbar { box-sizing: border-box; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 4px calc(env(safe-area-inset-bottom) + var(--under)); }
   /* The bar's own box runs --under past the screen's bottom edge. Some phone browsers (DuckDuckGo on
      iPhone) pin bottom:0 above their floating toolbar yet draw the page below it, and a painted overhang
      (a pseudo-element) didn't cover that strip there; the bar's box itself does. Off screen elsewhere */
@@ -3047,9 +3047,10 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .lens-updates { max-width: 760px; }
 .lens-updates .say { display: grid; gap: var(--sp-2); margin: 0 0 var(--sp-5); }
 .lens-updates .say textarea { min-height: 88px; resize: vertical; }
-.lens-updates .say .btn { justify-self: end; }
+.lens-updates .say-acts { display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.lens-updates .say-acts select { width: auto; }
 /* On a phone Neo's launcher holds the bottom right corner, so Send sits at the start of its row */
-@media (max-width: 640px) { .lens-updates .say .btn { justify-self: start; } }
+@media (max-width: 640px) { .lens-updates .say-acts { justify-content: flex-start; } }
 .stream { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
 .stream > li { display: grid; grid-template-columns: auto minmax(0, 1fr) var(--sp-6); gap: var(--sp-3); align-items: start; }
 .stream .s-head { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1); }
@@ -3100,3 +3101,4 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .np-lens-head b { color: var(--text); font-size: var(--fs-md); }
 .np-more > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
 .np-more-body { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
+.board-hint { margin: 0 0 var(--sp-3); }

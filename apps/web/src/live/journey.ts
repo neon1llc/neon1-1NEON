@@ -144,7 +144,7 @@ export const JOURNEY: Show = {
         await s.click({ sel: "a, button", text: "New project" }, 700);
         await s.type("#n", PROJECT.name);
         await s.type("#s", PROJECT.today);
-        await s.click({ sel: "label.np-lens", text: "Steps" }, 500);
+        await s.click({ sel: "label.np-lens", text: "NEON" }, 500);
         await s.click({ sel: "summary", text: "More about it" }, 600);
         await s.click({ sel: "label.option", text: "Security readiness" }, 500);
         await s.type("#o", PROJECT.outcome);
