@@ -23,6 +23,7 @@ import { offline } from "./lib/reads.ts";
 import "./styles/app.css";
 import "./styles/sentinel.css";
 import { keyboardSemantics } from "./lib/keys.ts";
+import { startInkCenter } from "./lib/inkcenter.ts";
 
 
 // iPhone browsers: the body scrolls and the page stays still, so nothing scrolls by under their bars
@@ -182,6 +183,7 @@ addEventListener("1neon:unconfirmed", (e) => {
   if (!String((e as CustomEvent<{ path?: string }>).detail?.path).startsWith("/auth/")) void queries.invalidateQueries();
 });
 
+startInkCenter();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queries}>
