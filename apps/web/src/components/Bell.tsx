@@ -102,7 +102,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
         <div className="bell-list" role="dialog" aria-label="Notifications" tabIndex={-1}>
           <div className="bell-head">
             <b>Notifications{unread > 0 && <small className="bell-new"> {unread} unread</small>}</b>
-            {unread > 0 && <Act icon={CheckCheck} label="Mark all read" run={readAll} />}
+            {unread > 0 && <Act icon={CheckCheck} label="Mark all read" confirm={{ title: "Mark everything read?" }} run={readAll} />}
           </div>
           {/* "Nothing yet" only when the list really answered empty; a failure says so instead */}
           <Stale reads={[q]} />

@@ -3,7 +3,7 @@
 
 
 import { fileLimitsLine } from "../lib/prospect.ts";
-import { X, RotateCw } from "lucide-react";
+import { Building2, Download, Folder, FolderInput, RotateCw, Trash2, X } from "lucide-react";
 import { fileState, PROSPECT_ACCEPT, proposalRef, revisions, VIEWABLE, type DocumentRecord, type FileState, type Item, type Layer } from "@1neon/domain";
 import { proposalRefOf } from "../lib/docx.ts";
 import { useRef, useState, type ReactNode } from "react";
@@ -11,7 +11,7 @@ import { api, HttpError, openable, send } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Dialog, LayerBadge, LAYERS, layerName, useAsk, useToast } from "./ui.tsx";
-import { Act } from "./Act.tsx";
+import { Act, Acts } from "./Act.tsx";
 
 
 // Where an upload is filed: nothing is organization level, a project alone is project level, and a layer
@@ -318,19 +318,25 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           <button className="btn btn-ghost" onClick={() => setMoveDoc(undefined)} autoFocus>Cancel</button>
         </div>
       </Dialog>
+      <div className="files-head" aria-hidden="true"><span>File</span><span>Actions</span></div>
       {list.map((d) => (
         <div className="file" key={d.id} id={`doc-${d.id}`}>
-          {d.projectId && d.layer ? <LayerBadge layer={d.layer} /> : <span className="badge level" aria-hidden="true">{d.projectId ? "P" : "O"}</span>}
+          {/* Where it's filed, at a glance: a layer's letter, or an icon for the project as a whole or the organization.
+              The first words under the name say the same, so a phone (no hover) loses nothing */}
+          {d.projectId && d.layer ? <LayerBadge layer={d.layer} /> : <span className="badge level" aria-hidden="true" title={d.projectId ? "Project level" : "Organization level"}>{d.projectId ? <Folder size={12} /> : <Building2 size={12} />}</span>}
           <div className="meta">
             {/* A ready file's name opens it, like other titles; others are plain text until they're ready */}
             {fileState(d) === "ready" ? <button type="button" className="t item-open" onClick={() => void view(d)} title={VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t">{d.name}</span>}
             <span className="s">{[placement(d, projectName), size(d.size), ago(d.createdAt), STATE_NOTE[fileState(d)], d.scan === "skipped" && fileState(d) === "ready" ? "not scanned (test site)" : ""].filter(Boolean).join(" · ")}</span>
             {(d.state === "failed" || d.state === "rejected") && <span className="s warn-text">Not available: {fileProblem(d)}</span>}
           </div>
+          {/* Round action buttons: the first press shows the name, the second acts. Move and Delete then ask */}
           <span className="acts">
-            <button className="chip" onClick={() => void download(d)} disabled={fileState(d) !== "ready"}>{fileState(d) === "checking" ? "Checking…" : "Download"}</button>
-            {fileState(d) === "ready" && (d.updatedBy === me.user.id || canWrite) && <button className="chip" onClick={() => openMove(d)} aria-label={`Move ${d.name}`}>Move</button>}
-            {(d.updatedBy === me.user.id || canAdmin) && <button className="chip" onClick={() => void remove(d)} aria-label={`Delete ${d.name}`}>Delete</button>}
+            <Acts>
+              <Act icon={Download} label={fileState(d) === "checking" ? "Checking…" : "Download"} title={`Download ${d.name}`} disabled={fileState(d) !== "ready"} run={() => void download(d)} />
+              {fileState(d) === "ready" && (d.updatedBy === me.user.id || canWrite) && <Act icon={FolderInput} label="Move" title={`Move ${d.name}`} run={() => openMove(d)} />}
+              {(d.updatedBy === me.user.id || canAdmin) && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${d.name}`} run={() => void remove(d)} />}
+            </Acts>
           </span>
         </div>
       ))}

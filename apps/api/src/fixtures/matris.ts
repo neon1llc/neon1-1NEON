@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.1.0";
+export const MATRIS_VERSION = "1.2.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -466,10 +466,11 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await doc({ name: "MATRIS network map.pdf", contentType: "application/pdf", updatedBy: neil!.id }, -40, MINI_PDF);
   await doc({ projectId: src.id, itemId: srcInv.id, name: "radio-vendor-invoice.txt", contentType: "text/plain", updatedBy: felicity!.id }, -5, "Radio vendor support contract\nRenewal invoice\n");
   await doc({ projectId: key.id, layer: "needs", name: "tool-list.txt", contentType: "text/plain", updatedBy: lennon!.id, needsApproval: true }, -11, "dispatch\nwork orders\nlock vendor\nworkspace\n");
-  // Files in each problem state: rejected by the scan, failed size check, still checking
+  // Files in each problem state: rejected by the scan, failed size check, a scan that never finished. A file
+  // can't stay "checking": the scheduled pass settles it within half an hour, so the fixture has none
   await doc({ projectId: key.id, name: "crew-roster.xlsm", contentType: "application/vnd.ms-excel.sheet.macroEnabled.12", scan: "infected", state: "rejected", updatedBy: sirus!.id }, -20);
   await doc({ projectId: morph.id, name: "billing-schema.sql", contentType: "application/sql", state: "failed", problem: "size_mismatch", updatedBy: lennon!.id }, -9);
-  await doc({ name: "tower-photos.zip", contentType: "application/zip", scan: "pending", state: "checking", updatedBy: neil!.id }, 0);
+  await doc({ name: "tower-photos.zip", contentType: "application/zip", scan: "pending", state: "failed", problem: "timeout", updatedBy: neil!.id }, -2);
   await cal({ title: "Neil on leave", kind: "leave", personId: neil!.id, date: date(4), endDate: date(8) });
   await cal({ title: "Office closed: Día de la Revolución", kind: "office", date: date(12) });
   await cal({ title: "Board meeting: inventory decision", kind: "meeting", date: date(6), time: "10:00", projectId: src.id });

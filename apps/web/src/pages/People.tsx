@@ -96,7 +96,7 @@ export function People() {
       {gate([members]) ?? <div tabIndex={0} style={{ overflowX: "auto", position: "relative" }}>
         {/* One row per member: who, email, access, and status with its action */}
         <table className="people" data-tour="people-list">
-          <thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Status</th></tr></thead>
+          <thead><tr><th>Name</th><th>Email</th><th>Access</th><th>Status</th><th className="p-acts">Actions</th></tr></thead>
           <tbody>
             {list.map((m) => {
               // Admins change others' access; nobody changes their own here, and neon1's access is neon1's to change
@@ -104,7 +104,7 @@ export function People() {
               return (
               <tr key={m.userId} id={`member-${m.userId}`} style={m.status === "deactivated" ? { opacity: 0.55 } : undefined}>
                 <td><span style={{ display: "inline-flex", gap: 10, alignItems: "center" }}><Avatar id={m.userId} name={m.name || m.email} /><span>{m.name || <span className="muted">{m.status === "invited" ? "Name comes when they join" : "No name yet"}</span>}<br /><span className="muted small">{m.title}</span><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></span></span></td>
-                <td className="mono small">{m.email}{m.neon1 && <span className="tag client" style={{ marginLeft: 8 }} title="super reaches every organization, and only super changes its access">super</span>}</td>
+                <td className="mono small"><span className="cell-line">{m.email}{m.neon1 && <span className="tag client" title="super reaches every organization, and only super changes its access">super</span>}</span></td>
                 <td>
                   {editable && m.status !== "deactivated" ? (
                     <select aria-label={`Access for ${m.email}`} value={m.access} onChange={(e) => void change(m, { access: e.target.value })} className="sel-sm">
@@ -112,15 +112,17 @@ export function People() {
                     </select>
                   ) : <span className="tag">{m.neon1 ? "super" : m.access}</span>}
                 </td>
-                <td className="small">
+                <td className="small"><span className="cell-line">
                   {m.status === "invited" ? <span className="tag warn">invited {ago(m.invitedAt)}</span> : m.status === "deactivated" ? "deactivated" : <span className="muted">seen {ago(m.lastSeenAt)}</span>}
                   {/* Whether the invitation email actually went out, and a way to send it again */}
-                  {m.status === "invited" && m.invite && <span className={`muted small invite-${m.invite.state}`} style={{ marginLeft: 8 }}>{INVITE_STATE[m.invite.state]}</span>}
+                  {m.status === "invited" && m.invite && <span className={`muted small invite-${m.invite.state}`}>{INVITE_STATE[m.invite.state]}</span>}
                   {/* A suspended account reads only. super suspends and lifts; the person, or an admin, asks for it back */}
-                  {m.suspended && <span className="tag warn" style={{ marginLeft: 8 }} title={m.suspended.note || (m.userId === me.user.id || access === "admin" ? suspendText(m.suspended) : undefined)}>suspended</span>}
-                  {/* The person's actions, each a two-press button; the major ones open their own dialog */}
+                  {m.suspended && <span className="tag warn" title={m.suspended.note || (m.userId === me.user.id || access === "admin" ? suspendText(m.suspended) : undefined)}>suspended</span>}
+                </span></td>
+                {/* The person's actions in their own column, each a two-press button that asks before acting */}
+                <td className="p-acts">
                   <Acts>
-                    {canAdmin && m.status === "invited" && <Act icon={MailPlus} label="Resend" run={() => void resend(m)} />}
+                    {canAdmin && m.status === "invited" && <Act icon={MailPlus} label="Resend" confirm={{ title: `Resend the invitation to ${m.email}?`, body: "They get the invitation email again.", yes: "Resend" }} run={() => void resend(m)} />}
                     {me.operator && !m.neon1 && m.status !== "deactivated" && (m.suspended
                       ? <Act icon={ShieldCheck} label="Recommission" run={() => setActing({ kind: "recommission", m })} />
                       : <Act icon={Ban} label="Suspend" tone="danger" run={() => setActing({ kind: "suspend", m })} />)}

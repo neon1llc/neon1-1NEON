@@ -337,7 +337,7 @@ export function WorkspacePage() {
             {per.map((p) => p.n > 0 && <i key={p.l} className={`lb-${p.l}`} style={{ flexGrow: p.n }} />)}
           </span>
           <ul className="layer-keys">
-            {per.map((p) => <li key={p.l}><Link to={`${base}/layer/${layerSlug(p.l)}`} aria-label={`${layerName(p.l)}: ${p.n}`}><LayerBadge layer={p.l} />{view !== "S" && <span>{layerName(p.l)}</span>}<b>{p.n}</b></Link></li>)}
+            {per.map((p) => <li key={p.l}><Link to={`${base}/projects?layer=${layerSlug(p.l)}`} aria-label={`${layerName(p.l)}: ${p.n}`}><LayerBadge layer={p.l} />{view !== "S" && <span>{layerName(p.l)}</span>}<b>{p.n}</b></Link></li>)}
           </ul>
         </div>
       </section>
@@ -401,8 +401,8 @@ export function WorkspacePage() {
       <nav className="stats" aria-label="Numbers">
         <Link to={`${base}/projects`}><b>{c?.projects ?? "–"}</b> {noun(c?.projects ?? 0, "project")}</Link>
         {/* Deciding opens Needs at its Decide stage; building opens the Execute layer, each listing just those projects */}
-        <Link to={`${base}/layer/needs#stage-decide`} title="Projects waiting on a decision"><b>{c?.deciding ?? "–"}</b> deciding</Link>
-        <Link to={`${base}/layer/execute`} title="Projects in the Execute layer"><b>{c?.building ?? "–"}</b> building</Link>
+        <Link to={`${base}/projects?layer=needs`} title="Projects waiting on a decision"><b>{c?.deciding ?? "–"}</b> deciding</Link>
+        <Link to={`${base}/projects?layer=execute`} title="Projects in the Execute layer"><b>{c?.building ?? "–"}</b> building</Link>
         <Link to={`${base}/people`}><b>{c?.people ?? "–"}</b> people{c?.invited ? <small>{c.invited} invited</small> : null}</Link>
         <Link to={`${base}/documents`}><b>{c?.documents ?? "–"}</b> {noun(c?.documents ?? 0, "file")}</Link>
       </nav>

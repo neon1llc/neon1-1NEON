@@ -85,6 +85,10 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
   const watched = useRef(new WeakSet<Element>());
   const ro = useRef<ResizeObserver | null>(null);
   const fitted = useRef(new Map<string, { h: number; at: number[] }>());
+  // Each fitted card's content height in pixels, so outside Arrange it ends where its content ends and the
+  // card below sits one gap under it, not at the next whole row (the row step left up to a row of empty grid)
+  const [natural, setNatural] = useState<Record<string, number>>({});
+  const naturalPx_ = useRef<Record<string, number>>({});
   useLayoutEffect(() => {
     let frame = 0;
     ro.current = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => bump((n) => n + 1)); });
@@ -94,6 +98,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
     const el = grid.current;
     if (!el || !onFit || hold || !width) return;
     const rows: Record<string, number> = {};
+    let pxChanged = false;
     for (const node of el.querySelectorAll<HTMLElement>(".tile[data-id]")) {
       const id = node.dataset.id!;
       // A body can hold more than one card (Next step and its request form): measure them all, stacked
@@ -102,9 +107,10 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
       if (!body || !parts.length) continue;
       for (const part of parts) for (const k of [part, ...part.children]) if (!watched.current.has(k)) { watched.current.add(k); ro.current?.observe(k); }
       body.classList.add("measuring");
-      const natural = body.scrollHeight;
+      const naturalPx = Math.max(body.scrollHeight - 1, body.getBoundingClientRect().height);
       body.classList.remove("measuring");
-      const h = Math.min(40, Math.max(2, Math.ceil((natural + gap) / sy)));
+      if (Math.abs((naturalPx_.current[id] ?? -1) - naturalPx) > 0.5) { naturalPx_.current[id] = naturalPx; pxChanged = true; }
+      const h = Math.min(40, Math.max(2, Math.ceil((naturalPx + gap) / sy)));
       // Reported only when it changes, and at most a few times a second, so a fit can never chase itself
       const was = fitted.current.get(id);
       const now = performance.now();
@@ -115,6 +121,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
       else window.setTimeout(() => bump((n) => n + 1), 600);
     }
     if (Object.keys(rows).length) onFit(rows);
+    if (pxChanged) setNatural({ ...naturalPx_.current });
   });
 
   // While a card is held, a finger on a phone must not scroll the page instead (non-passive, so it can
@@ -226,8 +233,22 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
   };
 
   const bottom = Math.max(0, ...shown.map((c) => c.y + c.h));
+  // Outside Arrange, cards settle by pixels: a fitted card is as tall as its content, and each card starts one
+  // gap below the lowest card above it in its columns. Arrange keeps whole rows, so moves and resizes snap
+  const settled = new Map<string, { y: number; h: number }>();
+  if (!arranging && !hold && width) {
+    for (const c of [...shown].sort((a, b) => a.y - b.y || a.x - b.x)) {
+      const t = tiles.find((x) => x.id === c.id);
+      const cell = px(c);
+      const above = [...settled.entries()].map(([id, r]) => ({ c: shown.find((x) => x.id === id)!, r })).filter(({ c: o }) => o.y + o.h <= c.y && o.x < c.x + c.w && c.x < o.x + o.w);
+      const y = above.length ? Math.max(...above.map(({ r }) => r.y + r.h + gap)) : c.y === 0 ? 0 : cell.y;
+      const h = t?.fit && natural[c.id] ? Math.min(cell.h, natural[c.id]!) : cell.h;
+      settled.set(c.id, { y, h });
+    }
+  }
+  const height = settled.size ? Math.max(...[...settled.values()].map((r) => r.y + r.h)) : bottom ? bottom * sy - gap : 0;
   return (
-    <div ref={grid} className={`hg${arranging ? " arranging" : ""}${hold ? " holding" : ""}${still() ? " still" : ""}`} data-bp={bp} style={{ height: bottom ? bottom * sy - gap : 0 }}>
+    <div ref={grid} className={`hg${arranging ? " arranging" : ""}${hold ? " holding" : ""}${still() ? " still" : ""}`} data-bp={bp} style={{ height }}>
       {/* The cells the held card will take: solid on a preset, dashed between */}
       {hold && width > 0 && (() => {
         const g = px(hold.target);
@@ -242,6 +263,8 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
         // The held card stays where it was picked up and follows the pointer; others glide to the preview
         const at = px(held ? hold!.origin : c);
         let w = at.w, h = at.h, x = at.x, y = at.y;
+        const fixed = settled.get(t.id);
+        if (fixed) { y = fixed.y; h = fixed.h; }
         if (held && hold!.mode === "move") { x += hold!.dx; y += hold!.dy; }
         if (held && hold!.mode !== "move") {
           if (hold!.mode !== "h") w = Math.min(width - at.x, Math.max(colW, at.w + hold!.dx));

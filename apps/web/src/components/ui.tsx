@@ -74,7 +74,7 @@ export const LAYER_COLOR: Record<Layer, string> = { needs: "var(--l1)", executio
 /** The layer's letter on its color; decorative next to the layer's name */
 export function LayerBadge({ layer }: { layer: Layer }) {
   return (
-    <span className="badge" style={{ background: LAYER_COLOR[layer] }} aria-hidden="true">
+    <span className="badge" style={{ background: LAYER_COLOR[layer] }} aria-hidden="true" title={LAYER_NAMES[layer]}>
       {LAYER_LETTER[layer]}
     </span>
   );

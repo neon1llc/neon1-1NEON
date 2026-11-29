@@ -992,13 +992,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
               <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
               <Item to={`${base}/projects`} icon={<Icon name="projects" />} label="Projects" end={false} tour="nav-projects" />
               <Item to={`${base}/documents`} icon={<Icon name="documents" />} label="Files" tour="nav-files" />
-              <li className="sep" data-tour="nav-layers"><span className="lbl gl"><span className="gt">Layers</span></span>
-                <ul className="nav">
-                  {LAYERS.map((l) => (
-                    <Item key={l} to={`${base}/layer/${layerSlug(l)}`} icon={<LayerBadge layer={l} />} label={layerName(l)} sub={layerHint(l)} />
-                  ))}
-                </ul>
-              </li>
+              {/* Layers live in each project's NEON view; across projects, Projects filters by layer */}
               <li className="sep"><span className="lbl gl"><span className="gt">Organization</span></span></li>
               <Item to={`${base}/people`} icon={<Icon name="people" />} label="People" />
               <Item to={`${base}/settings`} icon={<Icon name="settings" />} label="Settings" />

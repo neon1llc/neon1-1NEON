@@ -215,13 +215,13 @@ function Suspensions() {
           <ul className="card suspended-list">
             {orgs.map((o) => (
               <li key={o.id}>
-                <span><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag">{o.clientId}</span>{whyTag(o.suspended) && <span className="tag warn">{whyTag(o.suspended)}</span>}<br /><small className="muted">{suspendText({ ...o.suspended, scope: "org" })} {ago(o.suspended.at)}</small></span>
+                <span><span className="sus-head"><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link><span className="tag">{o.clientId}</span>{whyTag(o.suspended) && <span className="tag warn">{whyTag(o.suspended)}</span>}</span><small className="muted">{suspendText({ ...o.suspended, scope: "org" })} {ago(o.suspended.at)}</small></span>
                 <button className="btn btn-ghost btn-sm" onClick={() => go(`/orgs/${o.id}/recommission`, `${o.name} is recommissioned`)}>Recommission</button>
               </li>
             ))}
             {accounts.map((a) => (
               <li key={`${a.tenantId}:${a.userId}`}>
-                <span>{a.name || a.email} · <Link to={`/o/${a.slug}/people`}>{a.orgName}</Link>{whyTag(a.suspended) && <span className="tag warn">{whyTag(a.suspended)}</span>}<br /><small className="muted">{suspendText(a.suspended)} {ago(a.suspended.at)}</small></span>
+                <span><span className="sus-head"><span>{a.name || a.email} · <Link to={`/o/${a.slug}/people`}>{a.orgName}</Link></span>{whyTag(a.suspended) && <span className="tag warn">{whyTag(a.suspended)}</span>}</span><small className="muted">{suspendText(a.suspended)} {ago(a.suspended.at)}</small></span>
                 <button className="btn btn-ghost btn-sm" onClick={() => go(`/orgs/${a.tenantId}/members/${a.userId}/recommission`, `${a.name || a.email} is recommissioned`)}>Recommission</button>
               </li>
             ))}

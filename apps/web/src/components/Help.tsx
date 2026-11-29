@@ -36,7 +36,7 @@ interface Guide {
 
 
 // The pages that have guidance; every signed-in route maps to one
-export type PageKey = "home" | "projects" | "project" | "newproject" | "layer" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "prospects" | "needs" | "execute" | "observe" | "normalize";
+export type PageKey = "home" | "projects" | "project" | "newproject" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "prospects" | "needs" | "execute" | "observe" | "normalize";
 
 
 // Plain words, one idea per line. The tours point at data-tour names that pages put on their elements
@@ -108,12 +108,6 @@ export const GUIDES: Record<PageKey, Guide> = {
     purpose: "Start a project on one screen.",
     howto: ["Only the name is required.", "Pick how you like to see the work: Page, Updates, Board, Timeline, or NEON. Anyone can switch later, and every project has an Overview.", "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.", "Ask for a quote or a proposal from inside the project."],
     tour: [{ at: "wizard", title: "One screen", text: "A name and how you like to see the work. You can change everything later." }],
-  },
-  layer: {
-    title: "Layer",
-    purpose: "One layer of the work, across every project.",
-    howto: ["Projects are grouped by their stage in this layer, with the rest below.", "Open a project to change its items."],
-    tour: [{ at: "layer-list", title: "Across projects", text: "What this layer covers. Below, projects by stage." }],
   },
   people: {
     title: "People",
@@ -210,7 +204,6 @@ export function pageKey(path: string): PageKey {
   if (/\/projects\/[^/]+/.test(path)) return "project";
   if (path.endsWith("/agreement")) return "agreement";
   if (path.endsWith("/projects")) return "projects";
-  if (path.includes("/layer/")) return "layer";
   if (path.endsWith("/people")) return "people";
   if (path.endsWith("/documents")) return "files";
   if (path.endsWith("/settings")) return "settings";
@@ -280,7 +273,6 @@ export function runTour(steps: Step[], onDone?: () => void) {
 const FRAME: Step[] = [
   { at: "nav-home", title: "Home", text: "Start here. It shows what needs you." },
   { at: "nav-projects", title: "Projects and files", text: "Every project as a list, a board by stage, or a timeline; each keeps its needs, work, results, and files together." },
-  { at: "nav-layers", title: "N E O N", text: "Needs, Execute, Observe, Normalize: the four layers of every project." },
   { at: "menu", title: "Menu", text: "Every page and the four layers. Choose Mini on your profile to keep the menu's icons on screen." },
   { at: "search", title: "Search", text: "Jump to any page or project, or start something new." },
   { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },

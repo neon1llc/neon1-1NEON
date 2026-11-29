@@ -220,7 +220,11 @@ a.org { text-decoration: none; }
 .suspend-bar .linkish { color: inherit; font-weight: 700; }
 /* Potentials: a request's reason in full, and the suspended list's rows */
 .recommission-why { margin: var(--sp-2) 0; white-space: pre-wrap; }
-.suspended-list { list-style: none; padding: 0; }
+/* The rows carry their own padding, so the card adds none (it doubled the inset) */
+.card.suspended-list { list-style: none; padding: 0; }
+/* Name, link, and tags on one line with a real gap, never a typed space */
+.suspended-list .sus-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.suspended-list li > span { display: grid; gap: var(--sp-1); }
 .suspended-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--soft); }
 .suspended-list li:last-child { border-bottom: 0; }
 /* The page's content is 1280px wide at the 15px base, plus the gutter either side, centered: at 1440 the gutters are the same 28px, and a wider
@@ -514,16 +518,23 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 .drop b { font: 600 var(--fs-ui) var(--mono); color: var(--accent); }
 .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 .chips .chip { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.files { border-top: 1px solid var(--line); }
 .file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-1); border-bottom: 1px solid var(--line); }
 .file .meta { display: grid; min-width: 0; }
 .file .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .file .s { font: var(--fs-xs) var(--mono); color: var(--muted); }
 /* Why a file failed its check, under its name */
 .file .s.warn-text { color: var(--red); white-space: normal; }
-.file .acts { display: flex; gap: var(--sp-1); }
+/* File and Actions headings over the rows, on the same columns */
+.files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+/* Actions: a fixed column for three closed buttons; one opening to its name grows leftward over the row
+   (a solid fill, so it reads over the text) instead of narrowing the name, so nothing moves */
+.file .acts { position: relative; width: calc(3 * 34px + 2 * var(--sp-2)); height: 34px; }
+.file .acts .act-row { position: absolute; right: 0; top: 0; flex-wrap: nowrap; justify-content: flex-end; }
+.file .acts .act.open { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+.file .acts .act.danger.open { background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
+.badge.level svg { display: block; }
 .file-ask { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-top: var(--sp-2); }
-@media (max-width: 600px) { .file { grid-template-columns: auto minmax(0, 1fr); } .file .acts { grid-column: 1 / -1; justify-content: flex-end; } }
+@media (max-width: 600px) { .file { grid-template-columns: auto minmax(0, 1fr); } .file .acts { grid-column: 1 / -1; justify-self: end; } }
 
 /* Phones, upright or sideways: action buttons and the notes beside them sit centered at the end of a page */
 @media (max-width: 900px) {
@@ -623,7 +634,16 @@ dialog:not(.palette, .sheet, .item-panel) .dlg > :is(h2, .card-top):first-child 
 .act-dlg .dlg > * { min-width: 0; }
 .act-dlg .field { display: grid; gap: var(--sp-1); }
 .act-dlg select { width: 100%; min-width: 0; max-width: 100%; text-overflow: ellipsis; }
-table.people .act-row { margin-left: var(--sp-2); vertical-align: middle; }
+/* Actions: a column of its own at the table's end, wide enough for three closed buttons. A button opening to
+   its name grows leftward over the cell beside it instead of widening the column, so no row or column moves */
+/* A cell's words and tags on one line, spaced by a gap rather than typed spaces or margins */
+table.people .cell-line { display: inline-flex; align-items: center; gap: var(--sp-2); }
+table.people .p-acts { width: calc(3 * 34px + 2 * var(--sp-2)); min-width: calc(3 * 34px + 2 * var(--sp-2)); text-align: right; position: relative; }
+/* Desktop: the row of buttons is pinned to the column's end. Phone: the table already scrolls sideways, so the
+   last column simply grows to the right and nothing before it moves */
+@media (min-width: 721px) { table.people td.p-acts .act-row { position: absolute; right: var(--sp-3); top: 50%; translate: 0 -50%; justify-content: flex-end; } }
+table.people td.p-acts .act.open { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+table.people td.p-acts .act.danger.open { background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
 .eyebrow { font: var(--fs-xs) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 var(--sp-1); }
 .howto { margin: var(--sp-3) 0 var(--sp-4); padding-left: var(--sp-4); display: grid; gap: var(--sp-2); }
 /* Help sheet: from the right on wide screens, from the bottom on phones */
@@ -2435,7 +2455,11 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
 .side .org-full .org { overflow: hidden; }
 .side .org-full .org b { white-space: nowrap; }
 .side .org-full .org .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.side .org-full .org .arr { flex: none; }
+/* Centered by ink, not by line box: the name's box is trimmed to its cap height and the arrow drops the
+   baseline nudge it needs beside inline text (flex has no baseline here), so both sit on the box's middle */
+.side .org-full .org b { align-items: center; }
+.side .org-full .org .nm { text-box: trim-both cap alphabetic; }
+.side .org-full .org .arr { flex: none; top: 0; }
 
 /* The neon1.tech row's words take the theme's green as the 1NEON name above does: dark green awake, matrix green in matrix */
 .side .site-end { color: var(--accent); }

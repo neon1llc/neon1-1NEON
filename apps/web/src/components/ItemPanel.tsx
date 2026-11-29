@@ -316,7 +316,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {canWrite && dirty && newer && (
         <div className="notice newer" role="status">
           <span>{nameOf(newer.updatedBy)} saved a newer version while you were editing. Your changes are kept; Save asks which version to keep.</span>
-          <Act icon={RotateCcw} label="Discard mine and load theirs" tone="danger" run={() => takeTheirs(newer)} />
+          <Act icon={RotateCcw} label="Discard mine and load theirs" tone="danger" confirm={{ title: "Discard your changes?", body: "Your edits here are dropped and the newer version loads.", yes: "Discard mine" }} run={() => takeTheirs(newer)} />
         </div>
       )}
       {canWrite ? (

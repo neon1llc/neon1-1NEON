@@ -5,12 +5,12 @@
 
 import { isClosed, type Layer, type Project } from "@1neon/domain";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
-import { dateLabel, Empty, stageAge, Standing, LayerBadge, LAYERS, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { dateLabel, Empty, stageAge, Standing, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
@@ -37,20 +37,30 @@ const read = (k: string, d: string) => prefs.get(k, d);
 const write = (k: string, v: string) => prefs.set(k, v);
 
 
-// Every project in the organization, as a list or a timeline
+/** The old per-layer pages (/layer/needs): Projects, filtered to that layer */
+export function LayerRedirect() {
+  const { layer } = useParams();
+  return <Navigate to={`../../projects?layer=${layer ?? ""}`} relative="path" replace />;
+}
+
+
+// Every project in the organization, as a list, a board, or a timeline
 export function Projects() {
   const { org, summary, canWrite } = useOrg();
   const projects = useProjects(org.id);
   const [q, setQ] = useState("");
   const [archived, setArchived] = useState(false);
+  const [params, setParams] = useSearchParams();
   const [layer, setLayer] = useState<Layer | "all">("all");
+  // ?layer=needs (old layer pages and Home's links land here) sets the layer filter
+  const askedLayer = LAYERS.find((l) => l === layerFromSlug(params.get("layer") ?? undefined));
   const [sort, setSort] = useState<Sort>(() => read(`${VIEW_KEY}.sort`, "stage") as Sort);
   // ?view=board (the old Board address lands here) wins over the remembered view
-  const [params, setParams] = useSearchParams();
   const [view, setView] = useState<View>(() => (VIEWS.find((v) => v === params.get("view")) ?? read(VIEW_KEY, "list")) as View);
   // A link to ?view=board (search, Home's shortcut) switches the view even when Projects is already open
   const asked = VIEWS.find((v) => v === params.get("view"));
   useEffect(() => { if (asked) setView(asked); }, [asked]);
+  useEffect(() => { if (askedLayer) { setLayer(askedLayer); if (view === "board") setView("list"); } }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   useTopBar(<span>{org.name} · Projects</span>, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
   const stage = new Map(org.stages.map((s, i) => [s.id, { ...s, at: i }]));
@@ -92,6 +102,8 @@ export function Projects() {
 
   // Picking a view drops ?view from the address, so it no longer overrides the remembered one
   const pick = (v: View) => { if (v === view) return; write(VIEW_KEY, v); if (params.has("view")) setParams({}, { replace: true }); slide(VIEWS.indexOf(v) > VIEWS.indexOf(view) ? "next" : "back", () => setView(v)); };
+  // A chip pressed by hand drops ?layer, so the address no longer overrides it
+  const pickLayer = (l: Layer | "all") => { setLayer(l); if (params.has("layer")) setParams({}, { replace: true }); };
   const order = (s: Sort) => { setSort(s); write(`${VIEW_KEY}.sort`, s); };
   // Loading, or failed with nothing to show: no empty list and no "No projects yet" until it answers
   const wait = gate([projects]);
@@ -114,8 +126,8 @@ export function Projects() {
       <div className="filters">
         <input type="search" aria-label="Search projects" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="chips" role="group" aria-label="Layer">
-          <button className={`chip${layer === "all" ? " on" : ""}`} aria-pressed={layer === "all"} onClick={() => setLayer("all")}>All</button>
-          {LAYERS.map((l) => <button key={l} className={`chip${layer === l ? " on" : ""}`} aria-pressed={layer === l} onClick={() => setLayer(l)} title={layerName(l)}><LayerBadge layer={l} /> <span className="hide-sm">{layerName(l)}</span></button>)}
+          <button className={`chip${layer === "all" ? " on" : ""}`} aria-pressed={layer === "all"} onClick={() => pickLayer("all")}>All</button>
+          {LAYERS.map((l) => <button key={l} className={`chip${layer === l ? " on" : ""}`} aria-pressed={layer === l} onClick={() => pickLayer(l)} title={layerName(l)}><LayerBadge layer={l} /> <span className="hide-sm">{layerName(l)}</span></button>)}
         </div>
         {view === "list" && (
           <select aria-label="Sort by" value={sort} onChange={(e) => order(e.target.value as Sort)}>

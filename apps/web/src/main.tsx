@@ -105,7 +105,7 @@ const router = createBrowserRouter(
             { path: "projects/:key/invoices/:iid", lazy: page(() => import("./pages/Invoice.tsx"), "InvoicePage") },
             { path: "agreement", lazy: page(() => import("./pages/Agreement.tsx"), "AgreementPage") },
             { path: "projects/:key/:tab", lazy: page(() => import("./pages/Project.tsx"), "ProjectPage") },
-            { path: "layer/:layer", lazy: page(() => import("./pages/LayerPage.tsx"), "LayerPage") },
+            { path: "layer/:layer", lazy: page(() => import("./pages/Projects.tsx"), "LayerRedirect") },
             { path: "people", lazy: page(() => import("./pages/People.tsx"), "People") },
             { path: "documents", lazy: page(() => import("./pages/Documents.tsx"), "Documents") },
             // Insights now lives on Home as its Visuals cards; old links land on the charts

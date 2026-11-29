@@ -62,6 +62,8 @@ export async function settleFile(d: FileDeps, x: DocumentRecord, opts: { confirm
     const got = await d.storage.inspect(x.key);
     if (got.kind === "present") return got.size === x.size ? ready(d, x, "skipped") : finish(d, x, "failed", "size_mismatch", { scan: "skipped" });
     if (got.kind === "absent") return age > ARRIVE_MS ? finish(d, x, "failed", "missing") : x;
+    // Storage keeps refusing to say: past the scan window it ends like a scan that never finished, never "checking" for days
+    if (age > SCAN_MS) return finish(d, x, "failed", "timeout", { scan: "skipped" });
     return state === "receiving" && opts.confirmed ? save(d, x, { state: "checking" }) : x;
   }
   if (verdict === "infected") return finish(d, x, "rejected", undefined, { scan: "infected" });

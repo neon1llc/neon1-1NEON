@@ -92,8 +92,8 @@ export function HomeViews({ rows, ready = true, arranging, onToggle, onArrange, 
           <button type="button" className="btn btn-ghost btn-sm" aria-pressed={arranging} onClick={() => { onArrange(); setOpen(false); }}><LayoutGrid size={15} aria-hidden="true" /> {arranging ? "Done arranging" : "Arrange"}</button>
           {/* Round buttons that open leftward to say what they do (one open at a time); a second press does it */}
           <span className="vm-acts">
-            <Act icon={Sparkles} label="Tidy up" run={() => { onTidy(); setOpen(false); }} />
-            <Act icon={RotateCcw} label="Reset" run={() => onReset()} />
+            <Act icon={Sparkles} label="Tidy up" confirm={{ title: "Tidy up Home?", body: "Cards pack upward to close the gaps. Their sizes stay." }} run={() => { onTidy(); setOpen(false); }} />
+            <Act icon={RotateCcw} label="Reset" confirm={{ title: "Reset Home?", body: "Cards go back to the default set, sizes, and places." }} run={() => onReset()} />
           </span>
         </div>
       </div>

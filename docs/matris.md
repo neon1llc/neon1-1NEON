@@ -69,7 +69,7 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | | Progress invoice with an open dispute, hours billed and unbilled | MORPH-1 |
 | | Void invoice and its reissue, paid by check | ZION-1 |
 | Files | Organization, project, and layer level; answers a file request; a receipt | Files, SRC-1, KEY-1, SENT-1, MORPH-1 |
-| | Needs approval; rejected by the scan; failed size check; still checking | KEY-1, MORPH-1, Files |
+| | Needs approval; rejected by the scan; failed size check; scan that never finished | KEY-1, MORPH-1, Files |
 | Pages | Organization page; project pages with headings, lists, and checklists | Files, NOTE-1, MOUSE-1, SRC-1 |
 | Calendar | Leave, office closure, meeting on a project, monthly care, weekly repeat with an end | Calendar, Coming up |
 | Chat | Team conversation, edited message with history, private thread with super | Chat |
