@@ -62,7 +62,9 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 a:not(.out):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
 h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; margin: 0; }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Screen-reader text: pinned to its containing block's start, so it can never sit past a narrow screen's edge
+   and widen the page (it did on phones, from inside the board and the option list) */
+.sr { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Skip to content: out of sight until the keyboard reaches it, then above everything at the top left */
 .skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); font: 600 var(--fs-sm) var(--mono); text-decoration: none; }
 .skip:focus { top: 12px; }
@@ -1267,7 +1269,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    the box outweighing the text beside it (iOS and Material keep a small box in a large hit area the same way) */
 @media (pointer: coarse) {
   .notify-table .notify-hit { min-width: 44px; min-height: 44px; }
-  input[type="checkbox"]:not(.sr), input[type="radio"]:not(.sr) { width: 22px; height: 22px; }
+  input[type="checkbox"]:not(.sr), input[type="radio"]:not(.sr) { width: 24px; height: 24px; }
 }
 
 /* The yes to texts: a checkbox with the carrier wording beside it */
@@ -1459,7 +1461,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .bell-foot { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--fs-xs); padding: 0 var(--sp-1); }
 /* Read by screen readers, not drawn */
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* An edit's changes under its activity line, when there were more than the line could say */
 .changes { list-style: none; margin: var(--sp-1) 0 0; padding: 0 0 0 var(--sp-2); border-left: 2px solid var(--line); display: grid; gap: var(--sp-0); font-size: var(--fs-xs); color: var(--muted); }
 
@@ -1867,7 +1869,11 @@ input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-dat
 /* An option's history: a quiet fold under the card, each moment with its time and a colored mark */
 .option-story { margin-top: var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-1); }
 .option-story.n1-more > summary { width: auto; }
-.option-story summary > span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.option-story summary > span { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The one-line history ends in an ellipsis inside its card instead of widening the card, and the page with it,
+   on a phone: every box from the option card down may shrink below its content */
+.card.option, .option-story { min-width: 0; }
+.option-story > summary { max-width: 100%; min-width: 0; }
 ol.story { list-style: none; margin: var(--sp-1) 0 0; padding: 0 0 0 var(--sp-3); border-left: 2px solid var(--line); display: grid; gap: var(--sp-2); }
 ol.story li { position: relative; display: grid; gap: 0; font-size: var(--fs-sm); }
 ol.story li::before { content: ""; position: absolute; left: -18px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--panel); border: 2px solid var(--line-strong); }
