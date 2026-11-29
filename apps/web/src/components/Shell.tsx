@@ -1062,7 +1062,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </button>
           {pen}
           {org && <Bell tid={org.id} slug={org.slug} />}
-          <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><span className="ink-c">?</span></button>
+          <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><g transform="translate(0 .45)"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></g></svg></button>
         </header>
         <Crumbs.Provider value={setTop}>
           <main className="content" id="main" tabIndex={-1}>

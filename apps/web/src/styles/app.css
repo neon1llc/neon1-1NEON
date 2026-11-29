@@ -1284,7 +1284,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    Section rules and their labels take the same 14px either way: a thin line closed, the word open */
 /* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
  * rows and scrolls instead of squeezing them (AP-02) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 16), 40px); --sep: 14px; gap: 0; padding-top: 0; padding-bottom: 0; }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 12), 40px); --sep: 14px; gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
@@ -1320,6 +1320,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .side { --box: min(28px, calc(var(--row) - 4px)); }
 .side .ico svg { width: min(16px, calc(var(--box) - 8px)); height: min(16px, calc(var(--box) - 8px)); }
 .side .badge { font-size: min(var(--fs-xs), calc(var(--box) * .5)); }
+/* Collapsed, every rail icon sits on the rail's middle whatever size a short window gives it (a smaller icon
+   kept its left inset and left the spare width on the right) */
+.side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
 
 
 /* --- Phones sideways: the camera cutout (2026-11-09) ---
@@ -1414,10 +1417,11 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .side .brand { color: var(--accent); }
 /* The rail's sixteen rows share what's left of the height: 120px is the mark row plus everything that is not a row (rules, padding),
    measured 2026-11-22 as 178px at 64px bars. 40px at the most, 24px at the least, where the rail scrolls */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 16), 40px); }
+/* Rows shrink only when the window is too short for the rail's rows (12 since the layers left the menu) */
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 40px); }
 /* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
    is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
-.side.open { --row: clamp(30px, calc((100dvh - var(--demo-h, 0px) - 166px) / 16.5), 40px); }
+.side.open { --row: clamp(30px, calc((100dvh - var(--demo-h, 0px) - 166px) / 12.5), 40px); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -2670,6 +2674,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 @media (max-width: 640px) {
   .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
   .shell.mini .side:not(.open):not(.leaving) .side-head .brand { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
+  /* Collapsed, every icon sits on the rail's middle whatever size short windows give it (a smaller icon used to
+     keep its left inset and leave the extra width on the right) */
+  .shell.mini .side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
   /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
      rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
   .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
