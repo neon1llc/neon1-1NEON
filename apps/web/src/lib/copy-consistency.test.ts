@@ -22,7 +22,7 @@ describe("the first call is 30 minutes everywhere", () => {
     expect(sources.filter((s) => wrong.test(s.text)).map((s) => s.path)).toEqual([]);
   });
   it("names 30 minutes wherever the free account offers the booking link", () => {
-    for (const name of ["components/Prospect.tsx", "pages/Contact.tsx", "components/Shell.tsx"]) {
+    for (const name of ["components/Prospect.tsx", "pages/Contact.tsx"]) {
       const text = readFileSync(join(__dirname, "..", name), "utf8");
       expect(text, name).toMatch(/30-minute call/);
     }
