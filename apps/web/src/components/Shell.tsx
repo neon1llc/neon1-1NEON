@@ -1001,9 +1001,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
           </Link>
-          {/* The light or dark switch, then the way out: a round control the toggle's height that opens to its
-              name on the first press and signs out on the second. Its one home is here */}
-          {open && <span className="head-acts"><MenuThemeControls theme={me.user.theme} kind="mode" /><SignOutButton /></span>}
+          {/* The way out, then the light or dark switch at the row's end (in line with the look switch below): a round control the
+              toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
+          {open && <span className="head-acts"><SignOutButton /><MenuThemeControls theme={me.user.theme} kind="mode" /></span>}
         </div>
         {/* Edge to edge, exactly on the top bar's bottom edge: the mark row above is the top bar's own height */}
         <div className="edge edge-top" aria-hidden="true" />

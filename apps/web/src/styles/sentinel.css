@@ -5,7 +5,7 @@
 
 /* ---- Tokens ---- */
 :root[data-style="sentinel"][data-theme="awake"] {
-  color-scheme: light;
+  color-scheme: only light;
   --paper: #F2F4F2; --void: #F2F4F2; --ink: #18271D; --m-ink: #18271D; --m-ink-soft: #384D3F; --m-muted: #526858; --m-faint: #5B705F;
   --bg: #F2F4F2; --frame: #E7EFE6; --panel: #F5F8F4; --text: #18271D; --muted: #526858; --faint: #526858;
   --line: rgb(24 39 29 / .14); --line-strong: rgb(24 39 29 / .6); --field-line: rgb(24 39 29 / .6);

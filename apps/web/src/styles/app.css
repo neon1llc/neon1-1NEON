@@ -32,7 +32,7 @@
   /* Layer greens, each at least 4.5:1 against the white letter on its badge */
   --faint: var(--muted); --field-line: var(--line-strong);
   --l1: #003B00; --l2: #17562A; --l3: #267038; --l4: #3A8550; --badge-ink: #FFFFFF;
-  color-scheme: light;
+  color-scheme: only light; /* a browser that darkens light pages leaves the light looks alone */
 }
 
 /* Matrix (dark) only by choice: data-theme="device" follows a dark device setting, data-theme="matrix"
@@ -160,8 +160,9 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
   .shell:not(.mini) .side { width: calc(272px + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
   .shell.mini .side { width: calc(272px + env(safe-area-inset-left)); clip-path: inset(0 0 0 0); transition: clip-path .2s ease, box-shadow .2s ease; }
   .shell.mini .side:not(.open) { clip-path: inset(0 calc(100% - var(--rail) - env(safe-area-inset-left)) 0 0); }
-  /* The clip hides the wide drawer's own right border, so the rail's edge is drawn as a line in its background, which stays put as the rows scroll */
-  .shell.mini .side:not(.open) { background: linear-gradient(to right, transparent calc(var(--rail) + env(safe-area-inset-left) - 1px), var(--frame-line) 0 calc(var(--rail) + env(safe-area-inset-left)), transparent 0), var(--frame); }
+  /* The clip hides the wide drawer's own right border, so the rail's edge is drawn as its own fixed line, which stays put as the rows scroll.
+     Not a background gradient: a browser that darkens light pages (DuckDuckGo on iPhone) skipped the rail's colour under one */
+  .shell.mini .side:not(.open)::after { content: ""; position: fixed; top: 0; bottom: 0; left: calc(var(--rail) + env(safe-area-inset-left) - 1px); z-index: 3; width: 1px; background: var(--frame-line); pointer-events: none; }
 }
 /* A phone's drawer slides away with its rows as they were: collapsing the labels and row heights in the frame it starts to move
    reflowed every row and made the close stutter (the rail's own sizes return once it has gone) */
@@ -3192,3 +3193,17 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .np-more > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
 .np-more-body { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
 .board-hint { margin: 0 0 var(--sp-3); }
+
+/* The menu's frame, the same in every state and through the slide (Pradeep, 2026-11-30):
+   - the mark keeps one place, open, collapsed, and while the drawer closes (it stepped 2.5px left while closing)
+   - the labels go as the drawer starts to close, so no letters show past the rail while it slides
+   - the organization square sits as far below the top rule as Feedback sits above the bottom one: a row's air plus --sp-1
+   - the top row's switch lines up with the bottom row's; both end as far from the menu's right edge as every icon starts from its left,
+     and Sign out sits to the switch's left by that same space */
+.side .side-head .brand, .shell.mini .side:not(.open):not(.leaving) .side-head .brand, .shell.mini .side.leaving:not(.open) .side-head .brand, .side.open .side-head .brand { justify-content: flex-start; padding-left: 0; padding-right: 0; }
+.side .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
+.side.leaving :is(.lbl, .head-acts, .org-full, .menu-footer .menu-theme-switch) { opacity: 0; }
+.side .org-mini, .shell.mini .side:not(.open) .org-mini { margin-top: var(--sp-1); }
+.side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; }
+.side-head .head-acts { gap: calc(var(--sp-1) + var(--rail-in)); margin-inline-end: var(--rail-in); }
+.side .menu-footer .menu-theme-switch { margin: 0 var(--rail-in) 0 0; }
