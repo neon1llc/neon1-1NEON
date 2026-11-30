@@ -1411,8 +1411,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .neo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); font-size: var(--fs-sm); }
 .neo-acts .n1chat-send, .neo-acts .n1chat-tool { padding: var(--sp-1) var(--sp-3); cursor: pointer; }
 
-/* The open menu keeps full 40px rows and scrolls rather than squeezing them on a short screen (AP-02) */
-.side.open { --row: 46px; }
 /* A template card shows where keyboard focus is, apart from the selected border (AP-01) */
 .option:has(input[type="radio"]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 /* 1NEON's phone tab bar: Neo's launcher and window sit above it, safe area included (AUTH-UI01) */
@@ -1450,7 +1448,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 46px); }
 /* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
    is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
-.side.open { --row: clamp(30px, calc((100dvh - var(--demo-h, 0px) - 166px) / 12.5), 46px); }
+/* Open, the rows keep the collapsed rail's size, so the icon boxes and the switcher never change size or place */
+.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 46px); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---

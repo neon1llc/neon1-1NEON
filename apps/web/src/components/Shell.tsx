@@ -956,7 +956,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     const measure = () => {
       const ico = el.querySelector<HTMLElement>(".org-mini .ico");
       const sw = el.querySelector<HTMLElement>(".org-full .org");
-      if (!ico || !sw) return;
+      // Measured on the collapsed rail, where the square shows; open, the square is hidden
+      if (!ico || !sw || el.classList.contains("open")) return;
       const r = document.createRange();
       r.selectNodeContents(ico);
       const text = r.getBoundingClientRect(), box = ico.getBoundingClientRect();
