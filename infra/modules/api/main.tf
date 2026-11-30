@@ -110,16 +110,6 @@ variable "turnstile_site_key" {
   default     = ""
 }
 
-# The trigger sends Cognito's code emails itself, so the subject can carry the code
-variable "code_sender" {
-  type    = bool
-  default = false
-}
-variable "code_from" {
-  description = "From for the code emails the trigger sends; used only with code_sender."
-  type        = string
-  default     = ""
-}
 # The permission ceiling on both function roles (neon1-aws-infrastructure github/); dev has its own
 variable "boundary" {
   type    = string
@@ -326,24 +316,7 @@ resource "aws_iam_role_policy" "api" {
 }
 
 
-# Cognito encrypts each code to this key before handing it to the trigger
-resource "aws_kms_key" "codes" {
-  count                   = var.code_sender ? 1 : 0
-  description             = "${var.name} sign-in codes handed from Cognito to the trigger"
-  enable_key_rotation     = true
-  deletion_window_in_days = 30
-}
-
-
-# The alias is how the permission boundary names the key
-resource "aws_kms_alias" "codes" {
-  count         = var.code_sender ? 1 : 0
-  name          = "alias/${var.name}-cognito-codes"
-  target_key_id = aws_kms_key.codes[0].key_id
-}
-
-
-# The trigger looks up whether an email was invited and, with code_sender, sends the code emails
+# The trigger only looks up whether an email was invited
 data "aws_iam_policy_document" "trigger" {
   statement {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -352,20 +325,6 @@ data "aws_iam_policy_document" "trigger" {
   statement {
     actions   = ["dynamodb:GetItem"]
     resources = [var.table_arn]
-  }
-  dynamic "statement" {
-    for_each = aws_kms_key.codes
-    content {
-      actions   = ["kms:Decrypt"]
-      resources = [statement.value.arn]
-    }
-  }
-  dynamic "statement" {
-    for_each = aws_kms_key.codes
-    content {
-      actions   = ["ses:SendEmail"]
-      resources = [var.ses_identity_arn, "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:identity/neon1.tech", "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:identity/*@neon1.tech", "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:configuration-set/${var.ses_configuration_set}"]
-    }
   }
 }
 
@@ -557,15 +516,7 @@ resource "aws_lambda_function" "trigger" {
   filename      = data.archive_file.trigger_placeholder.output_path
 
   environment {
-    variables = merge(
-      { TABLE_NAME = var.table_name, PUBLIC_URL = var.public_url, GATE_CLIENT_ID = var.gate_client_id },
-      var.code_sender ? {
-        APP_ENV               = var.env
-        CODE_KEY_ARN          = aws_kms_key.codes[0].arn
-        MAIL_FROM             = var.code_from
-        SES_CONFIGURATION_SET = var.ses_configuration_set
-      } : {}
-    )
+    variables = { TABLE_NAME = var.table_name, PUBLIC_URL = var.public_url, GATE_CLIENT_ID = var.gate_client_id }
   }
 
   logging_config {
@@ -701,5 +652,4 @@ output "api_domain" { value = replace(aws_apigatewayv2_api.main.api_endpoint, "h
 output "api_function" { value = aws_lambda_function.api.function_name }
 output "trigger_function" { value = aws_lambda_function.trigger.function_name }
 output "trigger_arn" { value = aws_lambda_function.trigger.arn }
-output "code_key_arn" { value = one(aws_kms_key.codes[*].arn) }
 output "api_function_name" { value = aws_lambda_function.api.function_name }

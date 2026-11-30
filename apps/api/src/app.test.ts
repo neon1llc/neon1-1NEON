@@ -6,7 +6,7 @@ import { eventLinks } from "./lib/links.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CustomMessageTriggerEvent } from "aws-lambda";
 import { createApp } from "./app.ts";
-import { message, sendCode } from "./handlers/auth-triggers.ts";
+import { message } from "./handlers/auth-triggers.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -129,7 +129,7 @@ describe("email", () => {
     const out = message(event, new Date("2026-11-06T20:22:00Z"));
     expect(out.response.emailSubject).toBe("Your 1NEON sign-in code, sent 3:22 PM EST");
     expect(out.response.emailMessage).toMatch(/user-select:all">\{####\}<\/span>/);
-    expect(out.response.emailMessage).toContain(">Your 1NEON sign-in code is:</p>");
+    expect(out.response.emailMessage).toContain("Your 1NEON sign-in code is {####}. Use it to sign in to 1NEON.");
     expect(out.response.emailMessage).toContain("Nov 6, 2026, 3:22 PM EST (20:22 UTC)");
     expect(out.response.emailMessage).toContain(" · sign-in code</span>");
     // The link finishes sign-in with the code in the fragment, never in a server-visible query
@@ -150,22 +150,6 @@ describe("email", () => {
     const event = { triggerSource: "CustomMessage_Authentication", request: { codeParameter: "{####}", userAttributes: {} }, response: {} } as unknown as CustomMessageTriggerEvent;
     const out = message(event, new Date("2026-11-06T20:22:00Z"), "Europe/Berlin");
     expect(out.response.emailMessage).toContain("Nov 6, 2026, 9:22 PM GMT+1 (20:22 UTC)");
-  });
-
-  it("sends a code itself with the code leading the subject and shown once in each part", async () => {
-    const sent: unknown[][] = [];
-    const deps = { decrypt: async () => "60317843", zone: async () => undefined, mailer: { send: async (...a: unknown[]) => void sent.push(a) } as never };
-    const raise = (source: string) => sendCode({ triggerSource: `CustomEmailSender_${source}`, request: { code: "cipher", userAttributes: { email: "a@neon1.tech" } } } as never, deps);
-    await raise("Authentication");
-    const [to, subject, text, html, , , , as] = sent[0] as string[];
-    expect([to, subject, as]).toEqual(["a@neon1.tech", "60317843 is your 1NEON sign-in code", "security"]);
-    expect(text).toContain("Your 1NEON sign-in code is:\n\nCode: 60317843\n");
-    expect(text!.replace(/https:\S+/g, "").match(/60317843/g)).toHaveLength(1);
-    // Once in the hidden preview line and once on screen; the link carries it too
-    expect(html!.replace(/href="[^"]*"/g, "").match(/60317843/g)).toHaveLength(2);
-    // The mailbox code filters match these phrases
-    for (const source of ["ForgotPassword", "VerifyUserAttribute", "UpdateUserAttribute", "ResendCode"]) await raise(source);
-    expect(sent.slice(1).map((m) => m[1])).toEqual(["60317843 is your 1NEON reset code", ...Array(3).fill("60317843 is your 1NEON verification code")]);
   });
 
   it("leaves messages it doesn't brand to Cognito", () => {
