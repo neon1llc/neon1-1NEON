@@ -946,6 +946,31 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Remember the organization in view, so pages outside one (profile, FAQs) keep its menu and tabs
   useEffect(() => { if (org) prefs.set(LAST_ORG, org.slug); }, [org]);
   const navOrg = org ?? (all ? undefined : lastOrg(me.orgs));
+  // The open switcher's name and arrow sit as far inside its border as the initials sit inside the rail's
+  // organization square, so the name starts exactly where the initials did (--org-in, read by the CSS). The
+  // square holds a different pair of letters per organization, so it's measured, again when the letters or
+  // the font change size
+  useLayoutEffect(() => {
+    const el = side.current;
+    if (!el) return;
+    const measure = () => {
+      const ico = el.querySelector<HTMLElement>(".org-mini .ico");
+      const sw = el.querySelector<HTMLElement>(".org-full .org");
+      if (!ico || !sw) return;
+      const r = document.createRange();
+      r.selectNodeContents(ico);
+      const text = r.getBoundingClientRect(), box = ico.getBoundingClientRect();
+      if (!text.width || !box.width) return;
+      const inset = text.left - box.left - (parseFloat(getComputedStyle(sw).borderLeftWidth) || 0);
+      el.style.setProperty("--org-in", `${Math.max(0, inset).toFixed(2)}px`);
+    };
+    measure();
+    void document.fonts?.ready.then(measure);
+    const ico = el.querySelector(".org-mini .ico");
+    const ro = ico ? new ResizeObserver(measure) : undefined;
+    if (ico) ro!.observe(ico);
+    return () => ro?.disconnect();
+  }, [navOrg?.id, all]);
   // The signed-in panel: Neo where a model is wired, Trin inside an organization where it is
   // The signed-in Neo's own panel only where it is wired; elsewhere the public Neo window carries Trin and the chat as tabs after Neo
   const signedPanel = Boolean(me.neo);

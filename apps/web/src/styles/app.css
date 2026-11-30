@@ -135,7 +135,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
    rail on screen at every size, and the page makes room for it */
 .shell { min-height: 100%; }
 .shell.mini .main { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
-:root { --rail: 53px; --box: 28px; }
+:root { --rail: 60px; --box: 34px; } /* Since the four layer rows left the menu (2026-11-29) the rail has room: larger icon boxes and rows */
 /* One color for every line of the app's frame: the menu's edge and rules, the top bar's and the tab bar's. Each look sets it through its --line-strong */
 :root { --frame-line: var(--line-strong); }
 /* The rail is its icon row (a 28px box and 6px either side, 40px), the same gap on both sides, and the
@@ -176,8 +176,8 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side .brand { color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; margin-bottom: var(--sp-1); }
 /* Icon boxes: rounded, with a brand-green border; layer letters keep their fills at the same size */
 .side .ico, .side .badge { flex: none; width: var(--box); height: var(--box); border-radius: var(--sp-2); display: inline-grid; place-items: center; }
-.side .ico { border: 1px solid var(--line-strong); color: var(--accent); font: 700 var(--fs-xs) var(--mono); }
-.side .ico svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side .ico { border: 1px solid var(--line-strong); color: var(--accent); font: 700 var(--fs-sm) var(--mono); }
+.side .ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side .ico svg[viewBox="0 0 64 64"] { stroke-width: 5; }
 /* The 1NEON mark is the bare rings, never boxed like the menu icons */
 .side .ico.mark { border: 0; background: none; } /* a bare symbol: the shared .mark dot fill doesn't apply here */
@@ -1308,7 +1308,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    Section rules and their labels take the same 14px either way: a thin line closed, the word open */
 /* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
  * rows and scrolls instead of squeezing them (AP-02) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 12), 40px); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 12), 46px); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
@@ -1319,7 +1319,9 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .side .nav .sep, .side:not(.open) .nav .sep, .shell.mini .side:not(.open) .nav .sep { padding: 0; margin: 0; border: 0; }
 .side .nav .sep .nav { margin-top: 0; }
 /* The full organization chooser takes exactly the row its initials box takes on the rail */
-.side .org-full .org { margin: 0; height: var(--row); padding: 0 var(--sp-2); align-content: center; gap: 0; line-height: 1.15; }
+/* The switcher's name and arrow sit as far inside its border as the initials sit inside the rail's square,
+   measured from the square in Shell.tsx (--org-in); the scale step is the fallback before it's measured */
+.side .org-full .org { margin: 0; height: var(--row); padding: 0 var(--org-in, var(--sp-2)); align-content: center; gap: 0; line-height: 1.15; }
 .side .org-full .org small { font-size: var(--fs-xs); }
 .side .who-link { margin-top: 0; padding-top: 0; }
 /* The profile row is one highlight around the name and, in the open menu, its way out. Sign out rests as an icon and
@@ -1341,13 +1343,15 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .sign-out:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .sign-out, .sign-out > * { transition: none; } }
 /* Icons and layer letters shrink with short rows so they never touch */
-.side { --box: min(28px, calc(var(--row) - 4px)); }
-.side .ico svg { width: min(16px, calc(var(--box) - 8px)); height: min(16px, calc(var(--box) - 8px)); }
-.side .badge { font-size: min(var(--fs-xs), calc(var(--box) * .5)); }
-/* Collapsed, every rail icon sits on the rail's middle whatever size a short window gives it (a smaller icon
-   kept its left inset and left the spare width on the right) */
-.side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
-.side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
+.side { --box: min(34px, calc(var(--row) - 4px)); }
+.side .ico svg { width: min(18px, calc(var(--box) - 12px)); height: min(18px, calc(var(--box) - 12px)); }
+.side .badge { font-size: min(var(--fs-sm), calc(var(--box) * .45)); }
+/* Every rail icon sits on the rail's middle whatever size a short window gives it, and stays exactly there when
+   the menu opens, so nothing jumps sideways: --rail-in is the space beside an icon inside the collapsed rail.
+   The organization switcher starts at the same x as the rail's organization square (see .org-full below) */
+.side { --rail-in: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
+.side :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0 var(--sp-1); }
+.side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
 
 
 /* --- Phones sideways: the camera cutout (2026-11-09) ---
@@ -1408,7 +1412,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .neo-acts .n1chat-send, .neo-acts .n1chat-tool { padding: var(--sp-1) var(--sp-3); cursor: pointer; }
 
 /* The open menu keeps full 40px rows and scrolls rather than squeezing them on a short screen (AP-02) */
-.side.open { --row: 40px; }
+.side.open { --row: 46px; }
 /* A template card shows where keyboard focus is, apart from the selected border (AP-01) */
 .option:has(input[type="radio"]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 /* 1NEON's phone tab bar: Neo's launcher and window sit above it, safe area included (AUTH-UI01) */
@@ -1443,10 +1447,10 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* The rail's sixteen rows share what's left of the height: 120px is the mark row plus everything that is not a row (rules, padding),
    measured 2026-11-22 as 178px at 64px bars. 40px at the most, 24px at the least, where the rail scrolls */
 /* Rows shrink only when the window is too short for the rail's rows (12 since the layers left the menu) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 40px); }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 46px); }
 /* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
    is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
-.side.open { --row: clamp(30px, calc((100dvh - var(--demo-h, 0px) - 166px) / 12.5), 40px); }
+.side.open { --row: clamp(30px, calc((100dvh - var(--demo-h, 0px) - 166px) / 12.5), 46px); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -2434,10 +2438,10 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 /* The organization picker is one icon-box tall (--box), starting where the icons start and ending the same
    distance from the menu's edge, centered in the row the Mini rail's initials button takes, so it never meets
    the rule above and its space matches the icon rows. Its id line shows in the list instead */
-.side.open .org-full { display: flex; align-items: center; height: var(--row); margin: 0 var(--sp-1); }
-.side .org-full .org { height: var(--box); padding: 0 var(--sp-2); align-content: center; }
+.side.open .org-full { display: flex; align-items: center; height: var(--row); margin: 0 var(--rail-in); }
+.side .org-full .org { height: var(--box); padding: 0 var(--org-in, var(--sp-2)); align-content: center; }
 .side .org-full .org small { display: none; }
-.side .org-full .org b { font-size: var(--fs-sm); line-height: 1; }
+.side .org-full .org b { font-size: var(--fs-ui); line-height: 1; }
 /* The picker fills the row from the icons' left edge to the same gap at the right, and its list is exactly that wide */
 .side .org-full > div { flex: 1; min-width: 0; }
 .side .org-full .org { width: 100%; }
@@ -2474,7 +2478,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
    boxes' (gold only in All clients, as the banner). The arrow is the site's drawn one, in the accent, turning down
    as the list unrolls in the same time */
 .side { --air: calc((var(--row) - var(--box)) / 2); }
-.side.open .org-full { margin: var(--sp-1) var(--sp-1) 0; flex: none; } /* never squeezed when the menu scrolls */
+.side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; flex: none; } /* never squeezed when the menu scrolls */
 .side .org-mini { flex: none; }
 .shell.mini .side:not(.open) .org-mini { margin-top: var(--air); }
 .side .org-full .org { height: var(--box); border-radius: var(--sp-2); } /* the icon boxes' corner */
@@ -2490,7 +2494,8 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
 /* While the menu widens, the picker's name stays on one line and ends in an ellipsis rather than wrapping out of its box */
 .side .org-full .org { overflow: hidden; }
 .side .org-full .org b { white-space: nowrap; }
-.side .org-full .org .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Clipped sideways only: the name is trimmed to its cap height, so clipping it vertically would cut descenders */
+.side .org-full .org .nm { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }
 /* Centered by ink, not by line box: the name's box is trimmed to its cap height and the arrow drops the
    baseline nudge it needs beside inline text (flex has no baseline here), so both sit on the box's middle */
 .side .org-full .org b { align-items: center; }
@@ -2510,6 +2515,9 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
 .side :is(.brand, .site-end):focus-visible { outline: none; }
 .side :is(.brand, .site-end):focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
 .side.open :is(.brand, .site-end), .side.open .side-head .brand { flex: none; width: auto; padding-left: var(--sp-1); padding-right: var(--sp-1); }
+/* The 1NEON mark stays where the collapsed rail centers it when the menu opens, like every icon below it */
+.side.open .side-head .brand { padding-left: 0; }
+.side.open .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
 .side.open .side-head { gap: var(--sp-3); justify-content: space-between; } /* the pill hugs the name; the switch stays at the row's end */
 
 /* Report a bug, Feedback, and neon1.tech leave 1NEON, so they are outbound links: the theme's green and never an underline */
@@ -2619,12 +2627,12 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   /* The picker stays one icon box tall, centered in its 44px row so it clears the rules above and below; the rest of the row is its hit area */
   .side .org-full .org { position: relative; }
   .side .org-full .org::after { content: ""; position: absolute; inset: -8px 0; }
-  .side.open .org-full { margin: 0 var(--sp-1); }
+  .side.open .org-full { margin: 0 var(--rail-in); }
   .shell.mini .side:not(.open) .org-mini { margin-top: 0; }
   .side .menu-theme-switch::after { content: ""; position: absolute; inset: -9px 0; }
-  /* The Mini rail's rows are 44 wide: 4px either side of the rail, and 8px inside each row so its icon keeps its place */
+  /* The Mini rail's rows: the rail's own inset either side; each icon keeps its place through --rail-in, open or not */
   .shell.mini .side:not(.open) { --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); }
-  .shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { padding-left: var(--sp-2); padding-right: var(--sp-2); }
+  .shell.mini .side:not(.open) .brand { padding-left: var(--sp-2); padding-right: var(--sp-2); }
 }
 @media (pointer: coarse) and (max-width: 640px) {
   .search-btn { width: 44px; }
@@ -2708,8 +2716,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .shell.mini .side:not(.open):not(.leaving) .side-head .brand { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
   /* Collapsed, every icon sits on the rail's middle whatever size short windows give it (a smaller icon used to
      keep its left inset and leave the extra width on the right) */
-  .shell.mini .side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0; }
-  .shell.mini .side:not(.open):not(.leaving) :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
+  .shell.mini .side :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0 var(--sp-1); }
+  .shell.mini .side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
   /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
      rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
   .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
