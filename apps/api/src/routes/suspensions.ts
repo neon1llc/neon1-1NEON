@@ -43,6 +43,16 @@ function suspendOrg(t: Tenant, s: Suspension | undefined, by: string, at: string
 }
 
 
+/** Records a suspension in neon1's notice log, which neon1's owner console reads. No channel sends anything, and
+ * nothing names who: neon1-notify keeps only the source. A test organization is left out, and a failure never
+ * undoes the suspension */
+export async function noticeSuspension(k: { d?: Pick<Kit["d"], "notifier"> }, source: "suspension-org" | "suspension-org-inactive" | "suspension-account" | "suspension-account-abuse", target: string, test?: boolean) {
+  if (test || !k.d?.notifier) return;
+  await k.d.notifier.notify({ severity: "info", title: "Suspension", text: "A suspension was recorded.", source, dedupeKey: target, channels: [] })
+    .catch((e) => console.error(JSON.stringify({ level: "error", message: "suspension notice failed", error: String(e).slice(0, 200) })));
+}
+
+
 /** Suspend one account in an organization, for the abuse rule in chatguard as well as super */
 export async function suspendAccount(k: Pick<Kit, "repo">, tid: string, uid: string, s: Suspension, actorId: string, summary: string) {
   const m = await k.repo.getMember(tid, uid);
@@ -57,11 +67,13 @@ export async function suspendAccount(k: Pick<Kit, "repo">, tid: string, uid: str
  * After an automatic chat mute (chatguard): the third in ABUSE_WINDOW_DAYS suspends the account for abuse.
  * Mutes are counted per person per organization, in a row that expires with the window
  */
-export async function countAbuse(k: Pick<Kit, "repo">, tenant: Pick<Tenant, "id">, user: { id: string; name?: string; email: string }) {
+export async function countAbuse(k: Pick<Kit, "repo"> & { d?: Pick<Kit["d"], "notifier"> }, tenant: Pick<Tenant, "id" | "test">, user: { id: string; name?: string; email: string }) {
   const until = Math.floor(Date.now() / 1000) + ABUSE_WINDOW_DAYS * 86_400;
   const n = await k.repo.table.increment("COUNTER", `ABUSE#${tenant.id}#${user.id}`, 1, until);
   if (n < ABUSE_MUTES_TO_SUSPEND) return false;
-  return suspendAccount(k, tenant.id, user.id, { at: now(), why: "abuse" }, "system", `${user.name || user.email} was suspended automatically for repeated rule breaks in chat`);
+  const done = await suspendAccount(k, tenant.id, user.id, { at: now(), why: "abuse" }, "system", `${user.name || user.email} was suspended automatically for repeated rule breaks in chat`);
+  if (done) await noticeSuspension(k, "suspension-account-abuse", `${tenant.id}#${user.id}`, tenant.test);
+  return done;
 }
 
 
@@ -97,7 +109,9 @@ export function suspensionRoutes(app: App, k: Kit) {
     const { note } = await body(c, Note).catch(() => ({ note: undefined }));
     const at = now();
     const next = suspendOrg(t, { at, why: "super", by: who(c).user.id, ...(note ? { note } : {}) }, who(c).user.id, at);
-    return c.json(await save(c, t, next, "access.suspended", `${t.name} was suspended`));
+    const saved = await save(c, t, next, "access.suspended", `${t.name} was suspended`);
+    await noticeSuspension(k, "suspension-org", t.id, t.test);
+    return c.json(saved);
   });
 
   // Recommission an organization, and close the requests that asked for it
@@ -138,6 +152,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     const { note } = await body(c, Note).catch(() => ({ note: undefined }));
     const s: Suspension = { at: now(), why: "super", by: who(c).user.id, ...(note ? { note } : {}) };
     await suspendAccount(k, t.id, m.userId, s, who(c).user.id, `${m.name || m.email} was suspended`);
+    await noticeSuspension(k, "suspension-account", `${t.id}#${m.userId}`, t.test);
     return c.json({ ok: true });
   });
 
@@ -259,6 +274,7 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
       const next = suspendOrg(t, { at: ts, why: "inactive" }, "system", ts);
       await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "access.suspended", target: t.id, summary: `${t.name} was suspended automatically: no activity for ${INACTIVE_DAYS} days` })]);
       suspended++;
+      await noticeSuspension(k, "suspension-org-inactive", t.id, t.test);
       continue;
     }
     if (step !== "notice") continue;

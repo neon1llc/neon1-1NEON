@@ -190,6 +190,18 @@ describe("abuse", () => {
 });
 
 
+describe("suspension notices", () => {
+  it("logs each suspension for neon1 without sending or naming anything, and survives a failing service", async () => {
+    const sent: Record<string, unknown>[] = [];
+    const withNotifier = () => ({ ...kit(), d: { mailer, notifier: { notify: async (n: Record<string, unknown>) => { sent.push(n); throw new Error("down"); } } } as never });
+    const tomas = { id: s.dana.id, name: "Tomas Greer", email: TOMAS };
+    for (let n = 0; n < 3; n++) await countAbuse(withNotifier(), { id: s.acme.id }, tomas);
+    expect(sent).toEqual([{ severity: "info", title: "Suspension", text: "A suspension was recorded.", source: "suspension-account-abuse", dedupeKey: `${s.acme.id}#${s.dana.id}`, channels: [] }]);
+    expect((await repo.getMember(s.acme.id, s.dana.id))!.suspended).toMatchObject({ why: "abuse" });
+  });
+});
+
+
 describe("super's chat inbox", () => {
   it("lists every organization, so super can write first", async () => {
     const r = await json(await as(OP, "/chat/inbox"));
