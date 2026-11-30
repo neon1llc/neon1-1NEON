@@ -2160,7 +2160,7 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
 .pub-bar a, .pub-bar button { -webkit-tap-highlight-color: transparent; }
 .theme-sw { position: relative; flex: none; width: 52px; height: 28px; margin-left: auto; padding: 0; border-radius: var(--r-pill); cursor: pointer;
   background: var(--panel); border: 1px solid var(--line-strong); color: var(--muted); }
-.theme-sw svg { position: absolute; top: 50%; width: 14px; height: 14px; margin-top: calc(-1 * var(--sp-2)); z-index: 1; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: color .25s, opacity .25s; }
+.theme-sw svg { position: absolute; top: 50%; width: 14px; height: 14px; translate: 0 -50%; z-index: 1; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: color .25s, opacity .25s; }
 .theme-sun { left: 6px; } .theme-moon { right: 6px; }
 .theme-moon path { fill: currentColor; stroke: none; }
 .theme-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
@@ -2403,7 +2403,9 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .menu-footer .site-end { width: auto; min-width: 0; margin: 0; }
 .shell.mini .side:not(.open) .menu-footer .site-end { width: 100%; }
 .menu-theme-switch { position: relative; flex: none; width: 52px; height: 28px; margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
-.menu-theme-switch svg { position: absolute; top: 50%; z-index: 1; width: 14px; height: 14px; margin-top: calc(-1 * var(--sp-2)); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+/* Icons centered on the track by half their own height (the scale snap had turned a -7px margin into -8.5px,
+   lifting them 1.5px) */
+.menu-theme-switch svg { position: absolute; top: 50%; z-index: 1; width: 14px; height: 14px; translate: 0 -50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .menu-theme-switch .switch-sun { left: 6px; }
 .menu-theme-switch .switch-moon { right: 6px; }
 .menu-theme-switch[aria-checked="true"] .switch-knob { transform: translateX(24px); }
@@ -2518,6 +2520,17 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
 .side.open .side-head .brand { padding-left: 0; }
 .side.open .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
 .side.open .side-head { gap: var(--sp-3); justify-content: space-between; } /* the pill hugs the name; the switch stays at the row's end */
+/* The top row's controls: the switch, then Sign out, spaced like an icon from its row's text. Sign out is a round
+   control as tall as the switch (its diameter); pressed once it opens leftward to its name, pressed again it signs out */
+.side-head .head-acts { display: flex; align-items: center; gap: var(--sp-3); flex: none; margin-inline-end: var(--sp-1); }
+.side-head .head-acts .menu-theme-switch { margin: 0; }
+.side-head .sign-out { --so: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); transition: width var(--t-base) var(--ease), background var(--t-base) var(--ease); }
+.side-head .sign-out > * { position: static; translate: none; }
+.side-head .sign-out > span { display: none; }
+.side-head .sign-out:hover { border-color: var(--accent); color: var(--accent); background: var(--panel); }
+.side-head .sign-out.armed { width: auto; gap: var(--sp-1); padding-inline: var(--sp-2); border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.side-head .sign-out.armed > svg { display: none; }
+.side-head .sign-out.armed > span { display: inline; font: 600 var(--fs-xs) var(--sans); white-space: nowrap; }
 
 /* Report a bug, Feedback, and neon1.tech leave 1NEON, so they are outbound links: the theme's green and never an underline */
 .side :is(.bug-row, .site-end), .side :is(.bug-row, .site-end) .lbl { color: var(--accent); }

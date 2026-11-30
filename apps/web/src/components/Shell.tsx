@@ -1001,7 +1001,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
           </Link>
-          {open && <MenuThemeControls theme={me.user.theme} kind="mode" />}
+          {/* The light or dark switch, then the way out: a round control the toggle's height that opens to its
+              name on the first press and signs out on the second. Its one home is here */}
+          {open && <span className="head-acts"><MenuThemeControls theme={me.user.theme} kind="mode" /><SignOutButton /></span>}
         </div>
         {/* Edge to edge, exactly on the top bar's bottom edge: the mark row above is the top bar's own height */}
         <div className="edge edge-top" aria-hidden="true" />
@@ -1034,13 +1036,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             Organization group, so it shows on the first screen and is never taken for Report a bug */}
         <ul className="nav contact-nav">
           <Item to={all ? "/all/contact" : "/contact"} icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
-          {/* Their row, with the way out at its end in the open menu; from the Mini rail it's on the profile */}
+          {/* Their row: the profile. The way out lives in the menu's top row */}
           <li className="who-row">
             <NavLink to={all ? "/all/me" : "/me"} className="who-link" title="Your profile" data-tour="nav-me">
               <span className="ico av-box"><Avatar id={me.user.id} name={me.user.name || me.user.email} size={24} /></span>
               <span className="lbl">{me.user.name.trim().split(/\s+/)[0] || me.user.email}</span>
             </NavLink>
-            {open && <SignOutButton />}
           </li>
         </ul>
         {/* Links out of 1NEON read as one untitled group: the neon1 way to say something is broken, the way to
