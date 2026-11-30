@@ -138,7 +138,7 @@ export const small = (lines: (string | { text: string; url?: string; label?: str
 
 /** The one primary action, left-aligned under the table, tall enough to tap */
 const button = (a: { label: string; url: string }) =>
-  `<p style="margin:0 0 20px"><a class="btn" href="${esc(a.url)}" style="display:inline-block;line-height:20px;background:${BRAND};color:#fff;text-decoration:none;padding:13px 22px;min-height:20px;border-radius:8px;font:600 14px ${MONO};letter-spacing:.02em;${WRAP}">${esc(a.label)}</a></p>`;
+  `<p style="margin:0 0 20px"><a class="btn" href="${esc(a.url)}" style="display:inline-block;line-height:20px;background:${BRAND};color:#fff;text-decoration:none;padding:14px 22px 11px;min-height:20px;border-radius:8px;font:600 14px ${MONO};letter-spacing:.02em;${WRAP}">${esc(a.label)}</a></p>`;
 
 /** A sign-in code: one unbroken text node that selects whole on a tap or double click */
 const codeBox = (code: string) =>
