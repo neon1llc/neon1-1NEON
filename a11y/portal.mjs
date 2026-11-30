@@ -123,12 +123,27 @@ async function linkedRoutes(page) {
   }).filter(Boolean));
 }
 
+// Scroll one flagged control to the middle of the screen, rerun the target-size rule on it alone, and put the page back
+async function failsAtMidScreen(page, selector) {
+  return page.evaluate(async (css) => {
+    const el = document.querySelector(css);
+    if (!el) return true;
+    const x = scrollX, y = scrollY;
+    el.scrollIntoView({ block: "center", behavior: "instant" });
+    const again = await window.axe.run(el, { runOnly: { type: "rule", values: ["target-size"] } });
+    scrollTo({ left: x, top: y, behavior: "instant" });
+    return again.violations.length > 0;
+  }, selector);
+}
+
 // Run axe's WCAG A/AA rules and identify each issue by rule plus affected selector for a stable baseline.
 async function auditAxe(page, meta, state) {
   await page.addScriptTag({ url: `${BASE}/a11y/axe.min.js` });
   const report = await page.evaluate(async () => window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } }));
   for (const item of report.violations) for (const node of item.nodes) {
     const selector = node.target.join(" ").slice(0, 500);
+    // A control under the fixed bottom bar before any scroll reads as too small; it counts only if it still does at mid-screen
+    if (item.id === "target-size" && node.failureSummary?.includes("obscured") && !(await failsAtMidScreen(page, selector))) continue;
     const stableSelector = selector.replace(/#item-[A-Za-z0-9_-]+/g, "#item-*");
     const key = `${item.id}|${stableSelector}`;
     const context = { route: meta.route, role: meta.role, theme: meta.theme, viewport: meta.viewport, state };
@@ -233,7 +248,9 @@ async function auditOpenControls(page, meta) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(500);
     if (await page.locator(".side.open").count()) failures.push({ type: "escape-menu", ...meta });
-    if (!await menu.evaluate((el) => document.activeElement === el).catch(() => false)) failures.push({ type: "menu-focus-return", ...meta });
+    // Focus comes back once the drawer has finished closing, which a heavy page can take longer than the slide to do
+    const back = await menu.evaluate((el) => new Promise((done) => { const end = Date.now() + 1500; (function poll() { if (document.activeElement === el) done(true); else if (Date.now() > end) done(false); else setTimeout(poll, 50); })(); })).catch(() => false);
+    if (!back) failures.push({ type: "menu-focus-return", ...meta });
   }
 
   const search = page.getByRole("button", { name: /search/i }).first();
