@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 
 const FALLBACK = { "--m-ink": "#EDF1ED", "--m-ink-soft": "#E3E7E4", "--m-muted": "#CBD1CC", "--m-faint": "#B1B8B2" } as const;
-const css = ["../styles/app.css", "../live/live.css"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n");
+const css = ["../portal/portal.css", "../styles/app.css", "../live/live.css"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("\n");
 
 
 describe("matrix text tokens", () => {

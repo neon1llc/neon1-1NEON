@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(join(__dirname, "app.css"), "utf8");
+const css = ["../portal/portal.css", "app.css"].map((f) => readFileSync(join(__dirname, f), "utf8")).join("\n");
 const sentinel = readFileSync(join(__dirname, "sentinel.css"), "utf8");
 
 describe("type and spacing scales", () => {
@@ -52,10 +52,11 @@ describe("Home's card grid", () => {
 
 describe("focus and touch", () => {
   it("shows no ring on the heading a page puts focus on when it arrives", () => {
-    expect(css).toMatch(/h1\[tabindex="-1"\]:focus-visible, \.page-title:focus-visible \{ outline: none; \}/);
+    expect(css).toMatch(/h1\[tabindex="-1"\]:focus-visible \{ outline: none; \}/);
+    expect(css).toMatch(/\.page-title:focus-visible \{ outline: none; \}/);
   });
   it("gives a touch screen 44px targets in the top bar and the menu", () => {
-    const block = /@media \(pointer: coarse\) \{\s*\.icon-btn, \.cal-nav \.icon-btn \{ width: 44px; height: 44px; flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
+    const block = /@media \(pointer: coarse\) \{\s*\.icon-btn \{ width: 44px; height: 44px; flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
     expect(block).toMatch(/\.search-btn \{ min-height: 44px; min-width: 44px; flex: none; \}/);
     expect(block).toMatch(/--row: 44px;/);
     // The picker stays one icon box tall; the row around it is its 44px hit area

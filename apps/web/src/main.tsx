@@ -20,6 +20,8 @@ import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry } from "./lib/scrollmemory.ts";
 import { offline } from "./lib/reads.ts";
+// The frame, menu, cards, and controls 1NEON shares with admin load first, then the portal's own pages
+import "./portal/portal.css";
 import "./styles/app.css";
 import "./styles/sentinel.css";
 import { keyboardSemantics } from "./lib/keys.ts";

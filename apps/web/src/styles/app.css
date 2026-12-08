@@ -1,97 +1,13 @@
 /* apps/web/src/styles/app.css - 1NEON styles on top of neon1.tech's /shared/neon1.css, which
  * supplies the fonts, brand tokens, rain layers, glass, and rain controls. Matrix dark layer,
  * awake light layer. */
-
-/* Semantic tokens every component uses, built on the shared brand tokens */
-/* Design tokens, as a lineage. neon1.tech's shared/neon1.css is the parent: it defines the type scale (--fs-xs to --fs-3xl), the
-   spacing scale (--sp-0 to --sp-7), and .helper, and 1NEON inherits all of them. This file adds only what is the portal's own, built
-   on those steps, and a component below overrides a step only where it must, with a comment saying why. The rule: helper, caption,
-   and meta text never exceed 13px; a card or section title is never below 15px */
-:root {
-  --fs-title: clamp(1.375rem, 2.6vw, 1.875rem);   /* the page title, 22 to 30 */
-  --fs-input: var(--fs-md);                        /* text fields */
-}
-/* A touch screen's text fields stay at 16px or larger so iOS never zooms the page on focus */
-@media (pointer: coarse) { :root { --fs-input: 1rem; } }
-/* A modest step up on a desktop: the root grows by 16/15, so the portal's reading text (--fs-md) is 16px and every step, control,
-   and rem space grows with it. Only a wide screen with a mouse; phones and tablets, and screens under 1200px, keep the 16px root.
-   It stays a percentage, so a person's own text-size setting still scales everything */
-@media (min-width: 1200px) and (hover: hover) and (pointer: fine) { :root { font-size: 106.6667%; } }
-
-:root {
-  /* Three named radii (decision A, 2026-11-29): small controls, cards, and pills. --r stays as the card radius */
-  --r-sm: 10px; --r-card: 14px; --r-pill: 99px; --r: var(--r-card);
-  --amber: #8F5500; --red: #B3261E; --ok: #18692C; --info: #2F6DAF;
-  /* Lifted surfaces and the dim behind a dialog; ink on a colored chip */
-  --shadow-pop: 0 12px 32px rgba(0, 0, 0, .16); --shadow-float: 0 18px 48px rgba(0, 0, 0, .22); --scrim: rgba(13, 2, 8, .45); --on-color: #FFFFFF;
-
-  /* Awake (light) is the working surface */
-  --bg: var(--paper); --frame: #E8ECE8; --panel: #FFFFFF; --text: var(--ink); --muted: #56665C;
-  --line: rgba(3, 87, 4, .16); --line-strong: rgba(3, 87, 4, .32); --accent: var(--brand); --accent-ink: #FFFFFF;
-  --accent-soft: rgba(3, 87, 4, .08); --focus: var(--brand); --shadow: 0 1px 2px rgba(16, 36, 26, .05);
-  /* Layer greens, each at least 4.5:1 against the white letter on its badge */
-  --faint: var(--muted); --field-line: var(--line-strong);
-  --l1: #003B00; --l2: #17562A; --l3: #267038; --l4: #3A8550; --badge-ink: #FFFFFF;
-  color-scheme: only light; /* a browser that darkens light pages leaves the light looks alone */
-}
-
-/* Matrix (dark) only by choice: data-theme="device" follows a dark device setting, data-theme="matrix"
-   always applies, and no choice at all stays awake */
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="device"] { color-scheme: dark; --bg: #0F0A0D; --frame: var(--void); --panel: #15100F; --text: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC);
-    --line: rgba(0, 255, 65, .14); --line-strong: rgba(0, 255, 65, .3); --accent: var(--neon); --accent-ink: var(--void);
-    --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: none; --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
-    --l1: #008F11; --l2: #00B84F; --l3: #00E676; --l4: #6CFFA8; --badge-ink: var(--void);
-    --faint: var(--m-faint, #B1B8B2); --field-line: rgb(237 241 237 / .45); }
-}
-:root[data-theme="matrix"] { color-scheme: dark; --bg: #0F0A0D; --frame: var(--void); --panel: #15100F; --text: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC);
-  --line: rgba(0, 255, 65, .14); --line-strong: rgba(0, 255, 65, .3); --accent: var(--neon); --accent-ink: var(--void);
-  --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: none; --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
-  --l1: #008F11; --l2: #00B84F; --l3: #00E676; --l4: #6CFFA8; --badge-ink: var(--void);
-    --faint: var(--m-faint, #B1B8B2); --field-line: rgb(237 241 237 / .45); }
-
-/* Base elements and utilities */
-* { box-sizing: border-box; }
-html, body, #root { height: 100%; }
-/* iPhone browsers enlarge text when the phone turns to landscape and keep it enlarged on the way back; text stays the size the page sets (neon1.tech does the same) */
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-md)/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
-/* Links, one rule (as on neon1.tech): a link that stays in 1NEON is underlined thinly at 55% of its color and takes the full color on hover and focus; a link
-   that leaves (a.out) is never underlined and moves its arrow instead. It holds in every look and mode, so nothing below restates it per theme */
-a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
-a:not(.out):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
-h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; margin: 0; }
-/* Screen-reader text: pinned to its containing block's start, so it can never sit past a narrow screen's edge
-   and widen the page (it did on phones, from inside the board and the option list) */
-.sr { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-/* Skip to content: out of sight until the keyboard reaches it, then above everything at the top left */
-.skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); font: 600 var(--fs-sm) var(--mono); text-decoration: none; }
-.skip:focus { top: 12px; }
+#root { height: 100%; }
 /* The skip target takes focus only so the next Tab starts inside the page; it needs no ring of its own */
 #main:focus { outline: none; }
-/* Native radios under chips: the chip shows the keyboard focus its hidden radio has */
-.chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pick label.chip { display: inline-flex; align-items: center; }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
 .small { font-size: var(--fs-sm); }
-
-/* Buttons: one system (primary, ghost, chip, danger), same as the site */
-/* Control padding, one rule for every pressable thing: --ctl-px inside a full-size control (a button), --ctl-px-sm
-   inside a small one (a small button, a chip, a segment), and --ctl-inset between a group's edge and the control it
-   holds (a segmented switch), the same on every side so the pressed segment sits evenly in its track */
-:root { --ctl-px: var(--sp-4); --ctl-px-sm: var(--sp-3); --ctl-inset: var(--sp-1); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: 36px; font: 500 var(--fs-sm) var(--mono); letter-spacing: .02em;
-  border-radius: var(--r-sm); padding: var(--sp-2) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); transition: box-shadow .2s, background .2s, color .2s; }
-.btn-primary { background: var(--accent); color: var(--accent-ink); }
-.btn-primary:hover { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
-.btn-ghost { background: transparent; color: var(--accent); }
-.btn-ghost:hover { background: var(--accent-soft); }
-.btn-danger { background: transparent; color: var(--red); border-color: var(--red); }
-.btn:disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
-.chip { font: var(--fs-xs) var(--mono); color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-pill); padding: var(--sp-1) var(--ctl-px-sm); cursor: pointer; min-height: 26px; }
-.chip:hover, .chip[aria-pressed="true"] { color: var(--accent); border-color: var(--line-strong); }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration-line: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .linkish:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
@@ -99,8 +15,6 @@ h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; 
 .field-label { display: block; font: var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
 label.field { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); }
 label.field > span { font-family: var(--mono); font-size: var(--fs-xs); }
-input, textarea, select { font: var(--fs-md) var(--sans); color: var(--text); background: var(--panel); border: 1px solid var(--field-line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); min-height: 40px; width: 100%; }
-textarea { min-height: 96px; resize: vertical; }
 /* Dropdowns: as wide as their choices (not the whole row), with the shared arrow (shared/neon1.css) in
    the accent, so it suits both themes and never floats far off to the side */
 /* A dropdown's arrow sits well inside its box (room on both sides), in the accent. Browsers that can style
@@ -109,122 +23,18 @@ textarea { min-height: 96px; resize: vertical; }
    fixed-size icon buttons, a checkbox's 3px margins, a paragraph's or list's 1em margins, a list's 40px indent.
    :where() keeps these at zero specificity, so every styled rule still wins */
 :where(.icon-act, .icon-btn, .row-menu-btn) { padding: 0; }
-:where(input[type=checkbox], input[type=radio]) { margin: 0; }
-:where(p, ul, ol, dl, blockquote, figure) { margin-block: var(--sp-4); }
 :where(p, ul, ol).small, :where(.small) :where(p, ul, ol) { margin-block: var(--sp-3); }
 :where(ul, ol) { padding-inline-start: var(--sp-5); }
-/* A select's arrow sits as far in from its right edge as its text sits from its left: one inset, --sel-in, sets both, and
-   a smaller select (.sel-sm, a board card's stage) changes only that */
-select { --sel-in: var(--sp-3); appearance: none; -webkit-appearance: none; width: auto; max-width: 100%; padding-left: var(--sel-in); padding-right: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); cursor: pointer; text-overflow: ellipsis; --arr-color: var(--accent); }
 select.sel-sm { --sel-in: var(--sp-2); min-height: 32px; padding-block: var(--sp-0); max-width: 160px; }
-select:disabled { cursor: default; opacity: .7; }
-/* Placeholders: muted in awake, the shared faint text (Lc 62) in matrix */
-::placeholder { color: var(--faint); opacity: 1; }
-/* A dropdown shows its focus from the moment it is pressed or opened (:open, for browsers that move focus into the list) until focus leaves, as the text fields do */
-input:focus, textarea:focus, select:focus, select:open { outline: 2px solid var(--focus); outline-offset: 0; border-color: transparent; }
-/* Boxes and dots keep the brand color, and show a ring only for keyboard focus, never a square on click */
-/* Checkboxes and radios keep their own size: the full-width rule above is for text fields */
-input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; }
 /* A date field puts focus on its inner parts, which some browsers don't count as :focus on the field */
-input[type="date"]:focus-within, .page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lens-bar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; }
-input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
-
-/* App shell: the full menu opens over the page from the menu buttons; "mini" also keeps a slim icon
-   rail on screen at every size, and the page makes room for it */
-.shell { min-height: 100%; }
-.shell.mini .main { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
-:root { --rail: 60px; --box: 34px; } /* Since the four layer rows left the menu (2026-11-29) the rail has room: larger icon boxes and rows */
-/* One color for every line of the app's frame: the menu's edge and rules, the top bar's and the tab bar's. Each look sets it through its --line-strong */
-:root { --frame-line: var(--line-strong); }
-/* The rail is its icon row (a 28px box and 6px either side, 40px), the same gap on both sides, and the
-   border: so a row's highlight sits evenly around its icon. The menu scrolls without a visible bar
-   (the page's own content keeps its bar) */
-.side { scrollbar-width: none; -ms-overflow-style: none; }
-.side::-webkit-scrollbar { display: none; }
-/* The menu: fixed on the left; collapsed it is the rail, open it is full width over the page */
-.side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: calc(var(--rail) + env(safe-area-inset-left)); background: var(--frame); border-right: 1px solid var(--frame-line);
-  display: flex; flex-direction: column; gap: var(--sp-0); --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); padding: var(--sp-3) var(--padr) var(--sp-3) var(--padl); overflow-x: hidden; overflow-y: auto; transition: width .2s, box-shadow .2s; }
-.side.open { width: calc(272px + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
-.shell:not(.mini) .side:not(.open) { transform: translateX(-100%); }
-/* The mini rail's rows shrink with the screen's height (see "Menu rows" at the end) */
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: var(--row); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
-.shell.mini .side:not(.open) .nav { gap: 0; margin-top: var(--sp-0); }
-.shell.mini .side:not(.open) .nav .sep { margin: var(--sp-0) 0; }
-.scrim { position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 1; transition: opacity .2s ease; }
-.scrim.closing { opacity: 0; }
-/* On phones, keep the drawer's width fixed while it closes. A transform slides a full menu away;
-   clipping keeps the Mini rail's icons stationary. Animating width reflows every menu row. */
-@media (max-width: 640px) {
-  .shell:not(.mini) .side { width: calc(272px + env(safe-area-inset-left)); transition: transform .2s ease, box-shadow .2s ease; }
-  .shell.mini .side { width: calc(272px + env(safe-area-inset-left)); clip-path: inset(0 0 0 0); transition: clip-path .2s ease, box-shadow .2s ease; }
-  .shell.mini .side:not(.open) { clip-path: inset(0 calc(100% - var(--rail) - env(safe-area-inset-left)) 0 0); }
-  /* The clip hides the wide drawer's own right border, so the rail's edge is drawn as its own fixed line, which stays put as the rows scroll.
-     Not a background gradient: a browser that darkens light pages (DuckDuckGo on iPhone) skipped the rail's colour under one */
-  .shell.mini .side:not(.open)::after { content: ""; position: fixed; top: 0; bottom: 0; left: calc(var(--rail) + env(safe-area-inset-left) - 1px); z-index: 3; width: 1px; background: var(--frame-line); pointer-events: none; }
-}
-/* A phone's drawer slides away with its rows as they were: collapsing the labels and row heights in the frame it starts to move
-   reflowed every row and made the close stutter (the rail's own sizes return once it has gone) */
-@media (max-width: 640px) {
-  .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: 40px; padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
-}
-/* Every entry is one row: a 28px box, then its label; collapsed, labels stay readable to screen readers only */
-.side .brand, .side .org-mini, .nav a, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: 40px; padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
-  color: var(--text); text-decoration: none; font: var(--fs-ui) var(--sans); background: none; border: 0; cursor: pointer; width: 100%; text-align: left; white-space: nowrap; }
-.side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.side .brand { color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; margin-bottom: var(--sp-1); }
-/* Icon boxes: rounded, with a brand-green border; layer letters keep their fills at the same size */
-.side .ico, .side .badge { flex: none; width: var(--box); height: var(--box); border-radius: var(--sp-2); display: inline-grid; place-items: center; }
-.side .ico { border: 1px solid var(--line-strong); color: var(--accent); font: 700 var(--fs-sm) var(--mono); }
-.side .ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.side .ico svg[viewBox="0 0 64 64"] { stroke-width: 5; }
-/* The 1NEON mark is the bare rings, never boxed like the menu icons */
-.side .ico.mark { border: 0; background: none; } /* a bare symbol: the shared .mark dot fill doesn't apply here */
-.side .ico.mark svg { width: 24px; height: 24px; stroke-width: 5; }
-.side .badge { font-size: var(--fs-xs); }
-.side .av-box { border: 0; }
-.side .av-box .av { width: var(--box) !important; height: var(--box) !important; border: 0; }
-.nav a:hover, .side .org-mini:hover, .site-link:hover, .who-link:hover, .side .brand:hover { background: var(--accent-soft); }
-.nav a.active, .who-link.active { background: var(--accent-soft); font-weight: 600; }
-.nav a.active .ico { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.nav { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-0); }
-/* Section labels when open; a thin rule when collapsed */
-.nav .sep { font: var(--fs-xs) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; padding: var(--sp-3) var(--sp-1) var(--sp-1); }
-.side:not(.open) .nav .sep { padding: 0; margin: var(--sp-1) var(--sp-1); border-top: 1px solid var(--line); }
-.site-link { margin-top: auto; font: var(--fs-sm) var(--mono); color: var(--muted); }
-/* Contact neon1 sits at the foot of the menu, just above the site link */
-.side .contact-nav { margin-top: 0; }
-.side .org { margin: var(--sp-0) 0 var(--sp-1); }
-/* Organization chooser; amber when it shows All clients */
-.org { width: 100%; text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); cursor: pointer; color: var(--text); display: grid; gap: 0; }
-.org:hover { border-color: var(--line-strong); }
-a.org { text-decoration: none; }
-.org b { font: 600 var(--fs-ui) var(--sans); display: flex; justify-content: space-between; gap: var(--sp-2); }
-.org small { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.org.all { border-color: var(--amber); }
-/* Pop-up menus, such as the chooser's list */
-.menu { position: absolute; z-index: 30; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); padding: var(--sp-1); min-width: 228px; }
-.menu button, .menu a { display: flex; width: 100%; justify-content: space-between; gap: var(--sp-3); text-align: left; background: none; border: 0; border-radius: var(--sp-2); padding: var(--sp-2) var(--sp-2); cursor: pointer; color: var(--text); font: var(--fs-ui) var(--sans); text-decoration: none; }
-.menu button:hover, .menu a:hover, .menu [aria-selected="true"], .menu [aria-current="true"] { background: var(--accent-soft); }
-.menu small { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.menu hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-1) var(--sp-1); }
 /* A menu that ends on screen (--fit, lib/menufit.ts) and scrolls inside itself without moving what's behind */
 .menu-fit { display: flex; flex-direction: column; max-height: var(--fit, 70dvh); }
 .menu-fit > input { flex: none; }
 .menu-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
 .dot.warn { background: var(--amber); }
-
-/* Main area: a sticky, translucent top bar with breadcrumbs */
-.main { min-width: 0; display: flex; flex-direction: column; }
-.top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-5); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 0; box-shadow: inset 0 -1px 0 var(--frame-line); }
-.crumb { font: var(--fs-sm) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
-.crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--sp-5); min-height: var(--sp-5); color: var(--muted); text-decoration: none; }
-.crumb a:hover { color: var(--accent); }
-.top .spacer { flex: 1; }
-.kbd { font: var(--fs-xs) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--sp-1); padding: 0 var(--sp-1); color: var(--muted); }
 /* The All clients banner, then page titles and section headings */
 .readonly-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-5); font: var(--fs-sm) var(--mono); color: #3B2600; background: repeating-linear-gradient(-45deg, #FFE1A8, #FFE1A8 12px, #FFD98F 12px, #FFD98F 24px); border-bottom: 1px solid #E0B25A; }
 /* A suspension's banner: the read-only bar's look, wrapping on a phone, its button in the bar's own ink */
@@ -239,9 +49,6 @@ a.org { text-decoration: none; }
 .suspended-list li > span { display: grid; gap: var(--sp-1); }
 .suspended-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--soft); }
 .suspended-list li:last-child { border-bottom: 0; }
-/* The page's content is 1280px wide at the 15px base, plus the gutter either side, centered: at 1440 the gutters are the same 28px, and a wider
-   screen leaves equal space on both sides instead of all of it on the right */
-.content { padding: var(--sp-5); max-width: calc(1280px + 2 * var(--gut)); width: 100%; margin-inline: auto; }
 .page-title { font-size: var(--fs-title); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--accent); }
 .page-title::before { content: "> "; color: var(--mark); }
 .lead { color: var(--muted); margin: 0 0 var(--sp-5); max-width: 680px; }
@@ -251,13 +58,6 @@ a.org { text-decoration: none; }
 /* Cards and rows */
 /* Hub cards on the workspace */
 .grid { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: var(--pad-card, var(--sp-4)); box-shadow: var(--shadow); color: inherit; transition: border-color .2s, transform .2s, box-shadow .2s; }
-/* A card's content sits on its padding: nothing adds space past the last line, so the bottom inset matches the top.
-   A note under a card's buttons is its own line, one step below them (docs/DESIGN.md, Cards) */
-.card > :nth-last-child(1 of :not(:is(ul, ol, div, p):empty)) { margin-bottom: 0; } /* an empty list left at the end does not count */
-.card > .actions + .helper { display: block; margin-top: var(--sp-3); }
-a.card { text-decoration: none; display: block; }
-a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: var(--shadow-pop); }
 .hub h3 { font-size: var(--fs-md); margin-bottom: var(--sp-2); display: flex; justify-content: space-between; }
 .hub .big { font: 600 var(--fs-2xl) var(--mono); color: var(--accent); }
 .hub p { margin: var(--sp-1) 0 0; color: var(--muted); font-size: var(--fs-ui); }
@@ -283,10 +83,6 @@ a.row:hover { background: var(--accent-soft); }
 .problem.compact p { margin-bottom: var(--sp-2); }
 /* Data still on screen after a refresh failed */
 .notice.stale, .notice.newer { justify-content: space-between; flex-wrap: wrap; }
-
-/* Avatars and status */
-/* Avatars stack; an outline marks someone editing */
-.av { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font: 600 var(--fs-xs) var(--mono); color: var(--on-color); border: 2px solid var(--panel); flex: none; }
 .avs { display: inline-flex; }
 .avs .av + .av { margin-left: calc(-1 * var(--sp-2)); }
 .av.editing { outline: 2px solid var(--amber); outline-offset: 1px; }
@@ -296,7 +92,6 @@ a.row:hover { background: var(--accent-soft); }
 .h-on_track i { background: var(--ok); } .h-at_risk i { background: var(--amber); } .h-off_track i { background: var(--red); } .h-not_started i { background: var(--muted); }
 /* Closed: finished work, a hollow ring rather than a health color */
 .h-closed i { background: transparent; border: 1.5px solid var(--muted); box-sizing: border-box; }
-.tag { font: var(--fs-xs) var(--mono); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-pill); border: 1px solid var(--line-strong); color: var(--muted); white-space: nowrap; }
 .tag.client { color: var(--accent); }
 .tag.rec { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .tag.warn { color: var(--amber); border-color: var(--amber); }
@@ -353,7 +148,6 @@ a.row:hover { background: var(--accent-soft); }
 .tabs a { padding: var(--sp-2) var(--sp-3); font: var(--fs-sm) var(--mono); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; display: inline-flex; gap: var(--sp-2); align-items: center; white-space: nowrap; }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--sp-2) var(--sp-3); font: var(--fs-sm) var(--mono); color: var(--muted); cursor: pointer; white-space: nowrap; }
 .tabs a.active, .tabs button.active { color: var(--accent); border-color: var(--accent); }
-.badge { font: 700 var(--fs-xs) var(--mono); width: 18px; height: 18px; border-radius: var(--sp-1); display: inline-grid; place-items: center; color: var(--badge-ink); }
 .badge.level { background: var(--line-strong); color: var(--text, inherit); }
 /* Item groups and rows inside a layer tab */
 .kind-group { margin-bottom: var(--sp-5); }
@@ -393,10 +187,6 @@ a.row:hover { background: var(--accent-soft); }
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-4); max-width: 640px; } /* one track that can shrink, so a wide field never widens a phone screen */
 .form > * { min-width: 0; }
 .form select { min-width: 0; width: 100%; }
-.actions { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; justify-content: flex-start; }
-dialog { border: 1px solid var(--line-strong); border-radius: var(--r); padding: var(--sp-5); background: var(--panel); color: var(--text); max-width: 560px; width: calc(100% - 32px); box-shadow: var(--shadow-float); }
-dialog::backdrop { background: var(--scrim); backdrop-filter: blur(2px); }
-dialog h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-2); }
 /* Conflict dialog: yours and theirs side by side */
 .diff { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin: var(--sp-3) 0; font-size: var(--fs-ui); }
 .diff div { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2); }
@@ -532,8 +322,6 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 .drop { display: grid; gap: var(--sp-1); place-items: center; text-align: center; padding: var(--sp-5) var(--sp-4); border: 1.5px dashed var(--line-strong); border-radius: var(--r); cursor: pointer; margin-bottom: var(--sp-5); transition: border-color .2s, background .2s; }
 .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
 .drop b { font: 600 var(--fs-ui) var(--mono); color: var(--accent); }
-.chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
-.chips .chip { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-1); border-bottom: 1px solid var(--line); }
 .file .meta { display: grid; min-width: 0; }
 .file .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -554,7 +342,6 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 
 /* Phones, upright or sideways: action buttons and the notes beside them sit centered at the end of a page */
 @media (max-width: 900px) {
-  .actions { justify-content: center; text-align: center; }
   /* Inside a card or a row, actions start where the content starts, like the rest of the card */
   :is(.card, .settings-row) .actions { justify-content: flex-start; text-align: start; }
   .actions .muted { flex-basis: 100%; }
@@ -562,22 +349,15 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 
 /* Phones and small tablets: side columns stack */
 @media (max-width: 900px) {
-  .content { padding: var(--sp-4) var(--sp-4); }
-  .top { padding: var(--sp-2) var(--sp-4); }
   .two { grid-template-columns: 1fr; }
   .row { grid-template-columns: 1fr auto; }
   .row > :nth-child(2) { display: none; }
   .hide-sm { display: none; }
 }
 /* Respect reduced motion everywhere */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
-}
 
 /* Plain labels in forms and dialogs */
 form label:not(.card):not(.chip):not(.field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog label:not(.agree-opt) { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
-fieldset legend { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* Legal pages: comfortable reading width and list spacing */
 .legal-doc p, .legal-doc li { line-height: 1.7; }
@@ -592,52 +372,12 @@ fieldset legend { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .signin .lost-title { margin: 0; font: 600 var(--fs-md) var(--mono); color: var(--m-ink, #EDF1ED); }
 .signin .lost .fine { margin: 0; }
 .signin .lost .fine a { color: var(--m-muted, #CBD1CC); }
-
-/* Neo sits bottom-right inside the portal (n1chat-right), clear of the side rail; the public screens put it back bottom left (below) */
-
-/* --- Frame, rework: labeled menu on wide screens, search and help in the top bar, a phone tab bar --- */
-/* The chooser shows in full only where labels show; the initials box stands in elsewhere */
-.side .org-full { display: none; }
-.side.open .org-full { display: block; }
-.side.open .org-mini { display: none; }
-/* The four layers sit as a group under one label */
-.nav .sep .nav { margin-top: var(--sp-1); text-transform: none; letter-spacing: 0; font: inherit; color: var(--text); }
-.side:not(.open) .nav .sep .nav { margin-top: var(--sp-1); }
-/* Top bar controls: search with its shortcut, and the round help button */
-.search-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 36px; padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--fs-sm) var(--sans, inherit); cursor: pointer; }
-.search-btn:hover { color: var(--text); border-color: var(--accent); }
-.search-btn .kbd { margin-left: var(--sp-2); }
-/* The magnifier's glyph starts 2px inside its box; one fine step out puts its ink as far from the edge as the
-   shortcut box's border on the other side */
-.search-btn > svg { margin-inline-start: calc(-1 * var(--sp-0)); }
-.icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--panel); color: var(--accent); cursor: pointer; }
 .help-btn { font: 700 var(--fs-md) var(--mono); }
-.icon-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
-/* Phone tab bar: hidden until phone widths */
-.tabbar { display: none; }
 @media (max-width: 640px) {
-  /* Phones keep the compact rail, and the tab bar starts where it ends */
-  .shell.mini .side:not(.open) { --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); }
-  .shell.mini .tabbar { left: calc(var(--rail) + env(safe-area-inset-left)); }
-  .tabbar { box-sizing: border-box; display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; inset: auto 0 calc(-1 * var(--under)) 0; z-index: 30; height: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--under)); background: var(--frame); border-top: 1px solid var(--frame-line); padding: 0 var(--sp-1) calc(env(safe-area-inset-bottom) + var(--under)); }
-  /* The bar's own box runs --under past the screen's bottom edge. Some phone browsers (DuckDuckGo on
-     iPhone) pin bottom:0 above their floating toolbar yet draw the page below it, and a painted overhang
-     (a pseudo-element) didn't cover that strip there; the bar's box itself does. Off screen elsewhere */
-  .tabbar { --under: 40vh; }
-  .tabbar a, .tabbar button { display: grid; align-content: center; justify-items: center; gap: var(--sp-0); padding: 0; border: 0; background: none; color: var(--muted); font: var(--fs-xs) var(--mono); text-decoration: none; border-radius: var(--r-sm); cursor: pointer; }
-  .tabbar a.active { color: var(--accent); background: var(--accent-soft); }
-  /* Menu is always the last column, under the right thumb, however few places the bar has (Home alone, or all of them) */
-  .tabbar .menu-btn { grid-column: -2; }
   .page-title { font-size: var(--fs-xl); }
   .page-title::before { content: none; }
-  .search-btn { padding: 0; width: 36px; justify-content: center; }
-  /* The tab bar has Menu under the thumb, so the top bar drops its own; the page name stays on one line */
-  .top .menu-btn { display: none; }
-  .top .crumb { min-width: 0; flex: 1 1 auto; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 }
-/* Dialog content carries the padding, so a tap on the backdrop (the dialog element) can close it */
-dialog { padding: 0; }
 dialog .dlg { padding: var(--sp-5); }
 /* A dialog's head, like a card's: the title (and its one line of what happens) over a rule from edge to edge */
 dialog:not(.palette, .sheet, .item-panel) .dlg > :is(h2, .card-top):first-child { margin: calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)) var(--sp-4); padding: var(--sp-5) var(--sp-5) var(--sp-3); border-bottom: 1px solid var(--line); }
@@ -708,7 +448,7 @@ dialog.palette .dlg { padding: 0; }
 .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child:has(+ :is(ul, ol, .factors, .rows, .feed, .updates, .todo)) { margin-bottom: 0; } /* its rows bring their own inset */
 .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(ul, ol, .factors, .rows, .feed, .updates, .todo) > :first-child { border-top: 0; }
 /* A linked part of a page (#security, #options) lands clear of the sticky top bar */
-.card[id], section[id], .item[id], .decision[id] { scroll-margin-top: 90px; }
+.item[id], .decision[id] { scroll-margin-top: 90px; }
 .todo, .checklist, .feed { list-style: none; margin: 0; padding: 0; }
 /* Lists of rows share one grid: each row is a subgrid of its list, so icons, titles, and actions are columns
    down the list instead of each row sizing its own (Needs you, security factors, people, items, Projects) */
@@ -796,7 +536,6 @@ details.faq p { margin: 0 0 var(--sp-3); }
 /* A card's top line: its tags or title on the left, its delete on the right */
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); }
 .card-head .icon-act { margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; flex: none; }
-.btn-danger { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .item .title.is-done { color: var(--muted); }
 .pcard .move select { max-width: 120px; }
 @media (max-width: 640px) { .steps { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .steps::-webkit-scrollbar { display: none; } .steps span { flex: none; } }
@@ -808,12 +547,6 @@ details.faq p { margin: 0 0 var(--sp-3); }
 .totp { display: flex; gap: var(--sp-4); align-items: center; flex-wrap: wrap; margin: var(--sp-2) 0 var(--sp-4); }
 .totp img { background: #fff; border-radius: var(--r-sm); padding: var(--sp-1); }
 .totp .key { font-size: var(--fs-sm); word-break: break-all; }
-/* Every icon and layer badge starts at the same column, open or collapsed: section labels carry
-   their own inset, so the layers listed under one don't shift right */
-.nav .sep { padding-left: 0; padding-right: 0; }
-.nav .sep > .lbl { display: block; padding: 0 var(--sp-1); }
-.side:not(.open) .nav .sep { margin: var(--sp-1) 0; }
-.nav .sep .nav { margin-left: 0; margin-right: 0; }
 
 /* --- Item rows open a side panel --- */
 .item { grid-template-columns: auto minmax(0, 1fr) auto; }
@@ -960,7 +693,6 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .strip .num { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .strip .marks { display: flex; gap: var(--sp-0); flex-wrap: wrap; justify-content: center; align-items: center; }
 .strip .marks b { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.mark { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
 .mark.k-milestone { border-radius: var(--sp-0); transform: rotate(45deg); background: var(--l1); }
 .mark.k-target { background: transparent; border: 2px solid var(--accent); width: 9px; height: 9px; }
 .mark.k-file_request { background: var(--l3); }
@@ -1044,13 +776,6 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 /* --- Motion: an assembly line between states, and a gentle arrival for pages, forms, and rows --- */
 /* The part that changes gets its own layer; it's clipped to its own box, so it slides out under the menu side */
 .slide-stage { view-transition-name: stage; }
-::view-transition-group(stage) { animation-duration: .42s; animation-timing-function: cubic-bezier(.3, .7, .2, 1); overflow: clip; }
-/* While sliding, everything else holds still instead of crossfading */
-html[data-slide]::view-transition-old(root), html[data-slide]::view-transition-new(root) { animation: none; }
-html[data-slide="next"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-left; }
-html[data-slide="next"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-right; }
-html[data-slide="back"]::view-transition-old(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-to-right; }
-html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezier(.3, .7, .2, 1) both slide-from-left; }
 /* The outgoing state is gone by two thirds of the way, and the incoming one shows from a third, so they barely overlap */
 @keyframes slide-to-left { 65% { opacity: 0; } to { transform: translateX(-60%); opacity: 0; } }
 @keyframes slide-from-right { from { transform: translateX(60%); opacity: 0; } 35% { opacity: 0; } }
@@ -1062,7 +787,6 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 @keyframes rise { from { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) {
   .page-in, .add-form, .sentence, .need + .need, .answer, .chip-input { animation: none; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
 /* --- Rows that mix fields, chips, selects, and checks: every control on one centered line, one height --- */
@@ -1165,7 +889,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .toc-head > span b { font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
 .toc-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* The arrow turns down as the list opens, on the list's own timing */
-.toc-head .arr, .vm-btn .arr, .ag-group.fold .arr, .icon-btn .arr { font-size: var(--arr-fs-sm, var(--fs-md)); }
+.toc-head .arr, .vm-btn .arr, .ag-group.fold .arr { font-size: var(--arr-fs-sm, var(--fs-md)); }
 .toc-head .arr { flex: none; transition: transform var(--t-open) var(--ease-open); }
 .toc-bar[data-open] .toc-head .arr { transform: rotate(-90deg); }
 .toc-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--t-open) var(--ease-open); }
@@ -1217,33 +941,21 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 @media (max-width: 640px) { .example-body { padding-top: var(--sp-5); } .example .top-acts a[href="/"] { display: none; } }
 /* The narrowest phones (320px): the two buttons tighten so they fit beside the title without a sideways scroll */
 @media (max-width: 360px) { .example .top-acts { gap: var(--sp-1); } .example .top-acts .btn { padding-left: var(--sp-2); padding-right: var(--sp-2); } }
-
-/* --- Notifications: the bell breathes softly while something's new; its list drops below it --- */
-.bell { position: relative; }
-.bell-btn { position: relative; }
 .bell-btn.breathing { animation: breathe 2.8s ease-in-out infinite; }
 @keyframes breathe { 0%, 100% { background: var(--panel); } 50% { background: var(--accent-soft); border-color: var(--accent); } }
-.bell-count { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs)/17px var(--mono); text-align: center; }
-.bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }
-.bell-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
 .bell-list ul { list-style: none; margin: 0; padding: var(--sp-1) 0; }
 .bell-list li { padding: 0; }
 .bell-list .note { display: grid; grid-template-columns: 10px minmax(0, 1fr); gap: var(--sp-2); align-items: start; padding: var(--sp-2) var(--sp-3); color: inherit; text-decoration: none; }
 .bell-list a.note:hover, .bell-list a.note:focus-visible { background: var(--accent-soft); }
-.bell-list li + li { border-top: 1px solid var(--line); }
-.bell-list .what { display: grid; gap: var(--sp-0); font-size: var(--fs-ui); }
 .bell-list .dot { width: 8px; height: 8px; margin-top: var(--sp-1); border-radius: var(--r-pill); background: var(--line-strong); }
 .bell-list .lvl-critical .dot { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .bell-list .lvl-info .what { opacity: .75; }
 .bell-empty { padding: var(--sp-3); margin: 0; }
 /* On phones the list uses the same content gutters as the page, and clears every bar in the frame */
 @media (max-width: 640px) {
-  .bell-list { --bell-top: calc(var(--top-h) + 8px); position: fixed; left: calc(var(--gut) + env(safe-area-inset-left)); right: calc(var(--gut) + env(safe-area-inset-right));
-    top: var(--bell-top); width: auto; max-height: calc(100dvh - var(--bell-top) - var(--top-h) - env(safe-area-inset-bottom) - 8px); }
   body:has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + 8px); }
   body:has(.demo-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--demo-h, 0px) + 8px); }
   body:has(.demo-bar):has(.readonly-bar) .bell-list { --bell-top: calc(var(--top-h) + var(--top-h) + var(--demo-h, 0px) + 8px); }
-  body:has(.shell.mini) .bell-list { left: calc(var(--rail) + var(--gut) + env(safe-area-inset-left)); }
 }
 @media (prefers-reduced-motion: reduce) { .bell-btn.breathing { animation: none; background: var(--accent-soft); } }
 /* The profile's notification choices: one row per kind for email; texts in their own block below */
@@ -1291,89 +1003,16 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .metric-draft { padding: var(--sp-3); display: grid; gap: var(--sp-2); grid-template-columns: 2fr 1fr 1fr 1fr; align-items: end; }
 .metric-draft .rm { grid-column: 1 / -1; justify-self: end; }
 @media (max-width: 640px) { .metric-draft { grid-template-columns: 1fr 1fr 1fr; } .metric-draft .mt { grid-column: 1 / -1; } }
-
-/* Required fields: a small superscript asterisk after the label, keyed once on the form */
-/* A required field's asterisk: its shape is shared with neon1.tech (.req in shared/neon1.css); 1NEON colors
-   it green, in the accent, and the neon on the dark sign-in screen */
-:root { --req-color: var(--accent); }
 .signin { --req-color: var(--neon, #00FF41); }
 :where(.req) { margin-left: var(--sp-0); font: 700 1em/0 var(--sans); vertical-align: baseline; color: var(--req-color, currentColor); }
 /* Overview: the reminder to finish a project's basics, with its action at the end */
 .notice.finish { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; justify-content: space-between; }
-
-/* --- Menu rows, one grid open or closed (2026-11-09) ---
-   Every row of the menu has the same height and place whether it's the mini rail or the full menu, so
-   opening it from the rail only slides each label out to the right of its icon. The rows share the
-   screen's height (16 rows after the paddings, section rules, and profile line), between 40px and
-   18px, so the whole menu fits without scrolling on every screen, a phone sideways included.
-   Section rules and their labels take the same 14px either way: a thin line closed, the word open */
-/* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
- * rows and scrolls instead of squeezing them (AP-02) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 12), 46px); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
-@media (max-height: 500px) { .side .org-full .org small { display: none; } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
 .shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link),
 .side.open :is(.brand, .nav a, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
-.side .brand { margin-bottom: 0; }
-.side .nav, .shell.mini .side:not(.open) .nav { gap: 0; margin-top: 0; }
-.side .nav .sep, .side:not(.open) .nav .sep, .shell.mini .side:not(.open) .nav .sep { padding: 0; margin: 0; border: 0; }
-.side .nav .sep .nav { margin-top: 0; }
-/* The full organization chooser takes exactly the row its initials box takes on the rail */
-/* The switcher's name and arrow sit as far inside its border as the initials sit inside the rail's square,
-   measured from the square in Shell.tsx (--org-in); the scale step is the fallback before it's measured */
-.side .org-full .org { margin: 0; height: var(--row); padding: 0 var(--org-in, var(--sp-2)); align-content: center; gap: 0; line-height: 1.15; }
-.side .org-full .org small { font-size: var(--fs-xs); }
-.side .who-link { margin-top: 0; padding-top: 0; }
-/* The profile row is one highlight around the name and, in the open menu, its way out. Sign out rests as an icon and
-   opens leftward into a labeled button, the icon fading out as the words fade in; its hit area is 44px either way */
-/* The row never grows past the menu: a long name gives up the room, cut with an ellipsis, so the way out stays in view */
-.who-row { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; border-radius: var(--r-sm); }
-.who-row:hover, .who-row:has(> .who-link.active) { background: var(--accent-soft); }
-.side .nav .who-row > a.who-link, .side .nav .who-row > a.who-link:is(:hover, .active) { flex: 1; min-width: 0; background: none; }
-.who-link .lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sign-out { position: relative; flex: none; width: 44px; height: calc(var(--row) - 8px); margin-right: var(--sp-1); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer;
-  transition: width var(--t-base) var(--ease), background-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
-.sign-out::after { content: ""; position: absolute; inset: min(0px, (var(--row) - 52px) / 2) 0; }
-.sign-out > * { position: absolute; pointer-events: none; top: 50%; left: 50%; translate: -50% -50%; transition: opacity var(--t-base) var(--ease); }
-.sign-out > span { opacity: 0; white-space: nowrap; font: 600 var(--fs-ui) var(--sans); }
-.sign-out:hover { background: var(--accent-soft); color: var(--accent); }
-.sign-out.armed { width: 104px; background: var(--accent); color: var(--accent-ink); }
-.sign-out.armed > svg { opacity: 0; }
-.sign-out.armed > span { opacity: 1; }
-.sign-out:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-@media (prefers-reduced-motion: reduce) { .sign-out, .sign-out > * { transition: none; } }
-/* Icons and layer letters shrink with short rows so they never touch */
-.side { --box: min(34px, calc(var(--row) - 4px)); }
 .side .ico svg { width: min(18px, calc(var(--box) - 12px)); height: min(18px, calc(var(--box) - 12px)); }
-.side .badge { font-size: min(var(--fs-sm), calc(var(--box) * .45)); }
-/* Every rail icon sits on the rail's middle whatever size a short window gives it, and stays exactly there when
-   the menu opens, so nothing jumps sideways: --rail-in is the space beside an icon inside the collapsed rail.
-   The organization switcher starts at the same x as the rail's organization square (see .org-full below) */
-.side { --rail-in: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--box)) / 2); }
-.side :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0 var(--sp-1); }
-.side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
-
-
-/* --- Phones sideways: the camera cutout (2026-11-09) ---
-   The screen runs edge to edge (viewport-fit=cover), and whatever sits beside the cutout fills the
-   space under it in its own color: the menu rail in Mini (its width already includes the inset), or
-   the top bar, page, and tab bar themselves in Default, which pad their contents past it. The same on
-   the right edge, where the other side's inset is */
-:root { --gut: var(--sp-5); --inl: 0px; }
-@media (max-width: 900px) { :root { --gut: 16px; } }
-.shell:not(.mini) { --inl: env(safe-area-inset-left); }
-.top { padding-left: calc(var(--gut) + var(--inl)); padding-right: calc(var(--gut) + env(safe-area-inset-right)); }
-.content { padding-left: calc(var(--gut) + var(--inl)); padding-right: calc(var(--gut) + env(safe-area-inset-right)); }
-.tabbar { padding-left: calc(var(--sp-1) + var(--inl)); padding-right: calc(var(--sp-1) + env(safe-area-inset-right)); }
 .demo-bar { padding-left: calc(var(--sp-4) + env(safe-area-inset-left)); padding-right: calc(var(--sp-4) + env(safe-area-inset-right)); }
-
-
-/* --- Layer subtitles (2026-11-10) ---
-   Each branded layer name carries its plain meaning beside it in navigation: the menu, the project's
-   tabs, and the sample project's contents. Same row, smaller and muted, so no row grows */
-.nav .lbl .sub { margin-left: var(--sp-2); font: var(--fs-xs) var(--sans); color: var(--muted); }
-.nav a.active .lbl .sub { font-weight: 400; color: color-mix(in srgb, var(--muted) 65%, var(--text)); }
 .tabs .tab-name .sub { margin-left: var(--sp-1); font: var(--fs-xs) var(--sans); color: var(--muted); }
 .tabs a.active .tab-name .sub { color: inherit; }
 
@@ -1414,43 +1053,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 
 /* A template card shows where keyboard focus is, apart from the selected border (AP-01) */
 .option:has(input[type="radio"]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
-/* 1NEON's phone tab bar: Neo's launcher and window sit above it, safe area included (AUTH-UI01) */
-/* Only where that bar is on screen: the sign-in page has none, so Neo stays on the rain controls' line */
-@media (max-width: 640px) { :root:has(.tabbar) { --n1chat-bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--neo-gap)); } }
-
-
-/* --- 1NEON's mark leads Home (2026-11-11) ---
-   The top bar is one fixed height, and the menu's mark row is that height too, so the mark and name sit
-   at the same spot in the top bar (Default), on the Mini rail, and in the open menu: opening the menu
-   lays its mark exactly over the top bar's. Both lead to Home */
-:root { --top-h: 60px; }
-/* Desktop: the same 64px top bar as neon1.tech */
-@media (min-width: 901px) { :root { --top-h: 64px; } }
-/* The bar's bottom line is drawn inside its box, not as a border, so the bar's content is the full even height (64px, 60 on a phone):
-   a border left 63px, and a 36px button or 28px mark then centered on a half pixel, rounding differently from each other by up to 1px */
-.top { height: var(--top-h); padding-top: 0; padding-bottom: 0; }
-.top-brand { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: 40px; padding: 0 var(--sp-1); margin-left: calc(var(--sp-1) - var(--gut)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm);
-  color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; text-decoration: none; }
-.top-brand:hover { background: var(--accent-soft); }
-.top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.top-brand .mark-box { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; }
-.top-brand svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 5; }
-/* The wordmark's ink is centered on the bar by trimming its line box to the capitals (measured: a mono line box sat the capitals
-   0.5 to 1px high at 90% to 100% zoom, because the font's ascent and descent are not equal). Browsers without text-box keep the old placement */
-@supports (text-box: trim-both cap alphabetic) { .top-brand .lbl, .side .brand .lbl, .side .site-end .lbl { text-box: trim-both cap alphabetic; } }
-/* Phones keep the mark alone, so the page's crumbs keep their room */
-@media (max-width: 480px) { .top-brand .lbl { display: none; } .top-brand { margin-right: calc(-1 * var(--sp-2)); } }
-/* The menu's mark row: the top bar's height, from the very top of the menu */
-.side .brand, .shell.mini .side:not(.open) .brand, .side.open .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin-top: 0; flex: none; }
-.side .brand { color: var(--accent); }
-/* The rail's sixteen rows share what's left of the height: 120px is the mark row plus everything that is not a row (rules, padding),
-   measured 2026-11-22 as 178px at 64px bars. 40px at the most, 24px at the least, where the rail scrolls */
-/* Rows shrink only when the window is too short for the rail's rows (12 since the layers left the menu) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 46px); }
-/* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
-   is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
-/* Open, the rows keep the collapsed rail's size, so the icon boxes and the switcher never change size or place */
-.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 46px); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -1466,9 +1068,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .bell-list button.note { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .bell-list button.note:hover, .bell-list button.note:focus-visible { background: var(--accent-soft); }
 .bell-foot { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); }
-.bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--fs-xs); padding: 0 var(--sp-1); }
-/* Read by screen readers, not drawn */
-.sr-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* An edit's changes under its activity line, when there were more than the line could say */
 .changes { list-style: none; margin: var(--sp-1) 0 0; padding: 0 0 0 var(--sp-2); border-left: 2px solid var(--line); display: grid; gap: var(--sp-0); font-size: var(--fs-xs); color: var(--muted); }
 
@@ -1529,11 +1128,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .ag-group .linkish { text-align: left; color: inherit; }
 .ag-group .linkish:hover { color: var(--accent); }
 .agenda { gap: var(--sp-1); }
-:root { interpolate-size: allow-keywords; }
-/* A highlight eases in and out (Smooth motion): whatever a pointer rests on or a finger presses shifts its background,
-   text, and border over --t-hover, quick but seen. Low weight (:where), so a control with its own transition keeps it;
-   Reduced motion turns it off with everything else */
-:root { --t-hover: .2s; }
 /* On touch, a row a finger presses takes the same highlight a pointer gives it */
 @media (hover: none) { :where(.ptr:not(.head), .vm-row, .todo li, .feed li, .updates li, .ag-group li, .q-t, .quick li, .pcard, .settings-row):active { background-color: var(--accent-soft); } }
 :where(a, button, summary, label, select, input, textarea, [role="button"], [role="menuitem"], [role="option"], [role="row"], [role="tab"], option,
@@ -1645,7 +1239,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* Printing shows only the proposal, as a plain white page */
 @media print {
   @page { margin: 14mm; }
-  body * { visibility: hidden; }
   .proposal, .proposal * { visibility: visible; }
   .proposal { position: absolute; inset: 0 0 auto 0; max-width: none; margin: 0; padding: 0; border: 0; }
   .pp-tools, .pp-state { display: none; }
@@ -1809,21 +1402,11 @@ dialog.demo-checkout .dlg { padding: 0; }
    reach the screen's edge runs --under past it, as the tab bar does: the menu (the mini rail and the
    open menu) and the dimmed backdrop behind it. The extra is padding, so nothing inside moves; on
    other browsers it sits off screen */
-@media (hover: none) and (pointer: coarse) {
-  :root { --under: 40vh; }
-  .side { bottom: calc(-1 * var(--under)); padding-bottom: var(--under); }
-  .scrim { bottom: calc(-1 * var(--under)); }
-}
 /* DuckDuckGo on iPhone clips anything fixed at its toolbar's top edge, overhang included, so the
    overhang above can't reach the strip there. There the page stays still and the body scrolls inside
    it (lib/edge.ts), and the strip shows the page's own background: the tab bar's color, or the dark
    of the sign-in and of a walkthrough's card */
 html.body-scrolls { height: calc(100% + 1px); overflow-x: hidden; overscroll-behavior: none; background: linear-gradient(to bottom, var(--bg) 50%, var(--frame) 50%); }
-html.body-scrolls body { position: fixed; inset: 0; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: none; }
-/* The body is pinned between the browser's bars, so the strips past them show the page's own
-   background: the top bar's color above (the bar is solid here, so the two match), the tab bar's below,
-   and the dark of the sign-in on that page */
-html.body-scrolls .top { background: var(--bg); backdrop-filter: none; }
 html.body-scrolls:has(.signin) { background: var(--void); }
 html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 60%, var(--bg)); }
 
@@ -1869,7 +1452,6 @@ fieldset.inv-lines { border: 1px solid var(--line); border-radius: var(--r-sm); 
 /* Dates: iPhone draws a date box at its own width and height, centered, whatever the layout says.
    Plain, it fills its column like any other box, with the date at the left */
 input[type="date"], input[type="time"], input[type="datetime-local"] { -webkit-appearance: none; appearance: none; display: block; min-width: 0; max-width: 100%; text-align: left; }
-input[type="date"]::-webkit-date-and-time-value, input[type="time"]::-webkit-date-and-time-value { text-align: left; margin: 0; }
 .hours-add > div { min-width: 0; }
 .hours-add input[type="date"] { width: 170px; }
 
@@ -1898,15 +1480,6 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 .md-line del { color: var(--red); text-decoration-thickness: 1.5px; }
 .md-line ins { text-decoration: none; background: var(--accent-soft); color: var(--text); border-radius: var(--sp-0); padding: 0 var(--sp-0); }
 .markup-list ul { margin: var(--sp-1) 0 0; padding-left: var(--sp-4); display: grid; gap: var(--sp-1); }
-
-
-/* --- Above the keyboard (lib/keyboard.ts, 2026-11-13) ---
-   On a phone, a dialog stays inside the part of the screen that's showing: between the browser's
-   bars, and above the keyboard when it's up (--vvt and --vvh are that area's top and height). A tall
-   dialog scrolls inside itself, and a panel's head (its name and the close button) stays put at its
-   top, so it can always be closed. With the keyboard up, every dialog sits at the top of what's
-   showing, as a box above the keyboard, and the line being typed is kept in view inside it */
-:root { --chrome-top: 0px; }
 @media (pointer: coarse) {
   dialog[open] { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 16px); overflow-y: auto; overscroll-behavior: contain; }
   dialog.sheet[open] { max-height: calc(var(--vvh, 100dvh) - var(--chrome-top) - 12px); }
@@ -2005,9 +1578,6 @@ a.out .out-arrow { display: inline-block; width: .7em; height: .7em; margin-left
    dark with the rest of the page, as the site's a.ext does */
 a.out { font-weight: 600; text-decoration: none; }
 a.out:hover { color: var(--accent); }
-/* The side menu's rows are navigation, with their own look */
-.side a.out { font-weight: inherit; text-decoration: none; }
-a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1px, -1px); }
 @media (prefers-reduced-motion: reduce) { a.out .out-arrow { transition: none; } }
 /* The place-and-link form, in Settings and on Home */
 /* Contact: one row per way to reach neon1 */
@@ -2032,25 +1602,7 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
    each half the card wide, so the card stays short */
 .prospect-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 @media (max-width: 520px) { .prospect-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .prospect-actions .btn { width: 100%; } }
-
-
-/* --- Motion -----------------------------------------------------------------------------------------
-   One timing for every change, defined once in shared/neon1.css (neon1.tech's, loaded before this file):
-   --t-fast for small things (a menu, a message), --t-base for things that arrive (a dialog, a revealed
-   field, a dropdown), --t-slow for whole screens, and --t-open with --ease-open for folds. The copies here
-   are only a fallback with no weight (:where), so the shared values always win. All of it is off with
-   reduced motion, from the device or the profile's "Reduced" (html[data-motion="off"]) */
-:where(:root) { --ease: cubic-bezier(.28, .11, .32, 1); --t-fast: .16s; --t-base: .3s; --t-slow: .45s; --t-open: .6s; --ease-open: cubic-bezier(.25, .8, .25, 1); }
-:root { interpolate-size: allow-keywords; }
-/* The drawn left arrow, as shared/neon1.css draws it (fallback with no weight): .arr beside lowercase,
-   .arr-mixed beside sentence case */
-:where(.arr) { --arr-xc: .2575em; display: inline-block; position: relative; top: calc(.375em - var(--arr-xc)); width: .95em; height: .8em; background: currentColor; flex: none;
-  clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); }
 :where(.arr-mixed) { --arr-xc: .35em; }
-/* One arrow, one size (the landing's code and resources folds): every disclosure, pager, and card open or close
-   arrow is this shape at --arr-fs. components/ui.tsx Arr turns it with the rotate property, leaving transform free
-   for an opening turn. The outbound link's northeast arrow (OutLink, a.ext) is its own mark and size */
-:root { --arr-fs-sm: var(--arr-fs); }
 .arr-right { rotate: 180deg; }
 .arr-down { rotate: -90deg; }
 .arr-up { rotate: 90deg; }
@@ -2063,17 +1615,11 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 @keyframes unroll { from { opacity: 0; clip-path: inset(0 0 100% 0 round var(--r-sm)); } to { opacity: 1; clip-path: inset(0 0 0 0 round var(--r-sm)); } }
 @keyframes unroll-up { from { opacity: 0; clip-path: inset(100% 0 0 0 round var(--r-sm)); } to { opacity: 1; clip-path: inset(0 0 0 0 round var(--r-sm)); } }
 @keyframes toast-in { from { opacity: 0; translate: 0 8px; } }
-
-/* Fields settle their border and glow instead of snapping */
-input, textarea, select, .chip { transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
-/* Dialogs rise in, sheets slide in from their edge, the backdrop fades */
-dialog[open] { animation: pop var(--t-base) var(--ease); }
-dialog[open]::backdrop { animation: fade-in var(--t-base) var(--ease); }
 dialog.sheet[open] { animation: sheet-in var(--t-base) var(--ease); }
 @media (max-width: 640px) { dialog.sheet[open] { animation-name: sheet-up; } }
 dialog.palette[open] { animation-duration: var(--t-fast); }
 /* Menus, row menus, and the bell's list open with a quick rise; the toast lifts in */
-.menu, .row-menu-list, .bell-list { animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
+.row-menu-list { animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
 .toast { animation: toast-in var(--t-base) var(--ease); }
 /* A field's message, a form's notice, and a field a choice reveals ("In your words", "Where?", the
    organization's name) ease in where they appear */
@@ -2084,32 +1630,10 @@ details.faq[open]::details-content { height: auto; }
 /* An open fold draws a brand rule under its header, like the one under a dropdown's placeholder */
 details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5px solid var(--brand); }
 .ag-group.fold[open] > summary { width: auto; margin-bottom: var(--sp-1); }
-/* A cross-fade between sign-in steps, and between sign-in and sign-up (lib/motion.ts fade) */
-html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 
 /* neon1's dropdown arrow, where the browser lets a page style the open list: the arrow points left, like
    "send me your use case" on neon1.tech, and turns down as the list opens. Elsewhere the same arrow sits still on the box, and the browser's own list opens */
 @supports (appearance: base-select) {
-  select { appearance: base-select; background-image: none; padding-right: var(--sel-in); display: inline-flex; align-items: center; gap: var(--sel-in); }
-  /* The same drawn arrow as .arr, centered on the line beside sentence-case choices */
-  /* No padding: the clip runs to the border box, so the browser's own padding stretched the shaft and made the arrow long */
-  select::picker-icon { content: ""; padding: 0; border: 0; width: .95em; height: .8em; font: var(--arr-fs-sm, var(--fs-md)) var(--sans); background: var(--accent); clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); align-self: center; margin-left: auto; margin-right: 0; transition: rotate var(--t-base) var(--ease); }
-  select:open::picker-icon { rotate: -90deg; }
-  /* A select that can't open (read-only for this person) shows no arrow, so it never promises a list */
-  select:disabled::picker-icon { visibility: hidden; }
-  ::picker(select) { appearance: base-select; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); box-shadow: var(--shadow-pop); padding: var(--sp-1); margin-top: var(--sp-1); max-height: var(--picker-max, min(320px, 60vh)); position-try-fallbacks: none; }
-  /* The list unrolls in the same time the arrow takes to turn, so both finish together */
-  select:open::picker(select) { animation: unroll var(--t-base) var(--ease); }
-  /* With no room below, the list opens above (lib/motion.ts marks data-dir) and the arrow turns up */
-  select[data-dir="up"]::picker(select) { position-area: block-start span-inline-end; margin: 0 0 var(--sp-1); }
-  select[data-dir="up"]:open::picker-icon { rotate: 90deg; }
-  select[data-dir="up"]:open::picker(select) { animation-name: unroll-up; }
-  select option { padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-1); min-height: 0; }
-  select option::checkmark { display: none; }
-  select option:checked { color: var(--accent); font-weight: 600; }
-  select option:is(:hover, :focus-visible) { background-color: var(--accent-soft); outline: none; }
-  /* The first choice (the placeholder, whatever its value) carries a rule under it in the brand colour, the weight of the arrow and the focus border; hover sets only background-color so it never wipes the line */
-  select option:first-child { background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 24px) 1.5px; background-position: 12px 100%; margin-bottom: var(--sp-1); padding-bottom: var(--sp-2); }
   select.unpicked selectedcontent, select.unpicked > button { color: inherit; }
   /* The dark sign-in screen: the neon arrow, a dark list */
   .signin select::picker-icon { background: var(--neon, #00FF41); }
@@ -2128,20 +1652,9 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   select:not([multiple]):not([size]) { --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%23035704'/%3E%3C/svg%3E"); background-image: var(--sel-arr); background-size: calc(var(--arr-fs) * .95) calc(var(--arr-fs) * .8);
     background-position: right var(--sel-in) center; padding-right: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); }
   :root[data-theme="matrix"] select { --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%236CFFA8'/%3E%3C/svg%3E"); }
-  :root[data-style="sentinel"][data-theme="awake"] select { --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%23246F38'/%3E%3C/svg%3E"); }
-  :root[data-style="sentinel"][data-theme="matrix"] select { --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%2379CF91'/%3E%3C/svg%3E"); }
   .signin select { --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%2300FF41'/%3E%3C/svg%3E"); }
-  select:disabled { background-image: none; }
 }
 @media (prefers-color-scheme: dark) {
-  @supports not (appearance: base-select) { :root[data-theme="device"]:not([data-style="sentinel"]) select { --sel-arr: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 95 80'%3E%3Cpolygon points='0,40 37,3 48.03,14.03 29.86,32.2 95,32.2 95,47.8 29.86,47.8 48.03,65.97 37,77' fill='%236CFFA8'/%3E%3C/svg%3E"); } }
-}
-
-/* The profile's "Reduced" motion turns everything off, the same as the device setting */
-:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after, :root[data-motion="off"] ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-:root[data-motion="off"]::view-transition-group(*), :root[data-motion="off"]::view-transition-old(*), :root[data-motion="off"]::view-transition-new(*) { animation: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  ::backdrop, select::picker-icon { animation: none !important; transition: none !important; }
 }
 
 
@@ -2188,12 +1701,6 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
 }
 /* The FAQs and legal pages sit under the fixed bar */
 .pub-page { padding-top: calc(64px + env(safe-area-inset-top) + 28px); }
-
-/* ---- Dark to awake: eyes coming up into the light (Pradeep, 2026-11-17; same as neon1.tech's css/frame.css) ----
-   Going dark stays quick. Going light is slow: the dark screen stays and the light one comes up over it in a long ease-out, a little too
-   bright at first and settling, so glow, text and lines ease together. lib/dawn.ts sets html.dawn-vt around a view transition (html.theme-dawn
-   on a slow color transition where there are none). Reduced motion never sets either */
-:where(:root) { --dawn: 2.2s; --dawn-ease: cubic-bezier(.3, .05, .2, 1); }
 :root.dawn-vt::view-transition-group(*) { animation-duration: var(--dawn) !important; animation-timing-function: var(--dawn-ease) !important; }
 :root.dawn-vt::view-transition-old(*), :root.dawn-vt::view-transition-new(*) { mix-blend-mode: normal !important; animation-duration: var(--dawn) !important; animation-timing-function: var(--dawn-ease) !important; }
 :root.dawn-vt::view-transition-old(*) { animation: none !important; }
@@ -2285,7 +1792,6 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 /* Pages in this area change like the site's: one short cross-fade, with the bar holding still */
 @media (prefers-reduced-motion: no-preference) {
   .pub-bar { view-transition-name: n1-bar; }
-  ::view-transition-group(root), ::view-transition-group(n1-bar) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 }
 
 /* The neon flicker also takes the 1NEON mark and word, and, a little softer, the green parts: headings, asterisks, dropdown arrows */
@@ -2314,12 +1820,10 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
   :root[data-theme="device"] .tag.prio-could, :root[data-theme="device"] .demo-pick button span, :root[data-theme="device"] .bell-list .lvl-info .what, :root[data-theme="device"] .strip .day.past, :root[data-theme="device"] .strip.month .day.past, :root[data-theme="device"] select:disabled { opacity: 1; color: var(--faint); }
   :root[data-theme="device"] :is(.tag.client, .tag.prio-must, .next-step .eyebrow, .bell-new) { color: var(--muted); }
   :root[data-theme="device"] .tag.prio-must { border-color: var(--line-strong); }
-  :root[data-theme="device"] .content :is(p, li) { letter-spacing: .01em; }
 }
 :root[data-theme="matrix"] .tag.prio-could, :root[data-theme="matrix"] .demo-pick button span, :root[data-theme="matrix"] .bell-list .lvl-info .what, :root[data-theme="matrix"] .strip .day.past, :root[data-theme="matrix"] .strip.month .day.past, :root[data-theme="matrix"] select:disabled { opacity: 1; color: var(--faint); }
 :root[data-theme="matrix"] :is(.tag.client, .tag.prio-must, .next-step .eyebrow, .bell-new) { color: var(--muted); }
 :root[data-theme="matrix"] .tag.prio-must { border-color: var(--line-strong); }
-:root[data-theme="matrix"] .content :is(p, li) { letter-spacing: .01em; }
 
 
 /* ---- Matrix controls: native and custom controls follow the dark theme ----
@@ -2329,21 +1833,13 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
    as faint text (never fainter than --faint), disabled buttons stay at .6 or above, the All clients banner takes the
    amber as a tint instead of a bright stripe, and Neo's window uses the shared text levels. Awake is untouched. */
 @media (prefers-color-scheme: dark) {
-  :root[data-theme="device"] { accent-color: var(--accent); }
-  :root[data-theme="device"] ::selection { background: rgb(108 255 168 / .3); color: var(--text); }
-  :where(:root[data-theme="device"]) :is(option, optgroup) { background-color: var(--panel); color: var(--text); }
   :root[data-theme="device"] :is(input, textarea, select):-webkit-autofill, :root[data-theme="device"] :is(input, textarea, select):-webkit-autofill:is(:hover, :focus) { -webkit-text-fill-color: var(--text); caret-color: var(--n1-caret, var(--text)); box-shadow: 0 0 0 100px var(--panel) inset; transition: background-color 9999s; }
   :root[data-theme="device"] :is(input, textarea):disabled { color: var(--faint); cursor: not-allowed; }
-  :root[data-theme="device"] .btn:disabled { opacity: .6; }
   :root[data-theme="device"] .readonly-bar { color: var(--text); background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--amber) 14%, var(--bg)) 0 12px, color-mix(in srgb, var(--amber) 20%, var(--bg)) 12px 24px); border-bottom-color: var(--amber); }
   :root[data-theme="device"] .n1chat:not(.n1chat-light) { --fg: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC); }
 }
-:root[data-theme="matrix"] { accent-color: var(--accent); }
-:root[data-theme="matrix"] ::selection { background: rgb(108 255 168 / .3); color: var(--text); }
-:where(:root[data-theme="matrix"]) :is(option, optgroup) { background-color: var(--panel); color: var(--text); }
 :root[data-theme="matrix"] :is(input, textarea, select):-webkit-autofill, :root[data-theme="matrix"] :is(input, textarea, select):-webkit-autofill:is(:hover, :focus) { -webkit-text-fill-color: var(--text); caret-color: var(--n1-caret, var(--text)); box-shadow: 0 0 0 100px var(--panel) inset; transition: background-color 9999s; }
 :root[data-theme="matrix"] :is(input, textarea):disabled { color: var(--faint); cursor: not-allowed; }
-:root[data-theme="matrix"] .btn:disabled { opacity: .6; }
 :root[data-theme="matrix"] .readonly-bar { color: var(--text); background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--amber) 14%, var(--bg)) 0 12px, color-mix(in srgb, var(--amber) 20%, var(--bg)) 12px 24px); border-bottom-color: var(--amber); }
 :root[data-theme="matrix"] .n1chat:not(.n1chat-light) { --fg: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC); }
 
@@ -2354,9 +1850,6 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 .bug-glyph { width: 1.17em; height: 1.17em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-right: .18em; /* the gap equals the text-to-arrow gap, .18em */ /* the mark's middle sits on the x-height middle, as in the site footer's link */ vertical-align: -.335em; }
 .btn.bug-link { display: inline-flex; align-items: center; text-decoration: none; }
 .btn.bug-link .bug-glyph { vertical-align: 0; }
-.side .nav a.bug-row .ico { color: var(--accent); }
-.side .nav a.bug-row .bug-glyph { margin: 0; vertical-align: 0; }
-.side .nav a.bug-row:hover .out-arrow, .side .nav a.bug-row:focus-visible .out-arrow { transform: translate(1px, -1px); }
 
 
 /* Two columns for the pages that were one narrow column (profile, Settings, Contact). The columns shrink with the window,
@@ -2371,98 +1864,19 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 /* The unsaved note and the marks beside a choice that is only shown, not kept: the page's ink at a heavier weight, nothing new */
 .unsaved { color: var(--text); font-weight: 600; margin: var(--sp-1) 0 0; }
 .actions .unsaved { margin: 0; }
-
-
-/* Dropdowns say they are clickable: the hand over the whole box, the arrow, and the choices */
-select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled) > button, select option { cursor: pointer; }
-
-
-/* --- Menu groups and edges (2026-11-17) ---
-   Edge lines run the menu's full width and sit exactly on the top bar's bottom edge (under the mark row) and
-   the bottom bar's top edge (above the neon1.tech row). Group rules are inset, and take the same --sep
-   band open or closed, so rows line up between the rail and the open menu. A group's name grows out of the
-   middle of its rule when the menu opens, and the rule closes over it when the rail returns */
-.side .edge { flex: none; height: 1px; background: var(--frame-line); margin-left: calc(-1 * var(--padl)); margin-right: calc(-1 * var(--padr)); }
-.side .edge-top { margin-top: -1px; margin-bottom: 0; }
-.side .nav .sep > .gl, .side .gline { display: flex; align-items: center; height: var(--sep); }
-.side .nav .sep > .gl { position: static; width: auto; clip: auto; overflow: visible; padding: 0; }
-.side .nav .sep > .gl::before, .side .nav .sep > .gl::after, .side .gline::before { content: ""; flex: 1 1 0; height: 1px; background: var(--frame-line); }
-.side .gl .gt { max-width: 0; padding: 0; overflow: hidden; opacity: 0; white-space: nowrap; font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); transition: max-width .2s, padding .2s, opacity .2s; }
-.side.open .gl .gt { max-width: 14em; padding: 0 var(--sp-2); opacity: 1; }
-/* The untitled group of links out (report a bug, feedback) sits at the foot of the menu */
-.side .out-group { margin-top: auto; }
-.side .out-group .nav, .side .contact-nav { margin-top: 0; }
-.side .out-group :is(.bug-row) { font: var(--fs-sm) var(--mono); color: var(--muted); }
-.side .out-group .lbl { text-transform: lowercase; }
-/* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
-.side .site-end { font: var(--fs-sm) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
 /* Shared appearance controls align with the wordmark and the site link in the expanded menu */
 .side-head { display: flex; align-items: center; flex: none; height: var(--top-h); margin-top: 0; }
-.side-head .brand { width: auto; flex: 1; min-width: 0; margin: 0; }
-.side .side-head .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin: 0; flex: 1; }
-.menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: var(--sp-1) calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
-.side .menu-footer .site-end { width: auto; min-width: 0; margin: 0; }
-.shell.mini .side:not(.open) .menu-footer .site-end { width: 100%; }
-.menu-theme-switch { position: relative; flex: none; width: 52px; height: 28px; margin: 0 var(--sp-1) 0 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; }
-/* Icons centered on the track by half their own height (the scale snap had turned a -7px margin into -8.5px,
-   lifting them 1.5px) */
-.menu-theme-switch svg { position: absolute; top: 50%; z-index: 1; width: 14px; height: 14px; translate: 0 -50%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.menu-theme-switch .switch-sun { left: 6px; }
-.menu-theme-switch .switch-moon { right: 6px; }
-.menu-theme-switch[aria-checked="true"] .switch-knob { transform: translateX(24px); }
-.menu-theme-switch[aria-checked="false"] .switch-sun, .menu-theme-switch[aria-checked="true"] .switch-moon { color: var(--accent); }
-.menu-theme-switch[aria-checked="false"] .switch-moon, .menu-theme-switch[aria-checked="true"] .switch-sun { opacity: .6; }
-.menu-theme-switch .switch-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
-.menu-theme-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.menu-theme-switch:hover { border-color: var(--accent); }
-.menu-theme-switch:active { background: var(--accent-soft); }
-.style-switch .switch-knob { opacity: .7; }
-@media (forced-colors: active) { .menu-theme-switch .switch-knob { border: 1px solid ButtonText; } .menu-theme-switch svg { color: ButtonText; opacity: 1; } }
-.side .site-end .lbl { text-transform: lowercase; }
-.side .who-link { border-radius: var(--r-sm); }
-/* The site mark in its round border: the accent is the logo's dark green in awake and matrix green in matrix */
-.side .ico.site-mark { border-radius: 50%; border-color: var(--accent); background: none; }
 .side .ico.site-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; }
-/* The footer border plus its row match the 60px top and mobile bars. On phones, reserve the safe area
-   inside the footer while keeping the logo link centered in the visible 60px bar. */
-@media (max-width: 640px) {
-  .side .menu-footer { height: calc(var(--top-h) + env(safe-area-inset-bottom)); min-height: calc(var(--top-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
-}
-/* A touch screen's 44px rows can be taller than the screen (below about 875px), so the open menu's footer stays at the
-   screen's bottom while the rows scroll under it. A sticky edge stops inside the menu's padding, so it clears --under */
-@media (pointer: coarse) {
-  .side.open .menu-footer { position: sticky; bottom: 0; z-index: 2; background: var(--frame); }
-}
-/* The profile's avatar is already a circle: the current page's green fill must not box it */
-.side .nav a.active .ico.av-box { background: none; border-color: transparent; }
-/* Lowercase monospace sits a hair low beside bug and feedback icons (open menu only; the rail's labels are hidden) */
-.side.open .out-group .lbl { position: relative; top: -1px; }
-/* The organization picker is one icon-box tall (--box), starting where the icons start and ending the same
-   distance from the menu's edge, centered in the row the Mini rail's initials button takes, so it never meets
-   the rule above and its space matches the icon rows. Its id line shows in the list instead */
-.side.open .org-full { display: flex; align-items: center; height: var(--row); margin: 0 var(--rail-in); }
-.side .org-full .org { height: var(--box); padding: 0 var(--org-in, var(--sp-2)); align-content: center; }
-.side .org-full .org small { display: none; }
-.side .org-full .org b { font-size: var(--fs-ui); line-height: 1; }
-/* The picker fills the row from the icons' left edge to the same gap at the right, and its list is exactly that wide */
-.side .org-full > div { flex: 1; min-width: 0; }
-.side .org-full .org { width: 100%; }
-.side .org-full .menu { min-width: 0; width: auto; }
 
 /* With the Mini rail on, Neo's window keeps to the content space: the same gap to the rail as to the screen's right edge */
 body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(safe-area-inset-right)); width: min(380px, calc(100vw - var(--rail) - env(safe-area-inset-left) - 32px)); }
 /* On phones, Neo fills the space between the frame bars with matching insets from the bar and the rail */
 @media (max-width: 640px) {
-  /* The public chat lives under body, so mirror the mini rail's phone width for its position */
-  body:has(.shell.mini) { --neo-rail: 53px; --neo-inline-gap: max(var(--sp-2), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
   /* The sticky bar moves as banners scroll away; Neo follows its current bottom edge */
   body:has(.shell) .n1chat.n1chat-right { top: calc(var(--neo-topbar-bottom, var(--top-h)) + 8px); bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + 8px); height: auto; }
   body:has(.shell:not(.mini)) .n1chat.n1chat-right { left: 8px; right: max(8px, env(safe-area-inset-right)); width: auto; }
   body:has(.shell.mini) .n1chat.n1chat-right { left: calc(var(--neo-rail) + env(safe-area-inset-left, 0px) + var(--neo-inline-gap)); right: var(--neo-inline-gap); width: auto; }
 }
-/* In matrix the chosen row's halo needs more than awake's tint to show on the dark ground, so the layer letters N E O N read apart */
-:root[data-theme="matrix"] :is(.nav a.active, .who-link.active, .who-row:has(> .who-link.active)) { background: color-mix(in srgb, var(--neon) 16%, transparent); }
-@media (prefers-color-scheme: dark) { :root[data-theme="device"] :is(.nav a.active, .who-link.active, .who-row:has(> .who-link.active)) { background: color-mix(in srgb, var(--neon) 16%, transparent); } }
 
 /* --- The read-only banner is the top bar's height (2026-11-17) ---
    All clients' amber banner sits above the top bar, so its bottom edge lands on the menu's line under the
@@ -2473,68 +1887,10 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
 @media (max-width: 480px) { .readonly-bar { font-size: var(--fs-xs); flex-wrap: wrap; align-content: center; gap: 0 var(--sp-1); } }
 /* A suspension's banner carries super's own words, so it grows to fit them instead of clipping at the top bar's height */
 .readonly-bar.suspend-bar { height: auto; min-height: var(--top-h); padding-top: var(--sp-2); padding-bottom: var(--sp-2); overflow: visible; }
-
-/* --- The organization picker follows the menu's rhythm (2026-11-17) ---
-   The picker is an icon box tall (the box inside a menu row), and the space from the rule above it to the picker,
-   and from the picker to the first row, is the space between one row's box and the next. Its border is the icon
-   boxes' (gold only in All clients, as the banner). The arrow is the site's drawn one, in the accent, turning down
-   as the list unrolls in the same time */
-.side { --air: calc((var(--row) - var(--box)) / 2); }
-.side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; flex: none; } /* never squeezed when the menu scrolls */
-.side .org-mini { flex: none; }
-.shell.mini .side:not(.open) .org-mini { margin-top: var(--air); }
-.side .org-full .org { height: var(--box); border-radius: var(--sp-2); } /* the icon boxes' corner */
-.side .org-full .org { background-clip: padding-box; } /* the border shows the menu behind it, as the icon boxes' do, so it reads the same colour in both themes */
-.side .org-full .org:not(.all) { border-color: var(--line-strong); }
-.side .org-full .org .arr { color: var(--accent); font-size: var(--arr-fs-sm, var(--fs-md)); transition: rotate var(--t-base) var(--ease); }
-.side .org-full .org[aria-expanded="true"] .arr { rotate: -90deg; }
-.side .org-full .menu { animation: unroll var(--t-base) var(--ease); }
-:root.flick-on .side .org-full .org .arr { animation: soft-on 2.23s linear both; --lo-soft: .5; }
-:root.flick-off .side .org-full .org .arr { animation: soft-off .5s ease-out both; --lo-soft: .5; }
-@media (prefers-reduced-motion: reduce) { .side .org-full .org .arr { transition: none; } .side .org-full .menu { animation: none; } }
-
-/* While the menu widens, the picker's name stays on one line and ends in an ellipsis rather than wrapping out of its box */
-.side .org-full .org { overflow: hidden; }
-.side .org-full .org b { white-space: nowrap; }
-/* Clipped sideways only: the name is trimmed to its cap height, so clipping it vertically would cut descenders */
-.side .org-full .org .nm { min-width: 0; overflow-x: clip; overflow-y: visible; text-overflow: ellipsis; }
-/* Centered by ink, not by line box: the name's box is trimmed to its cap height and the arrow drops the
-   baseline nudge it needs beside inline text (flex has no baseline here), so both sit on the box's middle */
-.side .org-full .org b { align-items: center; }
-.side .org-full .org .nm { text-box: trim-both cap alphabetic; }
-.side .org-full .org .arr { flex: none; top: 0; }
-
-/* The neon1.tech row's words take the theme's green as the 1NEON name above does: dark green awake, matrix green in matrix */
-.side .site-end { color: var(--accent); }
-.side .site-end { font-weight: 700; } /* the 1NEON name's weight */
-
-/* The 1NEON mark row and the neon1 row light as the other rows do: a rounded pill as tall as a row (--row: 40px, 44px on touch) centered in their taller row. Open, each row
-   hugs its content, so the pill runs as far past the name as it starts before the mark (6px either side) */
-.side :is(.brand, .site-end) { position: relative; isolation: isolate; }
-.side :is(.brand, .site-end):is(:hover, :focus-visible) { background: none; }
-.side :is(.brand, .site-end)::before { content: ""; position: absolute; inset: calc((100% - var(--row)) / 2) 0; z-index: -1; border-radius: var(--r-sm); pointer-events: none; }
-.side :is(.brand, .site-end):hover::before { background: var(--accent-soft); }
-.side :is(.brand, .site-end):focus-visible { outline: none; }
-.side :is(.brand, .site-end):focus-visible::before { outline: 2px solid var(--focus); outline-offset: -2px; }
-.side.open :is(.brand, .site-end), .side.open .side-head .brand { flex: none; width: auto; padding-left: var(--sp-1); padding-right: var(--sp-1); }
-/* The 1NEON mark stays where the collapsed rail centers it when the menu opens, like every icon below it */
-.side.open .side-head .brand { padding-left: 0; }
-.side.open .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
-.side.open .side-head { gap: var(--sp-3); justify-content: space-between; } /* the pill hugs the name; the switch stays at the row's end */
 /* The top row's controls: the switch, then Sign out, spaced like an icon from its row's text. Sign out is a round
    control as tall as the switch (its diameter); pressed once it opens leftward to its name, pressed again it signs out */
 .side-head .head-acts { display: flex; align-items: center; gap: var(--sp-3); flex: none; margin-inline-end: var(--sp-1); }
-.side-head .head-acts .menu-theme-switch { margin: 0; }
-.side-head .sign-out { --so: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); transition: width var(--t-base) var(--ease), background var(--t-base) var(--ease); }
-.side-head .sign-out > * { position: static; translate: none; }
 .side-head .sign-out > span { display: none; }
-.side-head .sign-out:hover { border-color: var(--accent); color: var(--accent); background: var(--panel); }
-.side-head .sign-out.armed { width: auto; gap: var(--sp-1); padding-inline: var(--sp-2); border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
-.side-head .sign-out.armed > svg { display: none; }
-.side-head .sign-out.armed > span { display: inline; font: 600 var(--fs-xs) var(--sans); white-space: nowrap; }
-
-/* Report a bug, Feedback, and neon1.tech leave 1NEON, so they are outbound links: the theme's green and never an underline */
-.side :is(.bug-row, .site-end), .side :is(.bug-row, .site-end) .lbl { color: var(--accent); }
 
 
 /* Home's Next step: outline projects, then ask for an assessment (components/Prospect.tsx) */
@@ -2606,51 +1962,16 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 /* A saved assessment request: read-only until Edit */
 :is(.next-step-ask, .request-ask).is-locked textarea { opacity: .7; background: var(--line); cursor: default; }
 .next-status { margin: 0; }
-
-
-/* --- Audit fixes (2026-11-20) --- */
-
-/* The two menu marks (1NEON's rings, neon1.tech's ring) paint the same size, 29px of ink, so the clear space above and below each is
-   equal in its row: the top bar and the menu's top row are 63px of room above a 1px rule, the footer 63px below one. An odd size
-   in an odd room leaves whole pixels either side (17 and 17 on desktop, 15 and 15 on a phone). The rings' outer stroke ends 2 units
-   inside a 64-unit box, so the svg is drawn 64/60 larger than the ink it paints */
-/* 30px: the mark's drawn ink is 60 of its 64 viewBox units, so a 30px ink makes the svg exactly 32px and the bar (64px) centers it on a whole pixel; 29px left every edge on a half pixel */
-:root { --mark-ink: 30px; }
-.side .ico.mark, .top-brand .mark-box { width: var(--mark-ink); height: var(--mark-ink); }
-/* The footer's circle is the rail buttons' width, so it centers in the rail as they do (30px, it ran 1px right of the column and read as larger) */
-.side .ico.site-mark { width: var(--box); height: var(--box); }
 .side .ico.mark svg, .top-brand svg { width: calc(var(--mark-ink) * 64 / 60); height: calc(var(--mark-ink) * 64 / 60); margin: calc((var(--mark-ink) - var(--mark-ink) * 64 / 60) / 2); }
-/* The menu's top row stops where the rule starts, so the mark is centered in the room above it, as the top bar's is */
-.side .side-head, .side .side-head .brand, .side .brand, .shell.mini .side:not(.open) .brand, .side.open .brand { height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; }
-.side .side-head { height: calc(var(--top-h) - 1px); }
-.side .edge-top { margin-top: 0; }
 
 /* A heading that takes focus when a page arrives is a landing place, not a control: it shows no ring, as the page body doesn't */
-h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
+.page-title:focus-visible { outline: none; }
 
 /* A touch screen gets 44px targets (the design standard asks 44 by 44 for primary controls): the top bar's buttons, the menu's rows,
    its organization picker, and the rail's rows. The theme switches keep their drawn size and take the rest as invisible hit area.
    The menu scrolls when its taller rows no longer fit */
 @media (pointer: coarse) {
-  .icon-btn, .cal-nav .icon-btn { width: 44px; height: 44px; flex: none; }
-  .search-btn { min-height: 44px; min-width: 44px; flex: none; }
-  .top-brand { min-width: 44px; height: 44px; }
-  .top .crumb { min-width: 0; }
-  .side, .side.open, .shell.mini .side:not(.open) { --row: 44px; }
-  /* The picker stays one icon box tall, centered in its 44px row so it clears the rules above and below; the rest of the row is its hit area */
-  .side .org-full .org { position: relative; }
-  .side .org-full .org::after { content: ""; position: absolute; inset: -8px 0; }
-  .side.open .org-full { margin: 0 var(--rail-in); }
-  .shell.mini .side:not(.open) .org-mini { margin-top: 0; }
-  .side .menu-theme-switch::after { content: ""; position: absolute; inset: -9px 0; }
-  /* The Mini rail's rows: the rail's own inset either side; each icon keeps its place through --rail-in, open or not */
-  .shell.mini .side:not(.open) { --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); }
-  .shell.mini .side:not(.open) .brand { padding-left: var(--sp-2); padding-right: var(--sp-2); }
-}
-@media (pointer: coarse) and (max-width: 640px) {
-  .search-btn { width: 44px; }
-  .top { gap: var(--sp-2); }
-  .top-brand { margin-right: calc(-1 * var(--sp-3)); }
+  .cal-nav .icon-btn { width: 44px; height: 44px; flex: none; }
 }
 
 /* A phone-width invoice fits its card: the hours scroll like the lines do, cells are tighter, and a date may wrap */
@@ -2721,22 +2042,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .settings-nav a { flex: none; white-space: nowrap; border: 1px solid var(--line); }
 }
 
-/* On phones the Mini rail is the 272px drawer clipped to its first 53px. Its rows are cut to the rail's own width as well, so
-   iOS can't show a row's wide highlight past the rail (it did while a native picker was open), and the mark sits in the rail's middle (all widths) */
-.shell.mini .side:not(.open):not(.leaving) .side-head .brand { justify-content: center; padding-left: 0; padding-right: 0; width: 100%; }
-@media (max-width: 640px) {
-  .shell.mini .side:not(.open):not(.leaving) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
-  .shell.mini .side:not(.open):not(.leaving) .side-head .brand { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
-  /* Collapsed, every icon sits on the rail's middle whatever size short windows give it (a smaller icon used to
-     keep its left inset and leave the extra width on the right) */
-  .shell.mini .side :is(.org-mini, .nav a, .site-link, .who-link) { padding-inline: 0 var(--sp-1); }
-  .shell.mini .side :is(.org-mini, .nav a, .site-link, .who-link) > :first-child { margin-inline-start: var(--rail-in); }
-  /* The lists and sections around the rows end at the rail too (a held row's iOS preview takes its container's box), and the
-     rail's links and buttons give no link preview or callout. The group rules too, so they sit inset the same on both sides */
-  .shell.mini .side:not(.open):not(.leaving) :is(.side-head, .nav, .nav > li, .out-group, .nav > li.sep > .lbl.gl, .out-group > .gline) { width: calc(var(--rail) + env(safe-area-inset-left) - 1px - var(--padl) - var(--padr)); }
-  .shell.mini .side:not(.open) :is(a, button) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-}
-
 
 /* Touch screens: every control has a 44px target. Buttons and fields grow. A small drawn control keeps its size and takes the rest as
    hit area, as the theme switches do above, so rows of chips and icons do not change shape */
@@ -2758,19 +2063,15 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .item-check { display: contents; }
 @media (pointer: coarse) {
   .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: calc(-1 * var(--sp-3)); cursor: pointer; }
-  /* Real controls reach 44px: chips, the List and Timeline switch, tabs, selects and date fields, summaries, and the plain text buttons and links that stand alone in a row */
-  .chip { min-height: 44px; }
   /* The track and its segment together make the 44px target */
   .switch button { min-height: calc(44px - 2 * var(--ctl-inset) - 2px); }
   .tabs a, .tabs button { min-height: 44px; }
   .props input[type="date"], .props select, .props input { min-height: 44px; }
   .page select, .content select { min-height: 44px; }
-  summary { padding-block: var(--sp-3); }
   .item-open { min-height: 44px; display: flex; align-items: center; }
   .glance .g-name { display: block; line-height: 44px; }
   a.name { display: inline-flex; align-items: center; min-height: 44px; }
   .strip.month .day, .strip.month.sparse .day { min-height: 44px; }
-  .site-link.site-end { min-width: 44px; }
   :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { min-height: 44px; }
   :root:root :is(.ag-group.fold, details.history) > summary { padding-block: var(--sp-3); min-height: 44px; box-sizing: border-box; }
   .ag-group li a, .ag-group li button.linkish, .guide-links li > a, .guide-links li > button.linkish, .glance li > a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -2780,8 +2081,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
      the padding makes a single line 44px tall */
   .updates li > a { display: block; padding-block: max(0px, calc((44px - 1lh) / 2)); }
   .chip, .linkish.small, .linkish.helper, button.link.small { min-width: 44px; justify-content: center; }
-  /* A few fields and buttons carry a smaller height inline for dense rows; a touch screen overrides it */
-  :root:root :is(input, select, .btn)[style*="min-height"] { min-height: 44px !important; }
   /* A text button inside a sentence keeps its line and takes a 44px hit area around it */
   .linkish, .link { position: relative; }
   .linkish::after, .link::after { content: ""; position: absolute; inset: -12px -6px; }
@@ -2795,8 +2094,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   background: linear-gradient(to right, var(--scroll-bg) 30%, transparent) left center / 24px 100% no-repeat local, linear-gradient(to left, var(--scroll-bg) 30%, transparent) right center / 24px 100% no-repeat local,
     linear-gradient(to right, var(--line-strong), transparent) left center / 6px 100% no-repeat scroll, linear-gradient(to left, var(--line-strong), transparent) right center / 6px 100% no-repeat scroll; }
 .scroll-x::-webkit-scrollbar, .ag-group li :is(a, .t, .s, .linkish)::-webkit-scrollbar { display: none; }
-/* A pill sizes to its label and centers it, whatever height it is given */
-.chip { display: inline-flex; align-items: center; justify-content: center; }
 .talk-flag { font-weight: 600; color: var(--amber, var(--muted)); }
 .talk-paused { padding: var(--sp-3); border-top: 1px solid var(--soft); border-bottom: 0; }
 .talk-badge-flag { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
@@ -2809,10 +2106,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
    board's text never shows through it. Hover tints that ground instead of replacing it */
 :root body:has(.shell) .n1chat-launch:not(.n1chat-light) { background: var(--neo-fill); }
 :root body:has(.shell) .n1chat-launch:not(.n1chat-light):hover { background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--neo-fill); }
-
-/* Every portal page ends with room for Neo's button: scrolled to the bottom, the content stops one gap above it, the same
-   gap the button keeps from the screen's side and from the edge or the tab bar under it */
-:root { --neo-gap: 16px; --neo-size: 48px; }
 /* Room under the last thing on a page for the Neo button: a spacer as tall as it needs, so the page's own
    padding stays on the scale */
 .shell:not(.example) .content { --neo-clear: calc(var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom))) + var(--neo-size) + var(--neo-gap)); padding-bottom: 0; }
@@ -2899,13 +2192,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* Round actions: an icon in a circle that opens leftward to its name; pressed again, it acts */
 /* The action button (components/Act.tsx): a round icon that opens sideways to its name on the first press and acts
    on the second. Danger actions (suspend, deactivate) take red once open. --act-h is its one size */
-.vm-acts, .act-row { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.vm-acts { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .act { --act-h: 34px; display: inline-flex; align-items: center; justify-content: center; height: var(--act-h); min-width: var(--act-h); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; }
-.act:hover, .act:focus-visible { color: var(--accent); border-color: var(--accent); }
-.act.open { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
 .act.danger.open { color: var(--red); border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
-.act:disabled { opacity: .45; cursor: not-allowed; }
-.act-l { display: grid; grid-template-columns: 0fr; transition: grid-template-columns var(--t-base) var(--ease), margin var(--t-base) var(--ease); }
 .act-l > span { min-width: 0; overflow: hidden; white-space: nowrap; font: 500 var(--fs-xs) var(--mono); }
 .act.open .act-l { grid-template-columns: 1fr; margin-right: var(--sp-1); }
 @media (pointer: coarse) { .act { --act-h: 44px; padding: 0 var(--sp-3); } }
@@ -2941,12 +2230,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .tile-body.measuring > * { flex: none; }
 .tile-body > .card > :last-child { margin-bottom: 0; }
 .tile-body .face-form { max-width: none; }
-
-/* What a card holds, as pills on its top edge (like a badge on an app icon). Three kinds, drawn from the
-   look's own status inks so they sit in Sentinel and Matrix, light or dark: urgent in the look's red,
-   suggested in its amber, to-know in its accent green. Each pill is the ink on a soft tint of itself, as
-   the portal's tags are, so the number keeps the ink's contrast with the panel */
-:root { --k-urgent: var(--red); --k-suggested: var(--amber); --k-general: var(--accent); }
 .cpills { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .cpill { --k: var(--k-general); display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 .5em; border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--k) 12%, var(--panel)); color: var(--k); font: 600 var(--fs-xs) var(--mono); line-height: 1; white-space: nowrap; }
 /* Ink centering: a short label in a box is trimmed to its cap height, so flex or grid centering puts the
@@ -3050,7 +2333,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .tile .chart .cols { height: 140px; }
 
 /* Reduced motion, from the device or the profile: cards snap into place, nothing glides, turns, or pops */
-@media (prefers-reduced-motion: reduce) { .vm-btn .arr, .hg .tile, .tile-ghost, .hg, .tile-cfg-items, .tile-gear svg, .act-l, .tile.pressing .tile-body > * { transition: none !important; } .vm-panel { animation: none; } .vm-btn:hover .arr { translate: none; } .tile.held, .pcard.dragging { scale: none; } }
+@media (prefers-reduced-motion: reduce) { .vm-btn .arr, .hg .tile, .tile-ghost, .hg, .tile-cfg-items, .tile-gear svg, .tile.pressing .tile-body > * { transition: none !important; } .vm-panel { animation: none; } .vm-btn:hover .arr { translate: none; } .tile.held, .pcard.dragging { scale: none; } }
 :root[data-motion="off"] :is(.vm-btn .arr, .hg .tile, .tile-ghost, .hg, .tile-cfg-items, .tile-gear svg, .act-l, .tile.pressing .tile-body > *) { transition: none !important; }
 :root[data-motion="off"] :is(.tile.held, .pcard.dragging) { scale: none; }
 :root[data-motion="off"] .vm-panel { animation: none; }
@@ -3193,17 +2476,4 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .np-more > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
 .np-more-body { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
 .board-hint { margin: 0 0 var(--sp-3); }
-
-/* The menu's frame, the same in every state and through the slide (Pradeep, 2026-11-30):
-   - the mark keeps one place, open, collapsed, and while the drawer closes (it stepped 2.5px left while closing)
-   - the labels go as the drawer starts to close, so no letters show past the rail while it slides
-   - the organization square sits as far below the top rule as Feedback sits above the bottom one: a row's air plus --sp-1
-   - the top row's switch lines up with the bottom row's; both end as far from the menu's right edge as every icon starts from its left,
-     and Sign out sits to the switch's left by that same space */
-.side .side-head .brand, .shell.mini .side:not(.open):not(.leaving) .side-head .brand, .shell.mini .side.leaving:not(.open) .side-head .brand, .side.open .side-head .brand { justify-content: flex-start; padding-left: 0; padding-right: 0; }
-.side .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
-.side.leaving :is(.lbl, .head-acts, .org-full, .menu-footer .menu-theme-switch) { opacity: 0; }
-.side .org-mini, .shell.mini .side:not(.open) .org-mini { margin-top: var(--sp-1); }
-.side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; }
 .side-head .head-acts { gap: calc(var(--sp-1) + var(--rail-in)); margin-inline-end: var(--rail-in); }
-.side .menu-footer .menu-theme-switch { margin: 0 var(--rail-in) 0 0; }
