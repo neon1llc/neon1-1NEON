@@ -315,7 +315,7 @@ a.row:hover { background: var(--accent-soft); }
 .col.empty header h3 { display: contents; }
 .col.empty header h3 .badge { order: 0; }
 .col.empty header .n { order: 1; line-height: 1; }
-.col.empty header h3 .nm { order: 2; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; line-height: 1; }
+.col.empty header h3 .nm { order: 2; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; line-height: 1.25; }
 .col.empty .exit, .col.empty .none { display: none; }
 .col { background: var(--frame); border: 1px solid var(--line); border-radius: var(--r); padding: var(--sp-2); min-height: 160px; }
 .col.over { border-color: var(--accent); background: var(--accent-soft); }
@@ -568,6 +568,8 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
   .row { grid-template-columns: 1fr auto; }
   .row > :nth-child(2) { display: none; }
   .hide-sm { display: none; }
+  /* Only the magnifier is left, so it centers by its box */
+  .top .search-btn > svg { margin-inline-start: 0; }
 }
 /* Respect reduced motion everywhere */
 @media (prefers-reduced-motion: reduce) {
@@ -1991,7 +1993,7 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 .signup-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-4); }
 .prospect { margin-bottom: var(--sp-3); display: grid; gap: var(--sp-2); }
 .prospect-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
-.prospect-head h2 { margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
+.prospect-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
 .prospect-people { margin: 0; overflow-wrap: anywhere; }
 .prospect-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; }
 .prospect-facts dt { font: var(--fs-xs) var(--mono); color: var(--muted); }
@@ -2354,6 +2356,12 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 .bug-glyph { width: 1.17em; height: 1.17em; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; margin-right: .18em; /* the gap equals the text-to-arrow gap, .18em */ /* the mark's middle sits on the x-height middle, as in the site footer's link */ vertical-align: -.335em; }
 .btn.bug-link { display: inline-flex; align-items: center; text-decoration: none; }
 .btn.bug-link .bug-glyph { vertical-align: 0; }
+/* Drawn glyphs sit inside their own boxes. One fine step out puts the ink, not the box, an equal distance from
+   both edges of a control */
+.btn.bug-link > .bug-glyph:first-child, .btn > svg.lucide-file-text:first-child { margin-inline-start: calc(-1 * var(--sp-0)); }
+.btn > svg.lucide-printer:first-child { margin-inline-start: calc(-.5 * var(--sp-0)); }
+.btn > svg.lucide-external-link:last-child { margin-inline-end: calc(-1 * var(--sp-0)); }
+.vm-btn > .arr:first-child { margin-inline-start: calc(-.25 * var(--sp-0)); }
 .side .nav a.bug-row .ico { color: var(--accent); }
 .side .nav a.bug-row .bug-glyph { margin: 0; vertical-align: 0; }
 .side .nav a.bug-row:hover .out-arrow, .side .nav a.bug-row:focus-visible .out-arrow { transform: translate(1px, -1px); }
