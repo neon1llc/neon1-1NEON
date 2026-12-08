@@ -14,7 +14,7 @@ import { read } from "../lib/reads.ts";
 import { gate } from "./Reads.tsx";
 import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Avatar, ConflictDialog, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 // Plain words for every status a person can pick

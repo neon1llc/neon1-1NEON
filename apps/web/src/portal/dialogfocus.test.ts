@@ -1,4 +1,4 @@
-// apps/web/src/lib/dialogfocus.test.ts - Where focus goes when a dialog opens: left alone when a box inside took it
+// apps/web/src/portal/dialogfocus.test.ts - Where focus goes when a dialog opens: left alone when a box inside took it
 // (the search field), and put on the first control when the dialog still has none.
 
 import { describe, expect, it } from "vitest";

@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { api, HttpError } from "./api.ts";
 import { prefs } from "./prefs.ts";
-import type { Cell } from "./homeGrid.ts";
+import type { Cell } from "../portal/homeGrid.ts";
 import type { Me } from "./types.ts";
 
 // hidden: cards turned off; shown: cards that start off and were turned on

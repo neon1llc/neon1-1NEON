@@ -34,6 +34,7 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- 1NEON and admin draw the frame, menu, cards, and controls from one shared layer. Screens look the same.
 - The menu and rail no longer list the four layers: a project's layers are in its NEON view, and Projects filters by layer. Old layer addresses open Projects filtered to that layer.
 - Files: Download, Move, and Delete are round action buttons under File and Actions headings, with an icon for files at the project or organization level and the layer's name on hover. A file can no longer show "malware check running" for days.
 - People: actions have their own column, and opening one moves nothing. Resend, Tidy up, Reset, Mark all read, and Discard mine ask first.

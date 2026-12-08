@@ -14,7 +14,7 @@ import { NotFound } from "./pages/NotFound.tsx";
 import { BASE_PATH, DEMO, devUser, LIVE } from "./lib/api.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
-import { keepEdgeStill } from "./lib/edge.ts";
+import { keepEdgeStill } from "./portal/edge.ts";
 import { keepTypingInView } from "./lib/keyboard.ts";
 import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions } from "./lib/motion.ts";
 import { setCache, setNavigate } from "./lib/nav.ts";

@@ -1,4 +1,4 @@
-// apps/web/src/lib/menufit.ts - A drop-down that ends inside what's on screen and scrolls within
+// apps/web/src/portal/menufit.ts - A drop-down that ends inside what's on screen and scrolls within
 // itself, and closes on a tap outside it.
 
 

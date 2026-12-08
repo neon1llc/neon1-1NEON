@@ -13,7 +13,7 @@ import { useOrg, useTopBar } from "../components/Shell.tsx";
 import { LayerBadge, LAYERS, layerName } from "../components/ui.tsx";
 import { NEW_TAB } from "../lib/api.ts";
 import { read } from "../lib/reads.ts";
-import { Act } from "../components/Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 // What the hub reads: the finished uploads, and project names to show beside them

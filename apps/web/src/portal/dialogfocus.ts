@@ -1,6 +1,6 @@
-// apps/web/src/lib/dialogfocus.ts - Where keyboard focus goes when a modal dialog opens. The browser puts it on the dialog's first
+// apps/web/src/portal/dialogfocus.ts - Where keyboard focus goes when a modal dialog opens. The browser puts it on the dialog's first
 // focusable element, or on the dialog itself when it is still empty, and React's `autoFocus` runs before a closed dialog can take
-// focus, so a box that asked for focus (the search field) lost it to whatever came first. Dialog (components/ui.tsx) mounts its
+// focus, so a box that asked for focus (the search field) lost it to whatever came first. Dialog (portal/dialog.tsx) mounts its
 // content once it is showing, so `autoFocus` works; these two functions cover content that asks for nothing.
 
 

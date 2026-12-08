@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ThemeSwitch } from "../components/PublicBar.tsx";
 import { Rings } from "../components/ui.tsx";
-import { useDocumentScroll } from "../lib/edge.ts";
+import { useDocumentScroll } from "../portal/edge.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import { isDarkLook, isSentinel, lookFor } from "../lib/style.ts";
 import { SEED, stateName, stepOf, type Project, type Side } from "./model.ts";

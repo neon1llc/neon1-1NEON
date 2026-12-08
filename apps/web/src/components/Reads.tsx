@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate, useRouteError } from "react-router";
 import { failureOf, hidesData, offline } from "../lib/reads.ts";
 import { ago } from "./ui.tsx";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 /** The parts of a query these pieces read; any useQuery result fits */

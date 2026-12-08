@@ -17,7 +17,7 @@ import { checkMeasures, MEASURE_TITLE_MAX, MEASURE_UNIT_MAX, type MetricDraft } 
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { keepLens, LENSES, type Lens } from "./Lenses.tsx";
 import type { Project } from "@1neon/domain";
-import { Act } from "../components/Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 // The kinds of work, Blank first, then lightest to most involved, Quick fix among them

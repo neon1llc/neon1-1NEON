@@ -15,7 +15,7 @@ import { gate, Stale } from "./Reads.tsx";
 import { useMembers } from "../lib/hooks.ts";
 import { ago, layerSlug } from "./ui.tsx";
 import { useSession } from "./Shell.tsx";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 /** Where one leads, as the API says it (apps/api/src/lib/links.ts) */

@@ -29,7 +29,7 @@ select.sel-sm { --sel-in: var(--sp-2); min-height: 32px; padding-block: var(--sp
 /* A date field puts focus on its inner parts, which some browsers don't count as :focus on the field */
 .page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lens-bar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-/* A menu that ends on screen (--fit, lib/menufit.ts) and scrolls inside itself without moving what's behind */
+/* A menu that ends on screen (--fit, portal/menufit.ts) and scrolls inside itself without moving what's behind */
 .menu-fit { display: flex; flex-direction: column; max-height: var(--fit, 70dvh); }
 .menu-fit > input { flex: none; }
 .menu-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
@@ -811,7 +811,7 @@ body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold
 body:has(.demo-bar) { --demo-h: 36px; padding-top: var(--demo-h); }
 body:has(.demo-bar) .side { top: var(--demo-h); }
 body:has(.demo-bar) .top { top: var(--demo-h); }
-/* Where the body scrolls (iPhones, lib/edge.ts), WebKit adds its top padding to the sticky top bar's
+/* Where the body scrolls (iPhones, portal/edge.ts), WebKit adds its top padding to the sticky top bar's
    offset; the room goes on #root there so the bar sticks right under the demo bar */
 html.body-scrolls body:has(.demo-bar) { padding-top: 0; }
 html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
@@ -1007,11 +1007,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 :where(.req) { margin-left: var(--sp-0); font: 700 1em/0 var(--sans); vertical-align: baseline; color: var(--req-color, currentColor); }
 /* Overview: the reminder to finish a project's basics, with its action at the end */
 .notice.finish { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; justify-content: space-between; }
-/* Short screens: the chooser keeps only the organization's name, so it fits the row */
-.side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
-.shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link),
-.side.open :is(.brand, .nav a, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
-.side .ico svg { width: min(18px, calc(var(--box) - 12px)); height: min(18px, calc(var(--box) - 12px)); }
 .demo-bar { padding-left: calc(var(--sp-4) + env(safe-area-inset-left)); padding-right: calc(var(--sp-4) + env(safe-area-inset-right)); }
 .tabs .tab-name .sub { margin-left: var(--sp-1); font: var(--fs-xs) var(--sans); color: var(--muted); }
 .tabs a.active .tab-name .sub { color: inherit; }
@@ -1404,7 +1399,7 @@ dialog.demo-checkout .dlg { padding: 0; }
    other browsers it sits off screen */
 /* DuckDuckGo on iPhone clips anything fixed at its toolbar's top edge, overhang included, so the
    overhang above can't reach the strip there. There the page stays still and the body scrolls inside
-   it (lib/edge.ts), and the strip shows the page's own background: the tab bar's color, or the dark
+   it (portal/edge.ts), and the strip shows the page's own background: the tab bar's color, or the dark
    of the sign-in and of a walkthrough's card */
 html.body-scrolls { height: calc(100% + 1px); overflow-x: hidden; overscroll-behavior: none; background: linear-gradient(to bottom, var(--bg) 50%, var(--frame) 50%); }
 html.body-scrolls:has(.signin) { background: var(--void); }
@@ -1864,9 +1859,6 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 /* The unsaved note and the marks beside a choice that is only shown, not kept: the page's ink at a heavier weight, nothing new */
 .unsaved { color: var(--text); font-weight: 600; margin: var(--sp-1) 0 0; }
 .actions .unsaved { margin: 0; }
-/* Shared appearance controls align with the wordmark and the site link in the expanded menu */
-.side-head { display: flex; align-items: center; flex: none; height: var(--top-h); margin-top: 0; }
-.side .ico.site-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; }
 
 /* With the Mini rail on, Neo's window keeps to the content space: the same gap to the rail as to the screen's right edge */
 body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(safe-area-inset-right)); width: min(380px, calc(100vw - var(--rail) - env(safe-area-inset-left) - 32px)); }
@@ -1887,10 +1879,6 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(16px, env(sa
 @media (max-width: 480px) { .readonly-bar { font-size: var(--fs-xs); flex-wrap: wrap; align-content: center; gap: 0 var(--sp-1); } }
 /* A suspension's banner carries super's own words, so it grows to fit them instead of clipping at the top bar's height */
 .readonly-bar.suspend-bar { height: auto; min-height: var(--top-h); padding-top: var(--sp-2); padding-bottom: var(--sp-2); overflow: visible; }
-/* The top row's controls: the switch, then Sign out, spaced like an icon from its row's text. Sign out is a round
-   control as tall as the switch (its diameter); pressed once it opens leftward to its name, pressed again it signs out */
-.side-head .head-acts { display: flex; align-items: center; gap: var(--sp-3); flex: none; margin-inline-end: var(--sp-1); }
-.side-head .sign-out > span { display: none; }
 
 
 /* Home's Next step: outline projects, then ask for an assessment (components/Prospect.tsx) */
@@ -1962,7 +1950,6 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 /* A saved assessment request: read-only until Edit */
 :is(.next-step-ask, .request-ask).is-locked textarea { opacity: .7; background: var(--line); cursor: default; }
 .next-status { margin: 0; }
-.side .ico.mark svg, .top-brand svg { width: calc(var(--mark-ink) * 64 / 60); height: calc(var(--mark-ink) * 64 / 60); margin: calc((var(--mark-ink) - var(--mark-ink) * 64 / 60) / 2); }
 
 /* A heading that takes focus when a page arrives is a landing place, not a control: it shows no ring, as the page body doesn't */
 .page-title:focus-visible { outline: none; }
@@ -2072,7 +2059,6 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
   .glance .g-name { display: block; line-height: 44px; }
   a.name { display: inline-flex; align-items: center; min-height: 44px; }
   .strip.month .day, .strip.month.sparse .day { min-height: 44px; }
-  :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { min-height: 44px; }
   :root:root :is(.ag-group.fold, details.history) > summary { padding-block: var(--sp-3); min-height: 44px; box-sizing: border-box; }
   .ag-group li a, .ag-group li button.linkish, .guide-links li > a, .guide-links li > button.linkish, .glance li > a { display: inline-flex; align-items: center; min-height: 44px; }
   .row-menu-btn, .icon-act { width: 44px; min-width: 44px; height: 44px; }
@@ -2190,7 +2176,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .kdot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--k); background: color-mix(in srgb, var(--k) 25%, var(--panel)); }
 .kdot.urgent { --k: var(--k-urgent); } .kdot.suggested { --k: var(--k-suggested); } .kdot.general { --k: var(--k-general); }
 /* Round actions: an icon in a circle that opens leftward to its name; pressed again, it acts */
-/* The action button (components/Act.tsx): a round icon that opens sideways to its name on the first press and acts
+/* The action button (portal/Act.tsx): a round icon that opens sideways to its name on the first press and acts
    on the second. Danger actions (suspend, deactivate) take red once open. --act-h is its one size */
 .vm-acts { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
 .act { --act-h: 34px; display: inline-flex; align-items: center; justify-content: center; height: var(--act-h); min-width: var(--act-h); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; }
@@ -2476,4 +2462,3 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .np-more > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
 .np-more-body { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
 .board-hint { margin: 0 0 var(--sp-3); }
-.side-head .head-acts { gap: calc(var(--sp-1) + var(--rail-in)); margin-inline-end: var(--rail-in); }

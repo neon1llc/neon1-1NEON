@@ -6,7 +6,7 @@ import type { AccessLevel } from "@1neon/domain";
 import { suspendText } from "@1neon/domain";
 import { OwnLinks } from "../components/OrgFace.tsx";
 import { AskDialog, useSuperAct } from "../components/Suspend.tsx";
-import { Act, Acts } from "../components/Act.tsx";
+import { Act, Acts } from "../portal/Act.tsx";
 import { MemberActDialog, type MemberAct } from "../components/MemberActs.tsx";
 import { Ban, MailPlus, RotateCcw, ShieldCheck, UserCheck, UserX } from "lucide-react";
 import { useState } from "react";

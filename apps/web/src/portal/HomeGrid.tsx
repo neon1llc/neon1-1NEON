@@ -1,4 +1,4 @@
-// apps/web/src/components/HomeGrid.tsx - Home's cards on a grid (12 columns, 4 on a phone), laid out the
+// apps/web/src/portal/HomeGrid.tsx - Home's cards on a grid (12 columns, 4 on a phone), laid out the
 // way react-grid-layout does it: each card absolutely placed by a transform, so cards that make room glide
 // there by CSS transition and never jitter. In Arrange mode a card is picked up by holding it (about half
 // a second, as iOS and Android long-press), resized from its right edge, bottom edge, or corner, and set
@@ -8,7 +8,7 @@
 
 import { EyeOff, Settings } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { compact, move, presetOf, resizeTo, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "../lib/homeGrid.ts";
+import { compact, move, presetOf, resizeTo, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "./homeGrid.ts";
 
 
 /** What a card holds, by kind: urgent (red), suggested (amber), general (green) */

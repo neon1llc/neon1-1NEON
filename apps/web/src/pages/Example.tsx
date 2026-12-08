@@ -12,7 +12,7 @@ import { PublicFooter } from "../components/PublicFooter.tsx";
 import { ThemeSwitch } from "../components/PublicBar.tsx";
 import { Arr, LayerBadge, LAYERS, layerHint, layerName, Rings } from "../components/ui.tsx";
 import { VLANS, type Table } from "../lib/artifacts.ts";
-import { useDocumentScroll } from "../lib/edge.ts";
+import { useDocumentScroll } from "../portal/edge.ts";
 import { fade } from "../lib/motion.ts";
 import { CARE, moneyOf, SCENARIO_IDS, SCENARIOS, scenarioOf, summaryOf, targetText, type Piece, type Scenario, type ScenarioId } from "../lib/scenarios.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";

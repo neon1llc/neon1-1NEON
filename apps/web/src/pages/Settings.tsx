@@ -17,7 +17,7 @@ import { clearStaleExports } from "../lib/export-disk.ts";
 import { size, verdict } from "../lib/export-plan.ts";
 import { problem } from "../lib/hooks.ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { Act } from "../components/Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 // Organization details for everyone; stage editing for admins

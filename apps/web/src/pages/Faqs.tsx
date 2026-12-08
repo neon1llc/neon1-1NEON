@@ -9,7 +9,7 @@ import { Markdown, marked } from "../components/Markdown.tsx";
 import { OutLink } from "../components/OutLink.tsx";
 import { PublicBar } from "../components/PublicBar.tsx";
 import { PublicFooter } from "../components/PublicFooter.tsx";
-import { useDocumentScroll } from "../lib/edge.ts";
+import { useDocumentScroll } from "../portal/edge.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import source from "../help/faqs.md?raw";
 import { marker, matches, parse, type Question } from "../lib/faq.ts";

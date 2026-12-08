@@ -11,7 +11,7 @@ import { api, HttpError, openable, send } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Dialog, LayerBadge, LAYERS, layerName, useAsk, useToast } from "./ui.tsx";
-import { Act, Acts } from "./Act.tsx";
+import { Act, Acts } from "../portal/Act.tsx";
 
 
 // Where an upload is filed: nothing is organization level, a project alone is project level, and a layer

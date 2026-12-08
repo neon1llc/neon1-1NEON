@@ -8,7 +8,7 @@ import { BASE_PATH, devUser, liveEngine } from "../lib/api.ts";
 import { clearCache, navigate, refreshAll, REWIND } from "../lib/nav.ts";
 import { clearStep, session } from "../lib/signin.ts";
 import { endTour } from "../components/Help.tsx";
-import { pageScroller } from "../lib/edge.ts";
+import { pageScroller } from "../portal/edge.ts";
 import { keepAwake } from "./awake.ts";
 import { opening } from "./opening.ts";
 import { SHORTS } from "./shorts.ts";

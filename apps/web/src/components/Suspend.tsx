@@ -12,7 +12,7 @@ import { api } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { ago, Dialog, useAsk, useToast } from "./ui.tsx";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 /** One open request, as the organization sees it */

@@ -36,7 +36,7 @@ const SIZES = {
   phone: { width: 390, height: 844 },
   small: { width: 360, height: 640 },
   landscape: { width: 844, height: 390 },
-  // An iPhone in DuckDuckGo: its user agent turns on the page that stays still while the body scrolls (lib/edge.ts)
+  // An iPhone in DuckDuckGo: its user agent turns on the page that stays still while the body scrolls (portal/edge.ts)
   ddg: { width: 390, height: 844 },
 };
 const DDG_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 DuckDuckGo/7 Safari/605.1.15";

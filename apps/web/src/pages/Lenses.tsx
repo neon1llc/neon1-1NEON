@@ -21,7 +21,7 @@ import { Avatar, dateLabel, useToast } from "../components/ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { prefs } from "../lib/prefs.ts";
-import { Act } from "../components/Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 /** The lenses, in the order the switch shows them. Updates is the project's conversation and what changed.

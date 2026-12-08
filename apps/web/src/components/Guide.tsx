@@ -6,7 +6,7 @@
 import { resolveTiming, type ItemKind } from "@1neon/domain";
 import { X } from "lucide-react";
 import { useId, useState } from "react";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 /** What to write for one kind: a one-line hint, example title and details, and starters */

@@ -1,5 +1,5 @@
 // apps/web/src/components/MemberActs.tsx - The dialogs behind a member's major actions on People: deactivate,
-// reactivate, suspend, and recommission. Each opens from the action's second press (components/Act.tsx), names the
+// reactivate, suspend, and recommission. Each opens from the action's second press (portal/Act.tsx), names the
 // person, says what will happen and what stays, takes the action's choices, and refuses up front what the API
 // would refuse (the last admin, super). Cancel, Escape, or the backdrop changes nothing.
 

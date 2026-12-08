@@ -20,7 +20,7 @@ import type { CalEntry, CalendarMonth } from "../lib/types.ts";
 import { gate } from "./Reads.tsx";
 import { useOrg } from "./Shell.tsx";
 import { Arr, layerSlug, useAsk, useToast } from "./ui.tsx";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 // Short names for the kinds that show up here: work, targets, and the organization's own events

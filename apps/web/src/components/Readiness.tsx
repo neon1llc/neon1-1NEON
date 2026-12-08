@@ -11,7 +11,7 @@ import { Link } from "react-router";
 import { read } from "../lib/reads.ts";
 import { useOrg } from "./Shell.tsx";
 import { dateLabel, layerSlug } from "./ui.tsx";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 // Home's Next step answer (routes/requests.ts), for when this project was sent for assessment

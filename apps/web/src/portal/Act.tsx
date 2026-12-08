@@ -1,4 +1,4 @@
-// apps/web/src/components/Act.tsx - The action button: a small round icon that opens sideways to its name on the
+// apps/web/src/portal/Act.tsx - The action button: a small round icon that opens sideways to its name on the
 // first press, and acts on the second (Home's View menu started it with Tidy up and Reset). A record's standalone
 // actions (suspend, deactivate, resend, archive) use it instead of text that looks like a link. For a major one,
 // `run` opens that action's own dialog, which says what will happen and takes its choices; one with no dialog
@@ -7,11 +7,11 @@
 
 import type { LucideIcon } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type Ask, useAsk } from "./ui.tsx";
+import { type Ask, useAsk } from "./dialog.tsx";
 
 
 // One open at a time across the page: opening one closes the rest
-const ARM = "1neon:act-arm";
+const ARM = "portal:act-arm";
 
 
 /** A two-press action: the first press shows its name, the second runs it */

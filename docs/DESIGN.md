@@ -2,7 +2,9 @@
 
 1NEON inherits its design from neon1.tech. The one design source is `neon1-site/docs/DESIGN.md` and the pages beside it in `neon1-site/docs/design/`: tokens, looks, links, components, patterns, copy, the review checklist, and the test matrix. Read those first. This page lists only what the portal adds. `shared/neon1.css` is loaded before this app's styles.
 
-`apps/web/src/styles/app.css` adds, built on the parent's steps:
+`apps/web/src/portal/` is the portal layer 1NEON shares with admin: `portal.css` (frame, menu, top bar, tab bar, cards, controls), the dialog, action button, sign-out, look switches, card grid, and screen-edge helpers. 1NEON owns it; admin bundles a pinned copy (its `scripts/sync-shared.sh`). Change shared things here, and keep app data and routes out of it. `portal.css` loads before `styles/app.css`.
+
+`portal.css` and `styles/app.css` add, built on the parent's steps:
 
 - `--fs-title`: the page title, 22 to 30px.
 - `--fs-input`: the size of a text field, one step, and 16px on a touch screen so iOS never zooms the page.
@@ -17,7 +19,7 @@ Words for a screen (window, section, section area, card, card head, card group) 
 What the portal adds for them:
 
 - Home's cards keep the size they're given and scroll inside it, head held at the top (`.tile-body`); a card not yet placed fits its content up to its tallest preset (`pages/Workspace.tsx`).
-- `components/Act.tsx` is the action button for a record's controls, and `components/MemberActs.tsx` holds the people dialogs a major one opens. `Arr` in `ui.tsx` is the one arrow.
+- `portal/Act.tsx` is the action button for a record's controls, and `components/MemberActs.tsx` holds the people dialogs a major one opens. `Arr` in `portal/dialog.tsx` is the one arrow.
 - Control padding tokens `--ctl-px`, `--ctl-px-sm`, `--ctl-inset`, and `--t-hover` for highlight fades.
 - On a phone the board pans in any direction inside itself (`.board`, `.lens-board`).
 - `lib/keys.ts`: focus rings only while moving by keyboard (html[data-keys]), F6 between regions, `[` for the menu.
@@ -25,7 +27,7 @@ What the portal adds for them:
 
 The look is `data-style` (sentinel, or absent for Matrix), `data-theme` (`awake`, `matrix`, or `device`), and `data-look`, painted by `lib/themepaint.ts` from the saved choice.
 
-A component here overrides a step only where it must, with a comment saying why. `layout-contract.test.ts` fails when this stylesheet defines a base step of its own, uses a step that does not exist, or writes a text size as a number.
+A component here overrides a step only where it must, with a comment saying why. `layout-contract.test.ts` fails when these stylesheets define a base step of its own, use a step that does not exist, or write a text size as a number.
 
 The wordmark (`Wm`, neon1.tech's `.wm` rule) is for branding only: the public bar's logo, the menu's neon1.tech link, and letterheads. Everywhere else "neon1" is plain text at the text's size.
 

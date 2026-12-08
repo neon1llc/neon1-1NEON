@@ -7,10 +7,10 @@
 
 import { Check, LayoutGrid, RotateCcw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
-import { CountPills, type Counts } from "./HomeGrid.tsx";
+import { useMenuFit, useTapOutside } from "../portal/menufit.ts";
+import { CountPills, type Counts } from "../portal/HomeGrid.tsx";
 import { hiddenHeld } from "../lib/homeCounts.ts";
-import { Act } from "./Act.tsx";
+import { Act } from "../portal/Act.tsx";
 import { Arr } from "./ui.tsx";
 
 

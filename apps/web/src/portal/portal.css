@@ -319,6 +319,8 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
  * rows and scrolls instead of squeezing them (AP-02) */
 .side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 12), 46px); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
+/* Short screens: the chooser keeps only the organization's name, so it fits the row */
+.side :is(.brand, .org-mini, .nav a, .site-link, .who-link), .shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link), .side.open :is(.brand, .nav a, .site-link) { min-height: var(--row); height: var(--row); padding-top: 0; padding-bottom: 0; }
 .side .brand { margin-bottom: 0; }
 .side .nav, .shell.mini .side:not(.open) .nav { gap: 0; margin-top: 0; }
 .side .nav .sep, .side:not(.open) .nav .sep, .shell.mini .side:not(.open) .nav .sep { padding: 0; margin: 0; border: 0; }
@@ -349,6 +351,7 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 @media (prefers-reduced-motion: reduce) { .sign-out, .sign-out > * { transition: none; } }
 /* Icons and layer letters shrink with short rows so they never touch */
 .side { --box: min(34px, calc(var(--row) - 4px)); }
+.side .ico svg { width: min(18px, calc(var(--box) - 12px)); height: min(18px, calc(var(--box) - 12px)); }
 .side .badge { font-size: min(var(--fs-sm), calc(var(--box) * .45)); }
 /* Every rail icon sits on the rail's middle whatever size a short window gives it, and stays exactly there when
    the menu opens, so nothing jumps sideways: --rail-in is the space beside an icon inside the collapsed rail.
@@ -462,7 +465,7 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 :where(.arr) { --arr-xc: .2575em; display: inline-block; position: relative; top: calc(.375em - var(--arr-xc)); width: .95em; height: .8em; background: currentColor; flex: none;
   clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); }
 /* One arrow, one size (the landing's code and resources folds): every disclosure, pager, and card open or close
-   arrow is this shape at --arr-fs. components/ui.tsx Arr turns it with the rotate property, leaving transform free
+   arrow is this shape at --arr-fs. portal/dialog.tsx Arr turns it with the rotate property, leaving transform free
    for an opening turn. The outbound link's northeast arrow (OutLink, a.ext) is its own mark and size */
 :root { --arr-fs-sm: var(--arr-fs); }
 
@@ -562,6 +565,8 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .out-group .lbl { text-transform: lowercase; }
 /* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
 .side .site-end { font: var(--fs-sm) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
+/* Shared appearance controls align with the wordmark and the site link in the expanded menu */
+.side-head { display: flex; align-items: center; flex: none; height: var(--top-h); margin-top: 0; }
 .side-head .brand { width: auto; flex: 1; min-width: 0; margin: 0; }
 .side .side-head .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin: 0; flex: 1; }
 .menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: var(--sp-1) calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
@@ -586,6 +591,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .who-link { border-radius: var(--r-sm); }
 /* The site mark in its round border: the accent is the logo's dark green in awake and matrix green in matrix */
 .side .ico.site-mark { border-radius: 50%; border-color: var(--accent); background: none; }
+.side .ico.site-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; }
 @media (max-width: 640px) {
   .side .menu-footer { height: calc(var(--top-h) + env(safe-area-inset-bottom)); min-height: calc(var(--top-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); }
 }
@@ -666,9 +672,13 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side.open .side-head .brand { padding-left: 0; }
 .side.open .side-head .brand > .ico.mark { margin-inline-start: calc((var(--rail) - 1px - var(--padl) - var(--padr) - var(--mark-ink)) / 2); }
 .side.open .side-head { gap: var(--sp-3); justify-content: space-between; } /* the pill hugs the name; the switch stays at the row's end */
+/* The top row's controls: the switch, then Sign out, spaced like an icon from its row's text. Sign out is a round
+   control as tall as the switch (its diameter); pressed once it opens leftward to its name, pressed again it signs out */
+.side-head .head-acts { display: flex; align-items: center; gap: var(--sp-3); flex: none; margin-inline-end: var(--sp-1); }
 .side-head .head-acts .menu-theme-switch { margin: 0; }
 .side-head .sign-out { --so: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); transition: width var(--t-base) var(--ease), background var(--t-base) var(--ease); }
 .side-head .sign-out > * { position: static; translate: none; }
+.side-head .sign-out > span { display: none; }
 .side-head .sign-out:hover { border-color: var(--accent); color: var(--accent); background: var(--panel); }
 .side-head .sign-out.armed { width: auto; gap: var(--sp-1); padding-inline: var(--sp-2); border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 .side-head .sign-out.armed > svg { display: none; }
@@ -689,6 +699,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .ico.mark, .top-brand .mark-box { width: var(--mark-ink); height: var(--mark-ink); }
 /* The footer's circle is the rail buttons' width, so it centers in the rail as they do (30px, it ran 1px right of the column and read as larger) */
 .side .ico.site-mark { width: var(--box); height: var(--box); }
+.side .ico.mark svg, .top-brand svg { width: calc(var(--mark-ink) * 64 / 60); height: calc(var(--mark-ink) * 64 / 60); margin: calc((var(--mark-ink) - var(--mark-ink) * 64 / 60) / 2); }
 /* The menu's top row stops where the rule starts, so the mark is centered in the room above it, as the top bar's is */
 .side .side-head, .side .side-head .brand, .side .brand, .shell.mini .side:not(.open) .brand, .side.open .brand { height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; }
 .side .side-head { height: calc(var(--top-h) - 1px); }
@@ -736,6 +747,7 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
   .chip { min-height: 44px; }
   summary { padding-block: var(--sp-3); }
   .site-link.site-end { min-width: 44px; }
+  :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { min-height: 44px; }
   /* A few fields and buttons carry a smaller height inline for dense rows; a touch screen overrides it */
   :root:root :is(input, select, .btn)[style*="min-height"] { min-height: 44px !important; }
 }
@@ -769,4 +781,5 @@ h1[tabindex="-1"]:focus-visible { outline: none; }
 .side.leaving :is(.lbl, .head-acts, .org-full, .menu-footer .menu-theme-switch) { opacity: 0; }
 .side .org-mini, .shell.mini .side:not(.open) .org-mini { margin-top: var(--sp-1); }
 .side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; }
+.side-head .head-acts { gap: calc(var(--sp-1) + var(--rail-in)); margin-inline-end: var(--rail-in); }
 .side .menu-footer .menu-theme-switch { margin: 0 var(--rail-in) 0 0; }

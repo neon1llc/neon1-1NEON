@@ -170,7 +170,7 @@ describe("the frame's lines", () => {
 describe("the still page on an iPhone", () => {
   it("is one pixel taller than the screen, so a tap on the status bar has a document to scroll to its top", () => {
     expect(css).toMatch(/html\.body-scrolls \{ height: calc\(100% \+ 1px\); overflow-x: hidden; overscroll-behavior: none;/);
-    expect(readFileSync(join(__dirname, "../lib/edge.ts"), "utf8")).toMatch(/window\.scrollTo\(0, 1\)/);
+    expect(readFileSync(join(__dirname, "../portal/edge.ts"), "utf8")).toMatch(/window\.scrollTo\(0, 1\)/);
   });
 });
 
@@ -183,7 +183,7 @@ describe("the desktop root size", () => {
 
 describe("the menu's sign out", () => {
   it("takes a second press, after the button has opened to say what it does", () => {
-    const button = readFileSync(join(__dirname, "../components/SignOutButton.tsx"), "utf8");
+    const button = readFileSync(join(__dirname, "../portal/SignOutButton.tsx"), "utf8");
     expect(button).toContain("if (armedAt === null) { e.currentTarget.focus({ preventScroll: true }); setArmedAt(e.timeStamp); return; }");
     expect(button).toContain("onMouseDown={(e) => e.preventDefault()}");
     expect(button).toMatch(/e\.timeStamp - armedAt >= SETTLE_MS/);

@@ -4,7 +4,7 @@
 // (overdue and blocked, projects at a glance, by layer, numbers, quick links, who's away, recent
 // activity, the charts, the guide) is offered under View, in four groups: To do, Movement, Visuals,
 // Shortcuts. Every organization offers the same cards, each with its own empty state. Each card has its
-// own preset sizes and shows more as it grows (components/HomeGrid.tsx).
+// own preset sizes and shows more as it grows (portal/HomeGrid.tsx).
 
 
 import { GuideCard, KeepCard, NextStep, ProspectNote } from "../components/Prospect.tsx";
@@ -26,12 +26,12 @@ import { noun } from "../lib/plural.ts";
 import { failureOf, hidesData, read } from "../lib/reads.ts";
 import type { CalendarMonth, Me, Workspace } from "../lib/types.ts";
 import { FaceForm, faceAskDismissed, setFaceAsk } from "../components/OrgFace.tsx";
-import { HomeGrid, type Counts, type Tile } from "../components/HomeGrid.tsx";
+import { HomeGrid, type Counts, type Tile } from "../portal/HomeGrid.tsx";
 import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
-import { compact, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
+import { compact, reconcile, tidy, COLS, type Breakpoint, type Size } from "../portal/homeGrid.ts";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Act } from "../components/Act.tsx";
+import { Act } from "../portal/Act.tsx";
 
 
 // The words and icon for each kind of thing waiting on someone

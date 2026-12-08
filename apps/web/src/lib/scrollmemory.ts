@@ -7,7 +7,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { NavigationType } from "react-router";
-import { pageScroller, pageTop } from "./edge.ts";
+import { pageScroller, pageTop } from "../portal/edge.ts";
 
 
 const KEY = "1neon.entries";

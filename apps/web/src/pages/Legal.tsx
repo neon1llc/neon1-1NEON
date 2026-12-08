@@ -8,7 +8,7 @@ import { Markdown } from "../components/Markdown.tsx";
 import { PageIndex } from "../components/PageIndex.tsx";
 import { PublicBar } from "../components/PublicBar.tsx";
 import { PublicFooter } from "../components/PublicFooter.tsx";
-import { useDocumentScroll } from "../lib/edge.ts";
+import { useDocumentScroll } from "../portal/edge.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import cookies from "../legal/cookie-notice.md?raw";
 import privacy from "../legal/privacy-policy.md?raw";
