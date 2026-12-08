@@ -4,18 +4,6 @@
 
 ## Unreleased
 
-### Changed
-- The menu and rail no longer list the four layers: a project's layers are in its NEON view, and Projects filters by layer. Old layer addresses open Projects filtered to that layer.
-- Files: Download, Move, and Delete are round action buttons under File and Actions headings, with an icon for files at the project or organization level and the layer's name on hover. A file can no longer show "malware check running" for days.
-- People: actions have their own column, and opening one moves nothing. Resend, Tidy up, Reset, Mark all read, and Discard mine ask first.
-- Home cards sit one gap apart, with no empty grid under a short card. The organization chooser's name and arrow are centered, and the Potentials list spaces its tags.
-- The tab icon has no dark square behind it: brand green in a light browser, Matrix green in a dark one.
-- The stage board is now the Board view of Projects, beside List and Timeline; the menu's Board entry and its old address lead there.
-- A Workbench project's Overview no longer shows Ready for Execute or asks for a decision maker.
-- Service agreement edition 2.5: deposits are due before work begins, a pause over an overdue amount needs 2 business days' notice to pay, an ending for a delay needs 14 days' notice, and one confidentiality clause. Earlier signers sign 2.5 before a new approval.
-- A fixed-price option can state what's due if it ends early. Changing case-study or naming choices asks the admin to confirm they're authorized.
-- A deleted account's confirmed number is held 30 days as a keyed identifier, not the number, and a STOP reply releases the number.
-
 ### Added
 - super can delete a client organization when it asks, from its Settings, by typing its name and recording who asked. Locked copies of its signatures and records are written first, and nothing is removed if they can't be.
 - New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on NEON.
@@ -46,8 +34,18 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- The menu and rail no longer list the four layers: a project's layers are in its NEON view, and Projects filters by layer. Old layer addresses open Projects filtered to that layer.
+- Files: Download, Move, and Delete are round action buttons under File and Actions headings, with an icon for files at the project or organization level and the layer's name on hover. A file can no longer show "malware check running" for days.
+- People: actions have their own column, and opening one moves nothing. Resend, Tidy up, Reset, Mark all read, and Discard mine ask first.
+- Home cards sit one gap apart, with no empty grid under a short card. The organization chooser's name and arrow are centered, and the Potentials list spaces its tags.
+- The tab icon has no dark square behind it: brand green in a light browser, Matrix green in a dark one.
+- The stage board is now the Board view of Projects, beside List and Timeline; the menu's Board entry and its old address lead there.
+- A Workbench project's Overview no longer shows Ready for Execute or asks for a decision maker.
+- Service agreement edition 2.5: payment follows the billing schedule and never depends on recorded acceptance, deposits (30% by default) are due before work begins, a 10-business-day review, client delays, a pause over an overdue amount after 7 days and 2 business days' notice, an ending for a delay on 14 days' notice, one confidentiality clause, and clearer limits and law. Approvals made under earlier editions keep those terms; the next approval needs a 2.5 signature.
+- A fixed-price option can state what's due if it ends early. Changing case-study or naming choices asks the admin to confirm they're authorized.
+- A deleted account's confirmed number is held 30 days as a keyed identifier, not the number, and a STOP reply releases the number.
 - An item's panel has its own address (#item-<id>): it can be pasted, Back closes it, and links from Home, the calendar, the bell, and emails open it instead of only scrolling to the row.
-- A project's stage is one control beside its key, listing every stage when pressed; the row of stage chips is gone. On phones, the lenses that aren't open show their icon, so all five fit.
+- A project's stage is one control beside its key, listing every stage when pressed; the row of stage chips is gone. On phones, the views that aren't open show their icon, so all six fit.
 - A task's status, owner, and due date save as soon as they change; title and details still wait for Save.
 - Notifications are tagged with their kind (Files, Billing, Messages). Sign-ins no longer appear in the bell.
 - On phones the top bar drops its Menu button (the tab bar has one) and keeps the page name on one line.
@@ -63,7 +61,6 @@
 - On a desktop, a project's layer tabs and your profile spread over two balanced columns.
 - Opening a notification marks only that one read; opening the list marks nothing. Unread ones are bold with a dot.
 - Each notification, and its email, opens the exact thing: the person, file, calendar day, invoice, setting, or item, scrolled into view and highlighted.
-- The service agreement is edition 2.4: payment follows the billing schedule and never depends on recorded acceptance, a 10-business-day review, client delays, a pause once an undisputed amount is 7 days overdue, a 30% default deposit, and clearer limits, ending, and law. Approvals made under 2.1 or 2.3 keep those terms; the next approval needs a 2.4 signature.
 - Signing the agreement records the organization's legal name and mailing address and the signer's authority, asks both choices with nothing selected, and each signature can be downloaded with its exact text.
 - New options state a 30% deposit unless another share is agreed.
 - The privacy policy and terms describe the chat with neon1, and the legal pages show when they were last updated.
@@ -78,7 +75,6 @@
 - Home's cards keep their padding below the last line, and "Not now" on the business question can be undone from View.
 - Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
 - neon1's own person, added to an organization automatically, shows a name instead of "No name yet".
-
 
 ## v0.29.0 - 2026-11-25
 
