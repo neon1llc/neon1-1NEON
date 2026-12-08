@@ -103,6 +103,14 @@ resource "aws_cloudwatch_metric_alarm" "this" {
 }
 
 
+# neon1-aws-infrastructure's account stack owns this topic, which sends budget alerts through neon1-notify
+data "aws_caller_identity" "current" {}
+
+locals {
+  cost_topic_arn = "arn:aws:sns:us-east-1:${data.aws_caller_identity.current.account_id}:neon1-cost-alerts"
+}
+
+
 # Counts only resources tagged Project=1neon (activate that cost allocation tag once in Billing)
 resource "aws_budgets_budget" "portal" {
   name         = var.name
@@ -124,6 +132,7 @@ resource "aws_budgets_budget" "portal" {
     threshold_type             = "PERCENTAGE"
     notification_type          = "FORECASTED"
     subscriber_email_addresses = [var.alert_email]
+    subscriber_sns_topic_arns  = [local.cost_topic_arn]
   }
 
   notification {
@@ -132,6 +141,7 @@ resource "aws_budgets_budget" "portal" {
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
     subscriber_email_addresses = [var.alert_email]
+    subscriber_sns_topic_arns  = [local.cost_topic_arn]
   }
 }
 
