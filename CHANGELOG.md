@@ -77,6 +77,7 @@
 - "Back to sign-in" on sign-up is a full tap target, and "All" fits its box in the mini menu.
 - Home: "Add your links" starts at its column's full width, on a phone too. Bug and feedback emails give the reference once.
 - Accessibility: a removed person's row on People and a hidden card's name in Home's View menu are muted by color, so they keep their contrast. A Home card that scrolls can be reached and scrolled from the keyboard. Text links are a full tap target on touch screens.
+- Count pills and Home's Arrange button sit on the spacing scale with even insets.
 - Neo and Trin answer a question once when Enter and send land together (the Trin walkthrough showed its second answer twice).
 - Activity lines write dates out ("was due November 26, 2026"), and People says super once.
 - A question Trin can't answer, or one stopped by the monthly limit, no longer counts against a person's 40 a day.

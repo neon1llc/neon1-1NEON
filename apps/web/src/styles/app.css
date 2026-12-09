@@ -64,7 +64,7 @@ a:not(.out):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; margin: 0; }
 /* Screen-reader text: pinned to its containing block's start, so it can never sit past a narrow screen's edge
    and widen the page (it did on phones, from inside the board and the option list) */
-.sr { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.sr { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; font-size: var(--fs-sm); overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* Skip to content: out of sight until the keyboard reaches it, then above everything at the top left */
 .skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--accent); color: var(--accent-ink); font: 600 var(--fs-sm) var(--mono); text-decoration: none; }
 .skip:focus { top: 12px; }
@@ -2931,6 +2931,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .vm-tick { display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: var(--sp-1); color: var(--accent); }
 .vm-row[aria-pressed="true"] .vm-tick { border-color: var(--accent); }
 .vm-t { min-width: 0; overflow-wrap: anywhere; }
+/* The grid icon's ink starts inside its box; pull it back so the button's insets match */
+.vm-foot .btn > svg:first-child { margin-inline-start: -2px; }
 .vm-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); border-top: 1px solid var(--line); }
 /* The badge key, once, at the top of the menu */
 .vm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-3); margin: 0 0 var(--sp-1); padding: var(--sp-1) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line); font: var(--fs-xs) var(--mono); color: var(--muted); }
@@ -2989,7 +2991,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
    the portal's tags are, so the number keeps the ink's contrast with the panel */
 :root { --k-urgent: var(--red); --k-suggested: var(--amber); --k-general: var(--accent); }
 .cpills { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.cpill { --k: var(--k-general); display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 .5em; border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--k) 12%, var(--panel)); color: var(--k); font: 600 var(--fs-xs) var(--mono); line-height: 1; white-space: nowrap; }
+.cpill { --k: var(--k-general); display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 var(--sp-1); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--k) 12%, var(--panel)); color: var(--k); font: 600 var(--fs-xs) var(--mono); line-height: 1; white-space: nowrap; }
 /* Ink centering: a short label in a box is trimmed to its cap height, so flex or grid centering puts the
    letters (not the font's line box, with its descender room) on the box's middle. Count pills sat 1px high */
 .ink-c { display: block; text-box: trim-both cap alphabetic; }
