@@ -28,7 +28,8 @@ describe("feedback", () => {
     expect(j.ref).toMatch(/^FDB-[2-9A-HJKMNP-Z]{6}$/);
     expect(mailer.sent[0]).toMatchObject({ to: CONTACT_TO, replyTo: "dana@example.com", as: "feedback" });
     const t = mailer.sent[0]!.text;
-    expect(t).toMatch(new RegExp(`Reference\\s+${j.ref}`));
+    expect(t).toContain(j.ref);
+    expect(t).not.toMatch(/Reference\s/);
     expect(t).toMatch(/Kind\s+Concern/);
     expect(t).toMatch(/About\s+1NEON/);
     expect(t).toMatch(/Page\s+https:\/\/neon1.tech\/1NEON\//);

@@ -55,7 +55,6 @@ export function bugMail(r: BugReport, shots: Shot[], notes: string[]) {
     intro: [`${r.email || "Someone"} reported a problem in ${r.where}.`],
     preheader: `${r.where}: ${gist(r.what, 90)}`,
     facts: [
-      { k: "Reference", v: r.ref, mono: true },
       { k: "Where", v: r.where },
       { k: "Reported", v: when(r.at) },
       { k: "Reporter", v: r.email ? `${r.email} (reply to this email)` : "no email left" },

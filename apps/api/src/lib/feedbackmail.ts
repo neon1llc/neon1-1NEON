@@ -35,7 +35,6 @@ export function feedbackMail(f: Feedback) {
     intro: [`${f.email || "Someone"} sent feedback about ${f.where}.`],
     preheader: `${f.kind}: ${gist(f.what, 90)}`,
     facts: [
-      { k: "Reference", v: f.ref, mono: true },
       { k: "Kind", v: f.kind },
       { k: "About", v: f.where },
       { k: "Sent", v: when(f.at) },

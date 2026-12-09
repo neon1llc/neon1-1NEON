@@ -196,7 +196,7 @@ export function WorkspacePage() {
       sizes: { wide: [sz("M", 6, 8), sz("W", 12, 6)], narrow: [sz("M", 4, 11)] }, body: () => <FaceForm ask onDone={() => setFaceSkipped(true)} /> },
     { id: "links", title: "Add your links", group: "todo", when: !me.user.linkedin && !me.user.businessLinkedin && !me.user.website, counts: cnt(0, 1),
       shown: wantsLinks(me), toggle: flag("linksCard"),
-      sizes: { wide: [sz("S", 3, 4), sz("M", 6, 3)], narrow: [sz("S", 2, 6), sz("M", 4, 4)] }, body: () => <LinksCard me={me} /> },
+      sizes: { wide: [sz("S", 3, 4), sz("M", 6, 3)], narrow: [sz("M", 4, 4), sz("S", 2, 6)] }, body: () => <LinksCard me={me} /> },
     { id: "setup", title: "Get started", group: "todo", when: settingUp, counts: cnt(0, setupLeft),
       sizes: { wide: [sz("M", 6, 5), sz("T", 4, 6), sz("W", 12, 3)], narrow: [sz("M", 4, 7)] }, body: () => getStarted() },
     { id: "guide", title: "Get to know 1NEON", group: "shortcuts", when: !me.operator, counts: none,
