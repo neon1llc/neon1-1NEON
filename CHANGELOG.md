@@ -13,7 +13,6 @@
 - Closeout record, from Delivery and review once a project is handed over or ended: one page of what was agreed, approved changes, acceptance, results, files, what's still open, and care from here. Print it or download it as Word.
 - Risks, under Execute: something that could stop the agreed result, with its likelihood, impact, what's being done about it, an owner, and a next review date. Open risks count as work, show on the calendar, and export in `risks.csv`.
 - Status report, from a project's Overview: one page with the phase, health, latest update, what was done, what's next, what's needed from the client, blocked work, changes, risks, measures, and hours against the approved price. Print it or download it as Word.
-- The Board groups its stages under Needs, Execute, Observe, and Normalize, each with its count of projects; a phase link can open the Board on that phase alone.
 - The NEON path leads every project: Needs, Execute, Observe, Normalize in one row, with the current phase lit, its stage and days there, and each phase's progress. Tap a phase to open its work. It replaces the stage pill and the NEON view.
 - A project's Overview lists what is due next and the latest updates under the summary.
 - Five views of one project: Overview first, then Page, Updates, Board, and Timeline. Each person's choice is remembered on their device. Status updates, with the project's health, are posted in Updates.
@@ -43,6 +42,8 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- The Board's column headers drop their phase letter.
+- All clients no longer carries the yellow read-only stripe; the client menu still marks it read only.
 - NEON is quieter. A project shows the full path only in its NEON view; above Overview, Page, Updates, Board, and Timeline it is one slim line of phase names with the current stage. Next step shows on Overview and in the NEON view.
 - Projects filters by phase with one menu in place of five buttons, shows each stage as plain text, and draws every Timeline bar in one colour.
 - All clients opens as a list: each client with its projects, stage, standing, and target date. Board is the second view.

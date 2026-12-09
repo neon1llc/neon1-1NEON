@@ -1069,12 +1069,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </div>
       </aside>
       <div className="main" inert={behind}>
-        {/* Only the board is read only; Potentials has neon1's actions, and Contact is not a client workspace */}
-        {all && loc.pathname === "/all/workflow" && (
-          <div className="readonly-bar" role="status">
-            <strong>All clients · read only.</strong> Open a client to make changes.
-          </div>
-        )}
         {/* A suspension's banner (components/Suspend.tsx), on every page of the organization */}
         {banner}
         {/* Top bar: the menu button (always: it costs no room), the page's crumbs, then search and help */}

@@ -7,7 +7,7 @@ import { isBench, isClosed, type Layer, type Project, type Stage } from "@1neon/
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { byRank } from "../lib/hooks.ts";
-import { LAYERS, LayerBadge, layerName, Standing, stageAge } from "./ui.tsx";
+import { LAYERS, Standing, stageAge } from "./ui.tsx";
 
 
 /** A requested move: target stage and the ranks of the neighbours it lands between */
@@ -147,15 +147,9 @@ export function Board({
 
   return (
     <>
-    <div className="phase-board">
-      {groups.map(({ layer, stages: phaseStages, count }) => (
-        <section className={`board-phase l-${layer}`} key={layer} aria-label={`${layerName(layer)}, ${count} ${count === 1 ? "project" : "projects"}`}>
-          <header className="board-phase-head">
-            <h2><LayerBadge layer={layer} /><span>{layerName(layer)}</span></h2>
-            <span className="board-phase-count">{count} {count === 1 ? "project" : "projects"}</span>
-          </header>
-          <div className={`board${dragging ? " holding" : ""}`} role="list" aria-label={`${layerName(layer)} stages`}>
-            {phaseStages.map((s) => {
+    {/* One row of stages in workflow order; the phase a stage belongs to stays out of sight */}
+    <div className={`board${dragging ? " holding" : ""}`} role="list" aria-label="Stages">
+            {groups.flatMap((g) => g.stages).map((s) => {
         const cards = byStage(s.id);
         // Work-in-progress limits are advice: the count turns amber, nothing is blocked
         const overLimit = s.wipLimit !== undefined && cards.length > s.wipLimit;
@@ -171,9 +165,9 @@ export function Board({
             aria-label={`${s.name}, ${cards.length} ${cards.length === 1 ? "project" : "projects"}`}
             title={cards.length ? undefined : `${s.name}: no projects${s.exit ? `. Done when: ${s.exit}` : ""}`}
           >
-            {/* Column header: layer, name, and count against its limit */}
+            {/* Column header: name and count against its limit */}
             <header>
-              <h3><LayerBadge layer={s.layer} /><span className="nm">{s.name}</span></h3>
+              <h3><span className="nm">{s.name}</span></h3>
               <span className={`n${overLimit ? " over" : ""}`} title={s.wipLimit ? `Limit ${s.wipLimit}` : undefined}>
                 {cards.length}{s.wipLimit ? `/${s.wipLimit}` : ""}
               </span>
@@ -241,9 +235,6 @@ export function Board({
           </div>
         );
             })}
-          </div>
-        </section>
-      ))}
     </div>
     </>
   );

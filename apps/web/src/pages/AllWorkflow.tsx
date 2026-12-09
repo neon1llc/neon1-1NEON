@@ -13,7 +13,6 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { dateLabel, Empty, layerFromSlug, stageAge, Standing } from "../components/ui.tsx";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
-import "../styles/phase-board.css";
 
 
 // The operator's read-only board across every client, refreshed every 30 seconds

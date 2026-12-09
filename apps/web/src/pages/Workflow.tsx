@@ -10,7 +10,6 @@ import { useOrg, useTopBar } from "../components/Shell.tsx";
 import { Dialog, Empty, layerFromSlug, useToast } from "../components/ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
-import "../styles/phase-board.css";
 
 
 // The organization's board; editors can move cards. Inside Projects it leaves the title to that page
