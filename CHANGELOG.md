@@ -34,6 +34,10 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
+- Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
+- Home's ? guide is shorter. The tour and FAQs match the menu, View, and New project as they are, and a new FAQ names the six project views.
+- The contact route also takes Modernization and General tech support as topics.
 - The menu and rail no longer list the four layers: a project's layers are in its NEON view, and Projects filters by layer. Old layer addresses open Projects filtered to that layer.
 - Files: Download, Move, and Delete are round action buttons under File and Actions headings, with an icon for files at the project or organization level and the layer's name on hover. A file can no longer show "malware check running" for days.
 - People: actions have their own column, and opening one moves nothing. Resend, Tidy up, Reset, Mark all read, and Discard mine ask first.
@@ -65,6 +69,11 @@
 - The privacy policy and terms describe the chat with neon1, and the legal pages show when they were last updated.
 
 ### Fixed
+- On a phone, a project's people show their names, an item's title takes the whole row with its date, status, and owner under it, and each person on People is one block with nothing off the edge.
+- Home's calendar lists no longer draw a hairline beside each line.
+- A sentence that ends with an organization's name keeps one period ("Private to MATRIS, Inc.").
+- A question Trin can't answer, or one stopped by the monthly limit, no longer counts against a person's 40 a day.
+- Emails: one notification-settings line that opens Notifications on the profile, dates written out, a quote's subject that says it once, and an inactivity reminder that gives its date once.
 - Icons sit evenly in buttons, the phone search button is centered, folded board columns hold their names, and prospect tags are spaced.
 - Budget alerts also reach the inbox through neon1-notify.
 - Deleting a free account also removes its sign-in records, queued notices, and waiting requests (a sign-in record made before this change goes once that person has signed in again). Its confirmed mobile number stays reserved for 30 days.
