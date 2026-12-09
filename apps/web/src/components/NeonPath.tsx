@@ -28,7 +28,7 @@ export function phaseAt(stages: readonly PathStage[], stageId: string, closed: b
  * The path. `phases` are the ones this project shows (a Workbench shows Execute and whatever else holds
  * something), `open` is the phase on screen in the NEON view, and `names` renames a phase (Workbench)
  */
-export function NeonPath({ base, stages, stageId, since, closed, progress, phases = LAYERS, open, names, onGo }: {
+export function NeonPath({ base, stages, stageId, since, closed, progress, phases = LAYERS, open, names, slim, onGo }: {
   base: string;
   stages: readonly PathStage[];
   stageId: string;
@@ -38,12 +38,14 @@ export function NeonPath({ base, stages, stageId, since, closed, progress, phase
   phases?: readonly Layer[];
   open?: Layer;
   names?: Partial<Record<Layer, string>>;
+  /** One quiet line: phase names with the current stage, no counts or ticks. The full path shows in the NEON view */
+  slim?: boolean;
   onGo?: (e: ReactMouseEvent, to: string, layer: Layer) => void;
 }) {
   const at = phaseAt(stages, stageId, closed);
   const stageIndex = stages.findIndex((s) => s.id === stageId);
   return (
-    <nav className="neon-path" aria-label="NEON path" data-tour="layers">
+    <nav className={`neon-path${slim ? " slim" : ""}`} aria-label="NEON path" data-tour="layers">
       <ol>
         {phases.map((l) => {
           const i = LAYERS.indexOf(l);

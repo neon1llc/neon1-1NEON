@@ -156,9 +156,9 @@ export function ProjectPage() {
       </div>
       {/* The NEON path: where the project stands, and the way into each phase's work */}
       <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : org.stages.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} progress={prog}
-        phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
-      {/* What's waiting on someone shows the same above every view */}
-      <NextStep project={p} items={items} stage={org.stages[stageAt]} base={base} />
+        slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
+      {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
+      {(lens === "overview" || lens === "steps") && <NextStep project={p} items={items} stage={org.stages[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <UpdatesLens project={p} base={base} />}

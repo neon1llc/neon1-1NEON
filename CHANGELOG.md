@@ -15,7 +15,6 @@
 - Status report, from a project's Overview: one page with the phase, health, latest update, what was done, what's next, what's needed from the client, blocked work, changes, risks, measures, and hours against the approved price. Print it or download it as Word.
 - The Board groups its stages under Needs, Execute, Observe, and Normalize, each with its count of projects; a phase link can open the Board on that phase alone.
 - The NEON path leads every project: Needs, Execute, Observe, Normalize in one row, with the current phase lit, its stage and days there, and each phase's progress. Tap a phase to open its work. It replaces the stage pill and the NEON view.
-- The menu has a NEON row under Projects: how many open projects sit in each phase, each a link to that list.
 - A project's Overview lists what is due next and the latest updates under the summary.
 - Five views of one project: Overview first, then Page, Updates, Board, and Timeline. Each person's choice is remembered on their device. Status updates, with the project's health, are posted in Updates.
 - Shared pages, opened from the pen in the top bar or a project's Page view: several people write at once, and a page can be saved to Files.
@@ -44,6 +43,9 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- NEON is quieter. A project shows the full path only in its NEON view; above Overview, Page, Updates, Board, and Timeline it is one slim line of phase names with the current stage. Next step shows on Overview and in the NEON view.
+- Projects filters by phase with one menu in place of five buttons, shows each stage as plain text, and draws every Timeline bar in one colour.
+- All clients opens as a list: each client with its projects, stage, standing, and target date. Board is the second view.
 - Home cards fit what they hold. A preset size is a ceiling: the card ends where its content ends, grows for a line or two instead of scrolling, and only long lists scroll inside. A size dragged by hand is kept exactly. Cards side by side that nearly end together end together.
 - Home cards lay out by their real width: lists take as many columns as fit, the calendar sits beside its list when the card is wide, and number strips fill their row. Overdue and blocked, Project updates, and Activity log gain a full-width size.
 - On a project's layer pages both columns start level, each row's date, tags, owner, and Delete line up down the list, and a group with nothing in it is one line with its Add beside its name.

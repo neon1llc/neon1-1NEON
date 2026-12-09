@@ -1,15 +1,16 @@
 // apps/web/src/pages/AllWorkflow.tsx - All clients: every organization's projects in one read-only
-// view, one lane per organization.
+// view. A plain list by client (Linear's and GitHub Projects' grouped lists: one row per project under
+// its group's heading), or every project on one board.
 
 
 import { isClosed } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Board } from "../components/Board.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Empty, layerFromSlug } from "../components/ui.tsx";
+import { dateLabel, Empty, layerFromSlug, stageAge, Standing } from "../components/ui.tsx";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
 import "../styles/phase-board.css";
@@ -20,9 +21,9 @@ export function AllWorkflow() {
   const all = useQuery({ queryKey: ["all-projects"], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
   const [params] = useSearchParams();
   const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
-  // Lanes by organization or one combined board
-  const [view, setView] = useState<"lanes" | "board">("lanes");
-  useTopBar(<span>All clients · Workflow</span>, []);
+  // A list by client or one combined board
+  const [view, setView] = useState<"list" | "board">("list");
+  useTopBar(<span>All clients</span>, []);
   // Nothing renders from the data while the gate shows loading or a failure
   const wait = gate([all]);
   const data = wait ? undefined : all.data;
@@ -32,14 +33,14 @@ export function AllWorkflow() {
   const href = (tenantId: string, key: string) => `/o/${slugOf.get(tenantId)?.slug}/projects/${key}`;
   return (
     <>
-      <h1 className="page-title">All clients</h1>
-      {/* Archived projects and inactive organizations are left out; closed projects stay, in their own column */}
-      <p className="lead">Archived projects are left out.</p>
-      {/* View switch between lanes and one board */}
-      {/* Plain toggle buttons styled as tabs: Tab reaches each, Enter or Space picks it */}
-      <div className="tabs" role="group" aria-label="View">
-        <button type="button" aria-pressed={view === "lanes"} className={view === "lanes" ? "active" : ""} onClick={() => setView("lanes")}>By organization</button>
-        <button type="button" aria-pressed={view === "board"} className={view === "board" ? "active" : ""} onClick={() => setView("board")}>One board</button>
+      {/* Archived projects and inactive organizations are left out; closed projects stay */}
+      <div className="page-head">
+        <h1 className="page-title">All clients</h1>
+        {/* Two plain toggle buttons, as on Projects: Tab reaches each, Enter or Space picks it */}
+        <div className="switch" role="group" aria-label="View">
+          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
+          <button type="button" aria-pressed={view === "board"} onClick={() => setView("board")}>Board</button>
+        </div>
       </div>
       <Stale reads={[all]} />
       {wait}
@@ -48,19 +49,38 @@ export function AllWorkflow() {
       {data && view === "board" && (
         <Board stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} phaseFilter={phaseFilter} />
       )}
-      {/* By organization: one lane per client with its own stages; empty clients are skipped */}
-      {data && view === "lanes" && (
+      {/* The list: one group per client, one row per project; empty clients are skipped */}
+      {data && view === "list" && (
         <div className="lanes">
           {data.orgs.map((o) => {
             const mine = data.projects.filter((p) => p.tenantId === o.id);
             if (mine.length === 0) return null;
+            // Rows follow the client's stage order, so the earliest work reads first
+            const place = new Map(o.stages.map((st, i) => [st.id, i]));
+            const rows = mine
+              .filter((p) => !phaseFilter || o.stages.find((st) => st.id === p.stageId)?.layer === phaseFilter)
+              .sort((a, b) => (place.get(a.stageId) ?? 0) - (place.get(b.stageId) ?? 0) || a.key.localeCompare(b.key));
+            if (rows.length === 0) return null;
             // The count says what is still open and what is finished, never calling closed work active
             const closed = mine.filter((p) => isClosed(o.stages, p.stageId)).length;
             const counts = [mine.length - closed > 0 && `${mine.length - closed} open`, closed > 0 && `${closed} closed`].filter(Boolean).join(" · ");
             return (
               <section className="lane" key={o.id}>
-                <h3 aria-level={2}>{o.name} <span className="tag client">{o.clientId}</span> <span className="muted small">{counts}</span></h3>
-                <Board stages={o.stages} projects={mine} hrefFor={(p) => href(p.tenantId, p.key)} phaseFilter={phaseFilter} />
+                <h3 aria-level={2}><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag client">{o.clientId}</span> <span className="muted small">{counts}</span></h3>
+                <div className="ptable all" role="table" aria-label={`${o.name} projects`}>
+                  {rows.map((p) => {
+                    const st = o.stages.find((x) => x.id === p.stageId);
+                    const done = isClosed(o.stages, p.stageId);
+                    return (
+                      <div key={p.id} className="ptr" role="row">
+                        <span role="cell"><Link className="ptr-link" to={href(p.tenantId, p.key)}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
+                        <span role="cell" className="small stage-cell">{st?.name ?? p.stageId} {!done && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
+                        <span role="cell"><Standing health={p.health} closed={done} since={p.stageEnteredAt} /></span>
+                        <span role="cell" className={`small muted${p.targetDate ? "" : " none"}`}>{p.targetDate ? dateLabel(p.targetDate) : "–"}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </section>
             );
           })}

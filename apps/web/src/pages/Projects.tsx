@@ -126,10 +126,10 @@ export function Projects() {
       {/* Search, layer filter, sort, and archived */}
       <div className="filters">
         <input type="search" aria-label="Search projects" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="chips" role="group" aria-label="Layer">
-          <button className={`chip${layer === "all" ? " on" : ""}`} aria-pressed={layer === "all"} onClick={() => pickLayer("all")}>All</button>
-          {LAYERS.map((l) => <button key={l} className={`chip${layer === l ? " on" : ""}`} aria-pressed={layer === l} onClick={() => pickLayer(l)} title={layerName(l)}><LayerBadge layer={l} /> <span className="hide-sm">{layerName(l)}</span></button>)}
-        </div>
+        <select aria-label="Phase" value={layer} onChange={(e) => pickLayer(e.target.value as Layer | "all")}>
+          <option value="all">All phases</option>
+          {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
+        </select>
         {view === "list" && (
           <select aria-label="Sort by" value={sort} onChange={(e) => order(e.target.value as Sort)}>
             {(Object.keys(SORTS) as Sort[]).map((s) => <option key={s} value={s}>Sort: {SORTS[s]}</option>)}
@@ -158,7 +158,7 @@ export function Projects() {
               // The whole row opens the project (its link stretches over it); the dots menu sits above that
               <div key={p.id} className="ptr" role="row">
                 <span role="cell"><Link className="ptr-link" to={`/o/${summary.slug}/projects/${p.key}`}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
-                <span role="cell" className="small stage-cell">{s && <LayerBadge layer={s.layer} />}{s?.name ?? p.stageId} {!isClosed(org.stages, p.stageId) && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
+                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!isClosed(org.stages, p.stageId) && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
                 <span role="cell"><Standing health={p.health} closed={isClosed(org.stages, p.stageId)} since={p.stageEnteredAt} /></span>
                 <span role="cell" className={`small muted${p.targetDate ? "" : " none"}`}>{p.targetDate ? dateLabel(p.targetDate) : "–"}</span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
@@ -218,7 +218,7 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
     <div className="timeline slide-stage" data-tour="project-list">
       {/* What the colors and marks mean */}
       <div className="tl-legend small muted" aria-hidden="true">
-        {LAYERS.map((l) => <span key={l}><i className={`tl-key l-${l}`} />{layerName(l)}</span>)}
+        <span><i className="tl-key bar" />Started</span>
         <span><i className="tl-key diamond" />Target</span>
         <span><i className="tl-key late" />Past target</span>
         <span><i className="tl-key now" />Today</span>
@@ -245,7 +245,7 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
               <span className="tl-track" title={words}>
                 {grid}
                 <i className="tl-now" style={{ left: `${pct(today)}%` }} aria-hidden="true" />
-                <span className={`tl-bar l-${stage.layer}${target === undefined ? " open" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
+                <span className={`tl-bar${target === undefined ? " open" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
                   <span className="tl-date">{short(start)}</span>
                 </span>
                 {/* Time still ahead shows lighter, so the solid part is how far along the calendar it is */}

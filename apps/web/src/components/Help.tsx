@@ -61,7 +61,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   projects: {
     title: "Projects",
     purpose: "Every project, as a list, a board by stage, or a timeline.",
-    howto: ["Switch between List, Board, and Timeline.", "Search, filter by layer, or sort the list.", "On the Board, editors and admins hold a card or use its Move to menu. Moving past Decide without an approved option asks for a reason.", "Editors and admins start a New project, and archive or restore one from its row menu."],
+    howto: ["Switch between List, Board, and Timeline.", "Search, filter by phase, or sort the list.", "On the Board, editors and admins hold a card or use its Move to menu. Moving past Decide without an approved option asks for a reason.", "Editors and admins start a New project, and archive or restore one from its row menu."],
     tour: [
       { at: "new-project", title: "New project", text: "A name and how you like to see the work." },
           { at: "project-list", title: "Your projects", text: "Each row shows the stage, health, and target date." },
@@ -146,7 +146,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   all: {
     title: "All clients",
     purpose: "Every client's projects on one read-only board.",
-    howto: ["Switch between By organization and One board.", "Open a client to make changes. Archived projects are left out."],
+    howto: ["Switch between List and Board.", "Open a client or a project to make changes. Archived projects are left out."],
     tour: [{ at: "board-column", title: "Read only", text: "Look across clients here. Changes happen inside each client." }],
   },
   proposal: {

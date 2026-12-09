@@ -358,8 +358,12 @@ a.row:hover { background: var(--accent-soft); }
 .pcard a.name:hover { color: var(--accent); }
 .pcard .meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); font: var(--fs-xs) var(--mono); color: var(--muted); }
 /* All clients lanes, one board per organization */
-.lanes { display: grid; gap: var(--sp-4); }
+.lanes { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
 .lanes, .lane { min-width: 0; }
+/* All clients as a list: the Projects table's columns without its menu column */
+.ptable.all { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr); }
+.lane h3 a { color: inherit; text-decoration: none; }
+.lane h3 a:hover { text-decoration: underline; }
 .lane h3 { font-size: var(--fs-sm); margin: 0 0 var(--sp-2); display: flex; gap: var(--sp-2); align-items: baseline; }
 
 /* Layers */
@@ -950,7 +954,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .tl-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: var(--sp-0) 0 var(--sp-2); }
 .tl-legend span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .tl-key { display: inline-block; width: 18px; height: 8px; border-radius: var(--r-pill); }
-.tl-key.l-needs { background: var(--l1); } .tl-key.l-execution { background: var(--l2); } .tl-key.l-observation { background: var(--l3); } .tl-key.l-next { background: var(--l4); }
+.tl-key.bar { background: var(--l2); }
 .tl-key.diamond { width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg); background: var(--text); }
 .tl-key.late { background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); }
 .tl-key.now { width: 2px; height: 14px; border-radius: 0; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); }
@@ -976,7 +980,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 /* Today is a dashed line drawn as a background: WebKit draws a dashed border this thin as a single dot */
 .tl-now { position: absolute; top: -10px; bottom: -10px; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); z-index: 2; }
 .tl-bar { position: absolute; top: 5px; height: 16px; border-radius: var(--r-pill); display: flex; align-items: center; container-type: inline-size; z-index: 1; }
-.tl-bar.l-needs { background: var(--l1); } .tl-bar.l-execution { background: var(--l2); } .tl-bar.l-observation { background: var(--l3); } .tl-bar.l-next { background: var(--l4); }
+.tl-bar { background: var(--l2); }
 .tl-bar.open { background-image: linear-gradient(90deg, transparent 60%, var(--panel)); }
 .tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--on-color); white-space: nowrap; }
 /* A bar too short to hold its start date shows it just before the bar instead of cutting it off */
@@ -3371,22 +3375,6 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 /* Next step holds the one thing to do now, so it sits a step higher than the cards under it */
 .next-step { background: var(--panel); box-shadow: var(--lift-2); margin-bottom: var(--sp-5); }
 
-/* ---- The menu's NEON row (Shell.tsx NeonRow): four phase counts in the open menu, one shared box on the slim rail ---- */
-.side .neon-row { display: flex; align-items: center; height: var(--row); }
-.side .nav .neon-row a { min-height: 0; }
-.side .neon-row .neon-counts { display: none; }
-.side.open .neon-row .neon-tile { display: none; }
-.side.open .neon-row .neon-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1); flex: 1; min-width: 0; margin-inline: var(--rail-in) var(--sp-1); }
-.side .nav .neon-counts a { height: var(--box); padding: 0; gap: var(--sp-1); justify-content: flex-start; box-shadow: inset 0 0 0 1px var(--line); font: 600 var(--fs-sm) var(--mono); color: var(--text); }
-.side .nav .neon-counts a > :first-child { margin-inline-start: 0; }
-.side .nav .neon-counts a:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.side .neon-counts .n { flex: 1; min-width: 1ch; text-align: center; padding-inline-end: var(--sp-1); }
-.side .neon-counts .badge { font-size: var(--fs-xs); }
-.side .neon-tile { flex: 1; height: var(--row); }
-/* Four letters in the one box: N E over O N, each on its layer green */
-.side .neon-tile .ico { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; place-items: stretch; gap: var(--sp-0); padding: var(--sp-0); overflow: hidden; }
-.side .neon-tile .ico i { display: grid; place-items: center; border-radius: var(--sp-0); font: 700 calc(var(--box) * .3)/1 var(--mono); font-style: normal; color: var(--badge-ink); }
-
 /* --- Overview: what's due next and what was last said, under the summary --- */
 .in-motion { display: grid; gap: var(--sp-4); margin-top: var(--sp-5); }
 .im-list { list-style: none; margin: 0 0 var(--sp-3); padding: 0; border-top: 1px solid var(--line); }
@@ -3396,6 +3384,21 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .im-list .late { color: var(--red); font-weight: 600; }
 /* The narrowest phones: less side padding, so "Normalize" fits whole */
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }
+/* The slim path, above every view but NEON's own: phase names on one quiet line, the current one with its stage */
+.neon-path.slim { margin: var(--sp-3) 0; }
+.neon-path.slim ol { box-shadow: none; }
+.neon-path.slim a { min-height: var(--sp-6); padding-block: var(--sp-1); column-gap: var(--sp-2); grid-template-columns: auto minmax(0, 1fr); }
+.neon-path.slim .np-badge { width: var(--sp-4); height: var(--sp-4); border-radius: var(--sp-1); font-size: var(--fs-xs); }
+.neon-path.slim .np-text { display: flex; align-items: baseline; gap: var(--sp-2); }
+.neon-path.slim .np-name { font: 500 var(--fs-sm)/1.3 var(--sans); color: var(--muted); }
+.neon-path.slim .np-now .np-name { color: var(--text); font-weight: 600; }
+.neon-path.slim :is(.np-count, .np-stages), .neon-path.slim li:not(.np-now) .np-sub { display: none; }
+.neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
+@media (max-width: 640px) {
+  .neon-path.slim a, .neon-path.slim li:first-child a { grid-template-columns: minmax(0, 1fr); padding: var(--sp-1) var(--sp-2); align-content: center; }
+  .neon-path.slim .np-badge, .neon-path.slim .np-sub { display: none; }
+  .neon-path.slim .np-text { justify-content: center; }
+}
 /* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
 .kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
 .kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line); border-radius: 50%; color: var(--accent-fg, var(--bg)); }
