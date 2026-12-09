@@ -20,7 +20,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
 import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, LayerBadge, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
-import { api, BASE_PATH, DEMO, HttpError, NEW_TAB } from "../lib/api.ts";
+import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoverSummary } from "../lib/handover.ts";
@@ -790,7 +790,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
       await api(`${path}/items/${item.id}`, { method: "PATCH", body: { version: item.version, ...body } });
       ok = true;
     } catch (e) {
-      if (e instanceof HttpError && e.status === 409) toast(`Someone changed "${item.title}" first. Showing the latest now. Your entry is still in the box.`);
+      if (clashed(e)) toast(`Someone changed "${item.title}" first. Showing the latest now. Your entry is still in the box.`);
       else toast(problem(e));
     }
     refresh();

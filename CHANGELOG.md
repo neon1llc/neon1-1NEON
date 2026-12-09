@@ -48,6 +48,9 @@
 - Home cards lay out by their real width: lists take as many columns as fit, the calendar sits beside its list when the card is wide, and number strips fill their row. Overdue and blocked, Project updates, and Activity log gain a full-width size.
 - On a project's layer pages both columns start level, each row's date, tags, owner, and Delete line up down the list, and a group with nothing in it is one line with its Add beside its name.
 - Cards and bars cast the same deeper shadows as the site.
+- On a phone, each project in the Projects list is two lines: its name with the menu beside it, then stage, standing, and target date. Search spans the screen.
+- A project's Updates sit in a centred column on a wide screen.
+- Settings cards share one width, and each card's heading rule spans it.
 - Your profile sits above the line at the foot of the menu, over report a bug and feedback.
 - Cards and panels stand off the page: a lighter surface and a soft two-step shadow in every look.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
@@ -86,6 +89,7 @@
 - The privacy policy and terms describe the chat with neon1, and the legal pages show when they were last updated.
 
 ### Fixed
+- Ticking a change done before its approval, or saving any item the portal refuses for a reason of its own, shows that reason instead of "Someone changed it first."
 - On a phone, a project's people show their names, an item's title takes the whole row with its date, status, and owner under it, and each person on People is one block with nothing off the edge.
 - Home's calendar lists no longer draw a hairline beside each line.
 - A sentence that ends with an organization's name keeps one period ("Private to MATRIS, Inc.").

@@ -176,7 +176,7 @@ function ExportData() {
   const missed = m?.files.filter((f) => f.status === "omitted") ?? [];
   const SHOWN = 20;
   return (
-    <div className="card" style={{ display: "grid", gap: "var(--sp-2)", maxWidth: 620 }}>
+    <div className="card stack-tight" style={{ justifyItems: "stretch" }}>
       <h2 className="card-h" id="your-data">Your data</h2>
       <p className="small" style={{ margin: 0 }}>A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
       <div className="actions" style={{ marginTop: 0 }}>

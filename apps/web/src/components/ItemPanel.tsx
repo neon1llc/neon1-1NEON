@@ -8,7 +8,7 @@ import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { api, DEMO, HttpError } from "../lib/api.ts";
+import { api, DEMO, HttpError, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { gate } from "./Reads.tsx";
@@ -163,7 +163,7 @@ export function useDeleteItem(path: string) {
       refresh();
       return true;
     } catch (e) {
-      toast(e instanceof HttpError && e.status === 409 ? "Someone changed it first. Look at the latest, then delete again if you still want to." : problem(e));
+      toast(clashed(e) ? "Someone changed it first. Look at the latest, then delete again if you still want to." : problem(e));
       refresh();
       return false;
     }
@@ -262,7 +262,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       // A 409 carries the newer record for items; without it, keep the draft and say what happened
       const theirs = e instanceof HttpError && e.status === 409 ? (e.body.current as Item | undefined) : undefined;
       if (theirs?.id === item.id) setConflict(theirs);
-      else toast(e instanceof HttpError && e.status === 409 ? "Someone changed this first. Your text is still here. Check the newer version, then save again." : problem(e));
+      else toast(clashed(e) ? "Someone changed this first. Your text is still here. Check the newer version, then save again." : problem(e));
     }
     refresh();
   });

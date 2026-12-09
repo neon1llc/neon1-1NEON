@@ -923,14 +923,19 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .stage-cell { display: inline-flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
 .stage-cell .badge { width: 20px; height: 20px; font-size: var(--fs-xs); }
 @media (max-width: 640px) {
-  .ptable { grid-template-columns: minmax(0, 1fr) auto 36px; }
+  /* On a phone each project is two lines: its name with the menu beside it, then stage, standing, and target in one wrapping line */
+  .ptable { display: block; }
   .ptr.head { display: none; }
   /* With the column names hidden, the first project is the table's top: no rule over it, its corners rounded */
   .ptr.head + .ptr { border-top: 0; border-radius: var(--r) var(--r) 0 0; }
-  .ptr > span:nth-child(5) { grid-column: 3; grid-row: 1 / span 2; }
-  .ptr > span:nth-child(2) { grid-column: 1; grid-row: 2; }
-  .ptr > span:nth-child(3) { grid-column: 2; grid-row: 1; }
-  .ptr > span:nth-child(4) { grid-column: 2; grid-row: 2; text-align: right; }
+  .ptr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
+  .ptr > span:nth-child(1) { flex: 1 1 0; min-width: 0; }
+  .ptr > span:nth-child(5) { align-self: flex-start; }
+  /* An empty full-width item ends the first line after the menu */
+  .ptr::after { content: ""; order: 1; flex: 0 0 100%; height: 0; margin-top: calc(-1 * var(--sp-1)); }
+  .ptr > span:nth-child(n + 2):nth-child(-n + 4) { order: 2; }
+  .ptr > .none { display: none; }
+  .filters input[type="search"] { flex: 1 0 100%; max-width: none; }
 }
 /* Projects timeline: a legend, a dated grid, and one bar per project from start to target */
 .timeline { position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
@@ -2062,6 +2067,8 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 .facts dd { margin: var(--sp-0) 0 0; overflow-wrap: anywhere; }
 .contact-ways .facts { margin: 0 0 var(--sp-3); }
 .stack-tight { display: grid; gap: var(--sp-2); justify-items: start; }
+/* In a card that spaces its parts by a gap, the head still spans the card and the gap is not added to the inset under its rule */
+.card.stack-tight > :is(.card-top, .card-head, .section-h, .card-h):first-child { justify-self: stretch; margin-bottom: calc(var(--pad-card, var(--sp-4)) - var(--sp-2)); }
 .face-form { display: grid; gap: var(--sp-2); max-width: 520px; }
 .face-form > * { margin: 0; }
 .face-form .field-label { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); }
@@ -3216,7 +3223,8 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 @media (pointer: coarse) { .stage-pill > button { min-height: 44px; } }
 /* Updates: the box to write in, then the stream, newest first. Messages, status updates, and comments are
    rows with an avatar; changes are single muted lines between them, as in GitHub's timeline */
-.lens-updates { max-width: 760px; }
+/* A reading column, centred under the path so a wide screen has even margins instead of an empty right half */
+.lens-updates { max-width: 760px; margin-inline: auto; }
 .lens-updates .say { display: grid; gap: var(--sp-2); margin: 0 0 var(--sp-5); }
 .lens-updates .say textarea { min-height: 88px; resize: vertical; }
 .lens-updates .say-acts { display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; flex-wrap: wrap; }

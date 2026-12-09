@@ -160,7 +160,7 @@ export function Projects() {
                 <span role="cell"><Link className="ptr-link" to={`/o/${summary.slug}/projects/${p.key}`}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
                 <span role="cell" className="small stage-cell">{s && <LayerBadge layer={s.layer} />}{s?.name ?? p.stageId} {!isClosed(org.stages, p.stageId) && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
                 <span role="cell"><Standing health={p.health} closed={isClosed(org.stages, p.stageId)} since={p.stageEnteredAt} /></span>
-                <span role="cell" className="small muted">{p.targetDate ? dateLabel(p.targetDate) : "–"}</span>
+                <span role="cell" className={`small muted${p.targetDate ? "" : " none"}`}>{p.targetDate ? dateLabel(p.targetDate) : "–"}</span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
               </div>
             );

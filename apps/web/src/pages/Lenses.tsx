@@ -18,7 +18,7 @@ import { PageEditor } from "../components/PageEditor.tsx";
 import { pagesPath } from "../components/Write.tsx";
 import { useOrg } from "../components/Shell.tsx";
 import { Avatar, dateLabel, useToast } from "../components/ui.tsx";
-import { api, HttpError } from "../lib/api.ts";
+import { api, HttpError, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { prefs } from "../lib/prefs.ts";
 import { Act } from "../components/Act.tsx";
@@ -112,7 +112,7 @@ function useItems(p: Project) {
     try {
       await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
     } catch (e) {
-      toast(e instanceof HttpError && e.status === 409 ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
+      toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
     }
     refresh();
   };
