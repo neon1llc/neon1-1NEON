@@ -1,0 +1,16 @@
+/* Phase bands keep related stages together while preserving a sideways strip for each phase */
+.phase-board { display: grid; gap: var(--sp-4); min-width: 0; }
+.board-phase { min-width: 0; border-top: 1px solid var(--line); border-inline-start: 3px solid var(--phase-color); padding: var(--sp-2) 0 0 var(--sp-3); }
+.board-phase.l-needs { --phase-color: var(--l1); }
+.board-phase.l-execution { --phase-color: var(--l2); }
+.board-phase.l-observation { --phase-color: var(--l3); }
+.board-phase.l-next { --phase-color: var(--l4); }
+.board-phase-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.board-phase-head h2 { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-md); }
+.board-phase-count { flex: none; color: var(--muted); font: var(--fs-xs) var(--mono); }
+.board-phase > .board { min-width: 0; }
+
+@media (max-width: 640px) {
+  .board-phase { padding-inline-start: var(--sp-2); }
+  .board-phase > .board { max-height: none; }
+}

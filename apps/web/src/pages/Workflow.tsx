@@ -3,19 +3,22 @@
 
 
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Board, type MoveRequest } from "../components/Board.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
-import { Dialog, Empty, useToast } from "../components/ui.tsx";
+import { Dialog, Empty, layerFromSlug, useToast } from "../components/ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
+import "../styles/phase-board.css";
 
 
 // The organization's board; editors can move cards. Inside Projects it leaves the title to that page
 export function Workflow({ embedded = false }: { embedded?: boolean }) {
   const { org, summary, canWrite } = useOrg();
   const projects = useProjects(org.id);
+  const [params] = useSearchParams();
+  const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
   const refresh = useRefresh(org.id);
   const toast = useToast();
   // A move waiting on a reason, and the reason being typed
@@ -60,7 +63,7 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
       {wait ?? (live.length === 0 ? (
         <Empty text="No projects yet." action={canWrite && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>New project</Link>} />
       ) : (
-        <Board stages={org.stages} projects={live} hrefFor={(p) => `/o/${summary.slug}/projects/${p.key}`} onMove={canWrite ? (m) => void move(m) : undefined} />
+        <Board stages={org.stages} projects={live} hrefFor={(p) => `/o/${summary.slug}/projects/${p.key}`} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
       ))}
       {/* The reason prompt for moving past Decide without a decision */}
       <Dialog open={Boolean(pending)} onClose={() => setPending(undefined)} label="Reason needed">

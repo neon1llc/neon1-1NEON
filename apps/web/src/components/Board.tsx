@@ -3,11 +3,11 @@
 // slot it will land in shows as a solid outline; a "Move to" menu serves keyboards and screen readers.
 
 
-import { isBench, isClosed, type Project, type Stage } from "@1neon/domain";
+import { isBench, isClosed, type Layer, type Project, type Stage } from "@1neon/domain";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { byRank } from "../lib/hooks.ts";
-import { LayerBadge, Standing, stageAge } from "./ui.tsx";
+import { LAYERS, LayerBadge, layerName, Standing, stageAge } from "./ui.tsx";
 
 
 /** A requested move: target stage and the ranks of the neighbours it lands between */
@@ -19,6 +19,20 @@ export interface MoveRequest {
 }
 
 
+/** Keep visible stages in phase order and count only cards in those stages */
+export function groupBoardStages(stages: readonly Pick<Stage, "id" | "name" | "layer" | "hidden" | "exit" | "wipLimit">[], projects: readonly Pick<Project, "stageId">[], phaseFilter?: Layer) {
+  const visible = stages.filter((s) => !s.hidden || projects.some((p) => p.stageId === s.id));
+  return LAYERS
+    .filter((layer) => !phaseFilter || layer === phaseFilter)
+    .map((layer) => {
+      const grouped = visible.filter((s) => s.layer === layer);
+      const ids = new Set(grouped.map((s) => s.id));
+      return { layer, stages: grouped, count: projects.filter((p) => ids.has(p.stageId)).length };
+    })
+    .filter((group) => group.stages.length > 0);
+}
+
+
 /** The board. Without `onMove` it's read only (viewers and the All clients view) */
 export function Board({
   stages,
@@ -26,26 +40,28 @@ export function Board({
   hrefFor,
   onMove,
   orgName,
+  phaseFilter,
 }: {
   stages: Stage[];
   projects: Project[];
   hrefFor: (p: Project) => string;
   onMove?: (m: MoveRequest) => void;
   orgName?: (p: Project) => string | undefined;
+  phaseFilter?: Layer;
 }) {
   // The card held, how far it has moved, and the slot under the pointer (column, index, height)
   const [dragging, setDragging] = useState<string>();
   const [over, setOver] = useState<string>();
   const [slot, setSlot] = useState<{ stageId: string; index: number; h: number }>();
   const [shift, setShift] = useState({ x: 0, y: 0 });
-  const held = useRef<{ id: string; x: number; y: number; h: number } | null>(null);
+  const held = useRef<{ id: string; x: number; y: number; h: number; board: HTMLElement } | null>(null);
   const pending = useRef<{ id: string; x: number; y: number; timer: number } | null>(null);
   // A drop is not also a click on the card's link
   const justDropped = useRef(0);
   // Cards in one column, in rank order
   const byStage = (sid: string) => projects.filter((p) => p.stageId === sid).sort(byRank);
   // Hidden stages drop off the board, except while projects are still in them, so no project goes missing
-  const visible = stages.filter((s) => !s.hidden || projects.some((p) => p.stageId === s.id));
+  const groups = groupBoardStages(stages, projects, phaseFilter);
 
   // Drop at `idx` among the column's other cards; a drop onto the card's own place is ignored
   const drop = (id: string, stageId: string, idx: number) => {
@@ -71,7 +87,7 @@ export function Board({
     const p = { id, x: e.clientX, y: e.clientY, timer: 0 };
     p.timer = window.setTimeout(() => {
       pending.current = null;
-      held.current = { id, x: p.x, y: p.y, h: card.offsetHeight };
+      held.current = { id, x: p.x, y: p.y, h: card.offsetHeight, board: card.closest<HTMLElement>(".board")! };
       setDragging(id);
       setShift({ x: 0, y: 0 });
       const s0 = slotAt(p.x, p.y, id);
@@ -94,7 +110,7 @@ export function Board({
       // Near the window's edges the page scrolls, and near the board's sides the board does
       const sc = document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement);
       if (e.clientY > innerHeight - 56) sc.scrollTop += 12; else if (e.clientY < 110) sc.scrollTop -= 12;
-      const board = document.querySelector<HTMLElement>(".board");
+      const board = h.board;
       if (board) {
         const r = board.getBoundingClientRect();
         if (e.clientX > r.right - 40) board.scrollLeft += 14; else if (e.clientX < r.left + 40) board.scrollLeft -= 14;
@@ -131,9 +147,15 @@ export function Board({
 
   return (
     <>
-    <h2 className="sr">Project stages</h2>
-    <div className={`board${dragging ? " holding" : ""}`} role="list" aria-label="Workflow board">
-      {visible.map((s) => {
+    <div className="phase-board">
+      {groups.map(({ layer, stages: phaseStages, count }) => (
+        <section className={`board-phase l-${layer}`} key={layer} aria-label={`${layerName(layer)}, ${count} ${count === 1 ? "project" : "projects"}`}>
+          <header className="board-phase-head">
+            <h2><LayerBadge layer={layer} /><span>{layerName(layer)}</span></h2>
+            <span className="board-phase-count">{count} {count === 1 ? "project" : "projects"}</span>
+          </header>
+          <div className={`board${dragging ? " holding" : ""}`} role="list" aria-label={`${layerName(layer)} stages`}>
+            {phaseStages.map((s) => {
         const cards = byStage(s.id);
         // Work-in-progress limits are advice: the count turns amber, nothing is blocked
         const overLimit = s.wipLimit !== undefined && cards.length > s.wipLimit;
@@ -218,7 +240,10 @@ export function Board({
             {cards.length === 0 && slot?.stageId !== s.id && <p className="muted small none" style={{ padding: "var(--sp-1)" }}>No projects here.</p>}
           </div>
         );
-      })}
+            })}
+          </div>
+        </section>
+      ))}
     </div>
     </>
   );
