@@ -36,6 +36,7 @@
 ### Changed
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
 - Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
+- Trin always answers with the open project's summary in hand, and knows each project's stage.
 - Home's ? guide is shorter. The tour and FAQs match the menu, View, and New project as they are, and a new FAQ names the six project views.
 - The contact route also takes Modernization and General tech support as topics.
 - The menu and rail no longer list the four layers: a project's layers are in its NEON view, and Projects filters by layer. Old layer addresses open Projects filtered to that layer.

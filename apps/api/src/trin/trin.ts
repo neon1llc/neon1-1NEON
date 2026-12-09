@@ -21,6 +21,8 @@ export interface Chunk {
   href: string;
   text: string;
   projectId?: string;
+  // The project's own summary: always among the pieces when that project is in view
+  lead?: boolean;
   hash: string;
 }
 
@@ -68,17 +70,18 @@ export function split(text: string): string[] {
 
 
 /** Every piece of the organization's work: each project's summary, its items and pages, and the organization's own pages */
-export async function gather(repo: Repo, tid: string, slug: string): Promise<{ chunks: Chunk[]; projects: Project[]; items: Map<string, Item[]> }> {
+export async function gather(repo: Repo, tid: string, slug: string, stages: readonly { id: string; name: string }[] = []): Promise<{ chunks: Chunk[]; projects: Project[]; items: Map<string, Item[]> }> {
   const projects = (await repo.listProjects(tid)).filter((p) => !p.deletedAt);
   const items = new Map<string, Item[]>();
   const chunks: Chunk[] = [];
+  const stage = new Map(stages.map((x) => [x.id, x.name]));
   const add = (c: Omit<Chunk, "hash">) => { if (c.text.trim()) chunks.push({ ...c, hash: sha(c.text) }); };
   for (const pg of await repo.listPages(tid, undefined)) split(pg.text).forEach((t, n) => add({ title: `Page: ${pg.title}${n ? ` (part ${n + 1})` : ""}`, href: `/1NEON/o/${slug}/documents`, text: `${pg.title}\n${t}` }));
   await Promise.all(projects.map(async (p) => {
     const base = `/1NEON/o/${slug}/projects/${p.key}`;
     const [list, pages] = await Promise.all([repo.listItems(tid, p.id), repo.listPages(tid, p.id)]);
     items.set(p.id, list);
-    add({ title: `${p.key} ${p.name}`, href: base, projectId: p.id, text: [`Project ${p.key}: ${p.name}`, p.summary, p.outcome && `Done when: ${p.outcome}`, p.targetDate && `Target date: ${p.targetDate}`, `Health: ${HEALTH[p.health] ?? p.health}`, p.archived ? "Archived" : ""].filter(Boolean).join("\n") });
+    add({ title: `${p.key} ${p.name}`, href: base, projectId: p.id, lead: true, text: [`Project ${p.key}: ${p.name}`, p.summary, p.outcome && `Done when: ${p.outcome}`, p.targetDate && `Target date: ${p.targetDate}`, stage.get(p.stageId) && `Stage: ${stage.get(p.stageId)}`, `Health: ${HEALTH[p.health] ?? p.health}`, p.archived ? "Archived" : ""].filter(Boolean).join("\n") });
     for (const i of list) {
       // Records other than decisions (invoices, payments, hours, revisions) aren't project knowledge
       if (RECORD_KINDS.has(i.kind) && i.kind !== "decision") continue;
@@ -109,10 +112,13 @@ export async function search(repo: Repo, model: TrinModel, tid: string, chunks: 
     const v = known.get(c.hash);
     const cw = words(c.text);
     const overlap = qw.size ? [...qw].filter((w) => cw.has(w)).length / qw.size : 0;
-    return { c, score: (v && q ? cosine(q, v) : 0) + 0.35 * overlap + (ask.projectId && c.projectId === ask.projectId ? 0.08 : 0) };
+    return { c, score: (v && q ? cosine(q, v) : 0) + 0.35 * overlap + (ask.projectId && c.projectId === ask.projectId ? 0.12 : 0) };
   });
   scored.sort((a, b) => b.score - a.score);
-  return { top: scored.slice(0, TOP).map((s) => s.c), embedChars: ask.question.length + fresh.reduce((n, c) => n + c.text.length, 0) };
+  // The project in view leads, so "this project" always has its summary to answer from
+  const lead = ask.projectId ? chunks.find((c) => c.lead && c.projectId === ask.projectId) : undefined;
+  const rest = scored.map((s) => s.c).filter((c) => c !== lead);
+  return { top: [...(lead ? [lead] : []), ...rest].slice(0, TOP), embedChars: ask.question.length + fresh.reduce((n, c) => n + c.text.length, 0) };
 }
 
 

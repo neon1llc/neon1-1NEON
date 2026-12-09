@@ -37,7 +37,7 @@ export function trinRoutes(app: App, k: Kit) {
     }
     const started = Date.now();
     try {
-      const { chunks, projects, items } = await gather(repo, t.id, t.slug);
+      const { chunks, projects, items } = await gather(repo, t.id, t.slug, t.stages);
       const { top, embedChars } = await search(repo, d.trin.model, t.id, chunks, ask);
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;

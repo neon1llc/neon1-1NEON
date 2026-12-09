@@ -72,6 +72,14 @@ describe("trin", () => {
     expect(seen[0]!.text).toContain("loading dock closes at noon");
   });
 
+  it("leads with the project in view, and says its stage", async () => {
+    const p = (await repo.listProjects(s.acme.id))[0]!;
+    await call("POST", `/t/${s.acme.id}/trin`, { question: "Summarize this project", projectId: p.id });
+    const first = /<piece n="1" title="([^"]+)"[^>]*>\n([^]*?)<\/piece>/.exec(seen[0]!.text)!;
+    expect(first[1]).toBe(`${p.key} ${p.name}`);
+    expect(first[2]).toMatch(/^Stage: \S/m);
+  });
+
   it("stops at the month's limit", async () => {
     await repo.table.increment("COUNTER", `TRIN#${new Date().toISOString().slice(0, 7)}`, 5_000_000);
     expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "anything" })).status).toBe(429);
