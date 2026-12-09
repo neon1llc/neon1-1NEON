@@ -547,7 +547,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {canWrite && <button className="btn btn-ghost" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Edit summary and done when</button>}
           </>
         )}
-        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(org.stages, p.stageId)} />}
+        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(org.stages, p.stageId) || !["needs", "execution"].includes(org.stages.find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
         {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project level files, and archiving */}

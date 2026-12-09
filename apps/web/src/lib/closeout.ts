@@ -59,7 +59,8 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
       ...items.filter((i) => isWork(i) && i.kind !== "care" && i.status !== "done").map((i) => ({ title: i.title, at: i.dueDate, by: i.assigneeId ? names.get(i.assigneeId) : undefined })),
       ...report.risks.map((r) => ({ title: `Risk: ${r.title}`, at: r.dueDate, by: r.owner })),
     ],
-    lessons: of("retro").map((i) => ({ title: i.title, note: i.body || undefined })),
+    // A retro's title is a prompt ("What went well, what to change"); the record wants what was written under it
+    lessons: of("retro").map((i) => ({ title: i.body.trim() || i.title })),
     budget: report.budget,
   };
 }

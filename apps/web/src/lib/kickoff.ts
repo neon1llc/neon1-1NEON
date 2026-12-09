@@ -24,7 +24,8 @@ export function kickoff(project: Project, items: Item[]): KickoffStep[] {
   ];
 }
 
-/** Whether to offer the checklist: an approved option, work not finished, and a line still open */
-export function kickoffOpen(steps: KickoffStep[], items: Item[], closed: boolean) {
-  return !closed && items.some((i) => i.kind === "decision") && steps.some((s) => !s.done);
+/** Whether to offer the checklist: an approved option, the build not yet behind it (`past`: the project has
+ * moved on to results, care, or closed, where a kickoff line would only nag), and a line still open */
+export function kickoffOpen(steps: KickoffStep[], items: Item[], past: boolean) {
+  return !past && items.some((i) => i.kind === "decision") && steps.some((s) => !s.done);
 }
