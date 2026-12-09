@@ -953,7 +953,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .tl-key.l-needs { background: var(--l1); } .tl-key.l-execution { background: var(--l2); } .tl-key.l-observation { background: var(--l3); } .tl-key.l-next { background: var(--l4); }
 .tl-key.diamond { width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg); background: var(--text); }
 .tl-key.late { background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); }
-.tl-key.now { width: 0; height: 14px; border-left: 1.5px dashed var(--accent); border-radius: 0; }
+.tl-key.now { width: 2px; height: 14px; border-radius: 0; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); }
 .tl-row { position: relative; display: grid; grid-template-columns: minmax(150px, 240px) minmax(360px, 1fr) 32px; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 /* The project's link stretches over the whole row, bars included; the menu sits above it */
 .tl-link { color: inherit; text-decoration: none; }
@@ -973,11 +973,14 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .tl-tick { position: absolute; top: -10px; bottom: -10px; width: 0; border-left: 1px solid var(--line); }
 .tl-month { position: absolute; top: 4px; transform: translateX(-50%); font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
 .tl-month.today { top: -12px; color: var(--accent); font-weight: 700; }
-.tl-now { position: absolute; top: -10px; bottom: -10px; width: 0; border-left: 1.5px dashed var(--accent); z-index: 2; }
-.tl-bar { position: absolute; top: 5px; height: 16px; border-radius: var(--r-pill); display: flex; align-items: center; overflow: hidden; z-index: 1; }
+/* Today is a dashed line drawn as a background: WebKit draws a dashed border this thin as a single dot */
+.tl-now { position: absolute; top: -10px; bottom: -10px; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); z-index: 2; }
+.tl-bar { position: absolute; top: 5px; height: 16px; border-radius: var(--r-pill); display: flex; align-items: center; container-type: inline-size; z-index: 1; }
 .tl-bar.l-needs { background: var(--l1); } .tl-bar.l-execution { background: var(--l2); } .tl-bar.l-observation { background: var(--l3); } .tl-bar.l-next { background: var(--l4); }
 .tl-bar.open { background-image: linear-gradient(90deg, transparent 60%, var(--panel)); }
 .tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--on-color); white-space: nowrap; }
+/* A bar too short to hold its start date shows it just before the bar instead of cutting it off */
+@container (max-width: 4.5rem) { .tl-date { position: absolute; right: 100%; padding: 0 var(--sp-1) 0 0; color: var(--muted); font-weight: 400; } }
 /* Phones: each project's name sits above its bar, which takes the full width; every other date shows */
 @media (max-width: 640px) {
   .tl-row { grid-template-columns: minmax(0, 1fr) 36px; gap: var(--sp-1); }
@@ -985,6 +988,8 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .tl-more { grid-column: 2; grid-row: 1; }
   .tl-row.head > span:first-child { display: none; }
   .tl-row.head .tl-track { margin-top: var(--sp-3); }
+  /* The track sits under the name here, so its grid lines start at the track and stay off the line above */
+  .tl-row:not(.head) :is(.tl-tick, .tl-now) { top: 0; }
   .tl-month:not(.today):nth-child(even) { visibility: hidden; }
 }
 .tl-ahead { position: absolute; top: 5px; height: 16px; border-radius: 0 var(--r-pill) var(--r-pill) 0; background: var(--panel); opacity: .55; z-index: 1; pointer-events: none; }
