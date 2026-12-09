@@ -5,21 +5,21 @@
 import { atEnd, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
-import { BoardLens, LensBar, lensFor, PageLens, TimelineLens, type Lens } from "./Lenses.tsx";
+import { BoardLens, keepLens, LensBar, lensFor, PageLens, TimelineLens, type Lens } from "./Lenses.tsx";
 import { UpdatesLens } from "../components/Updates.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
+import { NeonPath } from "../components/NeonPath.tsx";
 import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete } from "../components/ItemPanel.tsx";
 import { downloadDocx, FICTIONAL } from "../lib/docx.ts";
 import { MarkupList } from "../components/Markup.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Link, NavLink, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LayerBadge, LAYERS, layerHint, layerName, layerProgress, OnionProgress, Trend, ago, dateLabel, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, OnionProgress, Trend, ago, dateLabel, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -135,22 +135,27 @@ export function ProjectPage() {
   // A Workbench is one shared page (Execute's work, to-dos, and files); its other layers show only once they hold something
   const bench = isBench(p);
   const holds = (l: Layer) => items.some((i) => KIND_LAYER[i.kind] === l) || detail.data.docs.some((d) => d.layer === l);
+  const closed = isClosed(org.stages, p.stageId);
   const tabs = LAYERS.filter((l) => (bench ? l === "execution" || holds(l) : !(isQuickFix(p) && l === "observation" && observeEmpty)));
   return (
     <>
       {/* Shown data that a refresh couldn't update is marked, so nobody acts on it unknowingly */}
       <Stale reads={[projects, detail]} />
-      {/* Key, current stage with its age, then the name with where it stands (health, or closed and when) and archive state */}
-      {/* Key, then the stage as one control that lists every stage (it used to be a row of chips under the lenses) */}
-      <div className="proj-meta mono small muted">{p.key} · <StagePill stages={bench ? [{ id: "open", name: "Open" }, { id: "done", name: "Done" }] : org.stages.filter((s) => !s.hidden || s.id === p.stageId)} current={bench ? (isClosed(org.stages, p.stageId) ? "done" : "open") : p.stageId} since={inStageFor(p.stageEnteredAt)} /></div>
-      <h1 className="page-title" style={{ display: "flex", gap: "var(--sp-3)", alignItems: "center", flexWrap: "wrap" }}>
-        {p.name} <Standing health={p.health} closed={isClosed(org.stages, p.stageId)} since={p.stageEnteredAt} />
-        <OnionProgress progress={prog} size={44} />
-        {p.archived && <span className="tag warn">archived</span>}
-      </h1>
-      {/* How to look at it: the overview, the shared page, updates, a board, a timeline, or NEON's layers */}
-      <LensBar base={base} current={lens} pid={p.id} neon={layerSlug(isBench(p) ? "execution" : stageLayer)} />
-      {/* What's waiting on someone shows the same above every lens */}
+      {/* Key over the name with where it stands (health, or closed and when); the view switch sits at the row's end */}
+      <div className="proj-meta mono small muted">{p.key}{bench && <> · Workbench</>}</div>
+      <div className="proj-head">
+        <h1 className="page-title">
+          {p.name} <Standing health={p.health} closed={closed} since={p.stageEnteredAt} />
+          <OnionProgress progress={prog} size={44} />
+          {p.archived && <span className="tag warn">archived</span>}
+        </h1>
+        {/* How to look at it: the overview, the shared page, updates, a board, or a timeline */}
+        <LensBar base={base} current={lens} pid={p.id} />
+      </div>
+      {/* The NEON path: where the project stands, and the way into each phase's work */}
+      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : org.stages.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} progress={prog}
+        phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
+      {/* What's waiting on someone shows the same above every view */}
       <NextStep project={p} items={items} stage={org.stages[stageAt]} base={base} />
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
@@ -158,46 +163,12 @@ export function ProjectPage() {
       {lens === "board" && <BoardLens project={p} items={items} kindLabel={kindLabel} />}
       {lens === "timeline" && <TimelineLens project={p} items={items} kindLabel={kindLabel} />}
       {lens === "steps" && <>
-      {/* One tab per layer with its item count; at is the open tab's position */}
-      <nav className="tabs" aria-label="NEON layers" data-tour="layers">
-        {tabs.map((l) => (
-          <NavLink key={l} to={`${base}/${layerSlug(l)}`} viewTransition onClick={(e) => toTab(e, `${base}/${layerSlug(l)}`, LAYERS.indexOf(l))}><LayerBadge layer={l} /><span className="tab-name">{bench && l === "execution" ? "Workbench" : layerName(l)}<small className="sub"><span className="sr">, </span>{bench && l === "execution" ? "Notes, to-dos, and files" : layerHint(l)}</small></span> {prog[l][1] > 0 && <span className="muted" aria-label={`${prog[l][0]} of ${prog[l][1]} done`} title={`${prog[l][0]} of ${prog[l][1]} done`}>{prog[l][0]}/{prog[l][1]}</span>}</NavLink>
-        ))}
-      </nav>
       {/* The section under the tabs pans by tab order */}
       <div className="slide-stage">
       {layerFromSlug(tab) ? <LayerTab layer={layerFromSlug(tab)!} project={p} items={items} docs={detail.data.docs} edits={detail.data.edits} /> : <Empty text="That section doesn't exist." />}
       </div>
       </>}
     </>
-  );
-}
-
-
-/** The project's stage and how long it has been there; pressed, every stage in order, done ones ticked and
- * the current one lit. Linear's project status menu, in the meta line instead of a row of its own */
-function StagePill({ stages, current, since }: { stages: { id: string; name: string }[]; current: string; since: string }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLSpanElement>(null);
-  const panel = useRef<HTMLOListElement>(null);
-  useMenuFit(panel, open);
-  useTapOutside(box, open, useCallback(() => setOpen(false), []));
-  useEffect(() => {
-    if (!open) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); box.current?.querySelector("button")?.focus(); } };
-    addEventListener("keydown", esc);
-    return () => removeEventListener("keydown", esc);
-  }, [open]);
-  const at = stages.findIndex((x) => x.id === current);
-  return (
-    <span className="stage-pill" ref={box} data-open={open || undefined} data-tour="stage">
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <span>{stages[at]?.name ?? "Stage"} {since}</span><span className="arr arr-mixed" aria-hidden="true" />
-      </button>
-      <ol ref={panel} className="stage-list" aria-label="Stages" hidden={!open}>
-        {stages.map((x, i) => <li key={x.id} className={i === at ? "on" : i < at ? "done" : ""} aria-current={i === at ? "step" : undefined}>{x.name}</li>)}
-      </ol>
-    </span>
   );
 }
 

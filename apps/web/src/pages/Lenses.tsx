@@ -52,15 +52,14 @@ export function keepLens(pid: string, lens: Lens) {
 }
 
 
-/** The lens switch, the current one lit. NEON opens on the layer of the project's stage (`neon`, a slug) */
-export function LensBar({ base, current, pid, neon }: { base: string; current: Lens; pid: string; neon: string }) {
+/** The view switch, the current one lit. NEON's phases open from the path above it (components/NeonPath.tsx), so it isn't listed here */
+export function LensBar({ base, current, pid }: { base: string; current: Lens; pid: string }) {
   return (
     <nav className="lens-bar" aria-label="Look at this project as" data-tour="lenses">
-      {LENSES.map((l) => {
+      {LENSES.filter((l) => l.id !== "steps").map((l) => {
         const Icon = l.icon;
-        const to = l.id === "steps" ? `${base}/${neon}` : `${base}/${l.id}`;
         return (
-          <NavLink key={l.id} to={to} className={current === l.id ? "on" : ""} aria-current={current === l.id ? "page" : undefined} title={l.hint} onClick={() => keepLens(pid, l.id)}>
+          <NavLink key={l.id} to={`${base}/${l.id}`} className={current === l.id ? "on" : ""} aria-current={current === l.id ? "page" : undefined} title={l.hint} onClick={() => keepLens(pid, l.id)}>
             <Icon size={16} aria-hidden="true" /><span>{l.label}</span>
           </NavLink>
         );
