@@ -73,6 +73,8 @@
 - On a phone, a project's people show their names, an item's title takes the whole row with its date, status, and owner under it, and each person on People is one block with nothing off the edge.
 - Home's calendar lists no longer draw a hairline beside each line.
 - A sentence that ends with an organization's name keeps one period ("Private to MATRIS, Inc.").
+- Neo and Trin answer a question once when Enter and send land together (the Trin walkthrough showed its second answer twice).
+- Activity lines write dates out ("was due November 26, 2026"), and People says super once.
 - A question Trin can't answer, or one stopped by the monthly limit, no longer counts against a person's 40 a day.
 - Emails: one notification-settings line that opens Notifications on the profile, dates written out, a quote's subject that says it once, and an inactivity reminder that gives its date once.
 - Icons sit evenly in buttons, the phone search button is centered, folded board columns hold their names, and prospect tags are spaced.

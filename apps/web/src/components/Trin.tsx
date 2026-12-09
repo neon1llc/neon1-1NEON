@@ -35,11 +35,14 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
   const [busy, setBusy] = useState(false);
   const log = useRef<HTMLDivElement>(null);
   const ids = useRef(0);
+  // One question at a time, even when Enter and the form's submit land in the same moment
+  const asking = useRef(false);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, busy]);
 
   async function ask(q: string) {
     q = q.trim();
-    if (!q || busy) return;
+    if (!q || asking.current) return;
+    asking.current = true;
     setText("");
     const before = lines;
     setLines([...before, { id: ++ids.current, who: "you", text: q }]);
@@ -53,6 +56,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
       setText((t) => t || q);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: problem(e) }]);
     } finally {
+      asking.current = false;
       setBusy(false);
     }
   }

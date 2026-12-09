@@ -290,9 +290,12 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
 
   const add = (m: Omit<Msg, "id">) => setMsgs((all) => [...all, { ...m, id: ++ids.current }]);
 
+  // One question at a time, even when Enter and the form's submit land in the same moment
+  const asking = useRef(false);
   async function ask(q: string) {
     q = q.trim();
-    if (!q || busy) return;
+    if (!q || busy || asking.current) return;
+    asking.current = true;
     setText("");
     add({ who: "you", text: q });
     const messages = fit(history, q.slice(0, 2000));
@@ -306,14 +309,16 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
     } catch (e) {
       if (gen !== generation.current) return;
       setText((t) => t || q);
-      add({ who: "bot", text: `${problem(e)} Your question is back in the box.` });
+      add({ who: "bot", text: problem(e) });
     } finally {
+      asking.current = false;
       if (gen === generation.current) setBusy(false);
     }
   }
 
   function fresh() {
     generation.current++;
+    asking.current = false;
     setMsgs([]);
     setHistory([]);
     setBusy(false);
