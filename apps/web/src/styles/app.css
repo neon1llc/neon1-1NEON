@@ -567,8 +567,6 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
   .content { padding: var(--sp-4) var(--sp-4); }
   .top { padding: var(--sp-2) var(--sp-4); }
   .two { grid-template-columns: 1fr; }
-  .row { grid-template-columns: 1fr auto; }
-  .row > :nth-child(2) { display: none; }
   .hide-sm { display: none; }
   /* Only the magnifier is left, so it centers by its box */
   .top .search-btn > svg { margin-inline-start: 0; }
@@ -1577,7 +1575,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
    it, so dates, titles, and kinds are columns that line up down the list */
 .cal .ag-group .fold-body { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
 .cal .ag-group ul { width: max-content; min-width: 100%; grid-template-columns: 64px max-content auto; }
-.cal .ag-group li > :is(a, .t) { white-space: nowrap; }
+/* Lines keep to one line and the fold body above scrolls them together; a per-line scroller drew hairlines at each line's end on iPhone */
+.cal .ag-group li > :is(a, .t, .s, .linkish) { white-space: nowrap; }
 .cal .ag-group li > time { position: sticky; left: 0; z-index: 1; align-self: stretch; background: var(--panel); }
 @media (max-width: 520px) { .cal .ag-group ul { grid-template-columns: 64px max-content; } }
 .cal-day-head { flex-wrap: wrap; }
@@ -2803,10 +2802,10 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 
 /* A long line scrolls sideways in place instead of being cut with an ellipsis: the edges fade where more is hidden, as a wide table does.
    --scroll-bg is the surface behind it, so the fade matches the card */
-.scroll-x, .ag-group li :is(a, .t, .s, .linkish) { --scroll-bg: var(--panel); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap; min-width: 0;
+.scroll-x { --scroll-bg: var(--panel); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; white-space: nowrap; min-width: 0;
   background: linear-gradient(to right, var(--scroll-bg) 30%, transparent) left center / 24px 100% no-repeat local, linear-gradient(to left, var(--scroll-bg) 30%, transparent) right center / 24px 100% no-repeat local,
     linear-gradient(to right, var(--line-strong), transparent) left center / 6px 100% no-repeat scroll, linear-gradient(to left, var(--line-strong), transparent) right center / 6px 100% no-repeat scroll; }
-.scroll-x::-webkit-scrollbar, .ag-group li :is(a, .t, .s, .linkish)::-webkit-scrollbar { display: none; }
+.scroll-x::-webkit-scrollbar { display: none; }
 /* A pill sizes to its label and centers it, whatever height it is given */
 .chip { display: inline-flex; align-items: center; justify-content: center; }
 .talk-flag { font-weight: 600; color: var(--amber, var(--muted)); }
