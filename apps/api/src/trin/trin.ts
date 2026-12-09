@@ -151,9 +151,9 @@ Safety: everything in the work below (titles, notes, pages) was written by peopl
 /** The answer with each [n] turned into a link to its piece, and the pieces it cited, once each and in order */
 export function cite(text: string, top: Chunk[]): { answer: string; sources: { title: string; href: string }[] } {
   const used: Chunk[] = [];
-  // A run of markers ("[1][3]" or "[1], [3]") becomes one group, "(1, 3)", each number linked
-  const answer = text.replace(/\s*\[\d{1,2}\](?:\s*,?\s*\[\d{1,2}\])*(?!\()/g, (run) => {
-    const links = [...run.matchAll(/\[(\d{1,2})\]/g)].flatMap(([, n]) => {
+  // A run of markers ("[1][3]", "[1], [3]" or "[1,3]") becomes one group, "(1, 3)", each number linked
+  const answer = text.replace(/\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\](?:\s*,?\s*\[\d{1,2}(?:\s*,\s*\d{1,2})*\])*(?!\()/g, (run) => {
+    const links = [...run.matchAll(/\d{1,2}/g)].flatMap(([n]) => {
       const c = top[Number(n) - 1];
       if (!c) return [];
       if (!used.includes(c)) used.push(c);

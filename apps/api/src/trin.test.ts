@@ -94,4 +94,9 @@ describe("trin cite", () => {
     expect(answer).toBe("Roof is late ([1](/p/1)). Two items are blocked.");
     expect(sources).toEqual([{ title: "Roof", href: "/p/1" }]);
   });
+
+  it("links a comma list inside one bracket", () => {
+    const top = [{ title: "A", href: "/a", text: "", hash: "a" }, { title: "B", href: "/b", text: "", hash: "b" }];
+    expect(cite("Both are open [1,2].", top).answer).toBe("Both are open ([1](/a), [2](/b)).");
+  });
 });
