@@ -80,6 +80,7 @@
 - Count pills and Home's Arrange button sit on the spacing scale with even insets.
 - Replaced decisions, earlier proposal revisions, and switched-off stages are muted by color instead of faded, so their text stays readable.
 - Trin isn't offered to a suspended person.
+- An invoice's number columns have their headings over the numbers.
 - Timeline's add field shows its whole hint on a phone, and small helper text sits on the type scale.
 - Neo and Trin answer a question once when Enter and send land together (the Trin walkthrough showed its second answer twice).
 - Activity lines write dates out ("was due November 26, 2026"), and People says super once.
