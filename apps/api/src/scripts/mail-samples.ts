@@ -50,9 +50,9 @@ export function samples(): Sample[] {
   add("1neon-reach-call", "reach", requestEmail({ ...ask, kind: "call", what: "a call", note: "" }));
 
   // 1NEON Trial: other changes in a free account, and its check-ins
-  add("1neon-trial-signin", "trial", noticeEmail({ ...free, action: "member.signedin", summary: "Tomas Greer signed in", important: false, details }));
+  add("1neon-trial-signin", "trial", noticeEmail({ ...free, action: "member.signedin", summary: "Dana Kim signed in", important: false, details }));
   add("1neon-trial-project", "trial", noticeEmail({ ...free, action: "project.created", summary: "Created KD-1 Billing sheet to system", projectKey: "KD-1", projectUrl: "https://dev.neon1.tech/1NEON/o/kim-dental/projects/KD-1", important: true, operator: false }));
-  add("1neon-trial-kept", "trial", noticeEmail({ ...free, action: "prospect.kept", summary: "Kim Dental was kept 30 more days, until 2027-01-18", important: false, operator: false }));
+  add("1neon-trial-kept", "trial", noticeEmail({ ...free, action: "prospect.kept", summary: "Kim Dental was kept 30 more days, until January 18, 2027", important: false, operator: false }));
   add("1neon-trial-file", "trial", noticeEmail({ ...free, action: "doc.uploaded", summary: 'KD-1: Uploaded "orders-export.csv"', projectKey: "KD-1", projectUrl: "https://dev.neon1.tech/1NEON/o/kim-dental/projects/KD-1", important: true, operator: false }));
   const kim = { name: "Kim Dental" } as Tenant;
   add("1neon-trial-checkin", "trial", quietEmail(kim, "https://dev.neon1.tech/1NEON/", "nudge", "December 9, 2026", "https://dev.neon1.tech/1NEON/?signup=1", at));

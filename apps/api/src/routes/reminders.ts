@@ -73,7 +73,7 @@ export function optionsEmail(o: { org: string; projectKey: string; proposal: str
     settings: { text: "Choose your emails in your 1NEON profile, under Notifications.", url: o.settingsUrl, label: "Notification settings" },
     reply: "Reply to this email to reach me.",
   });
-  return { subject: subjectOf(title, `${o.projectKey}, ${summary}`, 90), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
+  return { subject: subjectOf(title, o.quick ? o.projectKey : `${o.projectKey}, ${summary[0]!.toLowerCase()}${summary.slice(1)}`, 90), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
 }
 
 /** The one email a person gets: every decision waiting on them */

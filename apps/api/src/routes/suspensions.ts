@@ -235,10 +235,10 @@ export function suspensionRoutes(app: App, k: Kit) {
 export function dormantEmail(t: Tenant, when: string, url: string) {
   const mail = factMail({
     kicker: "account activity",
-    title: `Sign in before ${when} to keep ${t.name} active`,
+    title: `Sign in to keep ${t.name} active`,
     sub: t.name,
-    preheader: "Signing in is enough.",
-    intro: [`Nobody has opened ${t.name} in 1NEON for a while. Without a sign-in by ${when}, it's suspended.`, "A suspension deletes nothing, and you can ask to recommission it any time. Reply to this email to talk."],
+    preheader: `Without a sign-in by ${when}, it's suspended.`,
+    intro: [`Nobody has opened ${t.name} in 1NEON for a while. Signing in is enough to keep it active.`, "A suspension deletes nothing, and you can ask to recommission it any time. Reply to this email to talk."],
     facts: [{ k: "Suspended on", v: when }],
     action: { label: "Open 1NEON", url },
     why: `You're an admin of ${t.name} in 1NEON. An organization with no activity for ${INACTIVE_DAYS} days is suspended.`,

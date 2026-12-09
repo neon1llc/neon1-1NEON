@@ -240,7 +240,7 @@ export function noticeEmail(o: NoticeOpts) {
     todo,
     action: { label: o.button ?? "Open in 1NEON", url: o.url },
     why,
-    settings: { text: "Choose which changes email you in your 1NEON profile.", url: o.settingsUrl, label: "Notification settings" },
+    settings: { text: "Choose your emails in your 1NEON profile, under Notifications.", url: o.settingsUrl, label: "Notification settings" },
     reply: as === "reach" ? "Reply to this email to answer them directly." : undefined,
   });
   return { subject: subjectOf(label, where, 90), text: mail.text, html: mail.html, as, replyTo: as === "reach" && o.byEmail && o.by !== "You" ? o.byEmail : undefined };

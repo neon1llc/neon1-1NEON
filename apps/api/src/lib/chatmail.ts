@@ -58,7 +58,7 @@ export function chatFlagMail(o: { name: string; org: string; free: boolean; reas
       kicker: "chat moderation",
       title: o.reason,
       sub: o.org,
-      intro: [`${o.name} in ${o.org}${o.free ? " (a free account)" : ""}: ${o.reason}.`],
+      intro: [`From ${o.name} in ${o.org}${o.free ? ", a free account" : ""}.`],
       preheader: `${o.name}: ${o.reason}`,
       facts: [
         { k: "Who", v: o.name },

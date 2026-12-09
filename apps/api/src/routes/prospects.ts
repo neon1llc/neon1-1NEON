@@ -655,7 +655,7 @@ export function keepRoutes(app: App, k: Kit) {
     const keptUntil = prospectKeepUntil(shown, new Date(at));
     const next: Tenant = { ...t, prospect: { ...p, keptAt: at, keptUntil, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     // Guarded by the organization's version, so it can't cross a deletion that began meanwhile
-    await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action: "prospect.kept", target: t.id, summary: `${t.name} was kept 30 more days, until ${keptUntil.slice(0, 10)}` })]);
+    await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action: "prospect.kept", target: t.id, summary: `${t.name} was kept 30 more days, until ${new Date(`${keptUntil.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` })]);
     return c.json({ deleteOn: keptUntil });
   });
 }

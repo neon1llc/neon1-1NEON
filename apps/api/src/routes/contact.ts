@@ -18,7 +18,7 @@ export const DAILY = 50;
 // Both counters expire a day after their first count; they only need to outlive the hour or day they cap
 export const COUNTER_KEEP_S = 24 * 60 * 60;
 
-// What each topic is called in the email: the site's four services, plus "something else" (kept so
+// What each topic is called in the email: the site's services, plus "something else" (kept so
 // an older page still sends). A visitor may pick any number, or none, and name their own in `other`
 export const TOPICS = {
   workflows: "Business workflows",
@@ -28,6 +28,8 @@ export const TOPICS = {
   devices: "Devices and IoT",
   software: "Software",
   security: "Security awareness and readiness",
+  modernization: "Modernization",
+  support: "General tech support",
   // Older keys a cached page may still send
   business: "Business workflows and technology",
   spaces: "Networks, devices, and spaces",

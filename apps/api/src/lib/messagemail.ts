@@ -17,7 +17,7 @@ export function messageMail(o: { by: string; org: string; projectKey: string; pr
       facts: [{ k: "Organization", v: o.org }, { k: "Sent", v: sentAt(o.at, o.zone).replace(/^Sent /, "") }],
       blocks: [["Message", o.body]],
       action: { label: "Open the project's updates", url: o.url },
-      why: "Someone wrote in a project's Updates. You can turn these emails off under Notifications on your profile.",
+      why: "Someone wrote in a project's Updates. Choose your emails in your 1NEON profile, under Notifications.",
       ...(o.replyTo ? { reply: "Reply to this email to answer everyone on the project." } : {}),
     }),
     replyTo: o.replyTo,
