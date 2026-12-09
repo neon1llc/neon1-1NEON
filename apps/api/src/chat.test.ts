@@ -22,6 +22,8 @@ let s: Awaited<ReturnType<typeof seed>>;
 
 beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
+  // Noon today, so a run near the top of an hour or midnight can't straddle a limit's window
+  vi.setSystemTime(new Date(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`));
   repo = new Repo(new MemoryTable());
   mailer = new MemoryMailer();
   pusher = new MemoryPusher();

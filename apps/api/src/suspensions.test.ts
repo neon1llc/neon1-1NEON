@@ -78,6 +78,8 @@ describe("one account's suspension", () => {
     const tid = s.acme.id;
     await as(OP, `/orgs/${tid}/members/${s.dana.id}/suspend`, "POST", { note: "Talk to me first." });
     expect((await as(TOMAS, `/t/${tid}/projects`, "POST", { name: "New", template: "blank" })).status).toBe(403);
+    // Trin is closed too: a question never reaches the model or the day's count
+    expect((await as(TOMAS, `/t/${tid}/trin`, "POST", { question: "What is stuck?", history: [] })).status).toBe(403);
     expect((await json(await as(PRIYA, `/t/${tid}`))).suspension).toBeUndefined();
     const people = (await (await as(PRIYA, `/t/${tid}/members`)).json()) as { userId: string; suspended?: { note?: string } }[];
     expect(people.find((p) => p.userId === s.dana.id)?.suspended?.note).toBe("Talk to me first.");
