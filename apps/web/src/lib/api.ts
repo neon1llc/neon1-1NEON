@@ -32,13 +32,17 @@ export const isDev = import.meta.env.DEV;
 const under = (p: string) => location.pathname === p || location.pathname.startsWith(`${p}/`);
 /** /1NEON/live: the demo playing itself, a whole project from start to finish */
 export const LIVE = under("/1NEON/live");
+/** A branch preview (built with VITE_PREVIEW=<name>, served as /1NEON/<name>.html on dev): one file
+ * beside dev's own build, routed in the address's fragment, running as the demo does with its own
+ * saved copy and the MATRIS fixture. Never set in a dev or production build */
+export const PREVIEW: string = import.meta.env.VITE_PREVIEW ?? "";
 /** /1NEON/demo (and live): the whole portal runs in this browser, with its own copy of the API and nothing sent anywhere */
-export const DEMO = LIVE || under("/1NEON/demo");
+export const DEMO = LIVE || under("/1NEON/demo") || Boolean(PREVIEW);
 /** Documents and previews (a proposal, an invoice) open in a new tab, so the page they came from stays
  * as it was. The demo and the live playback keep them in the same tab: their data lives in this one */
 export const NEW_TAB = (DEMO ? {} : { target: "_blank", rel: "noopener", title: "Opens in a new tab" }) as { target?: string; rel?: string; title?: string };
 // The router's base: the demo and the live playback keep every page under their own path
-export const BASE_PATH = LIVE ? "/1NEON/live" : DEMO ? "/1NEON/demo" : "/1NEON";
+export const BASE_PATH = PREVIEW ? `/1NEON/${PREVIEW}.html#` : LIVE ? "/1NEON/live" : DEMO ? "/1NEON/demo" : "/1NEON";
 // Pick a person to be, as in local development: true in the dev server and in the demo
 export const pickPerson = isDev || DEMO;
 // The in-browser API, loaded only for the demo so the real portal never carries it
@@ -61,6 +65,7 @@ export const liveEngine = () => engine;
 /** Start the demo over, then reload into it */
 export async function resetDemo() {
   if (engine) await (await engine).resetDemo();
+  if (PREVIEW) { location.hash = "#/"; location.reload(); return; }
   location.href = "/1NEON/demo/";
 }
 

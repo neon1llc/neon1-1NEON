@@ -7,7 +7,9 @@ import { persistFailed } from "./persist.ts";
 
 
 // The live playback keeps its own "who am I", so it never changes who you are in the demo
-const KEY = location.pathname.startsWith("/1NEON/live") ? "1neon.liveUser" : "1neon.devUser";
+// A branch preview (lib/api.ts) keeps its own too, and opens as the operator until someone else is picked
+const PREVIEW: string = import.meta.env.VITE_PREVIEW ?? "";
+const KEY = PREVIEW ? `1neon.previewUser.${PREVIEW}` : location.pathname.startsWith("/1NEON/live") ? "1neon.liveUser" : "1neon.devUser";
 
 // The person for this tab; undefined until first read from storage
 let current: string | undefined;
@@ -19,7 +21,7 @@ export const devUser = {
   get(): string {
     if (current === undefined) {
       try {
-        current = localStorage.getItem(KEY) ?? "";
+        current = localStorage.getItem(KEY) ?? (PREVIEW ? "pradeep@neon1.tech" : "");
       } catch {
         current = "";
         persistFailed();

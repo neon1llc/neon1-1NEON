@@ -80,6 +80,10 @@ export const MATRIS_STAGES: Stage[] = (() => {
 
 
 /** Build MATRIS in an empty slot of the store. The gmail operator is the inbox the aliases hang off */
+/** Bytes as base64, without Node's Buffer, so the fixture also seeds a browser-run preview */
+const base64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+
+
 export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?: string; clientId?: string }) {
   const op = o.operators;
   const base = op.find((e) => e.endsWith("@gmail.com")) ?? op[0]!;
@@ -215,7 +219,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   };
   const doc = async (x: Partial<DocumentRecord> & Pick<DocumentRecord, "name" | "contentType">, ago: number, body?: string) => {
     const at = day(ago);
-    const d = DocumentRecord.parse({ tenantId: tid, id: idAt(at, "d"), key: "", size: body ? Buffer.byteLength(body) : 2048, scan: "skipped", uploaded: Boolean(body), state: body ? "ready" : "receiving", version: 1, createdAt: at, updatedAt: at, updatedBy: neon1.id, ...x });
+    const d = DocumentRecord.parse({ tenantId: tid, id: idAt(at, "d"), key: "", size: body ? new TextEncoder().encode(body).length : 2048, scan: "skipped", uploaded: Boolean(body), state: body ? "ready" : "receiving", version: 1, createdAt: at, updatedAt: at, updatedBy: neon1.id, ...x });
     d.key = `t/${tid}/${d.projectId ?? "_"}/${d.id}/${d.name.replace(/[^\w.\- ]+/g, "_")}`;
     await repo.saveDoc(d, { create: true });
     if (body) files.push({ key: d.key, body, contentType: d.contentType });
@@ -226,7 +230,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   const schema = getSchema([StarterKit, TaskList, TaskItem]);
   const page = async (projectId: string | undefined, id: string, title: string, blocks: unknown[], by: User, ago: number, text: string) => {
     const ydoc = prosemirrorJSONToYDoc(schema, { type: "doc", content: blocks }, "page");
-    const x = Page.parse({ tenantId: tid, ...(projectId ? { projectId } : {}), id, title, state: Buffer.from(Y.encodeStateAsUpdate(ydoc)).toString("base64"), text, seen: {}, version: 1, createdAt: day(ago - 5), updatedAt: day(ago), updatedBy: by.id });
+    const x = Page.parse({ tenantId: tid, ...(projectId ? { projectId } : {}), id, title, state: base64(Y.encodeStateAsUpdate(ydoc)), text, seen: {}, version: 1, createdAt: day(ago - 5), updatedAt: day(ago), updatedBy: by.id });
     await repo.table.write([repo.pageOp(x, { create: true })]);
   };
   const h2 = (text: string) => ({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text }] });

@@ -6,12 +6,12 @@ import "./lib/zod-config.ts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router";
+import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from "react-router";
 import { RouteError } from "./components/Reads.tsx";
 import { AskProvider, ToastProvider } from "./components/ui.tsx";
 import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/Shell.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
-import { BASE_PATH, DEMO, devUser, LIVE } from "./lib/api.ts";
+import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW } from "./lib/api.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
 import { keepEdgeStill } from "./lib/edge.ts";
@@ -74,8 +74,7 @@ const legal = (doc: "privacy" | "terms" | "cookies" | "agreement") => () =>
 // Routes. /o/:slug is one organization, /all is the operator's read-only view, /me is the profile.
 // A page that throws while rendering shows RouteError: inside the frame for signed-in pages, so the
 // menu still works, and on its own for anything above that
-const router = createBrowserRouter(
-  [
+const routes = [
     // Public pages: no sign-in needed, so they sit outside Root's gate
     { path: "privacy", lazy: legal("privacy"), errorElement: <RouteError /> },
     { path: "terms", lazy: legal("terms"), errorElement: <RouteError /> },
@@ -120,9 +119,9 @@ const router = createBrowserRouter(
         { element: <PlainLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ path: "me", lazy: page(() => import("./pages/Me.tsx"), "MePage") }, { path: "contact", lazy: page(() => import("./pages/Contact.tsx"), "ContactPage") }, { path: "*", element: <NotFound /> }] }] },
       ],
     },
-  ],
-  { basename: BASE_PATH },
-);
+];
+// A branch preview is one file, so its pages live in the address's fragment
+const router = PREVIEW ? createHashRouter(routes) : createBrowserRouter(routes, { basename: BASE_PATH });
 
 
 // The public chat is portaled to body, so follow the top bar's visible edge instead of the banner's old height

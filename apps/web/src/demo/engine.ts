@@ -19,8 +19,10 @@ import { persistFailed } from "../lib/persist.ts";
 import { scriptedTrin } from "../live/trin.ts";
 
 
+// A branch preview (lib/api.ts) keeps its own saved copy, apart from the demo's
+const PREVIEW: string = import.meta.env.VITE_PREVIEW ?? "";
 // One IndexedDB record holds the whole demo: every row and every uploaded file
-const DB = "1neon-demo";
+const DB = PREVIEW ? `1neon-preview-${PREVIEW}` : "1neon-demo";
 const STORE = "state";
 const KEY = "v1";
 // `rev` changes on every save, so a tab can tell another tab saved since it last read
@@ -109,7 +111,7 @@ stamp(texter.sent);
 let rev: string | undefined;
 // Another tab saved since this one last read (told over the channel; reads catch up before answering)
 let stale = false;
-const channel = !live && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("1neon-demo") : undefined;
+const channel = !live && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(DB) : undefined;
 if (channel) channel.onmessage = (e) => { if ((e.data as { rev?: string })?.rev !== rev) stale = true; };
 
 // Take a saved copy as this tab's own
@@ -166,6 +168,8 @@ const ready = (async () => {
       const first = await load();
       if (first?.rows.length) return adopt(first);
       await seed(new Repo(table));
+      // A branch preview also carries the MATRIS fixture, the fullest client there is to look at
+      if (PREVIEW) await (await import("../../../api/src/fixtures/matris.ts")).seedMatris(new Repo(table), { operators: ["pradeep@neon1.tech"] });
       await save();
     });
   }
