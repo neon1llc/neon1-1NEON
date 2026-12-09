@@ -5,6 +5,7 @@
 
 
 import { atEnd, findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import type { StatusReport } from "./statusReport.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -164,6 +165,72 @@ export async function downloadDocx(p: Pick<ProposalFields, "number" | "rev" | "i
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+
+/** Build and download the same concise report shown on the project page */
+export async function downloadStatusReportDocx(report: StatusReport, orgName: string) {
+  const d = await import("docx");
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, AlignmentType, PageNumber } = d;
+  const section = (title: string, rows: string[], empty = "None") => [
+    new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 220, after: 100 }, children: [new TextRun({ text: title, bold: true, color: "1F7A4D" })] }),
+    ...(rows.length ? rows : [empty]).map((row) => new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: row })] })),
+  ];
+  const children = [
+    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: `${report.project.key}: ${report.project.name}`, bold: true })] }),
+    new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: `${orgName} · Project status · ${report.project.phase} / ${report.project.stage} · ${report.project.daysInStage} days in stage` })] }),
+    new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: `Health: ${report.health.value} · ${report.health.assessedBy}${report.health.assessedAt ? ` · ${report.health.assessedAt.slice(0, 10)}` : ""}` })] }),
+    ...section("Latest update", report.latestUpdate ? [`${report.latestUpdate.title}${report.latestUpdate.at ? ` · ${report.latestUpdate.at.slice(0, 10)}` : ""}`, ...(report.latestUpdate.body ? [report.latestUpdate.body] : [])] : ["No status update yet."]),
+    ...section(`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`, report.done.map((row) => row.title), "No work completed in this period."),
+    ...section("Next up", report.next.map((row) => [row.title, row.dueDate, row.owner].filter(Boolean).join(" · ")), "No open work is scheduled."),
+    ...section("Needed from you", [
+      ...report.needs.options.map((title) => `Choose an option: ${title}`),
+      ...report.needs.files.map((title) => `Send: ${title}`),
+      ...report.needs.signoffs,
+      ...report.needs.purchases.map((title) => `Initial approval: ${title}`),
+      ...report.needs.invoices.map((invoice) => `${invoice.title}: ${invoice.amount}, due ${invoice.dueDate} (${invoice.state})`),
+      ...(report.needs.waitingOnYou ? [report.needs.waitingOnYou] : []),
+    ], "Nothing is waiting on you."),
+    ...section("Blocked work", report.blocked.map((row) => row.title), "No work is blocked."),
+    ...section("Open changes", report.changes.map((row) => row.title), "No changes are awaiting work."),
+    ...section("Measures", report.measures.map((measure) => `${measure.title}: ${value(measure.baseline, measure.unit)} → ${value(measure.latest, measure.unit)} · target ${value(measure.target, measure.unit)}`), "No measures recorded."),
+    ...section("Hours and approved price", report.budget ? [budgetLine(report.budget)] : ["No approved price recorded."]),
+  ];
+  const doc = new Document({
+    creator: "neon1",
+    title: `${report.project.key} status report`,
+    description: `${orgName}: ${report.project.name}`,
+    styles: { default: { document: { run: { font: "Calibri", size: 21 } } } },
+    sections: [{
+      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "neon1 · Project status", size: 16, color: "777777" })] })] }) },
+      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${report.project.key} · page `, size: 16, color: "777777" }), new TextRun({ children: [PageNumber.CURRENT], size: 16, color: "777777" })] })] }) },
+      children,
+    }],
+  });
+  const blob = await Packer.toBlob(doc);
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `${report.project.key.toLowerCase()}-status-${new Date().toISOString().slice(0, 10)}.docx`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+
+/** A number and its written unit, or an em dash when no value exists */
+function value(amount: number | undefined, unit: string) {
+  return amount === undefined ? "—" : `${amount}${unit ? ` ${unit}` : ""}`;
+}
+
+
+/** Approved price and actuals in one line for the Word report */
+function budgetLine(budget: NonNullable<StatusReport["budget"]>) {
+  const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+  return budget.kind === "estimate"
+    ? `${budget.loggedHours} hours logged of ${budget.highHours}; ${budget.lowHours} to ${budget.highHours} hours approved. Earned ${usd(budget.earnedCents)} of ${usd(budget.highCents)} high end.`
+    : `${budget.loggedHours} hours logged. Approved price ${usd(budget.totalCents)}; ${usd(budget.invoicedCents)} invoiced and ${usd(budget.paidCents)} paid.`;
 }
 
 

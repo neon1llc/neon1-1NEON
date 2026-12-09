@@ -1,0 +1,196 @@
+// apps/web/src/lib/statusReport.ts - A printable view of the project's current state, summarized
+// from the same records its readers already see.
+
+import {
+  currentDecision,
+  dollars,
+  hoursLogged,
+  hoursStanding,
+  InvoiceFields,
+  invoiceState,
+  invoiceTotal,
+  isClosed,
+  MetricFields,
+  metricReached,
+  payableOn,
+  priceOf,
+  RECORD_KINDS,
+  type DocumentRecord,
+  type Item,
+  type Project,
+  type Stage,
+} from "@1neon/domain";
+import type { MemberRow } from "./types.ts";
+
+
+/** A work item shown in a report section */
+export interface ReportWork {
+  title: string;
+  dueDate?: string;
+  owner?: string;
+}
+
+/** An outcome measure with values kept in its own unit */
+export interface ReportMeasure {
+  title: string;
+  unit: string;
+  baseline?: number;
+  latest?: number;
+  target?: number;
+  reached?: boolean;
+}
+
+/** Approved price and recorded work, without copying the underlying billing records */
+export type ReportBudget =
+  | { kind: "estimate"; loggedHours: number; lowHours: number; highHours: number; earnedCents: number; lowCents: number; highCents: number }
+  | { kind: "fixed"; loggedHours: number; totalCents: number; invoicedCents: number; paidCents: number };
+
+/** One invoice payment the client can act on */
+export interface ReportInvoice {
+  title: string;
+  dueDate: string;
+  amount: string;
+  state: string;
+}
+
+/** The reader-ready facts in a project's status report */
+export interface StatusReport {
+  project: { key: string; name: string; phase: string; stage: string; daysInStage: number; closed: boolean; summary?: string; outcome?: string; targetDate?: string };
+  health: { value: string; assessedBy: string; assessedAt?: string };
+  latestUpdate?: { title: string; body?: string; health?: string; at: string; by?: string };
+  done: ReportWork[];
+  next: ReportWork[];
+  needs: {
+    options: string[];
+    files: string[];
+    signoffs: string[];
+    purchases: string[];
+    invoices: ReportInvoice[];
+    waitingOnYou?: string;
+  };
+  blocked: ReportWork[];
+  changes: ReportWork[];
+  measures: ReportMeasure[];
+  budget?: ReportBudget;
+}
+
+
+const WORK_EXCLUSIONS = new Set(["option", "metric", "purchase"]);
+const LAYER_NAMES: Record<string, string> = { needs: "Needs", execution: "Execute", observation: "Observe", next: "Normalize" };
+const HEALTH_NAMES: Record<string, string> = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not assessed" };
+
+
+/** A date-only distance that does not change across daylight-saving boundaries */
+function daysBetween(from: string, to: string) {
+  const a = Date.parse(`${from.slice(0, 10)}T00:00:00Z`);
+  const b = Date.parse(`${to.slice(0, 10)}T00:00:00Z`);
+  return Number.isFinite(a) && Number.isFinite(b) ? Math.max(0, Math.floor((b - a) / 86_400_000)) : 0;
+}
+
+
+/** Work records shown on the Board and Timeline, without proposal, metric, or purchase rows */
+function isWork(item: Item) {
+  return !RECORD_KINDS.has(item.kind) && !WORK_EXCLUSIONS.has(item.kind);
+}
+
+
+/** Names are the same member names already used beside project updates and assignments */
+function namesOf(members: MemberRow[]) {
+  return new Map(members.map((member) => [member.userId, member.name || member.email]));
+}
+
+
+/** Status and client actions assembled from the caller's readable project records */
+export function statusReport(
+  project: Project,
+  items: Item[],
+  docs: DocumentRecord[],
+  members: MemberRow[],
+  stages: Stage[],
+  today: string,
+): StatusReport {
+  const names = namesOf(members);
+  const stage = stages.find((row) => row.id === project.stageId);
+  const latestUpdate = items.filter((item) => item.kind === "update").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const since = latestUpdate?.createdAt ?? new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000).toISOString();
+  const work = items.filter(isWork);
+  const ownerName = (item: Item) => item.assigneeId ? names.get(item.assigneeId) : undefined;
+  const asWork = (item: Item): ReportWork => ({ title: item.title, dueDate: item.dueDate, owner: ownerName(item) });
+  const decision = currentDecision(items);
+  const agreedTerms = (decision.decision?.fields.terms ?? decision.option?.fields ?? {}) as Parameters<typeof priceOf>[0];
+  const price = priceOf(agreedTerms);
+  const invoices = items.filter((item) => item.kind === "invoice" && item.status !== "draft" && item.status !== "void");
+  const payments = items.filter((item) => item.kind === "payment" && item.status === "done");
+  const dueInvoices = items.flatMap((item) => {
+    if (item.kind !== "invoice" || item.status === "draft" || item.status === "void") return [];
+    const due = String(item.fields.dueDate ?? "");
+    const amount = payableOn(item, items);
+    if (!due || due > today || amount <= 0) return [];
+    const state = invoiceState(item, items, today);
+    return [{ title: String(item.fields.number ?? item.title), dueDate: due, amount: dollars(amount), state: state.replaceAll("_", " ") }];
+  }).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const metrics = items.filter((item) => item.kind === "metric").flatMap((item) => {
+    const parsed = MetricFields.safeParse(item.fields);
+    if (!parsed.success) return [];
+    const m = parsed.data;
+    return [{ title: item.title, unit: m.unit, baseline: m.baseline, latest: m.readings.at(-1)?.value, target: m.target, reached: metricReached(item.fields) }];
+  });
+  let budget: ReportBudget | undefined;
+  if (price?.kind === "estimate") {
+    const standing = hoursStanding(agreedTerms, items);
+    if (standing) budget = { kind: "estimate", loggedHours: standing.logged, lowHours: price.hoursLow, highHours: price.hoursHigh, earnedCents: standing.earnedCents, lowCents: price.lowCents, highCents: price.highCents };
+  } else if (price?.kind === "fixed") {
+    budget = {
+      kind: "fixed",
+      loggedHours: hoursLogged(items),
+      totalCents: price.totalCents,
+      invoicedCents: invoices.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
+      paidCents: payments.reduce((sum, payment) => sum + Number(payment.fields.amountCents ?? 0), 0),
+    };
+  }
+  const files = items.filter((item) => item.kind === "file_request" && item.status !== "done" && !docs.some((doc) => doc.itemId === item.id && (doc.uploaded || doc.state === "ready"))).map((item) => item.title);
+  const handoffs = items.filter((item) => item.kind === "handoff" && !item.fields.accepted);
+  const readyToAccept = handoffs.length > 0 && handoffs.every((item) => item.status === "done");
+
+  return {
+    project: {
+      key: project.key,
+      name: project.name,
+      phase: LAYER_NAMES[stage?.layer ?? ""] ?? "Project",
+      stage: stage?.name ?? "Unknown stage",
+      daysInStage: daysBetween(project.stageEnteredAt, today),
+      closed: isClosed(stages, project.stageId),
+      summary: project.summary || undefined,
+      outcome: project.outcome || undefined,
+      targetDate: project.targetDate,
+    },
+    health: {
+      value: HEALTH_NAMES[project.health] ?? project.health,
+      assessedBy: project.assessedBy ? names.get(project.assessedBy) ?? "A former member" : "Nobody has assessed health yet",
+      assessedAt: project.assessedAt?.slice(0, 10),
+    },
+    latestUpdate: latestUpdate ? {
+      title: latestUpdate.title,
+      body: latestUpdate.body || undefined,
+      health: typeof latestUpdate.fields.health === "string" ? HEALTH_NAMES[latestUpdate.fields.health] ?? String(latestUpdate.fields.health) : undefined,
+      at: latestUpdate.createdAt,
+    } : undefined,
+    done: work.filter((item) => item.status === "done" && String(item.completedAt ?? item.updatedAt ?? item.createdAt) >= since).sort((a, b) => String(b.completedAt ?? b.updatedAt ?? b.createdAt).localeCompare(String(a.completedAt ?? a.updatedAt ?? a.createdAt))).map(asWork),
+    next: work.filter((item) => item.status === "open" || item.status === "doing").sort((a, b) => String(a.dueDate ?? "9999-12-31").localeCompare(String(b.dueDate ?? "9999-12-31"))).slice(0, 7).map(asWork),
+    needs: {
+      options: decision.option ? [] : items.filter((item) => item.kind === "option" && item.status === "proposed").map((item) => item.title),
+      files,
+      signoffs: [
+        ...items.filter((item) => item.kind === "signoff" && item.status !== "done").map((item) => item.title),
+        ...(readyToAccept ? ["Accept the handover"] : []),
+      ],
+      purchases: items.filter((item) => item.kind === "purchase" && item.fields.buyer === "neon1" && !item.fields.agreed).map((item) => item.title),
+      invoices: dueInvoices,
+      waitingOnYou: project.waiting?.need,
+    },
+    blocked: work.filter((item) => item.status === "blocked").map(asWork),
+    changes: items.filter((item) => item.kind === "change" && item.status !== "done").map(asWork),
+    measures: metrics,
+    budget,
+  };
+}

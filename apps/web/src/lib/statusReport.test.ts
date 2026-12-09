@@ -1,0 +1,167 @@
+// apps/web/src/lib/statusReport.test.ts - The status report preserves the project view's client boundary.
+
+import { DEFAULT_STAGES, DocumentRecord, Item, Member, Project } from "@1neon/domain";
+import { describe, expect, it } from "vitest";
+import { statusReport } from "./statusReport.ts";
+
+
+const TODAY = "2026-12-09";
+const STAGES = DEFAULT_STAGES;
+
+/** A complete project with just the fields relevant to a report */
+const project = (patch: Record<string, unknown> = {}) => Project.parse({
+  tenantId: "matris",
+  id: "p1",
+  key: "MORPH-1",
+  name: "Self-service portal",
+  stageId: "build",
+  stageEnteredAt: "2026-12-01T15:00:00.000Z",
+  health: "at_risk",
+  assessedBy: "u1",
+  assessedAt: "2026-12-08T15:00:00.000Z",
+  rank: "a",
+  createdAt: "2026-11-01T15:00:00.000Z",
+  updatedAt: "2026-12-08T15:00:00.000Z",
+  updatedBy: "u1",
+  version: 1,
+  ...patch,
+});
+
+/** A validated item on the fixed MATRIS reporting date */
+const item = (kind: string, title: string, patch: Record<string, unknown> = {}) => Item.parse({
+  tenantId: "matris",
+  projectId: "p1",
+  id: `${kind}-${title}`.replace(/[^a-zA-Z0-9_-]/g, "-"),
+  kind,
+  title,
+  createdAt: "2026-12-01T15:00:00.000Z",
+  updatedAt: "2026-12-01T15:00:00.000Z",
+  updatedBy: "u1",
+  version: 1,
+  ...patch,
+});
+
+/** The member name visible beside project records */
+const members = [Member.parse({ tenantId: "matris", userId: "u1", email: "reader@example.test", name: "Felicity Thise-Dojj", access: "viewer", status: "joined", invitedBy: "u1", invitedAt: "2026-11-01T15:00:00.000Z", version: 1, createdAt: "2026-11-01T15:00:00.000Z", updatedAt: "2026-11-01T15:00:00.000Z", updatedBy: "u1" })];
+
+/** Run the pure builder with empty lists by default */
+const build = (items: ReturnType<typeof item>[] = [], p = project(), docs: ReturnType<typeof DocumentRecord.parse>[] = []) => statusReport(p, items, docs, members, STAGES, TODAY);
+
+
+describe("status report", () => {
+  it("names the phase, stage age, and the assessor", () => {
+    const report = build();
+    expect(report.project).toMatchObject({ phase: "Execute", stage: "Build", daysInStage: 8, closed: false });
+    expect(report.health).toMatchObject({ value: "At risk", assessedBy: "Felicity Thise-Dojj", assessedAt: "2026-12-08" });
+  });
+
+  it("uses the latest update as the completion window", () => {
+    const report = build([
+      item("update", "Waiting on database access", { createdAt: "2026-12-07T15:00:00.000Z", updatedAt: "2026-12-07T15:00:00.000Z", body: "Access is still needed.", fields: { health: "at_risk" } }),
+      item("task", "Done after update", { status: "done", completedAt: "2026-12-08T15:00:00.000Z" }),
+      item("task", "Done before update", { status: "done", completedAt: "2026-12-06T15:00:00.000Z" }),
+    ]);
+    expect(report.latestUpdate).toMatchObject({ title: "Waiting on database access", body: "Access is still needed.", health: "At risk" });
+    expect(report.done.map((row) => row.title)).toEqual(["Done after update"]);
+  });
+
+  it("falls back to the last seven days when there is no update", () => {
+    const report = build([
+      item("task", "This week", { status: "done", completedAt: "2026-12-04T15:00:00.000Z" }),
+      item("task", "Earlier", { status: "done", completedAt: "2026-12-01T15:00:00.000Z" }),
+    ]);
+    expect(report.latestUpdate).toBeUndefined();
+    expect(report.done.map((row) => row.title)).toEqual(["This week"]);
+  });
+
+  it("orders open and doing work by due date and keeps at most seven", () => {
+    const work = Array.from({ length: 9 }, (_, n) => item("task", `Task ${n}`, { status: n === 0 ? "doing" : "open", dueDate: `2026-12-${String(10 + n).padStart(2, "0")}` }));
+    expect(build(work).next.map((row) => row.title)).toEqual(["Task 0", "Task 1", "Task 2", "Task 3", "Task 4", "Task 5", "Task 6"]);
+    expect(build().next).toEqual([]);
+  });
+
+  it("collects client decisions, files, sign-offs, initials, due invoices, and the contract wait", () => {
+    const projectWithWait = project({ waiting: { by: "u1", name: "neon1", at: "2026-12-07T15:00:00.000Z", need: "A VPN account for the test team" } });
+    const ready = DocumentRecord.parse({ tenantId: "matris", projectId: "p1", itemId: "file-request-Uploaded-file", id: "doc1", name: "received.txt", contentType: "text/plain", size: 10, key: "hidden-key", scan: "clean", uploaded: true, version: 1, createdAt: "2026-12-08T15:00:00.000Z", updatedAt: "2026-12-08T15:00:00.000Z", updatedBy: "u1" });
+    const rows = [
+      item("option", "Option A", { status: "proposed" }),
+      item("file_request", "Upload the network map"),
+      item("file_request", "Uploaded file", { id: "file-request-Uploaded-file" }),
+      item("signoff", "Processor sign-off"),
+      item("handoff", "Runbook", { status: "done" }),
+      item("purchase", "Load-test credits", { fields: { buyer: "neon1", estimate: "$60" } }),
+      item("invoice", "Invoice 14", { status: "issued", fields: { type: "progress", lines: [{ text: "Work", qty: 1, unitCents: 2500 }], dueDate: "2026-12-08", number: "INV-14" } }),
+    ];
+    const report = statusReport(projectWithWait, rows, [ready], members, STAGES, TODAY);
+    expect(report.needs).toMatchObject({
+      options: ["Option A"],
+      files: ["Upload the network map"],
+      signoffs: ["Processor sign-off", "Accept the handover"],
+      purchases: ["Load-test credits"],
+      waitingOnYou: "A VPN account for the test team",
+    });
+    expect(report.needs.invoices).toEqual([{ title: "INV-14", dueDate: "2026-12-08", amount: "$25", state: "overdue" }]);
+    expect(build().needs).toMatchObject({ options: [], files: [], signoffs: [], purchases: [], invoices: [] });
+  });
+
+  it("reports blocked work and open changes without repeating completed changes", () => {
+    const report = build([
+      item("task", "Waiting on access", { status: "blocked" }),
+      item("change", "Spanish screens", { status: "open" }),
+      item("change", "Old change", { status: "done" }),
+    ]);
+    expect(report.blocked.map((row) => row.title)).toEqual(["Waiting on access"]);
+    expect(report.changes.map((row) => row.title)).toEqual(["Spanish screens"]);
+  });
+
+  it("keeps measure baseline, latest value, target, and reach state", () => {
+    const report = build([
+      item("metric", "Calls per week", { fields: { unit: "calls", baseline: 140, target: 30, direction: "down", readings: [{ at: "2026-12-08", value: 29, note: "" }] } }),
+      item("metric", "Not measured", { fields: { unit: "%" } }),
+    ]);
+    expect(report.measures).toEqual([
+      { title: "Calls per week", unit: "calls", baseline: 140, latest: 29, target: 30, reached: true },
+      { title: "Not measured", unit: "%", baseline: undefined, latest: undefined, target: undefined, reached: undefined },
+    ]);
+    expect(build().measures).toEqual([]);
+  });
+
+  it("compares logged hours and earned money with an approved hourly estimate", () => {
+    const rows = [
+      item("option", "Approved option", { status: "approved", fields: { pricing: "estimate", rateCents: 10000, hoursLow: 4, hoursHigh: 8 } }),
+      item("decision", "Approved", { fields: { optionId: "option-Approved-option", approvedAt: "2026-12-01T15:00:00.000Z", terms: { pricing: "estimate", rateCents: 10000, hoursLow: 4, hoursHigh: 8 } } }),
+      item("time", "Built report", { fields: { date: "2026-12-08", hours: 3 } }),
+    ];
+    expect(build(rows).budget).toEqual({ kind: "estimate", loggedHours: 3, lowHours: 4, highHours: 8, earnedCents: 30000, lowCents: 40000, highCents: 80000 });
+    expect(build().budget).toBeUndefined();
+  });
+
+  it("compares fixed price, invoices, payments, and hours", () => {
+    const rows = [
+      item("option", "Approved option", { status: "approved" }),
+      item("decision", "Approved", { fields: { optionId: "option-Approved-option", approvedAt: "2026-12-01T15:00:00.000Z", terms: { pricing: "fixed", cost: "$500 fixed" } } }),
+      item("time", "Built report", { fields: { date: "2026-12-08", hours: 2 } }),
+      item("invoice", "Invoice 14", { status: "issued", fields: { type: "progress", lines: [{ text: "Work", qty: 1, unitCents: 25000 }] } }),
+      item("payment", "Payment 14", { status: "done", fields: { amountCents: 10000 } }),
+    ];
+    expect(build(rows).budget).toEqual({ kind: "fixed", loggedHours: 2, totalCents: 50000, invoicedCents: 25000, paidCents: 10000 });
+  });
+
+  it("excludes operator-only drafts and raw private fields from the report", () => {
+    const report = build([
+      item("invoice", "INTERNAL-DRAFT-NUMBER", { status: "draft", fields: { type: "progress", number: "INTERNAL-DRAFT-NUMBER", note: "OPERATOR-ONLY-NOTE", lines: [{ text: "Internal", qty: 1, unitCents: 999999 }] } }),
+    ], project({ flags: ["pii", "payment"] }));
+    const serialized = JSON.stringify(report);
+    expect(serialized).not.toContain("INTERNAL-DRAFT-NUMBER");
+    expect(serialized).not.toContain("OPERATOR-ONLY-NOTE");
+    expect(serialized).not.toContain("payment");
+    expect(report.needs.invoices).toEqual([]);
+  });
+
+  it("returns useful empty sections for a nearly empty and a closed project", () => {
+    const nearlyEmpty = statusReport(project({ key: "NEB-1", health: "not_started", assessedBy: undefined, assessedAt: undefined, stageEnteredAt: "2026-12-08T15:00:00.000Z" }), [], [], [], STAGES, TODAY);
+    const closed = statusReport(project({ key: "ZION-1", stageId: "closed" }), [], [], [], STAGES, TODAY);
+    expect(nearlyEmpty).toMatchObject({ project: { key: "NEB-1", daysInStage: 1, closed: false }, health: { value: "Not assessed", assessedBy: "Nobody has assessed health yet" }, done: [], next: [], blocked: [], changes: [], measures: [], needs: { options: [], files: [], signoffs: [], purchases: [], invoices: [] } });
+    expect(closed.project).toMatchObject({ key: "ZION-1", closed: true });
+  });
+});
