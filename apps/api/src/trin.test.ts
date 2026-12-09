@@ -77,6 +77,22 @@ describe("trin", () => {
     expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "anything" })).status).toBe(429);
   });
 
+  it("counts only answered questions against a person's day", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    const me = (await repo.userIdForEmail(OP))!;
+    const asked = async () => Number((await repo.table.get("COUNTER", `TRIN#${me}#${day}`))?.n ?? 0);
+    await call("POST", `/t/${s.acme.id}/trin`, { question: "anything" });
+    expect(await asked()).toBe(1);
+    const answer = fake.answer;
+    fake.answer = async () => { throw new Error("down"); };
+    expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "anything" })).status).toBe(503);
+    fake.answer = answer;
+    expect(await asked()).toBe(1);
+    await repo.table.increment("COUNTER", `TRIN#${day.slice(0, 7)}`, 5_000_000);
+    expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "anything" })).status).toBe(429);
+    expect(await asked()).toBe(1);
+  });
+
   it("is off without a model", async () => {
     app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage() });
     expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "anything" })).status).toBe(503);

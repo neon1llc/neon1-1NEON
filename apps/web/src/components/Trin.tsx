@@ -11,8 +11,9 @@ import { problem, useProjects } from "../lib/hooks.ts";
 import { Reply } from "./Neo.tsx";
 
 
-// Questions that show what Trin is for
-const STARTERS = ["What's stuck right now?", "Summarize this project", "What should we do next?", "What did we decide?"];
+// Questions that show what Trin is for; the summary is offered only with a project in view
+const STARTERS = ["What's stuck right now?", "What should we do next?", "What did we decide?"];
+const IN_VIEW = "Summarize this project";
 
 interface Line {
   id: number;
@@ -50,7 +51,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
     } catch (e) {
       setText((t) => t || q);
-      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: `${problem(e)} Your question is back in the box.` }]);
+      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: problem(e) }]);
     } finally {
       setBusy(false);
     }
@@ -61,11 +62,11 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
     <>
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
         <div className="n1chat-msg n1chat-bot">
-          <p>I'm Trin, Neo's partner inside 1NEON. I read {org.name}'s projects, items, and pages, and help you see what's there, what's stuck, and what's next.{inView ? ` I'll lean on ${inView.key}.` : ""}</p>
+          <p>I'm Trin, Neo's partner inside 1NEON. Ask me what's stuck, what was decided, or what's next{inView ? ` on ${inView.key}` : ""}.</p>
         </div>
         {!lines.length && (
           <div className="n1chat-chips">
-            {STARTERS.map((q) => <button key={q} type="button" className="n1chat-chip" onClick={() => void ask(q)}>{q}</button>)}
+            {(inView ? [STARTERS[0]!, IN_VIEW, ...STARTERS.slice(1)] : STARTERS).map((q) => <button key={q} type="button" className="n1chat-chip" onClick={() => void ask(q)}>{q}</button>)}
           </div>
         )}
         {lines.map((l) => (

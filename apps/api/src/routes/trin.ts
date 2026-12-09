@@ -26,12 +26,14 @@ export function trinRoutes(app: App, k: Kit) {
     const { user } = who(c);
     const t = c.get("tenant");
     const day = new Date().toISOString().slice(0, 10);
-    if ((await repo.table.increment("COUNTER", `TRIN#${user.id}#${day}`, 1, Math.floor(Date.now() / 1000) + 3 * 86_400)) > DAILY_PER_PERSON) {
-      fail(429, "trin_daily", "That's a lot of questions for one day. Trin is back tomorrow.");
-    }
     const month = day.slice(0, 7);
+    // The month's limit first, so a question Trin can't take doesn't count against the person's day
     if (Number((await repo.table.get("COUNTER", `TRIN#${month}`))?.n ?? 0) >= d.trin.monthlyUsd * 1_000_000) {
       fail(429, "trin_month", "Trin has reached this month's limit and is back on the 1st.");
+    }
+    const mine = `TRIN#${user.id}#${day}`;
+    if ((await repo.table.increment("COUNTER", mine, 1, Math.floor(Date.now() / 1000) + 3 * 86_400)) > DAILY_PER_PERSON) {
+      fail(429, "trin_daily", "That's a lot of questions for one day. Trin is back tomorrow.");
     }
     const started = Date.now();
     try {
@@ -53,6 +55,8 @@ export function trinRoutes(app: App, k: Kit) {
     } catch (e) {
       if (e instanceof HTTPException) throw e;
       console.error(JSON.stringify({ level: "error", message: "trin failed", error: (e as Error).name }));
+      // A question that got no answer doesn't count
+      await repo.table.increment("COUNTER", mine, -1).catch(() => undefined);
       fail(503, "trin_unavailable", "Trin couldn't answer. Try again.");
     }
   });
