@@ -94,6 +94,10 @@ h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; 
 .chip:hover, .chip[aria-pressed="true"] { color: var(--accent); border-color: var(--line-strong); }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration-line: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .linkish:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+@media (pointer: coarse) { .linkish { min-height: 24px; } } /* a finger's tap target */
+/* Someone removed: muted by color, so the row still reads */
+.people tr.gone, .people tr.gone :is(.cell-line, .muted) { color: var(--muted); }
+.people tr.gone .av { filter: grayscale(1); }
 
 /* Form fields */
 .field-label { display: block; font: var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
@@ -2918,7 +2922,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* A shown card: full strength, edged in the accent, its shadow only below. A hidden one is faded */
 .vm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: 44px; padding: var(--sp-1) var(--sp-3); border: 0; border-inline: 2px solid transparent; background: none; color: var(--text); font: var(--fs-sm) var(--sans); text-align: left; cursor: pointer; }
 /* Faded words only, so a hidden card's counts stay readable */
-.vm-row[aria-pressed="false"] :is(.vm-t, .vm-tick) { opacity: .55; }
+.vm-row[aria-pressed="false"] .vm-t { color: var(--muted); }
+.vm-row[aria-pressed="false"] .vm-tick { opacity: .55; }
 .vm-row[aria-pressed="true"] { opacity: 1; border-inline-color: var(--accent); background: var(--accent-soft); box-shadow: 0 3px 4px -3px var(--line-strong); }
 .vm-row:is(:hover, :focus-visible) :is(.vm-t, .vm-tick) { opacity: 1; }
 .vm-row:hover { background: var(--accent-soft); }

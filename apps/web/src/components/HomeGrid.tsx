@@ -106,6 +106,10 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
       const parts = body ? [...body.children].filter((k): k is HTMLElement => k instanceof HTMLElement && k.tagName !== "DIALOG") : [];
       if (!body || !parts.length) continue;
       for (const part of parts) for (const k of [part, ...part.children]) if (!watched.current.has(k)) { watched.current.add(k); ro.current?.observe(k); }
+      // A card that scrolls and holds nothing to tab to takes focus itself, so arrow keys can scroll it
+      const last = parts[parts.length - 1]!;
+      if (last.scrollHeight > last.clientHeight + 1 && !last.querySelector("a[href], button, input, select, textarea, [tabindex]")) last.tabIndex = 0;
+      else if (last.getAttribute("tabindex") === "0" && last.scrollHeight <= last.clientHeight + 1) last.removeAttribute("tabindex");
       body.classList.add("measuring");
       const naturalPx = Math.max(body.scrollHeight - 1, body.getBoundingClientRect().height);
       body.classList.remove("measuring");
