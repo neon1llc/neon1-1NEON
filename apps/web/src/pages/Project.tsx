@@ -877,6 +877,8 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
       </div>
       {/* Owner, due date, and status at a glance */}
       <span className="item-meta">
+        {/* The facts are one group, so on a phone they sit under the title while Delete stays beside it */}
+        <span className="item-facts">
         {/* Due date, in red once it has passed and the item isn't done */}
         {item.dueDate && (() => {
           const late = item.status !== "done" && item.dueDate < todayIn(org.timeZone);
@@ -887,6 +889,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
         {item.kind === "requirement" && <span className={`tag prio-${String(item.fields.priority ?? "should")}`}>{PRIORITY_WORDS[String(item.fields.priority ?? "should")]}</span>}
         {item.status !== "open" && item.status !== "done" && <span className="tag">{STATUS_WORDS[item.status] ?? item.status}</span>}
         {owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={22} />}
+        </span>
         <DeleteItem item={item} path={path} label={label} />
       </span>
       <ItemPanel item={item} label={label} path={path} open={open} onClose={() => setOpen(false)} />
@@ -1696,11 +1699,13 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
         <div className="file-ask"><UploadButton target={{ layer: "execution", projectId: item.projectId, itemId: item.id }} label={receipts.length ? "Add another receipt" : "Attach the receipt"} className="chip" /></div>
       </div>
       <span className="item-meta">
+        <span className="item-facts">
         {canWrite ? (
           <select aria-label={`Where ${item.title} stands`} value={item.status} onChange={(e) => onStatus(e.target.value)} disabled={waitsOnAgreement && item.status === "open"} className="sel-sm">
             {["open", "bought", "done", "returned"].map((s) => <option key={s} value={s}>{statusWord("purchase", s)}</option>)}
           </select>
         ) : <span className="tag">{statusWord("purchase", item.status)}</span>}
+        </span>
         <DeleteItem item={item} path={path} label="Purchase" />
       </span>
       <ItemPanel item={item} label="Purchase" path={path} open={open} onClose={() => setOpen(false)} />
