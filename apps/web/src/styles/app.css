@@ -28,25 +28,33 @@
   /* Awake (light) is the working surface */
   --bg: var(--paper); --frame: #E8ECE8; --panel: #FFFFFF; --text: var(--ink); --muted: #56665C;
   --line: rgba(3, 87, 4, .16); --line-strong: rgba(3, 87, 4, .32); --accent: var(--brand); --accent-ink: #FFFFFF;
-  --accent-soft: rgba(3, 87, 4, .08); --focus: var(--brand); --shadow: 0 1px 2px rgba(16, 36, 26, .05);
+  --accent-soft: rgba(3, 87, 4, .08); --focus: var(--brand);
   /* Layer greens, each at least 4.5:1 against the white letter on its badge */
   --faint: var(--muted); --field-line: var(--line-strong);
   --l1: #003B00; --l2: #17562A; --l3: #267038; --l4: #3A8550; --badge-ink: #FFFFFF;
   color-scheme: only light; /* a browser that darkens light pages leaves the light looks alone */
 }
 
+/* Depth, two steps (2026-12-09): --lift-1 under a card or a bar that rests on the page, --lift-2 under one that answers the pointer
+   or holds the next thing to do. A light look lifts with a short contact shadow and a long soft one; a dark look can't cast a
+   shadow on near-black, so it lifts with a lit top edge. Surfaces differ from the page by lightness first (--panel against --bg),
+   shadow second. --shadow stays as the name older rules use and now reads --lift-1 */
+:root { --lift-1: 0 1px 2px rgb(16 36 26 / .07), 0 6px 16px -8px rgb(16 36 26 / .14); --lift-2: 0 2px 4px rgb(16 36 26 / .07), 0 16px 32px -14px rgb(16 36 26 / .26); --shadow: var(--lift-1); }
+@media (prefers-color-scheme: dark) { :root[data-theme="device"] { --lift-1: inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .5); --lift-2: inset 0 1px 0 rgb(255 255 255 / .07), 0 16px 32px -14px rgb(0 0 0 / .8); } }
+:root[data-theme="matrix"] { --lift-1: inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .5); --lift-2: inset 0 1px 0 rgb(255 255 255 / .07), 0 16px 32px -14px rgb(0 0 0 / .8); }
+
 /* Matrix (dark) only by choice: data-theme="device" follows a dark device setting, data-theme="matrix"
    always applies, and no choice at all stays awake */
 @media (prefers-color-scheme: dark) {
   :root[data-theme="device"] { color-scheme: dark; --bg: #0F0A0D; --frame: var(--void); --panel: #15100F; --text: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC);
     --line: rgba(0, 255, 65, .14); --line-strong: rgba(0, 255, 65, .3); --accent: var(--neon); --accent-ink: var(--void);
-    --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: none; --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
+    --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: var(--lift-1); --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
     --l1: #008F11; --l2: #00B84F; --l3: #00E676; --l4: #6CFFA8; --badge-ink: var(--void);
     --faint: var(--m-faint, #B1B8B2); --field-line: rgb(237 241 237 / .45); }
 }
 :root[data-theme="matrix"] { color-scheme: dark; --bg: #0F0A0D; --frame: var(--void); --panel: #15100F; --text: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC);
   --line: rgba(0, 255, 65, .14); --line-strong: rgba(0, 255, 65, .3); --accent: var(--neon); --accent-ink: var(--void);
-  --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: none; --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
+  --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: var(--lift-1); --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
   --l1: #008F11; --l2: #00B84F; --l3: #00E676; --l4: #6CFFA8; --badge-ink: var(--void);
     --faint: var(--m-faint, #B1B8B2); --field-line: rgb(237 241 237 / .45); }
 
@@ -1341,7 +1349,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    Section rules and their labels take the same 14px either way: a thin line closed, the word open */
 /* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
  * rows and scrolls instead of squeezing them (AP-02) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 12), 46px); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 13), 46px); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
@@ -1480,11 +1488,11 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* The rail's sixteen rows share what's left of the height: 120px is the mark row plus everything that is not a row (rules, padding),
    measured 2026-11-22 as 178px at 64px bars. 40px at the most, 24px at the least, where the rail scrolls */
 /* Rows shrink only when the window is too short for the rail's rows (12 since the layers left the menu) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 46px); }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), 46px); }
 /* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
    is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
 /* Open, the rows keep the collapsed rail's size, so the icon boxes and the switcher never change size or place */
-.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 12), 46px); }
+.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), 46px); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -2433,7 +2441,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .out-group { margin-top: auto; }
 .side .out-group .nav, .side .contact-nav { margin-top: 0; }
 .side .out-group :is(.bug-row) { font: var(--fs-sm) var(--mono); color: var(--muted); }
-.side .out-group .lbl { text-transform: lowercase; }
+.side .out-group .bug-row .lbl { text-transform: lowercase; }
 /* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
 .side .site-end { font: var(--fs-sm) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
 /* Shared appearance controls align with the wordmark and the site link in the expanded menu */
@@ -3254,3 +3262,74 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 
 /* The shortest tab name still gives a 24px target */
 .n1chat-tab { min-width: 24px; }
+
+/* ---- The NEON path (components/NeonPath.tsx): a project's four phases as one bar, after Salesforce Path and HubSpot's deal
+   stages. Earlier phases are ticked, the current one is filled with its layer green, later ones are plain; the phase on
+   screen carries the accent ring. Each segment's foot holds one tick per stage ---- */
+.proj-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); flex-wrap: wrap; }
+.proj-head .page-title { margin: 0; min-width: 0; flex: 1 1 20rem; overflow-wrap: anywhere; }
+.proj-head .page-title > * { margin-left: var(--sp-2); vertical-align: middle; }
+.proj-head .lens-bar { margin: 0; flex: none; }
+.neon-path { margin: var(--sp-4) 0 var(--sp-3); }
+.neon-path ol { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: var(--r); box-shadow: var(--lift-1); }
+.neon-path li { min-width: 0; display: grid; }
+.neon-path li + li { margin-left: -1px; }
+.neon-path a { --np-bg: var(--panel); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: calc(var(--sp-7) + var(--sp-4)); padding: var(--sp-3) var(--sp-4) var(--sp-4) var(--sp-5);
+  border: 1px solid var(--line-strong); background: var(--np-bg); color: var(--text); text-decoration: none; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
+.neon-path li:first-child a { border-radius: var(--r) 0 0 var(--r); padding-left: var(--sp-4); }
+.neon-path li:last-child a { border-radius: 0 var(--r) var(--r) 0; }
+.neon-path li:only-child a { border-radius: var(--r); }
+/* The point between two phases: a turned square on the earlier phase's edge, in its own fill */
+.neon-path li:not(:last-child) a::before { content: ""; position: absolute; z-index: 1; top: 50%; right: calc(-1 * var(--sp-2)); width: var(--sp-3); height: var(--sp-3); translate: 0 -50%; rotate: 45deg; background: var(--np-bg); border: solid var(--line-strong); border-width: 1px 1px 0 0; }
+.neon-path a:hover { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
+.neon-path .np-badge { width: calc(var(--sp-5) + var(--sp-1)); height: calc(var(--sp-5) + var(--sp-1)); border-radius: var(--sp-2); display: inline-grid; place-items: center; font: 700 var(--fs-sm) var(--mono); background: var(--np); color: var(--badge-ink); }
+.neon-path .np-text { display: grid; min-width: 0; line-height: 1.3; }
+.neon-path .np-name { font: 600 var(--fs-md)/1.3 var(--sans); }
+.neon-path .np-sub { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.neon-path .np-count { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.neon-path .np-stages { position: absolute; inset: auto var(--sp-4) var(--sp-2) var(--sp-5); display: flex; align-items: flex-end; gap: var(--sp-1); }
+.neon-path li:first-child .np-stages { left: var(--sp-4); }
+.neon-path .np-stages i { flex: 1; height: var(--sp-0); border-radius: var(--r-pill); background: var(--line); }
+.neon-path .np-stages i:is(.past, .here) { background: var(--np); }
+/* Later phases: an outlined letter until the project gets there */
+.neon-path .np-ahead .np-badge { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* The current phase, filled */
+.neon-path .np-now a { --np-bg: color-mix(in srgb, var(--np) 14%, var(--panel)); }
+.neon-path .np-now a:hover { --np-bg: color-mix(in srgb, var(--np) 20%, var(--panel)); }
+.neon-path .np-now .np-name { color: var(--accent); }
+.neon-path .np-now .np-sub { color: var(--text); }
+.neon-path .np-now .np-since { color: var(--muted); }
+.neon-path .np-stages i.here { height: var(--sp-1); }
+/* The phase on screen */
+.neon-path a.np-open { z-index: 2; border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.neon-path a.np-open::before { border-color: var(--accent); box-shadow: 1px -1px 0 0 var(--accent); }
+.neon-path a:focus-visible { z-index: 3; outline: 2px solid var(--focus); outline-offset: -2px; border-radius: inherit; }
+/* A narrow bar keeps the letter, the name, and the ticks; the stage and count move under the bar's current phase */
+@media (max-width: 760px) {
+  .neon-path a { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; row-gap: var(--sp-1); padding: var(--sp-2) var(--sp-2) var(--sp-4); text-align: center; }
+  .neon-path li:first-child a { padding-left: var(--sp-2); }
+  .neon-path .np-text { justify-items: center; }
+  .neon-path .np-name { font-size: var(--fs-xs); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .neon-path :is(.np-sub, .np-count) { display: none; }
+  .neon-path .np-now .np-sub { display: block; max-width: 100%; }
+  .neon-path .np-since { display: none; }
+  .neon-path .np-stages, .neon-path li:first-child .np-stages { inset-inline: var(--sp-3); }
+}
+
+/* Next step holds the one thing to do now, so it sits a step higher than the cards under it */
+.next-step { background: var(--panel); box-shadow: var(--lift-2); margin-bottom: var(--sp-5); }
+
+/* ---- The menu's NEON row (Shell.tsx NeonRow): four phase counts in the open menu, one shared box on the slim rail ---- */
+.side .neon-row { display: flex; align-items: center; height: var(--row); }
+.side .nav .neon-row a { min-height: 0; }
+.side .neon-row .neon-counts { display: none; }
+.side.open .neon-row .neon-tile { display: none; }
+.side.open .neon-row .neon-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1); flex: 1; min-width: 0; margin-inline: var(--rail-in) var(--sp-1); }
+.side .nav .neon-counts a { height: var(--box); padding: 0; gap: 0; justify-content: flex-start; box-shadow: inset 0 0 0 1px var(--line); font: 600 var(--fs-sm) var(--mono); color: var(--text); }
+.side .nav .neon-counts a > :first-child { margin-inline-start: 0; }
+.side .nav .neon-counts a:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.side .neon-counts .n { flex: 1; min-width: 1ch; text-align: center; }
+.side .neon-tile { flex: 1; height: var(--row); }
+/* Four letters in the one box: N E over O N, each on its layer green */
+.side .neon-tile .ico { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; place-items: stretch; gap: 1px; padding: var(--sp-0); overflow: hidden; }
+.side .neon-tile .ico i { display: grid; place-items: center; border-radius: var(--sp-0); font: 700 calc(var(--box) * .3)/1 var(--mono); font-style: normal; color: var(--badge-ink); }

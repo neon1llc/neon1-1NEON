@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
-import { menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
+import { LAYER_LETTER, menuOf, type Layer, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
 import { passkeyAssertion } from "../lib/passkey.ts";
@@ -41,8 +41,9 @@ import { Palette } from "./Palette.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { SignUp } from "./SignUp.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
-import { Arr, Avatar, Icon, initials, LayerBadge, LAYERS, layerHint, layerName, layerSlug, Rings, useAsk } from "./ui.tsx";
+import { Arr, Avatar, Icon, initials, LAYER_COLOR, LayerBadge, LAYERS, layerHint, layerName, layerSlug, Rings, useAsk } from "./ui.tsx";
 import { prefs } from "../lib/prefs.ts";
+import { useProjects } from "../lib/hooks.ts";
 import type { SignUpInfo } from "../lib/signup.ts";
 import { Wm } from "./Wordmark.tsx";
 
@@ -1021,8 +1022,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <>
               <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
               <Item to={`${base}/projects`} icon={<Icon name="projects" />} label="Projects" end={false} tour="nav-projects" />
+              {/* NEON: how many projects sit in each phase, each count opening Projects at that phase */}
+              <NeonRow tid={navOrg.id} base={base} />
               <Item to={`${base}/documents`} icon={<Icon name="documents" />} label="Files" tour="nav-files" />
-              {/* Layers live in each project's NEON view; across projects, Projects filters by layer */}
               <li className="sep"><span className="lbl gl"><span className="gt">Organization</span></span></li>
               <Item to={`${base}/people`} icon={<Icon name="people" />} label="People" />
               <Item to={`${base}/settings`} icon={<Icon name="settings" />} label="Settings" />
@@ -1034,21 +1036,22 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             </>
           ) : null}
         </ul>
-        {/* Every way to reach neon1, for every account, new ones included; the signed-in person ends the
-            Organization group, so it shows on the first screen and is never taken for Report a bug */}
+        {/* Every way to reach neon1, for every account, new ones included */}
         <ul className="nav contact-nav">
           <Item to={all ? "/all/contact" : "/contact"} icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
-          {/* Their row: the profile. The way out lives in the menu's top row */}
-          <li className="who-row">
-            <NavLink to={all ? "/all/me" : "/me"} className="who-link" title="Your profile" data-tour="nav-me">
-              <span className="ico av-box"><Avatar id={me.user.id} name={me.user.name || me.user.email} size={24} /></span>
-              <span className="lbl">{me.user.name.trim().split(/\s+/)[0] || me.user.email}</span>
-            </NavLink>
-          </li>
         </ul>
-        {/* Links out of 1NEON read as one untitled group: the neon1 way to say something is broken, the way to
-            say anything else (both in a new tab) */}
+        {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
+            links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
+            The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
         <div className="out-group">
+          <ul className="nav">
+            <li className="who-row">
+              <NavLink to={all ? "/all/me" : "/me"} className="who-link" title="Your profile" data-tour="nav-me">
+                <span className="ico av-box"><Avatar id={me.user.id} name={me.user.name || me.user.email} size={24} /></span>
+                <span className="lbl">{me.user.name.trim().split(/\s+/)[0] || me.user.email}</span>
+              </NavLink>
+            </li>
+          </ul>
           <div className="gline" aria-hidden="true" />
           <ul className="nav">
             <li><ReportBug kind="row" /></li>
@@ -1120,6 +1123,37 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={Boolean(me.trin) && !held} />}
       {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held && (!IN_DEMO || IN_LIVE)} />}
     </div>
+  );
+}
+
+
+/**
+ * The menu's NEON row: the four phases with how many open projects sit in each, every count a link to
+ * Projects at that phase. The slim rail has room for one box, so there the four letters share it and
+ * open the board. References: Linear's sidebar counts, HubSpot's pipeline totals by stage
+ */
+function NeonRow({ tid, base }: { tid: string; base: string }) {
+  const org = useQuery({ queryKey: ["org", tid], queryFn: () => read<OrgResponse>(`/t/${tid}`, { org: "object", access: "string" }) });
+  const projects = useProjects(tid);
+  const stages = org.data?.org.stages ?? [];
+  const closedId = (stages.find((s) => s.id === "closed") ?? stages.at(-1))?.id;
+  const layerOf = new Map(stages.map((s) => [s.id, s.layer]));
+  const open = (projects.data ?? []).filter((p) => !p.archived && !p.deletedAt && p.stageId !== closedId);
+  const count = (l: Layer) => open.filter((p) => layerOf.get(p.stageId) === l).length;
+  const known = Boolean(org.data && projects.data);
+  return (
+    <li className="neon-row" data-tour="nav-neon">
+      <Link className="neon-tile" to={`${base}/projects?view=board`} title="NEON: projects by phase" aria-label="NEON: projects by phase">
+        <span className="ico" aria-hidden="true">{LAYERS.map((l) => <i key={l} style={{ background: LAYER_COLOR[l] }}>{LAYER_LETTER[l]}</i>)}</span>
+      </Link>
+      <span className="neon-counts">
+        {LAYERS.map((l) => (
+          <Link key={l} to={`${base}/projects?layer=${layerSlug(l)}`} title={`${layerName(l)}: ${layerHint(l).toLowerCase()}`} aria-label={known ? `${layerName(l)}, ${count(l)} open` : layerName(l)}>
+            <LayerBadge layer={l} /><span className="n" aria-hidden="true">{known ? count(l) : ""}</span>
+          </Link>
+        ))}
+      </span>
+    </li>
   );
 }
 

@@ -223,7 +223,7 @@ body:has(.signin) .live-veil { background: var(--live-bg); }
 /* --- The pretend hover, mirrored from the portal's own hover styles ---------------- */
 .btn.vhover:not(:disabled) { filter: brightness(.95); box-shadow: 0 0 0 3px var(--accent-soft); }
 .chip.vhover, .search-btn.vhover, .icon-btn.vhover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.side a.vhover, .tabbar a.vhover, .tabs a.vhover { color: var(--accent); background: var(--accent-soft); }
+.side a.vhover, .tabbar a.vhover, .tabs a.vhover, .neon-path a.vhover { color: var(--accent); background: var(--accent-soft); }
 .item.vhover, .ptr.vhover, .pcard.vhover, .options article.vhover { background: color-mix(in srgb, var(--accent-soft) 60%, transparent); }
 /* Links turn the accent color; a link drawn as a button keeps its own colors (a dark label on the dark accent was unreadable) */
 .linkish.vhover, a.vhover:not(.btn) { color: var(--accent); }

@@ -72,43 +72,42 @@ export const GUIDES: Record<PageKey, Guide> = {
   project: {
     title: "Project",
     purpose: "One project, seen the way you work. Overview says what it is and where it stands.",
-    howto: ["Pick how to look at it: Overview, Page to write together, Updates to talk it through, Board to move cards, Timeline to plan by dates, or NEON for its four layers. Everyone sees the same work, and your pick is remembered.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.", "Editors and admins post a status update under Updates, with the project's health.", "A client admin names the decision maker under People."],
+    howto: ["The NEON path under the name shows the phase and stage it's in. Tap a phase to open its work.", "Pick how to look at it: Overview, Page to write together, Updates to talk it through, Board to move cards, or Timeline to plan by dates. Everyone sees the same work, and your pick is remembered.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.", "Editors and admins post a status update under Updates, with the project's health.", "A client admin names the decision maker under People."],
     tour: [
-      { at: "lenses", title: "Ways to look at it", text: "Overview, Page, Updates, Board, Timeline, or NEON. Same work, your choice." },
+      { at: "lenses", title: "Ways to look at it", text: "Overview, Page, Updates, Board, or Timeline. Same work, your choice." },
       { at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." },
       { at: "readiness", title: "Ready for Execute", text: "0 to 100% before work starts: six outline parts, the assessment, options, and a decision." },
-      { at: "stage", title: "Stage", text: "Where the project is. It moves on when this stage's work is done." },
-      { at: "layers", title: "The four layers", text: "Needs: what's wanted. Execute: the work. Observe: the results. Normalize: making it last." },
+      { at: "layers", title: "The NEON path", text: "Needs: what's wanted. Execute: the work. Observe: the results. Normalize: making it last. The filled phase is where the project is." },
     ],
   },
   needs: {
     title: "Needs",
     purpose: "What's wanted, the options, and the decision.",
     howto: ["Anyone here can add a request and comment.", "Send a file neon1 asked for with Upload beside it.", "Compare options, then Read the proposal for the full terms. A quick fix has one quote instead.", "To approve, type your name as your signature. That's for the decision maker, or a client admin if none is named, once your organization signs the service agreement."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The NEON path", text: "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work." }],
   },
   execute: {
     title: "Execute",
     purpose: "The work: tasks, purchases, hours, and invoices.",
     howto: ["Tap an item's title for its owner, due date, details, and comments.", "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.", "neon1 logs hours. On an estimate, they're shown against its range.", "Open an invoice to read, print, or pay it, or to dispute part of it.", "Delivery and review shows the handover, your review date, the defect period, and anything neon1 is waiting on."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The NEON path", text: "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work." }],
   },
   observe: {
     title: "Observe",
     purpose: "Whether it worked: measures, checks, and incidents.",
     howto: ["Editors and admins add a dated reading to a measure, shown against its starting number and target.", "Tick a check once it's tested."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The NEON path", text: "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work." }],
   },
   normalize: {
     title: "Normalize",
     purpose: "Handover, training, and care.",
     howto: ["Tick handover steps as they're done.", "When neon1 records the handover, please review within 10 business days. The decision maker signs once to accept, and silence never counts as acceptance. Check it and accept takes one step early.", "How did it go? is optional. neon1 quotes it only if you tick the box, without names."],
-    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The four layers", text: "Needs, Execute, Observe, and Normalize. NEON opens on the one the project's stage is in." }],
+    tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The NEON path", text: "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work." }],
   },
   newproject: {
     title: "New project",
     purpose: "Start a project on one screen.",
-    howto: ["Only the name is required.", "Pick how you like to see the work: Page, Updates, Board, Timeline, or NEON. Anyone can switch later, and every project has an Overview.", "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.", "Ask for a quote or a proposal from inside the project."],
+    howto: ["Only the name is required.", "Pick how you like to see the work: Page, Updates, Board, Timeline, or NEON (it opens on its current phase). Anyone can switch later, and every project has an Overview.", "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.", "Ask for a quote or a proposal from inside the project."],
     tour: [{ at: "wizard", title: "One screen", text: "A name and how you like to see the work. You can change everything later." }],
   },
   people: {
@@ -180,7 +179,7 @@ export const GUIDES: Record<PageKey, Guide> = {
 // A free account's own people see less on these pages, so their help differs
 export const FREE: Partial<Record<PageKey, { purpose?: string; howto: string[] }>> = {
   home: { howto: ["Outline up to three projects, then ask for an assessment under Next step.", "On the calendar, choose a day to see it or add to it.", "Your account shows how long it's kept, with Keep it 30 more days and Download a copy.", "View shows or hides any card; Arrange moves and resizes them; Tidy up repacks them."] },
-  project: { howto: ["Pick how to look at it: Overview, Page, Updates, Board, Timeline, or NEON. Everyone sees the same work.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Ready for Execute shows what's left to outline. Everything in it is optional.", "Post a status update under Updates, with the project's health."] },
+  project: { howto: ["The NEON path shows the phase it's in; tap a phase to open its work.", "Pick how to look at it: Overview, Page, Updates, Board, or Timeline. Everyone sees the same work.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Ready for Execute shows what's left to outline. Everything in it is optional.", "Post a status update under Updates, with the project's health."] },
   needs: { purpose: "What's wanted.", howto: ["Add requests and the details behind them. Tap an item's title to comment.", "Options and approvals start once we're working together."] },
   execute: { purpose: "The work: tasks, milestones, and changes.", howto: ["Tap an item's title for its owner, due date, details, and comments."] },
   normalize: { howto: ["Tick handover steps as they're done."] },
