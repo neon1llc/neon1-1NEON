@@ -46,7 +46,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   home: {
     title: "Home",
     purpose: "Your starting point: what needs you, and what changed lately.",
-    howto: ["Needs you lists what's waiting on you, most pressing first.", "While a decision waits on you, email reminds you after 3 and 7 business days.", "With projects waiting for an assessment, ask for one under Next step.", "On the calendar, choose a day to see it. Editors can add leave, closures, meetings, and care plan dates.", "Home starts with Needs you, Coming up, and Project updates. View holds the other cards, grouped as To do, Movement, Visuals, and Shortcuts. Each card's badges count what it holds: red is urgent, amber suggested, green to know. A count on the View button means a hidden card holds something.", "Visuals holds the charts: finished per week, project health, and delivery (open work, on-time rate, days to decide, measures at target). Hover a number for how it's counted.", "Arrange, under View: hold a card to move it, drag its edge or corner to resize, or open its gear for its sizes and Hide. Tidy up repacks everything. Your layout follows you to any device."],
+    howto: ["Needs you lists what's waiting on you, most pressing first. A waiting decision is also emailed after 3 and 7 business days.", "With projects waiting for an assessment, ask for one under Next step.", "On the calendar, choose a day to see it. Editors add leave, closures, meetings, and care plan dates.", "View holds the other cards: To do, Movement, Visuals, and Shortcuts. A count on View means a hidden card holds something.", "Badges count what a card holds: red is urgent, amber suggested, green to know.", "Arrange, under View: hold a card to move it, drag its edge to resize, or open its gear. Tidy up repacks everything."],
     tour: [
       { at: "next-step-ask", title: "Next step", text: "Outline a project, then ask for an assessment of up to three. Add a note, then send. You can edit or withdraw it until it goes." },
       { at: "needs-you", title: "Needs you", text: "Things waiting on you: approvals, tasks, and files to send. Open one to act on it." },
@@ -275,7 +275,7 @@ export function runTour(steps: Step[], onDone?: () => void) {
 const FRAME: Step[] = [
   { at: "nav-home", title: "Home", text: "Start here. It shows what needs you." },
   { at: "nav-projects", title: "Projects and files", text: "Every project as a list, a board by stage, or a timeline; each keeps its needs, work, results, and files together." },
-  { at: "menu", title: "Menu", text: "Every page and the four layers. Choose Mini on your profile to keep the menu's icons on screen." },
+  { at: "menu", title: "Menu", text: "Every page. Choose Mini on your profile to keep the menu's icons on screen." },
   { at: "search", title: "Search", text: "Jump to any page or project, or start something new." },
   { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },
 ];
@@ -289,7 +289,7 @@ function chatStep(neo: boolean, trin: boolean, operator: boolean): Step {
 }
 
 // Where Trin is on, Home and a project say how to ask it
-const TRIN_TIP = "Ask Trin, from the round button at the bottom right, what's stuck, what was decided, or what's next. It answers from your projects, items, and pages, with links to each.";
+const TRIN_TIP = "Ask Trin, from the round button at the bottom right, what's stuck, what was decided, or what's next.";
 
 
 // --- Help sheet, welcome dialog, and the context that opens them ------------------
@@ -362,7 +362,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
       {/* The help sheet: what this page is for, a few how-tos, and its tour */}
       <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} className="sheet">
         {/* A visible way out beside Escape and the backdrop (AP-03); the dialog returns focus to the ? button */}
-        <button type="button" className="icon-btn sheet-close" onClick={() => setSheet(false)} aria-label="Close help" style={{ float: "right" }}>×</button>
+        <button type="button" className="icon-btn sheet-close" onClick={() => setSheet(false)} aria-label="Close help">×</button>
         <p className="eyebrow">Help · {g.title}</p>
         <h2>{g.purpose}</h2>
         <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>
