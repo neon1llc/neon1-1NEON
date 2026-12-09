@@ -51,6 +51,8 @@
 - On a phone, each project in the Projects list is two lines: its name with the menu beside it, then stage, standing, and target date. Search spans the screen.
 - A project's Updates sit in a centred column on a wide screen.
 - Settings cards share one width, and each card's heading rule spans it.
+- On a phone, Projects keeps its title and New project on one line with the List, Board, Timeline switch spanning the next, and the Change button in Settings stays beside where the organization is.
+- New project shows all five ways of working in one row on a wide screen. A project's Timeline sits in a centred column, and an invoice's dispute lines up with the invoice.
 - Your profile sits above the line at the foot of the menu, over report a bug and feedback.
 - Cards and panels stand off the page: a lighter surface and a soft two-step shadow in every look.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
@@ -87,6 +89,10 @@
 - Signing the agreement records the organization's legal name and mailing address and the signer's authority, asks both choices with nothing selected, and each signature can be downloaded with its exact text.
 - New options state a 30% deposit unless another share is agreed.
 - The privacy policy and terms describe the chat with neon1, and the legal pages show when they were last updated.
+
+### Removed
+- The round start and done button under each card on a project's Board. Drag a card, or open it and set its status.
+- The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
 - Ticking a change done before its approval, or saving any item the portal refuses for a reason of its own, shows that reason instead of "Someone changed it first."

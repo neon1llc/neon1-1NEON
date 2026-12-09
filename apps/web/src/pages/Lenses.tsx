@@ -9,7 +9,7 @@
 
 
 import { RECORD_KINDS, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
-import { CalendarDays, Check, FileText, Kanban, LayoutDashboard, Layers, MessagesSquare, Play, Plus } from "lucide-react";
+import { CalendarDays, FileText, Kanban, LayoutDashboard, Layers, MessagesSquare, Plus } from "lucide-react";
 import { useState, type DragEvent } from "react";
 import { NavLink } from "react-router";
 import { useItemRoute } from "../lib/itemRoute.ts";
@@ -21,7 +21,6 @@ import { Avatar, dateLabel, useToast } from "../components/ui.tsx";
 import { api, HttpError, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { prefs } from "../lib/prefs.ts";
-import { Act } from "../components/Act.tsx";
 
 
 /** The lenses, in the order the switch shows them. Updates is the project's conversation and what changed.
@@ -83,12 +82,6 @@ export function PageLens({ project: p }: { project: Project }) {
 // Work a person moves or dates: not records (decisions, invoices, hours) and not options, measures, or purchases
 const WORK = (i: Item) => !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind);
 const COLUMNS = ["open", "doing", "blocked", "done"] as const;
-// The one-tap move from each column (the item's panel has every status); Trello's and Linear's quick actions
-const NEXT: Partial<Record<(typeof COLUMNS)[number], { to: string; label: string }>> = {
-  open: { to: "doing", label: "Start" },
-  doing: { to: "done", label: "Mark done" },
-  blocked: { to: "doing", label: "Unblock" },
-};
 const columnOf = (i: Item) => ((COLUMNS as readonly string[]).includes(i.status) ? i.status : "open");
 
 
@@ -186,7 +179,6 @@ export function BoardLens({ project: p, items, kindLabel }: { project: Project; 
             {cards.map((i) => (
               <div key={i.id} className="lens-slot">
                 <Card item={i} path={path} kindLabel={kindLabel(i.kind)} onDrag={editable ? (e) => e.dataTransfer.setData("text/plain", i.id) : undefined} />
-                {editable && NEXT[col] && <Act icon={NEXT[col]!.to === "done" ? Check : Play} label={NEXT[col]!.label} className="lens-next" run={() => void patch(i, { status: NEXT[col]!.to })} />}
               </div>
             ))}
             {col === "open" && editable && <QuickAdd label="Add a card" onAdd={(t) => add(t)} />}

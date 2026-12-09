@@ -4,7 +4,7 @@
 // control is shifted once by the difference between its viewBox center and its drawn bounds' center (getBBox,
 // in viewBox units, scaled to the icon's size). Runs on what's in the page and on what's added later.
 
-const ICONS = ":is(.act, .icon-btn, .icon-act, .lens-next, .bell-btn) > svg.lucide, :is(.act, .icon-btn, .icon-act) > svg.help-mark";
+const ICONS = ":is(.act, .icon-btn, .icon-act, .bell-btn) > svg.lucide, :is(.act, .icon-btn, .icon-act) > svg.help-mark";
 const done = new WeakSet<SVGSVGElement>();
 
 function center(svg: SVGSVGElement) {

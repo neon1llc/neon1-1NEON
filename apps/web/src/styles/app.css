@@ -893,6 +893,14 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 /* --- Projects: list and timeline --- */
 .page-head { display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap; }
 .page-head .page-title { margin: 0 auto 0 0; }
+/* On a phone the title and its main action share the first line, and the view switch spans the second */
+@media (max-width: 640px) {
+  .page-head .switch { order: 3; flex: 1 0 100%; }
+  .page-head .switch button { flex: 1; }
+}
+/* Where the organization is, with its Change button kept on the same line; the form takes the full line */
+.where-line { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.where-line > form { grid-column: 1 / -1; }
 .switch { display: inline-flex; gap: var(--ctl-inset); border: 1px solid var(--line-strong); border-radius: var(--r-pill); padding: var(--ctl-inset); background: var(--panel); }
 .switch button { border: 0; background: none; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); font: var(--fs-sm) var(--mono); color: var(--muted); cursor: pointer; }
 .switch button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
@@ -2881,7 +2889,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* Delivery and review (Contract.tsx): the shared facts card, then neon1's actions below it */
 .contract .actions { margin-top: var(--sp-2); flex-wrap: wrap; }
 /* An invoice's dispute (Dispute.tsx): above the letter, and left out of a printed or saved copy */
-.dispute { margin: 0 0 var(--sp-3); }
+/* A dispute and its answer sit in the document's own column */
+.dispute { max-width: 860px; margin: 0 auto var(--sp-3); }
 @media print { .dispute { display: none; } }
 /* New project gallery: the form widens to the page on the template step so cards fill the desktop */
 .form.wide { max-width: none; }
@@ -3259,11 +3268,10 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .lens-meta:empty { display: none; }
 .lens-move { width: auto; font-size: var(--fs-xs); padding: var(--sp-0) var(--sp-1); border-radius: var(--r-sm); justify-self: start; color: var(--muted); }
 @media (pointer: coarse) { .lens-move { font-size: var(--fs-input); } }
-.lens-next { justify-self: start; }
 .lens-add { display: flex; gap: var(--sp-1); align-items: center; }
 .lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: var(--fs-input); }
 .lens-add input[type="date"] { flex: none; width: auto; }
-.lens-time { margin-top: var(--sp-3); max-width: 760px; display: grid; gap: var(--sp-3); }
+.lens-time { margin: var(--sp-3) auto 0; max-width: 760px; display: grid; gap: var(--sp-3); }
 .lens-track { list-style: none; margin: 0; padding: 0 0 0 var(--sp-4); border-left: 2px solid var(--line); display: grid; gap: var(--sp-2); }
 .lens-month { font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: var(--sp-3) 0 0 calc(-1 * var(--sp-4) - 1px); padding-left: var(--sp-4); }
 .lens-month:first-child { margin-top: 0; }
@@ -3276,6 +3284,8 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 /* New project (pages/NewProject.tsx): the lens cards in a row of four, two on a phone; More folds the rest */
 .np-lenses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
 @media (max-width: 760px) { .np-lenses { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Five ways (neon1 also has NEON) sit in one row on a wide screen, reaching past the form's fields instead of leaving the fifth alone on a second row */
+@media (min-width: 1100px) { .np-lenses:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 56rem; } }
 .np-lens { cursor: pointer; display: grid; gap: var(--sp-1); align-content: start; padding: var(--sp-3); }
 .np-lens-head { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--accent); }
 .np-lens-head b { color: var(--text); font-size: var(--fs-md); }
