@@ -123,6 +123,15 @@ export function StatusReportPage() {
           <WorkList rows={report.changes} empty="No changes are awaiting work." />
         </section>
         <section className="sr-section">
+          <h2>Risks</h2>
+          {report.risks.length ? (
+            <ul className="sr-list">{report.risks.map((risk, index) => <li key={`${risk.title}-${index}`}>
+              <span><b>{risk.rating}:</b> {risk.title}. {risk.mitigation}</span>
+              {(risk.dueDate || risk.owner) && <small>{[dateLabel(risk.dueDate), risk.owner].filter(Boolean).join(" · ")}</small>}
+            </li>)}</ul>
+          ) : <p className="sr-empty">No open risks.</p>}
+        </section>
+        <section className="sr-section">
           <h2>Measures</h2>
           {report.measures.length ? <table className="sr-measures"><thead><tr><th>Measure</th><th>Baseline</th><th>Latest</th><th>Target</th></tr></thead><tbody>{report.measures.map((measure) => <tr key={measure.title}><th scope="row">{measure.title}</th><td>{measure.baseline === undefined ? "—" : `${measure.baseline} ${measure.unit}`}</td><td>{measure.latest === undefined ? "—" : `${measure.latest} ${measure.unit}`}</td><td>{measure.target === undefined ? "—" : `${measure.target} ${measure.unit}`}</td></tr>)}</tbody></table> : <p className="sr-empty">No measures recorded.</p>}
         </section>

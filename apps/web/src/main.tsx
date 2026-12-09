@@ -102,6 +102,7 @@ const router = createBrowserRouter(
             { path: "projects", lazy: page(() => import("./pages/Projects.tsx"), "Projects") },
             { path: "projects/new", lazy: page(() => import("./pages/NewProject.tsx"), "NewProject") },
             { path: "projects/:key", lazy: page(() => import("./pages/Project.tsx"), "ProjectPage") },
+            { path: "projects/:key/status-report", lazy: page(() => import("./pages/StatusReport.tsx"), "StatusReportPage") },
             { path: "projects/:key/proposal", lazy: page(() => import("./pages/Proposal.tsx"), "ProposalPage") },
             { path: "projects/:key/invoices/:iid", lazy: page(() => import("./pages/Invoice.tsx"), "InvoicePage") },
             { path: "agreement", lazy: page(() => import("./pages/Agreement.tsx"), "AgreementPage") },

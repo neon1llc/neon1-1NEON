@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router";
-import { LAYERS, type Layer } from "./ui.tsx";
+import type { Layer } from "@1neon/domain";
+import { LAYERS } from "./ui.tsx";
 import { NeonPath, phaseAt, type PathStage } from "./NeonPath.tsx";
 
 const stages: PathStage[] = [

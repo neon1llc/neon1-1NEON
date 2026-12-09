@@ -24,6 +24,7 @@ import { api, BASE_PATH, DEMO, HttpError, NEW_TAB } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoverSummary } from "../lib/handover.ts";
+import { riskRating } from "../lib/statusReport.ts";
 import { ContractStates } from "../components/Contract.tsx";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
@@ -575,7 +576,10 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </div>
           {update && <div className="small"><span className="muted">Latest update ({ago(update.updatedAt)})</span><br />{update.title}</div>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
-          {!p.archived && <Link className="btn btn-ghost btn-sm" style={{ justifySelf: "start" }} to={`${base}/updates#status`}>Post an update</Link>}
+          <div className="actions" style={{ justifyContent: "flex-start" }}>
+            {!p.archived && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>Post an update</Link>}
+            <Link className="btn btn-ghost btn-sm" to={`${base}/status-report`}>Status report</Link>
+          </div>
           {p.flags.length > 0 && <div className="small"><span className="tag warn">sensitive data: {p.flags.join(", ")}</span></div>}
         </div>
         {/* Project roles, with a fallback for people who left the organization */}
@@ -905,6 +909,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
         })()}
         {/* A status update says how things stood and when */}
         {item.kind === "update" && <><Health value={String(item.fields.health ?? "on_track") as Project["health"]} /><span className="small muted">{dateLabel(item.createdAt)}</span></>}
+        {item.kind === "risk" && <span className={`tag${riskRating(item.fields) === "High" && item.status !== "done" ? " warn" : ""}`}>{riskRating(item.fields)} risk</span>}
         {item.kind === "requirement" && <span className={`tag prio-${String(item.fields.priority ?? "should")}`}>{PRIORITY_WORDS[String(item.fields.priority ?? "should")]}</span>}
         {item.status !== "open" && item.status !== "done" && <span className="tag">{STATUS_WORDS[item.status] ?? item.status}</span>}
         {owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={22} />}
@@ -941,6 +946,8 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
   const [extra, setExtra] = useState({ unit: "", baseline: "", target: "", cost: "" });
   const [priority, setPriority] = useState<"must" | "should" | "could" | "">("should");
   const [scope, setScope] = useState<"yes" | "no" | "unsure" | "">("");
+  // A risk's rating and what's being done about it
+  const [risk, setRisk] = useState<{ likelihood: Level | ""; impact: Level | ""; mitigation: string }>({ likelihood: "medium", impact: "medium", mitigation: "" });
   const guide = GUIDE[kind];
   const label = KIND_LABEL[kind][0];
   // One add at a time: a double click or a second Enter can't create the item twice
@@ -1024,17 +1031,26 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
     if (kind === "metric") Object.assign(fields, { unit: extra.unit, baseline: num(extra.baseline), target: num(extra.target) });
     if (kind === "option") Object.assign(fields, { cost: extra.cost });
     if (kind === "requirement") Object.assign(fields, { priority: priority || "should" });
+    if (kind === "risk") Object.assign(fields, { likelihood: risk.likelihood || "medium", impact: risk.impact || "medium", mitigation: risk.mitigation.trim() });
     void send({ title: title.trim(), body, fields });
   };
   return (
-    <form className="card add-form" onSubmit={(e) => { e.preventDefault(); if (title.trim()) submit(); }}>
+    <form className="card add-form" onSubmit={(e) => { e.preventDefault(); if (title.trim() && (kind !== "risk" || risk.mitigation.trim())) submit(); }}>
       {guide && <p className="small muted hint">{guide.hint}</p>}
       {/* The title wraps as it grows; Enter adds the item, as a one-line field would */}
-      <textarea rows={1} className="title-line" aria-label={`${label} title`} placeholder={guide ? `e.g. ${guide.title}` : label} value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (title.trim()) submit(); } }} maxLength={160} required autoFocus />
+      <textarea rows={1} className="title-line" aria-label={`${label} title`} placeholder={guide ? `e.g. ${guide.title}` : label} value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (title.trim() && kind !== "risk") submit(); } }} maxLength={160} required autoFocus />
       {guide && !title && <Starters kind={kind} taken={taken} onPick={setTitle} />}
       {/* Requirements: how much it matters, as three chips */}
       {kind === "requirement" && (
         <div className="line"><span className="small muted">This is a</span><Pick label="Priority" options={PRIORITY} value={priority} onChange={setPriority} /></div>
+      )}
+      {/* Risks: how likely, how bad, and what's being done about it */}
+      {kind === "risk" && (
+        <>
+          <div className="line"><span className="small muted">Likelihood</span><Pick label="Likelihood" options={LEVELS} value={risk.likelihood} onChange={(v) => setRisk({ ...risk, likelihood: v })} /></div>
+          <div className="line"><span className="small muted">Impact</span><Pick label="Impact" options={LEVELS} value={risk.impact} onChange={(v) => setRisk({ ...risk, impact: v })} /></div>
+          <textarea aria-label="Mitigation" placeholder="What we're doing about it" value={risk.mitigation} onChange={(e) => setRisk({ ...risk, mitigation: e.target.value })} rows={2} maxLength={2000} required />
+        </>
       )}
       {(!guide || guide.body) && <textarea aria-label="Details" placeholder={guide?.body ? `${guide.body} (optional)` : "Details (optional)"} value={body} onChange={(e) => setBody(e.target.value)} rows={2} />}
       {/* Measures need a unit, a baseline, and a target; options need a cost */}
@@ -1049,7 +1065,7 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
       {numBad.target && <p id="add-target-err" className="small late" style={{ margin: 0 }}>Target: {numBad.target}</p>}
       {kind === "option" && <input aria-label="Cost" placeholder="Cost, e.g. $3,500 to $4,200 estimate" value={extra.cost} onChange={(e) => setExtra({ ...extra, cost: e.target.value })} />}
       <div style={{ display: "flex", gap: "var(--sp-2)" }}>
-        <button className="btn btn-primary" type="submit" disabled={!title.trim() || adding}>{adding ? "Adding…" : "Add"}</button>
+        <button className="btn btn-primary" type="submit" disabled={!title.trim() || adding || (kind === "risk" && !risk.mitigation.trim())}>{adding ? "Adding…" : "Add"}</button>
         <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Cancel</button>
       </div>
     </form>
@@ -1060,6 +1076,9 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
 // Requirement priority, in MoSCoW order, and the short word each row shows
 const PRIORITY = [["must", "must have"], ["should", "should have"], ["could", "nice to have"]] as const;
 const PRIORITY_WORDS: Record<string, string> = { must: "must", should: "should", could: "nice" };
+// A risk's likelihood and impact share three levels
+type Level = "low" | "medium" | "high";
+const LEVELS = [["low", "Low"], ["medium", "Medium"], ["high", "High"]] as const;
 
 
 /** An unanswered discovery question answers in place: one short box, saved as the answer */

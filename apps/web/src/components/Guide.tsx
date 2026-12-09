@@ -65,6 +65,7 @@ export const GUIDE: Partial<Record<ItemKind, KindGuide>> = {
   },
   task: { hint: "One piece of work someone can finish.", title: "Set up the upload page", body: "Done when…", starters: [] },
   milestone: { hint: "A point everyone can see, e.g. a launch or a sign-off.", title: "Staff trial starts", body: "", starters: ["Kickoff", "First working version", "Staff trial", "Go live"] },
+  risk: { hint: "Something that could stop the agreed result: how likely, how bad, and what we're doing about it. The due date is the next review.", title: "The vendor may miss the cutover window", body: "What would trigger it", starters: [] },
   change: { hint: "A change to what was agreed: what, why, and what it does to cost or dates.", title: "Add text-message reminders", body: "Why, and the effect on cost and dates", starters: [] },
   purchase: { hint: "Something to buy for the work. You buy it unless you initial that neon1 buys it and is paid back at cost.", title: "Document scanner for the front desk", body: "Why it's needed, and an example model or link", starters: [] },
   signoff: { hint: "An outside approval, such as a landlord, the building, or a licensed trade. Give it an owner and a due date.", title: "Landlord approves the outdoor camera mount", body: "Who gives it, and what it holds up", starters: ["Landlord approval", "Building management approval", "Licensed electrician signs off"] },

@@ -88,6 +88,10 @@ function kindFields(i: Item): Record<string, string> {
     const m = MetricFields.parse(i.fields);
     return { unit: m.unit, baseline: m.baseline === undefined ? "" : String(m.baseline), target: m.target === undefined ? "" : String(m.target) };
   }
+  if (i.kind === "risk") {
+    const r = i.fields as Record<string, unknown>;
+    return { likelihood: String(r.likelihood ?? "medium"), impact: String(r.impact ?? "medium"), mitigation: String(r.mitigation ?? "") };
+  }
   return {};
 }
 
@@ -504,6 +508,18 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
       </label>
       <label>Why<input value={f.why ?? ""} onChange={(e) => set("why", e.target.value)} maxLength={300} /></label>
       <label>Example<input value={f.example ?? ""} onChange={(e) => set("example", e.target.value)} placeholder="a model or a link" maxLength={300} /></label>
+    </div>
+  );
+  if (kind === "risk") return (
+    <div className="props">
+      {(["likelihood", "impact"] as const).map((k) => (
+        <label key={k}>{k === "likelihood" ? "Likelihood" : "Impact"}
+          <select value={f[k] ?? "medium"} onChange={(e) => set(k, e.target.value)}>
+            <option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+          </select>
+        </label>
+      ))}
+      <label style={{ gridColumn: "1 / -1" }}>Mitigation<textarea value={f.mitigation ?? ""} onChange={(e) => set("mitigation", e.target.value)} rows={2} maxLength={2000} required /></label>
     </div>
   );
   if (kind === "metric") return (

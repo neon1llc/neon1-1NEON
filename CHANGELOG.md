@@ -7,6 +7,8 @@
 ### Added
 - super can delete a client organization when it asks, from its Settings, by typing its name and recording who asked. Locked copies of its signatures and records are written first, and nothing is removed if they can't be.
 - New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on NEON.
+- Risks, under Execute: something that could stop the agreed result, with its likelihood, impact, what's being done about it, an owner, and a next review date. Open risks count as work, show on the calendar, and export in `risks.csv`.
+- Status report, from a project's Overview: one page with the phase, health, latest update, what was done, what's next, what's needed from the client, blocked work, changes, risks, measures, and hours against the approved price. Print it or download it as Word.
 - The NEON path leads every project: Needs, Execute, Observe, Normalize in one row, with the current phase lit, its stage and days there, and each phase's progress. Tap a phase to open its work. It replaces the stage pill and the NEON view.
 - The menu has a NEON row under Projects: how many open projects sit in each phase, each a link to that list.
 - A project's Overview lists what is due next and the latest updates under the summary.

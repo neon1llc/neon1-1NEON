@@ -51,6 +51,12 @@ The row of four phases at the top of every project: Needs, Execute, Observe, Nor
 ### What are Overview, Page, Updates, Board, and Timeline?
 Five ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Board moves its items as cards, and Timeline plans them by date. Everyone sees the same work, and your pick is remembered.
 
+### What is a risk?
+Something that could stop the agreed result. Add one under **Execute** with how likely it is, how bad it would be, and what's being done about it. Its date is the next review, and it stays open until it's dealt with.
+
+### Where is a status report?
+On a project's **Overview**, under Status. It's one page you can print or download as Word: where the project stands, what was done, what's next, and what's needed from you.
+
 ### What should I do first on a project?
 Read **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](/1NEON/live?play=propose).
 

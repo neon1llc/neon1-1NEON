@@ -193,6 +193,7 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
     ], "Nothing is waiting on you."),
     ...section("Blocked work", report.blocked.map((row) => row.title), "No work is blocked."),
     ...section("Open changes", report.changes.map((row) => row.title), "No changes are awaiting work."),
+    ...section("Risks", report.risks.map((row) => `${row.rating}: ${row.title}. ${row.mitigation}`), "No open risks."),
     ...section("Measures", report.measures.map((measure) => `${measure.title}: ${value(measure.baseline, measure.unit)} → ${value(measure.latest, measure.unit)} · target ${value(measure.target, measure.unit)}`), "No measures recorded."),
     ...section("Hours and approved price", report.budget ? [budgetLine(report.budget)] : ["No approved price recorded."]),
   ];

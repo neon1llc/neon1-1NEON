@@ -114,6 +114,16 @@ describe("status report", () => {
     expect(report.changes.map((row) => row.title)).toEqual(["Spanish screens"]);
   });
 
+  it("lists open risks with a one-word rating, apart from the work coming next", () => {
+    const report = build([
+      item("risk", "Provider may reject updates", { dueDate: "2026-12-14", fields: { likelihood: "high", impact: "high", mitigation: "Keep the old path." } }),
+      item("risk", "Copy review may slip", { fields: { likelihood: "low", impact: "low", mitigation: "Start early." } }),
+      item("risk", "Already closed", { status: "done", fields: { likelihood: "high", impact: "high", mitigation: "Done." } }),
+    ]);
+    expect(report.risks.map((risk) => [risk.rating, risk.title])).toEqual([["High", "Provider may reject updates"], ["Low", "Copy review may slip"]]);
+    expect(report.next).toEqual([]);
+  });
+
   it("keeps measure baseline, latest value, target, and reach state", () => {
     const report = build([
       item("metric", "Calls per week", { fields: { unit: "calls", baseline: 140, target: 30, direction: "down", readings: [{ at: "2026-12-08", value: 29, note: "" }] } }),

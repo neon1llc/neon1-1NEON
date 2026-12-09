@@ -70,12 +70,17 @@ export interface StatusReport {
   };
   blocked: ReportWork[];
   changes: ReportWork[];
+  risks: ReportRisk[];
   measures: ReportMeasure[];
   budget?: ReportBudget;
 }
 
 
-const WORK_EXCLUSIONS = new Set(["option", "metric", "purchase"]);
+/** An open risk: its rating in one word, and what's being done about it */
+export interface ReportRisk { title: string; rating: string; mitigation: string; dueDate?: string; owner?: string }
+
+
+const WORK_EXCLUSIONS = new Set(["option", "metric", "purchase", "risk"]);
 const LAYER_NAMES: Record<string, string> = { needs: "Needs", execution: "Execute", observation: "Observe", next: "Normalize" };
 const HEALTH_NAMES: Record<string, string> = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not assessed" };
 
@@ -85,6 +90,14 @@ function daysBetween(from: string, to: string) {
   const a = Date.parse(`${from.slice(0, 10)}T00:00:00Z`);
   const b = Date.parse(`${to.slice(0, 10)}T00:00:00Z`);
   return Number.isFinite(a) && Number.isFinite(b) ? Math.max(0, Math.floor((b - a) / 86_400_000)) : 0;
+}
+
+
+/** One word for likelihood and impact together: High when both are, Low when neither reaches medium */
+export function riskRating(fields: Record<string, unknown>) {
+  const n = (v: unknown) => (v === "high" ? 3 : v === "low" ? 1 : 2);
+  const score = n(fields.likelihood) * n(fields.impact);
+  return score >= 9 ? "High" : score >= 3 ? "Medium" : "Low";
 }
 
 
@@ -190,6 +203,7 @@ export function statusReport(
     },
     blocked: work.filter((item) => item.status === "blocked").map(asWork),
     changes: items.filter((item) => item.kind === "change" && item.status !== "done").map(asWork),
+    risks: items.filter((item) => item.kind === "risk" && item.status !== "done").map((item) => ({ ...asWork(item), rating: riskRating(item.fields), mitigation: String(item.fields.mitigation ?? "") })),
     measures: metrics,
     budget,
   };
