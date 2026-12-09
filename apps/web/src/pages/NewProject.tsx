@@ -6,7 +6,7 @@
 // "choose your view" at project creation.
 
 
-import { QUICK_FIX, TEMPLATES } from "@1neon/domain";
+import { atEnd, QUICK_FIX, TEMPLATES } from "@1neon/domain";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -57,7 +57,7 @@ export function NewProject() {
   useTopBar(<span><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / New</span>, [summary.slug]);
 
   // Viewers can open the page by URL but can't create
-  if (!canWrite) return <p className="lead">Viewers can't start projects. Ask an editor or admin in {org.name}.</p>;
+  if (!canWrite) return <p className="lead">Viewers can't start projects. Ask an editor or admin in {atEnd(org.name)}</p>;
   const quick = kind === QUICK_FIX;
   // A started measure with a bad number or no name is an error, never silently dropped
   const measures = checkMeasures(metrics);

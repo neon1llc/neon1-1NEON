@@ -6,7 +6,7 @@
 
 
 import { PageIndex } from "../components/PageIndex.tsx";
-import { isQuickFix, buildSnapshot, currentDecision, DecisionFields, hoursRange, hoursText, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, hoursRange, hoursText, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import { FileText, Printer } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
@@ -68,7 +68,7 @@ export function ProposalPage() {
   const out = { to: base, label: "Back to the project" };
   const waitList = gate([projects], { out });
   if (waitList) return waitList;
-  if (!pid) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
+  if (!pid) return <Empty text={`There's no project ${key} in ${atEnd(org.name)}`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
   const wait = gate([detail], { out });
   if (wait || !detail.data) return wait;
   const { project: p, items } = detail.data;
@@ -326,7 +326,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           );
         }) : (
           <div className="pp-sign">
-            <p>I, ____________________________ (print name), choose option {s.options.map((o) => o.code).join(" / ")} for {s.orgName}.</p>
+            <p>I, ____________________________ (print name), choose option {s.options.map((o) => o.code).join(" / ")} for {atEnd(s.orgName)}</p>
             <p>Signature ____________________________ Date ______________</p>
             <p>For neon1 LLC: Pradeep Tathineni &nbsp; Signature ____________________________ Date ______________</p>
           </div>

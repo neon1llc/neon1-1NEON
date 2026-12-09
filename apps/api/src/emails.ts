@@ -3,7 +3,7 @@
 // arrived and how to change that. The sender name (mail.ts) says what kind of mail it is; dev marks only that name.
 
 
-import { describesLabel, foundLabel } from "@1neon/domain";
+import { atEnd, describesLabel, foundLabel } from "@1neon/domain";
 import { factMail, gist, subjectOf, type Fact } from "./lib/factmail.ts";
 import { sentAt, type SenderKind } from "./mail.ts";
 
@@ -19,7 +19,7 @@ export function inviteEmail(opts: { orgName: string; inviter: string; url: strin
     kicker: "invitation",
     title: `Join ${opts.orgName}`,
     sub: "on 1NEON",
-    preheader: `${opts.inviter} invited you to ${opts.orgName}.`,
+    preheader: `${opts.inviter} invited you to ${atEnd(opts.orgName)}`,
     intro: [`${opts.inviter} invited you to ${opts.orgName} on 1NEON, where your projects with neon1 stay in one place.`],
     facts: [
       { k: "Invited by", v: opts.inviter },

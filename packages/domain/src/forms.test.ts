@@ -1,7 +1,7 @@
 // packages/domain/src/forms.test.ts - The shared form rules: names, junk, offensive words, email shape, minimum lengths,
 // and how a place is written and split.
 import { linkedinLink } from "./api.ts";
-import { withOwnName } from "./forms.ts";
+import { atEnd, withOwnName } from "./forms.ts";
 import { describe, expect, it } from "vitest";
 import { claimsToBeNeon1, cleanName, orgNameProblem, emailShapeOk, joinPlace, looksLikeJunk, messageProblem, MIN_TEXT, nameProblem, offensive, placeShapeProblem, splitPlace, stateCode, textProblem } from "./forms.ts";
 
@@ -127,5 +127,13 @@ describe("LinkedIn addresses", () => {
     expect(linkedinLink("evillinkedin.com/in/x", "person")).toBeUndefined();
     expect(linkedinLink("linkedin.com.evil.example/in/x", "person")).toBeUndefined();
     expect(linkedinLink("javascript:alert(1)", "person")).toBeUndefined();
+  });
+});
+
+
+describe("a name that ends a sentence", () => {
+  it("keeps one period", () => {
+    expect(atEnd("MATRIS, Inc.")).toBe("MATRIS, Inc.");
+    expect(atEnd("Acme")).toBe("Acme.");
   });
 });

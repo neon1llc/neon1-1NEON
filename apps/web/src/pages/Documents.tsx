@@ -2,7 +2,7 @@
 // and project, with one place to upload from a phone or a browser.
 
 
-import { fileState, priceCheckDue, todayIn, type DocumentRecord, type Layer } from "@1neon/domain";
+import { atEnd, fileState, priceCheckDue, todayIn, type DocumentRecord, type Layer } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -57,7 +57,7 @@ export function Documents() {
   return (
     <>
       <h1 className="page-title">Files</h1>
-      <p className="lead">Private to {org.name}. Every file is checked for viruses before anyone can download it.</p>
+      <p className="lead">Private to {atEnd(org.name)} Every file is checked for viruses before anyone can download it.</p>
       {/* Where uploads go, as one sentence, then the drop area */}
       <div className="file-target">
         <span>File new uploads under</span>

@@ -302,3 +302,7 @@ export function assessmentNoteProblem(text: string): string | undefined {
   if (offensive(text)) return "Reword the note.";
   return undefined;
 }
+
+
+/** A name that ends a sentence: "MATRIS, Inc." already carries the period, "Acme" gets one */
+export const atEnd = (name: string): string => (name.trimEnd().endsWith(".") ? name.trimEnd() : `${name.trimEnd()}.`);

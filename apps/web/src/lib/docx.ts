@@ -4,7 +4,7 @@
 // (neon1-proposal-id), and the header on every page.
 
 
-import { findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { atEnd, findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -106,7 +106,7 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
     para(`${a.name}${a.email ? ` (${a.email})` : ""} approved ${a.code}, ${a.title}, on ${longDate(a.at)}.${a.initials ? ` Initialed ${a.initials} for items neon1 buys, paid back at cost.` : ""}${a.signature ? ` Signed electronically as ${a.signature.typedName}; fingerprint ${a.signature.hash.slice(0, 16)}.` : ""}`);
     if (a.conditions) para(`Conditions: ${a.conditions}`);
   } else {
-    para(`I, ____________________________ (print name), choose option ${s.options.map((o) => o.code).join(" / ")} for ${s.orgName}.`);
+    para(`I, ____________________________ (print name), choose option ${s.options.map((o) => o.code).join(" / ")} for ${atEnd(s.orgName)}`);
     para("Signature ____________________________ Date ______________");
   }
   return out;

@@ -4,7 +4,7 @@
 // account and off in a client's, under Outline tips in the profile's Notifications (notify.ts).
 
 
-import { isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, readinessOf, wantsOutlineTips, type Project, type Tenant } from "@1neon/domain";
+import { atEnd, isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, readinessOf, wantsOutlineTips, type Project, type Tenant } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
@@ -63,7 +63,7 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
     kicker: free ? "free account tip" : "outline tip",
     title: "Outline tips",
     sub: t.name,
-    preheader: one ? `${one.p.key}: ${outlineTip(one.missing)}.` : `${shown.length} outlines to finish in ${t.name}.`,
+    preheader: one ? `${one.p.key}: ${outlineTip(one.missing)}.` : `${shown.length} outlines to finish in ${atEnd(t.name)}`,
     intro,
     facts: shown.map((x) => ({ k: x.p.key, v: `${x.p.name} · ${x.have} of ${OUTLINE_PARTS.length}`, href: `${base}/${x.p.key}` })),
     blocks: shown.map((x): [string, string] => [`${x.p.key} tips`, `${outlineTip(x.missing)[0]!.toUpperCase()}${outlineTip(x.missing).slice(1)}.`]),

@@ -6,7 +6,7 @@
 // deleted by it, and neither are suspended accounts, which wait on neon1's review list.
 
 
-import { PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, prospectClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type Tenant } from "@1neon/domain";
+import { atEnd, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, prospectClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -423,7 +423,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
     intro: [`Nothing has changed in your account for three weeks. To keep it, add or change anything there before ${when}.`, `Otherwise it, its projects, and its files will be deleted on ${when}. You can sign up again any time and start fresh, or reply to this email to talk.`],
     facts: [{ k: "Closes", v: when }, sent],
     action: { label: "Open 1NEON to keep it", url: portal },
-    why: `You have a free 1NEON account for ${t.name}. A final notice comes after three quiet weeks, and the account is deleted nine days later.`,
+    why: `You have a free 1NEON account for ${atEnd(t.name)} A final notice comes after three quiet weeks, and the account is deleted nine days later.`,
     settings: { text: "After it closes, you can start fresh.", url: signup, label: "Sign up again" },
     reply: "Reply to this email to reach me.",
   });
