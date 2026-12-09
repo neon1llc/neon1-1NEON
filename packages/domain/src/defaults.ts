@@ -189,7 +189,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "network_systems",
-    name: "Networks, devices, and connected systems",
+    name: "Networks, connected devices, and IoT",
     keyPrefix: "NET",
     level: 3,
     summary: "Design a network or connected devices that stay reliable, separated, and documented.",
