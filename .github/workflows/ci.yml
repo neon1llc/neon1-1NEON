@@ -52,6 +52,13 @@ jobs:
           [ "$top" = "$pkg" ] || { echo "::error::CHANGELOG.md says v$top but package.json says $pkg"; exit 1; }
           echo "release v$top"
 
+      # Browser jobs run in the Playwright image; its tag must match the locked Playwright, or every shard fails
+      - name: Check the Playwright image
+        run: |
+          want=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")
+          bad=$(grep -rhoE 'playwright:v[0-9.]+' .github/workflows | sort -u | grep -v "playwright:v$want$" || true)
+          [ -z "$bad" ] || { echo "::error::package-lock.json has Playwright $want but workflows use $bad"; exit 1; }
+
       # Exact lockfile install, then typecheck, tests, and production builds of API and web
       - run: npm ci
       - run: npm run check
@@ -86,7 +93,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --init --ipc=host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -143,7 +150,7 @@ jobs:
     # Playwright's own image carries Chromium and its system libraries, so no step installs them from the
     # Ubuntu mirror, which has stalled other jobs for 30 minutes. Its tag is the version in package-lock.json; change both together
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --init --ipc=host
     # Each shard plays a third of the walkthroughs on its own machine, so the slowest third sets the time
     strategy:

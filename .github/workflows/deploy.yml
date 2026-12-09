@@ -141,7 +141,7 @@ jobs:
     # Playwright's own image carries Chromium and its system libraries, so no step installs them from the
     # Ubuntu mirror, which has stalled other jobs for 30 minutes. Its tag is the version in package-lock.json; change both together
     container:
-      image: mcr.microsoft.com/playwright:v1.63.0-noble
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
       options: --init --ipc=host
     # Each shard plays a third of the walkthroughs on its own machine, so the slowest third sets the time
     strategy:
