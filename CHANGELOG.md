@@ -78,6 +78,9 @@
 - Home: "Add your links" starts at its column's full width, on a phone too. Bug and feedback emails give the reference once.
 - Accessibility: a removed person's row on People and a hidden card's name in Home's View menu are muted by color, so they keep their contrast. A Home card that scrolls can be reached and scrolled from the keyboard. Text links are a full tap target on touch screens.
 - Count pills and Home's Arrange button sit on the spacing scale with even insets.
+- Replaced decisions, earlier proposal revisions, and switched-off stages are muted by color instead of faded, so their text stays readable.
+- Trin isn't offered to a suspended person.
+- Timeline's add field shows its whole hint on a phone, and small helper text sits on the type scale.
 - Neo and Trin answer a question once when Enter and send land together (the Trin walkthrough showed its second answer twice).
 - Activity lines write dates out ("was due November 26, 2026"), and People says super once.
 - A question Trin can't answer, or one stopped by the monthly limit, no longer counts against a person's 40 a day.

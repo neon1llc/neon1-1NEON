@@ -214,7 +214,7 @@ export function TimelineLens({ project: p, items, kindLabel }: { project: Projec
   const month = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
   return (
     <section className="lens-time" aria-label="Timeline">
-      {editable && <QuickAdd dated label="Add something with a date" onAdd={(t, due) => add(t, due ? { dueDate: due } : {})} />}
+      {editable && <QuickAdd dated label="Add a dated item" onAdd={(t, due) => add(t, due ? { dueDate: due } : {})} />}
       <ol className="lens-track">
         {rows.flatMap((r, n) => {
           const head = n === 0 || month(rows[n - 1]!.date) !== month(r.date);

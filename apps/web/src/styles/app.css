@@ -76,6 +76,7 @@ h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; 
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
 .small { font-size: var(--fs-sm); }
+small { font-size: var(--fs-xs); }
 
 /* Buttons: one system (primary, ghost, chip, danger), same as the site */
 /* Control padding, one rule for every pressable thing: --ctl-px inside a full-size control (a button), --ctl-px-sm
@@ -380,7 +381,7 @@ a.row:hover { background: var(--accent-soft); }
 .meter span.bar i.on { background: var(--accent); }
 .decision { border-left: 3px solid var(--accent); padding: var(--sp-3) var(--sp-4); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-bottom: var(--sp-4); }
 /* A decision a later approval replaced: still readable as agreed, visibly not the current one */
-.decision.superseded { border-left-color: var(--line-strong); background: transparent; opacity: 0.85; }
+.decision.superseded { border-left-color: var(--line-strong); background: transparent; }
 /* Measure cards with progress bars */
 .scores { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .metric .val { font: 600 var(--fs-xl) var(--mono); color: var(--accent); }
@@ -524,7 +525,8 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 .stages { border-top: 1px solid var(--line); }
 .stage { display: grid; grid-template-columns: minmax(0, 1.2fr) 150px minmax(0, 2fr) 80px auto; grid-template-areas: "name layer exit limit ctl";
   gap: var(--sp-2); align-items: center; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
-.stage.off { opacity: .55; }
+/* Off: muted by color, so the text stays readable */
+.stage.off :is(input, select, textarea) { color: var(--muted); }
 .stage textarea, textarea.title-line { min-height: 40px; resize: none; field-sizing: content; }
 .stage > :nth-child(1) { grid-area: name; } .stage > :nth-child(2) { grid-area: layer; } .stage > :nth-child(3) { grid-area: exit; }
 .stage > :nth-child(4) { grid-area: limit; } .stage .ctl { grid-area: ctl; display: flex; gap: var(--sp-1); align-items: center; }
@@ -858,7 +860,7 @@ dialog.item-panel .dlg { display: grid; gap: var(--sp-3); }
 .props { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
 .props label { display: grid; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
 @media (max-width: 520px) { .props { grid-template-columns: 1fr 1fr; } }
-.pre { white-space: pre-wrap; margin: 0; }
+.pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .comments { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
 .comments li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; }
 .comments p { margin: var(--sp-0) 0 0; }
@@ -1284,7 +1286,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .notify-table th, .notify-table td { padding: var(--sp-2) var(--sp-1); border-top: 1px solid var(--line); text-align: left; vertical-align: middle; font-weight: 400; }
 .notify-table thead th { border-top: 0; font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .notify-table td, .notify-table thead th + th { text-align: center; width: 72px; white-space: nowrap; }
-.notify-table tbody th > span { display: block; margin: 1px 0; }
+.notify-table tbody th > span { display: block; margin: var(--sp-0) 0; }
 .notify-table tbody th .tag { margin-left: var(--sp-1); }
 .notify-table input { width: var(--sp-5); height: var(--sp-5); min-height: 0; accent-color: var(--accent); }
 .notify-table .notify-hit { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -1663,7 +1665,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* Where a copy stands: a draft, an earlier revision, or one past its price check (grayed, still readable) */
 .pp-state { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); background: var(--frame); color: var(--text); font-size: var(--fs-sm); }
 .pp-state.warn { border-left-color: var(--amber); }
-.proposal.pp-faded { filter: grayscale(1); opacity: .72; }
+.proposal.pp-faded { filter: grayscale(1); }
 @media (max-width: 640px) {
   .proposal { padding: var(--sp-4) var(--sp-4); font-size: var(--fs-ui); }
   .pp-title { text-align: left; }
@@ -1682,7 +1684,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
   .proposal, .proposal * { visibility: visible; }
   .proposal { position: absolute; inset: 0 0 auto 0; max-width: none; margin: 0; padding: 0; border: 0; }
   .pp-tools, .pp-state { display: none; }
-  .proposal.pp-faded { filter: none; opacity: 1; }
+  .proposal.pp-faded { filter: none; }
   .pp-note { max-width: none; margin: 0 0 var(--sp-2); border-left: 3px solid #b26b00; background: none; }
   .pp-bar, .pp-facts th, .pp-costs thead th, .pp-duties thead th, .pp-hours thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
@@ -1691,9 +1693,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* --- Proposals, purchases, and acceptance --------------------------------------- */
 /* One proposal revision in a list; replaced or past-price-check ones are grayed but still open */
 .revision { padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
-.revision.faded { opacity: .62; }
+.revision.faded, .revision.faded b { color: var(--muted); font-weight: 400; }
 .rev-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-2); }
-.revision.faded:hover, .revision.faded:focus-within { opacity: 1; }
 /* The strip above the options: which revision, where it stands, and its actions */
 .proposal-strip { display: grid; gap: var(--sp-1); margin: 0 0 var(--sp-3); padding: var(--sp-3) var(--sp-3); }
 .proposal-strip.faded { background: var(--frame); }
@@ -2622,7 +2623,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .ready-steps summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); cursor: pointer; list-style: none; }
 .ready-steps summary::-webkit-details-marker { display: none; }
 .ready-steps summary::after { font-size: var(--arr-fs-sm, var(--fs-md)); color: var(--accent); }
-.readiness .tick { width: 20px; height: 20px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); margin-top: 1px; }
+.readiness .tick { width: 20px; height: 20px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); }
 .readiness .tick.on { background: var(--accent); border-color: var(--accent); }
 .ready-parts { list-style: none; margin: var(--sp-2) 0 0 var(--sp-6); padding: 0; display: grid; gap: var(--sp-2); }
 .ready-parts li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
@@ -3250,3 +3251,6 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; }
 .side-head .head-acts { gap: calc(var(--sp-1) + var(--rail-in)); margin-inline-end: var(--rail-in); }
 .side .menu-footer .menu-theme-switch { margin: 0 var(--rail-in) 0 0; }
+
+/* The shortest tab name still gives a 24px target */
+.n1chat-tab { min-width: 24px; }
