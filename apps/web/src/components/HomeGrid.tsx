@@ -8,7 +8,7 @@
 
 import { EyeOff, Settings } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { compact, move, presetOf, resizeTo, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "../lib/homeGrid.ts";
+import { compact, levelRow, move, presetOf, resizeTo, settleHeight, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "../lib/homeGrid.ts";
 
 
 /** What a card holds, by kind: urgent (red), suggested (amber), general (green) */
@@ -16,7 +16,8 @@ export interface Counts { urgent: number; suggested: number; general: number }
 
 /** One card as the grid shows it: its body takes the preset its size shows (homeGrid.ts viewFor) */
 // fit: the card hasn't been given a size, so it is as tall as its content, not stretched to whole grid rows
-export interface Tile { id: string; title: string; sizes: Size[]; counts?: Counts; fit?: boolean; body: (view: string) => ReactNode }
+// free: the size was dragged by hand to something no preset is, so it is kept exactly
+export interface Tile { id: string; title: string; sizes: Size[]; counts?: Counts; fit?: boolean; free?: boolean; body: (view: string) => ReactNode }
 
 type Hold = { id: string; mode: "move" | "w" | "h" | "wh"; x0: number; y0: number; top0: number; origin: Cell; dx: number; dy: number; target: Cell; preset?: string; preview: Cell[] };
 
@@ -237,17 +238,30 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
   };
 
   const bottom = Math.max(0, ...shown.map((c) => c.y + c.h));
-  // Outside Arrange, cards settle by pixels: a fitted card is as tall as its content, and each card starts one
-  // gap below the lowest card above it in its columns. Arrange keeps whole rows, so moves and resizes snap
-  const settled = new Map<string, { y: number; h: number }>();
+  // Outside Arrange, cards settle by pixels: a card on a preset is as tall as its content (homeGrid.ts
+  // settleHeight), a hand-dragged size is kept exactly, and each card starts one gap below the lowest card
+  // above it in its columns. Arrange keeps whole rows, so moves and resizes snap
+  const settled = new Map<string, { y: number; h: number; even?: boolean }>();
   if (!arranging && !hold && width) {
-    for (const c of [...shown].sort((a, b) => a.y - b.y || a.x - b.x)) {
-      const t = tiles.find((x) => x.id === c.id);
-      const cell = px(c);
-      const above = [...settled.entries()].map(([id, r]) => ({ c: shown.find((x) => x.id === id)!, r })).filter(({ c: o }) => o.y + o.h <= c.y && o.x < c.x + c.w && c.x < o.x + o.w);
-      const y = above.length ? Math.max(...above.map(({ r }) => r.y + r.h + gap)) : c.y === 0 ? 0 : cell.y;
-      const h = t?.fit && natural[c.id] ? Math.min(cell.h, natural[c.id]!) : cell.h;
-      settled.set(c.id, { y, h });
+    const order = [...shown].sort((a, b) => a.y - b.y || a.x - b.x);
+    for (let i = 0; i < order.length;) {
+      // One band at a time: the cards that start on the same grid row
+      const band = order.filter((c) => c.y === order[i]!.y);
+      for (const c of band) {
+        const t = tiles.find((x) => x.id === c.id);
+        const cell = px(c);
+        const above = [...settled.entries()].map(([id, r]) => ({ c: shown.find((x) => x.id === id)!, r })).filter(({ c: o }) => o.y + o.h <= c.y && o.x < c.x + c.w && c.x < o.x + o.w);
+        const y = above.length ? Math.max(...above.map(({ r }) => r.y + r.h + gap)) : c.y === 0 ? 0 : cell.y;
+        settled.set(c.id, { y, h: settleHeight(cell.h, natural[c.id], Boolean(t?.free), sy * 3) });
+      }
+      // Cards that also start level in pixels end together when they nearly do already
+      const tops = new Set(band.map((c) => Math.round(settled.get(c.id)!.y)));
+      for (const top of tops) {
+        const row = band.filter((c) => Math.round(settled.get(c.id)!.y) === top).map((c) => ({ id: c.id, h: settled.get(c.id)!.h }));
+        if (row.length < 2) continue;
+        for (const [id, h] of levelRow(row, sy * 2)) { const r = settled.get(id)!; if (h !== r.h) settled.set(id, { y: r.y, h, even: true }); }
+      }
+      i += band.length;
     }
   }
   const height = settled.size ? Math.max(...[...settled.values()].map((r) => r.y + r.h)) : bottom ? bottom * sy - gap : 0;
@@ -278,7 +292,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
         const cur = presetOf(c, sizesOf(t)) ?? viewFor(c, sizesOf(t));
         const open = cfg === t.id;
         return (
-          <div key={t.id} className={`tile${held ? " held" : ""}${pressing === t.id ? " pressing" : ""}${t.fit ? " fit" : ""}`} data-id={t.id} data-size={view}
+          <div key={t.id} className={`tile${held ? " held" : ""}${pressing === t.id ? " pressing" : ""}${t.fit ? " fit" : ""}${fixed?.even ? " even" : ""}`} data-id={t.id} data-size={view}
             style={{ width: w, height: h, transform: `translate(${x}px, ${y}px)` }}
             tabIndex={arranging ? 0 : undefined} role={arranging ? "group" : undefined}
             aria-label={arranging ? `${t.title}. Hold to move, or use the arrow keys` : undefined}

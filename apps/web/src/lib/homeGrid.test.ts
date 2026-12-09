@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compact, flow, move, reconcile, sizeAt, snap } from "./homeGrid.ts";
+import { compact, flow, levelRow, move, reconcile, settleHeight, sizeAt, snap } from "./homeGrid.ts";
 
 const S = [{ key: "S", w: 3, h: 4 }, { key: "M", w: 6, h: 7 }, { key: "L", w: 6, h: 11 }];
 
@@ -57,5 +57,17 @@ describe("free sizing", () => {
   it("tidies urgent cards first, packed with no gaps", () => {
     const out = tidy([{ id: "a", x: 0, y: 9, w: 6, h: 2 }, { id: "b", x: 6, y: 0, w: 6, h: 2 }], (id) => (id === "a" ? 0 : 1), 12);
     expect(out.find((c) => c.id === "a")).toMatchObject({ x: 0, y: 0 });
+  });
+});
+
+describe("settleHeight and levelRow", () => {
+  it("ends a preset card where its content ends", () => expect(settleHeight(400, 180, false, 120)).toBe(180));
+  it("grows a preset card for a sliver of overflow instead of scrolling", () => expect(settleHeight(200, 290, false, 120)).toBe(290));
+  it("keeps the preset and scrolls when the content runs well past it", () => expect(settleHeight(200, 900, false, 120)).toBe(200));
+  it("keeps a hand-dragged size exactly", () => expect(settleHeight(400, 180, true, 120)).toBe(400));
+  it("keeps the cell until the content is measured", () => expect(settleHeight(400, undefined, false, 120)).toBe(400));
+  it("levels cards that nearly end together and leaves the far ones", () => {
+    const out = levelRow([{ id: "a", h: 200 }, { id: "b", h: 160 }, { id: "c", h: 600 }], 80);
+    expect([out.get("a"), out.get("b"), out.get("c")]).toEqual([200, 200, 600]);
   });
 });

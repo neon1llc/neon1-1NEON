@@ -39,9 +39,11 @@
    or holds the next thing to do. A light look lifts with a short contact shadow and a long soft one; a dark look can't cast a
    shadow on near-black, so it lifts with a lit top edge. Surfaces differ from the page by lightness first (--panel against --bg),
    shadow second. --shadow stays as the name older rules use and now reads --lift-1 */
-:root { --lift-1: 0 1px 2px rgb(16 36 26 / .07), 0 6px 16px -8px rgb(16 36 26 / .14); --lift-2: 0 2px 4px rgb(16 36 26 / .07), 0 16px 32px -14px rgb(16 36 26 / .26); --shadow: var(--lift-1); }
-@media (prefers-color-scheme: dark) { :root[data-theme="device"] { --lift-1: inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .5); --lift-2: inset 0 1px 0 rgb(255 255 255 / .07), 0 16px 32px -14px rgb(0 0 0 / .8); } }
-:root[data-theme="matrix"] { --lift-1: inset 0 1px 0 rgb(255 255 255 / .05), 0 1px 2px rgb(0 0 0 / .5); --lift-2: inset 0 1px 0 rgb(255 255 255 / .07), 0 16px 32px -14px rgb(0 0 0 / .8); }
+/* The same values as the site's shared/neon1.css, which sets them first; these stand in where the shared file is older (delete once the site's release carries them) */
+:root { --lift-1: 0 1px 2px rgb(18 36 26 / .06), 0 6px 14px -6px rgb(18 36 26 / .14), 0 18px 36px -20px rgb(18 36 26 / .24); --lift-2: 0 1px 2px rgb(18 36 26 / .07), 0 10px 20px -8px rgb(18 36 26 / .18), 0 28px 48px -22px rgb(18 36 26 / .3); --shadow: var(--lift-1); }
+@media (prefers-color-scheme: dark) { :root[data-theme="device"] { --lift-1: inset 0 1px 0 rgb(242 244 242 / .06), 0 8px 18px -8px rgb(0 0 0 / .8), 0 22px 40px -20px rgb(0 0 0 / .9); --lift-2: inset 0 1px 0 rgb(242 244 242 / .09), 0 12px 24px -8px rgb(0 0 0 / .85), 0 30px 52px -22px rgb(0 0 0 / .95); } }
+:root[data-theme="matrix"] { --lift-1: inset 0 1px 0 rgb(242 244 242 / .06), 0 8px 18px -8px rgb(0 0 0 / .8), 0 22px 40px -20px rgb(0 0 0 / .9); --lift-2: inset 0 1px 0 rgb(242 244 242 / .09), 0 12px 24px -8px rgb(0 0 0 / .85), 0 30px 52px -22px rgb(0 0 0 / .95); }
+:root:not([data-style="sentinel"])[data-theme="matrix"] { --lift-1: inset 0 1px 0 rgb(108 255 168 / .1), 0 0 0 1px rgb(108 255 168 / .05), 0 12px 28px -14px rgb(108 255 168 / .22); --lift-2: inset 0 1px 0 rgb(108 255 168 / .16), 0 0 0 1px rgb(108 255 168 / .1), 0 16px 34px -14px rgb(108 255 168 / .32); }
 
 /* Matrix (dark) only by choice: data-theme="device" follows a dark device setting, data-theme="matrix"
    always applies, and no choice at all stays awake */
@@ -2988,6 +2990,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .tile-body > :is(section, nav, .card):last-of-type { flex: 1 1 auto; }
 /* A card nobody has sized ends where its content ends, so its bottom inset matches its top; the grid's row step stays below it */
 .tile.fit .tile-body > :is(section, nav, .card):last-of-type { flex: 0 1 auto; }
+/* A card levelled with its row-mates fills the height they share */
+.tile.even .tile-body > :is(section, nav, .card):last-of-type { flex: 1 1 auto; }
 /* Measuring (HomeGrid.tsx): the body at the height its cards need, for one synchronous read */
 .tile-body.measuring { flex: none; width: 100%; height: max-content; align-self: flex-start; }
 .tile-body.measuring > * { flex: none; }
@@ -3098,6 +3102,31 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .stats.delivery small.warn { color: var(--red); }
 .numbers .stats.delivery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .numbers .stats.delivery > span { border-left: 0; border-top: 1px solid var(--line); }
+/* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a
+   container, and its lists, strips, and calendar lay out for the width they have. Height never changes a
+   layout; what doesn't fit scrolls inside the card */
+.tile-body { container: tile / inline-size; }
+/* Lists take as many columns as fit a readable line; the rule under the last row is clipped away */
+.tile :is(.updates, .feed, .glance ul, .todo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: var(--sp-6); align-content: start; overflow: clip; margin-bottom: -1px; }
+.tile :is(.updates, .feed, .glance ul, .todo) > li, .tile :is(.updates, .feed, .glance ul, .todo) > li:first-child { border-top: 0; box-shadow: 0 1px 0 var(--line); }
+.tile .todo > li { grid-column: auto; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); }
+.tile .glance ul, .hg[data-bp="narrow"] .tile .glance ul { columns: auto; }
+/* Overdue and blocked: a project and its counts on one line, wrapping when the card is narrow */
+.late .updates > li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.late .big-count { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-4); }
+.late .big-count span { display: inline-flex; align-items: baseline; gap: var(--sp-1); }
+/* Number strips: as many across as fit, never a lone cell stretched under a ruled row */
+.numbers .stats, .numbers .stats.delivery, .tile[data-size="S"] .numbers .stats { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--sp-2) 0; }
+.numbers .stats a, .numbers .stats.delivery > span { border: 0; }
+.tile .keys { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.tile .quick:not(.v-B) ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+/* The calendar: the month beside its list once the card is wide enough for both */
+@container tile (min-width: 52rem) {
+  .cal { display: grid; grid-template-columns: minmax(22rem, 5fr) minmax(0, 7fr); column-gap: var(--sp-6); align-content: start; }
+  .cal > * { grid-column: 1; }
+  .cal > .cal-head { grid-column: 1 / -1; }
+  .cal > .agenda { grid-column: 2; grid-row: 2 / span 6; align-self: start; }
+}
 /* Charts on Home: the weekly columns fit a card's height */
 .tile .chart .cols { height: 140px; }
 

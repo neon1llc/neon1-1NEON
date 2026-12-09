@@ -124,3 +124,26 @@ export function tidy(cells: Cell[], rank: (id: string) => number, cols: number):
   const out = flow(order.map((c) => ({ id: c.id, w: c.w, h: c.h })), cols);
   return compact(out);
 }
+
+/** How tall a card stands outside Arrange, in pixels. A size dragged by hand (`free`) is kept exactly and its
+ * content reflows and scrolls inside. A preset is a ceiling, not a height: the card ends where its content
+ * ends, and content that overruns the preset by less than `sliver` grows the card instead of leaving a
+ * scrollbar for a line or two. Until the content is measured, the cell's own height stands */
+export function settleHeight(cellPx: number, natural: number | undefined, free: boolean, sliver: number): number {
+  if (free || !natural) return cellPx;
+  return natural <= cellPx + sliver ? natural : cellPx;
+}
+
+/** Cards that start level and end within `near` pixels of each other end together, at the tallest, so a row
+ * of cards reads as a row. Returns each id's height; cards further apart keep their own */
+export function levelRow(row: { id: string; h: number }[], near: number): Map<string, number> {
+  const out = new Map(row.map((r) => [r.id, r.h]));
+  const sorted = [...row].sort((a, b) => b.h - a.h);
+  // From the tallest down: each card within reach of the current top joins it; one further away starts its own group
+  let top = sorted[0]?.h ?? 0;
+  for (const r of sorted) {
+    if (top - r.h <= near) out.set(r.id, top);
+    else top = r.h;
+  }
+  return out;
+}
