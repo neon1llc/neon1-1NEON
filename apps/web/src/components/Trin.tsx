@@ -90,7 +90,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
         />
         <button type="submit" className="n1chat-send" disabled={busy}>send</button>
       </form>
-      <p className="n1chat-note">Trin reads only {org.name}'s work, and changes nothing. <Link to="/faqs#what-is-trin" onClick={close}>About Trin</Link></p>
+      <p className="n1chat-note">Trin reads only {org.name}'s work, and changes nothing. <Link to="/faqs#what-is-trin" className="trin-about" onClick={close}>About Trin</Link></p>
     </>
   );
 }

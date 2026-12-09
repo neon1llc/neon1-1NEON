@@ -9,7 +9,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
-import type { TrinModel } from "./trin/trin.ts";
+import { cite, type TrinModel } from "./trin/trin.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -84,5 +84,14 @@ describe("trin", () => {
 
   it("refuses people outside the organization", async () => {
     expect((await call("POST", `/t/${s.harbor.id}/trin`, { question: "anything" }, "tomas@harborlineoutfitters.example")).status).toBeGreaterThanOrEqual(403);
+  });
+});
+
+describe("trin cite", () => {
+  it("links numbers and drops made-up word markers", () => {
+    const top = [{ title: "Roof", href: "/p/1", text: "", hash: "a" }];
+    const { answer, sources } = cite("Roof is late [1]. Two items are blocked [stuck].", top);
+    expect(answer).toBe("Roof is late ([1](/p/1)). Two items are blocked.");
+    expect(sources).toEqual([{ title: "Roof", href: "/p/1" }]);
   });
 });

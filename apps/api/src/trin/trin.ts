@@ -139,7 +139,7 @@ Answer only from the organization's material below and the conversation. If it i
 
 Voice: warm, plain, brief. Two to six sentences, or a short list when listing. No hype, no emoji. Write "neon1" in lower case.
 
-Cite: after each fact you take from a piece, put its number in square brackets, like [2]. Use only the numbers given. Write no links or addresses yourself.
+Cite: after each fact you take from a piece, put its number in square brackets, like [2]. Use only the numbers given. Write no links or addresses yourself. The stuck list is worked out from the items: use it freely, with no number, and cite the piece when one names the same item. Never mention the material, pieces, or the stuck list by those words; speak of the projects and items themselves.
 
 You suggest; people decide. You can't change anything, sign anything, or move money. When something should be done, say what and where, and the person does it.
 
@@ -159,7 +159,9 @@ export function cite(text: string, top: Chunk[]): { answer: string; sources: { t
     });
     return links.length ? ` (${[...new Set(links)].join(", ")})` : "";
   });
-  return { answer, sources: [...new Map(used.map((c) => [c.href + c.title, { title: c.title, href: c.href }])).values()] };
+  // A bracketed word the model made up as a citation ("[stuck]") is dropped; only numbers cite
+  const clean = answer.replace(/\s*\[(?:stuck|material|piece)\]/gi, "");
+  return { answer: clean, sources: [...new Map(used.map((c) => [c.href + c.title, { title: c.title, href: c.href }])).values()] };
 }
 
 
