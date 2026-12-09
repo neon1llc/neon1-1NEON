@@ -25,6 +25,7 @@ import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type A
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoverSummary } from "../lib/handover.ts";
 import { riskRating } from "../lib/statusReport.ts";
+import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
 import { ContractStates } from "../components/Contract.tsx";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
@@ -546,6 +547,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {canWrite && <button className="btn btn-ghost" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Edit summary and done when</button>}
           </>
         )}
+        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(org.stages, p.stageId)} />}
         {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project level files, and archiving */}
@@ -582,6 +584,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </div>
           {p.flags.length > 0 && <div className="small"><span className="tag warn">sensitive data: {p.flags.join(", ")}</span></div>}
         </div>
+        <CareHours items={items} today={todayIn(org.timeZone)} />
         {/* Project roles, with a fallback for people who left the organization */}
         <h2 className="section-h" id="people">People {canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</h2>
         {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{(me.operator ? isOwnOrg(org.slug) : access === "admin") ? ", or name a decision maker under People" : ""}.</p>}
@@ -831,6 +834,8 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
                   extra={kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
                     : kind === "discovery" && !i.body.trim() && canWrite ? <Answer question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" })} />
                     : kind === "handoff" ? <Accept item={i} path={path} project={project} />
+                    : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
+                    : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
                     : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
                     : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
                     : undefined} />
@@ -948,6 +953,10 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
   const [scope, setScope] = useState<"yes" | "no" | "unsure" | "">("");
   // A risk's rating and what's being done about it
   const [risk, setRisk] = useState<{ likelihood: Level | ""; impact: Level | ""; mitigation: string }>({ likelihood: "medium", impact: "medium", mitigation: "" });
+  // A change's effect on the agreed time and cost; a care plan's included hours and renewal day
+  const [change, setChange] = useState({ time: "", cost: "" });
+  const [care, setCare] = useState({ hours: "", renews: "" });
+  const careBad = kind === "care" && care.hours.trim() && !(Number(care.hours) > 0) ? "Use a number of hours, such as 4." : "";
   const guide = GUIDE[kind];
   const label = KIND_LABEL[kind][0];
   // One add at a time: a double click or a second Enter can't create the item twice
@@ -1031,6 +1040,9 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
     if (kind === "metric") Object.assign(fields, { unit: extra.unit, baseline: num(extra.baseline), target: num(extra.target) });
     if (kind === "option") Object.assign(fields, { cost: extra.cost });
     if (kind === "requirement") Object.assign(fields, { priority: priority || "should" });
+    if (careBad) return;
+    if (kind === "change") Object.assign(fields, { time: change.time.trim(), cost: change.cost.trim() });
+    if (kind === "care" && care.hours.trim()) Object.assign(fields, { hours: Number(care.hours), ...(care.renews ? { renews: care.renews } : {}) });
     if (kind === "risk") Object.assign(fields, { likelihood: risk.likelihood || "medium", impact: risk.impact || "medium", mitigation: risk.mitigation.trim() });
     void send({ title: title.trim(), body, fields });
   };
@@ -1052,6 +1064,21 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
           <textarea aria-label="Mitigation" placeholder="What we're doing about it" value={risk.mitigation} onChange={(e) => setRisk({ ...risk, mitigation: e.target.value })} rows={2} maxLength={2000} required />
         </>
       )}
+      {/* Changes: what it does to the agreed time and cost; either one sends it to the decision maker */}
+      {kind === "change" && (
+        <div className="add-pair">
+          <input aria-label="Effect on time" placeholder="Effect on time, e.g. one more week" value={change.time} onChange={(e) => setChange({ ...change, time: e.target.value })} maxLength={120} />
+          <input aria-label="Effect on cost" placeholder="Effect on cost, e.g. about 6 hours" value={change.cost} onChange={(e) => setChange({ ...change, cost: e.target.value })} maxLength={120} />
+        </div>
+      )}
+      {/* Care: hours included each month and the day the month renews, when the plan includes hours */}
+      {kind === "care" && (
+        <div className="add-pair">
+          <input aria-label="Hours included each month" placeholder="Hours included each month" inputMode="decimal" value={care.hours} onChange={(e) => setCare({ ...care, hours: e.target.value })} aria-invalid={careBad ? true : undefined} />
+          <label className="small muted add-date">Renews<input type="date" aria-label="Renews" value={care.renews} onChange={(e) => setCare({ ...care, renews: e.target.value })} /></label>
+        </div>
+      )}
+      {careBad && <p className="small late" style={{ margin: 0 }}>{careBad}</p>}
       {(!guide || guide.body) && <textarea aria-label="Details" placeholder={guide?.body ? `${guide.body} (optional)` : "Details (optional)"} value={body} onChange={(e) => setBody(e.target.value)} rows={2} />}
       {/* Measures need a unit, a baseline, and a target; options need a cost */}
       {kind === "metric" && (

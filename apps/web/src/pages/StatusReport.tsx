@@ -1,6 +1,5 @@
 // apps/web/src/pages/StatusReport.tsx - A client-readable status report with print and Word output.
 
-import { FileText, Printer } from "lucide-react";
 import { todayIn } from "@1neon/domain";
 import { Link, useParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
@@ -9,12 +8,9 @@ import { Empty } from "../components/ui.tsx";
 import { downloadStatusReportDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
 import { statusReport } from "../lib/statusReport.ts";
-import { Wm } from "../components/Wordmark.tsx";
+import { longDate, ReportFrame } from "../components/ReportFrame.tsx";
 import "../styles/status-report.css";
 
-
-/** A date in the project's local calendar, without shifting date-only values */
-const longDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: iso.length === 10 ? "UTC" : undefined });
 
 /** A short date used beside work and measures */
 const dateLabel = (iso?: string) => iso ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : undefined;
@@ -52,38 +48,18 @@ export function StatusReportPage() {
   if (waiting) return waiting;
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
   const report = statusReport(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], org.stages, today);
-  const print = () => window.print();
   const download = () => void downloadStatusReportDocx(report, org.name);
   const clientNeeds = [
     ...report.needs.options.map((title) => `Choose an option: ${title}`),
     ...report.needs.files.map((title) => `Send: ${title}`),
     ...report.needs.signoffs,
+    ...report.needs.changes,
     ...report.needs.purchases.map((title) => `Initial approval: ${title}`),
     ...report.needs.invoices.map((invoice) => `${invoice.title}: ${invoice.amount}, due ${dateLabel(invoice.dueDate)} (${invoice.state})`),
     ...(report.needs.waitingOnYou ? [`${report.needs.waitingOnYou}`] : []),
   ];
   return (
-    <>
-      <div className="sr-tools" aria-label="Status report actions">
-        <button type="button" className="btn btn-ghost btn-sm" onClick={print}><Printer size={15} aria-hidden="true" /> Print</button>
-        <button type="button" className="btn btn-primary btn-sm" onClick={download}><FileText size={15} aria-hidden="true" /> Download as Word</button>
-      </div>
-      <article className="status-report" aria-labelledby="sr-title">
-        <header className="sr-head">
-          <div className="sr-mark">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30" />
-              <path d="M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30" />
-            </svg>
-            <div><b><Wm sans /></b><span>418 Broadway, Ste R, Albany, NY 12207</span><span>hello@neon1.tech · +1 424-326-3661</span></div>
-          </div>
-          <div className="sr-title">
-            <b>{org.name}</b>
-            <h1 id="sr-title">Project status</h1>
-            <span>{report.project.key} · {report.project.name}</span>
-            <span>{longDate(today)}</span>
-          </div>
-        </header>
+    <ReportFrame label="Status report actions" org={org.name} title="Project status" lines={[`${report.project.key} · ${report.project.name}`, longDate(today)]} onDownload={download}>
         <section className="sr-overview" aria-label="Project standing">
           <div><span>Phase</span><b>{report.project.phase}</b></div>
           <div><span>Stage</span><b>{report.project.stage} · {report.project.daysInStage} {report.project.daysInStage === 1 ? "day" : "days"}</b></div>
@@ -111,6 +87,7 @@ export function StatusReportPage() {
           <NeedList title="Decisions" rows={report.needs.options.map((title) => `Choose an option: ${title}`)} />
           <NeedList title="Files" rows={report.needs.files.map((title) => `Send: ${title}`)} />
           <NeedList title="Sign-offs" rows={report.needs.signoffs} />
+          <NeedList title="Changes" rows={report.needs.changes.map((title) => `Approve the change: ${title}`)} />
           <NeedList title="Purchases" rows={report.needs.purchases.map((title) => `Initial approval: ${title}`)} />
           {!clientNeeds.length && <p className="sr-empty">Nothing is waiting on you.</p>}
         </section>
@@ -141,8 +118,6 @@ export function StatusReportPage() {
             : report.budget?.kind === "fixed" ? <p>{report.budget.loggedHours} hours logged. Approved price {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.totalCents / 100)}; {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.invoicedCents / 100)} invoiced and {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.paidCents / 100)} paid.</p>
               : <p className="sr-empty">No approved price recorded.</p>}
         </section>
-        <footer className="sr-foot"><span><Wm sans /> · Pradeep Tathineni</span><span>hello@neon1.tech · +1 424-326-3661</span></footer>
-      </article>
-    </>
+    </ReportFrame>
   );
 }

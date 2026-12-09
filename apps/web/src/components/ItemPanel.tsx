@@ -88,6 +88,8 @@ function kindFields(i: Item): Record<string, string> {
     const m = MetricFields.parse(i.fields);
     return { unit: m.unit, baseline: m.baseline === undefined ? "" : String(m.baseline), target: m.target === undefined ? "" : String(m.target) };
   }
+  if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? "") };
+  if (i.kind === "care") return { hours: i.fields.hours === undefined ? "" : String(i.fields.hours), renews: String(i.fields.renews ?? "") };
   if (i.kind === "risk") {
     const r = i.fields as Record<string, unknown>;
     return { likelihood: String(r.likelihood ?? "medium"), impact: String(r.impact ?? "medium"), mitigation: String(r.mitigation ?? "") };
@@ -108,6 +110,9 @@ function typed(key: string, v: string): unknown {
   // The deposit share: a whole percent from 0 to 100; blank goes back to the usual 30
   if (key === "depositPercent") { const n = optionalNumber(v.replace("%", "")); return n.ok && n.value !== undefined ? Math.min(100, Math.max(0, Math.round(n.value))) : null; }
   // Only called once the panel has checked the text (numberProblem); blank leaves the value unset
+  // A care plan's hours and renewal day: blank removes them
+  if (key === "hours") { const n = optionalNumber(v); return n.ok && n.value !== undefined && n.value > 0 ? n.value : null; }
+  if (key === "renews") return v || null;
   if (key === "baseline" || key === "target") { const n = optionalNumber(v); return n.ok ? n.value : undefined; }
   return v;
 }
@@ -508,6 +513,18 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
       </label>
       <label>Why<input value={f.why ?? ""} onChange={(e) => set("why", e.target.value)} maxLength={300} /></label>
       <label>Example<input value={f.example ?? ""} onChange={(e) => set("example", e.target.value)} placeholder="a model or a link" maxLength={300} /></label>
+    </div>
+  );
+  if (kind === "change") return (
+    <div className="props">
+      <label>Effect on time<input value={f.time ?? ""} onChange={(e) => set("time", e.target.value)} placeholder="e.g. one more week" maxLength={120} /></label>
+      <label>Effect on cost<input value={f.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="e.g. about 6 hours" maxLength={120} /></label>
+    </div>
+  );
+  if (kind === "care") return (
+    <div className="props">
+      <label>Hours included each month<input value={f.hours ?? ""} onChange={(e) => set("hours", e.target.value)} inputMode="decimal" /></label>
+      <label>Renews<input type="date" value={f.renews ?? ""} onChange={(e) => set("renews", e.target.value)} /></label>
     </div>
   );
   if (kind === "risk") return (

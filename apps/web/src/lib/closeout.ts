@@ -1,0 +1,65 @@
+// apps/web/src/lib/closeout.ts - The record a client keeps when a project ends, built from what the
+// project already holds: what was agreed, delivered, accepted, measured, and left open.
+
+
+import { CareFields, ChangeFields, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
+import type { MemberRow } from "./types.ts";
+import { isWork, statusReport, type ReportBudget, type ReportMeasure } from "./statusReport.ts";
+
+
+/** A line with an optional date and person, used for decisions, acceptances, and changes */
+export interface CloseoutLine { title: string; at?: string; by?: string; note?: string }
+
+/** The reader-ready facts in a closeout record */
+export interface Closeout {
+  project: { key: string; name: string; stage: string; closed: boolean; summary?: string; outcome?: string };
+  handover?: { at: string; note: string };
+  ended?: { at: string; note: string };
+  decisions: CloseoutLine[];
+  changes: CloseoutLine[];
+  accepted: CloseoutLine[];
+  notAccepted: string[];
+  measures: ReportMeasure[];
+  files: { name: string; phase: string }[];
+  care: CloseoutLine[];
+  open: CloseoutLine[];
+  lessons: CloseoutLine[];
+  budget?: ReportBudget;
+}
+
+const PHASE: Record<string, string> = { needs: "Needs", execution: "Execute", observation: "Observe", next: "Normalize" };
+
+/** A closeout record from the caller's readable project records; it never reads more than the page does */
+export function closeout(project: Project, items: Item[], docs: DocumentRecord[], members: MemberRow[], stages: Stage[], today: string): Closeout {
+  const report = statusReport(project, items, docs, members, stages, today);
+  const names = new Map(members.map((m) => [m.userId, m.name || m.email]));
+  const of = (kind: string) => items.filter((i) => i.kind === kind);
+  const handoffs = of("handoff");
+  const accepted = (i: Item) => i.fields.accepted as { name: string; at: string; note?: string } | undefined;
+  return {
+    project: { key: project.key, name: project.name, stage: report.project.stage, closed: report.project.closed, summary: project.summary || undefined, outcome: project.outcome || undefined },
+    handover: project.handover ? { at: project.handover.at, note: project.handover.note ?? "" } : undefined,
+    ended: project.ended ? { at: project.ended.at, note: project.ended.note ?? "" } : undefined,
+    decisions: of("decision").map((i) => ({ title: i.title, at: String(i.fields.approvedAt ?? i.createdAt), by: String(i.fields.approverName ?? names.get(String(i.fields.approvedBy)) ?? "") || undefined })),
+    changes: of("change").flatMap((i) => {
+      const f = ChangeFields.parse(i.fields);
+      if (!f.agreed) return [];
+      return [{ title: i.title, at: f.agreed.at, by: f.agreed.name, note: [f.time && `Time: ${f.time}`, f.cost && `Cost: ${f.cost}`].filter(Boolean).join(". ") || undefined }];
+    }),
+    accepted: handoffs.filter((i) => accepted(i)).map((i) => ({ title: i.title, at: accepted(i)!.at, by: accepted(i)!.name, note: accepted(i)!.note || undefined })),
+    notAccepted: handoffs.filter((i) => !accepted(i)).map((i) => i.title),
+    measures: report.measures,
+    files: docs.filter((d) => d.uploaded || d.state === "ready").map((d) => ({ name: d.name, phase: d.layer ? PHASE[d.layer] ?? "" : "Project" })).sort((a, b) => a.phase.localeCompare(b.phase) || a.name.localeCompare(b.name)),
+    care: of("care").filter((i) => i.status !== "done").map((i) => {
+      const f = CareFields.safeParse(i.fields);
+      const hours = f.success && f.data.hours ? `${f.data.hours} hours a month` : undefined;
+      return { title: i.title, at: i.dueDate, note: [hours, i.body].filter(Boolean).join(". ") || undefined };
+    }),
+    open: [
+      ...items.filter((i) => isWork(i) && i.kind !== "care" && i.status !== "done").map((i) => ({ title: i.title, at: i.dueDate, by: i.assigneeId ? names.get(i.assigneeId) : undefined })),
+      ...report.risks.map((r) => ({ title: `Risk: ${r.title}`, at: r.dueDate, by: r.owner })),
+    ],
+    lessons: of("retro").map((i) => ({ title: i.title, note: i.body || undefined })),
+    budget: report.budget,
+  };
+}

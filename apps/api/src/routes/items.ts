@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, UpdateItemInput, canApprove, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant } from "@1neon/domain";
+import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env } from "../lib/http.ts";
@@ -58,7 +58,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.kind === "proposal") fail(400, "invalid", "Proposal revisions are made by issuing the proposal.");
     if (input.kind === "invoice" || input.kind === "payment") fail(400, "invalid", "Invoices and payments are made through Billing.");
     // Agreements and acceptances are recorded by their own routes, by the people allowed to give them
-    if (input.kind === "purchase" || input.kind === "handoff") { delete input.fields.agreed; delete input.fields.accepted; }
+    if (input.kind === "purchase" || input.kind === "handoff" || input.kind === "change") { delete input.fields.agreed; delete input.fields.accepted; }
     // Options are neon1's proposals: neon1 writes, shares, and withdraws them; the client approves one
     if (input.kind === "option" && !who(c).actor.operator) fail(403, "neon1_only", "Options are proposed by neon1. Add a request instead, and they'll come back as options.");
     // Hours are neon1's own record of its work; which invoice bills them is set only by issuing one
@@ -161,6 +161,13 @@ export function itemRoutes(app: App, k: Kit) {
       if (was.buyer !== will.buyer) delete next.fields.agreed;
       // neon1 buys only with the client's initials on record (paid back at cost, with the receipt)
       if (will.buyer === "neon1" && !next.fields.agreed && (next.status === "bought" || next.status === "done") && item.status !== next.status) fail(409, "needs_agreement", "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.");
+    }
+    // A change's approval covers the time and cost it was given for; new numbers need a new approval,
+    // and a change that touches either is done only once the decision maker has agreed
+    if (item.kind === "change") {
+      const was = ChangeFields.parse(item.fields), will = ChangeFields.parse(next.fields);
+      if (was.time !== will.time || was.cost !== will.cost) delete next.fields.agreed;
+      if (changeNeedsApproval(next.fields) && next.status === "done" && item.status !== "done") fail(409, "needs_agreement", "This change affects the agreed time or cost, so it waits for the decision maker's initials.");
     }
     // Completion is its own event: an edit to wording, assignee, or fields never moves it
     next.completedAt = completionAfter(item, next.status, next.updatedAt);
@@ -385,7 +392,7 @@ export function itemRoutes(app: App, k: Kit) {
   });
 
   /** The record a decision maker gives about one item: initials on a purchase neon1 makes, or acceptance of a handover step */
-  async function decide(c: Context<Env>, kind: "purchase" | "handoff") {
+  async function decide(c: Context<Env>, kind: "purchase" | "handoff" | "change") {
     const p = await project(c);
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
     const it = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
@@ -400,6 +407,17 @@ export function itemRoutes(app: App, k: Kit) {
     if (PurchaseFields.parse(it.fields).buyer !== "neon1") fail(400, "invalid", "Only items neon1 buys for you need your agreement.");
     const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "purchase.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) agreed neon1 buys "${it.title}", paid back at cost` })]);
+    return c.json(next);
+  });
+
+  app.post("/t/:tid/projects/:pid/items/:iid/approve-change", async (c) => {
+    const { p, it, u, ts, by } = await decide(c, "change");
+    const input = await body(c, AgreeInput);
+    if (input.version !== it.version) fail(409, "conflict", "This change was edited since you read it. Review it again.", it);
+    const f = ChangeFields.parse(it.fields);
+    if (!f.time && !f.cost) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
+    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}` })]);
     return c.json(next);
   });
 

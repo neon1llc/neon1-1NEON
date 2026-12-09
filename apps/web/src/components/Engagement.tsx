@@ -1,0 +1,109 @@
+// apps/web/src/components/Engagement.tsx - The engagement's own checks, shown where the work is: the
+// kickoff checklist and care hours on a project's Overview, and a change's approval under the change.
+//
+// References: Salesforce Path's "guidance for success" and Linear's project overview (a short list of
+// what the stage needs, read from the record); APM change control (impact before the baseline moves,
+// then a named approval); Accelo's retainer usage (hours used against hours included, per period).
+
+
+import { CareFields, ChangeFields, canApprove, isOwnOrg, type Item, type Project } from "@1neon/domain";
+import { Check } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router";
+import { api } from "../lib/api.ts";
+import { careBurn } from "../lib/care.ts";
+import { problem, useRefresh } from "../lib/hooks.ts";
+import { kickoff, kickoffOpen } from "../lib/kickoff.ts";
+import { useOrg, useSession } from "./Shell.tsx";
+import { dateLabel, useToast } from "./ui.tsx";
+
+
+/** Hours with at most two decimals and no trailing zeros (6.5, 10) */
+const hours = (n: number) => String(Math.round(n * 100) / 100);
+
+
+/** What to settle before the work starts, each line read from the project and linked to where it's settled */
+export function KickoffCard({ project, items, base, closed }: { project: Project; items: Item[]; base: string; closed: boolean }) {
+  const steps = kickoff(project, items);
+  if (!kickoffOpen(steps, items, closed)) return null;
+  const done = steps.filter((s) => s.done).length;
+  return (
+    <div className="in-motion"><section className="card kickoff" aria-labelledby="kickoff-h">
+      <h2 id="kickoff-h" className="card-h">Kickoff <small>{done}/{steps.length}</small></h2>
+      <ul className="im-list">
+        {steps.map((s) => (
+          <li key={s.id} className={s.done ? "is-done" : undefined}>
+            <span className="kick-mark" aria-hidden="true">{s.done && <Check size={14} strokeWidth={3} />}</span>
+            {s.done ? <span>{s.label}<span className="sr">, done</span></span> : <Link to={`${base}/${s.to}`}>{s.label}</Link>}
+          </li>
+        ))}
+      </ul>
+    </section></div>
+  );
+}
+
+
+/** Hours used this month against the hours each open care plan includes */
+export function CareHours({ items, today }: { items: Item[]; today: string }) {
+  const plans = careBurn(items, today);
+  if (!plans.length) return null;
+  return (
+    <div className="card care-hours" style={{ display: "grid", gap: "var(--sp-2)" }}>
+      <h2 className="card-h">Care hours</h2>
+      {plans.map((p) => (
+        <div key={p.id} className="care-plan">
+          <div className="care-line"><span>{p.title}</span><b className={p.over ? "late" : undefined}>{hours(p.used)} of {hours(p.included)} used</b></div>
+          <div className={`progress${p.over ? " over" : ""}`} role="img" aria-label={`${hours(p.used)} of ${hours(p.included)} hours used`}><i style={{ width: `${Math.min(1, p.used / p.included) * 100}%` }} /></div>
+          <p className="small muted">{p.lapsed ? `Renewal was due ${dateLabel(p.renews)}` : `${p.over ? `${hours(p.used - p.included)} over` : `${hours(p.left)} left`} · renews ${dateLabel(p.renews)}`}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+
+/** Under a change: what it does to the agreed time and cost, and the decision maker's initials */
+export function ChangeApproval({ item, path, project }: { item: Item; path: string; project: Project }) {
+  const { org, access, prospect } = useOrg();
+  const me = useSession();
+  const toast = useToast();
+  const refresh = useRefresh(org.id);
+  const [initials, setInitials] = useState("");
+  const f = ChangeFields.safeParse(item.fields);
+  if (!f.success || (!f.data.time && !f.data.cost)) return null;
+  const { time, cost, agreed } = f.data;
+  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
+  const approve = async () => {
+    try {
+      await api(`${path}/items/${item.id}/approve-change`, { method: "POST", body: { version: item.version, initials } });
+      toast(`Approved: ${item.title}`);
+    } catch (e) {
+      toast(problem(e));
+    }
+    refresh();
+  };
+  return (
+    <>
+      <div className="purchase-meta">
+        {time && <span>Time: {time}</span>}
+        {cost && <span>Cost: {cost}</span>}
+        {agreed ? <span className="small muted">approved {agreed.initials} ({agreed.name}), {dateLabel(agreed.at.slice(0, 10))}</span> : <span className="tag warn">Needs approval</span>}
+      </div>
+      {!agreed && decider && (
+        <form className="line" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
+          <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>
+          <input id={`chg-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: 80 }} autoComplete="off" />
+          <button className="btn btn-ghost btn-sm" disabled={!initials.trim()}>Approve with initials</button>
+        </form>
+      )}
+      {!agreed && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}
+    </>
+  );
+}
+
+
+/** A care plan's hours as one short phrase for its row, when it includes any */
+export function careTag(item: Item) {
+  const f = CareFields.safeParse(item.fields);
+  return f.success && f.data.hours ? `${hours(f.data.hours)} hours a month` : undefined;
+}

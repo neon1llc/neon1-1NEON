@@ -3344,3 +3344,19 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .im-list .late { color: var(--red); font-weight: 600; }
 /* The narrowest phones: less side padding, so "Normalize" fits whole */
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }
+/* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
+.kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
+.kickoff .im-list li.is-done { color: var(--muted); }
+.kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line); border-radius: 50%; color: var(--accent-fg, var(--bg)); }
+.kickoff li.is-done .kick-mark { background: var(--accent); border-color: var(--accent); }
+/* Care hours: used against included, per plan */
+.care-plan { display: grid; gap: var(--sp-1); }
+.care-plan p { margin: 0; }
+.care-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-sm); }
+.care-line b { white-space: nowrap; }
+.care-line b.late { color: var(--red); }
+.progress.over i { background: var(--red); }
+/* Two short fields side by side in an add form; stacked on a phone */
+.add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: center; }
+.add-pair .add-date { display: flex; align-items: center; gap: var(--sp-2); }
+@media (max-width: 640px) { .add-pair { grid-template-columns: 1fr; } }

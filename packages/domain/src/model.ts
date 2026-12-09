@@ -653,6 +653,30 @@ export const RiskFields = z.object({
 export type RiskFields = z.infer<typeof RiskFields>;
 
 
+/** A change to the agreed work: what it does to the time and the cost, and the decision maker's
+ * initials once they agree. A change with neither is ordinary work and needs no one's approval */
+export const ChangeFields = z.object({
+  time: z.string().trim().max(120).default(""),
+  cost: z.string().trim().max(120).default(""),
+  agreed: Agreement.optional(),
+});
+export type ChangeFields = z.infer<typeof ChangeFields>;
+
+/** Whether a change touches the agreed time or cost, and so waits on the decision maker */
+export const changeNeedsApproval = (fields: Record<string, unknown>) => {
+  const f = ChangeFields.parse(fields);
+  return Boolean(f.time || f.cost) && !f.agreed;
+};
+
+
+/** Care that includes hours: how many each month, and the day the current month of care ends */
+export const CareFields = z.object({
+  hours: z.number().positive().max(1000).optional(),
+  renews: z.string().date().optional(),
+});
+export type CareFields = z.infer<typeof CareFields>;
+
+
 /** A client's own words about the work, given with a handover acceptance */
 export const Quote = z.object({ text: z.string().trim().min(1).max(500), mayQuote: z.boolean() });
 
@@ -669,6 +693,8 @@ export const HandoffFields = z.object({
 export const itemFields: Partial<Record<ItemKind, z.ZodType>> = {
   purchase: PurchaseFields,
   risk: RiskFields,
+  change: ChangeFields,
+  care: CareFields,
   time: TimeFields,
   handoff: HandoffFields,
   option: OptionFields,

@@ -2,6 +2,7 @@
 // from the same records its readers already see.
 
 import {
+  changeNeedsApproval,
   currentDecision,
   dollars,
   hoursLogged,
@@ -64,6 +65,7 @@ export interface StatusReport {
     options: string[];
     files: string[];
     signoffs: string[];
+    changes: string[];
     purchases: string[];
     invoices: ReportInvoice[];
     waitingOnYou?: string;
@@ -102,7 +104,7 @@ export function riskRating(fields: Record<string, unknown>) {
 
 
 /** Work records shown on the Board and Timeline, without proposal, metric, or purchase rows */
-function isWork(item: Item) {
+export function isWork(item: Item) {
   return !RECORD_KINDS.has(item.kind) && !WORK_EXCLUSIONS.has(item.kind);
 }
 
@@ -197,6 +199,7 @@ export function statusReport(
         ...items.filter((item) => item.kind === "signoff" && item.status !== "done").map((item) => item.title),
         ...(readyToAccept ? ["Accept the handover"] : []),
       ],
+      changes: items.filter((item) => item.kind === "change" && item.status !== "done" && changeNeedsApproval(item.fields)).map((item) => item.title),
       purchases: items.filter((item) => item.kind === "purchase" && item.fields.buyer === "neon1" && !item.fields.agreed).map((item) => item.title),
       invoices: dueInvoices,
       waitingOnYou: project.waiting?.need,

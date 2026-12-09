@@ -1,0 +1,70 @@
+// apps/api/src/change.test.ts - A change that touches the agreed time or cost waits for the decision maker.
+
+
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const OP = "pradeep@neon1.tech";
+const EDITOR = "tomas@harborlineoutfitters.example";
+let repo: Repo;
+let s: Awaited<ReturnType<typeof seed>>;
+let app: ReturnType<typeof createApp>;
+let base: string;
+
+
+beforeEach(async () => {
+  repo = new Repo(new MemoryTable());
+  s = await seed(repo, OP);
+  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage() });
+  const pid = (await repo.listProjects(s.acme.id)).find((p) => p.key === "FLOW-1")!.id;
+  base = `/t/${s.acme.id}/projects/${pid}/items`;
+});
+
+
+/** Call the API as a member of the seeded organization */
+async function call(who: string, method: string, path: string, body?: unknown) {
+  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": who }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text();
+  return { status: r.status, json: text ? JSON.parse(text) : undefined };
+}
+
+const add = (fields: Record<string, unknown>) => call(OP, "POST", base, { kind: "change", title: "Add a second pickup location", fields });
+
+
+describe("change approval", () => {
+  it("records the decision maker's initials against the stated time and cost", async () => {
+    const made = await add({ time: "One more week", cost: "About 6 hours", agreed: { by: "x", name: "x", initials: "X", at: "2026-01-01T00:00:00.000Z" } });
+    expect(made.status).toBe(201);
+    expect(made.json.fields.agreed).toBeUndefined();
+    const ok = await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" });
+    expect(ok.status).toBe(200);
+    expect(ok.json.fields.agreed).toMatchObject({ initials: "PR", name: "Priya Raman" });
+  });
+
+  it("refuses an editor who isn't the decision maker, and a stale read", async () => {
+    const made = await add({ time: "One more week" });
+    expect((await call(EDITOR, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "TG" })).status).toBe(403);
+    expect((await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version + 1, initials: "PR" })).status).toBe(409);
+  });
+
+  it("holds the change open until it is approved, and asks again when its numbers change", async () => {
+    const made = await add({ cost: "About 6 hours" });
+    const early = await call(OP, "PATCH", `${base}/${made.json.id}`, { version: made.json.version, status: "done" });
+    expect(early.status).toBe(409);
+    const ok = await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" });
+    const edited = await call(OP, "PATCH", `${base}/${made.json.id}`, { version: ok.json.version, fields: { cost: "About 10 hours" } });
+    expect(edited.status).toBe(200);
+    expect(edited.json.fields.agreed).toBeUndefined();
+  });
+
+  it("needs no approval when neither time nor cost changes", async () => {
+    const made = await add({});
+    expect((await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" })).status).toBe(400);
+    expect((await call(OP, "PATCH", `${base}/${made.json.id}`, { version: made.json.version, status: "done" })).status).toBe(200);
+  });
+});
