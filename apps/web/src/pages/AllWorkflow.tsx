@@ -5,17 +5,21 @@
 import { isClosed } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 import { Board } from "../components/Board.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Empty } from "../components/ui.tsx";
+import { Empty, layerFromSlug } from "../components/ui.tsx";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
+import "../styles/phase-board.css";
 
 
 // The operator's read-only board across every client, refreshed every 30 seconds
 export function AllWorkflow() {
   const all = useQuery({ queryKey: ["all-projects"], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
+  const [params] = useSearchParams();
+  const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
   // Lanes by organization or one combined board
   const [view, setView] = useState<"lanes" | "board">("lanes");
   useTopBar(<span>All clients · Workflow</span>, []);
@@ -42,7 +46,7 @@ export function AllWorkflow() {
       {data && data.projects.length === 0 && <Empty text="No projects in any organization yet." />}
       {/* One board: the default stages, each card tagged with its client ID */}
       {data && view === "board" && (
-        <Board stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} />
+        <Board stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} phaseFilter={phaseFilter} />
       )}
       {/* By organization: one lane per client with its own stages; empty clients are skipped */}
       {data && view === "lanes" && (
@@ -56,7 +60,7 @@ export function AllWorkflow() {
             return (
               <section className="lane" key={o.id}>
                 <h3 aria-level={2}>{o.name} <span className="tag client">{o.clientId}</span> <span className="muted small">{counts}</span></h3>
-                <Board stages={o.stages} projects={mine} hrefFor={(p) => href(p.tenantId, p.key)} />
+                <Board stages={o.stages} projects={mine} hrefFor={(p) => href(p.tenantId, p.key)} phaseFilter={phaseFilter} />
               </section>
             );
           })}
