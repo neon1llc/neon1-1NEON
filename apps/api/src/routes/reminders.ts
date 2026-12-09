@@ -5,6 +5,7 @@
 import {
   InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, todayIn, undisputedOn, wants,
   type ClientDecision, type ProposalFields, type Tenant,
+  longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { alertNeon1 } from "../lib/alert.ts";
@@ -233,7 +234,7 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
           try {
             await repo.table.write([
               { put: { PK: `T#${t.id}`, SK: `REMIND#inv#${i.id}`, at: at.toISOString() }, guard: { create: true } },
-              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${f.dueDate}, and ${money(owed)} is still owed. Pay it from the invoice, or tell me which part you dispute` }),
+              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. Pay it from the invoice, or tell me which part you dispute` }),
             ]);
             sent++;
           } catch {

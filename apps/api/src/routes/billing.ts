@@ -8,6 +8,7 @@ import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
   balanceOf, canonical, creditRoomOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
+  longDay,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -278,7 +279,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const billsHours = (issued.type === "final" || issued.type === "progress") && Boolean(agreed) && priceOf((agreed!.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
     const hours = billsHours ? items.filter((i) => i.kind === "time" && !i.fields.invoiceId).slice(0, 90) : [];
     const stamped = hours.map((h) => repo.itemOp({ ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: h.version }));
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...stamped, repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${money(invoiceTotal(issued))}, due ${new Date(`${issued.dueDate}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })}` })]);
+    await repo.table.write([repo.itemOp(next, { version: it.version }), ...stamped, repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${money(invoiceTotal(issued))}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}` })]);
     await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
     return c.json(next);
   });

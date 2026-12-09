@@ -35,6 +35,8 @@ const TOP = 10;
 // Embedded pieces are kept 120 days from when they were made
 const KEEP_S = 120 * 86_400;
 const HEALTH: Record<string, string> = { not_started: "not assessed yet", on_track: "on track", at_risk: "at risk", off_track: "off track" };
+// Kinds nobody is assigned to, so "no owner" would only mislead
+const UNOWNED = new Set(["option", "metric", "decision", "update"]);
 const LAYER_SLUG = { needs: "needs", execution: "execute", observation: "observe", next: "normalize" } as const;
 
 // A piece's identity: two FNV-1a passes over its text (not a security hash; it only spots changed text), and
@@ -85,7 +87,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
     for (const i of list) {
       // Records other than decisions (invoices, payments, hours, revisions) aren't project knowledge
       if (RECORD_KINDS.has(i.kind) && i.kind !== "decision") continue;
-      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId ? "" : ", no owner"})`, i.title, i.body].filter(Boolean).join("\n") });
+      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body].filter(Boolean).join("\n") });
     }
     for (const pg of pages) {
       const href = pg.id === MAIN_PAGE ? `${base}/page` : base;

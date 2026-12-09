@@ -95,3 +95,7 @@ export function formatWhen(at: Date, zone?: string): string {
   const sameDay = date(local) === date(utc);
   return plain(`${head} ${local.timeZoneName} (${utc.hour}:${utc.minute} UTC${sameDay ? "" : `, ${utc.month} ${utc.day}`})`);
 }
+
+
+/** A calendar day (YYYY-MM-DD, or a time that starts with one) written out: "December 4, 2026" */
+export const longDay = (day: string): string => new Date(`${day.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
