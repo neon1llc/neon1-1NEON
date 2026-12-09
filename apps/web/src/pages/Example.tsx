@@ -39,7 +39,7 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
   const logged = s.hours.slice().sort((a, b) => b.when - a.when);
   return {
     needs: {
-      lead: "What the client wants, what I learned, the options, and the choice.",
+      lead: "What the client wants, what was learned, the options, and the choice.",
       cards: [
         { title: "Request", lines: [["Currently", s.project.today], ["Goal", s.project.outcome], ["Example", s.project.example]] },
         { title: "What neon1 learned", lines: ["From the first call and a look at real records. The client can correct it."], list: [
@@ -178,7 +178,7 @@ function carriedCards(s: Scenario, layer: Layer): Card[] {
   const here = outlineOfScenario(s).filter((x) => x.layer === layer);
   if (layer === "needs" || !here.length) return [];
   const label = (id: OutlinePart) => OUTLINE_PARTS.find((x) => x.id === id)!.label;
-  return [{ title: "From the outline", lines: [`What ${s.owner.first} wrote before the work started, so I don't ask again.`], list: here.map((x) => ({ text: `${label(x.id)}: ${x.went}`, state: "done" as const })) }];
+  return [{ title: "From the outline", lines: [`What ${s.owner.first} wrote before the work started, so nothing is asked twice.`], list: here.map((x) => ({ text: `${label(x.id)}: ${x.went}`, state: "done" as const })) }];
 }
 
 /** This engagement's readiness at each step, from the same function the portal uses, so the percents are the portal's own */

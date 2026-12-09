@@ -1,6 +1,6 @@
 # Cookies and browser storage
 
-*Last updated November 25, 2026.* Matrix or Sentinel and light or dark mode are saved separately, shared with neon1.tech. Older theme preferences remain readable during migration. There is no new tracking.
+*Last updated December 9, 2026.* Matrix or Sentinel and light or dark mode are saved separately, shared with neon1.tech. Older theme preferences remain readable during migration. There is no new tracking.
 
 This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses analytics, advertising, or tracking of any kind.
 
@@ -54,7 +54,7 @@ The portal also saves, on your device only:
 
 Your other preferences are saved with your account.
 
-The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.tech/1NEON/live) run entirely in your browser. Once their pages and files have loaded from neon1.tech, they make no further calls: nothing you do in them is sent to me or to anyone else, and they use no analytics, fonts, or media from other sites. The interactive demo keeps your changes where your browser allows, and otherwise lasts until you close or reload the tab. The guided walkthrough starts from fresh fictional data on every load and never saves its data.
+The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.tech/1NEON/live) run entirely in your browser. Once their pages and files have loaded from neon1.tech, they make no further calls: nothing you do in them is sent to neon1 or to anyone else, and they use no analytics, fonts, or media from other sites. The interactive demo keeps your changes where your browser allows, and otherwise lasts until you close or reload the tab. The guided walkthrough starts from fresh fictional data on every load and never saves its data.
 
 | Saved item | What it's for | How long it lasts |
 |---|---|---|
@@ -65,4 +65,4 @@ The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.t
 | `1neon.liveFrom` (session storage) | Guided walkthrough: the page and answer you opened it from, so Exit takes you back there | Until the tab closes |
 | `1neon.liveSpeed` (local storage) | The walkthrough speed you picked | Until you clear it |
 
-If I add optional cookies or storage, such as analytics, I'll update this notice and ask for your consent first.
+If neon1 adds optional cookies or storage, such as analytics, neon1 will update this notice and ask for your consent first.

@@ -190,7 +190,7 @@ export function suggest(changes: Change[], options: OptionNow[]): { updates: Opt
         used = true;
       }
     } else if ((ch.field === "result" || ch.field === "why") && ch.kind === "changed" && after) {
-      const text = ch.field === "result" ? after.replace(/^Target result:\s*/i, "") : after.replace(/^(Why I recommend it|When to pick it):\s*/i, "");
+      const text = ch.field === "result" ? after.replace(/^Target result:\s*/i, "") : after.replace(/^(Why I recommend it|Why it's recommended|When to pick it):\s*/i, "");
       // Already applied from this copy: nothing left to do
       if (norm(String(o.fields[ch.field] ?? "")) === norm(text)) continue;
       u.fields[ch.field] = text;

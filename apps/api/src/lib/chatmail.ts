@@ -38,12 +38,12 @@ export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: s
     ...factMail({
       kicker: "chat reply",
       title: "Pradeep replied",
-      intro: ["I answered in your organization's chat in 1NEON, where everyone in it can see the conversation."],
+      intro: ["neon1 answered in your organization's chat in 1NEON, where everyone in it can see the conversation."],
       preheader: gist(o.body, 90),
       facts: [{ k: "Sent", v: sentAt(o.at, o.zone).replace(/^Sent /, "") }],
       blocks: [["Reply", o.body]],
       action: { label: "Open the conversation", url: o.url },
-      why: `You wrote to neon1 in 1NEON chat. I read it ${REPLY_HOURS_TEXT}.`,
+      why: `You wrote to neon1 in 1NEON chat. It gets read ${REPLY_HOURS_TEXT}.`,
     }),
     as: "portal" as const,
   };

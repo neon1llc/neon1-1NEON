@@ -34,6 +34,7 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- Screens, emails, and help name neon1 where they said "I" or "me": "Message neon1", "The reply comes by email", "Why it's recommended", "You will / neon1 will". Words in your own voice stay ("Email me a code", "Ask me to email you"). The service agreement is edition 2.6 with the same change and no new terms, so a 2.5 signature still covers approvals. The legal pages, FAQs, and Neo's guide follow the corpus.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
 - Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
 - Trin always answers with the open project's summary in hand, and knows each project's stage.

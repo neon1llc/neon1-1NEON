@@ -125,7 +125,7 @@ export function bugRoutes(app: App, k: Kit) {
     // Field by field, as the contact form answers, so the page shows each beside its field
     const problems: FieldProblems = {};
     const what = messageProblem(m.what);
-    if (what) problems.what = what.replace("Tell me a little more", "Add a little more").replace("Say what's going on.", "Say what happened.");
+    if (what) problems.what = what.replace("Say a little more", "Add a little more").replace("Say what's going on.", "Say what happened.");
     if (m.email) {
       const e = await emailProblem(d.vetting, m.email);
       if (e) problems.email = e;

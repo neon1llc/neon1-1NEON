@@ -33,7 +33,7 @@ export function useProspectEverywhere(me: Me): boolean | undefined {
 export function ProspectNote() {
   return (
     <p className="notice prospect-note" role="note">
-      <span>You're set up as a free account. <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message me</button> any time, or find other ways to reach neon1 on <Link to="/contact">Contact</Link>.</span>
+      <span>You're set up as a free account. <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> any time, or find other ways to reach neon1 on <Link to="/contact">Contact</Link>.</span>
     </p>
   );
 }
@@ -47,7 +47,7 @@ export function GuideCard({ me, prospect }: { me: Me; prospect: boolean }) {
     <section className="card guide-card" aria-labelledby="guide-h" data-tour="get-to-know">
       <h2 className="section-h" id="guide-h">Get to know 1NEON</h2>
       <ul className="guide-links">
-        <li><button type="button" className="linkish guide-chat" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message me</button><span className="muted small">Ask anything, right here in the chat</span></li>
+        <li><button type="button" className="linkish guide-chat" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button><span className="muted small">Ask anything, right here in the chat</span></li>
         <li><OutLink href={`${BASE_PATH}/example`}>A sample project</OutLink><span className="muted small">Three made-up clients, start to finish</span></li>
         {prospect
           ? <li><OutLink href="/1NEON/live?play=free">From sign-up to client</OutLink><span className="muted small">A six-minute walkthrough</span></li>
@@ -116,15 +116,15 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const toggle = (key: string) => setPicked(chosen.includes(key) ? chosen.filter((k) => k !== key) : [...chosen, key].slice(-limit));
   const callAsked = requestOpen(asked.data?.call?.at, "call") ? asked.data!.call! : undefined;
   const intro = prospect
-    ? "An assessment is my read of what's written here, plausible approaches, and the first questions to settle."
-    : "An assessment is my read of what's written here, plausible approaches, and the first questions to settle, before any options or prices.";
+    ? "An assessment is a written read of what's here, plausible approaches, and the first questions to settle."
+    : "An assessment is a written read of what's here, plausible approaches, and the first questions to settle, before any options or prices.";
   // The chat with Pradeep opens in Neo's panel, wherever the person is (components/Neo.tsx listens)
-  const chat = <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message me</button>;
+  const chat = <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>;
   const call = !prospect
-    ? <span className="helper next-call">Rather talk it through? <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message me</button> or <Link to="/contact">contact neon1</Link></span>
+    ? <span className="helper next-call">Rather talk it through? <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> or <Link to="/contact">contact neon1</Link></span>
     : callAsked
       ? <span className="helper next-call" role="status">Call requested {dateLabel(callAsked.at)}. You can ask again from {dateLabel(callAsked.again)}. Or {chat}.</span>
-      : <span className="helper next-call">To talk first, <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message me</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask me to email you</button>.</span>;
+      : <span className="helper next-call">To talk first, <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask me to email you</button>.</span>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["requests", orgId] });
 
   const startEdit = () => {
@@ -141,7 +141,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
       const r = await api<{ state: string; dueAt: string }>(`/t/${orgId}/requests/assessment`, { method: "PUT", body: { note, projects: chosen } });
       setEditing(false);
       setPicked(undefined);
-      toast(r?.state === "sent" ? "Sent. I'll reply by email." : `Saved. It goes to me at ${new Date(r?.dueAt ?? Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} unless you change it.`);
+      toast(r?.state === "sent" ? "Sent. The reply comes by email." : `Saved. It goes to neon1 at ${new Date(r?.dueAt ?? Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} unless you change it.`);
     } catch (e) {
       setError(problem(e));
     }
@@ -168,7 +168,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
       await api(`/t/${orgId}/requests`, { method: "POST", body: { kind: "call", note: callNote, key: (callKey.current ||= crypto.randomUUID().replace(/-/g, "")) } });
       callKey.current = "";
       setCallNote("");
-      toast("Call requested. I'll reply by email.");
+      toast("Call requested. The reply comes by email.");
     } catch (e) {
       // An answer that says it's already asked is an answer, not something to retry under the same key
       if (e instanceof HttpError && e.status === 409) callKey.current = "";
@@ -214,8 +214,8 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   // Where the request stands, in a sentence
   const status = !saved || editing ? ""
     : saved.state === "waiting"
-      ? `Saved ${whenLabel(saved.editedAt)}. It goes to me at ${whenLabel(saved.dueAt)}, ${wait} minutes after your last change. Edit it as often as you like until then.`
-      : `Sent ${whenLabel(saved.sentAt)}. I'll reply by email. Edit it to send me an update.`;
+      ? `Saved ${whenLabel(saved.editedAt)}. It goes to neon1 at ${whenLabel(saved.dueAt)}, ${wait} minutes after your last change. Edit it as often as you like until then.`
+      : `Sent ${whenLabel(saved.sentAt)}. The reply comes by email. Edit it to send an update.`;
   const sentKeys = list.filter((p) => p.sentAt && !(saved?.state === "waiting" && saved.projects.includes(p.key)));
 
   return (
@@ -295,7 +295,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
       {/* The last look: what's being sent, what could still be added, and when it goes. Everything is optional */}
       <Dialog open={review} onClose={() => setReview(false)} label="Request an assessment" className="ask">
         <h2>{saved ? "Save these changes?" : "Request an assessment?"}</h2>
-        <p>I'll read what's written in <b>{listWords(chosen)}</b> and reply by email. Your note:</p>
+        <p>neon1 reads what's written in <b>{listWords(chosen)}</b> and replies by email. Your note:</p>
         <blockquote className="ns-quote">{note}</blockquote>
         {short.length > 0 && (
           <>
@@ -348,7 +348,7 @@ export function KeepCard({ orgId, slug, canKeep: mayKeep }: { orgId: string; slu
   return (
     <section className="card keep-card" aria-labelledby="keep-h">
       <h2 className="section-h" id="keep-h">Your account</h2>
-      <p className="small">Kept until <strong>{dateLabel(k.deleteOn)}</strong>. Any change you make here keeps it longer, and I'll email you before anything is deleted.</p>
+      <p className="small">Kept until <strong>{dateLabel(k.deleteOn)}</strong>. Any change you make here keeps it longer, and you get an email before anything is deleted.</p>
       {error && <p className="notice" role="alert">{error}</p>}
       <div className="actions">
         {k.canKeep && mayKeep && <button type="button" className="btn btn-sm" disabled={busy} title={`Adds 30 days to ${dateLabel(k.deleteOn)}`} onClick={() => void extend()}>{busy ? "Keeping…" : "Keep it 30 more days"}</button>}

@@ -95,7 +95,7 @@ export function Settings() {
           <ExportData />
           {/* Same entry as the menu and the profile, where people look for it */}
           <div className="card stack-tight">
-            <header className="card-top"><h2 className="card-h">Something not working?</h2><p>Tell me what happened, or what you think, on a page that opens in a new tab.</p></header>
+            <header className="card-top"><h2 className="card-h">Something not working?</h2><p>Say what happened, or what you think, on a page that opens in a new tab.</p></header>
             <ReportBug kind="buttons" />
           </div>
           <SuperControls />

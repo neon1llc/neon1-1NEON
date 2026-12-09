@@ -242,7 +242,7 @@ export function dormantEmail(t: Tenant, when: string, url: string) {
     facts: [{ k: "Suspended on", v: when }],
     action: { label: "Open 1NEON", url },
     why: `You're an admin of ${t.name} in 1NEON. An organization with no activity for ${INACTIVE_DAYS} days is suspended.`,
-    reply: "Reply to this email to reach me.",
+    reply: "Reply to this email to reach neon1.",
   });
   return { subject: subjectOf(`Sign in by ${when}`, t.name), ...mail };
 }

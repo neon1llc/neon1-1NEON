@@ -79,7 +79,7 @@ export function NewProject() {
     } catch (e) {
       const lost = e instanceof Unconfirmed;
       setUnsure(lost);
-      setError(lost ? "I couldn't confirm the project was made. Choose Check again to look without making a second one." : problem(e));
+      setError(lost ? "Couldn't confirm the project was made. Choose Check again to look without making a second one." : problem(e));
       setBusy(false);
     }
   };

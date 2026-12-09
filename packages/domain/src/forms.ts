@@ -286,7 +286,7 @@ export function textProblem(text: string, what = "this", min = MIN_ANSWER): stri
 export function messageProblem(text: string): string | undefined {
   const t = text.trim().replace(/\s+/g, " ");
   if (!t) return "Say what's going on.";
-  if (t.length < MIN_MESSAGE) return `Tell me a little more, at least ${MIN_MESSAGE} characters.`;
+  if (t.length < MIN_MESSAGE) return `Say a little more, at least ${MIN_MESSAGE} characters.`;
   if (looksLikeJunk(t)) return "Describe what's going on in a few words.";
   return undefined;
 }
@@ -296,7 +296,7 @@ export function messageProblem(text: string): string | undefined {
  * what to tell them, or undefined when it's fine */
 export function assessmentNoteProblem(text: string): string | undefined {
   const t = text.trim().replace(/\s+/g, " ");
-  if (!t) return "Add a note for me to keep in mind.";
+  if (!t) return "Add a note for neon1 to keep in mind.";
   if (t.length < MIN_ASSESSMENT_NOTE) return `Too short. Add a little more: at least ${MIN_ASSESSMENT_NOTE} characters.`;
   if (looksLikeJunk(t)) return "Write it in a few real words.";
   if (offensive(text)) return "Reword the note.";

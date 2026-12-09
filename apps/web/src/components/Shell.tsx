@@ -409,7 +409,7 @@ function SignIn() {
           </>
         )}
         {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
-        {unsure && <p className="notice" role="alert">I couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
+        {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : "Sign-in didn't finish. Try again."}</p>}
         {/* The demo: no accounts, just pick who to be */}
         {PICKER && (

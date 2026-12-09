@@ -411,7 +411,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
       facts: [sent],
       action: { label: "Open 1NEON", url: portal },
       why: `You have a free 1NEON account for ${t.name}, and nothing has changed in it for a while.`,
-      reply: "Reply to this email to reach me.",
+      reply: "Reply to this email to reach neon1.",
     });
     return { subject: subjectOf("Checking in", t.name), ...mail, as: "trial" as SenderKind, replyTo: "hello@neon1.tech" };
   }
@@ -425,7 +425,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
     action: { label: "Open 1NEON to keep it", url: portal },
     why: `You have a free 1NEON account for ${atEnd(t.name)} A final notice comes after three quiet weeks, and the account is deleted nine days later.`,
     settings: { text: "After it closes, you can start fresh.", url: signup, label: "Sign up again" },
-    reply: "Reply to this email to reach me.",
+    reply: "Reply to this email to reach neon1.",
   });
   return { subject: subjectOf(`Free account closes ${when}`, t.name), ...mail, as: "trial" as SenderKind, replyTo: "hello@neon1.tech" };
 }

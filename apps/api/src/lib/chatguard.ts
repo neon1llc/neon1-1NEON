@@ -102,14 +102,14 @@ export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Cont
   const born = Date.parse(user.createdAt);
   if (Number.isFinite(born) && Date.now() - born < CHAT_NEW_ACCOUNT.ageMs) {
     const n = await repo.table.increment("COUNTER", `CHATNEW#${user.id}`, 1, until());
-    if (n > CHAT_NEW_ACCOUNT.max) await refuse(429, "new_account", "Give me a little time to read these before you send more.");
+    if (n > CHAT_NEW_ACCOUNT.max) await refuse(429, "new_account", "Give neon1 a little time to read these before you send more.");
   }
 
   // This person's hourly and daily allowance; a free account's is smaller
   const limit = CHAT_LIMITS[free ? "free" : "client"];
   const h = await repo.table.increment("COUNTER", `CHAT#${user.id}#${hour()}`, 1, until());
   const d = await repo.table.increment("COUNTER", `CHAT#${user.id}#${day()}`, 1, until());
-  if (h > limit.hourly || d > limit.daily) await refuse(429, "too_many_messages", "That's a lot of messages for now. I'll read what's here and answer when I can.");
+  if (h > limit.hourly || d > limit.daily) await refuse(429, "too_many_messages", "That's a lot of messages for now. They get read and answered in turn.");
 
   // This network address's allowance across every account, so many sign-ups don't multiply a person's allowance
   const ip = await ipKey(c);

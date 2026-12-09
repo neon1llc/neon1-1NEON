@@ -56,7 +56,7 @@ export function neoRoutes(app: App, k: Kit) {
     const month = day.slice(0, 7);
     const spentMicros = Number((await repo.table.get("COUNTER", `NEO#${month}`))?.n ?? 0);
     if (spentMicros >= budget.monthlyUsd * 1_000_000) {
-      fail(429, "neo_month", "Neo has reached this month's limit and is resting until the 1st. Email hello@neon1.tech, and I'll answer directly.");
+      fail(429, "neo_month", "Neo has reached this month's limit and is resting until the 1st. Email hello@neon1.tech for a direct answer.");
     }
 
     // Reads as the caller: the same headers that identified them, sent back through this app. The edge secret goes

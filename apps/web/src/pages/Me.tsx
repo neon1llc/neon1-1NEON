@@ -435,7 +435,7 @@ export function MePage() {
           </div>
           {/* Something broken or confusing: straight to neon1, with the page and theme */}
           <div className="settings-row">
-            <span><b>Something not working?</b><br /><span className="muted">Tell me what happened, or what you think, on a page that opens in a new tab.</span></span>
+            <span><b>Something not working?</b><br /><span className="muted">Say what happened, or what you think, on a page that opens in a new tab.</span></span>
             <span className="actions"><ReportBug kind="buttons" /></span>
           </div>
         </div>

@@ -53,7 +53,7 @@ export const GUIDES: Record<PageKey, Guide> = {
       { at: "coming-up", title: "Calendar", text: "Work due, milestones, targets, and your events. Choose a day to see or add. Past, Overdue, Upcoming, and Repeated open below." },
       { at: "glance", title: "Projects at a glance", text: "Each project's stage, health, progress, late work, and what's next." },
       { at: "weekly", title: "Finished per week", text: "Items finished each week for the last eight weeks." },
-      { at: "get-to-know", title: "Get to know 1NEON", text: "A way to message me, a sample project, a walkthrough, the demo, and the FAQs. Hide it when you're done." },
+      { at: "get-to-know", title: "Get to know 1NEON", text: "A way to message neon1, a sample project, a walkthrough, the demo, and the FAQs. Hide it when you're done." },
       { at: "get-started", title: "Get started", text: "A short setup checklist. It goes away when done." },
       { at: "activity", title: "Activity log", text: "What people did lately, newest first, with each edit's changes. Scroll inside it for more." },
     ],
@@ -141,7 +141,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   contact: {
     title: "Contact",
     purpose: "Chat, email, call or text, send a message, or book a call.",
-    howto: ["Chat is shared with everyone in your organization. Turn on private to keep a message between you and me.", "Write about a project in that project, so it stays together."],
+    howto: ["Chat is shared with everyone in your organization. Turn on private to keep a message between you and neon1.", "Write about a project in that project, so it stays together."],
     tour: [],
   },
   all: {
@@ -284,7 +284,7 @@ const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour an
 // The round button at the bottom right, named for what it holds here: Neo where its signed-in model is on, Trin inside an organization that has it
 function chatStep(neo: boolean, trin: boolean, operator: boolean): Step {
   const asks = [neo && "Neo about 1NEON", trin && "Trin about your projects"].filter(Boolean).join(", ");
-  const talk = operator ? "write in the chat" : "message me";
+  const talk = operator ? "write in the chat" : "message neon1";
   return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: asks ? `Ask ${asks}, or ${talk}.` : `${talk[0]!.toUpperCase()}${talk.slice(1)}.` };
 }
 

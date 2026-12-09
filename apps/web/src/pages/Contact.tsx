@@ -32,9 +32,9 @@ export function ContactPage() {
       {/* Two cards side by side on a wide screen: the ways in, then when to expect an answer */}
       <div className="cols2">
         <section className="card contact-ways">
-          <h2 className="card-h">Ways to reach me</h2>
+          <h2 className="card-h">Ways to reach neon1</h2>
           <dl className="facts">
-            <div><dt>Chat</dt><dd><button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message me here</button></dd></div>
+            <div><dt>Chat</dt><dd><button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1 here</button></dd></div>
             <div><dt>Email</dt><dd><OutLink href={`mailto:${CONTACT.email}`}>{CONTACT.email}</OutLink></dd></div>
             <div><dt>Call or text</dt><dd><OutLink href={`tel:${CONTACT.phone}`} title={CONTACT.phoneDigits}>{CONTACT.phoneLabel}</OutLink> <span className="muted small">{CONTACT.phoneDigits}</span></dd></div>
             <div><dt>Write it out</dt><dd><OutLink href={SITE_CONTACT}>Send a message</OutLink></dd></div>
@@ -42,7 +42,7 @@ export function ContactPage() {
           </dl>
         </section>
         <section className="card contact-ways">
-          <h2 className="card-h">When I answer</h2>
+          <h2 className="card-h">Hours</h2>
           <p style={{ margin: 0 }}>Monday to Thursday 6pm to 9pm, Friday 6pm to 8pm, and weekends 8am to 8pm, Eastern time, usually within a day.</p>
           <p className="muted small">About a project? Write in the project itself. More answers in the <Link to="/faqs">FAQs</Link>.</p>
         </section>

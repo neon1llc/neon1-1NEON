@@ -143,7 +143,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
   if (!open) {
     return (
       <>
-        <p className="notice" role="status">{info === null ? "Couldn't reach 1NEON. Check your connection and try again." : "Sign-up is paused right now. Email hello@neon1.tech, and I'll set you up."}</p>
+        <p className="notice" role="status">{info === null ? "Couldn't reach 1NEON. Check your connection and try again." : "Sign-up is paused right now. Email hello@neon1.tech to get set up."}</p>
         <p className="fine"><button className="linkish" onClick={onBack}>Back to sign-in</button></p>
       </>
     );
@@ -214,7 +214,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
         )}
       </div>
       {/* One line on a wide screen; narrower, the second sentence moves down whole (styles: .whole) */}
-      <p className="fine face-hint" id="su-face-hint"><span>Helps me see who I'd be working with. <span className="whole">You can add these later.</span></span></p>
+      <p className="fine face-hint" id="su-face-hint"><span>Shows neon1 who it would be working with. <span className="whole">You can add these later.</span></span></p>
       {/* Off-screen, not display:none, since some bots skip hidden fields; people and screen readers never reach it */}
       <div className="hp" aria-hidden="true">
         <input name="website" type="text" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore value={website} onChange={(e) => setWebsite(e.target.value)} />

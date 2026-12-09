@@ -70,7 +70,7 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
     action: { label: one ? `Open ${one.p.key}` : "Open your projects", url: one ? `${base}/${one.p.key}` : base },
     why: `You're a member of ${t.name}${free ? "'s free account" : ""} on 1NEON, and an outline there isn't finished yet.`,
     settings: { text: "Turn outline tips off in your 1NEON profile, under Notifications.", url: `${portal}me#notifications` },
-    reply: "Reply to this email to reach me.",
+    reply: "Reply to this email to reach neon1.",
   });
   return { subject: subjectOf("Outline tips", one ? `${one.p.key} ${one.p.name}` : t.name), ...mail, as: (free ? "trial" : "portal") as SenderKind, replyTo: "hello@neon1.tech" };
 }

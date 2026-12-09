@@ -155,7 +155,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
         </span>
       </div>
       {/* Where this copy stands: a draft, an earlier revision, or one past its price check */}
-      {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. I issue it as a numbered revision before an option can be approved.</p>}
+      {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. It's issued as a numbered revision before an option can be approved.</p>}
       {older && <p className="pp-state" role="status">This is an earlier revision. <Link to={`${base}/proposal`}>Read the latest, r{latestRev}</Link>.</p>}
       {stale && <p className="pp-state warn" role="status">Prices may have changed since {longDate(rev!.issuedAt)}. Ask neon1 to refresh this proposal before choosing an option.</p>}
     <PageIndex key={rev ? rev.issuedAt : "draft"} within="article.proposal" />
@@ -250,7 +250,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
                 {f.outsideCosts && <span><b>Paid directly by you:</b> {f.outsideCosts}</span>}
                 {f.ifEndedEarly && <span><b>If it ends early:</b> {f.ifEndedEarly}</span>}
               </p>
-              {f.why && <p><b>{f.recommended ? "Why I recommend it" : "When to pick it"}:</b> {f.why}</p>}
+              {f.why && <p><b>{f.recommended ? "Why it's recommended" : "When to pick it"}:</b> {f.why}</p>}
               {/* The price, opened up: what kind it is, the work behind the hours, and when it's paid */}
               {price && (
                 <div className="pp-basis">
@@ -289,19 +289,19 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
         <p className="pp-small">Prices are for the work described. A fixed price is the whole price for that work. An estimate is billed for the hours worked{DEMO ? "" : ", at the rate shown"}, and never above its high end unless you approve a change first. Accounts and subscriptions are in your name and billed to you directly, so nothing is marked up and nothing is lost if we stop working together. Items to buy are bought by you, unless you agree with your initials that neon1 buys them, paid back at cost with the receipt.</p>
       </Section>
 
-      {/* Shared and individual responsibilities, in the "You will / I will" pairs of neon1's proposals */}
+      {/* Shared and individual responsibilities, in the "You will / neon1 will" pairs of neon1's proposals */}
       <Section title="What each of us will do">
         <table className="pp-duties">
-          <thead><tr><th>You will</th><th>I will</th></tr></thead>
+          <thead><tr><th>You will</th><th>neon1 will</th></tr></thead>
           <tbody>
-            <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when I'm working, what I'll do, and answer your questions within one business day.</td></tr>
+            <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when work happens and what comes next, and answer your questions within one business day.</td></tr>
             <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
             {s.files.length > 0 && <tr><td>Send what I asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
             <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>
             <tr><td>Buy what the chosen option lists, in your name, and keep the receipts with the project.</td><td>Leave a runbook and every login in your name, and fix defects found in the first 30 days at no charge.</td></tr>
           </tbody>
         </table>
-        <p className="pp-small">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, I'll pause the timeline, tell you the same day, and give you a new date.</p>
+        <p className="pp-small">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, neon1 pauses the timeline, tells you the same day, and gives you a new date.</p>
       </Section>
 
       <Section title="Comments and agreement">
