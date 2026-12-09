@@ -419,7 +419,7 @@ resource "aws_cloudwatch_log_group" "trigger" {
 resource "aws_lambda_function" "api" {
   function_name = "${var.name}-api"
   role          = aws_iam_role.api.arn
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["arm64"]
   handler       = "index.handler"
   memory_size   = 1024
@@ -508,7 +508,7 @@ resource "aws_sns_topic_subscription" "sms_inbound" {
 resource "aws_lambda_function" "trigger" {
   function_name = "${var.name}-auth-trigger"
   role          = aws_iam_role.trigger.arn
-  runtime       = "nodejs22.x"
+  runtime       = "nodejs24.x"
   architectures = ["arm64"]
   handler       = "index.handler"
   memory_size   = 512
