@@ -9,7 +9,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
-import { cite, type TrinModel } from "./trin/trin.ts";
+import { cite, gather, type TrinModel } from "./trin/trin.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -70,6 +70,16 @@ describe("trin", () => {
     await repo.table.write([repo.pageOp({ tenantId: s.acme.id, projectId: p.id, id: "main", title: "Project page", state: "", text: "The loading dock closes at noon on Fridays", seen: {}, version: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), updatedBy: "u" }, { create: true })]);
     await call("POST", `/t/${s.acme.id}/trin`, { question: "When does the loading dock close?" });
     expect(seen[0]!.text).toContain("loading dock closes at noon");
+  });
+
+  it("includes a risk's likelihood, impact, and mitigation in its project chunk", async () => {
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+    await repo.saveItem({ tenantId: s.acme.id, projectId: p.id, id: "i_risk", kind: "risk", title: "Card updates may fail", body: "", status: "open", rank: "z", assigneeId: s.dana.id, dueDate: "2026-12-20", fields: { likelihood: "high", impact: "high", mitigation: "Keep the existing billing route ready." }, version: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), updatedBy: s.dana.id }, { create: true });
+    const result = await gather(repo, s.acme.id, s.acme.slug);
+    const chunk = result.chunks.find((x) => x.title === `${p.key}: Card updates may fail`)!;
+    expect(chunk.text).toContain("Likelihood: high");
+    expect(chunk.text).toContain("Impact: high");
+    expect(chunk.text).toContain("Mitigation: Keep the existing billing route ready.");
   });
 
   it("leads with the project in view, and says its stage", async () => {

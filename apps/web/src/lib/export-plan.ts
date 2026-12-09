@@ -26,7 +26,7 @@ export const DISK_MARGIN_BYTES = 64 * 1024 ** 2;
 export const safe = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
 
 /** Top-level names the export writes itself; a project folder never takes one */
-export const RESERVED = ["organization.json", "members.csv", "projects.csv", "decisions.csv", "invoices.csv", "payments.csv", "items.csv", "manifest.json", "README.txt", "files", "trash"];
+export const RESERVED = ["organization.json", "members.csv", "projects.csv", "decisions.csv", "invoices.csv", "payments.csv", "risks.csv", "items.csv", "manifest.json", "README.txt", "files", "trash"];
 
 /**
  * Hands out unique zip paths. Compared without case, since Windows and macOS treat "A.pdf" and "a.pdf"
@@ -240,6 +240,7 @@ export function readme(m: Manifest): string {
     "- projects.csv: one row per project, with its stage, health, dates, folder, and whether it's in Trash.",
     "- decisions.csv: every approved option, who signed, the typed name, and the reason.",
     "- invoices.csv and payments.csv: every issued invoice and every payment recorded against one, in dollars.",
+    "- risks.csv: every risk, its likelihood, impact, mitigation, owner, and next review date.",
     "- items.csv: every record on every project (requests, questions, requirements, options, tasks, updates,\n  checks, handover steps, and the rest), one row each.",
     ...(m.history === "included" ? [
       "- comments.csv: every comment on every record, with who wrote it and when.",

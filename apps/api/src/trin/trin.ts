@@ -87,7 +87,8 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
     for (const i of list) {
       // Records other than decisions (invoices, payments, hours, revisions) aren't project knowledge
       if (RECORD_KINDS.has(i.kind) && i.kind !== "decision") continue;
-      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body].filter(Boolean).join("\n") });
+      const risk = i.kind === "risk" ? i.fields : undefined;
+      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body, risk && `Likelihood: ${risk.likelihood}`, risk && `Impact: ${risk.impact}`, risk && `Mitigation: ${risk.mitigation}`, risk?.became && `Became: ${risk.became}`].filter(Boolean).join("\n") });
     }
     for (const pg of pages) {
       const href = pg.id === MAIN_PAGE ? `${base}/page` : base;

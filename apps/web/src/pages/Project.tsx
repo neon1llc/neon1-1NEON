@@ -46,6 +46,7 @@ export const KIND_LABEL: Record<ItemKind, [string, string]> = {
   task: ["Task", "Tasks"],
   milestone: ["Milestone", "Milestones"],
   change: ["Change", "Changes"],
+  risk: ["Risk", "Risks"],
   update: ["Update", "Status updates"],
   purchase: ["Purchase", "Purchases"],
   invoice: ["Invoice", "Invoices"],

@@ -191,7 +191,7 @@ describe("export end to end", () => {
     const { m, zip } = await run({ live: [], trash: [], orgDocs: [], members: 0 });
     expect(m.complete).toBe(true);
     expect(m.files).toEqual([]);
-    expect(paths(zip)).toEqual(["README.txt", "activity.csv", "activity.json", "comments.csv", "decisions.csv", "invoices.csv", "items.csv", "manifest.json", "members.csv", "organization.json", "payments.csv", "projects.csv"]);
+    expect(paths(zip)).toEqual(["README.txt", "activity.csv", "activity.json", "comments.csv", "decisions.csv", "invoices.csv", "items.csv", "manifest.json", "members.csv", "organization.json", "payments.csv", "projects.csv", "risks.csv"]);
     await agrees(m, zip);
   });
 
@@ -200,6 +200,16 @@ describe("export end to end", () => {
     const { m, zip } = await run({ live: [{ project: a, items: [], docs: [doc("x.pdf", a.id), doc("x.pdf", a.id), doc("X.pdf", a.id)] }], trash: [], orgDocs: [doc("x.pdf")] });
     expect(m.files.map((f) => f.path)).toEqual(["files/x.pdf", "FLOW-1/files/x.pdf", "FLOW-1/files/x (2).pdf", "FLOW-1/files/X (3).pdf"]);
     await agrees(m, zip);
+  });
+
+  it("exports risks with their ratings, mitigation, owner, and next review", async () => {
+    const a = project("FLOW-1");
+    const risk = item(a.id, "risk", { title: "Provider may reject a token", assigneeId: "u1", dueDate: "2026-10-15", fields: { likelihood: "high", impact: "high", mitigation: "Keep a rollback ready.", became: "i_change" } });
+    const { zip } = await run({ live: [{ project: a, items: [risk], docs: [] }], trash: [], orgDocs: [] });
+    const rows = (await zip.file("risks.csv")!.async("string")).trim().split("\r\n");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toContain("FLOW-1,Provider may reject a token,open,high,high,Keep a rollback ready.,M1,u1,2026-10-15,i_change,i-p-FLOW-1-risk");
+    expect(await zip.file("README.txt")!.async("string")).toContain("risks.csv");
   });
 
   it("warns before 2,000 files past the in-memory limit, and the counts still add up", async () => {
