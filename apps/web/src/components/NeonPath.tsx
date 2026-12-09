@@ -7,7 +7,7 @@
 import type { Layer } from "@1neon/domain";
 import { Check } from "lucide-react";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { NavLink } from "react-router";
+import { Link } from "react-router";
 import { LAYERS, LAYER_COLOR, layerHint, layerName, layerSlug } from "./ui.tsx";
 import { LAYER_LETTER } from "@1neon/domain";
 
@@ -55,7 +55,7 @@ export function NeonPath({ base, stages, stageId, since, closed, progress, phase
           const name = names?.[l] ?? layerName(l);
           return (
             <li key={l} className={`np-${state}`} style={{ "--np": LAYER_COLOR[l] } as React.CSSProperties}>
-              <NavLink to={to} viewTransition className={open === l ? "np-open" : ""} aria-current={open === l ? "page" : state === "now" ? "step" : undefined} onClick={(e) => onGo?.(e, to, l)}>
+              <Link to={to} viewTransition className={open === l ? "np-open" : ""} aria-current={open === l ? "page" : state === "now" ? "step" : undefined} onClick={(e) => onGo?.(e, to, l)}>
                 <span className="np-badge" aria-hidden="true">{state === "done" ? <Check size={14} strokeWidth={3} /> : LAYER_LETTER[l]}</span>
                 <span className="np-text">
                   <span className="np-name">{name}</span>
@@ -74,7 +74,7 @@ export function NeonPath({ base, stages, stageId, since, closed, progress, phase
                     })}
                   </span>
                 )}
-              </NavLink>
+              </Link>
             </li>
           );
         })}

@@ -3325,13 +3325,14 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .side .neon-row .neon-counts { display: none; }
 .side.open .neon-row .neon-tile { display: none; }
 .side.open .neon-row .neon-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1); flex: 1; min-width: 0; margin-inline: var(--rail-in) var(--sp-1); }
-.side .nav .neon-counts a { height: var(--box); padding: 0; gap: 0; justify-content: flex-start; box-shadow: inset 0 0 0 1px var(--line); font: 600 var(--fs-sm) var(--mono); color: var(--text); }
+.side .nav .neon-counts a { height: var(--box); padding: 0; gap: var(--sp-1); justify-content: flex-start; box-shadow: inset 0 0 0 1px var(--line); font: 600 var(--fs-sm) var(--mono); color: var(--text); }
 .side .nav .neon-counts a > :first-child { margin-inline-start: 0; }
 .side .nav .neon-counts a:is(:hover, :focus-visible) { box-shadow: inset 0 0 0 1px var(--line-strong); }
-.side .neon-counts .n { flex: 1; min-width: 1ch; text-align: center; }
+.side .neon-counts .n { flex: 1; min-width: 1ch; text-align: center; padding-inline-end: var(--sp-1); }
+.side .neon-counts .badge { font-size: var(--fs-xs); }
 .side .neon-tile { flex: 1; height: var(--row); }
 /* Four letters in the one box: N E over O N, each on its layer green */
-.side .neon-tile .ico { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; place-items: stretch; gap: 1px; padding: var(--sp-0); overflow: hidden; }
+.side .neon-tile .ico { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; place-items: stretch; gap: var(--sp-0); padding: var(--sp-0); overflow: hidden; }
 .side .neon-tile .ico i { display: grid; place-items: center; border-radius: var(--sp-0); font: 700 calc(var(--box) * .3)/1 var(--mono); font-style: normal; color: var(--badge-ink); }
 
 /* --- Overview: what's due next and what was last said, under the summary --- */
