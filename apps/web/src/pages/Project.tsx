@@ -787,6 +787,8 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         // A quick fix keeps its few groups; any other appears once something is in it
         const quick = isQuickFix(project);
         if (quick && !list.length && !QUICK_GROUPS.has(kind)) return null;
+        // Status updates are posted in Updates; this layer lists the ones there are
+        if (kind === "update" && !list.length) return null;
         return (
           <section className="kind-group" key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : undefined}>
             {/* Checkable groups show done of total, like the tabs; options and records show how many */}
@@ -818,7 +820,8 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
             {kind === "handoff" && <AcceptHandover steps={list} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
             {/* Anyone may add a request; options come from neon1; everything else from editors */}
             {/* A quick fix has one quote, written in its own form, so it has no Add option */}
-            {(kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
+            {kind === "update" && canWrite && !project.archived && <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/updates#status`}>Post an update</Link>}
+            {kind !== "update" && (kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
           </section>
         );
       })}
