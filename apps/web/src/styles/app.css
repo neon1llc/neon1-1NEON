@@ -662,6 +662,18 @@ table.people .cell-line { display: inline-flex; align-items: center; gap: var(--
 table.people .p-acts { width: calc(3 * 34px + 2 * var(--sp-2)); min-width: calc(3 * 34px + 2 * var(--sp-2)); text-align: right; position: relative; }
 /* Desktop: the row of buttons is pinned to the column's end. Phone: the table already scrolls sideways, so the
    last column simply grows to the right and nothing before it moves */
+/* On a phone each person is a block: name, then email, then access, status, and actions on one line, so nothing sits off the edge */
+@media (max-width: 640px) {
+  table.people, table.people tbody { display: block; width: 100%; min-width: 0; }
+  table.people thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.people tr { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--sp-2); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+  table.people td { display: block; padding: 0; border: 0; white-space: normal; min-width: 0; }
+  table.people td:nth-child(-n+2) { grid-column: 1 / -1; }
+  table.people td:nth-child(2) { overflow-wrap: anywhere; }
+  table.people td.p-acts { width: auto; min-width: 0; grid-column: 3; }
+  table.people td.p-acts:empty { display: none; }
+  table.people td:nth-child(4) .cell-line { flex-wrap: wrap; row-gap: var(--sp-1); }
+}
 @media (min-width: 721px) { table.people td.p-acts .act-row { position: absolute; right: var(--sp-3); top: 50%; translate: 0 -50%; justify-content: flex-end; } }
 table.people td.p-acts .act.open { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 table.people td.p-acts .act.danger.open { background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
