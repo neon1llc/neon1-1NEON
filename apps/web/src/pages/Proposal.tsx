@@ -331,7 +331,6 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
             <p>For neon1 LLC: Pradeep Tathineni &nbsp; Signature ____________________________ Date ______________</p>
           </div>
         )}
-        <p className="pp-small">Your trust and your privacy mean everything to me.</p>
       </Section>
 
       <footer className="pp-foot">
