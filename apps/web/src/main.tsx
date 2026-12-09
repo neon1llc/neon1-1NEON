@@ -208,8 +208,9 @@ const CHAT = "/shared/chat.js";
 type ChatOptions = { className?: string; light?: () => boolean; watch?: Element[] };
 type ChatWindow = PublicNeo;
 // The demo's data never leaves the browser, so Neo (which answers from neon1's public pages only) shows in the demo
-// but not in the walkthrough, which makes no calls at all: bottom left on the picker, bottom right once a person is picked
-if (!LIVE) import(/* @vite-ignore */ CHAT)
+// but not in the walkthroughs, which make no calls, except the one about Trin, whose tab lives in that window
+// (its answers there are scripted in the browser): bottom left on the picker, bottom right once a person is picked
+const mountChat = () => import(/* @vite-ignore */ CHAT)
   .then((m: { chat(opts: ChatOptions): ChatWindow }) => {
     const neo = m.chat({
       className: "n1chat-portal n1chat-right",
@@ -229,11 +230,13 @@ if (!LIVE) import(/* @vite-ignore */ CHAT)
     document.addEventListener("click", dismissNeo, true);
   })
   .catch(() => undefined);
+if (!LIVE) void mountChat();
 
 
 // /1NEON/live: the controls above the portal and the card that introduces the walkthrough
 if (LIVE) {
-  void Promise.all([import("./live/player.ts"), import("./live/story.ts"), import("./live/LiveBar.tsx")]).then(([{ Player }, { FULL }, { LiveBar }]) => {
+  void Promise.all([import("./live/player.ts"), import("./live/story.ts"), import("./live/LiveBar.tsx")]).then(([{ Player, PLAY }, { FULL }, { LiveBar }]) => {
+    if (PLAY.show === "trin") void mountChat();
     const player = new Player(FULL);
     // The controls live outside #root, so they stay reachable while the portal underneath is inert
     const host = document.body.appendChild(document.createElement("div"));

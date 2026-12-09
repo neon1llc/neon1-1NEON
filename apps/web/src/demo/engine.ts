@@ -16,6 +16,7 @@ import type { LiveSession } from "../live/signin.ts";
 import { devUser } from "../lib/devuser.ts";
 import { PLAY, PROJECT } from "../live/where.ts";
 import { persistFailed } from "../lib/persist.ts";
+import { scriptedTrin } from "../live/trin.ts";
 
 
 // One IndexedDB record holds the whole demo: every row and every uploaded file
@@ -178,6 +179,8 @@ const ready = (async () => {
     storage,
     // Pay opens a stand-in for the payment page, so a visitor sees a payment start, clear, or fail
     payments: new DemoPayments(),
+    // The live playback shows Trin over its made-up project, with scripted answers; the interactive demo leaves Trin out
+    ...(live ? { trin: { model: scriptedTrin, modelId: "live", monthlyUsd: 5 } } : {}),
   });
 })();
 

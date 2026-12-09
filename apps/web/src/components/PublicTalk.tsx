@@ -61,7 +61,7 @@ export function PublicTalk({ org, me, demo, trin = false }: { org?: ChatOrg; me:
 
   if (!tab) return null;
   return <>
-    {trinTab && org && createPortal(<TrinChat org={org} />, trinTab.el)}
+    {trinTab && org && createPortal(<TrinChat org={org} close={() => neo?.close()} />, trinTab.el)}
     {createPortal(<Talk org={chatOrg} me={me.id} operator={me.operator} active={active} pick={pick} only={only} note={demo ? "This is the demo: messages stay in your browser." : undefined} />, tab.el)}
   </>;
 }

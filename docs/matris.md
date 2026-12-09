@@ -80,7 +80,7 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | | Trimmed layout | Felicity |
 | | Default | Neil, Lennon |
 | Profiles | Every theme, slim menu, tour new/later/done, links, notification choices, two time zones | each person |
-| Neo and Trin | Trin answers from the projects, pages, and files above | Neil |
+| Neo and Trin | Trin answers from the projects, items, and pages above | Neil |
 
 ## Not covered yet
 

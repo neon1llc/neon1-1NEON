@@ -68,6 +68,8 @@ const ALIASES: Record<string, string[]> = {
   "who-buys-equipment-or-software-for-a-project": ["purchase", "purchases", "buy", "hardware", "reimburse", "reimbursement", "receipt"],
   "what-if-we-need-something-new-after-approving": ["change request", "change order", "scope", "extra work", "add work"],
   "what-is-a-proposal-revision": ["quote", "estimate", "expired", "expiry", "price check", "refresh"],
+  "what-is-trin": ["ai", "assistant", "ask", "summarize", "summary", "search"],
+  "does-trin-keep-what-i-ask": ["ai", "privacy", "bedrock", "model", "training"],
 };
 
 /** Every question id that has aliases (for the test that each still names a real question) */

@@ -1,11 +1,11 @@
 // apps/web/src/components/Trin.tsx - Trin's conversation, a tab in the panel beside Neo and the chat with
-// neon1. Trin answers from this organization's own projects, tasks, and pages, links to where it found
+// neon1. Trin answers from this organization's own projects, items, and pages, links to where it found
 // things, and leans toward the project in view. It suggests; people decide.
 
 
 import type { TrinReply } from "@1neon/domain";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useLocation } from "react-router";
+import { Link, useLocation } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import { Reply } from "./Neo.tsx";
@@ -22,8 +22,8 @@ interface Line {
 }
 
 
-/** The conversation for one organization */
-export function TrinChat({ org }: { org: { id: string; slug: string; name: string } }) {
+/** The conversation for one organization; `close` shuts the window when a link leaves for another page */
+export function TrinChat({ org, close }: { org: { id: string; slug: string; name: string }; close?: () => void }) {
   const loc = useLocation();
   const projects = useProjects(org.id);
   // The project in view, from the address
@@ -61,7 +61,7 @@ export function TrinChat({ org }: { org: { id: string; slug: string; name: strin
     <>
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
         <div className="n1chat-msg n1chat-bot">
-          <p>I'm Trin, Neo's partner inside 1NEON. I read {org.name}'s projects, pages, and tasks, and help you see what's there, what's stuck, and what's next.{inView ? ` I'll lean on ${inView.key}.` : ""}</p>
+          <p>I'm Trin, Neo's partner inside 1NEON. I read {org.name}'s projects, items, and pages, and help you see what's there, what's stuck, and what's next.{inView ? ` I'll lean on ${inView.key}.` : ""}</p>
         </div>
         {!lines.length && (
           <div className="n1chat-chips">
@@ -90,7 +90,7 @@ export function TrinChat({ org }: { org: { id: string; slug: string; name: strin
         />
         <button type="submit" className="n1chat-send" disabled={busy}>send</button>
       </form>
-      <p className="n1chat-note">Trin reads only {org.name}'s work, and changes nothing.</p>
+      <p className="n1chat-note">Trin reads only {org.name}'s work, and changes nothing. <Link to="/faqs#what-is-trin" onClick={close}>About Trin</Link></p>
     </>
   );
 }

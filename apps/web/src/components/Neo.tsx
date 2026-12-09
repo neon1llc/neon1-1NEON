@@ -352,7 +352,7 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
         </span>
       </div>
       {tab === "trin" && withTrin && org ? (
-        <TrinChat org={org} />
+        <TrinChat org={org} close={() => setOpen(false)} />
       ) : tab === "pradeep" && canTalk ? (
         <Talk org={chatOrg} me={me.id} operator={me.operator} active={open && tab === "pradeep"} pick={pick} only={only} />
       ) : (

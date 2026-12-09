@@ -1394,6 +1394,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* --- FAQ links (2026-11-10): each answer ends with a way to copy its own address --- */
 .faq-link { margin: var(--sp-2) 0 0; }
 .faq:target > summary, .faq[open]:target > summary { color: var(--accent); }
+/* A linked question clears the sticky bar (an FAQ link from Trin or ? lands on it) */
+.faq[id] { scroll-margin-top: calc(var(--top-h) + var(--sp-4)); }
 
 /* --- Neo for signed-in people (components/Neo.tsx): the public window's look, with plans and tours --- */
 /* Where the signed-in Neo is on, the public one steps aside */

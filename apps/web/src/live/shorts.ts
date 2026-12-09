@@ -477,4 +477,43 @@ const calendar: Show = {
 };
 
 
-export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar];
+const trin: Show = {
+  id: "trin",
+  title: "Ask Trin about the work",
+  blurb: "What's stuck and what's next, with links to where it found each answer",
+  intro: { text: [`Trin, 1NEON's project assistant, answers from your organization's own projects, items, and pages, and links each answer to where it found it. Watch ${owner}, ${S.owner.role} (a made-up company), ask it what's holding her project up. Answers here are scripted; in 1NEON a model writes them from the same search.`] },
+  length: "about a minute and a half",
+  end: "Answers from her own work, each with a link to check it.",
+  sections: [
+    opening("trin-in", `${owner} opens 1NEON to see what's holding her project up`, "The project is marked at risk. Let me ask Trin what's stuck.", `${base}/projects/${S.template.key}`),
+    {
+      id: "trin-ask",
+      title: "Ask what's stuck",
+      run: async (s) => {
+        await s.say("Trin is a tab in the window at the bottom right, beside Neo and the chat with neon1");
+        await s.click(".n1chat-launch", 700);
+        await s.click({ sel: ".n1chat-tab", text: "Trin" }, 800);
+        await s.say(`It reads only ${S.org.name}'s work, and leans on the project she has open`);
+        await s.hover({ sel: ".n1chat-msg", text: "I'm Trin" }, 1200);
+        await s.click({ sel: ".n1chat-chip", text: "What's stuck right now?" }, 1800);
+        await s.say("Each answer cites the items it came from, listed under it as links");
+        await s.hover({ sel: ".n1chat-msg.n1chat-in", text: "stand out" }, 2200);
+        await s.think("The exports I owe are holding up the dry run. That's on me.");
+      },
+    },
+    {
+      id: "trin-next",
+      title: "Ask what's next",
+      run: async (s) => {
+        await s.type(".n1chat-input", "What should we do next?", 300);
+        await s.key("Enter", 1800);
+        await s.hover({ sel: ".n1chat-msg.n1chat-in", text: "Start with" }, 2200);
+        await s.say("Trin suggests; it can't change anything. Each person can ask 40 questions a day");
+        await s.hover({ sel: ".n1chat-note", text: "About Trin" }, 1400);
+      },
+    },
+  ],
+};
+
+
+export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, trin];

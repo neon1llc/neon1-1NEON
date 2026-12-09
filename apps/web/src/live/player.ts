@@ -14,6 +14,8 @@ import { opening } from "./opening.ts";
 import { SHORTS } from "./shorts.ts";
 import { S } from "./scenario.ts";
 import { PLAY, PROJECT, remember } from "./where.ts";
+// The show in play, for main.tsx (the Trin walkthrough mounts the chat window its tab lives in)
+export { PLAY };
 import { lessMotion } from "../lib/motion.ts";
 
 

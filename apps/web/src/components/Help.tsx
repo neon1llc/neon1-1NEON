@@ -23,6 +23,8 @@ export interface Step {
   at: string;
   title: string;
   text: string;
+  // Another selector for the same element, where a page doesn't own it (the site's chat launcher)
+  also?: string;
 }
 
 
@@ -218,7 +220,7 @@ export function pageKey(path: string): PageKey {
 function visible(steps: Step[]): DriveStep[] {
   return steps.flatMap((s) => {
     // On screen means laid out and inside the viewport; the phone menu slides its items off to the left
-    const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.at}"]`)].find((e) => {
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.at}"]${s.also ? `, ${s.also}` : ""}`)].find((e) => {
       const r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth;
     });
@@ -279,6 +281,16 @@ const FRAME: Step[] = [
 ];
 const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour anytime from ? or from your profile." };
 
+// The round button at the bottom right, named for what it holds here: Neo where its signed-in model is on, Trin inside an organization that has it
+function chatStep(neo: boolean, trin: boolean, operator: boolean): Step {
+  const asks = [neo && "Neo about 1NEON", trin && "Trin about your projects"].filter(Boolean).join(", ");
+  const talk = operator ? "write in the chat" : "message me";
+  return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: asks ? `Ask ${asks}, or ${talk}.` : `${talk[0]!.toUpperCase()}${talk.slice(1)}.` };
+}
+
+// Where Trin is on, Home and a project say how to ask it
+const TRIN_TIP = "Ask Trin, from the round button at the bottom right, what's stuck, what was decided, or what's next. It answers from your projects, items, and pages, with links to each.";
+
 
 // --- Help sheet, welcome dialog, and the context that opens them ------------------
 
@@ -311,12 +323,16 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
     }
   }, [me, qc, name]);
 
+  // The organization in view, if any (Trin works inside one)
+  const orgId = me.orgs.find((o) => o.slug === /^\/o\/([^/]+)/.exec(loc.pathname)?.[1])?.id;
+  const withTrin = Boolean(me.trin && orgId);
+
   // The whole tour; finishing or closing it counts as done, since ? brings it back
   const welcomeTour = useCallback(() => {
     setSheet(false);
     setWelcome(false);
-    setTimeout(() => runTour([...FRAME, ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
-  }, [key, saveTour]);
+    setTimeout(() => runTour([...FRAME, chatStep(Boolean(me.neo), withTrin, me.operator), ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
+  }, [key, saveTour, me.neo, me.operator, withTrin]);
 
   // Offer the tour once per browser session while it's new or postponed
   useEffect(() => {
@@ -336,10 +352,10 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
 
   const value = useMemo(() => ({ open: () => setSheet(true), welcomeTour }), [welcomeTour]);
   // The organization in the address, once loaded, says whether this person sees the free-account page
-  const orgId = me.orgs.find((o) => o.slug === /^\/o\/([^/]+)/.exec(loc.pathname)?.[1])?.id;
   const nameError = name.trim() ? nameProblem(name, { neon1: me.operator }) : undefined;
   const free = limitedProspect(orgId ? qc.getQueryData<OrgResponse>(["org", orgId])?.org : undefined, me.operator);
-  const g = { ...GUIDES[key], ...(free ? FREE[key] : undefined) };
+  const merged = { ...GUIDES[key], ...(free ? FREE[key] : undefined) };
+  const g = withTrin && (key === "home" || key === "project") ? { ...merged, howto: [...merged.howto, TRIN_TIP] } : merged;
   return (
     <HelpCtx.Provider value={value}>
       {children}

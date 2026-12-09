@@ -4,7 +4,7 @@
 // invitation waiting in her inbox, or her account with no second step yet).
 
 
-import { DEFAULT_STAGES, formatClientId, newId, type Member, type Tenant, type User } from "@1neon/domain";
+import { DEFAULT_STAGES, formatClientId, Item, newId, Project, type Member, type Tenant, type User } from "@1neon/domain";
 import { inviteEmail } from "../../../api/src/emails.ts";
 import type { MemoryMailer } from "../../../api/src/local.ts";
 import type { Repo } from "../../../api/src/store/repo.ts";
@@ -68,10 +68,26 @@ export async function liveSeed(repo: Repo, mailer: MemoryMailer): Promise<LiveSe
     const mail = inviteEmail({ orgName: client.name, inviter: pradeep.name, url: `${location.origin}/1NEON/live/?email=${encodeURIComponent(OWNER)}`, at: new Date(Date.now() - 4 * 60_000) });
     await mailer.send(OWNER, mail.subject, mail.text, mail.html);
   }
+  // Asking Trin needs work to ask about: the project mid-build, with something late, something blocked, and something nobody owns
+  if (PLAY.show === "trin") await trinWork(repo, client, pradeep.id, owner.id);
   // A short demo that starts signed in starts in a session that hasn't confirmed it's her
   if (short && !invite) {
     await repo.saveSession("live-seed", owner.id, false);
     return { id: "live-seed", email: OWNER };
   }
   return undefined;
+}
+
+
+/** The scenario's project in Build, at risk, for Trin to read: work done, and three things stuck */
+async function trinWork(repo: Repo, t: Tenant, by: string, owner: string) {
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  const p = Project.parse({ tenantId: t.id, id: newId("p"), key: S.template.key, name: S.project.name, summary: S.project.today, outcome: S.project.outcome, template: S.template.id, stageId: "build", stageEnteredAt: day(-16), health: "at_risk", rank: "a0", targetDate: day(S.project.dueDays).slice(0, 10), people: [{ userId: owner, role: "decision_maker" }], version: 1, createdAt: day(-40), updatedAt: day(-2), updatedBy: by });
+  await repo.saveProject(p, { create: true });
+  let rank = 0;
+  const item = (kind: Item["kind"], title: string, extra: Partial<Item> = {}) => repo.saveItem(Item.parse({ tenantId: t.id, projectId: p.id, id: newId("i"), kind, title, body: "", status: "open", rank: `a${++rank}`, fields: {}, version: 1, createdAt: day(-20), updatedAt: day(-2), updatedBy: by, ...extra }), { create: true });
+  await item("task", "Match every item across the systems once", { status: "done", assigneeId: by, body: S.learned[0]?.[1] ?? "" });
+  await item("file_request", S.fileAsk.title, { assigneeId: owner, dueDate: day(-3).slice(0, 10), body: S.fileAsk.body });
+  await item("task", "Fill in the items with no ID on file", { dueDate: day(4).slice(0, 10), body: "The item map lists them. Someone who knows the stock fills in each one." });
+  await item("task", "Dry run on a week of real exports", { status: "blocked", assigneeId: by, body: "Waiting on the week of exports, so the matching can be tested against the real thing." });
 }

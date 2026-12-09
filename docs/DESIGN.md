@@ -22,6 +22,7 @@ What the portal adds for them:
 - On a phone the board pans in any direction inside itself (`.board`, `.lens-board`).
 - `lib/keys.ts`: focus rings only while moving by keyboard (html[data-keys]), F6 between regions, `[` for the menu.
 - `--sel-in`: a select's text and arrow insets, equal. Where Neo's signed-in model is off, the public Neo window carries Trin and the chat as tabs (`PublicTalk.tsx`).
+- Trin, the project assistant (`Trin.tsx`), follows Notion AI's Q&A and GitHub Copilot Chat: starter questions, numbered sources under each answer, one line on what it reads, and a link to its FAQ instead of a disclaimer. Its help lives where people meet it: the welcome tour names the chat button by what it holds (`chatStep` in `Help.tsx`), and ? on Home and projects adds one line.
 
 The look is `data-style` (sentinel, or absent for Matrix), `data-theme` (`awake`, `matrix`, or `device`), and `data-look`, painted by `lib/themepaint.ts` from the saved choice.
 

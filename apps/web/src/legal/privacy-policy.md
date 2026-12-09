@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-*Last updated November 27, 2026.* This edition adds the chat with neon1 in 1NEON, says how anonymized case studies fit the no-marketing rule, states which records are kept for seven years, and says what deleting an account removes and keeps.
+*Last updated December 8, 2026.* This edition adds Trin, the project assistant in 1NEON, and the chat with neon1, says how anonymized case studies fit the no-marketing rule, states which records are kept for seven years, and says what deleting an account removes and keeps.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -49,6 +49,8 @@ The portal is available to people invited by me or by an administrator of their 
 
 **Neo inside the portal.** A signed-in version of Neo can help inside 1NEON, but it's turned off today. If I turn it on, I'll update this policy first. When it's on and you ask it a question, it sends your question and what it reads in 1NEON as you, such as the projects, items, options, file names, and comments you can already see, to an Anthropic model that Amazon runs in Bedrock in the United States, so it can answer. It sends nothing about organizations you can't see, nothing when you aren't asking, and it can't change anything until you approve it.
 
+**Trin, the project assistant.** Inside an organization that has it, Trin answers questions about that organization's own work. When you ask it something, it sends your question, the last few turns of the conversation, and the parts of your organization's projects, items, and pages that best fit it to a model (Qwen3 Next 80B) that Amazon runs in Bedrock in the United States. To find those parts, it turns your organization's text into lists of numbers with an Amazon embedding model and keeps them, by organization, for up to 120 days; they're deleted with your organization's data. It doesn't read files, comments, chat, proposals, or invoices, sends nothing about other organizations, and can't change anything. The portal doesn't store your questions or Trin's answers, and its logs hold only counts, timing, and cost. Bedrock's own logging is off, and Amazon says Bedrock doesn't use prompts or answers to train models.
+
 Please don't put passwords, keys, or other secrets in the portal.
 
 ### Free accounts
@@ -96,7 +98,7 @@ I use a small number of service providers, all based in the United States, each 
 
 | Provider | What it does for neon1 | What it receives |
 |---|---|---|
-| Amazon Web Services | Hosts the website, the portal, and Neo; stores portal data and files; scans uploads; handles sign-in; sends emails and texts; runs Neo's models (Amazon Bedrock) | Everything in the portal, website requests, contact form messages on their way to me, and questions sent to Neo |
+| Amazon Web Services | Hosts the website, the portal, and Neo; stores portal data and files; scans uploads; handles sign-in; sends emails and texts; runs Neo's and Trin's models (Amazon Bedrock) | Everything in the portal, website requests, contact form messages on their way to me, and questions sent to Neo |
 | Stripe | Takes online payments | Your payment details, which you enter on Stripe's page, plus the amount, invoice number, a short description, and your email address |
 | Google (Google Workspace) | My business email and calendar | Emails you send me, contact form messages, and bookings |
 | Calendly | Booking calls from the website | What you enter when you book |
@@ -122,6 +124,7 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Records that an email or text was delivered, or failed | 30 days |
 | Portal server logs (request time, route, IP address, status, and errors, never what you sent) | 90 days |
 | Neo's logs (timing, length, and errors, never the text) | 14 days |
+| Trin's search index (lists of numbers made from your organization's text) | Up to 120 days, and deleted with your organization's data |
 | Contact form counters | A day after their first count |
 | Free accounts (everything in them, including files, trashed projects too) | Deleted 30 days after the last change anyone in the account made, unless we're working together or I've told you I'm keeping it. Home shows the date, and **Keep it** adds 30 days to it, once. A suspended account waits for my review instead. You can ask me to delete one sooner. Check-ins come after 7 and 14 days and a final notice after 21 |
 | A deleted account's sign-in details, security and audit records, queued notices, and unsent requests | Removed when the account is deleted. Delivery records, server logs, and backups follow their own periods |

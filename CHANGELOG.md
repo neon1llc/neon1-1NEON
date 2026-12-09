@@ -9,7 +9,7 @@
 - New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on NEON.
 - Six views of one project: Overview first, then Page, Updates, Board, Timeline, and NEON, which opens on the layer of the project's stage. Each person's choice is remembered on their device. Status updates, with the project's health, are posted in Updates.
 - Shared pages, opened from the pen in the top bar or a project's Page view: several people write at once, and a page can be saved to Files.
-- Trin, a tab in the Neo panel, answers from the organization's own projects, pages, and files, with links to its sources, within daily and monthly limits. It's off until a model is configured.
+- Trin, the project assistant, is a tab beside Neo and the chat. It answers questions about the organization's projects, items, and pages, with links to where it found each answer, and changes nothing. Each person can ask 40 questions a day, and a monthly cap bounds its cost. It's off until a model is configured. The welcome tour, ? help on Home and projects, two FAQs, and a short walkthrough (Ask Trin about the work) show how to use it.
 - Updates, a project's conversation: write to everyone on it, and see messages, status updates, comments on its items, and what changed in one stream, newest first. Everyone else gets each message by email and can answer by replying to that email; the answer posts as them, marked by email, only from their own address while they're still in the organization.
 - MATRIS, Inc., a made-up returning client on dev that holds every state the portal knows: projects at the start, middle, and end of each way of working, overdue decisions, disputed invoices, files in every state, chat flags, and a suspended account. `npx tsx src/scripts/matris.ts --yes` puts it on dev or resets it; docs/matris.md maps each feature to where it lives.
 - Suspensions. super can suspend an organization or one person's account, with an optional message for their banner. A suspended person can still sign in, read everything, edit their profile, and (unless suspended for abuse) write in the chat; every other change is refused. Nothing is deleted.
@@ -49,7 +49,6 @@
 - A task's status, owner, and due date save as soon as they change; title and details still wait for Save.
 - Notifications are tagged with their kind (Files, Billing, Messages). Sign-ins no longer appear in the bell.
 - On phones the top bar drops its Menu button (the tab bar has one) and keeps the page name on one line.
-- Trin introduces itself as Neo's partner inside 1NEON.
 - A dropdown someone can't change (read-only for them) no longer shows its arrow, so it never promises a list that won't open.
 - Home starts with three cards: Needs you, Coming up, and Project updates, plus Next step, setup, and suggestions while they apply. The rest (overdue and blocked, projects at a glance, by layer, numbers, quick links, who's away, recent activity, the charts, Get to know 1NEON) wait under View. Reset under View returns to these three.
 - The View button counts only what hidden cards hold, once, so it no longer adds up the same item from several cards. Cards that repeat another card's items don't count.
