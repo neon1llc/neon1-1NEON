@@ -813,7 +813,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         // Status updates are posted in Updates; this layer lists the ones there are
         if (kind === "update" && !list.length) return null;
         return (
-          <section className="kind-group" key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : undefined}>
+          <section className={`kind-group${list.length ? "" : " bare"}`} key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : undefined}>
             {/* Checkable groups show done of total, like the tabs; options and records show how many */}
             <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${list.filter((i) => i.status === "done").length}/${list.length}` : list.length}</small></h2>
             {/* Options compare side by side, measures show as cards, everything else as rows */}

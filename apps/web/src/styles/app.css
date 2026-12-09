@@ -2808,7 +2808,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* A task's tick box sits in a label, so on a touch screen the label is the 44px target and the box keeps its place */
 .item-check { display: contents; }
 @media (pointer: coarse) {
-  .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: calc(-1 * var(--sp-3)); cursor: pointer; }
+  .item-check { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: 0 calc(-1 * var(--sp-3)); cursor: pointer; }
   /* Real controls reach 44px: chips, the List and Timeline switch, tabs, selects and date fields, summaries, and the plain text buttons and links that stand alone in a row */
   .chip { min-height: 44px; }
   /* The track and its segment together make the 44px target */
@@ -3375,9 +3375,7 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }
 /* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
 .kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
-.kickoff .im-list li.is-done { color: var(--muted); }
 .kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line); border-radius: 50%; color: var(--accent-fg, var(--bg)); }
-.kickoff li.is-done .kick-mark { background: var(--accent); border-color: var(--accent); }
 /* Care hours: used against included, per plan */
 .care-plan { display: grid; gap: var(--sp-1); }
 .care-plan p { margin: 0; }
@@ -3389,3 +3387,16 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: center; }
 .add-pair .add-date { display: flex; align-items: center; gap: var(--sp-2); }
 @media (max-width: 640px) { .add-pair { grid-template-columns: 1fr; } }
+
+/* Layer pages, structure (2026-12-09). Both columns start level: a column break drops the top margin of the
+   heading it lands on, so no group heading carries one (the group's bottom margin spaces them). A row's date,
+   tags, owner, and Delete hold the right edge, so they line up down a list. A group with nothing in it is one
+   line, its name beside its Add, not a heading over a lone button */
+.kinds .kind-group > .section-h:first-child { margin-top: 0; }
+.item-meta { justify-content: flex-end; justify-self: end; }
+.kind-group.bare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.kind-group.bare > .section-h { margin: 0; }
+/* Its Add and starter chips are the line's own items, so Add always sits by the name and chips wrap after it */
+.kind-group.bare > .add-row, .kind-group.bare > .add-row > .starters { display: contents; }
+.kind-group.bare > :not(.section-h, .add-row) { flex: 1 0 100%; }
+.kind-group.bare > :is(.item-list, .scores):empty { display: none; }

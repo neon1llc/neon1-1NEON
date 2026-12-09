@@ -46,7 +46,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   home: {
     title: "Home",
     purpose: "Your starting point: what needs you, and what changed lately.",
-    howto: ["Needs you lists what's waiting on you, most pressing first. A waiting decision is also emailed after 3 and 7 business days.", "With projects waiting for an assessment, ask for one under Next step.", "On the calendar, choose a day to see it. Editors add leave, closures, meetings, and care plan dates.", "View holds the other cards: To do, Movement, Visuals, and Shortcuts. A count on View means a hidden card holds something.", "Badges count what a card holds: red is urgent, amber suggested, green to know.", "Arrange, under View: hold a card to move it, drag its edge to resize, or open its gear. Tidy up repacks everything."],
+    howto: ["Needs you lists what's waiting on you, most pressing first. A waiting decision is also emailed after 3 and 7 business days.", "With projects waiting for an assessment, ask for one under Next step.", "On the calendar, choose a day to see it. Editors add leave, closures, meetings, and care plan dates.", "View holds the other cards: To do, Movement, Visuals, and Shortcuts. A count on View means a hidden card holds something.", "Badges count what a card holds: red is urgent, amber suggested, green to know.", "Arrange, under View: hold a card to move it, drag its edge to resize, or open its gear. A preset size ends where the card's content ends; a size you drag is kept, and the content rearranges to fit it. Tidy up repacks everything."],
     tour: [
       { at: "next-step-ask", title: "Next step", text: "Outline a project, then ask for an assessment of up to three. Add a note, then send. You can edit or withdraw it until it goes." },
       { at: "needs-you", title: "Needs you", text: "Things waiting on you: approvals, tasks, and files to send. Open one to act on it." },
@@ -72,7 +72,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   project: {
     title: "Project",
     purpose: "One project, seen the way you work. Overview says what it is and where it stands.",
-    howto: ["The NEON path under the name shows the phase and stage it's in. Tap a phase to open its work.", "Pick how to look at it: Overview, Page to write together, Updates to talk it through, Board to move cards, or Timeline to plan by dates. Everyone sees the same work, and your pick is remembered.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.", "Editors and admins post a status update under Updates, with the project's health.", "A client admin names the decision maker under People."],
+    howto: ["The NEON path under the name shows the phase and stage it's in. Tap a phase to open its work.", "Pick how to look at it: Overview, Page to write together, Updates to talk it through, Board to move cards, or Timeline to plan by dates. Everyone sees the same work, and your pick is remembered.", "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.", "Start with Next step.", "Once an option is approved, Kickoff lists what's still to settle. Each line opens the place to settle it.", "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.", "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.", "Editors and admins post a status update under Updates, with the project's health.", "A client admin names the decision maker under People."],
     tour: [
       { at: "lenses", title: "Ways to look at it", text: "Overview, Page, Updates, Board, or Timeline. Same work, your choice." },
       { at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." },
@@ -89,7 +89,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   execute: {
     title: "Execute",
     purpose: "The work: tasks, purchases, hours, and invoices.",
-    howto: ["Tap an item's title for its owner, due date, details, and comments.", "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.", "neon1 logs hours. On an estimate, they're shown against its range.", "Open an invoice to read, print, or pay it, or to dispute part of it.", "Delivery and review shows the handover, your review date, the defect period, and anything neon1 is waiting on."],
+    howto: ["Tap an item's title for its owner, due date, details, and comments.", "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.", "neon1 logs hours. On an estimate, they're shown against its range.", "Open an invoice to read, print, or pay it, or to dispute part of it.", "A change that moves the agreed time or cost waits for the decision maker's initials.", "Delivery and review shows the handover, your review date, the defect period, and anything neon1 is waiting on."],
     tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The NEON path", text: "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work." }],
   },
   observe: {
@@ -101,7 +101,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   normalize: {
     title: "Normalize",
     purpose: "Handover, training, and care.",
-    howto: ["Tick handover steps as they're done.", "When neon1 records the handover, please review within 10 business days. The decision maker signs once to accept, and silence never counts as acceptance. Check it and accept takes one step early.", "How did it go? is optional. neon1 quotes it only if you tick the box, without names."],
+    howto: ["Tick handover steps as they're done.", "When neon1 records the handover, please review within 10 business days. The decision maker signs once to accept, and silence never counts as acceptance. Check it and accept takes one step early.", "A care plan shows the hours used this month against the hours it includes.", "After handover, Closeout record is one page of what was agreed, accepted, and left open. Print it or download it as Word.", "How did it go? is optional. neon1 quotes it only if you tick the box, without names."],
     tour: [{ at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." }, { at: "layers", title: "The NEON path", text: "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work." }],
   },
   newproject: {

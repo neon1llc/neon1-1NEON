@@ -29,12 +29,13 @@ export function KickoffCard({ project, items, base, closed }: { project: Project
   const done = steps.filter((s) => s.done).length;
   return (
     <div className="in-motion"><section className="card kickoff" aria-labelledby="kickoff-h">
-      <h2 id="kickoff-h" className="card-h">Kickoff <small>{done}/{steps.length}</small></h2>
+      <h2 id="kickoff-h" className="card-h">Kickoff <small>{done} of {steps.length} settled</small></h2>
+      {/* Only what is still open: a settled line has nothing left to say, and the count carries it */}
       <ul className="im-list">
-        {steps.map((s) => (
-          <li key={s.id} className={s.done ? "is-done" : undefined}>
-            <span className="kick-mark" aria-hidden="true">{s.done && <Check size={14} strokeWidth={3} />}</span>
-            {s.done ? <span>{s.label}<span className="sr">, done</span></span> : <Link to={`${base}/${s.to}`}>{s.label}</Link>}
+        {steps.filter((s) => !s.done).map((s) => (
+          <li key={s.id}>
+            <span className="kick-mark" aria-hidden="true" />
+            <Link to={`${base}/${s.to}`}>{s.label}</Link>
           </li>
         ))}
       </ul>

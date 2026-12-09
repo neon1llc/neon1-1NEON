@@ -271,7 +271,9 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     summary: "Support staff asked Neil the same twenty questions about outages and installs.", outcome: "Staff find the answer in MATRIS's own runbooks, with the page it came from.",
     people: [lead, { userId: neil!.id, role: "decision_maker" }] });
   await approve(ora, "Search over the runbooks", "A search page over MATRIS's runbooks, with the source of each answer.", alignPrice({ pricing: "estimate" as const, rateCents: RATE, hoursLow: 20, hoursHigh: 26, timeline: "5 weeks", recommended: true }), neil!, -370);
-  await item(ora, "care", "Monthly care: re-index runbooks and check answers", { status: "open", ago: -300, body: "First Tuesday each month." });
+  await item(ora, "care", "Monthly care: re-index runbooks and check answers", { status: "open", ago: -300, body: "First Tuesday each month.", fields: { hours: 4 } });
+  // This month's care hours, so the plan shows hours used against the four it includes
+  await hours(ora, [[-3, 1.5, "Monthly re-index and answer check"], [-1, 1, "Fixed two stale runbook links"]]);
   await item(ora, "care", "Quarterly review of unanswered questions", { status: "done", ago: -60 });
   await item(ora, "metric", "Questions that reach Neil each week", { ago: -379, fields: { category: "adoption", unit: "questions", direction: "down", baseline: 40, baselineDate: date(-379), target: 8, readings: [{ at: date(-280), value: 15, note: "" }, { at: date(-120), value: 9, note: "" }, { at: date(-10), value: 7, note: "" }] } });
   await item(ora, "training", "Show new support staff how to search", { status: "done", ago: -305 });
@@ -384,7 +386,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await message(morph, neon1, -3, "Yes, added. It shows the new monthly price and the date it starts.", 9);
   await item(morph, "milestone", "Pilot live for 50 customers", { dueDate: date(18), ago: -30 });
   await item(morph, "update", "Waiting on database access", { ago: -3, body: "Screens are done. The write-back waits on a VPN account; the pilot date holds if access arrives this week.", fields: { health: "at_risk" } });
-  const morphChange = await item(morph, "change", "Add Spanish to customer screens", { ago: -8, body: "Felicity asked for Spanish. About 10 more hours; needs approval before work starts." });
+  const morphChange = await item(morph, "change", "Add Spanish to customer screens", { ago: -8, body: "Felicity asked for Spanish. Needs approval before work starts.", fields: { time: "About 1 more week", cost: "About 10 more hours" } });
   await item(morph, "risk", "Payment provider may reject card updates during launch", { status: "open", assigneeId: neil!.id, dueDate: date(5), ago: -8, fields: { likelihood: "high", impact: "high", mitigation: "Run the provider's test cards through the full update flow before the pilot, then keep the existing billing path available." } });
   await item(morph, "risk", "Spanish copy review may take longer than planned", { status: "doing", assigneeId: lennon!.id, dueDate: date(7), ago: -7, fields: { likelihood: "medium", impact: "medium", mitigation: "Send the revised screens to Felicity for review this week." } });
   await item(morph, "risk", "Spanish request became a scoped change", { status: "done", assigneeId: jorgeus!.id, dueDate: date(-2), ago: -8, fields: { likelihood: "low", impact: "medium", mitigation: "Recorded the approved scope in the change request.", became: morphChange.id } });

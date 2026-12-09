@@ -57,6 +57,18 @@ Something that could stop the agreed result. Add one under **Execute** with how 
 ### Where is a status report?
 On a project's **Overview**, under Status. It's one page you can print or download as Word: where the project stands, what was done, what's next, and what's needed from you.
 
+### What is Kickoff?
+A short list on a project's **Overview** once an option is approved: what's still to settle before the work is under way, such as a target date or the first milestone. Each line opens the place to settle it, and the list goes away when all are settled.
+
+### How is a change to the agreed time or cost approved?
+A change under **Execute** that moves the time or cost shows **Approve this change** to the decision maker, who types their initials. Until then it can't be marked done. Editing its time or cost asks for approval again.
+
+### Where do I see care hours?
+On the project's **Overview** and beside the care plan under **Normalize**: the hours used this month against the hours the plan includes.
+
+### What is the closeout record?
+One page for a project that has been handed over or ended: what was agreed, approved changes, what was accepted and by whom, results against their targets, files, anything still open, and care from here. Open it from **Delivery and review**, then print it or download it as Word.
+
 ### What should I do first on a project?
 Read **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](/1NEON/live?play=propose).
 
