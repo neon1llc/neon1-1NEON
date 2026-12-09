@@ -60,7 +60,8 @@ export function Projects() {
   // A link to ?view=board (search, Home's shortcut) switches the view even when Projects is already open
   const asked = VIEWS.find((v) => v === params.get("view"));
   useEffect(() => { if (asked) setView(asked); }, [asked]);
-  useEffect(() => { if (askedLayer) { setLayer(askedLayer); if (view === "board") setView("list"); } }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A phase link shows the list unless it asks for the Board, which then shows that phase's band
+  useEffect(() => { if (askedLayer) { setLayer(askedLayer); if (view === "board" && asked !== "board") setView("list"); } }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   useTopBar(<span>{org.name} · Projects</span>, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
   const stage = new Map(org.stages.map((s, i) => [s.id, { ...s, at: i }]));

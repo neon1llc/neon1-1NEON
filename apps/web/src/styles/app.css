@@ -3342,3 +3342,5 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
 .im-said li { grid-template-columns: minmax(0, 1fr) auto; }
 .im-list .late { color: var(--red); font-weight: 600; }
+/* The narrowest phones: less side padding, so "Normalize" fits whole */
+@media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }

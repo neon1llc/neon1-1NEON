@@ -14,3 +14,5 @@
   .board-phase { padding-inline-start: var(--sp-2); }
   .board-phase > .board { max-height: none; }
 }
+/* A phase with one or two stages keeps card-width columns instead of stretching across the page */
+.board-phase > .board .col:not(.empty) { max-width: 26rem; }
