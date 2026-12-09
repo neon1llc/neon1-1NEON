@@ -74,4 +74,14 @@ describe("MATRIS fixture", () => {
     // Only the ready files carry bytes to upload
     expect(m.files.length).toBeGreaterThanOrEqual(5);
   });
+
+  it("holds risks in each work state, with ratings, mitigation, ownership, and an outcome link", async () => {
+    const morph = m.projects["MORPH-1"]!;
+    const apoc = m.projects["APOC-1"]!;
+    const morphRisks = (await repo.listItems(m.tenant.id, morph.id)).filter((i) => i.kind === "risk");
+    expect(morphRisks.map((i) => i.status).sort()).toEqual(["doing", "done", "open"]);
+    expect(morphRisks.find((i) => i.status === "open")).toMatchObject({ assigneeId: expect.any(String), fields: { likelihood: "high", impact: "high", mitigation: expect.any(String) } });
+    expect(morphRisks.find((i) => i.status === "done")?.fields.became).toBeTruthy();
+    expect((await repo.listItems(m.tenant.id, apoc.id)).some((i) => i.kind === "risk")).toBe(true);
+  });
 });

@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.2.0";
+export const MATRIS_VERSION = "1.3.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -380,7 +380,10 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await message(morph, neon1, -3, "Yes, added. It shows the new monthly price and the date it starts.", 9);
   await item(morph, "milestone", "Pilot live for 50 customers", { dueDate: date(18), ago: -30 });
   await item(morph, "update", "Waiting on database access", { ago: -3, body: "Screens are done. The write-back waits on a VPN account; the pilot date holds if access arrives this week.", fields: { health: "at_risk" } });
-  await item(morph, "change", "Add Spanish to customer screens", { ago: -8, body: "Felicity asked for Spanish. About 10 more hours; needs approval before work starts." });
+  const morphChange = await item(morph, "change", "Add Spanish to customer screens", { ago: -8, body: "Felicity asked for Spanish. About 10 more hours; needs approval before work starts." });
+  await item(morph, "risk", "Payment provider may reject card updates during launch", { status: "open", assigneeId: neil!.id, dueDate: date(5), ago: -8, fields: { likelihood: "high", impact: "high", mitigation: "Run the provider's test cards through the full update flow before the pilot, then keep the existing billing path available." } });
+  await item(morph, "risk", "Spanish copy review may take longer than planned", { status: "doing", assigneeId: lennon!.id, dueDate: date(7), ago: -7, fields: { likelihood: "medium", impact: "medium", mitigation: "Send the revised screens to Felicity for review this week." } });
+  await item(morph, "risk", "Spanish request became a scoped change", { status: "done", assigneeId: jorgeus!.id, dueDate: date(-2), ago: -8, fields: { likelihood: "low", impact: "medium", mitigation: "Recorded the approved scope in the change request.", became: morphChange.id } });
   await item(morph, "signoff", "Card screens reviewed by the payments processor", { ago: -9 });
   // neon1 buys, awaiting MATRIS's initials (a decision); and one bought with its receipt
   await item(morph, "purchase", "Load-test credits", { ago: -7, status: "open", fields: { estimate: "$60", buyer: "neon1", vendor: "k6 Cloud", why: "Test 2,000 sessions before the pilot" } });
@@ -411,6 +414,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   for (const [s, st, start, due] of [["Freeze calendar published", "done", -20, -15], ["Exception form live", "done", -15, -9], ["On-call rota agreed", "doing", -10, -2], ["Vendor notices sent", "open", -5, 3], ["Freeze starts", "open", 10, 19]] as const) {
     await item(apoc, start > 0 ? "milestone" : "task", s, { status: st, dueDate: date(due), ago: Math.min(start, -1) });
   }
+  await item(apoc, "risk", "An urgent vendor change could bypass the freeze", { status: "open", assigneeId: jorgeus!.id, dueDate: date(2), ago: -6, fields: { likelihood: "medium", impact: "high", mitigation: "Require written approval from the decision maker and log the exception before any network change." } });
 
   // Verify: measures with readings past their targets, checks, an incident
   const sent = await project({ key: "SENT-1", name: "Backups that restore for the NOC", stageId: "verify", health: "on_track", made: -90, moved: -10,

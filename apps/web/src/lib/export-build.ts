@@ -102,6 +102,7 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
 
   // Decisions, invoices, payments, and every item, across projects
   const all = held.flatMap((h) => h.items.map((i) => ({ i, key: h.project.key })));
+  const memberName = new Map(members.map((m) => [m.userId, m.name || m.email]));
   out.push(["decisions.csv", csv(all.filter(({ i }) => i.kind === "decision").map(({ i, key }) => {
     const f = i.fields as { code?: string; approverName?: string; approvedAt?: string; reason?: string; signature?: { typedName?: string }; supersedes?: string[]; terms?: Record<string, unknown> };
     return { project: key, option: i.title.replace(/^Approved: /, ""), code: f.code ?? "", approvedBy: f.approverName ?? "", approvedAt: f.approvedAt ?? i.createdAt, signedAs: f.signature?.typedName ?? "", reason: f.reason ?? "", replacesEarlier: f.supersedes?.length ? "yes" : "", price: (f.terms as { cost?: string } | undefined)?.cost ?? "", depositPercent: OptionFields.partial().safeParse(f.terms ?? {}).data?.depositPercent ?? "" };
@@ -115,6 +116,19 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
     const f = PaymentFields.safeParse(i.fields).data;
     return { project: key, invoice: f ? invoiceNo.get(f.invoiceId) ?? "" : "", amount: dollars(f?.amountCents), method: f?.method ?? "", reference: f?.ref ?? "", receivedAt: f?.receivedAt ?? "", status: i.status === "done" ? "received" : i.status };
   }), ["project", "invoice", "amount", "method", "reference", "receivedAt", "status"])]);
+  out.push(["risks.csv", csv(all.filter(({ i }) => i.kind === "risk").map(({ i, key }) => ({
+    project: key,
+    title: i.title,
+    status: i.status,
+    likelihood: String(i.fields.likelihood ?? ""),
+    impact: String(i.fields.impact ?? ""),
+    mitigation: String(i.fields.mitigation ?? ""),
+    owner: i.assigneeId ? memberName.get(i.assigneeId) ?? i.assigneeId : "",
+    ownerId: i.assigneeId ?? "",
+    nextReview: i.dueDate ?? "",
+    became: String(i.fields.became ?? ""),
+    id: i.id,
+  })), ["project", "title", "status", "likelihood", "impact", "mitigation", "owner", "ownerId", "nextReview", "became", "id"])]);
   out.push(["items.csv", csv(all.map(({ i, key }) => ({ project: key, kind: i.kind, title: i.title, status: i.status, layer: KIND_LAYER[i.kind] ?? "", description: i.body, dueDate: i.dueDate ?? "", createdAt: i.createdAt, updatedAt: i.updatedAt, id: i.id })), ["project", "kind", "title", "status", "layer", "description", "dueDate", "createdAt", "updatedAt", "id"])]);
 
   // Comments and the activity history, when the API could read them

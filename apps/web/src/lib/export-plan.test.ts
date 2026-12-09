@@ -28,6 +28,11 @@ describe("paths", () => {
     expect(p.claim("files", true)).toBe("files (2)");
   });
 
+  it("keeps a project folder off the dedicated risks table", () => {
+    const { held } = plan([{ project: project("risks.csv"), items: [], docs: [], trashed: false }], []);
+    expect(held[0]!.folder).toBe("risks.csv (2)");
+  });
+
   it("files the same name in two projects, and twice in one, without clashing", () => {
     const a = project("FLOW-1"), b = project("FLOW-2");
     const { files } = plan([

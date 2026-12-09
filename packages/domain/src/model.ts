@@ -359,6 +359,7 @@ export const ItemKind = z.enum([
   "task", // Execute
   "milestone", // Execute
   "change", // Execute: change request against the decision
+  "risk", // Execute: work that could prevent the agreed outcome
   "update", // Execute: health update
   "purchase", // Execute: something to buy for the agreed option, with its receipt
   "invoice", // Execute: a bill for the work or purchases (made and issued only by the invoice routes)
@@ -399,6 +400,7 @@ export const KIND_LAYER: Record<ItemKind, Layer> = {
   task: "execution",
   milestone: "execution",
   change: "execution",
+  risk: "execution",
   update: "execution",
   purchase: "execution",
   invoice: "execution",
@@ -641,6 +643,16 @@ export const TimeFields = z.object({
 export type TimeFields = z.infer<typeof TimeFields>;
 
 
+/** A work risk: likelihood and impact, the mitigation, and what it became if it occurred */
+export const RiskFields = z.object({
+  likelihood: z.enum(["low", "medium", "high"]),
+  impact: z.enum(["low", "medium", "high"]),
+  mitigation: z.string().trim().min(1).max(2000),
+  became: id.optional(),
+});
+export type RiskFields = z.infer<typeof RiskFields>;
+
+
 /** A client's own words about the work, given with a handover acceptance */
 export const Quote = z.object({ text: z.string().trim().min(1).max(500), mayQuote: z.boolean() });
 
@@ -656,6 +668,7 @@ export const HandoffFields = z.object({
 // Which kinds validate their fields, and with which schema
 export const itemFields: Partial<Record<ItemKind, z.ZodType>> = {
   purchase: PurchaseFields,
+  risk: RiskFields,
   time: TimeFields,
   handoff: HandoffFields,
   option: OptionFields,
