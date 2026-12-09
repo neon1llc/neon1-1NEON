@@ -104,13 +104,13 @@ export function People() {
               return (
               <tr key={m.userId} id={`member-${m.userId}`} style={m.status === "deactivated" ? { opacity: 0.55 } : undefined}>
                 <td><span style={{ display: "inline-flex", gap: "var(--sp-2)", alignItems: "center" }}><Avatar id={m.userId} name={m.name || m.email} /><span>{m.name || <span className="muted">{m.status === "invited" ? "Name comes when they join" : "No name yet"}</span>}<br /><span className="muted small">{m.title}</span><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></span></span></td>
-                <td className="mono small"><span className="cell-line">{m.email}{m.neon1 && <span className="tag client" title="super reaches every organization, and only super changes its access">super</span>}</span></td>
+                <td className="mono small"><span className="cell-line">{m.email}</span></td>
                 <td>
                   {editable && m.status !== "deactivated" ? (
                     <select aria-label={`Access for ${m.email}`} value={m.access} onChange={(e) => void change(m, { access: e.target.value })} className="sel-sm">
                       <option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option>
                     </select>
-                  ) : <span className="tag">{m.neon1 ? "super" : m.access}</span>}
+                  ) : m.neon1 ? <span className="tag client" title="super reaches every organization, and only super changes its access">super</span> : <span className="tag">{m.access}</span>}
                 </td>
                 <td className="small"><span className="cell-line">
                   {m.status === "invited" ? <span className="tag warn">invited {ago(m.invitedAt)}</span> : m.status === "deactivated" ? "deactivated" : <span className="muted">seen {ago(m.lastSeenAt)}</span>}
