@@ -178,6 +178,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 /* Icon boxes: rounded, with a brand-green border; layer letters keep their fills at the same size */
 .side .ico, .side .badge { flex: none; width: var(--box); height: var(--box); border-radius: var(--sp-2); display: inline-grid; place-items: center; }
 .side .ico { border: 1px solid var(--line-strong); color: var(--accent); font: 700 var(--fs-sm) var(--mono); }
+.side .ico.three { font-size: var(--fs-xs); letter-spacing: -.02em; } /* three letters (All) in a box sized for two */
 .side .ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side .ico svg[viewBox="0 0 64 64"] { stroke-width: 5; }
 /* The 1NEON mark is the bare rings, never boxed like the menu icons */
@@ -503,6 +504,7 @@ body:has(.live-bar) .signin .n1-bar { display: none; }
 .signin .btn-ghost { color: var(--neon); border-color: var(--neon); }
 .signin input.code { font: 600 var(--fs-xl) var(--mono); letter-spacing: .3em; }
 .signin .linkish { color: var(--m-muted, #CBD1CC); }
+.signin .fine .linkish { min-height: 24px; } /* a 24px tap target */
 .signin .dev { margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
 .signin .dev button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--sp-2); padding: var(--sp-2); cursor: pointer; font: var(--fs-sm) var(--sans); }
 .signin .dev button:hover { border-color: var(--neon); }
@@ -1227,6 +1229,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .piece-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); min-width: 520px; }
 .piece-table th { text-align: left; font: var(--fs-xs) var(--mono); color: var(--muted); font-weight: 400; padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
 .piece-table td { padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+.piece-table th.num { text-align: right; }
 .piece-table td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
 .piece-diagram { width: 100%; height: auto; margin-top: var(--sp-2); }
 .piece-diagram .pd-fw { fill: none; stroke: var(--accent); stroke-width: 1.5; }
@@ -2628,9 +2631,10 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .ready-pct { font: 600 var(--fs-ui) var(--mono); color: var(--accent); margin-left: var(--sp-1); }
 .ready-example { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
 .ready-example > p { margin: 0; }
-.ready-path { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
-.ready-path li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; }
-.ready-example .tick { width: 20px; height: 20px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); margin-top: 1px; }
+.ready-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); }
+/* One set of columns for every row, so the counts line up */
+.ready-path li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; }
+.ready-example .tick { width: 20px; height: 20px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); }
 .ready-example .tick.on { background: var(--accent); border-color: var(--accent); }
 .ready-path .ready-pct { margin: 0; }
 .outline-example { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-3); }

@@ -1010,7 +1010,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         {/* Organization: the full chooser when there's room for labels, its initials otherwise */}
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
         <button className="org-mini" type="button" onClick={() => setOpen(true)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
-          <span className="ico">{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
+          <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
         {/* Organization pages get the main places and the four layers; All clients gets only its board */}

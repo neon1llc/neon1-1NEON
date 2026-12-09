@@ -53,20 +53,26 @@
 .live-play { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 99px; border: 0; background: var(--live-glow); color: var(--live-bg); cursor: pointer; }
 /* Start, before the first play: the same button, wide enough for its word */
 .live-play.start { display: inline-flex; gap: var(--sp-1); width: auto; padding: 0 var(--sp-3); font: 700 var(--fs-xs) var(--mono); }
-.live-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-2); text-align: left; min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: var(--sp-0) var(--sp-2); border-radius: 8px; }
+/* The play triangle sits right of its box's middle; pull it back so the button's two insets match */
+.live-play.start svg, .live-btn.primary > svg { margin-left: -3px; }
+.live-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 30px; column-gap: var(--sp-2); text-align: left; min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: var(--sp-0) var(--sp-2); border-radius: 8px; }
 .live-now:hover, .live-now[aria-expanded="true"] { background: rgba(108, 255, 168, .08); }
+/* With no note under it, the title takes both rows, so it centers on the arrow */
+.live-title:nth-last-child(2) { grid-row: 1 / span 2; }
 .live-title { color: var(--live-hi); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The player's own state (paused, skipping ahead), under the chapter's name; absent while it plays */
 .live-note { grid-column: 1; color: var(--live-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--sans, inherit); font-size: var(--fs-xs); }
 .live-caret { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: #2e7d32; filter: drop-shadow(0 0 4px rgba(108, 255, 168, .5)); transition: transform .25s ease; }
 .live-arr, .live-caret { font-size: var(--arr-fs-sm, var(--fs-md)); }
+.live-caret { margin-right: -1.5px; } /* the arrow's ink stops short of its box */
 .live-now[aria-expanded="true"] .live-caret { transform: rotate(-90deg); }
 
 /* Speed */
 .live-speed-wrap { position: relative; flex: none; }
 .live-speed { display: inline-flex; align-items: center; gap: var(--sp-1); height: 30px; padding: 0 var(--sp-2); border-radius: 99px; border: 1px solid var(--live-line); background: transparent; color: var(--live-hi); font: var(--fs-xs) var(--mono); cursor: pointer; }
+.live-speed svg { margin-left: -1px; } /* the dial's ink starts a pixel inside its box */
 .live-speed:hover { background: rgba(108, 255, 168, .12); }
-.live-speed-pop { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: 12px; background: var(--live-bg); border: 1px solid var(--live-line); box-shadow: 0 12px 30px rgba(0, 0, 0, .45); color: var(--live-dim); white-space: nowrap; animation: rise .2s ease both; }
+.live-speed-pop { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--live-bg); border: 1px solid var(--live-line); box-shadow: 0 12px 30px rgba(0, 0, 0, .45); color: var(--live-dim); white-space: nowrap; animation: rise .2s ease both; }
 .live-speed-pop input { width: 150px; min-height: 0; padding: 0; border: 0; background: none; accent-color: var(--live-glow); }
 .live-speed-now { color: var(--live-hi); min-width: 36px; text-align: right; }
 
@@ -77,6 +83,7 @@
   .live-step span:not(.arr) { display: none; }
   .live-step { padding: 0 var(--sp-2); }
   .live-speed span { display: none; }
+  .live-speed svg { margin-left: 0; }
   .live-speed { padding: 0 var(--sp-2); }
   .live-speed-pop { left: -60px; transform: none; }
   .live-speed-pop input { width: 120px; }
@@ -86,9 +93,9 @@
 
 
 /* --- The section menu: it unrolls from the bar down to its full height, and rolls back up ---- */
-.live-list { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); max-height: min(72vh, 640px); overflow: auto; margin: 0; padding: var(--sp-1); box-sizing: border-box; background: var(--live-bg); border: 1px solid var(--live-line); border-radius: 12px; box-shadow: 0 18px 48px rgba(0, 0, 0, .45); animation: none;
-  clip-path: inset(0 0 100% 0 round 12px); visibility: hidden; transition: clip-path .32s cubic-bezier(.3, .7, .2, 1), visibility 0s linear .32s; }
-.live-list.open { clip-path: inset(0 0 0 0 round 12px); visibility: visible; transition: clip-path .36s cubic-bezier(.3, .7, .2, 1), visibility 0s; }
+.live-list { position: absolute; left: 50%; top: calc(100% + 6px); transform: translateX(-50%); width: min(440px, calc(100vw - 24px)); max-height: min(72vh, 640px); overflow: auto; margin: 0; padding: var(--sp-1); box-sizing: border-box; background: var(--live-bg); border: 1px solid var(--live-line); border-radius: var(--r-sm); box-shadow: 0 18px 48px rgba(0, 0, 0, .45); animation: none;
+  clip-path: inset(0 0 100% 0 round var(--r-sm)); visibility: hidden; transition: clip-path .32s cubic-bezier(.3, .7, .2, 1), visibility 0s linear .32s; }
+.live-list.open { clip-path: inset(0 0 0 0 round var(--r-sm)); visibility: visible; transition: clip-path .36s cubic-bezier(.3, .7, .2, 1), visibility 0s; }
 .live-list ol, .live-list ul { margin: 0; padding: 0; list-style: none; }
 .live-list-h { margin: var(--sp-1) var(--sp-2) var(--sp-1); color: var(--live-dim); font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 .live-list ul { border-top: 1px solid rgba(108, 255, 168, .14); margin-top: var(--sp-1); padding-top: var(--sp-0); }
@@ -146,7 +153,7 @@ body:has(.signin) .live-veil { background: var(--live-bg); }
    A calm panel over the dimmed page, under the bar, in the bar's dark green glass. Above the cursor
    and everything the story draws, so nothing sits on top of words someone is reading */
 .live-card-back { position: fixed; inset: var(--demo-h) 0 0 0; z-index: 2147483639; display: grid; place-items: center; padding: var(--sp-4); box-sizing: border-box; overflow: auto; background: rgba(13, 2, 8, .55); backdrop-filter: blur(3px); animation: card-back .25s ease both; }
-.live-card { width: min(560px, 100%); box-sizing: border-box; padding: var(--sp-5) var(--sp-5) var(--sp-4); border-radius: 16px; background: rgba(13, 2, 8, .96); border: 1px solid rgba(0, 255, 65, .3); box-shadow: 0 24px 64px rgba(0, 0, 0, .5); color: var(--live-ink); font: var(--fs-md)/1.55 var(--sans, system-ui); animation: card-in .3s ease both; }
+.live-card { width: min(560px, 100%); box-sizing: border-box; padding: var(--sp-5) var(--sp-5) var(--sp-4); border-radius: var(--r-card); background: rgba(13, 2, 8, .96); border: 1px solid rgba(0, 255, 65, .3); box-shadow: 0 24px 64px rgba(0, 0, 0, .5); color: var(--live-ink); font: var(--fs-md)/1.55 var(--sans, system-ui); animation: card-in .3s ease both; }
 .live-card:focus { outline: none; }
 .live-card-eye { margin: 0 0 var(--sp-2); color: var(--live-dim); font: var(--fs-xs) var(--mono); letter-spacing: .06em; text-transform: uppercase; }
 .live-card h2 { margin: 0 0 var(--sp-3); font: 600 var(--fs-xl)/1.25 var(--mono); color: var(--live-hi); text-wrap: balance; }

@@ -114,7 +114,7 @@ function PieceTable({ t }: { t: Table }) {
   return (
     <div className="piece-scroll" tabIndex={0}>
       <table className="piece-table">
-        <thead><tr>{t.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+        <thead><tr>{t.head.map((h, j) => <th key={h} className={t.rows.every((r) => typeof r[j] === "number") ? "num" : undefined}>{h}</th>)}</tr></thead>
         <tbody>{t.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={typeof c === "number" ? "num" : undefined}>{c}</td>)}</tr>)}</tbody>
       </table>
       {t.foot && <p className="small muted">{t.foot}</p>}
