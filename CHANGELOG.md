@@ -7,7 +7,10 @@
 ### Added
 - super can delete a client organization when it asks, from its Settings, by typing its name and recording who asked. Locked copies of its signatures and records are written first, and nothing is removed if they can't be.
 - New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on NEON.
-- Six views of one project: Overview first, then Page, Updates, Board, Timeline, and NEON, which opens on the layer of the project's stage. Each person's choice is remembered on their device. Status updates, with the project's health, are posted in Updates.
+- The NEON path leads every project: Needs, Execute, Observe, Normalize in one row, with the current phase lit, its stage and days there, and each phase's progress. Tap a phase to open its work. It replaces the stage pill and the NEON view.
+- The menu has a NEON row under Projects: how many open projects sit in each phase, each a link to that list.
+- A project's Overview lists what is due next and the latest updates under the summary.
+- Five views of one project: Overview first, then Page, Updates, Board, and Timeline. Each person's choice is remembered on their device. Status updates, with the project's health, are posted in Updates.
 - Shared pages, opened from the pen in the top bar or a project's Page view: several people write at once, and a page can be saved to Files.
 - Trin, the project assistant, is a tab beside Neo and the chat. It answers questions about the organization's projects, items, and pages, with links to where it found each answer, and changes nothing. Each person can ask 40 questions a day, and a monthly cap bounds its cost. It's off until a model is configured. The welcome tour, ? help on Home and projects, two FAQs, and a short walkthrough (Ask Trin about the work) show how to use it.
 - Updates, a project's conversation: write to everyone on it, and see messages, status updates, comments on its items, and what changed in one stream, newest first. Everyone else gets each message by email and can answer by replying to that email; the answer posts as them, marked by email, only from their own address while they're still in the organization.
@@ -34,6 +37,8 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- Your profile sits above the line at the foot of the menu, over report a bug and feedback.
+- Cards and panels stand off the page: a lighter surface and a soft two-step shadow in every look.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
 - Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
 - Trin always answers with the open project's summary in hand, and knows each project's stage.

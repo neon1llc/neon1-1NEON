@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage } from "@1neon/domain";
+import { atEnd, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -19,7 +19,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { Link, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, LayerBadge, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -393,6 +393,50 @@ function Presence({ edits }: { edits: EditMarker[] }) {
 
 
 /** Overview: decision, summary and outcome, measures, status, and people */
+// What's due next and what was last said, so the overview answers "what's happening" without opening a phase
+function InMotion({ project: p, items, base }: { project: Project; items: Item[]; base: string }) {
+  const { org } = useOrg();
+  const today = todayIn(org.timeZone);
+  const due = items
+    .filter((i) => i.dueDate && i.status !== "done" && !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase", "update"].includes(i.kind))
+    .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
+    .slice(0, 5);
+  const said = items.filter((i) => i.kind === "update").slice(-3).reverse();
+  if (due.length === 0 && said.length === 0) return null;
+  return (
+    <div className="in-motion">
+      {due.length > 0 && (
+        <section className="card" aria-labelledby="im-due">
+          <h2 className="card-h" id="im-due">Coming up</h2>
+          <ul className="im-list">
+            {due.map((i) => {
+              const late = i.dueDate! < today;
+              return (
+                <li key={i.id}>
+                  <LayerBadge layer={KIND_LAYER[i.kind]} />
+                  <Link to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
+                  {i.status === "blocked" && <span className="tag warn">{statusWord(i.kind, i.status)}</span>}
+                  <span className={`small ${late ? "late" : "muted"}`}>{late && <span className="sr">Overdue, </span>}{dateLabel(i.dueDate)}</span>
+                </li>
+              );
+            })}
+          </ul>
+          {!isBench(p) && <Link className="small" to={`${base}/board`}>Board</Link>}
+        </section>
+      )}
+      {said.length > 0 && (
+        <section className="card" aria-labelledby="im-said">
+          <h2 className="card-h" id="im-said">Latest updates</h2>
+          <ul className="im-list im-said">
+            {said.map((u) => <li key={u.id}><span>{u.title}</span><span className="small muted">{ago(u.updatedAt)}</span></li>)}
+          </ul>
+          <Link className="small" to={`${base}/updates`}>Updates</Link>
+        </section>
+      )}
+    </div>
+  );
+}
+
 function Overview({ project: p, items, docs, base }: { project: Project; items: Item[]; docs: DocumentRecord[]; base: string }) {
   const { org, canWrite, access, prospect } = useOrg();
   const me = useSession();
@@ -500,6 +544,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {canWrite && <button className="btn btn-ghost" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Edit summary and done when</button>}
           </>
         )}
+        {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project level files, and archiving */}
       <aside>

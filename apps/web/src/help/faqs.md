@@ -45,8 +45,11 @@ On Home, open **View** and switch it under Shortcuts. Your profile also brings i
 ### What are Needs, Execute, Observe, and Normalize?
 The four layers of every project. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** the handover, training, and care. [Watch it](/1NEON/live).
 
-### What are Overview, Page, Updates, Board, Timeline, and NEON?
-Six ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Board moves its items as cards, Timeline plans them by date, and NEON shows the four layers. Everyone sees the same work, and your pick is remembered.
+### What is the NEON path?
+The row of four phases at the top of every project: Needs, Execute, Observe, Normalize. The lit one is where the project stands, with its stage and how long it has been there. Tap a phase to open its work.
+
+### What are Overview, Page, Updates, Board, and Timeline?
+Five ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Board moves its items as cards, and Timeline plans them by date. Everyone sees the same work, and your pick is remembered.
 
 ### What should I do first on a project?
 Read **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](/1NEON/live?play=propose).
