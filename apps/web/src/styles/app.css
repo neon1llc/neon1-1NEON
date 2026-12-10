@@ -1014,7 +1014,8 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .tl-bar.open { background-image: linear-gradient(90deg, transparent 60%, var(--panel)); }
 /* Started before the range shown: square at the left edge, as if it runs on off the page */
 .tl-bar.cut { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--on-color); white-space: nowrap; }
+/* The date on a bar takes the layer greens' own ink, which holds 4.5:1 on --l2 in every look (white did not on Matrix dark) */
+.tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--badge-ink); white-space: nowrap; }
 /* A bar too short to hold its start date shows it just before the bar instead of cutting it off */
 @container (max-width: 4.5rem) { .tl-date { position: absolute; right: 100%; padding: 0 var(--sp-1) 0 0; color: var(--muted); font-weight: 400; } }
 /* Phones: each project's name sits above its bar, which takes the full width; every other date shows */
