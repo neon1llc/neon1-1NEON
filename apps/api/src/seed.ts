@@ -111,6 +111,8 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   await item(backup, "task", "Inventory what's backed up today", { status: "done" });
   await item(backup, "task", "Restore last night's backup to a test machine", { status: "doing", assigneeId: pradeep.id, dueDate: day(3).slice(0, 10) });
   await item(backup, "milestone", "Weekly restore test running on its own", { dueDate: day(12).slice(0, 10) });
+  // A change that adds time and cost, waiting on Priya's initials before it can be marked done
+  await item(backup, "change", "Add the web store's database to the weekly test", { body: "Tomas asked to include the web store's database. It needs Priya's approval before the work starts.", fields: { time: "About 2 more days", cost: "About 3 more hours" } });
   // An open risk under Execute, so the demo shows the risk log beside the blocked restore test
   await item(backup, "risk", "The vendor may not issue the database login this week", { status: "open", assigneeId: pradeep.id, dueDate: day(4).slice(0, 10), fields: { likelihood: "medium", impact: "high", mitigation: "Call their support again in two days, and restore from the last manual export if the login hasn't come." } });
   await item(backup, "update", "Restore test blocked on vendor login", { body: "The files restored. The database export needs a login only the vendor can issue. I called their support today and expect it this week.", fields: { health: "at_risk" }, createdAt: day(0), updatedAt: day(0) });
