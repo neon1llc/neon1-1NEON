@@ -181,7 +181,7 @@ describe("an organization's own lanes", () => {
     const t = await org();
     await repo.saveTenant({ ...t, stages: t.stages.map((x) => (x.id === "listen" ? { ...x, name: "Discover" } : x)), version: t.version + 1 }, t.version);
     const now = await org();
-    expect(workflowsOf(now).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Your lanes"]);
+    expect(workflowsOf(now).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Custom"]);
     expect(flowOf(now, { template: "blank" }).id).toBe("w_own");
     expect(workflowsOf(now)[1]!.stages).toEqual(DEFAULT_STAGES);
     const renamed = workflowsOf(now).map((w) => (w.id === "w_own" ? { ...w, name: "Field work" } : w));

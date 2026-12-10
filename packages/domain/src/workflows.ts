@@ -62,13 +62,18 @@ export const DEFAULT_SCHEME: Scheme = { default: ESTABLISHED, types: {} };
 /** The workflow that holds lanes an organization changed before there were several: its `stages` */
 export const OWN = "w_own";
 
+/** The name that workflow takes until the organization renames it */
+export const OWN_NAME = "Custom";
+
 type Org = Pick<Tenant, "stages" | "workflows" | "scheme">;
 const hasOwn = (t: Org) => JSON.stringify(t.stages) !== JSON.stringify(DEFAULT_STAGES);
 
 /** Every workflow an organization has: the issued ones, then its own */
 export function workflowsOf(t: Org): Workflow[] {
   const mine = (t.workflows ?? []).filter((w) => !isBuiltIn(w.id) && w.id !== OWN);
-  const own = hasOwn(t) ? [{ id: OWN, name: t.workflows?.find((w) => w.id === OWN)?.name ?? "Your lanes", stages: t.stages }] : [];
+  // "Custom" until renamed; the earlier default "Your lanes" read as a label, so a stored one reads as "Custom" too
+  const named = t.workflows?.find((w) => w.id === OWN)?.name;
+  const own = hasOwn(t) ? [{ id: OWN, name: named && named !== "Your lanes" ? named : OWN_NAME, stages: t.stages }] : [];
   return [...BUILT_IN_WORKFLOWS, ...own, ...mine];
 }
 
