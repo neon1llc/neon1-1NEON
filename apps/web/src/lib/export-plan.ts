@@ -237,7 +237,7 @@ export function readme(m: Manifest): string {
     "- manifest.json: the list of everything here. It says whether the export is complete, counts every kind\n  of record, and lists every file with its path, size in bytes, and SHA-256 checksum, so you can check\n  nothing was lost or changed. A file that couldn't be included is listed too, with the reason.",
     "- organization.json: the organization, its workflows and blueprints, its signed service agreements, and your choices about them.",
     "- members.csv: everyone with access, their role, and whether they've joined.",
-    "- projects.csv: one row per project, with its stage, health, dates, folder, and whether it's in Trash.",
+    "- projects.csv: one row per project, with its lane (the stage column), health, dates, folder, and whether it's in Trash.",
     "- decisions.csv: every approved option, who signed, the typed name, and the reason.",
     "- invoices.csv and payments.csv: every issued invoice and every payment recorded against one, in dollars.",
     "- risks.csv: every risk, its likelihood, impact, mitigation, owner, and next review date.",
