@@ -10,6 +10,7 @@
 - Projects and All clients filter by health.
 - A blocked item says what it waits on, on the board, in Coming up, and in each phase's list. A late card says how late.
 - Trin answers in the interactive demo, as in the walkthrough. The demo's backup project has an open risk and a change waiting on approval.
+- The demo's Harborline has a handed-over project in care, with its closeout record and this month's care hours, and a Workbench project whose page turns call notes into to-dos.
 - Workflows: Core (one lane per NEON phase), Established (the nine lanes so far), and Full (seventeen) come with 1NEON, read-only. Duplicate one in Settings to make your own lanes under the four phases. Choose a default, a workflow per project type, or one for a single project. Lanes an organization had already changed are kept as a workflow of its own.
 - Blueprints: what a project of each type starts with in each workflow: what each lane asks, its starter questions, measures, checks, and handover steps, who is on it and in what role, and a default target date. 1NEON's 24 can be read and duplicated; a copy stays unlinked until it is linked to a workflow of your own and a project type.
 - Boards have a Phases / Lanes switch: every project under its NEON phase, or each workflow's own lanes. All clients always shows neon1's own lanes, whatever a client's are.
