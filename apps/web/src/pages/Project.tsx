@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { atEnd, ChangeFields, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -183,6 +183,15 @@ export function ProjectPage() {
  * move to the next stage. Stages are found by their IDs and order in Settings, so renaming, reordering,
  * or hiding stages keeps it right: Decide and Closed keep their roles under any name or place
  */
+/** "Approve the change: <title> (time, cost)" or "Agree to the purchase: <title>" */
+function askWords(i: Item): ReactNode {
+  if (i.kind !== "change") return <>Agree to the purchase: <b>{i.title}</b></>;
+  const f = ChangeFields.parse(i.fields);
+  const what = [f.time, f.cost].filter(Boolean).join(", ");
+  return <>Approve the change: <b>{i.title}</b>{what ? ` (${what})` : ""}</>;
+}
+
+
 function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
   const { org, access, canWrite, prospect } = useOrg();
   const me = useSession();
@@ -238,6 +247,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const handover = items.filter((i) => i.kind === "handoff");
   const unsigned = handover.filter((i) => !i.fields.accepted);
   const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
+  // Changes and purchases waiting on the decision maker's initials
+  const asks = initialsWaiting(items);
   // A quick fix says "quote" where a project says "proposal" and "option", and asks for one approval
   const quick = isQuickFix(p);
   // Moving on past Decide needs an approved option (or a reason, given on the board)
@@ -335,12 +346,19 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     // Every handover step is done: the decision maker's one signature accepts them
     text = quick ? <>neon1 says it's fixed. Check that it works, then accept it with one signature.</> : <>Every handover step is done. Check them, then accept the handover with one signature.</>;
     action = { to: `${base}/normalize`, label: quick ? "Check and accept" : "Review and accept" };
+  } else if (asks.length && !prospect && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
+    // A change to the agreed time or cost, or a purchase neon1 makes, waits on this person's initials
+    text = <>{askWords(asks[0]!)}.{asks.length > 1 ? ` ${asks.length - 1} more ${asks.length === 2 ? "waits" : "wait"} on your initials.` : ""}</>;
+    action = { to: `${base}/${layerSlug(KIND_LAYER[asks[0]!.kind])}#item-${asks[0]!.id}`, label: "Review and approve" };
   } else if (mine.length) {
     // Name the one to do first (blocked, then the earliest due date) and count the rest
     const first = [...mine].sort((a, b) => Number(b.status === "blocked") - Number(a.status === "blocked") || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))[0]!;
     const late = daysLate(first.dueDate);
     text = <>Yours to do: <b>{first.title}</b>{first.status === "blocked" ? ", blocked" : ""}{first.dueDate ? <>, due {dateLabel(first.dueDate)}{late > 0 && <span className="due-late"> ({late}d late)</span>}</> : ""}.{mine.length > 1 ? ` ${mine.length - 1} more ${mine.length === 2 ? "is" : "are"} yours here.` : ""}</>;
     action = { to: `${base}/${layerSlug(KIND_LAYER[first.kind])}#item-${first.id}`, label: "Open it" };
+  } else if (asks.length) {
+    text = <>Waiting on {deciders.length ? deciders.join(" or ") : "an admin of the client"} to approve: <b>{asks[0]!.title}</b>.</>;
+    action = { to: `${base}/${layerSlug(KIND_LAYER[asks[0]!.kind])}#item-${asks[0]!.id}`, label: "Open it" };
   } else if (approved && decideAt >= 0 && at <= decideAt && ahead) {
     // The decision is made, so Decide is done: the step is moving on
     text = <><b>{approved.title}</b> is approved. {drives ? <>Next, move the project to <b>{nextName}</b>.</> : <>Next, neon1 moves the project to <b>{nextName}</b>.</>}</>;

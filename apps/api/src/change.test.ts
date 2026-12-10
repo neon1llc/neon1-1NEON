@@ -46,6 +46,18 @@ describe("change approval", () => {
     expect(ok.json.fields.agreed).toMatchObject({ initials: "PR", name: "Priya Raman" });
   });
 
+  it("waits in the decision maker's Needs you until approved, and not in anyone else's", async () => {
+    const made = await add({ time: "One more week" });
+    type W = { action: string; title: string; itemId: string };
+    const needs = async (who: string) => (await call(who, "GET", `/t/${s.acme.id}/workspace?waiting=all`)).json.waiting as W[];
+    expect((await needs(s.raj.email)).find((w) => w.itemId === made.json.id)).toMatchObject({ action: "approve", title: "Approve the change: Add a second pickup location" });
+    // The seeded SEC-1 change waits on Priya too
+    expect((await needs(s.raj.email)).some((w) => w.action === "approve" && w.title.includes("web store's database"))).toBe(true);
+    expect((await needs(EDITOR)).some((w) => w.action === "approve")).toBe(false);
+    await call(s.raj.email, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "PR" });
+    expect((await needs(s.raj.email)).some((w) => w.itemId === made.json.id)).toBe(false);
+  });
+
   it("refuses an editor who isn't the decision maker, and a stale read", async () => {
     const made = await add({ time: "One more week" });
     expect((await call(EDITOR, "POST", `${base}/${made.json.id}/approve-change`, { version: made.json.version, initials: "TG" })).status).toBe(403);

@@ -39,6 +39,7 @@ const ACTION = {
   pay: { label: "See and pay", icon: Receipt },
   issue: { label: "Check it", icon: Receipt },
   choose: { label: "Compare options", icon: CircleCheck },
+  approve: { label: "Review and approve", icon: PenLine },
   accept: { label: "Review and accept", icon: PenLine },
   upload: { label: "Upload file", icon: FileUp },
   do: { label: "Open", icon: ListTodo },

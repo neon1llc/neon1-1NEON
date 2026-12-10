@@ -3,7 +3,7 @@
 
 import { agreementCovers, AGREEMENT_EDITION } from "./agreement.ts";
 import { revisions, priceCheckDue } from "./proposal.ts";
-import { PurchaseFields, type Item, type Project, type Tenant } from "./model.ts";
+import { ChangeFields, PurchaseFields, type Item, type Project, type Tenant } from "./model.ts";
 import { isQuickFix } from "./defaults.ts";
 
 /** One decision only the client can make. `since` is when it became ready to decide */
@@ -75,4 +75,23 @@ export function businessDaysBetween(from: string, to: string): number {
     if (day !== 0 && day !== 6) n++;
   }
   return n;
+}
+
+
+/**
+ * What waits on the decision maker's initials: a change to the agreed time or cost, and a purchase neon1
+ * makes for the client. Open ones only, oldest first. Home's Needs you and a project's Next step read it
+ */
+export function initialsWaiting(items: Item[]): Item[] {
+  return items.filter((i) => {
+    if (i.kind === "change") {
+      const f = ChangeFields.safeParse(i.fields);
+      return f.success && Boolean(f.data.time || f.data.cost) && !f.data.agreed && !["done", "declined"].includes(i.status);
+    }
+    if (i.kind === "purchase" && i.status === "open") {
+      const f = PurchaseFields.safeParse(i.fields);
+      return f.success && f.data.buyer === "neon1" && !f.data.agreed;
+    }
+    return false;
+  }).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }

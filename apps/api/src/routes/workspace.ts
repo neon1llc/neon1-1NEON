@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, initialsWaiting, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -140,7 +140,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // Needs you: an invoice to pay (for neon1, a draft to check and issue), a choice between options
     // you may approve, a finished handover to accept, files the client is asked for, and your open
     // work. A project's proposed options are one decision, so they wait as one entry
-    const waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "accept" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[] = [];
+    const waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[] = [];
     const today = todayIn(t.timeZone, new Date(now()));
     for (const p of live) {
       const items = await repo.listItems(t.id, p.id);
@@ -165,6 +165,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (mayDecide && !actor.operator && steps.length && unsigned.length && steps.every((i) => i.status === "done")) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: unsigned[0]!.id, title: "Accept the handover", kind: "handoff", action: "accept", count: unsigned.length });
       const options = decider ? items.filter((i) => i.kind === "option" && i.status === "proposed").sort((a, b) => a.title.localeCompare(b.title)) : [];
       if (options.length) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: options[0]!.id, title: "Choose an option", kind: "option", action: "choose", count: options.length });
+      // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
+      if (mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
       for (const i of items) {
         const action = i.kind === "file_request" && i.status !== "done" && !actor.operator ? "upload"
           : i.kind !== "option" && i.assigneeId === me && i.status !== "done" ? "do" : undefined;
@@ -173,7 +175,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     }
     // Money first, then choices, a handover to accept, files to send, and work; within each, the earliest due date first and
     // undated last, so the preview shows what's most pressing
-    const order = { pay: 0, issue: 0, choose: 1, accept: 2, upload: 3, do: 4 };
+    const order = { pay: 0, issue: 0, choose: 1, approve: 1, accept: 2, upload: 3, do: 4 };
     waiting.sort((a, b) => order[a.action] - order[b.action] || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.title.localeCompare(b.title));
     // Home shows a preview of ten; ?waiting=all (the View all list) returns up to WAITING_ALL. The total
     // is always the true count, so the page never presents a preview as everything
