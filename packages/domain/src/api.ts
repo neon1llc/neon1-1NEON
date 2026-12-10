@@ -4,7 +4,7 @@
 import { NotifyPrefs } from "./notify.ts";
 import { InvoiceLine, InvoiceType, PaymentMethod, SignInput } from "./billing.ts";
 import { z } from "zod";
-import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, ItemKind, Layer, Pricing, ProjectRole, Theme, Tour, email, id, ChoiceFields, Quote } from "./model.ts";
+import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, ItemKind, Layer, Pricing, ProjectRole, Scheme, Theme, Tour, Workflow, email, id, ChoiceFields, Quote } from "./model.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
 import { isTimeZone } from "./timing.ts";
 
@@ -97,6 +97,8 @@ export const CreateProjectInput = z.object({
   template: z.string().max(40).default("blank"),
   // How the work runs, and for NEON where it starts: at the beginning, or with the proposal
   workflow: z.enum(["neon", "bench"]).default("neon"),
+  // A workflow for this project alone (Project.flow); unset follows its type's, then the organization's default
+  flow: id.optional(),
   start: z.enum(["intake", "proposal"]).default("intake"),
   // The picture the project opens on (Project.lens)
   lens: z.enum(["page", "updates", "board", "timeline", "steps"]).optional(),
@@ -124,7 +126,17 @@ export const UpdateProjectInput = z.object({
   archived: z.boolean().optional(),
   people: z.array(z.object({ userId: id, role: ProjectRole })).max(50).optional(),
   workflow: z.enum(["neon", "bench"]).optional(),
+  // null goes back to the type's or the organization's workflow
+  flow: id.nullable().optional(),
   lens: z.enum(["page", "updates", "board", "timeline", "steps"]).optional(),
+});
+
+
+/** Settings saves every workflow and the scheme at once. Established's lanes are stored as the organization's stages */
+export const SaveWorkflowsInput = z.object({
+  version: z.number().int(),
+  workflows: z.array(Workflow).min(1).max(13),
+  scheme: Scheme,
 });
 
 

@@ -3,7 +3,7 @@
 // Logs carry counts and cost only, never what was asked or answered.
 
 
-import { TrinAsk, type TrinReply } from "@1neon/domain";
+import { TrinAsk, type TrinReply, workflowsOf } from "@1neon/domain";
 import { HTTPException } from "hono/http-exception";
 import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -37,7 +37,7 @@ export function trinRoutes(app: App, k: Kit) {
     }
     const started = Date.now();
     try {
-      const { chunks, projects, items } = await gather(repo, t.id, t.slug, t.stages);
+      const { chunks, projects, items } = await gather(repo, t.id, t.slug, [...workflowsOf(t).flatMap((w) => w.stages), ...t.stages]);
       const { top, embedChars } = await search(repo, d.trin.model, t.id, chunks, ask);
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;

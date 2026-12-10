@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { CreateTenantInput, DEFAULT_STAGES, can, formatClientId, isProspect, newId, slugify, type Tenant } from "@1neon/domain";
+import { CreateTenantInput, DEFAULT_STAGES, can, formatClientId, isProspect, newId, slugify, type Tenant, flowOf, placeIn } from "@1neon/domain";
 import { body, check, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -51,8 +51,15 @@ export function orgRoutes(app: App, k: Kit) {
     const [tenants, projects] = await Promise.all([repo.listTenants().then((ts) => ts.filter((t) => !isProspect(t) && !t.test)), repo.listAllProjects()]);
     const byId = new Map(tenants.map((t) => [t.id, t]));
     return c.json({
-      orgs: tenants.map((t) => ({ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, stages: t.stages })),
-      projects: projects.filter((p) => byId.get(p.tenantId)?.status === "active" && !p.archived),
+      // Every client's work on neon1's own lanes: a project sits in the lane for the step its own lane stands
+      // for (or its phase), so nothing a client renames, hides, or adds changes this view. `flowName` and
+      // `lane` say what the client calls them
+      orgs: tenants.map((t) => ({ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, stages: DEFAULT_STAGES })),
+      projects: projects.filter((p) => byId.get(p.tenantId)?.status === "active" && !p.archived).map((p) => {
+        const flow = flowOf(byId.get(p.tenantId)!, p);
+        const own = flow.stages.find((s) => s.id === p.stageId);
+        return { ...p, stageId: placeIn(DEFAULT_STAGES, own).id, flowId: flow.id, flowName: flow.name, lane: own?.name ?? "" };
+      }),
       stages: DEFAULT_STAGES,
     });
   });

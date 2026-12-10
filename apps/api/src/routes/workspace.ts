@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf } from "@1neon/domain";
+import { InvoiceFields, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -66,6 +66,56 @@ export function workspaceRoutes(app: App, k: Kit) {
     return c.json(next);
   });
 
+  // Workflows: every workflow and the scheme, saved at once (admins only). Established's lanes are the
+  // organization's stages. A project whose lane is gone, or whose workflow changed under it, moves to the
+  // lane for the same step, or the same phase, and the move is recorded
+  app.put("/t/:tid/workflows", async (c) => {
+    need(c, "manage_settings");
+    const input = await body(c, SaveWorkflowsInput);
+    const t = c.get("tenant");
+    const wids = new Set(input.workflows.map((w) => w.id));
+    if (wids.size !== input.workflows.length) fail(400, "invalid", "Two workflows share an ID.");
+    for (const w of input.workflows) {
+      if (new Set(w.stages.map((s) => s.id)).size !== w.stages.length) fail(400, "invalid", `Two lanes in ${w.name} share an ID.`);
+      if (!w.stages.some((s) => !s.hidden)) fail(400, "invalid", `${w.name} needs at least one lane that shows.`);
+      if (!w.stages.some((s) => stepOf(s) === "closed")) fail(400, "invalid", `${w.name} needs a lane that closes a project.`);
+    }
+    const established = input.workflows.find((w) => w.id === ESTABLISHED);
+    if (!established) fail(400, "invalid", "The Established workflow can be changed, not removed.");
+    const names = input.workflows.map((w) => w.name.toLowerCase());
+    if (new Set(names).size !== names.length) fail(400, "invalid", "Two workflows share a name.");
+    // Keep only what differs from the issued ones, so an untouched Core or Full follows later issues
+    const kept = input.workflows.filter((w) => w.id !== ESTABLISHED && JSON.stringify(w) !== JSON.stringify(BUILT_IN_WORKFLOWS.find((b) => b.id === w.id)));
+    const live = (id: string | undefined) => (id && (wids.has(id) || isBuiltIn(id)) ? id : undefined);
+    const scheme: Scheme = { default: live(input.scheme.default) ?? ESTABLISHED, types: Object.fromEntries(Object.entries(input.scheme.types).filter(([, id]) => live(id))) };
+    const ts = now(), by = actorId(c);
+    const next: Tenant = { ...t, stages: established.stages, workflows: kept, scheme, version: t.version + 1, updatedAt: ts, updatedBy: by };
+    await repo.saveTenant(next, input.version);
+    // Projects follow: one whose own workflow was removed goes back to its type's, and each lands in a lane that exists
+    const moves = [];
+    for (const p of await repo.listProjects(t.id)) {
+      const gone = Boolean(p.flow) && !workflowsOf(next).some((w) => w.id === p.flow);
+      const after: Project = gone ? (({ flow: _flow, ...rest }) => rest)(p) : p;
+      const lanes = stagesFor(next, after);
+      const to = lanes.some((s) => s.id === p.stageId) && flowOf(t, p).id === flowOf(next, after).id ? undefined : placeIn(lanes, stagesFor(t, p).find((s) => s.id === p.stageId));
+      if (!gone && (!to || to.id === p.stageId)) continue;
+      const moved: Project = { ...after, ...(to && to.id !== p.stageId ? { stageId: to.id, stageEnteredAt: ts } : {}), version: p.version + 1, updatedAt: ts, updatedBy: by };
+      moves.push(repo.projectOp(moved, { version: p.version }));
+      if (to && to.id !== p.stageId) moves.push(repo.auditOp({ tenantId: t.id, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${to.name} (workflow changed)` }, ts));
+    }
+    const was = workflowsOf(t), now_ = workflowsOf(next);
+    const changes = [
+      ...now_.filter((w) => !was.some((x) => x.id === w.id)).map((w) => `added ${w.name}`),
+      ...was.filter((w) => !now_.some((x) => x.id === w.id)).map((w) => `removed ${w.name}`),
+      ...now_.flatMap((w) => { const o = was.find((x) => x.id === w.id); return o ? stageChanges(o.stages, w.stages).map((line) => `${w.name}: ${line}`) : []; }),
+      ...(JSON.stringify(schemeOf(t)) !== JSON.stringify(scheme) ? ["changed which projects use which workflow"] : []),
+    ];
+    const record = changeRecord("Updated workflows", changes);
+    for (let i = 0; i < moves.length; i += 20) await repo.table.write(moves.slice(i, i + 20));
+    if (record) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: by, action: "org.stages", target: t.id, ...record })]);
+    return c.json(next);
+  });
+
   // Workspace landing: hub counts, what's waiting on the caller, and recent activity
   app.get("/t/:tid/workspace", async (c) => {
     need(c, "read");
@@ -124,7 +174,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), at: u.createdAt, by: u.updatedBy });
     }
     updates.sort((a, b) => b.at.localeCompare(a.at));
-    const stageName = new Map(t.stages.map((s) => [s.id, s]));
+    const laneOf = (p: Project) => stagesFor(t, p).find((s) => s.id === p.stageId);
     // Projects at a glance: each live project's stage, health, how much of its work is done, what's
     // overdue or blocked, and its next date, so Home shows where everything stands without a click
     const glance = [];
@@ -132,9 +182,9 @@ export function workspaceRoutes(app: App, k: Kit) {
       const work = (await repo.listItems(t.id, p.id)).filter((i) => i.kind !== "metric" && !RECORD_KINDS.has(i.kind));
       const openWork = work.filter((i) => !["done", "approved", "declined", "returned"].includes(i.status));
       const next = openWork.filter((i) => i.dueDate && i.dueDate >= today).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
-      const st = stageName.get(p.stageId);
+      const st = laneOf(p);
       glance.push({
-        key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: isClosed(t.stages, p.stageId), health: p.health, targetDate: p.targetDate,
+        key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: isClosed(stagesFor(t, p), p.stageId), health: p.health, targetDate: p.targetDate,
         done: work.length - openWork.length, total: work.length,
         overdue: openWork.filter((i) => i.dueDate && i.dueDate < today).length,
         blocked: openWork.filter((i) => i.status === "blocked").length,
@@ -154,8 +204,8 @@ export function workspaceRoutes(app: App, k: Kit) {
     return c.json({
       counts: {
         projects: live.length,
-        deciding: live.filter((p) => stageName.get(p.stageId)?.id === "decide").length,
-        building: live.filter((p) => stageName.get(p.stageId)?.layer === "execution").length,
+        deciding: live.filter((p) => stepOf(laneOf(p)) === "decide").length,
+        building: live.filter((p) => laneOf(p)?.layer === "execution").length,
         people: members.filter((m) => m.status !== "deactivated").length,
         invited: members.filter((m) => m.status === "invited").length,
         documents: (await allDocs(t.id, live.map((p) => p.id))).length,
@@ -187,7 +237,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const events: { date: string; title: string; projectKey: string; kind: string; itemId?: string; overdue: boolean; mine: boolean; requestedTiming?: string }[] = [];
     const me = actorId(c);
     for (const p of live) {
-      const open = !isClosed(t.stages, p.stageId);
+      const open = !isClosed(stagesFor(t, p), p.stageId);
       if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: p.targetDate < today, mine: false });
       for (const i of await repo.listItems(t.id, p.id)) {
         if (!i.dueDate || i.status === "done" || i.status === "approved" || i.dueDate > to) continue;
@@ -205,7 +255,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const projects = (await repo.listProjects(t.id)).filter((p) => !p.archived);
     const members = await repo.listMembers(t.id);
-    const layerOf = new Map(t.stages.map((s) => [s.id, s.layer]));
+
     const byLayer = { needs: 0, execution: 0, observation: 0, next: 0 } as Record<string, number>;
     const byHealth = { on_track: 0, at_risk: 0, off_track: 0, not_started: 0 } as Record<string, number>;
     const doneByWeek = new Map<string, number>();
@@ -219,7 +269,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const today = todayIn(tz, new Date(now()));
     const week = (date: string) => mondayOf(date);
     for (const p of projects) {
-      byLayer[layerOf.get(p.stageId) ?? "needs"]!++;
+      byLayer[stagesFor(t, p).find((s) => s.id === p.stageId)?.layer ?? "needs"]!++;
       byHealth[p.health] = (byHealth[p.health] ?? 0) + 1;
       const items = await repo.listItems(t.id, p.id);
       const created = new Map(items.map((i) => [i.id, i.createdAt]));

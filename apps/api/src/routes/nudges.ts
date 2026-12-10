@@ -4,7 +4,7 @@
 // account and off in a client's, under Outline tips in the profile's Notifications (notify.ts).
 
 
-import { atEnd, isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, readinessOf, wantsOutlineTips, type Project, type Tenant } from "@1neon/domain";
+import { atEnd, isClosed, isProspect, outlineOf, outlineTip, OUTLINE_PARTS, readinessOf, wantsOutlineTips, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
@@ -29,11 +29,11 @@ type Unfinished = { p: Project; have: number; missing: ReturnType<typeof outline
 
 /** The projects that could use tips: open, not past assessing, never sent to neon1, and not fully outlined */
 async function unfinished(repo: Kit["repo"], t: Tenant, sent: Record<string, string>): Promise<Unfinished[]> {
-  const first = (t.stages.find((x) => !x.hidden) ?? t.stages[0])?.id;
-  const live = (await repo.listProjects(t.id)).filter((p) => !p.archived && !isClosed(t.stages, p.stageId) && !sent[p.key]);
+  const first = (p: Project) => { const lanes = stagesFor(t, p); return (lanes.find((x) => !x.hidden) ?? lanes[0])?.id; };
+  const live = (await repo.listProjects(t.id)).filter((p) => !p.archived && !isClosed(stagesFor(t, p), p.stageId) && !sent[p.key]);
   const out: Unfinished[] = [];
   for (const p of live) {
-    if (!isProspect(t) && p.stageId !== first) continue;
+    if (!isProspect(t) && p.stageId !== first(p)) continue;
     const items = await repo.listItems(t.id, p.id);
     if (readinessOf(p, items).steps.options) continue;
     const o = outlineOf(p, items);

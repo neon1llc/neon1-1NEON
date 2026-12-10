@@ -1,8 +1,9 @@
-// apps/api/src/workflows.test.ts - How a project runs: NEON's stages, a Workbench, or a start at the proposal.
-// Harness as in quickfix.test.ts.
+// apps/api/src/workflows.test.ts - An organization's workflows: the three issued with 1NEON, choosing one by
+// project, by type, or for everything, its own lanes, where projects land when lanes change, and All clients
+// staying on neon1's own lanes whatever a client does.
 
 
-import { type Item } from "@1neon/domain";
+import { BUILT_IN_WORKFLOWS, CORE, DEFAULT_STAGES, ESTABLISHED, FULL, flowOf, placeIn, stagesFor, workflowsOf, type Project, type Tenant, type Workflow } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -11,83 +12,145 @@ import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 
 
-// Priya signs as himself; he's an admin of Harborline, which has no decision maker named on new projects
-const SIGN = { typedName: "Priya Raman", consent: true };
 const OP = "pradeep@neon1.tech";
 let repo: Repo;
-let mailer: MemoryMailer;
 let app: ReturnType<typeof createApp>;
 let s: Awaited<ReturnType<typeof seed>>;
 
-// Fresh store and app per test
 beforeEach(async () => {
   repo = new Repo(new MemoryTable());
   s = await seed(repo, OP);
-  mailer = new MemoryMailer();
   app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage() });
 });
 
-/** Call the API as a seeded person */
-async function call(as: string, method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
+async function call(method: string, path: string, body?: unknown) {
+  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": OP }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await r.text();
   return { status: r.status, json: text ? JSON.parse(text) : undefined };
 }
-
-/** A new project in Harborline from a template, with its path and starter items */
-async function create(template: string, name = "Printer won't print from the front desk") {
-  const r = await call(OP, "POST", `/t/${s.acme.id}/projects`, { name, template });
-  expect(r.status).toBe(201);
-  const path = `/t/${s.acme.id}/projects/${r.json.id}`;
-  const items = (await call(OP, "GET", path)).json.items as Item[];
-  return { p: r.json, path, items };
-}
+const org = async () => (await repo.getTenant(s.acme.id))!;
+const save = async (workflows: Workflow[], scheme: { default?: string; types: Record<string, string> }) => call("PUT", `/t/${s.acme.id}/workflows`, { version: (await org()).version, workflows, scheme });
+const make = async (body: Record<string, unknown>) => (await call("POST", `/t/${s.acme.id}/projects`, { name: "Lane check", template: "blank", ...body })).json as Project;
 
 
-describe("workflows", () => {
-  const post = async (body: Record<string, unknown>) => {
-    const r = await call(OP, "POST", `/t/${s.acme.id}/projects`, { name: "Front desk tidy-up", ...body });
-    expect(r.status).toBe(201);
-    return r.json;
-  };
-
-  it("starts a Workbench in the first stage of agreed work, blank, with no starter items", async () => {
-    const p = await post({ workflow: "bench" });
-    expect(p.workflow).toBe("bench");
-    expect(p.stageId).toBe("build");
-    expect(p.key).toMatch(/^PRJ-/);
-    const items = (await call(OP, "GET", `/t/${s.acme.id}/projects/${p.id}`)).json.items as Item[];
-    expect(items).toHaveLength(0);
+describe("the workflows issued with 1NEON", () => {
+  it("are Core, Established, and Full, each closing a project and each lane in a NEON phase", () => {
+    expect(BUILT_IN_WORKFLOWS.map((w) => w.id)).toEqual([CORE, ESTABLISHED, FULL]);
+    expect(BUILT_IN_WORKFLOWS[0]!.stages.map((x) => x.name)).toEqual(["Needs", "Execute", "Observe", "Normalize", "Closed"]);
+    for (const w of BUILT_IN_WORKFLOWS) {
+      expect(w.stages.some((x) => (x.step ?? x.id) === "closed")).toBe(true);
+      expect(w.stages.some((x) => (x.step ?? x.id) === "decide")).toBe(true);
+      for (const layer of ["needs", "execution", "observation", "next"]) expect(w.stages.some((x) => x.layer === layer)).toBe(true);
+    }
   });
 
-  it("starts a proposal at Propose with the chosen kind's starter items", async () => {
-    const p = await post({ template: "custom_software", start: "proposal" });
-    expect(p.workflow).toBe("neon");
-    expect(p.stageId).toBe("propose");
-    expect(p.key).toMatch(/^APP-/);
+  it("leave an organization that has chosen nothing on Established, lane for lane", async () => {
+    const t = await org();
+    expect(flowOf(t, { template: "quick_fix" }).id).toBe(ESTABLISHED);
+    expect(stagesFor(t)).toEqual(t.stages);
+    expect(workflowsOf(t).map((w) => w.name)).toEqual(["Core", "Established", "Full"]);
   });
 
-  it("keeps a quick fix on its own path even if asked for a Workbench", async () => {
-    const p = await post({ template: "quick_fix", workflow: "bench" });
-    expect(p.workflow).toBe("neon");
+  it("place a lane on another workflow by its step, else its phase", () => {
+    const full = BUILT_IN_WORKFLOWS[2]!.stages, core = BUILT_IN_WORKFLOWS[0]!.stages;
+    expect(placeIn(DEFAULT_STAGES, full.find((x) => x.id === "proposal")).id).toBe("propose");
+    expect(placeIn(DEFAULT_STAGES, full.find((x) => x.id === "kickoff")).id).toBe("build");
+    expect(placeIn(DEFAULT_STAGES, full.find((x) => x.id === "closeout")).id).toBe("handover");
+    expect(placeIn(core, DEFAULT_STAGES.find((x) => x.id === "listen")).id).toBe("needs");
+    expect(placeIn(core, DEFAULT_STAGES.find((x) => x.id === "closed")).id).toBe("closed");
+  });
+});
+
+
+describe("choosing a workflow", () => {
+  it("for one project at creation, and it starts in that workflow's first lane", async () => {
+    const p = await make({ flow: CORE });
+    expect(p.flow).toBe(CORE);
+    expect(p.stageId).toBe("needs");
+    expect((await call("POST", `/t/${s.acme.id}/projects`, { name: "x", template: "blank", flow: "nope" })).status).toBe(400);
   });
 
-  it("switches to a Workbench (moving early work to Build) and back without moving it", async () => {
-    const p = await post({ template: "modernization" });
-    expect(p.stageId).toBe("intake");
+  it("for one project later, landing in the lane for the same step or phase, and back", async () => {
+    const p = await make({});
     const path = `/t/${s.acme.id}/projects/${p.id}`;
-    const a = await call(OP, "PATCH", path, { version: p.version, workflow: "bench" });
-    expect(a.status).toBe(200);
-    expect(a.json.workflow).toBe("bench");
-    expect(a.json.stageId).toBe("build");
-    const b = await call(OP, "PATCH", path, { version: a.json.version, workflow: "neon" });
-    expect(b.json.workflow).toBe("neon");
-    expect(b.json.stageId).toBe("build");
+    const moved = (await call("POST", `${path}/move`, { version: p.version, stageId: "build", reason: "test" })).json as Project;
+    const core = (await call("PATCH", path, { version: moved.version, flow: CORE })).json as Project;
+    expect([core.flow, core.stageId]).toEqual([CORE, "execute"]);
+    const back = (await call("PATCH", path, { version: core.version, flow: null })).json as Project;
+    expect([back.flow, back.stageId]).toEqual([undefined, "build"]);
   });
 
-  it("marks a Workbench done by moving it to Closed", async () => {
-    const p = await post({ workflow: "bench" });
-    const r = await call(OP, "POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "closed" });
-    expect(r.status).toBe(200);
+  it("by project type and as the default, moving the projects it covers", async () => {
+    const quick = await make({ template: "quick_fix" });
+    const blank = await make({});
+    expect((await save(workflowsOf(await org()), { default: ESTABLISHED, types: { quick_fix: CORE } })).status).toBe(200);
+    expect((await repo.getProject(s.acme.id, quick.id))!.stageId).toBe("needs");
+    expect((await repo.getProject(s.acme.id, blank.id))!.stageId).toBe(blank.stageId);
+    expect(flowOf(await org(), { template: "quick_fix" }).id).toBe(CORE);
+    // The quick fix's own automation follows the step in Core's lanes
+    expect((await save(workflowsOf(await org()), { default: FULL, types: {} })).status).toBe(200);
+    expect((await repo.getProject(s.acme.id, quick.id))!.stageId).toBe("decision");
+  });
+});
+
+
+describe("an organization's own lanes", () => {
+  const own: Workflow = { id: "w_shop", name: "Shop floor", stages: [
+    { id: "ask", name: "Asked", layer: "needs", exit: "", hidden: false, step: "decide" },
+    { id: "doing", name: "Doing", layer: "execution", exit: "", hidden: false, step: "build" },
+    { id: "checking", name: "Checking", layer: "observation", exit: "", hidden: false },
+    { id: "done", name: "Done", layer: "next", exit: "", hidden: false, step: "closed" },
+  ] };
+
+  it("save beside the issued ones, and a project can use them", async () => {
+    expect((await save([...workflowsOf(await org()), own], { default: ESTABLISHED, types: {} })).status).toBe(200);
+    const t = await org();
+    expect(workflowsOf(t).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Shop floor"]);
+    // Untouched Core and Full aren't copied into the organization
+    expect(t.workflows!.map((w) => w.id)).toEqual(["w_shop"]);
+    const p = await make({ flow: "w_shop" });
+    expect(p.stageId).toBe("ask");
+    // Past the lane that stands for Decide without an approval needs a reason, whatever the lane is called
+    expect((await call("POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "doing" })).status).toBe(428);
+  });
+
+  it("need a closing lane, unique names and IDs, and Established stays", async () => {
+    const all = workflowsOf(await org());
+    expect((await save([...all, { ...own, stages: own.stages.slice(0, 3) }], { types: {} })).status).toBe(400);
+    expect((await save([...all, { ...own, name: "core" }], { types: {} })).status).toBe(400);
+    expect((await save(all.filter((w) => w.id !== ESTABLISHED), { types: {} })).status).toBe(400);
+  });
+
+  it("removing a lane or a whole workflow moves its projects to a lane that exists", async () => {
+    await save([...workflowsOf(await org()), own], { default: ESTABLISHED, types: {} });
+    const p = await make({ flow: "w_shop" });
+    const at = (await call("POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "checking", reason: "test" })).json as Project;
+    expect(at.stageId).toBe("checking");
+    // Without its Checking lane the project goes to that workflow's nearest lane
+    const less = { ...own, stages: own.stages.filter((x) => x.id !== "checking") };
+    expect((await save([...workflowsOf(await org()).filter((w) => w.id !== "w_shop"), less], { default: ESTABLISHED, types: {} })).status).toBe(200);
+    const after = (await repo.getProject(s.acme.id, p.id))!;
+    expect(less.stages.some((x) => x.id === after.stageId)).toBe(true);
+    // Without the workflow it goes back to the default, in a lane of that
+    expect((await save(workflowsOf(await org()).filter((w) => w.id !== "w_shop"), { default: ESTABLISHED, types: {} })).status).toBe(200);
+    const last = (await repo.getProject(s.acme.id, p.id))!;
+    expect(last.flow).toBeUndefined();
+    expect((await org()).stages.some((x) => x.id === last.stageId)).toBe(true);
+  });
+});
+
+
+describe("All clients", () => {
+  it("shows every client's work on neon1's own lanes, whatever the client's are", async () => {
+    const p = await make({ flow: FULL });
+    await call("POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "kickoff", reason: "test" });
+    const t: Tenant = await org();
+    await repo.saveTenant({ ...t, stages: t.stages.map((x) => (x.id === "build" ? { ...x, name: "Making", hidden: true } : x)), version: t.version + 1 }, t.version);
+    const all = (await call("GET", "/all/projects")).json as { stages: { id: string; name: string }[]; orgs: { stages: { name: string }[] }[]; projects: (Project & { flowName: string; lane: string })[] };
+    expect(all.stages).toEqual(DEFAULT_STAGES);
+    for (const o of all.orgs) expect(o.stages.map((x) => x.name)).toEqual(DEFAULT_STAGES.map((x) => x.name));
+    const mine = all.projects.find((x) => x.id === p.id)!;
+    expect([mine.stageId, mine.flowName, mine.lane]).toEqual(["build", "Full", "Kickoff"]);
+    for (const x of all.projects) expect(DEFAULT_STAGES.some((d) => d.id === x.stageId)).toBe(true);
   });
 });

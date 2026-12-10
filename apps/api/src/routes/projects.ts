@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { CreateProjectInput, assessed, benchStage, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges } from "@1neon/domain";
+import { CreateProjectInput, assessed, benchStage, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -41,13 +41,17 @@ export function projectRoutes(app: App, k: Kit) {
     // A Workbench is open work from the start, so it sits with agreed work; a proposal start skips to
     // Propose; anything else starts in the first shown stage. A quick fix keeps its own path
     const bench = input.workflow === "bench" && !isQuickFix({ template: tpl.id });
-    const shown = t.stages.find((s) => !s.hidden) ?? t.stages[0]!;
-    const first = bench ? benchStage(t.stages) : input.start === "proposal" ? (t.stages.find((s) => s.id === "propose" && !s.hidden) ?? shown) : shown;
+    if (input.flow && !workflowsOf(t).some((w) => w.id === input.flow)) fail(400, "invalid", "That workflow doesn't exist.");
+    const lanes = stagesFor(t, { flow: input.flow, template: tpl.id });
+    const shown = lanes.find((s) => !s.hidden) ?? lanes[0]!;
+    const propose = laneAt(lanes, "propose");
+    const first = bench ? benchStage(lanes) : input.start === "proposal" ? (propose && !propose.hidden ? propose : shown) : shown;
     const siblings = (await repo.listProjects(t.id)).filter((p) => p.stageId === first.id).sort(byRank);
     const ts = now();
     const by = actorId(c);
     const project: Project = {
       tenantId: t.id,
+      ...(input.flow ? { flow: input.flow } : {}),
       id: newId("p"),
       key: `${tpl.keyPrefix}-${n}`,
       name: input.name,
@@ -131,13 +135,23 @@ export function projectRoutes(app: App, k: Kit) {
     if (p.archived && input.archived !== false) fail(409, "archived", "This project is archived. Unarchive it to make changes.");
     if (input.people) await activeMembers(p.tenantId, input.people.map((x) => x.userId));
     const named = input.people ? await deciderChange(c, p.people, input.people) : undefined;
-    const { version, targetDate, ...patch } = input;
+    const { version, targetDate, flow, ...patch } = input;
     const next: Project = { ...p, ...defined(patch), version: p.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    // Another workflow for this project (null: back to its type's or the organization's): it lands in the lane
+    // for the same step, or the same phase
+    if (flow !== undefined && (flow ?? undefined) !== p.flow) {
+      const org = c.get("tenant");
+      if (flow && !workflowsOf(org).some((w) => w.id === flow)) fail(400, "invalid", "That workflow doesn't exist.");
+      const was = stagesFor(org, p);
+      if (flow) next.flow = flow; else delete next.flow;
+      const to = placeIn(stagesFor(org, next), was.find((s) => s.id === p.stageId));
+      if (to.id !== p.stageId) Object.assign(next, { stageId: to.id, stageEnteredAt: next.updatedAt });
+    }
     // Switching to a Workbench from a stage before agreed work moves it there: a Workbench is open work.
     // Switching back to NEON leaves it where it is
     if (input.workflow === "bench" && p.workflow !== "bench") {
-      const stages = c.get("tenant").stages;
-      const at = stages.findIndex((s) => s.id === p.stageId);
+      const stages = stagesFor(c.get("tenant"), next);
+      const at = stages.findIndex((s) => s.id === next.stageId);
       const to = benchStage(stages);
       if (at < stages.indexOf(to)) Object.assign(next, { stageId: to.id, stageEnteredAt: next.updatedAt });
     }
@@ -162,15 +176,16 @@ export function projectRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const p = await project(c);
     const input = await body(c, MoveProjectInput);
-    const stage = t.stages.find((s) => s.id === input.stageId);
+    const lanes = stagesFor(t, p);
+    const stage = lanes.find((s) => s.id === input.stageId);
     if (!stage) fail(400, "invalid", "That stage doesn't exist.");
     const stageChanged = stage.id !== p.stageId;
     // Soft gate: moving on past Decide without an approved decision is allowed, but needs a reason.
     // Only crossing it forward asks: a project already past Decide (one being reopened from Closed,
     // say) moves among the later stages freely
-    const order = t.stages.findIndex((s) => s.id === stage.id);
-    const from = t.stages.findIndex((s) => s.id === p.stageId);
-    const decideAt = t.stages.findIndex((s) => s.id === "decide");
+    const order = lanes.findIndex((s) => s.id === stage.id);
+    const from = lanes.findIndex((s) => s.id === p.stageId);
+    const decideAt = lanes.findIndex((s) => stepOf(s) === "decide");
     if (stageChanged && decideAt >= 0 && order > decideAt && from <= decideAt) {
       const decided = (await repo.listItems(t.id, p.id)).some((i) => i.kind === "decision");
       if (!decided && !input.reason) fail(428, "reason_required", "No option has been approved yet. Add a reason to move on anyway.");

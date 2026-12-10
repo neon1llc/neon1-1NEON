@@ -66,7 +66,13 @@ export const Signature = z.object({
 export type Signature = z.infer<typeof Signature>;
 
 
-/** One column of an organization's workflow board; each stage belongs to one layer */
+/** The fixed steps the portal acts on (a signed decision moves a project to "decide", an accepted handover
+ * to "handover"). A lane of any name can stand for one, so automation follows the step, never the name */
+export const Step = z.enum(["intake", "listen", "propose", "decide", "build", "verify", "handover", "care", "closed"]);
+export type Step = z.infer<typeof Step>;
+
+
+/** One lane of a workflow's board; each belongs to one layer (NEON phase) */
 export const Stage = z.object({
   id: id,
   name: z.string().trim().min(1).max(40),
@@ -74,8 +80,37 @@ export const Stage = z.object({
   exit: z.string().max(200).default(""),
   wipLimit: z.number().int().positive().max(99).optional(),
   hidden: z.boolean().default(false),
+  // The step this lane stands for. Unset: the lane's own ID when that is a step's name (the Established
+  // lanes, stored before steps existed), else none
+  step: Step.optional(),
 });
 export type Stage = z.infer<typeof Stage>;
+
+
+/** The step a lane stands for, if any */
+export function stepOf(s: { id: string; step?: Step } | undefined): Step | undefined {
+  if (!s) return undefined;
+  return s.step ?? ((Step.options as readonly string[]).includes(s.id) ? (s.id as Step) : undefined);
+}
+
+
+/** A named set of lanes. Core, Established, and Full come with 1NEON (defaults.ts); an organization can
+ * change its copy of one or add its own */
+export const Workflow = z.object({
+  id: id,
+  name: z.string().trim().min(1).max(40),
+  stages: z.array(Stage).min(1).max(20),
+});
+export type Workflow = z.infer<typeof Workflow>;
+
+
+/** Which workflow applies: the organization's default, then one per project type where set. A project's
+ * own choice (Project.flow) comes before both */
+export const Scheme = z.object({
+  default: id.optional(),
+  types: z.record(z.string().max(40), id).default({}),
+});
+export type Scheme = z.infer<typeof Scheme>;
 
 
 /** One contract event on a project: when, who recorded it (with their name then), and a note */
@@ -111,7 +146,11 @@ export const Tenant = z.object({
   clientId: z.string().regex(/^(N1|NP)-\d{4}$/),
   name: z.string().trim().min(1).max(80),
   status: z.enum(["active", "archived"]),
+  // The Established workflow's lanes as this organization keeps them (the only workflow before there were several)
   stages: z.array(Stage).min(1).max(20),
+  // Its other workflows: its own, and its changed copies of Core and Full. Unset: the built-in ones as issued
+  workflows: z.array(Workflow).max(12).optional(),
+  scheme: Scheme.optional(),
   // IANA time zone for calendar wording such as "this month"; missing means America/New_York
   timeZone: z.string().max(64).optional(),
   // Where neon1 can see the business from outside: a city and state, and its website or a public page
@@ -311,6 +350,8 @@ export const Project = z.object({
   template: z.string().max(40).default("blank"),
   // How the work runs: NEON's stages and layers (unset), or a Workbench (one shared page, open until done)
   workflow: z.enum(["neon", "bench"]).optional(),
+  // The workflow (set of lanes) this project uses, when it differs from its type's and the organization's default
+  flow: id.optional(),
   // The picture the project opens on: its shared page, a board of cards, dated work, or NEON's steps.
   // Unset: steps for NEON, the page for a Workbench. Anyone may look through another lens for themselves
   lens: z.enum(["page", "updates", "board", "timeline", "steps"]).optional(),
@@ -378,10 +419,10 @@ export const ItemKind = z.enum([
 export type ItemKind = z.infer<typeof ItemKind>;
 
 
-/** Is this the closing stage? The stage with the ID "closed" under any name or place in Settings,
+/** Is this the closing stage? The lane that stands for the "closed" step under any name or place in Settings,
  * or else the last one. A closed project is finished: it reopens by moving back a stage */
-export function isClosed(stages: readonly { id: string }[], stageId: string) {
-  const end = stages.find((s) => s.id === "closed") ?? stages.at(-1);
+export function isClosed(stages: readonly { id: string; step?: Step }[], stageId: string) {
+  const end = stages.find((s) => stepOf(s) === "closed") ?? stages.at(-1);
   return stages.length > 1 && end?.id === stageId;
 }
 

@@ -4,7 +4,7 @@
 // organization's own events. Each change is in the activity record, worded with what changed.
 
 
-import { CalEvent, CreateCalEventInput, UpdateCalEventInput, changeRecord, dayWords, isClosed, newId, occurrences, plusDays, todayIn } from "@1neon/domain";
+import { CalEvent, CreateCalEventInput, UpdateCalEventInput, changeRecord, dayWords, isClosed, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 
@@ -54,7 +54,7 @@ export function calendarRoutes(app: App, k: Kit) {
     const entries: CalEntry[] = [];
     const overdue: CalEntry[] = [];
     for (const p of live) {
-      const open = !isClosed(t.stages, p.stageId);
+      const open = !isClosed(stagesFor(t, p), p.stageId);
       if (p.targetDate && p.targetDate >= from && p.targetDate <= to) entries.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: !open, overdue: open && p.targetDate < today, mine: false });
       else if (p.targetDate && open && p.targetDate < today && p.targetDate < from) overdue.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: false, overdue: true, mine: false });
       for (const i of await repo.listItems(t.id, p.id)) {

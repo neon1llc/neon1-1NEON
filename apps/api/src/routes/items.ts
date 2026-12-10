@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant } from "@1neon/domain";
+import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env } from "../lib/http.ts";
@@ -361,16 +361,17 @@ export function itemRoutes(app: App, k: Kit) {
       : Item.parse({ tenantId: p.tenantId, projectId: p.id, id: newId("i"), kind: "option", title: input.title, body: input.body, status: "proposed", rank: rankBetween(items.filter((i) => i.kind === "option").sort(byRank).at(-1)?.rank ?? "", ""), fields, version: 1, createdAt: ts, updatedAt: ts, updatedBy: by });
     // The card moves on to Decide with the quote, when the organization has that stage and it's ahead
     const t = c.get("tenant");
-    const at = t.stages.findIndex((s) => s.id === p.stageId);
-    const decide = t.stages.findIndex((s) => s.id === "decide");
-    const moved: Project | undefined = decide >= 0 && !t.stages[decide]!.hidden && at >= 0 && at < decide ? { ...p, stageId: "decide", stageEnteredAt: ts, version: p.version + 1, updatedAt: ts, updatedBy: by } : undefined;
+    const lanes = stagesFor(t, p);
+    const at = lanes.findIndex((s) => s.id === p.stageId);
+    const decide = lanes.findIndex((s) => stepOf(s) === "decide");
+    const moved: Project | undefined = decide >= 0 && !lanes[decide]!.hidden && at >= 0 && at < decide ? { ...p, stageId: lanes[decide]!.id, stageEnteredAt: ts, version: p.version + 1, updatedAt: ts, updatedBy: by } : undefined;
     const u = who(c).user;
     const r = await issueProposal(repo, t, moved ?? p, { id: by, name: u.name }, input.note, new Date(ts), {
       items: [option],
       ops: [
         repo.itemOp(option, was ? { version: was.version } : { create: true }),
         repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "option.quoted", target: option.id, summary: `${p.key}: quoted "${option.title}" at ${String(fields.cost)}, nothing up front` }, ts),
-        ...(moved ? [repo.projectOp(moved, { version: p.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${t.stages[decide]!.name} (quote issued)` }, ts)] : []),
+        ...(moved ? [repo.projectOp(moved, { version: p.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${lanes[decide]!.name} (quote issued)` }, ts)] : []),
       ],
     });
     if (r.error) fail(409, "no_options", "Share at least one option before issuing the proposal.");
@@ -527,13 +528,14 @@ export function currentDecision<T extends Pick<Item, "kind" | "id" | "fields" | 
  * and be ahead of the card, so a hidden stage is never entered and a card never moves backward.
  * Returns the moved project and the ops to write, or nothing when the card stays where it is
  */
-function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "stages">, p: Project, toId: string, why: string, ts: string, by: string) {
+function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "stages" | "workflows" | "scheme">, p: Project, step: Step, why: string, ts: string, by: string) {
   if (!isQuickFix(p)) return undefined;
-  const at = t.stages.findIndex((s) => s.id === p.stageId);
-  const to = t.stages.findIndex((s) => s.id === toId);
-  if (to < 0 || at < 0 || to <= at || t.stages[to]!.hidden) return undefined;
-  const project: Project = { ...p, stageId: toId, stageEnteredAt: ts, version: p.version + 1, updatedAt: ts, updatedBy: by };
-  return { project, ops: [repo.projectOp(project, { version: p.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${t.stages[to]!.name} (${why})` }, ts)] };
+  const lanes = stagesFor(t, p);
+  const at = lanes.findIndex((s) => s.id === p.stageId);
+  const to = lanes.findIndex((s) => stepOf(s) === step);
+  if (to < 0 || at < 0 || to <= at || lanes[to]!.hidden) return undefined;
+  const project: Project = { ...p, stageId: lanes[to]!.id, stageEnteredAt: ts, version: p.version + 1, updatedAt: ts, updatedBy: by };
+  return { project, ops: [repo.projectOp(project, { version: p.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${lanes[to]!.name} (${why})` }, ts)] };
 }
 
 
