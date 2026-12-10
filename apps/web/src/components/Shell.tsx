@@ -771,6 +771,23 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   const inOrg = useContext(OrgCtx);
   const [open, setOpen] = useState(false);
   const side = useRef<HTMLElement>(null);
+  // The rows between the 1NEON row and the neon1 row scroll on their own; the two rows stay put
+  const scroller = useRef<HTMLDivElement>(null);
+  // A shadow under the top row and over the bottom row whenever more rows lie that way
+  const markEdges = () => {
+    const sc = scroller.current, el = side.current;
+    if (!sc || !el) return;
+    el.classList.toggle("can-up", sc.scrollTop > 1);
+    el.classList.toggle("can-down", sc.scrollTop + sc.clientHeight < sc.scrollHeight - 1);
+  };
+  useEffect(() => {
+    const sc = scroller.current;
+    if (!sc) return;
+    markEdges();
+    const watch = new ResizeObserver(markEdges);
+    watch.observe(sc);
+    return () => watch.disconnect();
+  });
   const menuTrigger = useRef<HTMLButtonElement | null>(null);
   // Closing starts on the element itself: the drawer's class and the scrim's change in the frame of the tap, and the re-render that
   // follows (the whole shell, tens of milliseconds on a phone) waits until the slide is over, so it never holds up a frame of it
@@ -888,21 +905,21 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Opening moves focus into the menu (to the page in view, or its first control) unless it's already
   // there; closing puts focus back on whatever opened it, if focus would otherwise be lost
   useEffect(() => {
-    const el = side.current;
-    if (!el) return;
+    const el = side.current, sc = scroller.current;
+    if (!el || !sc) return;
     if (open) {
       // The open menu starts on the same row the rail was showing at its top (the rows differ a little in height,
       // so the row is matched, not the offset); focusing the page in view must not scroll it (on the profile,
       // that link sits at the very bottom)
-      el.scrollTop = mini ? anchorScroll(el) : 0;
+      sc.scrollTop = mini ? anchorScroll(sc) : 0;
       if (!el.contains(document.activeElement)) (el.querySelector<HTMLElement>("a[aria-current='page']") ?? el.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
       return;
     }
     // Closing (or arriving) puts the rail on the row the open menu showed at its top, not at its top
-    el.scrollTop = mini ? anchorScroll(el) : railScroll;
-    railScroll = el.scrollTop;
+    sc.scrollTop = mini ? anchorScroll(sc) : railScroll;
+    railScroll = sc.scrollTop;
     // The width is still easing in; place the rail once more after layout settles
-    if (mini) requestAnimationFrame(() => { el.scrollTop = anchorScroll(el); railScroll = el.scrollTop; });
+    if (mini) requestAnimationFrame(() => { sc.scrollTop = anchorScroll(sc); railScroll = sc.scrollTop; });
   }, [open]);
   // Once the menu has closed and the page is no longer inert, focus goes back to whatever opened it, if it would otherwise be lost
   useEffect(() => {
@@ -916,12 +933,13 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The rail keeps its scroll through everything that remounts the frame (the profile and Contact neon1
   // sit outside the organization's pages, so reaching them rebuilds it) and through the open menu,
   // which always opens at its top: the position is kept here, saved while the rail is what shows
-  useLayoutEffect(() => { if (side.current) side.current.scrollTop = railScroll; }, []);
+  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = railScroll; }, []);
   // Rail and open menu follow each other row for row (Mini only): scrolling either records the top row
   const keepRail = () => {
-    if (!mini || !side.current) return;
-    if (!open) railScroll = side.current.scrollTop;
-    railAnchor = findAnchor(side.current);
+    markEdges();
+    if (!mini || !scroller.current) return;
+    if (!open) railScroll = scroller.current.scrollTop;
+    railAnchor = findAnchor(scroller.current);
   };
   // A tap on the rail while the page is still coasting from a swipe only stops the coast on touch
   // screens, and the rail doesn't answer until the page is still. A short touch that stays put
@@ -990,7 +1008,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       {/* Scrim behind the full menu; a tap outside closes it */}
       {(open || scrimVisible) && <div className={`scrim${open ? "" : " closing"}`} onClick={shut} aria-hidden="true" />}
       {/* Start the drawer's exit on the selecting tap, before the route commits; modifier clicks keep this tab open */}
-      <aside ref={side} onScroll={keepRail} onClickCapture={(event) => {
+      <aside ref={side} onClickCapture={(event) => {
         const target = event.target;
         const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
         if (open && link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== "_blank") shut();
@@ -1010,6 +1028,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </div>
         {/* Edge to edge, exactly on the top bar's bottom edge: the mark row above is the top bar's own height */}
         <div className="edge edge-top" aria-hidden="true" />
+        <div className="side-scroll" ref={scroller} onScroll={keepRail}>
         {/* Organization: the full chooser when there's room for labels, its initials otherwise */}
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
         <button className="org-mini" type="button" onClick={() => setOpen(true)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
@@ -1056,6 +1075,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <li><ReportBug kind="feedbackRow" /></li>
           </ul>
         </div>
+        </div>
         {/* The footer's top border is the edge above its 60px row, aligned with the mobile tab bar */}
         <div className="menu-footer">
           <a className="site-link site-end" href="/" title="neon1.tech">
@@ -1071,21 +1091,21 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       <div className="main" inert={behind}>
         {/* A suspension's banner (components/Suspend.tsx), on every page of the organization */}
         {banner}
-        {/* Top bar: the menu button (always: it costs no room), the page's crumbs, then search and help */}
+        {/* Top bar: the menu button (always: it costs no room), the page's crumbs, then the page's own buttons, search, and help */}
         <header className="top">
           {/* The mark and name, Home's way in, before the menu button; in Mini the rail shows the mark instead */}
           {!mini && <Link className="top-brand" to={home} title="Home" aria-label="1NEON, Home"><span className="mark-box" aria-hidden="true"><Rings /></span><span className="lbl">1NEON</span></Link>}
           <button className="icon-btn menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open} aria-label="Menu" title="Menu" data-tour="menu"><MenuIcon size={18} /></button>
           <div className="crumb">{top}</div>
           <span className="spacer" />
+          {pen}
+          {org && <Bell tid={org.id} slug={org.slug} />}
           <button className="search-btn" onClick={() => { setNeoOpen(false); setSearch(true); }} data-tour="search" aria-label={`Search ${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}`}>
             <SearchIcon size={16} aria-hidden="true" />
             <span className="hide-sm">Search</span>
             {" "}
             <span className="kbd hide-sm" aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span>
           </button>
-          {pen}
-          {org && <Bell tid={org.id} slug={org.slug} />}
           <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
         </header>
         <Crumbs.Provider value={setTop}>

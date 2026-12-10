@@ -42,6 +42,9 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- The menu's rows scroll between the 1NEON row and the neon1 row, which stay put; a shadow (a glow in the dark) marks an edge with more rows past it.
+- Search sits beside the help button in the top bar, with its icon in the accent color.
+- The FAQ names Neo and Trin as neon1's two chat assistants.
 - The Board's column headers drop their phase letter.
 - All clients no longer carries the yellow read-only stripe; the client menu still marks it read only.
 - NEON is quieter. A project shows the full path only in its NEON view; above Overview, Page, Updates, Board, and Timeline it is one slim line of phase names with the current stage. Next step shows on Overview and in the NEON view.

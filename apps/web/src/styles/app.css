@@ -162,6 +162,19 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: calc(var(--rail) + env(safe-area-inset-left)); background: var(--frame); border-right: 1px solid var(--frame-line);
   display: flex; flex-direction: column; gap: var(--sp-0); --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); padding: var(--sp-3) var(--padr) var(--sp-3) var(--padl); overflow-x: hidden; overflow-y: auto; transition: width .2s, box-shadow .2s; }
 .side.open { width: calc(272px + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
+/* The rows between the 1NEON row and the neon1 row scroll in their own box (Linear's and Slack's sidebars: a fixed
+   head and foot, the list between them scrolling under a soft edge). The box reaches the menu's edges so a row's
+   highlight keeps its width */
+.side { overflow: hidden; }
+.side-scroll { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--sp-0); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; margin: 0 calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); }
+.side-scroll::-webkit-scrollbar { display: none; }
+/* More rows above or below: a shadow at that edge, a glow of the accent in the dark */
+.side { --edge-shade: rgba(0, 0, 0, .2); }
+:root[data-theme="matrix"] .side { --edge-shade: color-mix(in srgb, var(--accent) 45%, transparent); }
+@media (prefers-color-scheme: dark) { :root[data-theme="device"] .side { --edge-shade: color-mix(in srgb, var(--accent) 45%, transparent); } }
+.side .edge-top, .side .menu-footer { position: relative; z-index: 2; transition: box-shadow .15s; }
+.side.can-up .edge-top { box-shadow: 0 var(--sp-1) var(--sp-3) var(--sp-0) var(--edge-shade); }
+.side.can-down .menu-footer { box-shadow: 0 calc(-1 * var(--sp-1)) var(--sp-3) calc(-1 * var(--sp-0)) var(--edge-shade); }
 .shell:not(.mini) .side:not(.open) { transform: translateX(-100%); }
 /* The mini rail's rows shrink with the screen's height (see "Menu rows" at the end) */
 .shell.mini .side:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: var(--row); padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
@@ -633,7 +646,7 @@ fieldset legend { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .search-btn .kbd { margin-left: var(--sp-2); }
 /* The magnifier's glyph starts 2px inside its box; one fine step out puts its ink as far from the edge as the
    shortcut box's border on the other side */
-.search-btn > svg { margin-inline-start: calc(-1 * var(--sp-0)); }
+.search-btn > svg { margin-inline-start: calc(-1 * var(--sp-0)); color: var(--accent); }
 .icon-btn { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--panel); color: var(--accent); cursor: pointer; }
 .help-btn { font: 700 var(--fs-md) var(--mono); }
 .icon-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
