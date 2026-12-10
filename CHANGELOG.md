@@ -142,6 +142,9 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- Projects on a phone: each project's facts sit one step under its name, and the menu no longer pushes them down.
+- Home: Project updates links use the spacing scale and keep a 44px tap target.
+- Home: the View button's arrow sits evenly inside the button.
 - On a 320px screen the calendar's lists wrap instead of scrolling sideways.
 - The calendar's line links and the workflow's project names are at least 24px tall to tap.
 - With enlarged text spacing, the public pages' top bar fits a 320px screen.
