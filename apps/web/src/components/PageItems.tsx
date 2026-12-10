@@ -197,6 +197,13 @@ export function Mentions({ editor, project }: { editor: Editor; project: PagePro
     store.key = (k) => keys.current(k);
     return () => { store.key = undefined; };
   }, [editor]);
+  // A screen reader hears the list from the text: it's open, and which item is lit
+  const lit = open && list.length ? `${id}-${Math.min(n, list.length - 1)}` : "";
+  useEffect(() => {
+    const dom = editor.view.dom;
+    if (open) { dom.setAttribute("aria-controls", id); dom.setAttribute("aria-expanded", "true"); } else { dom.removeAttribute("aria-controls"); dom.removeAttribute("aria-expanded"); }
+    if (lit) dom.setAttribute("aria-activedescendant", lit); else dom.removeAttribute("aria-activedescendant");
+  }, [editor, open, lit, id]);
   if (!open) return null;
   // Under the `#`, inside the page's own box (the sheet is a dialog on top of everything else)
   const host = editor.view.dom.closest(".page-doc")?.getBoundingClientRect();
@@ -209,7 +216,7 @@ export function Mentions({ editor, project }: { editor: Editor; project: PagePro
   return (
     <ul className={`page-mentions${up ? " up" : ""}`} role="listbox" id={id} aria-label="Items" style={{ left, top }}>
       {list.length ? list.map((i, k) => (
-        <li key={i.id} role="option" aria-selected={k === n} className={k === n ? "on" : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(i)}>
+        <li key={i.id} id={`${id}-${k}`} role="option" aria-selected={k === n} className={k === n ? "on" : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(i)}>
           {i.status === "done" ? <CircleCheck size={14} aria-hidden="true" /> : i.status === "doing" ? <CircleDot size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
           <span>{i.title}</span>
           <span className="helper">{KIND_LABEL[i.kind]?.[0]}</span>
