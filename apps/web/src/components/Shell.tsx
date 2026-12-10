@@ -1139,7 +1139,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       {/* Neo for signed-in people, where a model is wired; elsewhere the public Neo stays */}
       {/* The signed-in Neo (two tabs, and plans it can run) where it's on; everywhere else the public Neo, with the chat as a second tab */}
       {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={Boolean(me.trin) && !held} />}
-      {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held && (!IN_DEMO || IN_LIVE)} />}
+      {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} />}
     </div>
   );
 }

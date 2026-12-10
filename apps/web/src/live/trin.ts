@@ -1,5 +1,5 @@
-// apps/web/src/live/trin.ts - Trin for the live playback: the real route and search (routes/trin.ts) over the
-// made-up project, with a scripted stand-in for the model. It answers from the pieces the search found and
+// apps/web/src/live/trin.ts - Trin for the walkthrough, the demo, and a branch preview: the real route and search (routes/trin.ts) over the
+// made-up work, with a scripted stand-in for the model. It answers from the pieces the search found and
 // cites them as the real model is told to, so the sources under each answer are the real links.
 
 
