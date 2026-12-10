@@ -27,7 +27,7 @@ import { PublicFooter } from "./PublicFooter.tsx";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
-import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, Sun } from "lucide-react";
+import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, Sun, Users as UsersIcon } from "lucide-react";
 import { ConfirmDialog } from "./Confirm.tsx";
 import { HelpProvider, useHelp } from "./Help.tsx";
 import { Neo } from "./Neo.tsx";
@@ -1123,6 +1123,12 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <NavLink to={`${base}/projects`} data-tour="nav-projects"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
             <NavLink to={`${base}/documents`} data-tour="nav-files"><FileIcon size={20} aria-hidden="true" /><span>Files</span></NavLink>
           </>
+        ) : all ? (
+          // All clients: the same two places as its menu rows
+          <>
+            <NavLink to="/all/workflow"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
+            <NavLink to="/all/prospects"><UsersIcon size={20} aria-hidden="true" /><span>Potentials</span></NavLink>
+          </>
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
         )}
@@ -1204,13 +1210,12 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
           {me.orgs.length > 6 && <input aria-label="Search organizations" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: "var(--sp-1)" }} />}
           {/* Search stays put; the entries scroll under it */}
           <div className="menu-scroll">
-          {/* The operator can always jump to All clients */}
+          {/* The operator can always jump to All clients. The chooser lists places to be, not pages: Potentials is a row inside All clients */}
           {me.operator && (
             <>
               <Link to="/all/workflow" aria-current={all ? "true" : undefined} onClick={() => setOpen(false)}>
                 All clients <small>read only</small>
               </Link>
-              <Link to="/all/prospects" onClick={() => setOpen(false)}>Potentials</Link>
               <hr />
             </>
           )}

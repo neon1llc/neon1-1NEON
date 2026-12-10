@@ -220,7 +220,7 @@ export const JOURNEY: Show = {
       id: "free-promote",
       title: "Make it a client",
       run: async (s) => {
-        // Potentials sits under the organization switcher; his screen opens on it
+        // Potentials sits in All clients; his screen opens on it
         await become(s, PRADEEP, "/all/prospects");
         await s.say("Pradeep's side again: Potentials lists everyone who signed themselves up");
         await s.hover({ sel: "section.prospect", text: SHOP }, 1200);
