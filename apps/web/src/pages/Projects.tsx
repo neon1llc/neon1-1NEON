@@ -10,7 +10,7 @@ import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
@@ -55,11 +55,13 @@ export function Projects() {
   const [q, setQ] = useState("");
   const [archived, setArchived] = useState(false);
   const [params, setParams] = useSearchParams();
-  const [layer, setLayer] = useState<Layer | "all">("all");
-  // Health filter: open projects with that health; closed work reads "Closed", so it drops out
-  const [health, setHealth] = useState<Health | "all">("all");
-  // ?layer=needs (old layer pages and Home's links land here) sets the layer filter
+  // The filters live in the address (?layer=needs&health=at_risk), so a shared link, Back, and Forward keep them.
+  // Health shows open projects with that health; closed work reads "Closed", so it drops out
   const askedLayer = LAYERS.find((l) => l === layerFromSlug(params.get("layer") ?? undefined));
+  const layer: Layer | "all" = askedLayer ?? "all";
+  const health: Health | "all" = HEALTHS.find((h) => h === params.get("health")) ?? "all";
+  // One filter changed, the rest of the address kept; replacing the entry, so Back leaves the page as before
+  const filter = (k: "layer" | "health", v: string | undefined) => setParams((now) => { const next = new URLSearchParams(now); if (v) next.set(k, v); else next.delete(k); next.delete("view"); return next; }, { replace: true });
   const [sort, setSort] = useState<Sort>(() => read(`${VIEW_KEY}.sort`, "stage") as Sort);
   // ?view=board (the old Board address lands here) wins over the remembered view
   const [view, setView] = useState<View>(() => (VIEWS.find((v) => v === params.get("view")) ?? read(VIEW_KEY, "list")) as View);
@@ -67,7 +69,7 @@ export function Projects() {
   const asked = VIEWS.find((v) => v === params.get("view"));
   useEffect(() => { if (asked) setView(asked); }, [asked]);
   // A phase link shows the list unless it asks for the Board, which then shows that phase's band
-  useEffect(() => { if (askedLayer) { setLayer(askedLayer); if (view === "board" && asked !== "board") setView("list"); } }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (askedLayer && view === "board" && asked !== "board") setView("list"); }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   useTopBar(<span>{org.name} · Projects</span>, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
   // Who a row names: the viewer as "You", a member by name, and nobody for someone no longer here
@@ -126,9 +128,8 @@ export function Projects() {
   const menu = (p: Project) => canWrite && <RowMenu label={`More for ${p.key}`} actions={[p.archived ? { label: "Restore from archive", run: () => void setArchived_(p, false) } : { label: "Archive…", run: () => void setArchived_(p, true) }]} />;
 
   // Picking a view drops ?view from the address, so it no longer overrides the remembered one
-  const pick = (v: View) => { if (v === view) return; write(VIEW_KEY, v); if (params.has("view")) setParams({}, { replace: true }); slide(VIEWS.indexOf(v) > VIEWS.indexOf(view) ? "next" : "back", () => setView(v)); };
-  // A chip pressed by hand drops ?layer, so the address no longer overrides it
-  const pickLayer = (l: Layer | "all") => { setLayer(l); if (params.has("layer")) setParams({}, { replace: true }); };
+  const pick = (v: View) => { if (v === view) return; write(VIEW_KEY, v); if (params.has("view")) setParams((now) => { const next = new URLSearchParams(now); next.delete("view"); return next; }, { replace: true }); slide(VIEWS.indexOf(v) > VIEWS.indexOf(view) ? "next" : "back", () => setView(v)); };
+  const pickLayer = (l: Layer | "all") => filter("layer", l === "all" ? undefined : layerSlug(l));
   const order = (s: Sort) => { setSort(s); write(`${VIEW_KEY}.sort`, s); };
   // Loading, or failed with nothing to show: no empty list and no "No projects yet" until it answers
   const wait = gate([projects]);
@@ -154,7 +155,7 @@ export function Projects() {
           <option value="all">All phases</option>
           {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
         </select>
-        <select aria-label="Health" value={health} onChange={(e) => setHealth(e.target.value as Health | "all")}>
+        <select aria-label="Health" value={health} onChange={(e) => filter("health", e.target.value === "all" ? undefined : e.target.value)}>
           <option value="all">Any health</option>
           {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
