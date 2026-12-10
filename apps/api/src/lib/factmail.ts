@@ -106,13 +106,13 @@ const STYLES = `
 // it gets the image
 const MARK_EDGE = "#81ab81"; // halfway from BRAND to the card's white
 function markHtml() {
-  const t = (n: number) => +n.toFixed(3), core = 1, soft = 1 / 3, gap = 3 - core - 2 * soft, h = 28;
+  const t = (n: number) => +n.toFixed(3), core = 1, soft = 1 / 3, gap = 3 - core - 2 * soft, h = 28, reach = 0.15;
   // Outer edge of each arc, in px from the left of its half, widest first; each sits one 3px pitch inside the last
   const edges = [13, 10, 7, 4];
   const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string, dir = "ltr", left = 0) =>
     `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 ${left}px;background:${color};border-top-right-radius:${t(outer)}px;direction:${dir};font-size:0;line-height:0">${inner}</div>`;
   const arcs = edges.reduceRight((inner, W, i) => {
-    const H = h - 3 * i;
+    const H = h + reach - 3 * i;
     // The white runs half a pixel past the left and a pixel past the bottom of the green under it: where the two share
     // an edge, a mail app that places the mark between pixels lets the green show through as a faint dot. Its parent
     // is right-to-left so it can overflow on the left, since mail apps drop negative margins
@@ -121,8 +121,21 @@ function markHtml() {
     const green = box("mk", BRAND, W - soft, H - soft, core, ringIn);
     return box("mke", MARK_EDGE, W, H, soft, green);
   }, "");
-  const half = `<td valign="top" style="width:13px;padding:0">${arcs}</td>`;
-  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${half}<td style="width:1px;padding:0"></td>${half}</tr></table><!--<![endif]-->`
+  // Round ends like the site's logo: half discs the stroke's width, each a half-tone rim around a green core, drawn
+  // after the arcs so they sit on top. Each half is a right-to-left table, so its end-cap column shows on the left
+  // but comes after the arcs. The left caps reach half a pixel over the arcs' ends, and the stems run a little into
+  // the caps below them, so no two pieces merely touch: a shared edge shows as a hairline. Only table cells, padding,
+  // widths and heights place them, since mail apps drop negative margins and zero heights
+  const r = soft + core / 2, over = 0.5;
+  const leftCap = `<div class="mke" style="width:${t(r + over - soft)}px;height:${t(core)}px;padding:${t(soft)}px 0 ${t(soft)}px ${t(soft)}px;background:${MARK_EDGE};border-radius:${t(r)}px 0 0 ${t(r)}px;font-size:0;line-height:0"><div class="mk" style="width:${t(core / 2 + over)}px;height:${t(core)}px;background:${BRAND};border-radius:${t(core / 2)}px 0 0 ${t(core / 2)}px;font-size:0;line-height:0"></div></div>`;
+  const stemCap = (left: number) => `<div class="mke" style="display:inline-block;vertical-align:top;margin-left:${t(left)}px;width:${t(core)}px;height:${t(core / 2)}px;padding:0 ${t(soft)}px ${t(soft)}px;background:${MARK_EDGE};border-radius:0 0 ${t(r)}px ${t(r)}px;font-size:0;line-height:0"><div class="mk" style="width:${t(core)}px;height:${t(core / 2)}px;background:${BRAND};border-radius:0 0 ${t(core / 2)}px ${t(core / 2)}px;font-size:0;line-height:0"></div></div>`;
+  const leftCaps = edges.map((_, i) => (i ? `<div style="height:${t(3 - 2 * r)}px;font-size:0;line-height:0"></div>` : "") + leftCap).join("");
+  const stemCaps = [...edges].reverse().map((W, i) => stemCap(i ? 3 - 2 * r : W - 2 * r)).join("");
+  const td = (style: string, inner = "") => `<td valign="top" style="padding:0;direction:ltr;${style}">${inner}</td>`;
+  const half = `<table role="presentation" cellpadding="0" cellspacing="0" style="direction:rtl"><tr>${td("width:13px", `<div style="height:${h}px">${arcs}</div>`)}${td(`width:${t(r)}px`, `<div style="width:${t(r)}px">${leftCaps}</div>`)}</tr>`
+    + `<tr>${td("font-size:0;line-height:0", stemCaps)}${td("")}</tr></table>`;
+  // The right half's caps sit in the gap between the halves, as on the site
+  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${td("", half)}${td(`width:${t(1 - r)}px`)}${td("", half)}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
 
