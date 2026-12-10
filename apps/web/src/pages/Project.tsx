@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { atEnd, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -31,7 +31,7 @@ import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
-import { Act, Acts } from "../components/Act.tsx";
+import { Act } from "../components/Act.tsx";
 
 
 // Singular and plural labels for each kind of item
@@ -464,6 +464,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const [peopleOpen, setPeopleOpen] = useState(false);
   // The current decision (the same one Next step names), measures, and status update feed the overview
   const decision = currentDecision(items).decision;
+  // Past Needs, the work is running on its lanes
+  const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
   const metrics = items.filter((i) => i.kind === "metric");
   const update = items.filter((i) => i.kind === "update").at(-1);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
@@ -582,11 +584,12 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
                 onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
-          {/* The workflow: this project's own choice, or the one its type or the organization's default gives it */}
+          {/* The workflow: this project's own choice, or the one its type or the organization's default gives it.
+              The client's editors pick it while the project is in Needs; once work runs, only neon1 changes it */}
           {!isBench(p) && (workflowsOf(org).length > 1) && (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
               <span className="small muted">Workflow</span>
-              {canWrite && !p.archived ? (
+              {canWrite && !p.archived && (me.operator || !running) ? (
                 <select aria-label="Workflow" value={p.flow ?? ""} style={{ width: "auto", minHeight: 36, padding: "var(--sp-1) var(--sp-2)" }} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
                   <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
                   {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -594,6 +597,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               ) : <span className="small">{flowOf(org, p).name}</span>}
             </div>
           )}
+          {!isBench(p) && running && me.operator && canWrite && !p.archived && workflowsOf(org).length > 1 && <p className="helper">A change moves it to the matching lane.</p>}
           {update && <div className="small"><span className="muted">Latest update ({ago(update.updatedAt)})</span><br />{update.title}</div>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
           <div className="actions" style={{ justifyContent: "flex-start" }}>
@@ -622,18 +626,16 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {metrics.length === 0 ? <Empty text="No measures yet. Add them under Observe." /> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
         {/* Files for the project as a whole, not filed under one layer */}
         <section className="kind-group">
-          <h2 className="section-h">Project level files <small>{docs.filter((d) => d.uploaded && !d.layer).length}</small></h2>
+          <h2 className="section-h">Project level files <small>{docs.filter((d) => !d.layer && fileState(d) !== "receiving").length}</small></h2>
           <FileList docs={docs.filter((d) => !d.layer)} empty="No project level files yet." />
           {canWrite && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ projectId: p.id }} label="Upload project level files" /></div>}
         </section>
+        {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
         {canWrite && (
-          <p className="small" style={{ marginTop: "var(--sp-4)" }}>
-            {/* Archiving asks first, as deleting does: the project leaves every list and locks. Restoring doesn't need to */}
-<Acts>
-            <Act icon={p.archived ? ArchiveRestore : Archive} label={p.archived ? "Restore from archive" : "Archive this project"} tone={p.archived ? undefined : "danger"} run={() => void archive()} />
-            {!p.archived && !isQuickFix(p) && <Act icon={Shuffle} label={isBench(p) ? "Run on NEON's phases" : "Run as a Workbench"} run={() => void switchWay()} />}
-            </Acts>
-          </p>
+          <div className="actions project-acts">
+            {!p.archived && !isQuickFix(p) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void switchWay()}><Shuffle size={14} aria-hidden="true" />{isBench(p) ? "Run on NEON's phases" : "Run as a Workbench"}</button>}
+            <button type="button" className={`btn btn-sm ${p.archived ? "btn-ghost" : "btn-danger"}`} onClick={() => void archive()}>{p.archived ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}{p.archived ? "Restore from archive" : "Archive"}</button>
+          </div>
         )}
       </aside>
       {/* Who's on the project and in what role; the decision maker approves options */}
@@ -876,7 +878,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
       {layer === "execution" && !prospect && <Invoices items={items} path={path} project={project} />}
       {/* Every file filed under this layer of the project; anyone in the organization can add one */}
       <section className="kind-group">
-        <h2 className="section-h">Files <small>{docs.filter((d) => d.uploaded && d.layer === layer).length}</small></h2>
+        <h2 className="section-h">Files <small>{docs.filter((d) => d.layer === layer && fileState(d) !== "receiving").length}</small></h2>
         <FileList docs={docs.filter((d) => d.layer === layer)} empty={`No ${layerName(layer)} files yet.`} />
         <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ layer, projectId: project.id }} label={`Upload ${layerName(layer)} files`} /></div>
       </section>
