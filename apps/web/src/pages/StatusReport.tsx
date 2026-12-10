@@ -1,6 +1,6 @@
 // apps/web/src/pages/StatusReport.tsx - A client-readable status report with print and Word output.
 
-import { todayIn } from "@1neon/domain";
+import { todayIn, stagesFor } from "@1neon/domain";
 import { Link, useParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
@@ -47,7 +47,7 @@ export function StatusReportPage() {
   const waiting = gate([projects, detail, members], { out });
   if (waiting) return waiting;
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
-  const report = statusReport(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], org.stages, today);
+  const report = statusReport(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today);
   const download = () => void downloadStatusReportDocx(report, org.name);
   const clientNeeds = [
     ...report.needs.options.map((title) => `Choose an option: ${title}`),

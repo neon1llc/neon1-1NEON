@@ -4,7 +4,7 @@
 // Redmine project exports (an index of the work and files rather than a copy of them); the status
 // report beside it, whose page and print layout this shares.
 
-import { todayIn } from "@1neon/domain";
+import { todayIn, stagesFor } from "@1neon/domain";
 import { Link, useParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
 import { longDate, ReportFrame, shortDate } from "../components/ReportFrame.tsx";
@@ -40,7 +40,7 @@ export function CloseoutPage() {
   const waiting = gate([projects, detail, members], { out: { to: base, label: "Back to the project" } });
   if (waiting) return waiting;
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
-  const record = closeout(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], org.stages, today);
+  const record = closeout(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today);
   return (
     <ReportFrame label="Closeout record actions" org={org.name} title="Closeout record" lines={[`${record.project.key} · ${record.project.name}`, longDate(today)]} onDownload={() => void downloadCloseoutDocx(record, org.name)}>
       <section className="sr-overview" aria-label="Where the project stands">

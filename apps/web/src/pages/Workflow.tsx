@@ -4,7 +4,9 @@
 
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Board, type MoveRequest } from "../components/Board.tsx";
+import { flowOf, stagesFor } from "@1neon/domain";
+import { Board, PHASE_LANES, inPhases, type MoveRequest } from "../components/Board.tsx";
+import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
 import { Dialog, Empty, layerFromSlug, useToast } from "../components/ui.tsx";
@@ -32,7 +34,7 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
         method: "POST",
         body: { version: m.project.version, stageId: m.stageId, after: m.after, before: m.before, reason: why },
       });
-      const to = org.stages.find((s) => s.id === m.stageId)?.name;
+      const to = stagesFor(org, m.project).find((s) => s.id === m.stageId)?.name;
       if (m.stageId !== m.project.stageId) toast(`${m.project.key} moved to ${to}`);
     } catch (e) {
       // Past Decide with no approved option (or back before it with one): collect a reason and try again
@@ -50,19 +52,32 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
   // Archived projects leave the board; until the list answers, the board waits instead of showing empty
   const live = (projects.data ?? []).filter((p) => !p.archived);
   const wait = gate([projects]);
+  // Under their NEON phases, or in each workflow's own lanes (one board per workflow in use, in Settings' order)
+  const [by, setBy] = useState(() => readBoardBy());
+  const flows = [...new Map(live.map((p) => { const w = flowOf(org, p); return [w.id, w] as const; })).values()];
+  const href = (p: { key: string }) => `/o/${summary.slug}/projects/${p.key}`;
   return (
     <>
       {!embedded && <h1 className="page-title">Board</h1>}
       <p className={embedded ? "helper board-hint" : "lead"}>
         {/* Touch screens can't drag cards, so they hear only about the menu */}
-        {!canWrite ? "Every project and where it stands." : "Hold a card to move it, or use its Move to menu."}
+        {!canWrite || by === "phases" ? "Every project and where it stands." : "Hold a card to move it, or use its Move to menu."}
       </p>
+      {live.length > 0 && <BoardBySwitch by={by} setBy={setBy} />}
       <Stale reads={[projects]} />
       {/* Read-only board for viewers: no onMove */}
       {wait ?? (live.length === 0 ? (
         <Empty text="No projects yet." action={canWrite && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>New project</Link>} />
       ) : (
-        <Board stages={org.stages} projects={live} hrefFor={(p) => `/o/${summary.slug}/projects/${p.key}`} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
+        by === "phases" ? (
+          // Each card says its own lane; cards move in Lanes, where a move names a real lane
+          <Board stages={PHASE_LANES} projects={inPhases(live, (p) => stagesFor(org, p).find((s) => s.id === p.stageId))} hrefFor={href} orgName={(p) => { const own = live.find((x) => x.id === p.id); return own && stagesFor(org, own).find((s) => s.id === own.stageId)?.name; }} phaseFilter={phaseFilter} />
+        ) : flows.map((w) => (
+          <section key={w.id} className="flow-board" aria-label={`${w.name} workflow`}>
+            {flows.length > 1 && <h2 className="flow-name">{w.name}</h2>}
+            <Board stages={w.stages} projects={live.filter((p) => flowOf(org, p).id === w.id)} hrefFor={href} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
+          </section>
+        ))
       ))}
       {/* The reason prompt for moving past Decide without a decision */}
       <Dialog open={Boolean(pending)} onClose={() => setPending(undefined)} label="Reason needed">

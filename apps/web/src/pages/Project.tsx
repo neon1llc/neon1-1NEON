@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage } from "@1neon/domain";
+import { atEnd, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -112,11 +112,12 @@ export function ProjectPage() {
   const named = (["overview", "page", "updates", "board", "timeline"] as const).find((l) => l === tabParam);
   const lens: Lens = named ?? (tabParam ? "steps" : lensFor(p));
   // NEON opens on the layer of the project's stage: Decide opens Needs, Build opens Execute
-  const stageLayer = org.stages.find((s) => s.id === p.stageId)?.layer ?? "needs";
+  const lanes = stagesFor(org, p);
+  const stageLayer = lanes.find((s) => s.id === p.stageId)?.layer ?? "needs";
   const tab = lens === "steps" ? (tabParam ?? layerSlug(isBench(p) ? "execution" : stageLayer)) : lens;
   const kindLabel = (k: ItemKind) => KIND_LABEL[k][0];
   // Stage progress: earlier stages are done, the current one is lit
-  const stageAt = org.stages.findIndex((s) => s.id === p.stageId);
+  const stageAt = lanes.findIndex((s) => s.id === p.stageId);
   // The open layer's position, so moving to a later layer pans left and an earlier one pans right
   const at = LAYERS.indexOf(layerFromSlug(tab) ?? "needs");
   // A tab slides to the next one when the browser can. When it can't (no support, less motion asked
@@ -138,7 +139,7 @@ export function ProjectPage() {
   // A Workbench is one shared page (Execute's work, to-dos, and files); its other layers show only once they hold something
   const bench = isBench(p);
   const holds = (l: Layer) => items.some((i) => KIND_LAYER[i.kind] === l) || detail.data.docs.some((d) => d.layer === l);
-  const closed = isClosed(org.stages, p.stageId);
+  const closed = isClosed(lanes, p.stageId);
   const tabs = LAYERS.filter((l) => (bench ? l === "execution" || holds(l) : !(isQuickFix(p) && l === "observation" && observeEmpty)));
   return (
     <>
@@ -155,10 +156,10 @@ export function ProjectPage() {
         <LensBar base={base} current={lens} pid={p.id} />
       </div>
       {/* The NEON path: where the project stands, and the way into each phase's work */}
-      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : org.stages.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} progress={prog}
+      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} progress={prog}
         slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
       {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
-      {(lens === "overview" || lens === "steps") && <NextStep project={p} items={items} stage={org.stages[stageAt]} base={base} />}
+      {(lens === "overview" || lens === "steps") && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <UpdatesLens project={p} base={base} />}
@@ -190,12 +191,13 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const members = useMembers(org.id);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   const actor = { userId: me.user.id, operator: me.operator, strongSession: false };
-  const at = org.stages.findIndex((s) => s.id === p.stageId);
-  const closed = isClosed(org.stages, p.stageId);
+  const lanes = stagesFor(org, p);
+  const at = lanes.findIndex((s) => s.id === p.stageId);
+  const closed = isClosed(lanes, p.stageId);
   // Where a move goes: the next shown stage, or for a closed project the shown stage before it
-  const ahead = org.stages.slice(at + 1).find((s) => !s.hidden);
-  const back = isBench(p) ? benchStage(org.stages) : org.stages.slice(0, at).filter((s) => !s.hidden).at(-1);
-  const decideAt = org.stages.findIndex((s) => s.id === "decide");
+  const ahead = lanes.slice(at + 1).find((s) => !s.hidden);
+  const back = isBench(p) ? benchStage(lanes) : lanes.slice(0, at).filter((s) => !s.hidden).at(-1);
+  const decideAt = lanes.findIndex((s) => stepOf(s) === "decide");
   const moveTo = async (to: Stage, word: string) => {
     try {
       await api(`/t/${org.id}/projects/${p.id}/move`, { method: "POST", body: { version: p.version, stageId: to.id } });
@@ -242,14 +244,14 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // neon1 runs the stages of a client's project: Next step offers the move to neon1 (and to anyone in
   // neon1's own organization), and tells a client who has the work
   const drives = canWrite && (me.operator || isOwnOrg(org.slug));
-  const gated = Boolean(ahead) && decideAt >= 0 && at <= decideAt && org.stages.indexOf(ahead!) > decideAt && !approved;
+  const gated = Boolean(ahead) && decideAt >= 0 && at <= decideAt && lanes.indexOf(ahead!) > decideAt && !approved;
   const nextName = ahead?.name;
   // Where the records say the work is, when the board is behind them: an approved option (and invoices
   // or hours) means the work is past Decide; an issued proposal means the client is deciding
-  const shown = (from: number) => org.stages.slice(from).find((s) => !s.hidden);
+  const shown = (from: number) => lanes.slice(from).find((s) => !s.hidden);
   const issuedBills = items.filter((i) => i.kind === "invoice" && i.status !== "draft" && i.status !== "void").length;
   const logged = items.some((i) => i.kind === "time");
-  const proposeAt = org.stages.findIndex((s) => s.id === "propose");
+  const proposeAt = lanes.findIndex((s) => stepOf(s) === "propose");
   const catchUp: { to: Stage; why: string } | undefined = (() => {
     if (closed || at < 0) return undefined;
     if (approved && decideAt >= 0 && at <= decideAt) {
@@ -293,7 +295,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (isBench(p)) {
     // A Workbench has one page and one move: done, when the people on it say so
     const open = items.filter((i) => KIND_LAYER[i.kind] === "execution" && CHECKABLE.has(i.kind) && i.status !== "done").length;
-    const done = org.stages.find((s) => s.id === "closed");
+    const done = laneAt(lanes, "closed");
     text = mine.length ? <>You have {mine.length} open {mine.length === 1 ? "item" : "items"} on the Workbench.</> : open ? <>{open} open {open === 1 ? "to-do" : "to-dos"} on the Workbench. Mark it done when the work is finished.</> : <>Mark it done when the work is finished.</>;
     if (mine.length) action = { to: `${base}/execute#item-${mine[0]!.id}`, label: "Open" };
     if (canWrite && done && !mine.length) move = done;
@@ -547,7 +549,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {canWrite && <button className="btn btn-ghost" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Edit summary and done when</button>}
           </>
         )}
-        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(org.stages, p.stageId) || !["needs", "execution"].includes(org.stages.find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
+        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
         {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project level files, and archiving */}

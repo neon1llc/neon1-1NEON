@@ -3,7 +3,7 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { isClosed, type Layer, type Project } from "@1neon/domain";
+import { isClosed, type Layer, type Project, stagesFor } from "@1neon/domain";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
@@ -64,21 +64,24 @@ export function Projects() {
   useEffect(() => { if (askedLayer) { setLayer(askedLayer); if (view === "board" && asked !== "board") setView("list"); } }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   useTopBar(<span>{org.name} · Projects</span>, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
-  const stage = new Map(org.stages.map((s, i) => [s.id, { ...s, at: i }]));
+  const laneOf = (p: Project) => { const lanes = stagesFor(org, p); const at = lanes.findIndex((s) => s.id === p.stageId); return at < 0 ? undefined : { ...lanes[at]!, at }; };
+  const PHASE_AT = { needs: 0, execution: 1, observation: 2, next: 3 } as const;
 
   // Filter by archive state, layer, and search, then sort
   const list = useMemo(() => (projects.data ?? [])
     .filter((p) => p.archived === archived)
-    .filter((p) => layer === "all" || stage.get(p.stageId)?.layer === layer)
+    .filter((p) => layer === "all" || laneOf(p)?.layer === layer)
     .filter((p) => (p.key + p.name + p.summary).toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => {
       if (sort === "target") return (a.targetDate ?? "9999").localeCompare(b.targetDate ?? "9999");
       if (sort === "updated") return b.updatedAt.localeCompare(a.updatedAt);
       if (sort === "name") return a.name.localeCompare(b.name);
-      return (stage.get(a.stageId)?.at ?? 0) - (stage.get(b.stageId)?.at ?? 0) || a.key.localeCompare(b.key);
+      // Workflows differ in their lanes, so order by phase first, then by the lane's place in its own workflow
+      const la = laneOf(a), lb = laneOf(b);
+      return PHASE_AT[la?.layer ?? "needs"] - PHASE_AT[lb?.layer ?? "needs"] || (la?.at ?? 0) - (lb?.at ?? 0) || a.key.localeCompare(b.key);
     }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [projects.data, archived, layer, q, sort, org.stages]);
+  [projects.data, archived, layer, q, sort, org]);
 
   // Archive from the list, after the same question the project page asks; restore at once. Behind each
   // row's quiet dots menu, for editors only
@@ -153,13 +156,13 @@ export function Projects() {
             </div>
           )}
           {list.map((p) => {
-            const s = stage.get(p.stageId);
+            const s = laneOf(p);
             return (
               // The whole row opens the project (its link stretches over it); the dots menu sits above that
               <div key={p.id} className="ptr" role="row">
                 <span role="cell"><Link className="ptr-link" to={`/o/${summary.slug}/projects/${p.key}`}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
-                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!isClosed(org.stages, p.stageId) && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
-                <span role="cell"><Standing health={p.health} closed={isClosed(org.stages, p.stageId)} since={p.stageEnteredAt} /></span>
+                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!isClosed(stagesFor(org, p), p.stageId) && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
+                <span role="cell"><Standing health={p.health} closed={isClosed(stagesFor(org, p), p.stageId)} since={p.stageEnteredAt} /></span>
                 <span role="cell" className={`small muted${p.targetDate ? "" : " none"}`}>{p.targetDate ? dateLabel(p.targetDate) : "–"}</span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
               </div>
@@ -167,7 +170,7 @@ export function Projects() {
           })}
         </div>
       ) : (
-        <Timeline projects={list} slug={summary.slug} menu={menu} stageOf={(p) => { const st = stage.get(p.stageId); return { name: st?.name ?? "", layer: st?.layer ?? "needs", last: isClosed(org.stages, p.stageId) }; }} />
+        <Timeline projects={list} slug={summary.slug} menu={menu} stageOf={(p) => { const st = laneOf(p); return { name: st?.name ?? "", layer: st?.layer ?? "needs", last: isClosed(org.stages, p.stageId) }; }} />
       )}
       </>}
     </>

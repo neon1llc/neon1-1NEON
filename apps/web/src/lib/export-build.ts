@@ -4,7 +4,7 @@
 // file has been tried. No api.ts import, so tests drive it with a fake API.
 
 
-import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, PaymentFields, revisions, type AuditEvent, type DocumentRecord, type Item, type Project, type Tenant } from "@1neon/domain";
+import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, PaymentFields, revisions, type AuditEvent, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import { csv } from "./csv.ts";
 import { expectedBytes, manifest, permanent, plan, readme, reason, sha256, size, type FileEntry, type Held, type Manifest, type Planned, type Reads, type RecordEntry } from "./export-plan.ts";
 import type { MemberRow } from "./types.ts";
@@ -98,7 +98,7 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
   out.push(["organization.json", JSON.stringify({ exportedAt: at, organization: org }, null, 2)]);
   out.push(["members.csv", csv(members.map((m) => ({ name: m.name, email: m.email, title: m.title, access: m.access, status: m.status, invitedAt: m.invitedAt, joinedAt: m.joinedAt ?? "" })), ["name", "email", "title", "access", "status", "invitedAt", "joinedAt"])]);
   // One row per project, trashed ones too: "trashed" holds the date it went to Trash
-  out.push(["projects.csv", csv(held.map(({ project: p, folder }) => ({ key: p.key, name: p.name, stage: org.stages.find((s) => s.id === p.stageId)?.name ?? p.stageId, health: p.health, archived: p.archived ? "yes" : "", trashed: p.deletedAt ?? "", targetDate: p.targetDate ?? "", createdAt: p.createdAt, updatedAt: p.updatedAt, folder })), ["key", "name", "stage", "health", "archived", "trashed", "targetDate", "createdAt", "updatedAt", "folder"])]);
+  out.push(["projects.csv", csv(held.map(({ project: p, folder }) => ({ key: p.key, name: p.name, stage: stagesFor(org, p).find((s) => s.id === p.stageId)?.name ?? p.stageId, health: p.health, archived: p.archived ? "yes" : "", trashed: p.deletedAt ?? "", targetDate: p.targetDate ?? "", createdAt: p.createdAt, updatedAt: p.updatedAt, folder })), ["key", "name", "stage", "health", "archived", "trashed", "targetDate", "createdAt", "updatedAt", "folder"])]);
 
   // Decisions, invoices, payments, and every item, across projects
   const all = held.flatMap((h) => h.items.map((i) => ({ i, key: h.project.key })));

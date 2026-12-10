@@ -3439,3 +3439,10 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .kind-group.bare > .add-row, .kind-group.bare > .add-row > .starters { display: contents; }
 .kind-group.bare > :not(.section-h, .add-row) { flex: 1 0 100%; }
 .kind-group.bare > :is(.item-list, .scores):empty { display: none; }
+
+/* Boards by workflow: each workflow in use is its own board under its name; the Phases / Lanes switch sits
+   with the page's other switch */
+.flow-board + .flow-board { margin-top: var(--sp-5); }
+.flow-name { margin: 0 0 var(--sp-2); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.page-head .switch + .switch { margin-inline-start: var(--sp-2); }
+.board-hint + .switch { margin-bottom: var(--sp-3); }

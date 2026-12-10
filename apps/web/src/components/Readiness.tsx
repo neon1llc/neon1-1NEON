@@ -4,7 +4,7 @@
 // step and neon1's assessment read (packages/domain/src/outline.ts). It goes once there's a decision.
 
 
-import { OUTLINE_CARRIES, OUTLINE_PARTS, readinessOf, type Item, type OutlinePart, type Project } from "@1neon/domain";
+import { OUTLINE_CARRIES, OUTLINE_PARTS, readinessOf, type Item, type OutlinePart, type Project, stagesFor } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Pencil } from "lucide-react";
 import { Link } from "react-router";
@@ -26,7 +26,8 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
   const sentAt = asked.data?.projects.find((x) => x.key === p.key)?.sentAt;
   // A client's project that neon1 has moved past the first stage is already being assessed in person
   const { org } = useOrg();
-  const first = (org.stages.find((x) => !x.hidden) ?? org.stages[0])?.id;
+  const lanes = stagesFor(org, p);
+  const first = (lanes.find((x) => !x.hidden) ?? lanes[0])?.id;
   const moved = !prospect && p.stageId !== first;
   const r = readinessOf(p, items, sentAt ?? (moved ? p.stageEnteredAt : undefined));
   if (r.steps.decide) return null;

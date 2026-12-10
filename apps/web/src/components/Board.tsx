@@ -3,7 +3,7 @@
 // slot it will land in shows as a solid outline; a "Move to" menu serves keyboards and screen readers.
 
 
-import { isBench, isClosed, type Layer, type Project, type Stage } from "@1neon/domain";
+import { BUILT_IN_WORKFLOWS, CORE, isBench, isClosed, placeIn, type Layer, type Project, type Stage } from "@1neon/domain";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { byRank } from "../lib/hooks.ts";
@@ -31,6 +31,14 @@ export function groupBoardStages(stages: readonly Pick<Stage, "id" | "name" | "l
     })
     .filter((group) => group.stages.length > 0);
 }
+
+
+/** How a board with more than one workflow shows: every card under its NEON phase, or each workflow's own lanes */
+export type BoardBy = "phases" | "lanes";
+
+/** The four phases as lanes, with Closed (Core's lanes), and each project placed in its phase */
+export const PHASE_LANES: Stage[] = BUILT_IN_WORKFLOWS.find((w) => w.id === CORE)!.stages;
+export const inPhases = <P extends Project>(projects: P[], laneOf: (p: P) => Stage | undefined): P[] => projects.map((p) => ({ ...p, stageId: placeIn(PHASE_LANES, laneOf(p)).id }));
 
 
 /** The board. Without `onMove` it's read only (viewers and the All clients view) */

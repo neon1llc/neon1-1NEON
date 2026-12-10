@@ -103,7 +103,8 @@ export interface ProjectDetail {
 /** GET /all/projects (operator, read only) */
 export interface AllProjects {
   orgs: (OrgSummary & { stages: Stage[] })[];
-  projects: Project[];
+  // Each project on neon1's own lanes, with what its client calls its workflow and lane
+  projects: (Project & { flowId?: string; flowName?: string; lane?: string })[];
   stages: Stage[];
 }
 
