@@ -224,11 +224,12 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
     return { p, start, end, target, stage: stageOf(p) };
   });
   if (!spans.length) return null;
-  // The range fits the open work, a week before its first start and two weeks past its last date. A closed
-  // project that started earlier is cut at the left edge rather than stretching every row to its start
+  // The range fits the open work, a week before its first start (looking back a quarter at most) and two
+  // weeks past its last date. Older starts, a care plan a year in or closed work, are cut square at the left
+  // edge and keep their start date, as a roadmap's quarter view does
   const open = spans.filter((s) => !s.stage.last);
   const fit = open.length ? open : spans;
-  const min = Math.min(...fit.map((s) => s.start), today) - 7 * day;
+  const min = Math.max(Math.min(...fit.map((s) => s.start), today), today - 91 * day) - 7 * day;
   const max = Math.max(...fit.map((s) => s.end), today) + 14 * day;
   const pct = (t: number) => ((Math.min(Math.max(t, min), max) - min) / (max - min)) * 100;
   // Ticks: every Monday with its date while the span is under about four months, else each month
@@ -241,7 +242,8 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
   } else {
     for (let d = new Date(new Date(min).getFullYear(), new Date(min).getMonth() + 1, 1); d.getTime() < max; d.setMonth(d.getMonth() + 1)) ticks.push({ at: d.getTime(), label: d.toLocaleString(undefined, { month: "short" }) });
   }
-  const short = (t: number) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  // A date from another year says its year: a cut bar's start may be a year back
+  const short = (t: number) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date(today).getFullYear() ? undefined : "numeric" });
   // How a project's date stands, in words: days left, days late, or no date yet
   const standing = (target: number | undefined, last: boolean) => {
     if (target === undefined) return "no target date";
@@ -283,14 +285,15 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
               <span className="tl-track" title={words}>
                 {grid}
                 <i className="tl-now" style={{ left: `${pct(today)}%` }} aria-hidden="true" />
-                <span className={`tl-bar${target === undefined ? " open" : ""}${start < min ? " cut" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
+                {/* Work that ended before the range draws no bar; its row still says its lane and target */}
+                {end >= min && <span className={`tl-bar${target === undefined ? " open" : ""}${start < min ? " cut" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
                   <span className="tl-date">{short(start)}</span>
-                </span>
+                </span>}
                 {/* Time still ahead shows lighter, so the solid part is how far along the calendar it is */}
                 {target !== undefined && today < end && <span className="tl-ahead" style={{ left: `${pct(Math.max(start, today))}%`, width: `${pct(end) - pct(Math.max(start, today))}%` }} aria-hidden="true" />}
                 {/* Time past the target, from the target to today */}
                 {late && <span className="tl-late" style={{ left: `${pct(target)}%`, width: `${pct(today) - pct(target)}%` }} aria-hidden="true" />}
-                {target !== undefined && <i className="tl-target" style={{ left: `${pct(target)}%` }} aria-hidden="true" />}
+                {target !== undefined && target >= min && <i className="tl-target" style={{ left: `${pct(target)}%` }} aria-hidden="true" />}
               </span>
               <span className="tl-more">{menu(p)}</span>
             </div>
