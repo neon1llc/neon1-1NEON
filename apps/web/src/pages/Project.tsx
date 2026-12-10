@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type R
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { BoardLens, keepLens, LensBar, lensFor, PageLens, TimelineLens, type Lens } from "./Lenses.tsx";
-import { PageBrief } from "../components/PageBrief.tsx";
+import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
 import { UpdatesLens } from "../components/Updates.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
 import { NeonPath, phaseAt } from "../components/NeonPath.tsx";
@@ -488,6 +488,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const [peopleOpen, setPeopleOpen] = useState(false);
   // The current decision (the same one Next step names), measures, and status update feed the overview
   const decision = currentDecision(items).decision;
+  const brief = usePageBrief(p);
   // Past Needs, the work is running on its lanes
   const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
   const metrics = items.filter((i) => i.kind === "metric");
@@ -574,8 +575,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </form>
         ) : (
           <>
-            <p className="lead" style={{ marginTop: 0 }}>{p.summary || <span className="muted">No summary yet.</span>}</p>
-            <p><b>Done when:</b> {p.outcome || <span className="muted">not written yet</span>}</p>
+            {/* With a page brief below, an unwritten summary or Done when says nothing */}
+            {(p.summary || !brief) && <p className="lead" style={{ marginTop: 0 }}>{p.summary || <span className="muted">No summary yet.</span>}</p>}
+            {(p.outcome || !brief) && <p><b>Done when:</b> {p.outcome || <span className="muted">not written yet</span>}</p>}
             {canWrite && <button className="btn btn-ghost" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Edit summary and done when</button>}
           </>
         )}

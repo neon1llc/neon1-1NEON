@@ -30,7 +30,8 @@ function linesOf(el: Y.XmlElement | Y.XmlText, Yjs: typeof Y): string[] {
 }
 
 
-export function PageBrief({ project: p, base }: { project: Project; base: string }) {
+/** The brief of a project's main page, once someone has written in it; undefined until then */
+export function usePageBrief(p: Project) {
   const { org } = useOrg();
   const path = pagesPath(org.id, p.id);
   // The same list the pen's sheet reads; the page itself loads only when it has words
@@ -48,7 +49,12 @@ export function PageBrief({ project: p, base }: { project: Project; base: string
         .map((el): Block => ({ heading: el.nodeName === "heading", lines: linesOf(el, Yjs) }));
     },
   });
-  const brief = q.data && briefOf(q.data, p.summary);
+  return q.data ? briefOf(q.data, p.summary) : undefined;
+}
+
+
+export function PageBrief({ project: p, base }: { project: Project; base: string }) {
+  const brief = usePageBrief(p);
   if (!brief) return null;
   return (
     <section className="card page-brief" aria-labelledby={`brief-${p.id}`}>
