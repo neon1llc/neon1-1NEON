@@ -8,7 +8,7 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
-import { ITEM_NODE, lineToTake } from "./pageline.ts";
+import { ITEM_NODE, lineToTake, mentionAt } from "./pageline.ts";
 
 
 const Chip = Node.create({ name: ITEM_NODE, group: "inline", inline: true, atom: true, addAttributes: () => ({ id: { default: "" }, title: { default: "" } }) });
@@ -45,5 +45,22 @@ describe("lineToTake", () => {
     expect(lineToTake(state(at("Done")))).toBeUndefined();
     expect(lineToTake(state(doc.content.size - 1))).toBeUndefined();
     expect(lineToTake(state(at("Tank"), at("safety")))).toBeUndefined();
+  });
+});
+
+
+describe("mentionAt", () => {
+  const one = (text: string, cursor = text.length) => {
+    const d = schema.nodeFromJSON({ type: "doc", content: [p(...(text ? [t(text)] : []))] });
+    return mentionAt({ state: EditorState.create({ doc: d, selection: TextSelection.create(d, 1 + cursor) }) });
+  };
+  it("finds a # at the start of a line or after a space, with what follows it", () => {
+    expect(one("#")).toEqual({ from: 1, to: 2, query: "" });
+    expect(one("Ask about #badg")).toEqual({ from: 11, to: 16, query: "badg" });
+  });
+  it("ignores a # inside a word, after a space has been typed, or before the cursor's word", () => {
+    expect(one("page#top")).toBeUndefined();
+    expect(one("#badges ")).toBeUndefined();
+    expect(one("#badges and more", 3)).toEqual({ from: 1, to: 4, query: "ba" });
   });
 });
