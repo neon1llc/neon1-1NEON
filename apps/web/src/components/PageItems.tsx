@@ -202,9 +202,12 @@ export function Mentions({ editor, project }: { editor: Editor; project: PagePro
   const host = editor.view.dom.closest(".page-doc")?.getBoundingClientRect();
   const c = editor.view.coordsAtPos(from);
   const left = host ? Math.max(0, Math.min(c.left - host.left, host.width - 280)) : 0;
-  const top = host ? c.bottom - host.top + 4 : 0;
+  // Above the line when the screen has no room below it (a phone's keyboard takes the bottom)
+  const room = (window.visualViewport?.height ?? innerHeight) - c.bottom;
+  const up = room < 220 && c.top > 220;
+  const top = host ? (up ? c.top - host.top - 4 : c.bottom - host.top + 4) : 0;
   return (
-    <ul className="page-mentions" role="listbox" id={id} aria-label="Items" style={{ left, top }}>
+    <ul className={`page-mentions${up ? " up" : ""}`} role="listbox" id={id} aria-label="Items" style={{ left, top }}>
       {list.length ? list.map((i, k) => (
         <li key={i.id} role="option" aria-selected={k === n} className={k === n ? "on" : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(i)}>
           {i.status === "done" ? <CircleCheck size={14} aria-hidden="true" /> : i.status === "doing" ? <CircleDot size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
