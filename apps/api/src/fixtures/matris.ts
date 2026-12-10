@@ -371,7 +371,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await hours(morph, [[-6, 2, "VPN request and firewall notes"], [-2, 1.5, "Waiting-on-access check-in with Neil"]]);
   const tasks: [string, string, User, number][] = [["Plan-change screens", "done", lennon!, -20], ["Card updates", "done", lennon!, -15], ["Write-back to billing database", "blocked", neon1, -3], ["Customer emails for changes", "doing", neon1, 5], ["Accessibility pass", "open", lennon!, 12], ["Launch to 50 pilot customers", "open", jorgeus!, 18]];
   let blocked: Item | undefined;
-  for (const [s, st, u, due] of tasks) { const i = await item(morph, "task", s, { status: st, assigneeId: u.id, dueDate: date(due), ago: -27 }); if (st === "blocked") blocked = i; }
+  for (const [s, st, u, due] of tasks) { const i = await item(morph, "task", s, { status: st, assigneeId: u.id, dueDate: date(due), ago: -27, ...(st === "blocked" ? { fields: { waitingOn: "the VPN account from MATRIS's firewall vendor" } } : {}) }); if (st === "blocked") blocked = i; }
   await comment(morph, blocked!.id, neon1, -3, "Blocked on the VPN account; I can't reach the billing database without it.");
   await comment(morph, blocked!.id, neil!, -2, "Requested from our firewall vendor. Their SLA is 5 business days.");
   // Updates: messages to everyone on MORPH-1, one answered by replying to its email

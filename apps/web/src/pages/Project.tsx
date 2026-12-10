@@ -12,7 +12,7 @@ import { BoardLens, keepLens, LensBar, lensFor, PageLens, TimelineLens, type Len
 import { UpdatesLens } from "../components/Updates.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
 import { NeonPath } from "../components/NeonPath.tsx";
-import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete } from "../components/ItemPanel.tsx";
+import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete, waitsOn } from "../components/ItemPanel.tsx";
 import { downloadDocx, FICTIONAL } from "../lib/docx.ts";
 import { MarkupList } from "../components/Markup.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
@@ -424,6 +424,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
                   <LayerBadge layer={KIND_LAYER[i.kind]} />
                   <Link to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
                   {i.status === "blocked" && <span className="tag warn">{statusWord(i.kind, i.status)}</span>}
+                  {waitsOn(i) && <span className="small muted">waiting on {waitsOn(i)}</span>}
                   <span className={`small ${late ? "late" : "muted"}`}>{late && <span className="sr">Overdue, </span>}{dateLabel(i.dueDate)}</span>
                 </li>
               );
@@ -916,6 +917,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
       {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span style={{ width: 18 }} />}
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
+        {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}
         {item.body && <div className="body clamp">{item.body}</div>}
         {otherEditing && <div className="small" style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center", marginTop: "var(--sp-1)" }}><Avatar id={otherEditing.userId} name={otherEditing.name} editing size={18} /> {otherEditing.name} is editing</div>}
         {extra}

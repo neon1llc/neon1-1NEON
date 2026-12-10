@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { BasisLine, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, hoursRange, hoursText, paymentPlan, priceLine, priceOf, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
+import { BasisLine, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, Trash2, X } from "lucide-react";
@@ -72,6 +72,14 @@ interface Comment {
 type Draft = { title: string; body: string; status: string; assigneeId: string; dueDate: string; f: Record<string, string> };
 const draftOf = (i: Item): Draft => ({ title: i.title, body: i.body, status: i.status, assigneeId: i.assigneeId ?? "", dueDate: i.dueDate ?? "", f: kindFields(i) });
 
+/** What a blocked item waits on, in the words its owner wrote, for the card face and lists. Only work kinds
+ * with free-form fields keep it (a kind with its own schema would drop the key) */
+export const takesWait = (kind: ItemKind) => !itemFields[kind];
+export function waitsOn(i: Item) {
+  const w = i.status === "blocked" && takesWait(i.kind) ? i.fields.waitingOn : undefined;
+  return typeof w === "string" && w.trim() ? w.trim() : undefined;
+}
+
 /** A kind's own editable fields as text, so they edit like the rest */
 function kindFields(i: Item): Record<string, string> {
   if (i.kind === "option") {
@@ -94,6 +102,7 @@ function kindFields(i: Item): Record<string, string> {
     const r = i.fields as Record<string, unknown>;
     return { likelihood: String(r.likelihood ?? "medium"), impact: String(r.impact ?? "medium"), mitigation: String(r.mitigation ?? "") };
   }
+  if (takesWait(i.kind)) return { waitingOn: typeof i.fields.waitingOn === "string" ? i.fields.waitingOn : "" };
   return {};
 }
 
@@ -113,6 +122,7 @@ function typed(key: string, v: string): unknown {
   // A care plan's hours and renewal day: blank removes them
   if (key === "hours") { const n = optionalNumber(v); return n.ok && n.value !== undefined && n.value > 0 ? n.value : null; }
   if (key === "renews") return v || null;
+  if (key === "waitingOn") return v.trim() || null;
   if (key === "baseline" || key === "target") { const n = optionalNumber(v); return n.ok ? n.value : undefined; }
   return v;
 }
@@ -348,6 +358,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           <input type="date" value={draft.dueDate} disabled={!canWrite} onChange={(e) => setProp("dueDate", e.target.value)} />
         </label>
       </div>
+      {/* Why a blocked card is stuck, shown on its face (Jira's and Linear's blocked reason) */}
+      {"waitingOn" in draft.f && draft.status === "blocked" && (canWrite
+        ? <label className="field">Waiting on<input value={draft.f.waitingOn} maxLength={120} placeholder="Who or what" onChange={(e) => setDraft({ ...draft, f: { ...draft.f, waitingOn: e.target.value } })} /></label>
+        : waitsOn(item) ? <p className="small">Waiting on {waitsOn(item)}</p> : null)}
       {canWrite ? (
         <textarea aria-label="Details" placeholder="Details" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={4} />
       ) : item.body ? <p className="pre">{item.body}</p> : null}
