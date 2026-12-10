@@ -1672,7 +1672,18 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* Lines keep to one line and the fold body above scrolls them together; a per-line scroller drew hairlines at each line's end on iPhone */
 .cal .ag-group li > :is(a, .t, .s, .linkish) { white-space: nowrap; }
 .cal .ag-group li > time { position: sticky; left: 0; z-index: 1; align-self: stretch; background: var(--panel); }
-@media (max-width: 520px) { .cal .ag-group ul { grid-template-columns: 64px max-content; } }
+/* On a phone the lines wrap instead, so a 320px screen never scrolls sideways (WCAG reflow) */
+@media (max-width: 520px) {
+  .cal .ag-group .fold-body { overflow-x: visible; }
+  .cal .ag-group ul { width: auto; min-width: 0; grid-template-columns: 52px minmax(0, 1fr); }
+  .cal .ag-group li > :is(a, .t, .s, .linkish) { white-space: normal; overflow-wrap: anywhere; }
+  .cal .ag-group li > time { position: static; }
+}
+/* Each line's link or button is at least a 24px target */
+.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+.lane h3 a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+/* At 320px with enlarged text spacing the bar's three controls still fit */
+@media (max-width: 360px) { .pub-bar .n1-inner { gap: var(--sp-2); } }
 .cal-day-head { flex-wrap: wrap; }
 .cal-day-head .btn { white-space: nowrap; }
 

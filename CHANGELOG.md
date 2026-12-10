@@ -142,6 +142,9 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- On a 320px screen the calendar's lists wrap instead of scrolling sideways.
+- The calendar's line links and the workflow's project names are at least 24px tall to tap.
+- With enlarged text spacing, the public pages' top bar fits a 320px screen.
 - Report a bug's mark sits centered in its button.
 - The profile's Text messages heading sits one gap above its first line.
 - A to-do chip in a checklist line shows one status.
