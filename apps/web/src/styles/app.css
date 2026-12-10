@@ -2472,6 +2472,7 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 /* The unsaved note and the marks beside a choice that is only shown, not kept: the page's ink at a heavier weight, nothing new */
 .unsaved { color: var(--text); font-weight: 600; margin: var(--sp-1) 0 0; }
 .actions .unsaved { margin: 0; }
+.project-acts { margin-top: var(--sp-5); }
 
 
 /* Dropdowns say they are clickable: the hand over the whole box, the arrow, and the choices */
@@ -3225,6 +3226,17 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-here > * + * { margin-left: calc(-1 * var(--sp-1)); }
 .page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0); position: sticky; top: calc(-1 * var(--sp-5)); z-index: 1; background: var(--panel); padding: var(--sp-1) 0; border-bottom: 1px solid var(--line); }
 .page-bar .icon-act.on { color: var(--accent); background: var(--accent-soft); }
+/* Tiptap's own base rules (injectCSS is off in PageEditor.tsx, since the policy allows no inline <style>) */
+.ProseMirror { position: relative; overflow-wrap: break-word; white-space: pre-wrap; white-space: break-spaces; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
+.ProseMirror [contenteditable="false"] { white-space: normal; }
+.ProseMirror [contenteditable="false"] [contenteditable="true"], .ProseMirror pre { white-space: pre-wrap; }
+img.ProseMirror-separator { display: inline !important; border: none !important; margin: 0 !important; width: 0 !important; height: 0 !important; }
+.ProseMirror-gapcursor { display: none; pointer-events: none; position: absolute; margin: 0; }
+.ProseMirror-gapcursor::after { content: ""; display: block; position: absolute; top: calc(-1 * var(--sp-0)); width: var(--sp-5); border-top: 1px solid var(--text); animation: pm-blink 1.1s steps(2, start) infinite; }
+@keyframes pm-blink { to { visibility: hidden; } }
+.ProseMirror-focused .ProseMirror-gapcursor { display: block; }
+.ProseMirror-hideselection *::selection { background: transparent; }
+.ProseMirror-hideselection * { caret-color: transparent; }
 .page-text { min-height: 40vh; outline: none; font-size: var(--fs-base); line-height: 1.6; color: var(--text); padding: var(--sp-2) 0 var(--sp-6); overflow-wrap: anywhere; }
 .page-text > * + * { margin-top: var(--sp-2); }
 .page-text h1, .page-text h2 { font-size: var(--fs-xl); margin-top: var(--sp-5); }
