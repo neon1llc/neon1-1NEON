@@ -3506,3 +3506,7 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .bp-starter { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; width: 100%; }
 .bp-read { margin: 0; }
 @media (max-width: 760px) { .bp-starter { grid-template-columns: minmax(0, 1fr) auto; } .bp-starter input { grid-column: 1 / -1; grid-row: 1; } }
+.bp-people { display: grid; gap: var(--sp-2); justify-items: start; margin-bottom: var(--sp-3); }
+.bp-person { display: grid; grid-template-columns: minmax(0, 220px) 160px auto; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+.bp-people > select { width: auto; }
+@media (max-width: 760px) { .bp-person { grid-template-columns: minmax(0, 1fr) auto; } .bp-person > span { grid-column: 1 / -1; } }

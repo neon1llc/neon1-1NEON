@@ -45,7 +45,14 @@ export function projectRoutes(app: App, k: Kit) {
     const lanes = stagesFor(t, { flow: input.flow, template: tpl.id });
     // The linked blueprint's default target date, when the project names none
     const using = flowOf(t, { flow: input.flow, template: tpl.id });
-    const days = isBuiltIn(using.id) ? undefined : blueprintFor(t, using.id, tpl.id)?.targetDays;
+    const print = isBuiltIn(using.id) ? undefined : blueprintFor(t, using.id, tpl.id);
+    const days = print?.targetDays;
+    // Its people join the project, in their roles, unless already named or no longer in the organization
+    const people = [...input.people];
+    for (const who of print?.people ?? []) {
+      const m = people.some((x) => x.userId === who.userId) ? undefined : await repo.getMember(t.id, who.userId);
+      if (m && m.status !== "deactivated") people.push(who);
+    }
     const shown = lanes.find((s) => !s.hidden) ?? lanes[0]!;
     const propose = laneAt(lanes, "propose");
     const first = bench ? benchStage(lanes) : input.start === "proposal" ? (propose && !propose.hidden ? propose : shown) : shown;
@@ -68,7 +75,7 @@ export function projectRoutes(app: App, k: Kit) {
       health: "not_started",
       rank: rankBetween("", siblings[0]?.rank ?? ""),
       targetDate: input.targetDate ?? (days ? new Date(Date.parse(ts) + days * 86_400_000).toISOString().slice(0, 10) : undefined),
-      people: input.people,
+      people,
       flags: input.flags,
       archived: false,
       version: 1,

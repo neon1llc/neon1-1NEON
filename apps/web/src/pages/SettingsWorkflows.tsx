@@ -11,7 +11,7 @@ import { useRef, useState } from "react";
 import { useOrg } from "../components/Shell.tsx";
 import { LAYERS, layerName, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
-import { problem } from "../lib/hooks.ts";
+import { problem, useMembers } from "../lib/hooks.ts";
 
 
 // What a lane can stand for, in the words of the lanes people know
@@ -21,6 +21,8 @@ const PHASE_STEPS: Record<Layer, Step[]> = { needs: ["intake", "listen", "propos
 // The kinds of starter, in the words a project shows them under
 const STARTERS: [StarterKind, string][] = [["discovery", "Question"], ["asset", "System"], ["requirement", "Requirement"], ["metric", "Measure"], ["check", "Check"], ["handoff", "Handover step"]];
 const STARTER_NAME = Object.fromEntries(STARTERS) as Record<StarterKind, string>;
+// The roles a blueprint can give; a decision maker is named on the project itself
+const ROLES: [NonNullable<Blueprint["people"]>[number]["role"], string][] = [["lead_engineer", "Engineer"], ["sponsor", "Sponsor"], ["tech_contact", "Tech contact"], ["stakeholder", "Stakeholder"], ["observer", "Observer"]];
 const TYPES = TEMPLATES.filter((t) => !t.legacy).map((t) => ({ id: t.id, name: t.name }));
 
 // The same value whatever order its keys arrived in, to tell a changed working copy from a saved one
@@ -133,7 +135,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
     const lines = openMap && !("flow" in shown) ? openMap.lines : openFlow && openType ? linesOf({ blueprints }, openFlow, openType) : {};
     const base = openMap?.name ?? `${typeName(openType ?? "")} in ${openFlow?.name}`;
     const starters = openMap && !("flow" in shown) ? openMap.starters : openFlow && openType ? startersOf({ blueprints }, openFlow, openType) : undefined;
-    const m: Blueprint = { id: newId("m"), name: `${base} copy`.slice(0, 60), lines, ...(starters ? { starters } : {}), ...(openMap?.targetDays ? { targetDays: openMap.targetDays } : {}), from: openFlow?.id };
+    const m: Blueprint = { id: newId("m"), name: `${base} copy`.slice(0, 60), lines, ...(starters ? { starters } : {}), ...(openMap?.people ? { people: openMap.people } : {}), ...(openMap?.targetDays ? { targetDays: openMap.targetDays } : {}), from: openFlow?.id };
     setBlueprints([...blueprints, m]);
     setShown({ map: m.id });
   };
@@ -145,6 +147,11 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
   // The open blueprint's starters: its own, or its type's in that workflow
   const shownStarters = openMap?.starters ?? (openFlow && openType ? startersOf({ blueprints }, openFlow, openType) : []);
   const setStarters = (next: NonNullable<Blueprint["starters"]>) => openMap && setMap(openMap.id, { starters: next });
+  // Who joins every project that starts from the open blueprint, and as what
+  const members = useMembers(org.id);
+  const people = openMap?.people ?? [];
+  const setPeople = (next: NonNullable<Blueprint["people"]>) => openMap && setMap(openMap.id, { people: next });
+  const free = (members.data ?? []).filter((m) => m.status !== "deactivated" && !people.some((x) => x.userId === m.userId));
   const ownFlows = flows.filter((w) => !isBuiltIn(w.id));
   const unmapped = blueprints.filter((m) => !m.flow);
   const [to, setTo] = useState<{ flow: string; type: string }>({ flow: "", type: "" });
@@ -231,7 +238,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
       <p className="helper">{issued ? `${flow.name} comes with 1NEON. Duplicate it to make your own.` : "A lane's step is where a signed approval or an accepted handover moves a project. Projects in a removed lane move to the nearest lane in the same phase."}</p>
 
       <h2 className="section-h" id="blueprints">Blueprints</h2>
-      <p className="helper">A blueprint is what a project of one type starts with in a workflow: what each lane asks, and the questions, measures, checks, and handover steps it begins with. The 24 that come with 1NEON can be read and duplicated. A copy stays unlinked until you link it to a workflow of your own.</p>
+      <p className="helper">A blueprint is what a project of one type starts with in a workflow: what each lane asks, and the questions, measures, checks, and handover steps it begins with, who is on it, and its target date. The 24 that come with 1NEON can be read and duplicated. A copy stays unlinked until you link it to a workflow of your own.</p>
       {/* Every type in every workflow: 1NEON's, the organization's own map, or none */}
       <div className="map-grid-wrap">
         <table className="map-grid">
@@ -285,6 +292,22 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
             <label className="map-to">Link here<select value="" onChange={(e) => e.target.value && mapTo(e.target.value, shown.flow, shown.type)}><option value="">Choose an unlinked blueprint</option>{unmapped.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
           )}
           {openMap && canAdmin && <label className="map-to">Target date, days after start<input inputMode="numeric" style={{ width: 90 }} placeholder="None" value={openMap.targetDays ?? ""} onChange={(e) => setMap(openMap.id, { targetDays: e.target.value ? Math.max(1, Math.min(1095, Number(e.target.value) || 1)) : undefined })} /></label>}
+          {openMap && (canAdmin || people.length > 0) && (
+            <div className="bp-people">
+              <span className="small muted">On every project</span>
+              {people.map((who, n) => {
+                const m = members.data?.find((x) => x.userId === who.userId);
+                return (
+                  <div key={who.userId} className="bp-person">
+                    <span>{m ? m.name || m.email : "No longer here"}</span>
+                    <select aria-label={`Role of ${m?.name || m?.email || "this person"}`} value={who.role} disabled={!canAdmin} onChange={(e) => setPeople(people.map((y, i) => (i === n ? { ...y, role: e.target.value as typeof y.role } : y)))}>{ROLES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+                    {canAdmin && <button type="button" className="chip" aria-label={`Remove ${m?.name || m?.email || "this person"}`} onClick={() => setPeople(people.filter((_y, i) => i !== n))}>Remove</button>}
+                  </div>
+                );
+              })}
+              {canAdmin && free.length > 0 && people.length < 20 && <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setPeople([...people, { userId: e.target.value, role: "stakeholder" }])}><option value="">Add a person…</option>{free.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}</select>}
+            </div>
+          )}
           {openFlow ? (
             <div className="map-lanes">
               {LAYERS.map((layer) => {
