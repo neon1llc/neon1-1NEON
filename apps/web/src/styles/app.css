@@ -3446,3 +3446,20 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .flow-name { margin: 0 0 var(--sp-2); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .page-head .switch + .switch { margin-inline-start: var(--sp-2); }
 .board-hint + .switch { margin-bottom: var(--sp-3); }
+
+/* Settings, Workflows: the scheme (which projects use which), a tab per workflow, and the open one's lanes under
+   their phase names */
+.flow-scheme { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); align-items: flex-start; margin: var(--sp-3) 0; }
+.flow-scheme label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); }
+.flow-scheme summary { cursor: pointer; font-size: var(--fs-sm); color: var(--muted); min-height: 26px; }
+.flow-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.flow-scheme details { flex: 1 1 320px; }
+.flow-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: var(--sp-4) 0 var(--sp-2); }
+.flow-tabs .chip[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.chip.add { border-style: dashed; }
+.flow-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-2); }
+.flow-head input { max-width: 280px; }
+.flow-lanes { border-top: 0; }
+.flow-phase { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding-bottom: var(--sp-1); border-bottom: 1px solid var(--line); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.flow-lanes .stage .ctl { flex-wrap: wrap; justify-content: flex-end; }
+@media (min-width: 761px) { .flow-lanes .stage { grid-template-columns: minmax(0, 1.2fr) 130px minmax(0, 2fr) 80px 236px; } }

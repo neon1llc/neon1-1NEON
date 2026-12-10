@@ -7,6 +7,7 @@ import { INACTIVE_DAYS, UNCHOSEN, choiceLabel, isOwnOrg, isProspect, suspendText
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { FaceFacts, FaceForm } from "../components/OrgFace.tsx";
+import { SettingsWorkflows } from "./SettingsWorkflows.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
 import { NoteDialog, useSuperAct } from "../components/Suspend.tsx";
 import { ReportBug } from "../components/BugReport.tsx";
@@ -28,47 +29,9 @@ export function Settings() {
   const canAdmin = admin && !prospect;
   const qc = useQueryClient();
   const toast = useToast();
-  // A working copy of the stages, saved all at once
-  const [stages, setStages] = useState<Stage[]>(org.stages);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   // The place-and-link form, opened from the details card (any admin, prospects too)
   const [editFace, setEditFace] = useState(false);
-  // The working copy as it is now, read when a save answers (AX-06)
-  const stagesNow = useRef(stages);
-  stagesNow.current = stages;
   useTopBar(<span>{org.name} · Settings</span>, [org.name]);
-  // Unsaved changes enable Save and Undo
-  const dirty = JSON.stringify(stages) !== JSON.stringify(org.stages);
-  // Change one field of one stage in the working copy
-  const set = (i: number, patch: Partial<Stage>) => setStages(stages.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-  // Reorder stages; the board's columns follow this order
-  const move = (i: number, d: number) => {
-    const next = stages.slice();
-    const [s] = next.splice(i, 1);
-    next.splice(i + d, 0, s!);
-    setStages(next);
-  };
-  // Save every stage at once against the organization's version; the API refuses removing a stage in use
-  const save = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const sent = stages;
-      const next = await api<Tenant>(`/t/${org.id}/stages`, { method: "PUT", body: { version: org.version, stages } });
-      qc.setQueryData(["org", summary.id], { org: next, access });
-      // Take the saved copy back, so what's on screen is exactly what was stored, unless the person kept
-      // editing while it saved: then their newer edits stay, compared now against the saved version, so
-      // Save stays on for them (AX-06)
-      if (stagesNow.current === sent) {
-        setStages(next.stages);
-        toast("Workflow saved");
-      } else toast("Saved the earlier version. Your newer changes are still here to save.");
-    } catch (e) {
-      setError(problem(e));
-    }
-    setBusy(false);
-  };
   return (
     <>
       <h1 className="page-title">Settings</h1>
@@ -101,41 +64,7 @@ export function Settings() {
           <SuperControls />
         </div>
       </div>
-      <h2 className="section-h" id="stages">Board stages</h2>
-      <p className="helper">Each row is a board column, in order: name, layer, when it's done, and an optional project limit. A hidden stage still shows while a project is in it.</p>
-      {!canAdmin && <p className="helper">{prospect ? "Stages open up once we're working together." : "Only admins can change stages."}</p>}
-      {/* One row per stage: name, layer, exit rule, limit, and order controls; phones stack each stage as a card */}
-      <div className="stages" data-tour="stages">
-        {stages.map((s, i) => (
-          <div key={s.id} className={`stage${s.hidden ? " off" : ""}`}>
-            <input aria-label={`Name of stage ${i + 1}`} value={s.name} disabled={!canAdmin} onChange={(e) => set(i, { name: e.target.value })} maxLength={40} />
-            <select aria-label={`Layer of ${s.name}`} value={s.layer} disabled={!canAdmin} onChange={(e) => set(i, { layer: e.target.value as Layer })}>
-              {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
-            </select>
-            <textarea rows={1} aria-label={`Done when, for ${s.name}`} placeholder="Done when…" value={s.exit} disabled={!canAdmin} onChange={(e) => set(i, { exit: e.target.value.replace(/\n/g, " ") })} maxLength={200} />
-            <input aria-label={`Limit for ${s.name}`} placeholder="Limit" inputMode="numeric" value={s.wipLimit ?? ""} disabled={!canAdmin} onChange={(e) => set(i, { wipLimit: e.target.value ? Math.max(1, Math.min(99, Number(e.target.value) || 1)) : undefined })} />
-            <span className="ctl">
-              <LayerBadge layer={s.layer} />
-              {canAdmin && (
-                <>
-                  <button className="chip" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move ${s.name} up`}>↑</button>
-                  <button className="chip" disabled={i === stages.length - 1} onClick={() => move(i, 1)} aria-label={`Move ${s.name} down`}>↓</button>
-                  <button className="chip" onClick={() => set(i, { hidden: !s.hidden })}>{s.hidden ? "Show" : "Hide"}</button>
-                </>
-              )}
-            </span>
-          </div>
-        ))}
-      </div>
-      {/* Save and undo, with the strong sign-in requirement spelled out */}
-      {canAdmin && (
-        <div className="actions" style={{ marginTop: "var(--sp-3)" }}>
-          <button className="btn btn-primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save workflow"}</button>
-          {dirty && <button className="btn btn-ghost" onClick={() => setStages(org.stages)}>Undo changes</button>}
-          <span className="muted small">Saving may ask you to confirm it's you with a passkey, an authenticator app, or a text code.</span>
-        </div>
-      )}
-      {error && <p className="notice" role="alert">{error}</p>}
+      <SettingsWorkflows canAdmin={canAdmin} prospect={prospect} />
     </>
   );
 }
