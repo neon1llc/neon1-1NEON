@@ -62,8 +62,8 @@ export const block = (k: string, v: string) =>
   `<p class="muted" style="margin:0 0 8px;${label()}">${esc(k)}</p>
 <div class="quote ink" dir="auto" style="margin:0 0 22px;padding:12px 14px;background:${PAPER};border-left:3px solid ${BRAND};border-radius:4px;font:15px/1.55 ${SANS};color:${INK};white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere">${esc(v)}</div>`;
 
-// Dark mode and the narrow-phone table. The logo is HTML borders so it recolors with the text: a mail app that force-inverts colors
-// (Gmail's apps) flips its borders like the text, and one that honors dark mode takes the .mk rule. Dark colors keep AA contrast: light text on #16241c, bright green links and a
+// Dark mode and the narrow-phone table. The logo is HTML boxes so it recolors with the text: a mail app that force-inverts colors
+// (Gmail's apps) flips its green and white like the text and card, and one that honors dark mode takes the .mk rules. Dark colors keep AA contrast: light text on #16241c, bright green links and a
 // bright green button with dark text
 const STYLES = `
 :root{color-scheme:light dark;supported-color-schemes:light dark}
@@ -78,9 +78,9 @@ const STYLES = `
 .btn{background:#6fe36f !important;color:#08210a !important}
 .code{background:#0e1712 !important;color:#6fe36f !important;border-color:rgba(111,227,111,.5) !important}
 .warn{color:#fbbf24 !important}
-.mk{border-color:#6cffa8 !important}
+.mk{background:#6cffa8 !important}
+.mkh{background:#16241c !important}
 }
-[data-ogsc] .mk{border-color:#6cffa8 !important}
 /* Outlook's dark mode repaints the card a pale gray-green; the quiet text has to stay readable on it */
 [data-ogsc] .muted{color:#d5e0d8 !important}
 [data-ogsc] .brand,[data-ogsc] .lk{color:#8df78d !important}
@@ -92,25 +92,27 @@ const STYLES = `
 }`;
 
 
-// The neon1 mark drawn as nested bordered boxes (a quarter-turn arc each: top and right borders with a rounded corner),
-// scaled from the 64-unit site mark so it sits beside 13px text as the site's logo does. The stroke is 5/3px: a 3x phone
-// draws it as 5 device pixels, the stem width of the wordmark's letters (1px read too thin beside them, 2px too heavy).
-// Chrome draws any border under 2px as 1px. The stems run long and are clipped at one line, so they end level however
-// an app rounds the borders.
-// Borders, not an image, so a mail app that recolors HTML for dark mode recolors the logo with the text. Outlook for
-// Windows ignores border-radius, so it gets the image
+// The neon1 mark drawn as nested filled boxes: each arc is a green box with a rounded top-right corner, with a box in the
+// card's white inset by the stroke, and the next arc inset by the gap. Filled boxes, not borders, because mail apps snap
+// borders to whole pixels (Chrome draws any border under 2px at 1px) but draw box edges at their true fractional place.
+// Scaled from the 64-unit site mark so it sits beside 13px text as the site's logo does, at a 5/3px stroke: the stem
+// width of the wordmark's letters (1px read too thin beside them, 2px too heavy). The stems run long and are clipped
+// at one line, so they end level. HTML, not an image, so a mail app that recolors for dark mode recolors the logo with
+// the text and the card. Outlook for Windows ignores border-radius, so it gets the image
 function markHtml() {
   const k = 0.5, px = (n: number) => +n.toFixed(2), w = 1.67;
   // Arc radii in mark units, widest first; each arc nests one stroke gap inside the last
   const radii = [24, 18, 12, 6], gap = px(6 * k - w);
   const outerW = (r: number) => px(r * k + w / 2);
-  let h = px(60 * k - (6 * k - w / 2)) - w;
-  const group = radii.map((r, i) => {
-    const content = px(h - i * (gap + w) + 3);
-    return { r, content };
-  }).reduceRight((inner, { r, content }, i) =>
-    `<div class="mk" style="${i ? `margin:${gap}px ${gap}px 0 0;` : `width:${px(outerW(r) - w)}px;`}height:${content}px;border-top:${w}px solid ${BRAND};border-right:${w}px solid ${BRAND};border-top-right-radius:${outerW(r)}px;font-size:0;line-height:0">${inner}</div>`, "");
-  const cell = `<td valign="top" style="width:${outerW(24)}px;padding:0"><div style="height:${px(h + w)}px;overflow:hidden">${group}</div></td>`;
+  const h = px(60 * k - (6 * k - w / 2));
+  const fill = (cls: string, color: string, width: number, height: number, radius: number, pad: number, inner: string) =>
+    `<div class="${cls}" style="width:${px(width)}px;height:${px(height)}px;padding:${pad}px ${pad}px 0 0;background:${color};border-top-right-radius:${px(radius)}px;font-size:0;line-height:0">${inner}</div>`;
+  const arcs = radii.reduceRight((inner, r, i) => {
+    const top = i * (w + gap), H = h + 3 - top, W = outerW(r);
+    const hole = fill("mkh", "#ffffff", W - w - (inner ? gap : 0), H - w - (inner ? gap : 0), W - w, inner ? gap : 0, inner);
+    return fill("mk", BRAND, W - w, H - w, W, w, hole);
+  }, "");
+  const cell = `<td valign="top" style="width:${outerW(24)}px;padding:0"><div style="height:${h}px;overflow:hidden">${arcs}</div></td>`;
   return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${cell}<td style="width:${px(4 * k - w / 2)}px;padding:0"></td>${cell}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
