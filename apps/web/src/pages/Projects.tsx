@@ -3,14 +3,14 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
+import { type Health, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Empty, inStageFor, Standing, Target, WaitingOn, worstFirst, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
@@ -26,6 +26,9 @@ const SORTS = {
   name: "Name",
 } as const;
 type Sort = keyof typeof SORTS;
+
+// The health filter, worst first, as Worst first sorts
+const HEALTHS = ["off_track", "at_risk", "on_track", "not_started"] as const satisfies readonly Health[];
 
 
 // The views, left to right; switching pans that way
@@ -53,6 +56,8 @@ export function Projects() {
   const [archived, setArchived] = useState(false);
   const [params, setParams] = useSearchParams();
   const [layer, setLayer] = useState<Layer | "all">("all");
+  // Health filter: open projects with that health; closed work reads "Closed", so it drops out
+  const [health, setHealth] = useState<Health | "all">("all");
   // ?layer=needs (old layer pages and Home's links land here) sets the layer filter
   const askedLayer = LAYERS.find((l) => l === layerFromSlug(params.get("layer") ?? undefined));
   const [sort, setSort] = useState<Sort>(() => read(`${VIEW_KEY}.sort`, "stage") as Sort);
@@ -85,6 +90,7 @@ export function Projects() {
   const list = useMemo(() => (projects.data ?? [])
     .filter((p) => p.archived === archived)
     .filter((p) => layer === "all" || laneOf(p)?.layer === layer)
+    .filter((p) => health === "all" || (p.health === health && !isClosed(stagesFor(org, p), p.stageId)))
     .filter((p) => (p.key + p.name + p.summary).toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => {
       if (sort === "target") return (a.targetDate ?? "9999").localeCompare(b.targetDate ?? "9999");
@@ -96,7 +102,7 @@ export function Projects() {
       return PHASE_AT[la?.layer ?? "needs"] - PHASE_AT[lb?.layer ?? "needs"] || (la?.at ?? 0) - (lb?.at ?? 0) || a.key.localeCompare(b.key);
     }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [projects.data, archived, layer, q, sort, org]);
+  [projects.data, archived, layer, health, q, sort, org]);
 
   // Archive from the list, after the same question the project page asks; restore at once. Behind each
   // row's quiet dots menu, for editors only
@@ -148,6 +154,10 @@ export function Projects() {
           <option value="all">All phases</option>
           {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
         </select>
+        <select aria-label="Health" value={health} onChange={(e) => setHealth(e.target.value as Health | "all")}>
+          <option value="all">Any health</option>
+          {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
+        </select>
         {view === "list" && (
           <select aria-label="Sort by" value={sort} onChange={(e) => order(e.target.value as Sort)}>
             {(Object.keys(SORTS) as Sort[]).map((s) => <option key={s} value={s}>Sort: {SORTS[s]}</option>)}
@@ -160,7 +170,7 @@ export function Projects() {
       <Stale reads={[projects]} />
       {wait}
       {!wait && list.length === 0 && (
-        <Empty text={q || layer !== "all" ? "No project matches." : "No projects yet."} action={canWrite && !q && layer === "all" && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
+        <Empty text={q || layer !== "all" || health !== "all" ? "No project matches." : "No projects yet."} action={canWrite && !q && layer === "all" && health === "all" && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
       )}
       {wait ? null : view === "list" ? (
         // One row per project: key and name, lane with its days, health (or closed and when), whose move it is, its owner, and target date
