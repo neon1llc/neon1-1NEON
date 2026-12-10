@@ -134,7 +134,7 @@ export function runTour(steps: Step[], onDone?: () => void) {
 // The welcome tour: the frame first (menu, search, help), then this page's own steps, then where to replay it
 const FRAME: Step[] = [
   { at: "nav-home", title: "Home", text: "Start here. It shows what needs you." },
-  { at: "nav-projects", title: "Projects and files", text: "Every project as a list, a board by stage, or a timeline; each keeps its needs, work, results, and files together." },
+  { at: "nav-projects", title: "Projects", text: "A project is one piece of work, with its requests, tasks, results, and files. It moves through four phases: Needs, Execute, Observe, and Normalize, the normal way you work." },
   { at: "menu", title: "Menu", text: "Every page. Choose Mini on your profile to keep the menu's icons on screen." },
   { at: "search", title: "Search", text: "Jump to any page or project, or start something new." },
   { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },
@@ -144,8 +144,8 @@ const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour an
 // The round button at the bottom right, named for what it holds here: Neo where its signed-in model is on, Trin inside an organization that has it
 function chatStep(neo: boolean, trin: boolean, operator: boolean): Step {
   const asks = [neo && "Neo about 1NEON", trin && "Trin about your projects"].filter(Boolean).join(", ");
-  const talk = operator ? "write in the chat" : "message me";
-  return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: asks ? `Ask ${asks}, or ${talk}.` : `${talk[0]!.toUpperCase()}${talk.slice(1)}.` };
+  const talk = operator ? "chat with the client" : "message neon1";
+  return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: asks ? `Ask ${asks}, or ${talk}.` : `${talk[0]!.toUpperCase()}${talk.slice(1)} here.` };
 }
 
 // Where Trin is on, Home and a project say how to ask it
