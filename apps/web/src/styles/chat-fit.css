@@ -3,7 +3,8 @@
 /* On phones the shared window replaces its launcher, so its four edges follow the viewport, page column, and button. */
 @media (max-width: 640px) {
   body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
-    top: max(var(--vvt, 0px), env(safe-area-inset-top));
+    /* Under the demo's bar where there is one, so the window's own top row stays in reach */
+    top: calc(max(var(--vvt, 0px), env(safe-area-inset-top)) + var(--demo-h, 0px));
     bottom: var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom)));
     height: auto;
   }
