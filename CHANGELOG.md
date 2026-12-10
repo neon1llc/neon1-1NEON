@@ -46,6 +46,7 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- Project types and contact topics use the services' full names: Security readiness and awareness, and General tech support. The contact route names the seven services, and older topic keys fold into them.
 - All clients: the list has column names, puts off track, at risk, and late projects first under each client, and shows a late target in red with the days late. The Phases / Lanes switch shows with the Board only.
 - Projects: the list's columns are Lane and Health, and it can sort worst first. A late target shows in red with the days late.
 - Board cards keep the project key on one line and say only how long they have been in their lane. A lane's limit is written out ("8 · limit 3").

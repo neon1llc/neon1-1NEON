@@ -238,7 +238,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "security_readiness",
-    name: "Security readiness",
+    name: "Security readiness and awareness",
     keyPrefix: "SEC",
     level: 4,
     summary: "Get ready for SOC 2 or a security review, and help people spot phishing.",
@@ -265,7 +265,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "tech_support",
-    name: "Tech support",
+    name: "General tech support",
     keyPrefix: "SUP",
     level: 2,
     summary: "Devices, accounts, networks, and staying safe online, at work or at home.",

@@ -42,13 +42,15 @@ describe("contact form", () => {
   });
   it("names every topic picked and the visitor's own, or says none was picked", async () => {
     await send({ ...good, topic: undefined, topics: ["cloud", "security"], other: "Printer setup" });
-    expect(mailer.sent[0]!.text).toMatch(/About\s+Cloud, Security awareness and readiness, Printer setup/);
+    expect(mailer.sent[0]!.text).toMatch(/About\s+Cloud, DevOps, and AI, Security readiness and awareness, Printer setup/);
     await send({ ...good, topic: undefined });
     expect(mailer.sent[1]!.text).toMatch(/About\s+Not said/);
     expect((await send({ ...good, topics: ["nope"] })).status).toBe(400);
-    // The site's current topics, all at once, and an older key a cached page still sends
-    await send({ ...good, topic: undefined, topics: ["workflows", "cloud", "ai", "networks", "devices", "software", "security"], other: "" });
-    expect(mailer.sent.at(-1)!.text).toContain("Business workflows, Cloud, AI, Networks, Devices and IoT, Software, Security awareness and readiness");
+    // The seven services at once, then older keys a cached page still sends, which fold into one name each
+    await send({ ...good, topic: undefined, topics: ["software", "workflows", "cloud", "modernization", "networks", "security", "support"], other: "" });
+    expect(mailer.sent.at(-1)!.text).toContain("Custom software, Workflow automation, Cloud, DevOps, and AI, Modernization, Networks, connected devices, and IoT, Security readiness and awareness, General tech support");
+    await send({ ...good, topic: undefined, topics: ["cloud", "ai", "networks", "devices"], other: "" });
+    expect(mailer.sent.at(-1)!.text).toMatch(/About\s+Cloud, DevOps, and AI, Networks, connected devices, and IoT\s/);
     expect((await send({ ...good, topic: undefined, topics: ["business", "spaces"] })).status).toBe(200);
     expect((await send({ ...good, topics: ["workflows", "cloud", "ai", "networks", "devices", "software", "security", "business", "spaces", "other"] })).status).toBe(400);
   });

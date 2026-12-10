@@ -21,18 +21,19 @@ export const COUNTER_KEEP_S = 24 * 60 * 60;
 // What each topic is called in the email: the site's services, plus "something else" (kept so
 // an older page still sends). A visitor may pick any number, or none, and name their own in `other`
 export const TOPICS = {
-  workflows: "Business workflows",
-  cloud: "Cloud",
-  ai: "AI",
-  networks: "Networks",
-  devices: "Devices and IoT",
-  software: "Software",
-  security: "Security awareness and readiness",
+  // The seven services, as the corpus Services page names them
+  software: "Custom software",
+  workflows: "Workflow automation",
+  cloud: "Cloud, DevOps, and AI",
   modernization: "Modernization",
+  networks: "Networks, connected devices, and IoT",
+  security: "Security readiness and awareness",
   support: "General tech support",
   // Older keys a cached page may still send
-  business: "Business workflows and technology",
-  spaces: "Networks, devices, and spaces",
+  ai: "Cloud, DevOps, and AI",
+  devices: "Networks, connected devices, and IoT",
+  business: "Workflow automation",
+  spaces: "Networks, connected devices, and IoT",
   other: "Something else",
 } as const;
 
@@ -99,7 +100,7 @@ export function contactRoutes(app: App, k: Kit) {
 
     // Every picked topic by name, then their own words; "Not said" when they picked nothing
     const keys = [...new Set([...m.topics, ...(m.topic ? [m.topic] : [])])].filter((t) => t !== "other");
-    const topic = [...keys.map((t) => TOPICS[t]), ...(m.other ? [m.other] : [])].join(", ") || "Not said";
+    const topic = [...new Set(keys.map((t) => TOPICS[t])), ...(m.other ? [m.other] : [])].join(", ") || "Not said";
     const now = new Date();
     const { text, html } = contactMail({
       name: m.name, email: m.email, company: m.company, about: topic, today: m.today, better: m.better, timing: m.timing,
