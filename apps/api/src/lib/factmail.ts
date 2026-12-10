@@ -111,14 +111,6 @@ function markHtml() {
   const edges = [13, 10, 7, 4];
   const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string, dir = "ltr", left = 0) =>
     `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 ${left}px;background:${color};border-top-right-radius:${t(outer)}px;direction:${dir};font-size:0;line-height:0">${inner}</div>`;
-  // Round ends like the site's logo: a disc the stroke's width at each end of each arc, laid under the arc so the two
-  // read as one shape. Each arc's discs come first inside the white that holds it, so that white is painted before them
-  // and the arc after; a zero-height wrapper keeps them out of the flow, and the left one overflows a right-to-left
-  // wrapper to centre on the arc's end
-  const r = soft + core / 2, cap = (style = "") =>
-    `<div class="mke" style="${style}width:${t(core)}px;height:${t(core)}px;padding:${t(soft)}px;background:${MARK_EDGE};border-radius:${t(r)}px;font-size:0;line-height:0"><div class="mk" style="width:${t(core)}px;height:${t(core)}px;background:${BRAND};border-radius:${t(core / 2)}px;font-size:0;line-height:0"></div></div>`;
-  const caps = (W: number, H: number) => `<div style="height:0;font-size:0;line-height:0"><div style="width:${t(r)}px;height:0;direction:rtl">${cap()}</div>`
-    + `<div style="height:${t(H - r)}px"></div>${cap(`margin-left:${t(W - 2 * r)}px;`)}</div>`;
   const arcs = edges.reduceRight((inner, W, i) => {
     const H = h - 3 * i;
     // The white runs half a pixel past the left and a pixel past the bottom of the green under it: where the two share
@@ -127,11 +119,10 @@ function markHtml() {
     const hole = box("mkh", "#ffffff", W - 2 * soft - core, H - 2 * soft - core + 1, inner ? gap : 0, inner, "ltr", 0.5);
     const ringIn = box("mke", MARK_EDGE, W - soft - core, H - soft - core, soft, hole, "rtl");
     const green = box("mk", BRAND, W - soft, H - soft, core, ringIn);
-    return caps(W, H) + box("mke", MARK_EDGE, W, H, soft, green);
+    return box("mke", MARK_EDGE, W, H, soft, green);
   }, "");
-  // The left half's end caps get room; the right half's sit in the gap between the halves, as on the site
-  const half = (pad = 0) => `<td valign="top" style="width:13px;padding:0 0 0 ${t(pad)}px">${arcs}</td>`;
-  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${half(r)}<td style="width:1px;padding:0"></td>${half()}</tr></table><!--<![endif]-->`
+  const half = `<td valign="top" style="width:13px;padding:0">${arcs}</td>`;
+  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${half}<td style="width:1px;padding:0"></td>${half}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
 
