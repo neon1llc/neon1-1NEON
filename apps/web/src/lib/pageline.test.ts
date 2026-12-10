@@ -8,7 +8,7 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
 import { describe, expect, it } from "vitest";
-import { ITEM_NODE, lineToTake, mentionAt } from "./pageline.ts";
+import { ITEM_NODE, briefOf, lineToTake, mentionAt } from "./pageline.ts";
 
 
 const Chip = Node.create({ name: ITEM_NODE, group: "inline", inline: true, atom: true, addAttributes: () => ({ id: { default: "" }, title: { default: "" } }) });
@@ -62,5 +62,17 @@ describe("mentionAt", () => {
     expect(one("page#top")).toBeUndefined();
     expect(one("#badges ")).toBeUndefined();
     expect(one("#badges and more", 3)).toEqual({ from: 1, to: 4, query: "ba" });
+  });
+});
+
+
+describe("briefOf", () => {
+  it("takes a heading and up to three lines, without checklist boxes", () => {
+    expect(briefOf("Holiday weeks\nNo checkout changes\nReturns to January 31\nBefore the first weekend\n[x] Scanner charged")).toEqual({ head: "Holiday weeks", lines: ["No checkout changes", "Returns to January 31", "Before the first weekend"] });
+    expect(briefOf("We replace the paper logbooks.\n\nNext: the vendor.")).toEqual({ head: undefined, lines: ["We replace the paper logbooks.", "Next: the vendor."] });
+  });
+  it("is nothing for an empty page or one that repeats the project's sentence", () => {
+    expect(briefOf("  \n")).toBeUndefined();
+    expect(briefOf("Backups that restore.", "Backups that restore. Nightly.")).toBeUndefined();
   });
 });

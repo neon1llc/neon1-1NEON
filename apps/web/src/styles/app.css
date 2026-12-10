@@ -3267,6 +3267,11 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-text ul[data-type="taskList"] li:has(> div > p .page-item) > label { visibility: hidden; }
 .page-text ul[data-type="taskList"] li[data-checked="true"]:has(> div > p .page-item) > div { color: inherit; text-decoration: none; }
 /* The items a "#" finds, under the "#" (Linear's and Plane's mention menus) */
+/* The page's opening lines on a project's Overview (components/PageBrief.tsx) */
+.page-brief { margin: var(--sp-4) 0; display: grid; gap: var(--sp-1); }
+.page-brief .card-h { margin: 0; }
+.page-brief p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.page-brief a { justify-self: start; margin-top: var(--sp-1); font-size: var(--fs-sm); }
 .page-mentions { position: absolute; z-index: 2; width: min(280px, 100%); max-height: 50vh; overflow-y: auto; margin: 0; padding: var(--sp-1); list-style: none; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); box-shadow: var(--shadow-pop); }
 .page-mentions.up { transform: translateY(-100%); }
 .page-mentions li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--text); cursor: pointer; overflow-wrap: anywhere; }

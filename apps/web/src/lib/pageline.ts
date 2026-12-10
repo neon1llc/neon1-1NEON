@@ -31,3 +31,21 @@ export function mentionAt({ state }: { state: EditorState }): { from: number; to
   const query = m[1] ?? "";
   return { from: $from.pos - query.length - 1, to: $from.pos, query };
 }
+
+/**
+ * A project's brief from its page's plain text (the page list's preview): the first line as a heading when
+ * it reads like one (short, no closing stop), then up to three lines. Nothing when the page is empty or the
+ * text only repeats the project's own sentence
+ */
+export function briefOf(text: string, summary = ""): { head?: string; lines: string[] } | undefined {
+  const all = text.split(/\n+/).map((l) => l.replace(/^\[[ x]\]\s*/i, "").trim()).filter(Boolean);
+  if (!all.length) return undefined;
+  const looksHead = all[0]!.length <= 60 && !/[.!?:,;]$/.test(all[0]!) && all.length > 1;
+  const head = looksHead ? all[0] : undefined;
+  const lines = all.slice(looksHead ? 1 : 0, (looksHead ? 1 : 0) + 3);
+  const plain = (s: string) => s.toLowerCase().replace(/\W+/g, " ").trim();
+  if (summary && plain(summary).includes(plain([head, ...lines].filter(Boolean).join(" ")))) return undefined;
+  // The preview stops at 240 characters; a line it cut says so
+  if (text.length >= 240 && lines.at(-1) === all.at(-1)) lines[lines.length - 1] += "…";
+  return { head, lines };
+}
