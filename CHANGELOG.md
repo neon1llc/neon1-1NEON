@@ -109,6 +109,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- In the Matrix and Sentinel dark looks, Neo's window could open light when the look was painted just after it appeared.
 - On the Projects Timeline, a bar too short for its start date shows the date beside it instead of cutting it off; on a phone the grid lines stay inside each project's track; and Safari draws the Today line as a dashed line, not a dot.
 - Ticking a change done before its approval, or saving any item the portal refuses for a reason of its own, shows that reason instead of "Someone changed it first."
 - On a phone, a project's people show their names, an item's title takes the whole row with its date, status, and owner under it, and each person on People is one block with nothing off the edge.

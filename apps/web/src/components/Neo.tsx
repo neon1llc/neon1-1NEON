@@ -51,6 +51,8 @@ function useLight() {
   useEffect(() => {
     const seen = new MutationObserver(() => setLight(read()));
     seen.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    // The theme may have been painted between the first render and now, before anything was watching
+    setLight(read());
     return () => seen.disconnect();
   }, []);
   return light;
