@@ -96,27 +96,30 @@ const STYLES = `
 // The neon1 mark drawn as nested filled boxes: each arc is a green box with a rounded top-right corner, holding a box in
 // the card's white inset by the stroke, which holds the next arc inset by the gap. Filled boxes, not borders: mail apps
 // snap borders to whole pixels (Chrome draws any border under 2px at 1px) and join a top and right border with a
-// diagonal seam. Sized like the site's logo beside 13px text. Renderers snap filled boxes to whole device pixels, so a
-// stem can be 4 or 5 pixels on a 3x phone but not the 4.5 that the wordmark's letters measure there; the stem is 4/3px of
-// green with a 1/3px half-tone edge outside it, which reads as 4.5, the way a letter's soft edge does. Every stem edge sits
-// at the same offset from a whole pixel, so all eight draw alike. The stems run long and are clipped at one line, so
-// they end level. HTML, not an image, so a mail app that recolors for dark mode recolors the logo with the text and the
-// card (Gmail's apps lighten text a shade more than shapes, which no box can follow). Outlook for Windows ignores
-// border-radius, so it gets the image
+// diagonal seam. Sized like the site's logo beside 13px text. Renderers draw a box's straight edges sharp on whole
+// device pixels but blend its curved corners, so a plain stem shows where its soft curve meets its hard straight. Each
+// stroke is a 1px green core between two 1/3px half-tone rings, so the straights carry the same one-pixel blend as the
+// curves: on a 3x phone, 3 device pixels of green and a half-tone pixel each side, which reads as 4. Every edge sits at
+// the same offset from a whole pixel, so all eight stems draw alike, and every box ends on one line, so they end level.
+// HTML, not an image, so a mail app that recolors for dark mode recolors the logo with the text and the card (Gmail's
+// apps lighten text a shade more than shapes, which no box can follow). Outlook for Windows ignores border-radius, so
+// it gets the image
 const MARK_EDGE = "#81ab81"; // halfway from BRAND to the card's white
-function markHtml(w = 4 / 3, edge = 1 / 3) {
-  const t = (n: number) => +n.toFixed(3), gap = 3 - w - edge, h = 28;
-  // Outer edge of each arc's green, in px from the left of its half, widest first; each sits one pitch inside the last
+function markHtml() {
+  const t = (n: number) => +n.toFixed(3), core = 1, soft = 1 / 3, gap = 3 - core - 2 * soft, h = 28;
+  // Outer edge of each arc, in px from the left of its half, widest first; each sits one 3px pitch inside the last
   const edges = [13, 10, 7, 4];
-  const fill = (cls: string, color: string, width: number, height: number, radius: number, pad: number, inner: string) =>
-    `<div class="${cls}" style="width:${t(width)}px;height:${t(height)}px;padding:${t(pad)}px ${t(pad)}px 0 0;background:${color};border-top-right-radius:${t(radius)}px;font-size:0;line-height:0">${inner}</div>`;
+  const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string) =>
+    `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 0;background:${color};border-top-right-radius:${t(outer)}px;font-size:0;line-height:0">${inner}</div>`;
   const arcs = edges.reduceRight((inner, W, i) => {
-    const H = h + 3 - i * 3, p = inner ? gap : 0;
-    const green = fill("mk", BRAND, W - w, H - w, W, w, fill("mkh", "#ffffff", W - w - p, H - w - p, W - w, p, inner));
-    return edge ? fill("mke", MARK_EDGE, W, H, W + edge, edge, green) : green;
+    const H = h - 3 * i;
+    const hole = box("mkh", "#ffffff", W - 2 * soft - core, H - 2 * soft - core, inner ? gap : 0, inner);
+    const ringIn = box("mke", MARK_EDGE, W - soft - core, H - soft - core, soft, hole);
+    const green = box("mk", BRAND, W - soft, H - soft, core, ringIn);
+    return box("mke", MARK_EDGE, W, H, soft, green);
   }, "");
-  const half = `<td valign="top" style="width:${t(13 + edge)}px;padding:0"><div style="height:${h}px;overflow:hidden">${arcs}</div></td>`;
-  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${half}<td style="width:${t(1 - edge)}px;padding:0"></td>${half}</tr></table><!--<![endif]-->`
+  const half = `<td valign="top" style="width:13px;padding:0">${arcs}</td>`;
+  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${half}<td style="width:1px;padding:0"></td>${half}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
 
