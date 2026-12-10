@@ -93,22 +93,24 @@ const STYLES = `
 
 
 // The neon1 mark drawn as nested bordered boxes (a quarter-turn arc each: top and right borders with a rounded corner),
-// scaled from the 64-unit site mark so it stands 26px tall beside 13px text, as the site's logo does, with the logo's
-// 3.6-unit stroke (brand/brand.json in neon1-site) rounded to whole pixels, since mail apps snap borders differently.
+// scaled from the 64-unit site mark so it sits beside 13px text as the site's logo does. The stroke is 5/3px: a 3x phone
+// draws it as 5 device pixels, the stem width of the wordmark's letters (1px read too thin beside them, 2px too heavy).
+// Chrome draws any border under 2px as 1px. The stems run long and are clipped at one line, so they end level however
+// an app rounds the borders.
 // Borders, not an image, so a mail app that recolors HTML for dark mode recolors the logo with the text. Outlook for
 // Windows ignores border-radius, so it gets the image
 function markHtml() {
-  const k = 0.48, px = (n: number) => +n.toFixed(2), w = Math.round(3.6 * k);
+  const k = 0.5, px = (n: number) => +n.toFixed(2), w = 1.67;
   // Arc radii in mark units, widest first; each arc nests one stroke gap inside the last
   const radii = [24, 18, 12, 6], gap = px(6 * k - w);
   const outerW = (r: number) => px(r * k + w / 2);
   let h = px(60 * k - (6 * k - w / 2)) - w;
   const group = radii.map((r, i) => {
-    const content = px(h - i * (gap + w));
+    const content = px(h - i * (gap + w) + 3);
     return { r, content };
   }).reduceRight((inner, { r, content }, i) =>
     `<div class="mk" style="${i ? `margin:${gap}px ${gap}px 0 0;` : `width:${px(outerW(r) - w)}px;`}height:${content}px;border-top:${w}px solid ${BRAND};border-right:${w}px solid ${BRAND};border-top-right-radius:${outerW(r)}px;font-size:0;line-height:0">${inner}</div>`, "");
-  const cell = `<td valign="top" style="width:${outerW(24)}px;padding:0">${group}</td>`;
+  const cell = `<td valign="top" style="width:${outerW(24)}px;padding:0"><div style="height:${px(h + w)}px;overflow:hidden">${group}</div></td>`;
   return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${cell}<td style="width:${px(4 * k - w / 2)}px;padding:0"></td>${cell}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
@@ -126,7 +128,7 @@ export function shell(m: Pick<FactMail, "kicker" | "title" | "sub" | "preheader"
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(m.preheader)}${"&#847;&zwnj;&nbsp;".repeat(60)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${PAPER}"><tr><td align="center" style="padding:20px 10px 24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:600px;background:#fff;border:1px solid ${LINE};border-radius:12px"><tr><td class="pad" style="padding:22px 24px 20px;text-align:left">
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr><td style="vertical-align:middle">${markHtml()}</td><td class="brand" style="vertical-align:middle;padding-left:10px;font-family:${MONO};color:${BRAND}">${wordmark(m.kicker)}</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr><td style="vertical-align:middle">${markHtml()}</td><td class="brand" style="vertical-align:middle;padding-left:8px;font-family:${MONO};color:${BRAND}">${wordmark(m.kicker)}</td></tr></table>
 <h1 class="ink" style="margin:0 0 14px;font:700 22px/1.3 ${MONO};color:${INK};${WRAP}"><bdi>${esc(m.title)}</bdi>${m.sub ? ` <span class="muted" style="display:block;font:500 15px/1.4 ${SANS};color:${MUTED};margin-top:4px;${WRAP}">${esc(m.sub)}</span>` : ""}</h1>
 ${intro}${inner}
 ${footer}
