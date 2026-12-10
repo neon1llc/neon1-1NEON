@@ -190,11 +190,14 @@ export function Projects() {
               // The whole row opens the project (its link stretches over it); the dots menu sits above that
               <div key={p.id} className="ptr" role="row">
                 <span role="cell"><Link className="ptr-link" to={`/o/${summary.slug}/projects/${p.key}`}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
-                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!closed && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
-                <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} /></span>
-                <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} /></span>
-                <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="muted">–</span>}</span>
-                <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} /></span>
+                {/* The facts after the name: columns on a wide screen, one wrapping line under the name on a phone */}
+                <span className="ptr-facts">
+                  <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!closed && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
+                  <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} /></span>
+                  <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} /></span>
+                  <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="muted">–</span>}</span>
+                  <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} /></span>
+                </span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
               </div>
             );

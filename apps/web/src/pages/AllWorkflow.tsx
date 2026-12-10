@@ -103,10 +103,12 @@ export function AllWorkflow() {
                     return (
                       <div key={p.id} className="ptr" role="row">
                         <span role="cell"><Link className="ptr-link" to={href(p.tenantId, p.key)}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
-                        <span role="cell" className="small stage-cell" title={own(p)}>{lane === phase || done ? lane : `${phase} · ${lane}`} {!done && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
-                        <span role="cell"><Standing health={p.health} closed={done} since={p.stageEnteredAt} /></span>
-                        <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={who} paused={on === "paused"} note={p.waiting?.need} /></span>
-                        <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={done} /></span>
+                        <span className="ptr-facts">
+                          <span role="cell" className="small stage-cell" title={own(p)}>{lane === phase || done ? lane : `${phase} · ${lane}`} {!done && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
+                          <span role="cell"><Standing health={p.health} closed={done} since={p.stageEnteredAt} /></span>
+                          <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={who} paused={on === "paused"} note={p.waiting?.need} /></span>
+                          <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={done} /></span>
+                        </span>
                       </div>
                     );
                   })}
