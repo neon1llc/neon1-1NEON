@@ -48,3 +48,5 @@ Search (`components/Palette.tsx`) follows Linear's and GitHub's command palettes
 
 Depth comes from two tokens, `--lift-1` for a resting card and `--lift-2` for the one thing to act on (Next step), over a panel a clear step lighter than the page. `--shadow` equals `--lift-1`. Don't add a third level or a one-off shadow. These belong in `shared/neon1.css` once the site adopts them.
 
+
+The measured UI audit (polish `ui-audit`, surfaces `1neon` and `1neon-preview`) excuses these, each a measurement limit rather than a layout: the band under the phone menu and tab bar (`--under`, padding-bottom), the auto top margin that pins the menu's foot group, the open chooser's `--org-in` padding measured from the rail's initials, the demo bar's clearance on `#root`, the chat button widening on hover, the menu's "Organization" label read mid-fade by axe, and People's stacked phone blocks, which have no shared columns. Anything else off the scale fails.
