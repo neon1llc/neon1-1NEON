@@ -1,0 +1,28 @@
+/* apps/web/src/styles/chat-fit.css - Fit the shared chat window to the phone viewport and launcher. */
+
+/* On phones the shared window replaces its launcher, so its four edges follow the viewport, page column, and button. */
+@media (max-width: 640px) {
+  body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
+    top: max(var(--vvt, 0px), env(safe-area-inset-top));
+    bottom: var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom)));
+    height: auto;
+  }
+
+  body:has(.shell:not(.mini)) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
+    left: calc(var(--gut) + env(safe-area-inset-left));
+    right: max(var(--neo-gap), env(safe-area-inset-right));
+    width: auto;
+  }
+
+  body:has(.shell.mini) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
+    left: calc(var(--rail) + env(safe-area-inset-left) + var(--gut));
+    right: max(var(--neo-gap), env(safe-area-inset-right));
+    width: auto;
+  }
+
+  /* The visual viewport ends above the keyboard while a chat field is focused. */
+  html.kb-open body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
+    top: max(var(--vvt, 0px), env(safe-area-inset-top));
+    bottom: max(0px, calc(100vh - var(--vvt, 0px) - var(--vvh, 100vh)));
+  }
+}

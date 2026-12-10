@@ -6,6 +6,7 @@
 
 
 import { LASTING_OPS, type NeoPlan, type NeoTour } from "@1neon/domain";
+import "../styles/chat-fit.css";
 import { useQuery } from "@tanstack/react-query";
 import { driver } from "driver.js";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
