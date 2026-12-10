@@ -45,7 +45,7 @@ export function fromHeader(kind: SenderKind, domain: string, dev = false) {
 
 // The mark as an image, 96px on transparent and shown at 24px: only Outlook for Windows uses it, since it cannot draw the
 // HTML mark (factmail.ts markHtml)
-export const MARK = "https://neon1.tech/shared/mail/neon1-mark-mid.png";
+export const MARK = "https://neon1.tech/shared/mail/neon1-mark-v6-mid.png";
 // Links read as links without shouting: brand green with a thin underline
 const LINK = `color:${BRAND};text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px`;
 

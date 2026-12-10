@@ -93,22 +93,23 @@ const STYLES = `
 
 
 // The neon1 mark drawn as nested bordered boxes (a quarter-turn arc each: top and right borders with a rounded corner),
-// scaled from the 64-unit site mark so it stands 26px tall beside 13px text, as the site's logo does, with a 1px stroke.
+// scaled from the 64-unit site mark so it stands 26px tall beside 13px text, as the site's logo does, with the logo's
+// 3.6-unit stroke (brand/brand.json in neon1-site) rounded to whole pixels, since mail apps snap borders differently.
 // Borders, not an image, so a mail app that recolors HTML for dark mode recolors the logo with the text. Outlook for
 // Windows ignores border-radius, so it gets the image
 function markHtml() {
-  const k = 0.48, px = (n: number) => +n.toFixed(2);
+  const k = 0.48, px = (n: number) => +n.toFixed(2), w = Math.round(3.6 * k);
   // Arc radii in mark units, widest first; each arc nests one stroke gap inside the last
-  const radii = [24, 18, 12, 6], gap = px(6 * k - 1);
-  const outerW = (r: number) => px(r * k + 0.5);
-  let h = px(60 * k - (6 * k - 0.5)) - 1;
+  const radii = [24, 18, 12, 6], gap = px(6 * k - w);
+  const outerW = (r: number) => px(r * k + w / 2);
+  let h = px(60 * k - (6 * k - w / 2)) - w;
   const group = radii.map((r, i) => {
-    const content = px(h - i * (gap + 1));
+    const content = px(h - i * (gap + w));
     return { r, content };
   }).reduceRight((inner, { r, content }, i) =>
-    `<div class="mk" style="${i ? `margin:${gap}px ${gap}px 0 0;` : `width:${px(outerW(r) - 1)}px;`}height:${content}px;border-top:1px solid ${BRAND};border-right:1px solid ${BRAND};border-top-right-radius:${outerW(r)}px;font-size:0;line-height:0">${inner}</div>`, "");
+    `<div class="mk" style="${i ? `margin:${gap}px ${gap}px 0 0;` : `width:${px(outerW(r) - w)}px;`}height:${content}px;border-top:${w}px solid ${BRAND};border-right:${w}px solid ${BRAND};border-top-right-radius:${outerW(r)}px;font-size:0;line-height:0">${inner}</div>`, "");
   const cell = `<td valign="top" style="width:${outerW(24)}px;padding:0">${group}</td>`;
-  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${cell}<td style="width:${px(4 * k - 0.5)}px;padding:0"></td>${cell}</tr></table><!--<![endif]-->`
+  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${cell}<td style="width:${px(4 * k - w / 2)}px;padding:0"></td>${cell}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
 
