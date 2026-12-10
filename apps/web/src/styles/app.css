@@ -2953,7 +2953,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
   .kinds { columns: 2; column-gap: var(--sp-6); }
   .kinds > * { break-inside: avoid; }
-  .kinds > #options, .kinds > .decision, .kinds > .card { column-span: all; }
+  .kinds > #options, .kinds > .decision, .kinds > .card, .kinds > .kinds-late { column-span: all; }
   .settings { grid-template-columns: 11rem minmax(0, 1fr); }
   .settings-main { display: block; columns: 2; column-gap: var(--sp-4); }
   .settings-main > *, .settings-main > .profile-form > section { break-inside: avoid; margin-bottom: var(--sp-4); }
@@ -3420,6 +3420,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .im-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
 .im-said li { grid-template-columns: minmax(0, 1fr) auto; }
+.im-what { display: grid; gap: var(--sp-0); min-width: 0; }
 .im-list .late { color: var(--red); font-weight: 600; }
 /* The narrowest phones: less side padding, so "Normalize" fits whole */
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }
@@ -3459,6 +3460,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
    tags, owner, and Delete hold the right edge, so they line up down a list. A group with nothing in it is one
    line, its name beside its Add, not a heading over a lone button */
 .kinds .kind-group > .section-h:first-child { margin-top: 0; }
+/* A finished phase's empty groups, folded under one line */
+.kinds-late > summary { font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
+.kinds-late > .kinds { padding-top: var(--sp-3); }
 .item-meta { justify-content: flex-end; justify-self: end; }
 .kind-group.bare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
 .kind-group.bare > .section-h { margin: 0; }
