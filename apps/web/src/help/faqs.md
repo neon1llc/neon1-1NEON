@@ -40,13 +40,13 @@ In a new account, yes: while an outline is unfinished and nothing is waiting for
 ### How do I hide or bring back Get to know 1NEON?
 On Home, open **View** and switch it under Shortcuts. Your profile also brings it back, under Help.
 
-## Projects and the four layers
+## Projects and the four phases
 
 ### What are Needs, Execute, Observe, and Normalize?
-The four layers of every project. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** makes it the normal way you work: handover, training, and care. [Watch it](/1NEON/live).
+The four phases of every project. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** makes it the normal way you work: handover, training, and care. [Watch it](/1NEON/live).
 
 ### What is the NEON path?
-The row of four phases at the top of every project: Needs, Execute, Observe, Normalize. The lit one is where the project stands, with its stage and how long it has been there. Tap a phase to open its work.
+The row of four phases at the top of every project: Needs, Execute, Observe, Normalize. The lit one is where the project stands, with its lane and how long it has been there. Tap a phase to open its work.
 
 ### What are Overview, Page, Updates, Board, and Timeline?
 Five ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Board moves its items as cards, and Timeline plans them by date. Everyone sees the same work, and your pick is remembered.
@@ -73,10 +73,10 @@ One page for a project that has been handed over or ended: what was agreed, appr
 Read **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](/1NEON/live?play=propose).
 
 ### What do Not assessed, On track, At risk, and Off track mean?
-They're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving stages doesn't change it. Items have their own status: To do, In progress, Blocked, or Done. [Watch it](/1NEON/live?play=build).
+They're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving lanes doesn't change it. Items have their own status: To do, In progress, Blocked, or Done. [Watch it](/1NEON/live?play=build).
 
 ### What is a workflow?
-The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview.
+The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). Pick Core for small work, Established for most, and Full when more people follow each step. They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview.
 
 ### What is a blueprint?
 What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of its three workflows. Duplicate one to change its starters, add people with their roles, and set a target date in days after the start. A copy stays **unlinked** until you link it to a workflow of your own and a project type; from then on, a new project of that type starts with all of it.
@@ -109,10 +109,10 @@ Use the trash button or **Delete** in its panel, and confirm. Approved options a
 Progress. Needs is the center ring and Normalize the outside, each filling as work gets done.
 
 ### What does the board show?
-Every project as a card in its stage. Hold a card to move it, or use its **Move to** menu. Move a closed project back the same way, or choose **Reopen**. [Watch it](/1NEON/live?play=build).
+Every project as a card in its lane. Hold a card to move it, or use its **Move to** menu. Move a closed project back the same way, or choose **Reopen**. [Watch it](/1NEON/live?play=build).
 
 ### What does the timeline show?
-Under **Projects**, **Timeline** draws each project from start to target date, colored by layer. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
+Under **Projects**, **Timeline** draws each project from start to target date, colored by phase. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
 
 ### How do I start a project?
 Choose **New project**, name it, and pick how you like to see the work. Add the rest now or later. [Watch it](/1NEON/live?play=start).
@@ -124,7 +124,7 @@ Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send 
 Due dates, milestones, project targets, and your organization's events, a month at a time. Choose a day to see them. Editors add leave, closures, meetings, or care plan dates, one-off or repeating. [Watch it](/1NEON/live?play=calendar).
 
 ### Where are the charts?
-On Home, under Visuals in View: finished per week, project health, and delivery (open and overdue work, on-time finishes, days to a decision, measures at target), beside projects at a glance and by layer. Hover a number for how it's counted. [Watch it](/1NEON/live?play=observe).
+On Home, under Visuals in View: finished per week, project health, and delivery (open and overdue work, on-time finishes, days to a decision, measures at target), beside projects at a glance and by phase. Hover a number for how it's counted. [Watch it](/1NEON/live?play=observe).
 
 ## Proposals, decisions, and signing
 
@@ -164,10 +164,10 @@ neon1's 1 to 5 rating of each option, where more dots is always better. **Cost**
 ## Files
 
 ### How do I send a file?
-Use **Upload** next to a file I asked for, or upload in **Files**. Files filed at **Organization level** belong to your whole organization. Choose a project to file under it, in one of its layers or at **Project level** for the project as a whole. [Watch it](/1NEON/live?play=listen).
+Use **Upload** next to a file I asked for, or upload in **Files**. Files filed at **Organization level** belong to your whole organization. Choose a project to file under it, in one of its phases or at **Project level** for the project as a whole. [Watch it](/1NEON/live?play=listen).
 
 ### Can I move a file later?
-Yes. Choose **Move** on a file and pick Organization level, a project, or a layer. Only where it's listed changes.
+Yes. Choose **Move** on a file and pick Organization level, a project, or a phase. Only where it's listed changes.
 
 ### Are files safe?
 Every file is virus-checked before anyone can download it and stays private to your organization.

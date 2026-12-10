@@ -46,6 +46,12 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- All clients: the list has column names, puts off track, at risk, and late projects first under each client, and shows a late target in red with the days late. The Phases / Lanes switch shows with the Board only.
+- Projects: the list's columns are Lane and Health, and it can sort worst first. A late target shows in red with the days late.
+- Board cards keep the project key on one line and say only how long they have been in their lane. A lane's limit is written out ("8 · limit 3").
+- Next step names the first item that is yours, with its due date, instead of a count.
+- Settings: Workflows and blueprints is one fold. Core, Established, and Full each say when to pick them and read as a table. Blueprints are one row per project type that opens in place, and Save stays in view while changes wait.
+- One set of words: phase for Needs, Execute, Observe, and Normalize; lane for a board column; health for how a project stands.
 - Help behind ? and the FAQs come from neon1's corpus, the one source for their words, so the portal and neon1.tech say the same thing.
 - Neo's replies show lists inside lists as nested lists.
 - The neon1 mark in the public bar, the menu, and email is drawn at the same weight as Neo's launcher.
