@@ -214,9 +214,13 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
     return { p, start, end, target, stage: stageOf(p) };
   });
   if (!spans.length) return null;
-  const min = Math.min(...spans.map((s) => s.start), today) - 3 * day;
-  const max = Math.max(...spans.map((s) => s.end), today) + 7 * day;
-  const pct = (t: number) => ((t - min) / (max - min)) * 100;
+  // The range fits the open work, a week before its first start and two weeks past its last date. A closed
+  // project that started earlier is cut at the left edge rather than stretching every row to its start
+  const open = spans.filter((s) => !s.stage.last);
+  const fit = open.length ? open : spans;
+  const min = Math.min(...fit.map((s) => s.start), today) - 7 * day;
+  const max = Math.max(...fit.map((s) => s.end), today) + 14 * day;
+  const pct = (t: number) => ((Math.min(Math.max(t, min), max) - min) / (max - min)) * 100;
   // Ticks: every Monday with its date while the span is under about four months, else each month
   const weekly = max - min <= 120 * day;
   const ticks: { at: number; label: string }[] = [];
@@ -263,12 +267,13 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
             <div key={p.id} className="tl-row">
               <span className="tl-name">
                 <Link className="tl-link" to={`/o/${slug}/projects/${p.key}`} aria-label={words}><span className="s">{p.key}</span> {p.name}</Link>
-                <span className={`tl-sub${late ? " late" : ""}`}>{stage.name} · {standing(target, stage.last)}</span>
+                {/* A row without a target says only its lane; the bar's faded end already shows it is open */}
+                <span className={`tl-sub${late ? " late" : ""}`}>{stage.name}{target !== undefined && ` · ${standing(target, stage.last)}`}</span>
               </span>
               <span className="tl-track" title={words}>
                 {grid}
                 <i className="tl-now" style={{ left: `${pct(today)}%` }} aria-hidden="true" />
-                <span className={`tl-bar${target === undefined ? " open" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
+                <span className={`tl-bar${target === undefined ? " open" : ""}${start < min ? " cut" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
                   <span className="tl-date">{short(start)}</span>
                 </span>
                 {/* Time still ahead shows lighter, so the solid part is how far along the calendar it is */}
