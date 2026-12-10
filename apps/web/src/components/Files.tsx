@@ -10,7 +10,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { api, HttpError, openable, send } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { useOrg, useSession } from "./Shell.tsx";
-import { ago, Dialog, LayerBadge, LAYERS, layerName, useAsk, useToast } from "./ui.tsx";
+import { ago, Dialog, LAYERS, layerName, useAsk, useToast } from "./ui.tsx";
 import { Act, Acts } from "./Act.tsx";
 
 
@@ -321,9 +321,8 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
       <div className="files-head" aria-hidden="true"><span>File</span><span>Actions</span></div>
       {list.map((d) => (
         <div className="file" key={d.id} id={`doc-${d.id}`}>
-          {/* Where it's filed, at a glance: a layer's letter, or an icon for the project as a whole or the organization.
-              The first words under the name say the same, so a phone (no hover) loses nothing */}
-          {d.projectId && d.layer ? <LayerBadge layer={d.layer} /> : <span className="badge level" aria-hidden="true" title={d.projectId ? "Project level" : "Organization level"}>{d.projectId ? <Folder size={12} /> : <Building2 size={12} />}</span>}
+          {/* Where it's filed, at a glance: a project or the organization. The words under the name say which, and the phase */}
+          <span className="badge level" aria-hidden="true" title={d.projectId ? (d.layer ? `Project, ${layerName(d.layer)}` : "Project") : "Organization"}>{d.projectId ? <Folder size={12} /> : <Building2 size={12} />}</span>
           <div className="meta">
             {/* A ready file's name opens it, like other titles; others are plain text until they're ready */}
             {fileState(d) === "ready" ? <button type="button" className="t item-open" onClick={() => void view(d)} title={VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t">{d.name}</span>}

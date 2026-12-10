@@ -10,7 +10,7 @@ import { useRef, useState } from "react";
 import { DropZone, FileList } from "../components/Files.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
-import { LayerBadge, LAYERS, layerName } from "../components/ui.tsx";
+import { LAYERS, layerName } from "../components/ui.tsx";
 import { NEW_TAB } from "../lib/api.ts";
 import { read } from "../lib/reads.ts";
 import { Act } from "../components/Act.tsx";
@@ -53,7 +53,7 @@ export function Documents() {
   const projectName = (id?: string) => q.data?.projects.find((p) => p.id === id)?.key;
   // Counts only once the list has answered; a zero while it loads or fails would be a false claim
   const count = (n: number) => (q.data ? <span className="muted">{n}</span> : null);
-  const shown = docs.filter((d) => show === "all" || (show === "org" ? !d.projectId : show === "project" ? d.projectId && !d.layer : d.projectId && d.layer === show));
+  const shown = docs.filter((d) => show === "all" || (show === "org" ? !d.projectId : show === "project" ? !!d.projectId : d.projectId && d.layer === show));
   return (
     <>
       <h1 className="page-title">Files</h1>
@@ -79,14 +79,14 @@ export function Documents() {
       <DropZone target={{ layer: projectId && layer ? layer : undefined, projectId: projectId || undefined }}>
         <span className="muted small">Files a project asks for can also be sent from its Needs tab.</span>
       </DropZone>
-      {/* Filter by layer, with counts */}
+      {/* Filter by where a file is kept, then by phase in words (phase is quiet metadata: no letter badges outside the NEON view) */}
       <div className="chips" role="group" aria-label="Show files from">
         <button className={`chip${show === "all" ? " on" : ""}`} aria-pressed={show === "all"} onClick={() => setShow("all")}>All {count(docs.length)}</button>
-        <button className={`chip${show === "org" ? " on" : ""}`} aria-pressed={show === "org"} onClick={() => setShow("org")}>Organization level {count(docs.filter((d) => !d.projectId).length)}</button>
-        <button className={`chip${show === "project" ? " on" : ""}`} aria-pressed={show === "project"} onClick={() => setShow("project")}>Project level {count(docs.filter((d) => d.projectId && !d.layer).length)}</button>
+        <button className={`chip${show === "org" ? " on" : ""}`} aria-pressed={show === "org"} onClick={() => setShow("org")}>Organization {count(docs.filter((d) => !d.projectId).length)}</button>
+        <button className={`chip${show === "project" ? " on" : ""}`} aria-pressed={show === "project"} onClick={() => setShow("project")}>Projects {count(docs.filter((d) => d.projectId).length)}</button>
         {LAYERS.map((l) => (
           <button key={l} className={`chip${show === l ? " on" : ""}`} aria-pressed={show === l} onClick={() => setShow(l)}>
-            <LayerBadge layer={l} /> {layerName(l)} {count(docs.filter((d) => d.projectId && d.layer === l).length)}
+            {layerName(l)} {count(docs.filter((d) => d.projectId && d.layer === l).length)}
           </button>
         ))}
       </div>
