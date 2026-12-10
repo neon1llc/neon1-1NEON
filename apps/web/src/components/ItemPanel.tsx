@@ -15,6 +15,7 @@ import { gate } from "./Reads.tsx";
 import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Avatar, ConflictDialog, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
 import { Act } from "./Act.tsx";
+import { useWrite } from "./Write.tsx";
 
 
 // Plain words for every status a person can pick
@@ -190,6 +191,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const members = useMembers(org.id);
+  const write = useWrite();
   const [base, setBase] = useState(item);
   const [draft, setDraft] = useState(() => draftOf(item));
   // The newer record from a 409, shown beside the draft until the person chooses
@@ -331,6 +333,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {canWrite ? (
         <textarea className="title-input" aria-label="Title" rows={2} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value.replace(/\n/g, " ") })} maxLength={160} />
       ) : <h2>{item.title}</h2>}
+      {/* Made with "Make a to-do" in a page (components/PageItems.tsx): back to the words it came from */}
+      {typeof item.fields.page === "string" && (
+        <p className="helper"><button type="button" className="linkish" onClick={() => { onClose(); write.open({ pid: item.projectId, id: String(item.fields.page) }); }}>Made from a page</button></p>
+      )}
       {/* Status, owner, and due date in one compact grid */}
       <div className="props">
         <label>Status

@@ -3237,6 +3237,15 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 .page-text ul[data-type="taskList"] li > label { margin-top: var(--sp-1); }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
+/* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
+   like Linear's issue mentions; done items read struck, as checked to-dos do */
+.page-item { display: inline; }
+.page-item-open { display: inline-flex; align-items: center; gap: var(--sp-1); max-width: 100%; padding: 0 var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: inherit; line-height: inherit; text-align: left; vertical-align: baseline; cursor: pointer; overflow-wrap: anywhere; }
+.page-item-open > svg { flex: none; }
+.page-item-open:hover, .page-item-open:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.page-item.is-done .page-item-open { color: var(--muted); text-decoration: line-through; }
+.page-item.gone { color: var(--muted); text-decoration: line-through; }
+.page-text .ProseMirror-selectednode .page-item-open { outline: 2px solid var(--focus); outline-offset: 1px; }
 .page-text p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
 
 /* Project lenses (pages/Lenses.tsx): a segmented switch like Notion's and Asana's view tabs, icons with
