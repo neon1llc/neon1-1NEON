@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
-import { LAYER_LETTER, menuOf, type Layer, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
+import { menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
 import { passkeyAssertion } from "../lib/passkey.ts";
@@ -41,7 +41,7 @@ import { Palette } from "./Palette.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { SignUp } from "./SignUp.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
-import { Arr, Avatar, Icon, initials, LAYER_COLOR, LayerBadge, LAYERS, layerHint, layerName, layerSlug, Rings, useAsk } from "./ui.tsx";
+import { Arr, Avatar, Icon, initials, Rings, useAsk } from "./ui.tsx";
 import { prefs } from "../lib/prefs.ts";
 import { useProjects } from "../lib/hooks.ts";
 import type { SignUpInfo } from "../lib/signup.ts";
@@ -1100,7 +1100,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <span className="spacer" />
           {pen}
           {org && <Bell tid={org.id} slug={org.slug} />}
-          <button className="search-btn" onClick={() => { setNeoOpen(false); setSearch(true); }} data-tour="search" aria-label={`Search ${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}`}>
+          <button className="search-btn" aria-haspopup="dialog" onClick={() => { setNeoOpen(false); setSearch(true); }} data-tour="search" aria-label={`Search ${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}`}>
             <SearchIcon size={16} aria-hidden="true" />
             <span className="hide-sm">Search</span>
             {" "}
