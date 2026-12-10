@@ -32,20 +32,24 @@ export function mentionAt({ state }: { state: EditorState }): { from: number; to
   return { from: $from.pos - query.length - 1, to: $from.pos, query };
 }
 
+/** One top-level block of a page as plain lines: a heading, a paragraph, or a list (a line for each entry) */
+export interface Block { heading: boolean; lines: string[] }
+
 /**
- * A project's brief from its page's plain text (the page list's preview): the first line as a heading when
- * it reads like one (short, no closing stop), then up to three lines. Nothing when the page is empty or the
- * text only repeats the project's own sentence
+ * A project's brief from its page: the first section (its heading, then the lines up to the next heading),
+ * or the lines before the first heading, at most three. Nothing when the page is empty or the brief only
+ * repeats the project's own sentence
  */
-export function briefOf(text: string, summary = ""): { head?: string; lines: string[] } | undefined {
-  const all = text.split(/\n+/).map((l) => l.replace(/^\[[ x]\]\s*/i, "").trim()).filter(Boolean);
-  if (!all.length) return undefined;
-  const looksHead = all[0]!.length <= 60 && !/[.!?:,;]$/.test(all[0]!) && all.length > 1;
-  const head = looksHead ? all[0] : undefined;
-  const lines = all.slice(looksHead ? 1 : 0, (looksHead ? 1 : 0) + 3);
-  const plain = (s: string) => s.toLowerCase().replace(/\W+/g, " ").trim();
+export function briefOf(blocks: Block[], summary = ""): { head?: string; lines: string[] } | undefined {
+  const filled = blocks.map((b) => ({ ...b, lines: b.lines.map((l) => l.trim()).filter(Boolean) })).filter((b) => b.lines.length);
+  if (!filled.length) return undefined;
+  const head = filled[0]!.heading ? filled[0]!.lines.join(" ") : undefined;
+  const rest = filled.slice(head ? 1 : 0);
+  const until = rest.findIndex((b) => b.heading);
+  const section = (until < 0 ? rest : rest.slice(0, until)).flatMap((b) => b.lines);
+  const lines = section.slice(0, 3);
+  if (!head && !lines.length) return undefined;
+  const plain = (x: string) => x.toLowerCase().replace(/\W+/g, " ").trim();
   if (summary && plain(summary).includes(plain([head, ...lines].filter(Boolean).join(" ")))) return undefined;
-  // The preview stops at 240 characters; a line it cut says so
-  if (text.length >= 240 && lines.at(-1) === all.at(-1)) lines[lines.length - 1] += "…";
   return { head, lines };
 }

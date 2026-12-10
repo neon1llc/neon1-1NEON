@@ -67,12 +67,17 @@ describe("mentionAt", () => {
 
 
 describe("briefOf", () => {
-  it("takes a heading and up to three lines, without checklist boxes", () => {
-    expect(briefOf("Holiday weeks\nNo checkout changes\nReturns to January 31\nBefore the first weekend\n[x] Scanner charged")).toEqual({ head: "Holiday weeks", lines: ["No checkout changes", "Returns to January 31", "Before the first weekend"] });
-    expect(briefOf("We replace the paper logbooks.\n\nNext: the vendor.")).toEqual({ head: undefined, lines: ["We replace the paper logbooks.", "Next: the vendor."] });
+  const h = (x: string) => ({ heading: true, lines: [x] });
+  const l = (...xs: string[]) => ({ heading: false, lines: xs });
+  it("takes the first heading and its section, at most three lines", () => {
+    expect(briefOf([h("Holiday weeks"), l("No checkout changes", "Returns to January 31"), h("Before the first weekend"), l("Scanner charged")])).toMatchObject({ head: "Holiday weeks", lines: ["No checkout changes", "Returns to January 31"] });
+    expect(briefOf([h("First day"), l("a", "b", "c", "d")])?.lines).toEqual(["a", "b", "c"]);
+  });
+  it("takes the lines before the first heading when the page starts with text", () => {
+    expect(briefOf([l("We replace the paper logbooks."), h("Next")])).toMatchObject({ head: undefined, lines: ["We replace the paper logbooks."] });
   });
   it("is nothing for an empty page or one that repeats the project's sentence", () => {
-    expect(briefOf("  \n")).toBeUndefined();
-    expect(briefOf("Backups that restore.", "Backups that restore. Nightly.")).toBeUndefined();
+    expect(briefOf([l(" "), l()])).toBeUndefined();
+    expect(briefOf([l("Backups that restore.")], "Backups that restore. Nightly.")).toBeUndefined();
   });
 });
