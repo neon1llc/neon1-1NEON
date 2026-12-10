@@ -8,7 +8,7 @@
 import type { Item } from "@1neon/domain";
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
-import { Circle, CircleCheck, ListPlus } from "lucide-react";
+import { Circle, CircleCheck, CircleDot, ListPlus } from "lucide-react";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../lib/api.ts";
@@ -27,7 +27,8 @@ export interface PageProject {
   archived?: boolean;
 }
 
-/** The chip: the item as it is now, opening its panel; an item since deleted keeps its old title, struck */
+/** The chip: the item as it is now, opening its panel; an item since deleted keeps its old title, struck.
+ * On an organization's page (no project) it is the title alone */
 function Chip({ node, extension }: ReactNodeViewProps) {
   const { org } = useOrg();
   const pid = (extension.options as { pid: string }).pid;
@@ -37,14 +38,15 @@ function Chip({ node, extension }: ReactNodeViewProps) {
   const [open, setOpen] = useItemRoute(id);
   const title = item?.title ?? String(node.attrs.title ?? "");
   if (!item) {
-    return <NodeViewWrapper as="span" className="page-item gone" title={project.data ? "Deleted" : undefined}>{title}</NodeViewWrapper>;
+    return <NodeViewWrapper as="span" className={`page-item${project.data ? " gone" : ""}`} title={project.data ? "Deleted" : undefined}>{title}</NodeViewWrapper>;
   }
   const done = item.status === "done";
+  const Icon = done ? CircleCheck : item.status === "doing" ? CircleDot : Circle;
   const label = KIND_LABEL[item.kind]?.[0] ?? "Item";
   return (
     <NodeViewWrapper as="span" className={`page-item${done ? " is-done" : ""}`}>
       <button type="button" className="page-item-open" contentEditable={false} onClick={() => setOpen(true)} title={`${label} · ${statusWord(item.kind, item.status)}`}>
-        {done ? <CircleCheck size={14} aria-hidden="true" /> : <Circle size={14} aria-hidden="true" />}
+        <Icon size={14} aria-hidden="true" />
         <span>{title}</span>
         <span className="sr">, {statusWord(item.kind, item.status)}</span>
       </button>
