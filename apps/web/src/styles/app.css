@@ -378,7 +378,7 @@ a.row:hover { background: var(--accent-soft); }
 .lanes { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
 .lanes, .lane { min-width: 0; }
 /* All clients as a list: the Projects table's columns without its menu column */
-.ptable.all { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr); }
+.ptable.all { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .8fr); }
 /* One set of column names for the whole list: after the first client they stay for screen readers only */
 .lane ~ .lane .ptr.head { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .lane ~ .lane .ptr.head + .ptr { border-top: 0; border-radius: var(--r) var(--r) 0 0; }
@@ -937,7 +937,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .filters .check { display: inline-flex; gap: var(--sp-1); align-items: center; }
 .filters .check input { width: 16px; min-height: 0; }
 /* No clipping: a row's menu opens over its neighbors; the end rows round their own corners instead */
-.ptable { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, .8fr) 32px; column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ptable { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .8fr) 32px; column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .ptr:first-child { border-radius: var(--r) var(--r) 0 0; }
 .ptr:last-child { border-radius: 0 0 var(--r) var(--r); }
 .ptr { position: relative; display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
@@ -952,21 +952,27 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .ptr.head { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
 .ptr .s { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .ptr .t { display: block; font-weight: 500; }
+/* Words a cell needs only where its column name is hidden (.on-phone), and their short form under the name (.off-phone) */
+.on-phone { display: none; }
 .stage-cell { display: inline-flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
 .stage-cell .badge { width: 20px; height: 20px; font-size: var(--fs-xs); }
 @media (max-width: 640px) {
-  /* On a phone each project is two lines: its name with the menu beside it, then stage, standing, and target in one wrapping line */
+  /* On a phone each project is two lines: its name with the menu beside it, then lane, health, whose move it is, and target in one wrapping line */
   .ptable { display: block; }
   .ptr.head { display: none; }
   /* With the column names hidden, the first project is the table's top: no rule over it, its corners rounded */
   .ptr.head + .ptr { border-top: 0; border-radius: var(--r) var(--r) 0 0; }
   .ptr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
   .ptr > span:nth-child(1) { flex: 1 1 0; min-width: 0; }
-  .ptr > span:nth-child(5) { align-self: flex-start; }
+  .ptr > .ptr-more { align-self: flex-start; }
   /* An empty full-width item ends the first line after the menu */
   .ptr::after { content: ""; order: 1; flex: 0 0 100%; height: 0; margin-top: calc(-1 * var(--sp-1)); }
-  .ptr > span:nth-child(n + 2):nth-child(-n + 4) { order: 2; }
-  .ptr > .none { display: none; }
+  /* One text size for every fact, so a wrapped line sits the row gap below the one above it */
+  .ptr > span:not(:first-child):not(.ptr-more) { order: 2; font-size: var(--fs-sm); }
+  /* The owner is on the project's Overview; the phone line keeps to lane, health, whose move, and target */
+  .ptr > .none, .ptr > .owner-cell { display: none; }
+  .on-phone { display: inline; }
+  .off-phone { display: none; }
   .filters input[type="search"] { flex: 1 0 100%; max-width: none; }
 }
 /* Projects timeline: a legend, a dated grid, and one bar per project from start to target */

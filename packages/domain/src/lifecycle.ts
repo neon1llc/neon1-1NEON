@@ -6,7 +6,7 @@
 
 import { invoiceState, undisputedOn, disputeOpen, InvoiceFields } from "./billing.ts";
 import { businessDaysBetween } from "./decisions.ts";
-import type { Item, Project } from "./model.ts";
+import { stepOf, type Item, type Project, type ProjectRole, type Step } from "./model.ts";
 import { dateIn, plusDays } from "./timing.ts";
 
 
@@ -111,5 +111,23 @@ export function endProblem(reason: "notice" | "waiting" | "other", s: ContractSt
     if (!s.endNotice) return "Send notice of the intended ending first.";
     if (today < s.mayEndForDelayFrom!) return `The agreement allows ending for this delay from ${s.mayEndForDelayFrom}: ${DELAY_END_DAYS} days after the delay notice, with ${END_NOTICE_DAYS} days' notice of the ending.`;
   }
+  return undefined;
+}
+
+
+/** Whose move an open project is, for a list: paused, the client's (neon1 recorded that it is waiting on
+ *  them, or the lane stands for their decision), or neon1's. A reading of the records, never a contract state */
+export function waitingOn(p: Pick<Project, "waiting" | "paused">, lane: { id: string; step?: Step } | undefined, closed: boolean): "paused" | "client" | "neon1" | undefined {
+  if (closed) return undefined;
+  if (p.paused) return "paused";
+  return p.waiting || stepOf(lane) === "decide" ? "client" : "neon1";
+}
+
+
+// The client's accountable person first, then neon1's engineer
+const OWNER_ROLES: ProjectRole[] = ["sponsor", "decision_maker", "lead_engineer"];
+/** The one person a list names as a project's owner: its sponsor, else its decision maker, else its engineer */
+export function ownerOf(p: Pick<Project, "people">): Project["people"][number] | undefined {
+  for (const role of OWNER_ROLES) { const who = p.people.find((x) => x.role === role); if (who) return who; }
   return undefined;
 }

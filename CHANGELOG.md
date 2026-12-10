@@ -52,6 +52,8 @@
 - Next step names the first item that is yours, with its due date, instead of a count.
 - Settings: Workflows and blueprints is one fold. Core, Established, and Full each say when to pick them and read as a table. Blueprints are one row per project type that opens in place, and Save stays in view while changes wait.
 - One set of words: phase for Needs, Execute, Observe, and Normalize; lane for a board column; health for how a project stands.
+- Project lists say whose move each project is: Waiting on and Owner in Projects, Waiting on (neon1 or Client) in All clients.
+- Demo data says "part 2" where it said "phase 2", so phase means only Needs, Execute, Observe, and Normalize.
 - Help behind ? and the FAQs come from neon1's corpus, the one source for their words, so the portal and neon1.tech say the same thing.
 - Neo's replies show lists inside lists as nested lists.
 - The neon1 mark in the public bar, the menu, and email is drawn at the same weight as Neo's launcher.

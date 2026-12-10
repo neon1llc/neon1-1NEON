@@ -72,7 +72,7 @@
     {
      "at": "project-list",
      "title": "Your projects",
-     "text": "Each row shows the lane, health, and target date. A late target is red."
+     "text": "Each row shows the lane, health, who it's waiting on, its owner, and its target date. A late target is red."
     },
     {
      "at": "board-column",
@@ -318,7 +318,7 @@
    "title": "All clients",
    "purpose": "Every client's projects in one read-only view.",
    "howto": [
-    "Switch between List and Board. The list puts off track, at risk, and late projects first under each client.",
+    "Switch between List and Board. The list puts off track, at risk, and late projects first under each client, and says whether each waits on neon1 or the client.",
     "On the Board, choose Phases or neon1's Lanes. A card notes the client's own lane where its name differs.",
     "Open a client or a project to make changes. Archived projects are left out."
    ],

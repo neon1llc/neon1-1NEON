@@ -1,0 +1,48 @@
+// packages/domain/src/lifecycle.test.ts - Whose move a project is, and who a list names as its owner.
+
+
+import { describe, expect, it } from "vitest";
+
+import { ownerOf, waitingOn } from "./lifecycle.ts";
+
+
+const event = { at: "2026-12-01T10:00:00.000Z", by: "u1", name: "neon1", note: "" };
+
+
+describe("whose move a project is", () => {
+  it("is neon1's while the work is neon1's to do", () => {
+    expect(waitingOn({}, { id: "build" }, false)).toBe("neon1");
+    expect(waitingOn({}, { id: "s_custom", step: "verify" }, false)).toBe("neon1");
+    expect(waitingOn({}, undefined, false)).toBe("neon1");
+  });
+
+  it("is the client's in a lane that stands for their decision, whatever the lane is called", () => {
+    expect(waitingOn({}, { id: "decide" }, false)).toBe("client");
+    expect(waitingOn({}, { id: "s_signoff", step: "decide" }, false)).toBe("client");
+  });
+
+  it("is the client's once neon1 records that it is waiting on them", () => {
+    expect(waitingOn({ waiting: { ...event, need: "A VPN account" } }, { id: "build" }, false)).toBe("client");
+  });
+
+  it("says paused before anything else, and nothing once closed", () => {
+    expect(waitingOn({ paused: { ...event, reason: "waiting" }, waiting: { ...event, need: "A VPN account" } }, { id: "decide" }, false)).toBe("paused");
+    expect(waitingOn({ paused: { ...event, reason: "other" } }, { id: "closed" }, true)).toBeUndefined();
+  });
+});
+
+
+describe("a project's owner in a list", () => {
+  const person = (userId: string, role: "lead_engineer" | "sponsor" | "decision_maker" | "tech_contact" | "stakeholder" | "observer") => ({ userId, role });
+
+  it("is the sponsor, else the decision maker, else the engineer", () => {
+    expect(ownerOf({ people: [person("e", "lead_engineer"), person("d", "decision_maker"), person("s", "sponsor")] })?.userId).toBe("s");
+    expect(ownerOf({ people: [person("e", "lead_engineer"), person("d", "decision_maker")] })?.userId).toBe("d");
+    expect(ownerOf({ people: [person("t", "tech_contact"), person("e", "lead_engineer")] })?.userId).toBe("e");
+  });
+
+  it("is nobody when only contacts and observers are on it", () => {
+    expect(ownerOf({ people: [person("t", "tech_contact"), person("o", "observer")] })).toBeUndefined();
+    expect(ownerOf({ people: [] })).toBeUndefined();
+  });
+});

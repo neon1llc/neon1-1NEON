@@ -3,7 +3,7 @@
 // its group's heading, what needs attention first), or every project on one board.
 
 
-import { isClosed } from "@1neon/domain";
+import { isClosed, isOwnOrg, waitingOn } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -11,7 +11,7 @@ import { Board, PHASE_LANES, inPhases } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Empty, inStageFor, layerFromSlug, layerName, Standing, Target, worstFirst } from "../components/ui.tsx";
+import { Empty, inStageFor, layerFromSlug, layerName, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
 
@@ -79,7 +79,7 @@ export function AllWorkflow() {
                 <div className="ptable all" role="table" aria-label={`${o.name} projects`}>
                   {/* Column names show once, over the first client; the rest keep them for screen readers */}
                   <div className="ptr head" role="row">
-                    <span role="columnheader">Project</span><span role="columnheader">Phase and lane</span><span role="columnheader">Health</span><span role="columnheader">Target</span>
+                    <span role="columnheader">Project</span><span role="columnheader">Phase and lane</span><span role="columnheader">Health</span><span role="columnheader">Waiting on</span><span role="columnheader">Target</span>
                   </div>
                   {rows.map((p) => {
                     const st = o.stages.find((x) => x.id === p.stageId);
@@ -87,11 +87,15 @@ export function AllWorkflow() {
                     // The phase, then neon1's lane where its name differs: "Execute · Build"
                     const phase = layerName(st?.layer ?? "needs");
                     const lane = st?.name ?? p.stageId;
+                    // Whose move it is: neon1 or the client. neon1's own work has no client to wait on
+                    const on = waitingOn(p, st, done);
+                    const who = on === "client" && !isOwnOrg(o.slug) ? "Client" : on && on !== "paused" ? "neon1" : undefined;
                     return (
                       <div key={p.id} className="ptr" role="row">
                         <span role="cell"><Link className="ptr-link" to={href(p.tenantId, p.key)}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
                         <span role="cell" className="small stage-cell" title={own(p)}>{lane === phase || done ? lane : `${phase} · ${lane}`} {!done && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
                         <span role="cell"><Standing health={p.health} closed={done} since={p.stageEnteredAt} /></span>
+                        <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={who} paused={on === "paused"} note={p.waiting?.need} /></span>
                         <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={done} /></span>
                       </div>
                     );

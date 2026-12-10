@@ -75,6 +75,9 @@ Read **Next step** at the top. It says what has to happen now and who it's waiti
 ### What do Not assessed, On track, At risk, and Off track mean?
 They're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving lanes doesn't change it. Items have their own status: To do, In progress, Blocked, or Done. [Watch it](/1NEON/live?play=build).
 
+### What do Waiting on and Owner mean in the project list?
+**Waiting on** is whose move it is. A project waits on your decision maker while it sits in a lane that stands for a decision, or once neon1 has recorded that it needs something from you. Otherwise it waits on neon1. **Owner** is the project's sponsor, or its decision maker, or its engineer when it has neither.
+
 ### What is a workflow?
 The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). Pick Core for small work, Established for most, and Full when more people follow each step. They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview.
 

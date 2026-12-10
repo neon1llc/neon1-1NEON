@@ -3,16 +3,16 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { isClosed, type Layer, type Project, stagesFor } from "@1neon/domain";
+import { isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
-import { useOrg, useTopBar } from "../components/Shell.tsx";
-import { Empty, inStageFor, Standing, Target, worstFirst, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
+import { Empty, inStageFor, Standing, Target, WaitingOn, worstFirst, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
-import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
+import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
 import { prefs } from "../lib/prefs.ts";
 
@@ -65,6 +65,16 @@ export function Projects() {
   useEffect(() => { if (askedLayer) { setLayer(askedLayer); if (view === "board" && asked !== "board") setView("list"); } }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   useTopBar(<span>{org.name} · Projects</span>, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
+  // Who a row names: the viewer as "You", a member by name, and nobody for someone no longer here
+  const me = useSession();
+  const members = useMembers(org.id);
+  const nameOf = (userId: string | undefined) => userId === me.user.id ? "You" : members.data?.find((m) => m.userId === userId)?.name || undefined; // a name, never an email address in a list
+  // Whose move it is: neon1, or for the client its decision maker by name
+  const holder = (p: Project, lane: ReturnType<typeof laneOf>, closed: boolean) => {
+    const on = waitingOn(p, lane, closed);
+    if (on !== "client") return on;
+    return nameOf(p.people.find((x) => x.role === "decision_maker")?.userId) ?? (isOwnOrg(summary.slug) ? "neon1" : org.name);
+  };
   const laneOf = (p: Project) => { const lanes = stagesFor(org, p); const at = lanes.findIndex((s) => s.id === p.stageId); return at < 0 ? undefined : { ...lanes[at]!, at }; };
   const PHASE_AT = { needs: 0, execution: 1, observation: 2, next: 3 } as const;
 
@@ -153,22 +163,27 @@ export function Projects() {
         <Empty text={q || layer !== "all" ? "No project matches." : "No projects yet."} action={canWrite && !q && layer === "all" && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
       )}
       {wait ? null : view === "list" ? (
-        // One row per project: key and name, stage with its days, where it stands (health, or closed and when), and target date
+        // One row per project: key and name, lane with its days, health (or closed and when), whose move it is, its owner, and target date
         <div className="ptable slide-stage" data-tour="project-list" role="table" aria-label="Projects">
           {list.length > 0 && (
             <div className="ptr head" role="row">
-              <span role="columnheader">Project</span><span role="columnheader">Lane</span><span role="columnheader">Health</span><span role="columnheader">Target</span><span role="columnheader"><span className="sr">Actions</span></span>
+              <span role="columnheader">Project</span><span role="columnheader">Lane</span><span role="columnheader">Health</span><span role="columnheader">Waiting on</span><span role="columnheader">Owner</span><span role="columnheader">Target</span><span role="columnheader"><span className="sr">Actions</span></span>
             </div>
           )}
           {list.map((p) => {
             const s = laneOf(p);
+            const closed = isClosed(stagesFor(org, p), p.stageId);
+            const on = holder(p, s, closed);
+            const owner = nameOf(ownerOf(p)?.userId);
             return (
               // The whole row opens the project (its link stretches over it); the dots menu sits above that
               <div key={p.id} className="ptr" role="row">
                 <span role="cell"><Link className="ptr-link" to={`/o/${summary.slug}/projects/${p.key}`}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
-                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!isClosed(stagesFor(org, p), p.stageId) && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
-                <span role="cell"><Standing health={p.health} closed={isClosed(stagesFor(org, p), p.stageId)} since={p.stageEnteredAt} /></span>
-                <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={isClosed(stagesFor(org, p), p.stageId)} /></span>
+                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!closed && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
+                <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} /></span>
+                <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} /></span>
+                <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="muted">–</span>}</span>
+                <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} /></span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
               </div>
             );

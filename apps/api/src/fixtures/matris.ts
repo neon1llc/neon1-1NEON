@@ -353,7 +353,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await pay(patch, pInv, -26, "card", "Stripe card ending 4242");
 
   // Build (board): approved, deposit paid, terms revised, invoice disputed, waiting on MATRIS
-  const morph = await project({ key: "MORPH-1", name: "Billing on AWS, phase 2: self-service portal", stageId: "build", health: "at_risk", made: -60, moved: -30, lens: "board", targetDate: date(20),
+  const morph = await project({ key: "MORPH-1", name: "Billing on AWS, part 2: self-service portal", stageId: "build", health: "at_risk", made: -60, moved: -30, lens: "board", targetDate: date(20),
     summary: "Customers call to change plans or update cards; Felicity's team retypes it into billing.", outcome: "Customers change their own plan and card, and billing reflects it within a minute.",
     people: [lead, dm, { userId: jorgeus!.id, role: "sponsor" }, { userId: lennon!.id, role: "tech_contact" }],
     waiting: { at: day(-4), by: neon1.id, name: "neon1", note: "", need: "A VPN account for the billing database, from Neil's team." } });
@@ -495,8 +495,8 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     const at = day(ago, hour);
     msgs.push({ id: idAt(at, "m"), at, authorId: u.id, authorName: u.id === neon1.id ? "neon1" : u.name, from: u.id === neon1.id ? "neon1" : "member", body, version: 1, ...extra });
   };
-  say(-44, 16, jorgeus!, "We're back! Agreement signed. Where do we start, inventory or billing phase 2?");
-  say(-44, 17, neon1, "Welcome back. Billing phase 2 first: it pays for itself. Inventory proposal next week.");
+  say(-44, 16, jorgeus!, "We're back! Agreement signed. Where do we start, inventory or billing part 2?");
+  say(-44, 17, neon1, "Welcome back. Billing part 2 first: it pays for itself. Inventory proposal next week.");
   say(-20, 15, neil!, "Proposal for SRC-1 is in. Felicity has the final call.", { editedAt: day(-20, 16), history: [{ at: day(-20, 15), body: "Proposal for SRC-1 is in. Felicity decides." }] });
   say(-12, 18, felicity!, "Got r2. I'll take it to the board on the 6th.");
   say(-6, 14, neon1, "Before the board: the price on r2 holds for 30 days from issue.", { privateWith: felicity!.id });
