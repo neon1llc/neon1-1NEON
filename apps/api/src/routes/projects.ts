@@ -153,6 +153,8 @@ export function projectRoutes(app: App, k: Kit) {
       const org = c.get("tenant");
       if (flow && !workflowsOf(org).some((w) => w.id === flow)) fail(400, "invalid", "That workflow doesn't exist.");
       const was = stagesFor(org, p);
+      // Once the work runs past Needs, only neon1 moves it to another workflow
+      if (!who(c).actor.operator && (was.find((s) => s.id === p.stageId)?.layer ?? "needs") !== "needs") fail(403, "not_allowed", "neon1 changes the workflow once work has started.");
       if (flow) next.flow = flow; else delete next.flow;
       const to = placeIn(stagesFor(org, next), was.find((s) => s.id === p.stageId));
       if (to.id !== p.stageId) Object.assign(next, { stageId: to.id, stageEnteredAt: next.updatedAt });
