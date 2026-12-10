@@ -26,7 +26,7 @@ Outline up to three projects, then ask for an assessment under **Next step** on 
 What you write about a project before I assess it, in six parts: what it is, how it works today, what done looks like, who and what it touches, a measure, and timing and limits. Every part is optional, and a short answer is enough. **Next step** on Home and the project's **Overview** show what's written, with a tip for each missing part. [What to write](/knowledge/guides/free-accounts/#what-to-write) has examples.
 
 ### What is Ready for Execute?
-The percent on a project's **Overview**, before the work starts. Each outline part is 10, the assessment 10, options 10, and an approved option 20, so 100% needs a decision. Then the outline carries into the work: its measure is tracked in **Observe**, its people and tools shape the handover in **Normalize**, and what done looks like becomes the checks in Verify. [Watch it](/1NEON/live?play=free).
+The percent on a project's **Overview**, before the work starts. Each outline section is 10, the assessment 10, options 10, and an approved option 20, so 100% needs a decision. Then the outline carries into the work: its measure is tracked in **Observe**, its people and tools shape the handover in **Normalize**, and what done looks like becomes the checks in Verify. [Watch it](/1NEON/live?play=free).
 
 ### How do I ask for an assessment?
 Under **Next step** on Home, write the note (required, a sentence or two), choose one to three projects, and choose **Request assessment**, then **Submit request**. It goes to me 30 minutes after your last change, so you can **Edit** or **Withdraw** it until then. An edit after that goes out as an update. I reply by email.
