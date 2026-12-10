@@ -3247,8 +3247,8 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-item.gone { color: var(--muted); text-decoration: line-through; }
 /* A checklist line that holds a chip: the chip is the one state, so the line's own box steps aside and its
    check never strikes the line */
-.page-text ul[data-type="taskList"] li:has(.page-item) > label { visibility: hidden; }
-.page-text ul[data-type="taskList"] li[data-checked="true"]:has(.page-item) > div { color: inherit; text-decoration: none; }
+.page-text ul[data-type="taskList"] li:has(> div > p .page-item) > label { visibility: hidden; }
+.page-text ul[data-type="taskList"] li[data-checked="true"]:has(> div > p .page-item) > div { color: inherit; text-decoration: none; }
 .page-text .ProseMirror-selectednode .page-item-open { outline: 2px solid var(--focus); outline-offset: 1px; }
 .page-text p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
 
