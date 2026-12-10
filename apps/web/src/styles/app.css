@@ -737,7 +737,10 @@ dialog.palette .dlg { padding: 0; }
 .palette [cmdk-group-heading] { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: var(--sp-2) var(--sp-2) var(--sp-1); }
 .palette [cmdk-item] { padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer; display: flex; gap: var(--sp-2); align-items: baseline; }
 .palette [cmdk-item][data-selected="true"] { background: var(--accent-soft); color: var(--accent); }
-.palette [cmdk-empty] { padding: var(--sp-4); color: var(--muted); }
+.palette :is([cmdk-empty], [cmdk-loading]) { padding: var(--sp-4); color: var(--muted); }
+/* A result's title keeps one line; what it is and where follows, quieter */
+.palette .pal-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette [cmdk-item] > .small { flex: none; }
 /* Tour popovers in the portal's look */
 .driver-popover.n1-tour { background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); max-width: 300px; }
 .driver-popover.n1-tour .driver-popover-title { font: 600 var(--fs-md) var(--mono); color: var(--accent); }
