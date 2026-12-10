@@ -1647,7 +1647,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .glance .g-name:hover { color: var(--accent); }
 .glance .g-name .s { font: var(--fs-xs) var(--mono); color: var(--muted); font-weight: 400; }
 .glance .g-stage { grid-area: stage; display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
-.glance .g-stage .badge { width: 20px; height: 20px; font-size: var(--fs-xs); border-radius: var(--sp-1); display: inline-grid; place-items: center; }
 .glance li > .health, .glance li > [class*="health"] { grid-area: health; }
 .glance .g-bar { grid-area: bar; height: 6px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
 .glance .g-bar i { display: block; height: 100%; background: var(--accent); border-radius: var(--r-pill); transition: width .4s ease; }
@@ -3409,6 +3408,8 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .im-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
 .im-said li { grid-template-columns: minmax(0, 1fr) auto; }
+/* Coming up: no phase badge, since a letter can't tell Needs from Normalize; the link says where it goes */
+.im-due li { grid-template-columns: minmax(0, 1fr) auto auto; }
 .im-list .late { color: var(--red); font-weight: 600; }
 /* The narrowest phones: less side padding, so "Normalize" fits whole */
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }
