@@ -77,7 +77,7 @@ export const GUIDES: Record<PageKey, Guide> = {
       { at: "lenses", title: "Ways to look at it", text: "Overview, Page, Updates, Board, or Timeline. Same work, your choice." },
       { at: "next-step", title: "Next step", text: "What has to happen now, and who it's waiting on." },
       { at: "readiness", title: "Ready for Execute", text: "0 to 100% before work starts: six outline parts, the assessment, options, and a decision." },
-      { at: "layers", title: "The NEON path", text: "Needs: what's wanted. Execute: the work. Observe: the results. Normalize: making it last. The filled phase is where the project is." },
+      { at: "layers", title: "The NEON path", text: "Needs: what's wanted. Execute: the work. Observe: the results. Normalize: making it the normal way you work. The filled phase is where the project is." },
     ],
   },
   needs: {

@@ -174,9 +174,9 @@ export function layerName(l: Layer) {
 
 
 // The plain meaning beside each branded layer name, wherever layers are a way to navigate
-const LAYER_HINTS: Record<Layer, string> = { needs: "What you need", execution: "Work in progress", observation: "Results", next: "Handover and care" };
+const LAYER_HINTS: Record<Layer, string> = { needs: "What you need", execution: "Work in progress", observation: "Results", next: "The normal way you work" };
 
-/** A layer's plain subtitle: Needs is "What you need", Normalize is "Handover and care" */
+/** A layer's plain subtitle: Needs is "What you need", Normalize is "The normal way you work" */
 export function layerHint(l: Layer) {
   return LAYER_HINTS[l];
 }

@@ -43,7 +43,7 @@ On Home, open **View** and switch it under Shortcuts. Your profile also brings i
 ## Projects and the four layers
 
 ### What are Needs, Execute, Observe, and Normalize?
-The four layers of every project. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** the handover, training, and care. [Watch it](/1NEON/live).
+The four layers of every project. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** makes it the normal way you work: handover, training, and care. [Watch it](/1NEON/live).
 
 ### What is the NEON path?
 The row of four phases at the top of every project: Needs, Execute, Observe, Normalize. The lit one is where the project stands, with its stage and how long it has been there. Tap a phase to open its work.
