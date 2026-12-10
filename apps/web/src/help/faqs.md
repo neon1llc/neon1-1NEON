@@ -54,8 +54,11 @@ Five ways to see one project. Overview says what it is and where it stands. Page
 ### Can notes in a page become tasks?
 Yes. In a project's **Page**, select the words or put the cursor on the line, then press **Make a to-do**. The task shows on the Board and Timeline, its chip in the page shows its current status, and the task links back to the page.
 
+### How do I link an item in a page?
+Type **#** in a project's **Page** and pick one of the project's items. The link shows the item's status and opens it. **Add call notes** starts a call's notes with today's date and lines for who was there, what was decided, and the actions.
+
 ### What can search find?
-Projects, work items such as tasks and risks, people, and files in your organization, and any page of 1NEON. Press **Ctrl K** or **⌘K** and type two letters or more.
+Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Press **Ctrl K** or **⌘K** and type two letters or more.
 
 ### What is a risk?
 Something that could stop the agreed result. Add one under **Execute** with how likely it is, how bad it would be, and what's being done about it. Its date is the next review, and it stays open until it's dealt with.

@@ -59,7 +59,7 @@
    "purpose": "Every project, as a list, a board, or a timeline.",
    "howto": [
     "Switch between List, Board, and Timeline.",
-    "Search, filter by phase or health, or sort the list. Worst first puts off track, at risk, and late projects on top.",
+    "Search, filter by phase or health, or sort the list. The filter stays in the address, so you can share it. Worst first puts off track, at risk, and late projects on top.",
     "On the Board, editors and admins hold a card or use its Move to menu. Moving past Decide without an approved option asks for a reason.",
     "Editors and admins start a New project, and archive or restore one from its row menu."
    ],
@@ -97,6 +97,7 @@
     "Once an option is approved, Kickoff lists what's still to settle. Each line opens the place to settle it.",
     "Each NEON phase has its own help. Tap an item's title for its status, owner, due date, details, and comments. A blocked item says what it waits on.",
     "On Page, select words or put the cursor on a line and press Make a to-do. It becomes a task on the project and shows in the page with its status.",
+    "Add call notes starts a call's notes. Type # to name one of the project's items.",
     "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.",
     "Editors and admins post a status update under Updates, with the project's health.",
     "A client admin names the decision maker under People."

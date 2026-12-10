@@ -50,8 +50,15 @@
 - Home is a grid of cards you can arrange. View, beside the greeting, shows or hides any card and counts what hidden cards hold: red for things that need action, plain for suggestions. Arrange moves cards by their grip and resizes them from the corner, settling on each card's preset sizes, with the cells it will take highlighted. A card shows more as it grows. The layout is saved to your profile, for each organization, wide and on a phone.
 - New Home cards: Overdue and blocked, Projects by layer, and Shortcuts.
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
+- In a project's Page, Add call notes starts a call's notes, and # links one of the project's items with its status.
+- A Workbench project's Overview shows the opening of its page.
+- Phase and health filters stay in the address, so links, Back, and Forward keep them.
+- Search also finds work items by their details.
 
 ### Changed
+- Phases read as words everywhere outside the NEON view.
+- A project's Needs leads with the decision in force, earlier ones under one fold.
+- Needs you and Next step ask the decision maker for changes and purchases waiting on their approval.
 - The NEON path says what each phase means beside its name, and the NEON view counts in words ("4 of 14 done").
 - A finished phase shows its outcome and folds its empty groups. The proposal line goes once an option is approved.
 - A client chooses a project's workflow only while it is in Needs. After that only neon1 changes it, and an operator sees what a change does.
@@ -135,6 +142,10 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- A to-do chip in a checklist line shows one status.
+- Trin's page citations open the page.
+- The search box closes when the page changes and opens empty.
+- Timeline dates on bars are easier to read in the Matrix dark look.
 - Small avatars hold two initials.
 - The page editor injects no inline style, so the strict style policy holds on Page.
 - A project's file counts match the files listed.
