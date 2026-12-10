@@ -183,8 +183,8 @@ const ready = (async () => {
     storage,
     // Pay opens a stand-in for the payment page, so a visitor sees a payment start, clear, or fail
     payments: new DemoPayments(),
-    // The live playback shows Trin over its made-up project, with scripted answers; the interactive demo leaves Trin out
-    ...(live ? { trin: { model: scriptedTrin, modelId: "live", monthlyUsd: 5 } } : {}),
+    // Trin answers from the made-up work with scripted answers, in the walkthrough, the demo, and a branch preview alike
+    trin: { model: scriptedTrin, modelId: "live", monthlyUsd: 5 },
   });
 })();
 
