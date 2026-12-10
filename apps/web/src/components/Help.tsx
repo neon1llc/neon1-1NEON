@@ -80,10 +80,12 @@ export function pageKey(path: string): PageKey {
 function visible(steps: Step[]): DriveStep[] {
   return steps.flatMap((s) => {
     // On screen means laid out and inside the viewport; the phone menu slides its items off to the left
-    const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.at}"]${s.also ? `, ${s.also}` : ""}`)].find((e) => {
+    // The step's own element first; `also` only stands in when that one is off screen
+    const shown = (e: HTMLElement) => {
       const r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth;
-    });
+    };
+    const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.at}"]`)].find(shown) ?? (s.also ? [...document.querySelectorAll<HTMLElement>(s.also)].find(shown) : undefined);
     return el ? [{ element: el, popover: { title: s.title, description: s.text } }] : [];
   });
 }
@@ -133,9 +135,10 @@ export function runTour(steps: Step[], onDone?: () => void) {
 
 // The welcome tour: the frame first (menu, search, help), then this page's own steps, then where to replay it
 const FRAME: Step[] = [
-  { at: "nav-home", title: "Home", text: "Start here. It shows what needs you." },
-  { at: "nav-projects", title: "Projects", text: "A project is one piece of work, with its requests, tasks, results, and files. It moves through four phases: Needs, Execute, Observe, and Normalize, the normal way you work." },
-  { at: "menu", title: "Menu", text: "Every page. Choose Mini on your profile to keep the menu's icons on screen." },
+  // With the menu tucked away (a desktop's default), Home points at the 1NEON mark and Projects at the menu button
+  { at: "nav-home", also: ".top-brand", title: "Home", text: "Start here. It shows what needs you." },
+  { at: "nav-projects", also: "[data-tour=menu]", title: "Projects", text: "A project is one piece of work, with its requests, tasks, results, and files. It moves through four phases: Needs, Execute, Observe, and Normalize, the normal way you work." },
+  { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. Choose Mini on your profile to keep the menu's icons on screen." },
   { at: "search", title: "Search", text: "Jump to any page or project, or start something new." },
   { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },
 ];
