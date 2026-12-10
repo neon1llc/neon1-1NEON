@@ -14,7 +14,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type * as Y from "yjs";
 import { usePageSync, type Here, type PageMeta } from "../lib/pagesync.ts";
 import { ITEM_NODE } from "../lib/pageline.ts";
-import { ItemRef, MakeTodo, type PageProject } from "./PageItems.tsx";
+import { CallNotes, ItemRef, MakeTodo, MentionKeys, Mentions, type PageProject } from "./PageItems.tsx";
 import { Avatar } from "./ui.tsx";
 
 
@@ -74,6 +74,7 @@ function Bar({ editor, aside, project }: { editor: Editor; aside?: ReactNode; pr
       {btn("Numbered list", on.ol, () => c().toggleOrderedList().run(), <ListOrdered size={16} aria-hidden="true" />)}
       {btn("Checklist", on.todo, () => c().toggleTaskList().run(), <ListChecks size={16} aria-hidden="true" />)}
       {btn("Quote", on.q, () => c().toggleBlockquote().run(), <Quote size={16} aria-hidden="true" />)}
+      <CallNotes editor={editor} />
       {project && <MakeTodo editor={editor} project={project} />}
       {aside}
     </div>
@@ -92,6 +93,7 @@ function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc:
       Placeholder.configure({ placeholder }),
       // Every page knows item chips, so one that holds them always opens; only a project's page makes them
       ItemRef.configure({ pid: project?.id ?? "" }),
+      MentionKeys,
       Collaboration.configure({ document: doc, field: "page" }),
     ],
     editable: canEdit,
@@ -105,6 +107,7 @@ function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc:
       {/* Who else is here sits at the end of the format bar, or alone for a reader */}
       {canEdit ? <Bar editor={editor} aside={aside} project={project} /> : aside && <div className="page-bar">{aside}</div>}
       <EditorContent editor={editor} />
+      {canEdit && project && <Mentions editor={editor} project={project} />}
     </>
   );
 }

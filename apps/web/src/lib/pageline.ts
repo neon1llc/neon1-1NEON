@@ -20,3 +20,14 @@ export function lineToTake({ state }: { state: EditorState }): { from: number; t
   const text = state.doc.textBetween(range.from, range.to, " ").replace(/\s+/g, " ").trim().replace(/^\[[ x]\]\s*/i, "");
   return text ? { ...range, text: text.slice(0, 160) } : undefined;
 }
+
+/** A `#` being typed for an item: the words after it, up to the cursor, and where the `#` sits */
+export function mentionAt({ state }: { state: EditorState }): { from: number; to: number; query: string } | undefined {
+  const { empty, $from } = state.selection;
+  if (!empty || !$from.parent.isTextblock) return undefined;
+  const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "￼");
+  const m = /(?:^|\s)#([^\s#￼]{0,40})$/.exec(before);
+  if (!m) return undefined;
+  const query = m[1] ?? "";
+  return { from: $from.pos - query.length - 1, to: $from.pos, query };
+}
