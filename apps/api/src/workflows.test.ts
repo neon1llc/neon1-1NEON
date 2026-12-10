@@ -140,6 +140,24 @@ describe("an organization's own lanes", () => {
     expect((await org()).blueprints!.map((m) => [m.name, m.flow])).toEqual([["Security on the shop floor", undefined], ["Spare", undefined]]);
   });
 
+  it("start a new project from the linked blueprint: its starters and its target date", async () => {
+    const bp: Blueprint = { id: "m1", name: "Shop security", flow: "w_shop", type: "security_readiness", lines: {}, targetDays: 30, starters: [
+      { lane: "checking", kind: "check", title: "Locks tried by the night shift" },
+      { lane: "ask", kind: "discovery", title: "Who holds the keys?" },
+      { lane: "ask", kind: "metric", title: "Doors found open", fields: { unit: "doors", direction: "down" } },
+    ] };
+    expect((await save([...workflowsOf(await org()), own], { default: ESTABLISHED, types: {} }, [bp])).status).toBe(200);
+    const p = await make({ flow: "w_shop", template: "security_readiness" });
+    const items = ((await call("GET", `/t/${s.acme.id}/projects/${p.id}`)).json.items as { kind: string; title: string }[]).filter((i) => i.title !== "One real example of how it works today");
+    expect(items.map((i) => i.title)).toEqual(["Who holds the keys?", "Doors found open", "Locks tried by the night shift"]);
+    expect(p.targetDate).toBe(new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10));
+    // The same type on a workflow that comes with 1NEON starts as 1NEON wrote it
+    const std = await make({ template: "security_readiness" });
+    const stdItems = (await call("GET", `/t/${s.acme.id}/projects/${std.id}`)).json.items as { title: string }[];
+    expect(stdItems.some((i) => i.title === "MFA on every admin account")).toBe(true);
+    expect(std.targetDate).toBeUndefined();
+  });
+
   it("removing a lane or a whole workflow moves its projects to a lane that exists", async () => {
     await save([...workflowsOf(await org()), own], { default: ESTABLISHED, types: {} });
     const p = await make({ flow: "w_shop" });

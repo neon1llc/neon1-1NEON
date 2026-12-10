@@ -4,7 +4,7 @@
 // Linear's and Plane's statuses (your own names inside fixed groups; here the groups are the phases).
 
 
-import { ESTABLISHED, Step, TEMPLATES, guideFor, isBuiltIn, linesOf, blueprintFor, newId, schemeOf, startersBy, stepOf, workflowsOf, type Blueprint, type Layer, type Scheme, type Stage, type Tenant, type Workflow } from "@1neon/domain";
+import { ESTABLISHED, Step, TEMPLATES, guideFor, isBuiltIn, linesOf, blueprintFor, newId, schemeOf, startersOf, stepOf, workflowsOf, type Blueprint, type StarterKind, type Layer, type Scheme, type Stage, type Tenant, type Workflow } from "@1neon/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link2, Unlink2 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -18,6 +18,9 @@ import { problem } from "../lib/hooks.ts";
 const STEP_NAMES: Record<Step, string> = { intake: "Intake", listen: "Listen", propose: "Propose", decide: "Decide", build: "Build", verify: "Verify", handover: "Hand over", care: "Care", closed: "Closed" };
 // The steps that make sense in each phase
 const PHASE_STEPS: Record<Layer, Step[]> = { needs: ["intake", "listen", "propose", "decide"], execution: ["build"], observation: ["verify"], next: ["handover", "care", "closed"] };
+// The kinds of starter, in the words a project shows them under
+const STARTERS: [StarterKind, string][] = [["discovery", "Question"], ["asset", "System"], ["requirement", "Requirement"], ["metric", "Measure"], ["check", "Check"], ["handoff", "Handover step"]];
+const STARTER_NAME = Object.fromEntries(STARTERS) as Record<StarterKind, string>;
 const TYPES = TEMPLATES.filter((t) => !t.legacy).map((t) => ({ id: t.id, name: t.name }));
 
 // The same value whatever order its keys arrived in, to tell a changed working copy from a saved one
@@ -83,7 +86,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
   const addFlow = () => {
     if (!copy?.name.trim()) return;
     const w: Workflow = { id: newId("w"), name: copy.name.trim(), stages: flow.stages.map((x) => ({ ...x })) };
-    const brought: Blueprint[] = copy.types.map((t) => ({ id: newId("m"), name: `${typeName(t)} in ${w.name}`, flow: w.id, type: t, from: w.id, lines: linesOf({ blueprints }, flow, t) }));
+    const brought: Blueprint[] = copy.types.map((t) => ({ id: newId("m"), name: `${typeName(t)} in ${w.name}`, flow: w.id, type: t, from: w.id, lines: linesOf({ blueprints }, flow, t), starters: startersOf({ blueprints }, flow, t) }));
     setFlows([...flows, w]);
     setBlueprints([...blueprints, ...brought]);
     setAt(w.id);
@@ -129,7 +132,8 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
     if (!shown) return;
     const lines = openMap && !("flow" in shown) ? openMap.lines : openFlow && openType ? linesOf({ blueprints }, openFlow, openType) : {};
     const base = openMap?.name ?? `${typeName(openType ?? "")} in ${openFlow?.name}`;
-    const m: Blueprint = { id: newId("m"), name: `${base} copy`.slice(0, 60), lines, from: openFlow?.id };
+    const starters = openMap && !("flow" in shown) ? openMap.starters : openFlow && openType ? startersOf({ blueprints }, openFlow, openType) : undefined;
+    const m: Blueprint = { id: newId("m"), name: `${base} copy`.slice(0, 60), lines, ...(starters ? { starters } : {}), ...(openMap?.targetDays ? { targetDays: openMap.targetDays } : {}), from: openFlow?.id };
     setBlueprints([...blueprints, m]);
     setShown({ map: m.id });
   };
@@ -138,6 +142,9 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
     setBlueprints(blueprints.map((m) => (m.id === id ? { ...m, flow: flowId, type } : m.flow === flowId && m.type === type ? (({ flow: _f, type: _t, ...rest }) => ({ ...rest, from: flowId }))(m) : m)));
     setShown({ flow: flowId, type });
   };
+  // The open blueprint's starters: its own, or its type's in that workflow
+  const shownStarters = openMap?.starters ?? (openFlow && openType ? startersOf({ blueprints }, openFlow, openType) : []);
+  const setStarters = (next: NonNullable<Blueprint["starters"]>) => openMap && setMap(openMap.id, { starters: next });
   const ownFlows = flows.filter((w) => !isBuiltIn(w.id));
   const unmapped = blueprints.filter((m) => !m.flow);
   const [to, setTo] = useState<{ flow: string; type: string }>({ flow: "", type: "" });
@@ -224,7 +231,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
       <p className="helper">{issued ? `${flow.name} comes with 1NEON. Duplicate it to make your own.` : "A lane's step is where a signed approval or an accepted handover moves a project. Projects in a removed lane move to the nearest lane in the same phase."}</p>
 
       <h2 className="section-h" id="blueprints">Blueprints</h2>
-      <p className="helper">A blueprint is what a project of one type starts with in a workflow: what each lane asks, and its first questions and checks. The 24 that come with 1NEON can be read and duplicated. A copy stays unlinked until you link it to a workflow of your own.</p>
+      <p className="helper">A blueprint is what a project of one type starts with in a workflow: what each lane asks, and the questions, measures, checks, and handover steps it begins with. The 24 that come with 1NEON can be read and duplicated. A copy stays unlinked until you link it to a workflow of your own.</p>
       {/* Every type in every workflow: 1NEON's, the organization's own map, or none */}
       <div className="map-grid-wrap">
         <table className="map-grid">
@@ -277,11 +284,11 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
           {canAdmin && "flow" in shown && !isBuiltIn(shown.flow) && shown.type !== "blank" && !openMap && unmapped.length > 0 && (
             <label className="map-to">Link here<select value="" onChange={(e) => e.target.value && mapTo(e.target.value, shown.flow, shown.type)}><option value="">Choose an unlinked blueprint</option>{unmapped.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
           )}
+          {openMap && canAdmin && <label className="map-to">Target date, days after start<input inputMode="numeric" style={{ width: 90 }} placeholder="None" value={openMap.targetDays ?? ""} onChange={(e) => setMap(openMap.id, { targetDays: e.target.value ? Math.max(1, Math.min(1095, Number(e.target.value) || 1)) : undefined })} /></label>}
           {openFlow ? (
             <div className="map-lanes">
               {LAYERS.map((layer) => {
                 const lanes = openFlow.stages.filter((x) => x.layer === layer && stepOf(x) !== "closed");
-                const starters = openType ? startersBy(openFlow, openType) : new Map<string, string[]>();
                 return lanes.length === 0 ? null : (
                   <section key={layer} aria-label={layerName(layer)}>
                     <h3 className="flow-phase">{layerName(layer)}</h3>
@@ -291,7 +298,19 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
                         {openMap && canAdmin
                           ? <textarea rows={1} aria-label={`Done when, for ${x.name}`} placeholder="Done when…" maxLength={200} value={openMap.lines[x.id] ?? ""} onChange={(e) => setMap(openMap.id, { lines: { ...openMap.lines, [x.id]: e.target.value.replace(/\n/g, " ") } })} />
                           : <span>{openMap ? (openMap.lines[x.id] ?? "") : guideFor({ blueprints }, openFlow, x, openType ?? "blank")}</span>}
-                        {starters.get(x.id) && <p className="flow-starters small muted">Starts with: {starters.get(x.id)!.join(" · ")}</p>}
+                        {/* What a new project starts with under this lane: read in a standard blueprint, changed in your own */}
+                        {(shownStarters.some((st) => st.lane === x.id) || (openMap && canAdmin)) && (
+                          <div className="bp-starters">
+                            {shownStarters.map((st, n) => st.lane !== x.id ? null : openMap && canAdmin ? (
+                              <div key={n} className="bp-starter">
+                                <select aria-label="Kind" value={st.kind} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { lane: y.lane, title: y.title, kind: e.target.value as StarterKind } : y)))}>{STARTERS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+                                <input aria-label="Starter" value={st.title} maxLength={200} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { ...y, title: e.target.value } : y)))} />
+                                <button type="button" className="chip" aria-label={`Remove ${st.title}`} onClick={() => setStarters(shownStarters.filter((_y, m) => m !== n))}>Remove</button>
+                              </div>
+                            ) : <p key={n} className="small muted bp-read"><span className="tag">{STARTER_NAME[st.kind]}</span> {st.title}</p>)}
+                            {openMap && canAdmin && shownStarters.length < 80 && <button type="button" className="chip add" onClick={() => setStarters([...shownStarters, { lane: x.id, kind: layer === "next" ? "handoff" : layer === "observation" ? "check" : "discovery", title: "New starter" }])}>Add starter</button>}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </section>

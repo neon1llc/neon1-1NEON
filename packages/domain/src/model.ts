@@ -140,13 +140,22 @@ export type Suspension = z.infer<typeof Suspension>;
 
 
 /**
- * A blueprint: what a project of one type starts with in a workflow, as a "Done when" line by lane ID. It is
- * linked while it names one of the organization's own workflows and a type, and otherwise kept unlinked
+/** The kinds of item a blueprint can start a project with */
+export const StarterKind = z.enum(["discovery", "asset", "requirement", "metric", "check", "handoff"]);
+export type StarterKind = z.infer<typeof StarterKind>;
+
+/**
+ * A blueprint: what a project of one type starts with in a workflow. Each lane's "Done when" line by lane
+ * ID, the starters (questions, systems, requirements, measures, checks, handover steps) under the lane where
+ * each is due, and a target date so many days after the start. It is linked while it names one of the
+ * organization's own workflows and a type, and otherwise kept unlinked
  */
 export const Blueprint = z.object({
   id: z.string().min(1).max(40),
   name: z.string().trim().min(1).max(60),
   lines: z.record(z.string().max(40), z.string().max(200)),
+  starters: z.array(z.object({ lane: z.string().max(40), kind: StarterKind, title: z.string().trim().min(1).max(200), fields: z.record(z.string(), z.unknown()).optional() })).max(80).optional(),
+  targetDays: z.number().int().min(1).max(1095).optional(),
   flow: z.string().max(40).optional(),
   type: z.string().max(40).optional(),
   // The workflow its lines were written against, to name its lanes while it is unlinked

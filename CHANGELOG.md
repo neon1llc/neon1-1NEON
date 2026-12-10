@@ -6,7 +6,7 @@
 
 ### Added
 - Workflows: Core (one lane per NEON phase), Established (the nine lanes so far), and Full (seventeen) come with 1NEON, read-only. Duplicate one in Settings to make your own lanes under the four phases. Choose a default, a workflow per project type, or one for a single project. Lanes an organization had already changed are kept as a workflow of its own.
-- Blueprints: what a project of each type starts with in each workflow. 1NEON's 24 can be read and duplicated; a copy stays unlinked until it is linked to a workflow of your own and a project type.
+- Blueprints: what a project of each type starts with in each workflow: what each lane asks, its starter questions, measures, checks, and handover steps, and a default target date. 1NEON's 24 can be read and duplicated; a copy stays unlinked until it is linked to a workflow of your own and a project type.
 - Boards have a Phases / Lanes switch: every project under its NEON phase, or each workflow's own lanes. All clients always shows neon1's own lanes, whatever a client's are.
 - Project types follow neon1's seven services, plus Blank: Cloud, DevOps, and AI replaces Cloud migration and AI assistant, and Tech support replaces Personal or home tech. Earlier projects keep their type.
 - super can delete a client organization when it asks, from its Settings, by typing its name and recording who asked. Locked copies of its signatures and records are written first, and nothing is removed if they can't be.

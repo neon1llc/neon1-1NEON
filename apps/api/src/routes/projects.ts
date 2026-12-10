@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { CreateProjectInput, assessed, benchStage, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf } from "@1neon/domain";
+import { CreateProjectInput, assessed, benchStage, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -43,6 +43,9 @@ export function projectRoutes(app: App, k: Kit) {
     const bench = input.workflow === "bench" && !isQuickFix({ template: tpl.id });
     if (input.flow && !workflowsOf(t).some((w) => w.id === input.flow)) fail(400, "invalid", "That workflow doesn't exist.");
     const lanes = stagesFor(t, { flow: input.flow, template: tpl.id });
+    // The linked blueprint's default target date, when the project names none
+    const using = flowOf(t, { flow: input.flow, template: tpl.id });
+    const days = isBuiltIn(using.id) ? undefined : blueprintFor(t, using.id, tpl.id)?.targetDays;
     const shown = lanes.find((s) => !s.hidden) ?? lanes[0]!;
     const propose = laneAt(lanes, "propose");
     const first = bench ? benchStage(lanes) : input.start === "proposal" ? (propose && !propose.hidden ? propose : shown) : shown;
@@ -64,7 +67,7 @@ export function projectRoutes(app: App, k: Kit) {
       stageEnteredAt: ts,
       health: "not_started",
       rank: rankBetween("", siblings[0]?.rank ?? ""),
-      targetDate: input.targetDate,
+      targetDate: input.targetDate ?? (days ? new Date(Date.parse(ts) + days * 86_400_000).toISOString().slice(0, 10) : undefined),
       people: input.people,
       flags: input.flags,
       archived: false,
@@ -89,7 +92,7 @@ export function projectRoutes(app: App, k: Kit) {
     if (input.example) push({ kind: "discovery", title: "One real example of how it works today", body: input.example, status: "done" });
     else if (input.template !== "blank" && !isQuickFix(project)) push({ kind: "discovery", title: "One real example of how it works today" });
     // The template's items, each in its own starting status when it names one (a quote starts as a draft)
-    for (const ti of tpl.items) push({ kind: ti.kind, title: ti.title, body: ti.body ?? "", fields: ti.fields ?? {}, ...(ti.status ? { status: ti.status } : {}) });
+    for (const ti of starterItems(t, { flow: input.flow, template: tpl.id })) push({ kind: ti.kind, title: ti.title, body: ti.body ?? "", fields: ti.fields ?? {}, ...(ti.status ? { status: ti.status } : {}) });
     for (const m of input.metrics) push({ kind: "metric", title: m.title, fields: { unit: m.unit, baseline: m.baseline, target: m.target, direction: m.baseline !== undefined && m.target !== undefined && m.target < m.baseline ? "down" : "up", baselineDate: m.baseline !== undefined ? ts.slice(0, 10) : undefined, readings: [] } });
     // A project, its starter items, its audit event, and its request key land in one transaction or
     // not at all. The largest template (14 items) plus an example and 10 measures is 25 items, far

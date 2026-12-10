@@ -3500,3 +3500,9 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 /* The type names stay in view while the grid scrolls sideways */
 .map-grid tbody th, .map-grid thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
 @media (max-width: 760px) { .map-grid tbody th { white-space: normal; min-width: 120px; max-width: 140px; } }
+
+/* A blueprint's starters under each lane */
+.bp-starters { grid-column: 1 / -1; display: grid; gap: var(--sp-1); justify-items: start; padding-inline-start: var(--sp-3); border-inline-start: 2px solid var(--line); }
+.bp-starter { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; width: 100%; }
+.bp-read { margin: 0; }
+@media (max-width: 760px) { .bp-starter { grid-template-columns: minmax(0, 1fr) auto; } .bp-starter input { grid-column: 1 / -1; grid-row: 1; } }

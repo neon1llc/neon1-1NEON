@@ -4,7 +4,7 @@
 // of a blueprint is the organization's to change, and to link to one of its own workflows and a type.
 
 
-import { KIND_LAYER, type Blueprint, type ItemKind, type Layer, type Stage, type Step, type Tenant, type Workflow } from "./model.ts";
+import { KIND_LAYER, StarterKind, type Blueprint, type ItemKind, type Layer, type Stage, type Step, type Tenant, type Workflow } from "./model.ts";
 import { stepOf } from "./model.ts";
 import { TEMPLATES, type TemplateItem } from "./defaults.ts";
 import { BUILT_IN_WORKFLOWS, CORE, ESTABLISHED, FULL, flowOf, isBuiltIn } from "./workflows.ts";
@@ -270,4 +270,30 @@ export function stagesFor(t: Pick<Tenant, "stages" | "workflows" | "scheme" | "b
   const flow = flowOf(t, p);
   if (!p || serviceOf(p.template) === "blank") return flow.stages;
   return flow.stages.map((s) => { const exit = guideFor(t, flow, s, p.template); return exit === s.exit ? s : { ...s, exit }; });
+}
+
+
+const STARTER_KINDS: readonly string[] = StarterKind.options;
+
+/** A type's starters in a workflow, each under the lane where it is due: what a copy of the blueprint starts with */
+export function startersOf(t: Pick<Tenant, "blueprints">, flow: Workflow, template: string): NonNullable<Blueprint["starters"]> {
+  const own = blueprintFor(t, flow.id, template)?.starters;
+  if (own && !isBuiltIn(flow.id)) return own;
+  const items = TEMPLATES.find((x) => x.id === serviceOf(template))?.items ?? [];
+  return items.filter((i) => STARTER_KINDS.includes(i.kind)).flatMap((i) => { const lane = dueLane(flow, i); return lane ? [{ lane: lane.id, kind: i.kind as StarterKind, title: i.title, ...(i.fields ? { fields: i.fields } : {}) }] : []; });
+}
+
+/**
+ * What a new project starts with: its type's items, with the questions, systems, requirements, measures,
+ * checks, and handover steps replaced by the linked blueprint's when it has its own
+ */
+export function starterItems(t: Pick<Tenant, "stages" | "workflows" | "scheme" | "blueprints">, p: { flow?: string; template: string }): TemplateItem[] {
+  const items = TEMPLATES.find((x) => x.id === p.template)?.items ?? [];
+  const flow = flowOf(t, p);
+  const own = isBuiltIn(flow.id) ? undefined : blueprintFor(t, flow.id, p.template)?.starters;
+  if (!own || p.template === "blank") return items;
+  // In the lanes' order, so a project reads from its first lane to its last
+  const at = new Map(flow.stages.map((s, i) => [s.id, i]));
+  const mine = [...own].sort((a, b) => (at.get(a.lane) ?? 99) - (at.get(b.lane) ?? 99)).map((s): TemplateItem => ({ kind: s.kind, title: s.title, ...(s.fields ? { fields: s.fields } : {}) }));
+  return [...mine, ...items.filter((i) => !STARTER_KINDS.includes(i.kind))];
 }
