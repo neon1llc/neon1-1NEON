@@ -46,6 +46,9 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- Help behind ? and the FAQs come from neon1's corpus, the one source for their words, so the portal and neon1.tech say the same thing.
+- Neo's replies show lists inside lists as nested lists.
+- The neon1 mark in the public bar, the menu, and email is drawn at the same weight as Neo's launcher.
 - The menu's rows scroll between the 1NEON row and the neon1 row, which stay put; a shadow (a glow in the dark) marks an edge with more rows past it.
 - Normalize reads with its plain meaning, "the normal way you work", on the NEON path, in the tour, and in the FAQ.
 - Search sits beside the help button in the top bar, with its icon in the accent color.
