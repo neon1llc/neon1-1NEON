@@ -804,6 +804,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   // Every item call goes through this project's API path
   const path = `/t/${org.id}/projects/${project.id}`;
   const decisions = items.filter((i) => i.kind === "decision");
+  const replaced = (d: Item) => decisions.some((x) => (x.fields.supersedes as string[] | undefined)?.includes(d.id));
   // Quick edits (done, readings): on a conflict, say so and show the latest instead of a dialog
   // True once saved; on a failure the caller keeps what the person typed (EP-03)
   const patch = async (item: Item, body: Record<string, unknown>): Promise<boolean> => {
@@ -874,9 +875,14 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   return (
     <div className="kinds">
       {/* Approved decisions sit at the top of Needs as read-only banners */}
-      {layer === "needs" && decisions.map((d) => (
-        <DecisionCard key={d.id} d={d} superseded={decisions.some((x) => (x.fields.supersedes as string[] | undefined)?.includes(d.id))} />
-      ))}
+      {/* The decision in force leads; ones it replaced wait under one fold */}
+      {layer === "needs" && decisions.filter((d) => !replaced(d)).map((d) => <DecisionCard key={d.id} d={d} />)}
+      {layer === "needs" && decisions.some(replaced) && (
+        <details className="n1-fold n1-more decisions-earlier">
+          <summary>Earlier {decisions.filter(replaced).length === 1 ? "decision" : `decisions (${decisions.filter(replaced).length})`}</summary>
+          {decisions.filter(replaced).map((d) => <DecisionCard key={d.id} d={d} superseded />)}
+        </details>
+      )}
       {KINDS_IN(layer).filter((k) => !folded.includes(k)).map(group)}
       {/* A finished phase shows what it holds; its empty groups wait in one fold for anything added late */}
       {folded.length > 0 && canWrite && !project.archived && (

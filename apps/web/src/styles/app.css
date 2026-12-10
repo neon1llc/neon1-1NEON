@@ -2953,7 +2953,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 @media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
   .kinds { columns: 2; column-gap: var(--sp-6); }
   .kinds > * { break-inside: avoid; }
-  .kinds > #options, .kinds > .decision, .kinds > .card, .kinds > .kinds-late { column-span: all; }
+  .kinds > #options, .kinds > .decision, .kinds > .card, .kinds > .kinds-late, .kinds > .decisions-earlier { column-span: all; }
   .settings { grid-template-columns: 11rem minmax(0, 1fr); }
   .settings-main { display: block; columns: 2; column-gap: var(--sp-4); }
   .settings-main > *, .settings-main > .profile-form > section { break-inside: avoid; margin-bottom: var(--sp-4); }
@@ -3470,6 +3470,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
    line, its name beside its Add, not a heading over a lone button */
 .kinds .kind-group > .section-h:first-child { margin-top: 0; }
 /* A finished phase's empty groups, folded under one line */
+.decisions-earlier { margin-bottom: var(--sp-4); }
+.decisions-earlier > summary { font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
+.decisions-earlier > .decision { margin-top: var(--sp-2); }
 .kinds-late > summary { font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
 .kinds-late { margin-bottom: var(--sp-4); }
 .kinds-late > .kinds { padding-top: var(--sp-3); }
