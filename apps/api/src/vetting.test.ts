@@ -9,8 +9,8 @@ const v = new RealVetting();
 describe("places", () => {
   it("finds cities, towns, and neighborhoods in their state, in their proper spelling", async () => {
     expect(await v.place("albany", "NY")).toBe("Albany");
-    expect(await v.place("Bayside", "NY")).toBe("Bayside");
-    expect(await v.place("Oakland Gardens", "ny")).toBe("Oakland Gardens");
+    expect(await v.place("Schenectady", "NY")).toBe("Schenectady");
+    expect(await v.place("Clifton Park", "ny")).toBe("Clifton Park");
     expect(await v.place("Cumming", "GA")).toBe("Cumming");
     expect(await v.place("St. Louis", "MO")).toMatch(/Louis/);
     expect(await v.place("Saint Louis", "MO")).toMatch(/Louis/);
@@ -24,7 +24,7 @@ describe("places", () => {
     expect(await v.place("Albany", "HI")).toBeUndefined();
   });
   it("stores a place as City, ST, the state alone, or a place outside the US as typed", async () => {
-    expect(await placeCheck(v, "queens, NY")).toEqual({ place: "Queens, NY" });
+    expect(await placeCheck(v, "troy, NY")).toEqual({ place: "Troy, NY" });
     expect(await placeCheck(v, "New York, NY")).toEqual({ place: "New York, NY" });
     expect(await placeCheck(v, "NJ")).toEqual({ place: "New Jersey" });
     // Not a US state: a place outside the US, kept as typed; a US town the list misses is kept too

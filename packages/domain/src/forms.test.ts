@@ -84,7 +84,7 @@ describe("places", () => {
     expect(joinPlace("", "ny")).toBe("New York");
     expect(splitPlace("Albany, NY")).toEqual({ city: "Albany", state: "NY" });
     expect(splitPlace("New York")).toEqual({ city: "", state: "NY" });
-    expect(splitPlace("Queens, New York")).toEqual({ city: "Queens", state: "NY" });
+    expect(splitPlace("Troy, New York")).toEqual({ city: "Troy", state: "NY" });
     expect(stateCode("Puerto Rico")).toBe("PR");
     expect(placeShapeProblem("Albany", "")).toMatch(/state/);
     expect(placeShapeProblem("", "NY")).toBeUndefined();

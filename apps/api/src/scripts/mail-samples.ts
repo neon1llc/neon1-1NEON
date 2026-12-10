@@ -42,10 +42,10 @@ export function samples(): Sample[] {
 
   // 1NEON Reach: important free-account actions, to neon1 only
   const free = { orgName: "Kim Dental", trial: true, ref: "NP-0002", by: "Dana Kim", byEmail: "dana@example.com", at, url: "https://dev.neon1.tech/1NEON/o/kim-dental/workspace", operator: true, zone: "America/New_York", settingsUrl: "https://dev.neon1.tech/1NEON/me" };
-  const kimDental = { place: "Queens, NY", link: "https://kimdental.example", prospect: { kind: "dental", found: "linkedin" } };
+  const kimDental = { place: "Troy, NY", link: "https://kimdental.example", prospect: { kind: "dental", found: "linkedin" } };
   const details = prospectFacts({ ...kimDental, prospect: { kind: "other", kindOther: "A dental practice", found: "other", foundOther: "LinkedIn" } });
-  add("1neon-reach-signup", "reach", noticeEmail({ ...free, action: "prospect.signedup", summary: "Dana Kim (dana@example.com) signed up as Kim Dental (NP-0002), A dental practice, Queens, NY, https://kimdental.example, found via LinkedIn", important: true, button: "Open the account", details }));
-  const ask = { who: "Dana Kim", email: "dana@example.com", org: "Kim Dental", ref: "NP-0002", free: true, place: "Queens, NY", link: "https://kimdental.example", url: free.url, at };
+  add("1neon-reach-signup", "reach", noticeEmail({ ...free, action: "prospect.signedup", summary: "Dana Kim (dana@example.com) signed up as Kim Dental (NP-0002), A dental practice, Troy, NY, https://kimdental.example, found via LinkedIn", important: true, button: "Open the account", details }));
+  const ask = { who: "Dana Kim", email: "dana@example.com", org: "Kim Dental", ref: "NP-0002", free: true, place: "Troy, NY", link: "https://kimdental.example", url: free.url, at };
   add("1neon-reach-assessment", "reach", requestEmail({ ...ask, kind: "assessment", what: "an assessment", note: "The intake form first, then the billing sheet." }));
   add("1neon-reach-call", "reach", requestEmail({ ...ask, kind: "call", what: "a call", note: "" }));
 

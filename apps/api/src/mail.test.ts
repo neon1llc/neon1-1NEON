@@ -223,10 +223,10 @@ describe("every email", () => {
 
   it("lists a signup's details as facts instead of one long sentence", async () => {
     const { noticeEmail, prospectFacts } = await import("./emails.ts");
-    const details = prospectFacts({ place: "Queens, NY", link: "https://kimdental.example", prospect: { kind: "other", kindOther: "A dental practice", found: "other", foundOther: "LinkedIn" } });
-    const m = noticeEmail({ orgName: "Kim Dental", trial: true, ref: "NP-0002", by: "Tomas Greer", byEmail: "tomas@example.com", action: "prospect.signedup", summary: "Tomas Greer (tomas@example.com) signed up as Kim Dental (NP-0002), A dental practice, Queens, NY", url: "https://x/ws", operator: true, important: true, details });
+    const details = prospectFacts({ place: "Troy, NY", link: "https://kimdental.example", prospect: { kind: "other", kindOther: "A dental practice", found: "other", foundOther: "LinkedIn" } });
+    const m = noticeEmail({ orgName: "Kim Dental", trial: true, ref: "NP-0002", by: "Tomas Greer", byEmail: "tomas@example.com", action: "prospect.signedup", summary: "Tomas Greer (tomas@example.com) signed up as Kim Dental (NP-0002), A dental practice, Troy, NY", url: "https://x/ws", operator: true, important: true, details });
     expect(m.subject).toBe("Free account created: Kim Dental (NP-0002)");
-    expect(m.text).toMatch(/Where\s+Queens, NY/);
+    expect(m.text).toMatch(/Where\s+Troy, NY/);
     expect(m.text).toMatch(/Link\s+https:\/\/kimdental\.example/);
     expect(m.text).toMatch(/Found neon1 via\s+LinkedIn/);
     expect(m.text).toContain("Tomas Greer created a free account.");
