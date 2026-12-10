@@ -70,7 +70,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
   useEffect(() => { if (picked && shown && !picked.startsWith(shown)) setPicked(undefined); }, [shown, picked]);
 
   const wait = gate([cal], { compact: true });
-  if (!data || !shown || !today) return <section className="card coming" aria-busy={cal.isPending} data-tour="coming-up"><h2 className="section-h">Calendar</h2>{cal.isError && wait}</section>;
+  if (!data || !shown || !today) return <section className="card coming" aria-busy={cal.isPending} data-tour="coming-up"><h2 className="section-h">Coming up</h2>{cal.isError && wait}</section>;
 
   // The month's days, Monday first, with blanks before the 1st so each row is one week
   const first = `${shown}-01`;
