@@ -142,6 +142,8 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- Report a bug's mark sits centered in its button.
+- The profile's Text messages heading sits one gap above its first line.
 - A to-do chip in a checklist line shows one status.
 - Trin's page citations open the page.
 - The search box closes when the page changes and opens empty.
