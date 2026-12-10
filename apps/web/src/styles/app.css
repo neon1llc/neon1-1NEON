@@ -3462,6 +3462,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .kinds .kind-group > .section-h:first-child { margin-top: 0; }
 /* A finished phase's empty groups, folded under one line */
 .kinds-late > summary { font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
+.kinds-late { margin-bottom: var(--sp-4); }
 .kinds-late > .kinds { padding-top: var(--sp-3); }
 .item-meta { justify-content: flex-end; justify-self: end; }
 .kind-group.bare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
