@@ -79,7 +79,7 @@ They're the project's health, as the team sets it. A new project is **Not assess
 The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview.
 
 ### What is a blueprint?
-What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of its three workflows. Duplicate one to change it. A copy stays **unlinked** until you link it to a workflow of your own and a project type.
+What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of its three workflows. Duplicate one to change its starters, add people with their roles, and set a target date in days after the start. A copy stays **unlinked** until you link it to a workflow of your own and a project type; from then on, a new project of that type starts with all of it.
 
 ### What if we rename, reorder, or remove lanes?
 Projects follow the new names and order. A hidden lane still shows while a project is in it, and a project in a removed lane moves to the nearest lane in the same phase. The lane you mark as Decide still asks for an approved option, and Closed still ends a project.

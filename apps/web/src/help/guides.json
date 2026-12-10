@@ -277,7 +277,7 @@
     "Admins download a copy of everything under Your data.",
     "Open Core, Established, or Full to see its lanes. Duplicate one to make a workflow of your own, then add, rename, reorder, limit, or hide its lanes.",
     "Choose the default workflow, and a different one for any project type.",
-    "Under Blueprints, pick a type in a workflow to see what each lane asks. Duplicate a blueprint, change it, and link it to a workflow of your own."
+    "Under Blueprints, pick a type in a workflow to see what each lane asks. Duplicate a blueprint to change its starters, add people with their roles, and set a target date in days after the start, then link it to a workflow of your own."
    ],
    "tour": [
     {
