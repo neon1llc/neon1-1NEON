@@ -78,7 +78,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
   const chunks: Chunk[] = [];
   const stage = new Map(stages.map((x) => [x.id, x.name]));
   const add = (c: Omit<Chunk, "hash">) => { if (c.text.trim()) chunks.push({ ...c, hash: sha(c.text) }); };
-  for (const pg of await repo.listPages(tid, undefined)) split(pg.text).forEach((t, n) => add({ title: `Page: ${pg.title}${n ? ` (part ${n + 1})` : ""}`, href: `/1NEON/o/${slug}/documents`, text: `${pg.title}\n${t}` }));
+  for (const pg of await repo.listPages(tid, undefined)) split(pg.text).forEach((t, n) => add({ title: `Page: ${pg.title}${n ? ` (part ${n + 1})` : ""}`, href: `/1NEON/o/${slug}/workspace#page-${pg.id}`, text: `${pg.title}\n${t}` }));
   await Promise.all(projects.map(async (p) => {
     const base = `/1NEON/o/${slug}/projects/${p.key}`;
     const [list, pages] = await Promise.all([repo.listItems(tid, p.id), repo.listPages(tid, p.id)]);
@@ -91,7 +91,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
       add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body, risk && `Likelihood: ${risk.likelihood}`, risk && `Impact: ${risk.impact}`, risk && `Mitigation: ${risk.mitigation}`, risk?.became && `Became: ${risk.became}`].filter(Boolean).join("\n") });
     }
     for (const pg of pages) {
-      const href = pg.id === MAIN_PAGE ? `${base}/page` : base;
+      const href = pg.id === MAIN_PAGE ? `${base}/page` : `${base}/page#page-${pg.id}`;
       split(pg.text).forEach((t, n) => add({ title: `${p.key} page${pg.id === MAIN_PAGE ? "" : `: ${pg.title}`}${n ? ` (part ${n + 1})` : ""}`, href, projectId: p.id, text: t }));
     }
   }));
