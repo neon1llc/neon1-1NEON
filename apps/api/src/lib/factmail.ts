@@ -92,28 +92,26 @@ const STYLES = `
 }`;
 
 
-// The neon1 mark drawn as nested filled boxes: each arc is a green box with a rounded top-right corner, with a box in the
-// card's white inset by the stroke, and the next arc inset by the gap. Filled boxes, not borders, because mail apps snap
-// borders to whole pixels (Chrome draws any border under 2px at 1px) but draw box edges at their true fractional place.
-// Scaled from the 64-unit site mark so it sits beside 13px text as the site's logo does, at a 5/3px stroke: the stem
-// width of the wordmark's letters (1px read too thin beside them, 2px too heavy). The stems run long and are clipped
-// at one line, so they end level. HTML, not an image, so a mail app that recolors for dark mode recolors the logo with
-// the text and the card. Outlook for Windows ignores border-radius, so it gets the image
+// The neon1 mark drawn as nested filled boxes: each arc is a green box with a rounded top-right corner, holding a box in
+// the card's white inset by the stroke, which holds the next arc inset by the gap. Filled boxes, not borders: mail apps
+// snap borders to whole pixels (Chrome draws any border under 2px at 1px) and join a top and right border with a
+// diagonal seam. Sized like the site's logo beside 13px text, with a 5/3px stroke, the stem width of the wordmark's
+// letters (1px read too thin beside them, 2px too heavy). Every stem edge sits on a third of a pixel, so a 3x phone
+// draws each stem as the same five device pixels. The stems run long and are clipped at one line, so they end level.
+// HTML, not an image, so a mail app that recolors for dark mode recolors the logo with the text and the card. Outlook
+// for Windows ignores border-radius, so it gets the image
 function markHtml() {
-  const k = 0.5, px = (n: number) => +n.toFixed(2), w = 1.67;
-  // Arc radii in mark units, widest first; each arc nests one stroke gap inside the last
-  const radii = [24, 18, 12, 6], gap = px(6 * k - w);
-  const outerW = (r: number) => px(r * k + w / 2);
-  const h = px(60 * k - (6 * k - w / 2));
+  const t = (n: number) => +n.toFixed(3), w = 5 / 3, gap = 4 / 3, h = 28;
+  // Outer edge of each arc's stem, in px from the left of its half, widest first; each sits one stroke and gap inside the last
+  const edges = [13, 10, 7, 4];
   const fill = (cls: string, color: string, width: number, height: number, radius: number, pad: number, inner: string) =>
-    `<div class="${cls}" style="width:${px(width)}px;height:${px(height)}px;padding:${pad}px ${pad}px 0 0;background:${color};border-top-right-radius:${px(radius)}px;font-size:0;line-height:0">${inner}</div>`;
-  const arcs = radii.reduceRight((inner, r, i) => {
-    const top = i * (w + gap), H = h + 3 - top, W = outerW(r);
-    const hole = fill("mkh", "#ffffff", W - w - (inner ? gap : 0), H - w - (inner ? gap : 0), W - w, inner ? gap : 0, inner);
-    return fill("mk", BRAND, W - w, H - w, W, w, hole);
+    `<div class="${cls}" style="width:${t(width)}px;height:${t(height)}px;padding:${t(pad)}px ${t(pad)}px 0 0;background:${color};border-top-right-radius:${t(radius)}px;font-size:0;line-height:0">${inner}</div>`;
+  const arcs = edges.reduceRight((inner, W, i) => {
+    const H = h + 3 - i * (w + gap), p = inner ? gap : 0;
+    return fill("mk", BRAND, W - w, H - w, W, w, fill("mkh", "#ffffff", W - w - p, H - w - p, W - w, p, inner));
   }, "");
-  const cell = `<td valign="top" style="width:${outerW(24)}px;padding:0"><div style="height:${h}px;overflow:hidden">${arcs}</div></td>`;
-  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${cell}<td style="width:${px(4 * k - w / 2)}px;padding:0"></td>${cell}</tr></table><!--<![endif]-->`
+  const half = `<td valign="top" style="width:13px;padding:0"><div style="height:${h}px;overflow:hidden">${arcs}</div></td>`;
+  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${half}<td style="width:1px;padding:0"></td>${half}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
 
