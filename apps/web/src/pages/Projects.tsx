@@ -15,6 +15,7 @@ import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
 import { prefs } from "../lib/prefs.ts";
+import "../styles/projects-list-menu.css";
 
 
 // How the list can be ordered, in plain words
@@ -164,7 +165,7 @@ export function Projects() {
       )}
       {wait ? null : view === "list" ? (
         // One row per project: key and name, lane with its days, health (or closed and when), whose move it is, its owner, and target date
-        <div className="ptable slide-stage" data-tour="project-list" role="table" aria-label="Projects">
+        <div className="ptable slide-stage projects-list" data-tour="project-list" role="table" aria-label="Projects">
           {list.length > 0 && (
             <div className="ptr head" role="row">
               <span role="columnheader">Project</span><span role="columnheader">Lane</span><span role="columnheader">Health</span><span role="columnheader">Waiting on</span><span role="columnheader">Owner</span><span role="columnheader">Target</span><span role="columnheader"><span className="sr">Actions</span></span>

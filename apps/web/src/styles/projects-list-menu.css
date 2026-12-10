@@ -1,0 +1,16 @@
+/* Keep an open project-row menu in reserved space within its row, so it cannot cover the row's text. */
+.projects-list .ptr:has(.row-menu-list) {
+  align-items: flex-start;
+  padding-block-end: var(--sp-6);
+  z-index: 21;
+}
+
+.projects-list .ptr-more,
+.projects-list .ptr-more .row-menu {
+  position: static;
+}
+
+.projects-list .row-menu-list {
+  inset: auto var(--sp-2) var(--sp-0) auto;
+  translate: none;
+}
