@@ -1,5 +1,5 @@
 // apps/web/src/pages/Proposal.tsx - /o/:slug/projects/:key/proposal: the project's proposal as one
-// document, laid out like neon1's letters and proposals (a letterhead, green section bars, arrow
+// document, laid out like neon1's documents (a letterhead, green section heads over a hairline, arrow
 // bullets, a cost table, and an agreement block), ready to read, print, save as a PDF, or download as
 // Word. It shows an issued revision exactly as it was frozen (?r=2 for an earlier one), or the live
 // draft (?draft=1) built from the project's records the same way Issue freezes them.
@@ -43,7 +43,7 @@ function Body({ text }: { text: string }) {
 }
 
 
-/** A green bar with white caps, as each section of neon1's proposals opens */
+/** A section head as neon1's documents draw it: green words over a green hairline */
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="pp-section">
     <h2 className="pp-bar">{title}</h2>

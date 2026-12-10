@@ -126,7 +126,7 @@ export function blockParagraphs(blocks: Block[]): { text: string; opt?: string; 
 /** Build the .docx for one issued revision and hand it to the browser as a download */
 export async function downloadDocx(p: Pick<ProposalFields, "number" | "rev" | "issuedAt" | "checkBy" | "note">, s: ProposalSnapshot, slug: string, opts: { accepted?: Acceptance; fictional?: string } = {}) {
   const d = await import("docx");
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, Table, TableRow, TableCell, WidthType, AlignmentType, PageNumber, ShadingType } = d;
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, Table, TableRow, TableCell, WidthType, AlignmentType, PageNumber, BorderStyle } = d;
   const ref = proposalRef(p.number, p.rev);
   const green = "1F7A4D";
   const cell = (text: string, bold = false) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text, bold, size: 18 })] })] });
@@ -135,7 +135,9 @@ export async function downloadDocx(p: Pick<ProposalFields, "number" | "rev" | "i
     switch (b.t) {
       case "title": return new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: b.text, bold: true })] });
       case "para": return new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: b.text, size: b.size, color: b.color, italics: b.italics })] });
-      case "bar": return new Paragraph({ heading: HeadingLevel.HEADING_2, shading: { type: ShadingType.CLEAR, fill: green, color: "auto" }, spacing: { before: 240, after: 120 }, children: [new TextRun({ text: ` ${b.text.toUpperCase()} `, bold: true, color: "FFFFFF" })] });
+      // A section head as neon1's documents draw it: green over a green hairline (no solid bar). The words stay the
+      // paragraph blockParagraphs expects, so a marked-up copy of an earlier file still compares
+      case "bar": return new Paragraph({ heading: HeadingLevel.HEADING_2, border: { bottom: { color: "00A651", size: 8, space: 2, style: BorderStyle.SINGLE } }, spacing: { before: 280, after: 120 }, children: [new TextRun({ text: ` ${b.text.toUpperCase()} `, bold: true, color: green, size: 24 })] });
       case "sub": return new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: b.text, bold: true, color: green })] });
       case "bullet": return new Paragraph({ bullet: { level: 0 }, children: [new TextRun(b.text)] });
       case "head": return new Paragraph({ heading: HeadingLevel.HEADING_3, spacing: { before: 200 }, children: [new TextRun({ text: `${b.code}  `, color: "777777", size: 18 }), new TextRun({ text: b.title, bold: true }), new TextRun({ text: b.recommended ? "  (recommended)" : "" })] });

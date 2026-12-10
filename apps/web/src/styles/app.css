@@ -1613,7 +1613,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .cal-day-head .btn { white-space: nowrap; }
 
 /* --- Proposal (pages/Proposal.tsx): a paper page in neon1's letter look, in either theme --- */
-.proposal { --pp-green: #035704; --pp-ink: #16201a; --pp-muted: #55655b; --pp-line: #cfdcd2;
+.proposal { --pp-green: #035704; --pp-glow: #00a651; --pp-ink: #16201a; --pp-muted: #55655b; --pp-line: #cfdcd2;
   max-width: 860px; margin: 0 auto var(--sp-6); padding: var(--sp-6) var(--sp-6) var(--sp-5); background: #fff; color: var(--pp-ink);
   border: 1px solid var(--line); border-radius: var(--r-sm, 8px); font-size: var(--fs-ui); line-height: 1.5; font-family: var(--sans, inherit); }
 .proposal h2, .proposal h3 { font-family: inherit; }
@@ -1629,12 +1629,16 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .pp-title b { font-size: var(--fs-xl); line-height: 1.2; }
 .pp-title span:nth-child(2) { font-size: var(--fs-md); font-weight: 600; }
 .pp-facts, .pp-costs, .pp-duties { width: 100%; border-collapse: collapse; margin: 0 0 var(--sp-4); font-size: var(--fs-sm); }
-.pp-facts th, .pp-facts td, .pp-costs th, .pp-costs td, .pp-duties th, .pp-duties td { border: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
-.pp-facts th, .pp-costs thead th, .pp-duties thead th { background: #eef6f0; color: var(--pp-green); font-weight: 600; }
+/* Tables follow neon1's document tables (neon1.tech docs/design/documents.md): a green rule under small green column
+   names, hairlines between rows, no vertical rules or fills. The facts table is a label column over the same hairlines */
+.pp-facts th, .pp-facts td, .pp-costs th, .pp-costs td, .pp-duties th, .pp-duties td { border: 0; border-bottom: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
+.pp-costs thead th, .pp-duties thead th { border-bottom: 1.5px solid var(--pp-green); color: var(--pp-green); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; }
+.pp-facts th { padding-left: 0; color: var(--pp-green); font-weight: 600; }
+.pp-facts { border-top: 1.5px solid var(--pp-green); }
 .pp-facts th { width: 18%; white-space: nowrap; }
 .pp-duties td { width: 50%; }
 .pp-section { margin: 0 0 var(--sp-3); break-inside: auto; }
-.pp-bar { margin: var(--sp-4) 0 var(--sp-2); padding: var(--sp-1) var(--sp-2); background: var(--pp-green); color: var(--on-color); font-size: var(--fs-sm); letter-spacing: .08em; text-transform: uppercase; font-weight: 700; break-after: avoid; }
+.pp-bar { margin: var(--sp-5) 0 var(--sp-2); padding: 0 0 var(--sp-1); border-bottom: 1.5px solid var(--pp-glow); color: var(--pp-green); font-size: var(--fs-xl); line-height: 1.25; font-weight: 700; break-after: avoid; } /* neon1's document section head: green over a green hairline, as the Knowledge Center's pages and PDFs */
 .pp-sub { margin: var(--sp-2) 0 var(--sp-1); font-weight: 700; color: var(--pp-green); }
 .proposal p { margin: 0 0 var(--sp-2); }
 .pp-list { list-style: none; margin: 0 0 var(--sp-2); padding: 0; }
@@ -1648,9 +1652,10 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* The work behind an option's hours, as a narrow table */
 .pp-basis { margin: var(--sp-2) 0 var(--sp-3); break-inside: avoid; }
 .pp-hours { width: 100%; max-width: 560px; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); }
-.pp-hours th, .pp-hours td { border: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
-.pp-hours thead th { background: #eef6f0; color: var(--pp-green); font-weight: 600; }
-.pp-hours td:last-child, .pp-hours th:last-child { text-align: right; white-space: nowrap; }
+.pp-hours th, .pp-hours td { border: 0; border-bottom: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
+.pp-hours thead th { border-bottom: 1.5px solid var(--pp-green); color: var(--pp-green); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; }
+.pp-hours td:last-child, .pp-hours th:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pp-hours .total td { border-top: 1.5px solid var(--pp-ink); border-bottom: 0; }
 .pp-hours .total td { font-weight: 700; }
 .inv-hours { max-width: none; }
 .inv-hours td:first-child { white-space: nowrap; }

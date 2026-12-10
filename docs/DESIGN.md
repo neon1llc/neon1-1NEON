@@ -30,6 +30,8 @@ A component here overrides a step only where it must, with a comment saying why.
 
 The wordmark (`Wm`, neon1.tech's `.wm` rule) is for branding only: the public bar's logo, the menu's neon1.tech link, and letterheads. Everywhere else "neon1" is plain text at the text's size.
 
+The proposal, its Word file, and the invoice are neon1 documents and follow the site's document system (neon1-site `docs/design/documents.md`): section heads are green words over a green hairline (`.pp-bar`, no solid bar), tables are open (a green rule under small green column names, hairlines between rows, numbers right-aligned in tabular figures), and points keep the green arrow.
+
 Long documents (the legal pages, the service agreement, a proposal) take the site's section index through `components/PageIndex.tsx`, which loads `shared/page-index.js`. It shows only on three or more sections over a screen and a half. Working screens such as Home and Board don't take it.
 
 The public screens end in the site's legal strip (`shared/neon1.css`, `.legal`): theme choice, copyright and policy lines with backslashes between links, and "report bug \ feedback" level with Neo's launcher (`components/PublicFooter.tsx`). The dev and admin sign-ins copy this screen. References: GitHub's and Linear's sign-in pages, one panel over a quiet foot.
