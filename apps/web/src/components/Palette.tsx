@@ -7,7 +7,7 @@
 import { type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
@@ -34,7 +34,8 @@ const matches = (words: string[], text: string) => { const t = text.toLowerCase(
 export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { me: Me; org?: OrgSummary; prospect?: boolean; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void }) {
   const nav = useNavigate();
   // Operator commands stay in the All clients frame when it owns the current page
-  const all = useLocation().pathname.startsWith("/all/");
+  const loc = useLocation();
+  const all = loc.pathname.startsWith("/all/");
   const [q, setQ] = useState("");
   // Projects to jump to; fetched only while the palette is open
   const projects = useQuery({ queryKey: ["projects", org?.id], queryFn: () => read<Project[]>(`/t/${org!.id}/projects`, "array"), enabled: open && Boolean(org) });
