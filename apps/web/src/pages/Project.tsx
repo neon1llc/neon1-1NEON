@@ -249,6 +249,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
   // Changes and purchases waiting on the decision maker's initials
   const asks = initialsWaiting(items);
+  const mayInitial = !prospect && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok;
   // A quick fix says "quote" where a project says "proposal" and "option", and asks for one approval
   const quick = isQuickFix(p);
   // Moving on past Decide needs an approved option (or a reason, given on the board)
@@ -298,7 +299,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     const refused = owed.find((i) => failedOn(i, items));
     const first = refused ?? overdue[0] ?? owed[0]!;
     const f = InvoiceFields.parse(first.fields);
-    text = <>{refused ? <>The bank payment on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(payableOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}</>;
+    text = <>{refused ? <>The bank payment on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(payableOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}</>;
     action = { to: `${base}/execute#billing`, label: "See and pay" };
   } else if (me.operator && drafts.length) {
     text = <>{drafts.length === 1 ? `A ${String(drafts[0]!.fields.type)} invoice is` : `${drafts.length} invoices are`} drafted. Check {drafts.length === 1 ? "it" : "them"}, then issue.</>;
@@ -346,7 +347,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     // Every handover step is done: the decision maker's one signature accepts them
     text = quick ? <>neon1 says it's fixed. Check that it works, then accept it with one signature.</> : <>Every handover step is done. Check them, then accept the handover with one signature.</>;
     action = { to: `${base}/normalize`, label: quick ? "Check and accept" : "Review and accept" };
-  } else if (asks.length && !prospect && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
+  } else if (asks.length && mayInitial) {
     // A change to the agreed time or cost, or a purchase neon1 makes, waits on this person's initials
     text = <>{askWords(asks[0]!)}.{asks.length > 1 ? ` ${asks.length - 1} more ${asks.length === 2 ? "waits" : "wait"} on your initials.` : ""}</>;
     action = { to: `${base}/${layerSlug(KIND_LAYER[asks[0]!.kind])}#item-${asks[0]!.id}`, label: "Review and approve" };
