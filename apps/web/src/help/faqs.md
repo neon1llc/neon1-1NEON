@@ -48,8 +48,8 @@ The four phases of every project. **Needs** is what you want and the options, **
 ### What is the NEON path?
 The row of four phases at the top of every project: Needs, Execute, Observe, Normalize. The lit one is where the project stands, with its lane and how long it has been there. Tap a phase to open its work.
 
-### What are Overview, Page, Updates, Board, and Timeline?
-Five ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Board moves its items as cards, and Timeline plans them by date. Everyone sees the same work, and your pick is remembered.
+### What are Overview, Page, Updates, Board, Timeline, and NEON?
+Six ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Board moves its items as cards, Timeline plans them by date, and NEON opens each phase's work. Everyone sees the same work, and your pick is remembered.
 
 ### Can notes in a page become tasks?
 Yes. In a project's **Page**, select the words or put the cursor on the line, then press **Make a to-do**. The task shows on the Board and Timeline, its chip in the page shows its current status, and the task links back to the page.
@@ -58,7 +58,7 @@ Yes. In a project's **Page**, select the words or put the cursor on the line, th
 Type **#** in a project's **Page** and pick one of the project's items. The link shows the item's status and opens it. **Add call notes** starts a call's notes with today's date and lines for who was there, what was decided, and the actions.
 
 ### What can search find?
-Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Press **Ctrl K** or **⌘K** and type two letters or more.
+Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more.
 
 ### What is a risk?
 Something that could stop the agreed result. Add one under **Execute** with how likely it is, how bad it would be, and what's being done about it. Its date is the next review, and it stays open until it's dealt with.
@@ -91,7 +91,7 @@ They're the project's health, as the team sets it. A new project is **Not assess
 The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). Pick Core for small work, Established for most, and Full when more people follow each step. They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview. Once its work has started, only neon1 changes a project's workflow. Lanes you changed before there were several workflows became a workflow called **Custom**. Rename it in Settings.
 
 ### What is a blueprint?
-What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of its three workflows. Duplicate one to change its starters, add people with their roles, and set a target date in days after the start. A copy stays **unlinked** until you link it to a workflow of your own and a project type; from then on, a new project of that type starts with all of it.
+What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of its three workflows. Duplicate one to change its starters, add people with their roles, and set a target date in days after the start. A copy stays **unlinked** until you link it to a workflow of your own and a project type. From then on, a new project of that type starts with all of it.
 
 ### What if we rename, reorder, or remove lanes?
 Projects follow the new names and order. A hidden lane still shows while a project is in it, and a project in a removed lane moves to the nearest lane in the same phase. The lane you mark as Decide still asks for an approved option, and Closed still ends a project.
@@ -109,7 +109,7 @@ No. Each section shows an example and one-tap suggestions, and a short answer is
 The bell glows. Tap it to see what changed and who changed it. Important changes also email you, and you choose which under **Notifications** in your profile. [Watch it](/1NEON/live?play=listen).
 
 ### How do I comment or change an item?
-Tap its title to open its status, owner, due date, details, and comments, which your whole organization sees. [Watch it](/1NEON/live?play=build).
+Tap its title to open its status, owner, due date, details, and comments, which your whole organization sees. Status, owner, and due date save as you change them. Title and details save with **Save**. [Watch it](/1NEON/live?play=build).
 
 ### How do I check something off?
 Tick the box beside it. A choice between options counts once one is approved, and a measure at its target. Status updates, decisions, and uploaded files don't count, but a **File needed** does, ticked when you send it. [Watch it](/1NEON/live?play=handover).
@@ -117,20 +117,20 @@ Tick the box beside it. A choice between options counts once one is approved, an
 ### How do I delete something?
 Use the trash button or **Delete** in its panel, and confirm. Approved options and decisions can't be deleted, since they record what was agreed. Files can be deleted by their uploader and admins.
 
-### What does the onion next to a project mean?
-Progress. Needs is the center ring and Normalize the outside, each filling as work gets done.
-
 ### What does the board show?
-Every project as a card in its lane. Hold a card to move it, or use its **Move to** menu. Move a closed project back the same way, or choose **Reopen**. [Watch it](/1NEON/live?play=build).
+Every project as a card, under its phase with **Phases** or in its lane with **Lanes**. In Lanes, hold a card to move it, or use its **Move to** menu. Move a closed project back the same way, or choose **Reopen** on it. [Watch it](/1NEON/live?play=build).
 
 ### What does the timeline show?
-Under **Projects**, **Timeline** draws each project from start to target date, colored by phase. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
+Under **Projects**, **Timeline** draws each project from start to target date. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
 
 ### How do I start a project?
 Choose **New project**, name it, and pick how you like to see the work. Add the rest now or later. [Watch it](/1NEON/live?play=start).
 
 ### Is there a simpler way for a small job?
 Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**, and you sign once. When it's fixed, you accept that one step with your signature, and I send one invoice. Your organization still signs the service agreement once before its first approval.
+
+### What is a Workbench?
+A way to run a project as one shared page for notes, to-dos, and files, instead of on NEON's phases. It stays open until someone chooses **Mark done** under **Next step**. Editors switch either way on the project's **Overview** with **Run as a Workbench** or **Run on NEON's phases**, and the decision maker can choose it when approving an option. Every item, file, and record stays.
 
 ### What is the calendar on Home?
 Due dates, milestones, project targets, and your organization's events, a month at a time. Choose a day to see them. Editors add leave, closures, meetings, or care plan dates, one-off or repeating. [Watch it](/1NEON/live?play=calendar).
@@ -162,7 +162,7 @@ Add it as a request. If it changes the agreed scope, it waits for the next revis
 The project's named decision maker, or, if none, an admin of your organization. Only an admin can name or change the decision maker, under **People** on the overview. Each change is recorded. neon1 can't be named, except in its own organization. [Watch it](/1NEON/live?play=decide).
 
 ### Can I change my mind after approving an option?
-Yes, until you accept the handover. The decision maker uses **Choose this instead** on another option, says why, and signs again. Nothing is billed twice: what was invoiced for the earlier option counts toward the new one, hours already worked count toward its hours, and any overpayment comes back as a credit at handover. The earlier decision stays on record, marked replaced, with your reason on the new one. To return to a replaced option, I confirm it in the next revision with today's prices. If no option fits the change, ask me for a new one. [Watch it](/1NEON/live?play=decide).
+Yes, until you accept the handover. The decision maker uses **Choose this instead** on another option, says why, and signs again. Nothing is billed twice: what was invoiced for the earlier option counts toward the new one, hours already worked count toward its hours, and any overpayment comes back as a credit at handover. The earlier decision stays on record under the one in force on **Needs**, marked replaced, with your reason on the new one. To return to a replaced option, I confirm it in the next revision with today's prices. If no option fits the change, ask me for a new one. [Watch it](/1NEON/live?play=decide).
 
 ### What does approving an option commit us to?
 That your organization agreed to the option as shown: its scope, cost, timeline, and conditions. Both sides can rely on it, alongside your signed agreement with neon1, which governs the paid work.
@@ -222,7 +222,7 @@ You can still sign in with an emailed code. The second step is only for admin ac
 Your email is how 1NEON knows you, so you can't change it on your profile. Ask an admin to invite the new address and deactivate the old one, or email [hello@neon1.tech](mailto:hello@neon1.tech). Earlier work stays under the old address.
 
 ### My account says it's suspended.
-You can still sign in, read everything, and change your profile. Nothing is deleted. Press Ask to recommission on the banner and say why; an admin can ask for the whole organization or a colleague. An organization nobody opens for 60 days is suspended too, after reminders by email.
+You can still sign in, read everything, and change your profile. Nothing is deleted. Press Ask to recommission on the banner and say why. An admin can ask for the whole organization or a colleague. An organization nobody opens for 60 days is suspended too, after reminders by email.
 
 ### Who do I ask for access?
 An admin of your organization. If you don't know who that is, or neon1's access needs to change, email [hello@neon1.tech](mailto:hello@neon1.tech).
@@ -257,7 +257,7 @@ No. The total is what you pay, however you pay, with no card surcharge, late fee
 Open it and choose **Dispute part of this invoice**, with the amount and why. neon1 answers on the invoice and fixes a real mistake with a credit, or voids it with a reason and issues a new one, on the record. The undisputed amount stays due on the original date.
 
 ### When are invoices sent?
-As your option's **When you pay** says. A deposit, 30% of a fixed price or of an estimate's low end unless the option says otherwise, comes at approval and is due before the work begins. On an estimate, the hours worked are billed every two weeks; a fixed price by its milestones or on delivery. The final invoice comes at handover, whether or not your review is finished. Purchases are billed at cost with the receipt, and care plans monthly. Other invoices are due in 15 days unless the option says otherwise, and each emails your billing contacts. Watch [the deposit](/1NEON/live?play=pay) and [the final invoice](/1NEON/live?play=final).
+As your option's **When you pay** says. A deposit, 30% of a fixed price or of an estimate's low end unless the option says otherwise, comes at approval and is due before the work begins. On an estimate, the hours worked are billed every two weeks, and a fixed price by its milestones or on delivery. The final invoice comes at handover, whether or not your review is finished. Purchases are billed at cost with the receipt, and care plans monthly. Other invoices are due in 15 days unless the option says otherwise, and each emails your billing contacts. Watch [the deposit](/1NEON/live?play=pay) and [the final invoice](/1NEON/live?play=final).
 
 ### Can an invoice be changed?
 Not once issued. A mistake is fixed with a credit, or by voiding it with a reason, both on record. An invoice with a payment, or one clearing, can't be voided.
@@ -277,7 +277,7 @@ Yes, any time, without asking me. An admin opens **Settings** and chooses **Down
 It's kept as the record of our work unless your organization asks me to delete it. Your organization can stop using 1NEON any time and download everything from Settings first. The [privacy policy](/1NEON/privacy) has the details, including how long backups and audit records last.
 
 ### What is Trin?
-One of neon1's two chat assistants. Neo answers from neon1's published pages; Trin answers from your organization's work in 1NEON. Open the round button at the bottom right, choose **Trin**, and ask about your organization's work: what's stuck, what was decided, what to do next. It answers from your projects, their items, and your pages, leans on the project you have open, and links each answer to where it found it. It doesn't read files, comments, chat, proposals, or invoices, and it can't change anything. Each person can ask 40 questions a day. [Watch it](/1NEON/live?play=trin).
+One of neon1's two chat assistants. Neo answers from neon1's published pages, and Trin answers from your organization's work in 1NEON. Open the round button at the bottom right, choose **Trin**, and ask about your organization's work: what's stuck, what was decided, what to do next. It answers from your projects, their items, and your pages, leans on the project you have open, and links each answer to where it found it. It doesn't read files, comments, chat, proposals, or invoices, and it can't change anything. Each person can ask 40 questions a day. [Watch it](/1NEON/live?play=trin).
 
 ### Does Trin keep what I ask?
 No. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Trin keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](/1NEON/privacy) has the details.
