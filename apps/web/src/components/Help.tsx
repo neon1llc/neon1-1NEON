@@ -136,7 +136,7 @@ const FRAME: Step[] = [
   { at: "nav-home", title: "Home", text: "Start here. It shows what needs you." },
   { at: "nav-projects", title: "Projects and files", text: "Every project as a list, a board by stage, or a timeline; each keeps its needs, work, results, and files together." },
   { at: "menu", title: "Menu", text: "Every page. Choose Mini on your profile to keep the menu's icons on screen." },
-  { at: "search", title: "Search", text: "Jump to any page or project, or start something new." },
+  { at: "search", title: "Search", text: "Find any project, task, person, or file, or start something new." },
   { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },
 ];
 const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour anytime from ? or from your profile." };
