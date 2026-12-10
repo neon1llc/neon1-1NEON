@@ -13,6 +13,8 @@ import { Bold, Heading2, Italic, List, ListChecks, ListOrdered, Quote } from "lu
 import { useEffect, useState, type ReactNode } from "react";
 import type * as Y from "yjs";
 import { usePageSync, type Here, type PageMeta } from "../lib/pagesync.ts";
+import { ITEM_NODE } from "../lib/pageline.ts";
+import { ItemRef, MakeTodo, type PageProject } from "./PageItems.tsx";
 import { Avatar } from "./ui.tsx";
 
 
@@ -20,6 +22,7 @@ import { Avatar } from "./ui.tsx";
 export function toMarkdown(node: JSONContent, depth = 0): string {
   const inline = (n: JSONContent): string => (n.content ?? []).map((c) => {
     if (c.type === "hardBreak") return "  \n";
+    if (c.type === ITEM_NODE) return String(c.attrs?.title ?? "");
     let t = c.text ?? "";
     for (const m of c.marks ?? []) {
       if (m.type === "bold") t = `**${t}**`;
@@ -52,7 +55,7 @@ export function toMarkdown(node: JSONContent, depth = 0): string {
 
 
 /** The formats a touch screen can't type as shortcuts, as one row of icon buttons */
-function Bar({ editor, aside }: { editor: Editor; aside?: ReactNode }) {
+function Bar({ editor, aside, project }: { editor: Editor; aside?: ReactNode; project?: PageProject }) {
   const on = useEditorState({ editor, selector: ({ editor: e }) => ({
     h: e.isActive("heading", { level: 2 }), b: e.isActive("bold"), i: e.isActive("italic"),
     ul: e.isActive("bulletList"), ol: e.isActive("orderedList"), todo: e.isActive("taskList"), q: e.isActive("blockquote"),
@@ -71,6 +74,7 @@ function Bar({ editor, aside }: { editor: Editor; aside?: ReactNode }) {
       {btn("Numbered list", on.ol, () => c().toggleOrderedList().run(), <ListOrdered size={16} aria-hidden="true" />)}
       {btn("Checklist", on.todo, () => c().toggleTaskList().run(), <ListChecks size={16} aria-hidden="true" />)}
       {btn("Quote", on.q, () => c().toggleBlockquote().run(), <Quote size={16} aria-hidden="true" />)}
+      {project && <MakeTodo editor={editor} project={project} />}
       {aside}
     </div>
   );
@@ -78,7 +82,7 @@ function Bar({ editor, aside }: { editor: Editor; aside?: ReactNode }) {
 
 
 /** The editor proper, made once the document has loaded so it never starts from a blank copy */
-function Surface({ doc, canEdit, placeholder, onEditor, aside }: { doc: Y.Doc; canEdit: boolean; placeholder: string; onEditor: (e: Editor) => void; aside?: ReactNode }) {
+function Surface({ doc, canEdit, placeholder, onEditor, aside, project }: { doc: Y.Doc; canEdit: boolean; placeholder: string; onEditor: (e: Editor) => void; aside?: ReactNode; project?: PageProject }) {
   const editor = useEditor({
     // Undo comes from the shared document's history, so StarterKit's own is off
     extensions: [
@@ -86,18 +90,20 @@ function Surface({ doc, canEdit, placeholder, onEditor, aside }: { doc: Y.Doc; c
       TaskList,
       TaskItem.configure({ nested: true }),
       Placeholder.configure({ placeholder }),
+      // Every page knows item chips, so one that holds them always opens; only a project's page makes them
+      ItemRef.configure({ pid: project?.id ?? "" }),
       Collaboration.configure({ document: doc, field: "page" }),
     ],
     editable: canEdit,
     editorProps: { attributes: { class: "page-text", "aria-label": "Page" } },
-  }, [doc, canEdit]);
+  }, [doc, canEdit, project?.id]);
   // The live editor goes up for download and the plain copy; a rebuilt one replaces it
   useEffect(() => { if (editor) onEditor(editor); }, [editor, onEditor]);
   if (!editor) return null;
   return (
     <>
       {/* Who else is here sits at the end of the format bar, or alone for a reader */}
-      {canEdit ? <Bar editor={editor} aside={aside} /> : aside && <div className="page-bar">{aside}</div>}
+      {canEdit ? <Bar editor={editor} aside={aside} project={project} /> : aside && <div className="page-bar">{aside}</div>}
       <EditorContent editor={editor} />
     </>
   );
@@ -114,16 +120,17 @@ function Present({ here }: { here: Here[] }) {
 
 /**
  * A shared page at `path` (its API path). `head` sits above the text (a title, actions) and gets the
- * editor once there is one, for download and saving. Who else is here shows at the end of the format bar
+ * editor once there is one, for download and saving. Who else is here shows at the end of the format bar.
+ * A project's page passes its `project`, so a line can become one of its to-dos
  */
-export function PageEditor({ path, canEdit, placeholder = "Write anything: notes, ideas, what you need, links.", head }: { path: string; canEdit: boolean; placeholder?: string; head?: (x: { editor?: Editor; meta?: PageMeta }) => ReactNode }) {
+export function PageEditor({ path, canEdit, project, placeholder = "Write anything: notes, ideas, what you need, links.", head }: { path: string; canEdit: boolean; project?: PageProject; placeholder?: string; head?: (x: { editor?: Editor; meta?: PageMeta }) => ReactNode }) {
   const [editor, setEditor] = useState<Editor>();
   const { doc, ready, here, trouble, meta } = usePageSync(path, () => (editor && !editor.isDestroyed ? editor.getText({ blockSeparator: "\n\n" }) : ""));
   return (
     <div className="page-doc">
       {head?.({ editor, meta })}
       {trouble && <p className="helper warn" role="status">{trouble}</p>}
-      {ready ? <Surface doc={doc} canEdit={canEdit} placeholder={placeholder} onEditor={setEditor} aside={here.length ? <Present here={here} /> : undefined} /> : !trouble && <p className="helper" role="status">Opening…</p>}
+      {ready ? <Surface doc={doc} canEdit={canEdit} placeholder={placeholder} onEditor={setEditor} aside={here.length ? <Present here={here} /> : undefined} project={project} /> : !trouble && <p className="helper" role="status">Opening…</p>}
     </div>
   );
 }

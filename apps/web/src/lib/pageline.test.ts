@@ -1,0 +1,49 @@
+// apps/web/src/lib/pageline.test.ts - "Make a to-do" takes the selected words, else the cursor's line
+// (a checklist line without its box), and leaves alone a line that already names an item or a selection
+// across lines.
+
+
+import { getSchema, Node } from "@tiptap/core";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { EditorState, TextSelection } from "@tiptap/pm/state";
+import StarterKit from "@tiptap/starter-kit";
+import { describe, expect, it } from "vitest";
+import { ITEM_NODE, lineToTake } from "./pageline.ts";
+
+
+const Chip = Node.create({ name: ITEM_NODE, group: "inline", inline: true, atom: true, addAttributes: () => ({ id: { default: "" }, title: { default: "" } }) });
+const schema = getSchema([StarterKit, TaskList, TaskItem, Chip]);
+const p = (...content: unknown[]) => ({ type: "paragraph", content });
+const t = (text: string) => ({ type: "text", text });
+const doc = schema.nodeFromJSON({ type: "doc", content: [
+  p(t("Call with Tank: order badges for the new hires")),
+  { type: "taskList", content: [{ type: "taskItem", attrs: { checked: false }, content: [p(t("Book the safety course"))] }] },
+  p(t("Done: "), { type: ITEM_NODE, attrs: { id: "i1", title: "Dispatch logins" } }),
+  p(),
+] });
+// Positions: the text of block n starts after its opening tokens; find them by searching the text
+const at = (needle: string) => {
+  let found = -1;
+  doc.descendants((n, pos) => { if (found < 0 && n.isText && n.text!.includes(needle)) found = pos + n.text!.indexOf(needle); });
+  return found;
+};
+const state = (from: number, to = from) => ({ state: EditorState.create({ doc, selection: TextSelection.create(doc, from, to) }) });
+
+
+describe("lineToTake", () => {
+  it("takes the selected words", () => {
+    const from = at("order badges");
+    expect(lineToTake(state(from, from + "order badges for the new hires".length))?.text).toBe("order badges for the new hires");
+  });
+
+  it("takes the whole line with no selection, a checklist line without its box", () => {
+    expect(lineToTake(state(at("Tank")))?.text).toBe("Call with Tank: order badges for the new hires");
+    expect(lineToTake(state(at("safety")))?.text).toBe("Book the safety course");
+  });
+
+  it("leaves a line that already names an item, an empty line, and a selection across lines", () => {
+    expect(lineToTake(state(at("Done")))).toBeUndefined();
+    expect(lineToTake(state(doc.content.size - 1))).toBeUndefined();
+    expect(lineToTake(state(at("Tank"), at("safety")))).toBeUndefined();
+  });
+});

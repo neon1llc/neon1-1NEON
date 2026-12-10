@@ -10,7 +10,7 @@
 
 import * as Y from "yjs";
 import { THREAD } from "../lib/reply.ts";
-import { getSchema } from "@tiptap/core";
+import { Node, getSchema } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
@@ -227,7 +227,9 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     return d;
   };
   // A page written in the editor's own format (PageEditor: StarterKit, task lists, field "page")
-  const schema = getSchema([StarterKit, TaskList, TaskItem]);
+  // An item named in a page: the same name and attributes as the editor's chip (web components/PageItems.tsx)
+  const ItemRef = Node.create({ name: "itemRef", group: "inline", inline: true, atom: true, addAttributes: () => ({ id: { default: "" }, title: { default: "" } }) });
+  const schema = getSchema([StarterKit, TaskList, TaskItem, ItemRef]);
   const page = async (projectId: string | undefined, id: string, title: string, blocks: unknown[], by: User, ago: number, text: string) => {
     const ydoc = prosemirrorJSONToYDoc(schema, { type: "doc", content: blocks }, "page");
     const x = Page.parse({ tenantId: tid, ...(projectId ? { projectId } : {}), id, title, state: base64(Y.encodeStateAsUpdate(ydoc)), text, seen: {}, version: 1, createdAt: day(ago - 5), updatedAt: day(ago), updatedBy: by.id });
@@ -453,8 +455,13 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   // Workbench (one shared page): one beginning, one finished
   // =================================================================================
   const note = await project({ key: "NOTE-1", name: "Field crew onboarding guide", workflow: "bench", lens: "page", stageId: "build", health: "on_track", made: -9, people: [lead, { userId: lennon!.id, role: "tech_contact" }] });
-  await page(note.id, "main", note.name, [h2("First day"), bullets(["Truck, phone, and badge from Tank", "Sign in to dispatch (KEY-1 has the one-login plan)", "Shadow a tower climb"]), h2("First week"), todo([["Safety course booked", true], ["Lock vendor app installed", false], ["Ride along on an outage", false]])], lennon!, -1,
-    "First day\nTruck, phone, and badge from Tank\nSign in to dispatch (KEY-1 has the one-login plan)\nShadow a tower climb\nFirst week\n[x] Safety course booked\n[ ] Lock vendor app installed\n[ ] Ride along on an outage");
+  // Two lines from the call with Tank were made into to-dos from the page, and show as live chips there
+  const badges = await item(note, "task", "Order badges for the two new hires", { status: "doing", assigneeId: lennon!.id, dueDate: day(4).slice(0, 10), ago: -2 });
+  const dispatch = await item(note, "task", "Dispatch logins for the new hires", { status: "done", assigneeId: neil!.id, ago: -2 });
+  const chip = (i: Item) => ({ type: "paragraph", content: [{ type: "itemRef", attrs: { id: i.id, title: i.title } }] });
+  await page(note.id, "main", note.name, [h2("First day"), bullets(["Truck, phone, and badge from Tank", "Sign in to dispatch (KEY-1 has the one-login plan)", "Shadow a tower climb"]), h2("First week"), todo([["Safety course booked", true], ["Lock vendor app installed", false], ["Ride along on an outage", false]]),
+    h2("Call with Tank"), bullets(["New hires start Monday, two of them", "Tank walks them through the trucks"]), { type: "bulletList", content: [badges, dispatch].map((i) => ({ type: "listItem", content: [chip(i)] })) }], lennon!, -1,
+    `First day\nTruck, phone, and badge from Tank\nSign in to dispatch (KEY-1 has the one-login plan)\nShadow a tower climb\nFirst week\n[x] Safety course booked\n[ ] Lock vendor app installed\n[ ] Ride along on an outage\nCall with Tank\nNew hires start Monday, two of them\nTank walks them through the trucks\n${badges.title}\n${dispatch.title}`);
   const mouse = await project({ key: "MOUSE-1", name: "Office Wi-Fi refresh", workflow: "bench", lens: "page", stageId: "closed", health: "on_track", made: -120, moved: -95, people: [lead] });
   await page(mouse.id, "main", mouse.name, [para("Three access points replaced and the guest network split from staff."), todo([["Order access points", true], ["Install after hours", true], ["Guest network on its own VLAN", true]])], neil!, -95,
     "Three access points replaced and the guest network split from staff.\n[x] Order access points\n[x] Install after hours\n[x] Guest network on its own VLAN");

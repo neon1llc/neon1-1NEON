@@ -127,6 +127,7 @@ function OpenPage({ tid, at, canWrite, onBack }: { tid: string; at: Open; canWri
       key={path}
       path={path}
       canEdit={canWrite}
+      project={at.pid ? { id: at.pid } : undefined}
       head={({ editor, meta }) => {
         const name = meta?.title ?? "";
         const md = async () => (editor ? markdown(editor.getJSON()) : "");
