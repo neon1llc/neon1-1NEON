@@ -183,6 +183,9 @@ export function ProjectPage() {
  * move to the next stage. Stages are found by their IDs and order in Settings, so renaming, reordering,
  * or hiding stages keeps it right: Decide and Closed keep their roles under any name or place
  */
+/** Where initials are given: the Changes or Purchases list under Execute, not the item's panel */
+const approvalsAt = (base: string, i: Item) => `${base}/${layerSlug(KIND_LAYER[i.kind])}#${i.kind === "change" ? "changes" : "purchases"}`;
+
 /** "Approve the change: <title> (time, cost)" or "Agree to the purchase: <title>" */
 function askWords(i: Item): ReactNode {
   if (i.kind !== "change") return <>Agree to the purchase: <b>{i.title}</b></>;
@@ -350,7 +353,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (asks.length && mayInitial) {
     // A change to the agreed time or cost, or a purchase neon1 makes, waits on this person's initials
     text = <>{askWords(asks[0]!)}.{asks.length > 1 ? ` ${asks.length - 1} more ${asks.length === 2 ? "waits" : "wait"} on your initials.` : ""}</>;
-    action = { to: `${base}/${layerSlug(KIND_LAYER[asks[0]!.kind])}#item-${asks[0]!.id}`, label: "Review and approve" };
+    action = { to: approvalsAt(base, asks[0]!), label: "Review and approve" };
   } else if (mine.length) {
     // Name the one to do first (blocked, then the earliest due date) and count the rest
     const first = [...mine].sort((a, b) => Number(b.status === "blocked") - Number(a.status === "blocked") || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))[0]!;
@@ -359,7 +362,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     action = { to: `${base}/${layerSlug(KIND_LAYER[first.kind])}#item-${first.id}`, label: "Open it" };
   } else if (asks.length) {
     text = <>Waiting on {deciders.length ? deciders.join(" or ") : "an admin of the client"} to approve: <b>{asks[0]!.title}</b>.</>;
-    action = { to: `${base}/${layerSlug(KIND_LAYER[asks[0]!.kind])}#item-${asks[0]!.id}`, label: "Open it" };
+    action = { to: approvalsAt(base, asks[0]!), label: "See it" };
   } else if (approved && decideAt >= 0 && at <= decideAt && ahead) {
     // The decision is made, so Decide is done: the step is moving on
     text = <><b>{approved.title}</b> is approved. {drives ? <>Next, move the project to <b>{nextName}</b>.</> : <>Next, neon1 moves the project to <b>{nextName}</b>.</>}</>;
@@ -853,7 +856,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     // Status updates are posted in Updates; this layer lists the ones there are
     if (kind === "update" && !list.length) return null;
     return (
-      <section className={`kind-group${list.length ? "" : " bare"}`} key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : undefined}>
+      <section className={`kind-group${list.length ? "" : " bare"}`} key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : kind === "change" ? "changes" : kind === "purchase" ? "purchases" : undefined}>
         {/* Checkable groups show done of total, like the tabs; options and records show how many */}
         <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${list.filter((i) => i.status === "done").length}/${list.length}` : list.length}</small></h2>
         {/* Options compare side by side, measures show as cards, everything else as rows */}

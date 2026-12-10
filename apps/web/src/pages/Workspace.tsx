@@ -293,6 +293,7 @@ export function WorkspacePage() {
                 : w.action === "pay" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
                 : w.action === "issue" ? `${base}/projects/${w.projectKey}/execute#billing`
                 : w.action === "accept" ? `${base}/projects/${w.projectKey}/normalize`
+                : w.action === "approve" ? `${base}/projects/${w.projectKey}/${layerSlug(layer)}#${w.kind === "change" ? "changes" : "purchases"}`
                 : `${base}/projects/${w.projectKey}/${layerSlug(layer)}#item-${w.itemId}`;
               return (
                 <li key={w.itemId}>
