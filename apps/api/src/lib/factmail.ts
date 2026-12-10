@@ -100,7 +100,7 @@ const STYLES = `
 // device pixels but blend its curved corners, so a plain stem shows where its soft curve meets its hard straight. Each
 // stroke is a 1px green core between two 1/3px half-tone rings, so the straights carry the same one-pixel blend as the
 // curves: on a 3x phone, 3 device pixels of green and a half-tone pixel each side, which reads as 4. Every edge sits at
-// the same offset from a whole pixel, so all eight stems draw alike, and every box ends on one line, so they end level.
+// the same offset from a whole pixel, so all eight stems draw alike, and every stem ends on one line, so they end level.
 // HTML, not an image, so a mail app that recolors for dark mode recolors the logo with the text and the card (Gmail's
 // apps lighten text a shade more than shapes, which no box can follow). Outlook for Windows ignores border-radius, so
 // it gets the image
@@ -109,11 +109,13 @@ function markHtml() {
   const t = (n: number) => +n.toFixed(3), core = 1, soft = 1 / 3, gap = 3 - core - 2 * soft, h = 28;
   // Outer edge of each arc, in px from the left of its half, widest first; each sits one 3px pitch inside the last
   const edges = [13, 10, 7, 4];
-  const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string) =>
-    `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 0;background:${color};border-top-right-radius:${t(outer)}px;font-size:0;line-height:0">${inner}</div>`;
+  const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string, over = 0) =>
+    `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 ${over}px;${over ? `margin-left:-${over}px;` : ""}background:${color};border-top-right-radius:${t(outer)}px;font-size:0;line-height:0">${inner}</div>`;
   const arcs = edges.reduceRight((inner, W, i) => {
     const H = h - 3 * i;
-    const hole = box("mkh", "#ffffff", W - 2 * soft - core, H - 2 * soft - core, inner ? gap : 0, inner);
+    // The white reaches half a pixel left of and a pixel below the green under it, so no two blended edges lie on one line: where
+    // they do, a mail app that places the mark between pixels lets the green show through as a faint dot
+    const hole = box("mkh", "#ffffff", W - 2 * soft - core, H - 2 * soft - core + 1, inner ? gap : 0, inner, 0.5);
     const ringIn = box("mke", MARK_EDGE, W - soft - core, H - soft - core, soft, hole);
     const green = box("mk", BRAND, W - soft, H - soft, core, ringIn);
     return box("mke", MARK_EDGE, W, H, soft, green);
