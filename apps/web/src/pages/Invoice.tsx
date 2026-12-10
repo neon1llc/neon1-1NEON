@@ -108,7 +108,10 @@ export function InvoicePage() {
             <h1 id="inv-h1">{f.type === "credit" ? "Credit" : "Invoice"} {f.number ?? "(draft)"}</h1>
             <span>{TYPE[f.type]} · {detail.data!.project.key} {detail.data!.project.name}</span>
             {f.issuedAt && <span>Issued {longDate(f.issuedAt)}</span>}
-            {f.dueDate && f.type !== "credit" && <span>Due {longDate(f.dueDate)}</span>}
+            {/* What is owed and by when sits with the title, as on Stripe's and most invoices; the lines below show how */}
+            {f.dueDate && f.type !== "credit" && (it.status === "issued" && left > 0
+              ? <span><b>{money(left)} due {longDate(f.dueDate)}</b></span>
+              : <span>Due {longDate(f.dueDate)}</span>)}
           </div>
         </header>
 
