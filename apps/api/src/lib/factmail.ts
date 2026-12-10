@@ -78,7 +78,7 @@ const STYLES = `
 .btn{background:#6fe36f !important;color:#08210a !important}
 .code{background:#0e1712 !important;color:#6fe36f !important;border-color:rgba(111,227,111,.5) !important}
 .warn{color:#fbbf24 !important}
-.mk{background:#6cffa8 !important}
+.mk{color:#6fe36f !important;background:#6fe36f !important}
 .mkh{background:#16241c !important}
 }
 /* Outlook's dark mode repaints the card a pale gray-green; the quiet text has to stay readable on it */
@@ -98,14 +98,16 @@ const STYLES = `
 // diagonal seam. Sized like the site's logo beside 13px text, with a 5/3px stroke, the stem width of the wordmark's
 // letters (1px read too thin beside them, 2px too heavy). Every stem edge sits on a third of a pixel, so a 3x phone
 // draws each stem as the same five device pixels. The stems run long and are clipped at one line, so they end level.
-// HTML, not an image, so a mail app that recolors for dark mode recolors the logo with the text and the card. Outlook
+// HTML, not an image, so a mail app that recolors for dark mode recolors the logo with the text and the card. The green
+// is the box's own text color (background-color:currentColor), so an app that shifts text and backgrounds by different
+// amounts (Gmail's apps) still paints the mark the exact green of the wordmark. Outlook
 // for Windows ignores border-radius, so it gets the image
 function markHtml() {
   const t = (n: number) => +n.toFixed(3), w = 5 / 3, gap = 4 / 3, h = 28;
   // Outer edge of each arc's stem, in px from the left of its half, widest first; each sits one stroke and gap inside the last
   const edges = [13, 10, 7, 4];
   const fill = (cls: string, color: string, width: number, height: number, radius: number, pad: number, inner: string) =>
-    `<div class="${cls}" style="width:${t(width)}px;height:${t(height)}px;padding:${t(pad)}px ${t(pad)}px 0 0;background:${color};border-top-right-radius:${t(radius)}px;font-size:0;line-height:0">${inner}</div>`;
+    `<div class="${cls}" style="width:${t(width)}px;height:${t(height)}px;padding:${t(pad)}px ${t(pad)}px 0 0;background:${color};${color === BRAND ? `color:${BRAND};background-color:currentColor;` : ""}border-top-right-radius:${t(radius)}px;font-size:0;line-height:0">${inner}</div>`;
   const arcs = edges.reduceRight((inner, W, i) => {
     const H = h + 3 - i * (w + gap), p = inner ? gap : 0;
     return fill("mk", BRAND, W - w, H - w, W, w, fill("mkh", "#ffffff", W - w - p, H - w - p, W - w, p, inner));

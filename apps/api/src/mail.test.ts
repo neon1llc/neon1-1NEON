@@ -175,7 +175,7 @@ describe("every email", () => {
       expect(m.html, at).toContain('class="mk"');
       // The wordmark as the site sets it: "neon" at 1.3x and weight 450, the "1" bold
       expect(m.html, at).toContain('font-size:1.3em;font-weight:450">neon</span><span style="font-weight:700">1</span>');
-      expect(m.html, at).toContain(".mk{background:#6cffa8 !important}");
+      expect(m.html, at).toContain(".mk{color:#6fe36f !important;background:#6fe36f !important}");
       expect(m.html, at).toMatch(/\[data-ogsc\] \.muted\{color/);
       expect(m.html, at).toContain('<!--[if mso]><img src="https://neon1.tech/shared/mail/neon1-mark-v6-mid.png"');
       expect(m.html, at).not.toContain("invert(1)");
