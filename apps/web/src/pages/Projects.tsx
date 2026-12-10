@@ -3,14 +3,14 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
+import { type Health, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Empty, inStageFor, Standing, Target, WaitingOn, worstFirst, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
@@ -26,6 +26,9 @@ const SORTS = {
   name: "Name",
 } as const;
 type Sort = keyof typeof SORTS;
+
+// The health filter, worst first, as Worst first sorts
+const HEALTHS = ["off_track", "at_risk", "on_track", "not_started"] as const satisfies readonly Health[];
 
 
 // The views, left to right; switching pans that way
@@ -52,9 +55,13 @@ export function Projects() {
   const [q, setQ] = useState("");
   const [archived, setArchived] = useState(false);
   const [params, setParams] = useSearchParams();
-  const [layer, setLayer] = useState<Layer | "all">("all");
-  // ?layer=needs (old layer pages and Home's links land here) sets the layer filter
+  // The filters live in the address (?layer=needs&health=at_risk), so a shared link, Back, and Forward keep them.
+  // Health shows open projects with that health; closed work reads "Closed", so it drops out
   const askedLayer = LAYERS.find((l) => l === layerFromSlug(params.get("layer") ?? undefined));
+  const layer: Layer | "all" = askedLayer ?? "all";
+  const health: Health | "all" = HEALTHS.find((h) => h === params.get("health")) ?? "all";
+  // One filter changed, the rest of the address kept; replacing the entry, so Back leaves the page as before
+  const filter = (k: "layer" | "health", v: string | undefined) => setParams((now) => { const next = new URLSearchParams(now); if (v) next.set(k, v); else next.delete(k); next.delete("view"); return next; }, { replace: true });
   const [sort, setSort] = useState<Sort>(() => read(`${VIEW_KEY}.sort`, "stage") as Sort);
   // ?view=board (the old Board address lands here) wins over the remembered view
   const [view, setView] = useState<View>(() => (VIEWS.find((v) => v === params.get("view")) ?? read(VIEW_KEY, "list")) as View);
@@ -62,7 +69,7 @@ export function Projects() {
   const asked = VIEWS.find((v) => v === params.get("view"));
   useEffect(() => { if (asked) setView(asked); }, [asked]);
   // A phase link shows the list unless it asks for the Board, which then shows that phase's band
-  useEffect(() => { if (askedLayer) { setLayer(askedLayer); if (view === "board" && asked !== "board") setView("list"); } }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (askedLayer && view === "board" && asked !== "board") setView("list"); }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   useTopBar(<span>{org.name} · Projects</span>, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
   // Who a row names: the viewer as "You", a member by name, and nobody for someone no longer here
@@ -85,6 +92,7 @@ export function Projects() {
   const list = useMemo(() => (projects.data ?? [])
     .filter((p) => p.archived === archived)
     .filter((p) => layer === "all" || laneOf(p)?.layer === layer)
+    .filter((p) => health === "all" || (p.health === health && !isClosed(stagesFor(org, p), p.stageId)))
     .filter((p) => (p.key + p.name + p.summary).toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => {
       if (sort === "target") return (a.targetDate ?? "9999").localeCompare(b.targetDate ?? "9999");
@@ -96,7 +104,7 @@ export function Projects() {
       return PHASE_AT[la?.layer ?? "needs"] - PHASE_AT[lb?.layer ?? "needs"] || (la?.at ?? 0) - (lb?.at ?? 0) || a.key.localeCompare(b.key);
     }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [projects.data, archived, layer, q, sort, org]);
+  [projects.data, archived, layer, health, q, sort, org]);
 
   // Archive from the list, after the same question the project page asks; restore at once. Behind each
   // row's quiet dots menu, for editors only
@@ -120,9 +128,8 @@ export function Projects() {
   const menu = (p: Project) => canWrite && <RowMenu label={`More for ${p.key}`} actions={[p.archived ? { label: "Restore from archive", run: () => void setArchived_(p, false) } : { label: "Archive…", run: () => void setArchived_(p, true) }]} />;
 
   // Picking a view drops ?view from the address, so it no longer overrides the remembered one
-  const pick = (v: View) => { if (v === view) return; write(VIEW_KEY, v); if (params.has("view")) setParams({}, { replace: true }); slide(VIEWS.indexOf(v) > VIEWS.indexOf(view) ? "next" : "back", () => setView(v)); };
-  // A chip pressed by hand drops ?layer, so the address no longer overrides it
-  const pickLayer = (l: Layer | "all") => { setLayer(l); if (params.has("layer")) setParams({}, { replace: true }); };
+  const pick = (v: View) => { if (v === view) return; write(VIEW_KEY, v); if (params.has("view")) setParams((now) => { const next = new URLSearchParams(now); next.delete("view"); return next; }, { replace: true }); slide(VIEWS.indexOf(v) > VIEWS.indexOf(view) ? "next" : "back", () => setView(v)); };
+  const pickLayer = (l: Layer | "all") => filter("layer", l === "all" ? undefined : layerSlug(l));
   const order = (s: Sort) => { setSort(s); write(`${VIEW_KEY}.sort`, s); };
   // Loading, or failed with nothing to show: no empty list and no "No projects yet" until it answers
   const wait = gate([projects]);
@@ -148,6 +155,10 @@ export function Projects() {
           <option value="all">All phases</option>
           {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
         </select>
+        <select aria-label="Health" value={health} onChange={(e) => filter("health", e.target.value === "all" ? undefined : e.target.value)}>
+          <option value="all">Any health</option>
+          {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
+        </select>
         {view === "list" && (
           <select aria-label="Sort by" value={sort} onChange={(e) => order(e.target.value as Sort)}>
             {(Object.keys(SORTS) as Sort[]).map((s) => <option key={s} value={s}>Sort: {SORTS[s]}</option>)}
@@ -160,7 +171,7 @@ export function Projects() {
       <Stale reads={[projects]} />
       {wait}
       {!wait && list.length === 0 && (
-        <Empty text={q || layer !== "all" ? "No project matches." : "No projects yet."} action={canWrite && !q && layer === "all" && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
+        <Empty text={q || layer !== "all" || health !== "all" ? "No project matches." : "No projects yet."} action={canWrite && !q && layer === "all" && health === "all" && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
       )}
       {wait ? null : view === "list" ? (
         // One row per project: key and name, lane with its days, health (or closed and when), whose move it is, its owner, and target date
@@ -214,9 +225,14 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
     return { p, start, end, target, stage: stageOf(p) };
   });
   if (!spans.length) return null;
-  const min = Math.min(...spans.map((s) => s.start), today) - 3 * day;
-  const max = Math.max(...spans.map((s) => s.end), today) + 7 * day;
-  const pct = (t: number) => ((t - min) / (max - min)) * 100;
+  // The range fits the open work, a week before its first start (looking back a quarter at most) and two
+  // weeks past its last date. Older starts, a care plan a year in or closed work, are cut square at the left
+  // edge and keep their start date, as a roadmap's quarter view does
+  const open = spans.filter((s) => !s.stage.last);
+  const fit = open.length ? open : spans;
+  const min = Math.max(Math.min(...fit.map((s) => s.start), today), today - 91 * day) - 7 * day;
+  const max = Math.max(...fit.map((s) => s.end), today) + 14 * day;
+  const pct = (t: number) => ((Math.min(Math.max(t, min), max) - min) / (max - min)) * 100;
   // Ticks: every Monday with its date while the span is under about four months, else each month
   const weekly = max - min <= 120 * day;
   const ticks: { at: number; label: string }[] = [];
@@ -227,7 +243,8 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
   } else {
     for (let d = new Date(new Date(min).getFullYear(), new Date(min).getMonth() + 1, 1); d.getTime() < max; d.setMonth(d.getMonth() + 1)) ticks.push({ at: d.getTime(), label: d.toLocaleString(undefined, { month: "short" }) });
   }
-  const short = (t: number) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  // A date from another year says its year: a cut bar's start may be a year back
+  const short = (t: number) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(t).getFullYear() === new Date(today).getFullYear() ? undefined : "numeric" });
   // How a project's date stands, in words: days left, days late, or no date yet
   const standing = (target: number | undefined, last: boolean) => {
     if (target === undefined) return "no target date";
@@ -263,19 +280,21 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
             <div key={p.id} className="tl-row">
               <span className="tl-name">
                 <Link className="tl-link" to={`/o/${slug}/projects/${p.key}`} aria-label={words}><span className="s">{p.key}</span> {p.name}</Link>
-                <span className={`tl-sub${late ? " late" : ""}`}>{stage.name} · {standing(target, stage.last)}</span>
+                {/* A row without a target says only its lane; the bar's faded end already shows it is open */}
+                <span className={`tl-sub${late ? " late" : ""}`}>{stage.name}{target !== undefined && ` · ${standing(target, stage.last)}`}</span>
               </span>
               <span className="tl-track" title={words}>
                 {grid}
                 <i className="tl-now" style={{ left: `${pct(today)}%` }} aria-hidden="true" />
-                <span className={`tl-bar${target === undefined ? " open" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
+                {/* Work that ended before the range draws no bar; its row still says its lane and target */}
+                {end >= min && <span className={`tl-bar${target === undefined ? " open" : ""}${start < min ? " cut" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
                   <span className="tl-date">{short(start)}</span>
-                </span>
+                </span>}
                 {/* Time still ahead shows lighter, so the solid part is how far along the calendar it is */}
                 {target !== undefined && today < end && <span className="tl-ahead" style={{ left: `${pct(Math.max(start, today))}%`, width: `${pct(end) - pct(Math.max(start, today))}%` }} aria-hidden="true" />}
                 {/* Time past the target, from the target to today */}
                 {late && <span className="tl-late" style={{ left: `${pct(target)}%`, width: `${pct(today) - pct(target)}%` }} aria-hidden="true" />}
-                {target !== undefined && <i className="tl-target" style={{ left: `${pct(target)}%` }} aria-hidden="true" />}
+                {target !== undefined && target >= min && <i className="tl-target" style={{ left: `${pct(target)}%` }} aria-hidden="true" />}
               </span>
               <span className="tl-more">{menu(p)}</span>
             </div>

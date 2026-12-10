@@ -11,7 +11,7 @@ import { SettingsWorkflows } from "./SettingsWorkflows.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
 import { NoteDialog, useSuperAct } from "../components/Suspend.tsx";
 import { ReportBug } from "../components/BugReport.tsx";
-import { Dialog, LayerBadge, LAYERS, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { Dialog, LAYERS, layerName, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { ExportCancelled, exportOrganization, type ExportResult } from "../lib/export.ts";
 import { clearStaleExports } from "../lib/export-disk.ts";

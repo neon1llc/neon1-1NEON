@@ -62,7 +62,7 @@ export function StatusReportPage() {
     <ReportFrame label="Status report actions" org={org.name} title="Project status" lines={[`${report.project.key} · ${report.project.name}`, longDate(today)]} onDownload={download}>
         <section className="sr-overview" aria-label="Project standing">
           <div><span>Phase</span><b>{report.project.phase}</b></div>
-          <div><span>Stage</span><b>{report.project.stage} · {report.project.daysInStage} {report.project.daysInStage === 1 ? "day" : "days"}</b></div>
+          <div><span>Lane</span><b>{report.project.stage} · {report.project.daysInStage} {report.project.daysInStage === 1 ? "day" : "days"}</b></div>
           <div><span>Health</span><b>{report.health.value}</b><small>{report.health.assessedBy}{report.health.assessedAt ? ` · ${dateLabel(report.health.assessedAt)}` : ""}</small></div>
           {report.project.targetDate && <div><span>Target date</span><b>{dateLabel(report.project.targetDate)}</b></div>}
         </section>

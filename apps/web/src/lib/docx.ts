@@ -179,7 +179,7 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
   ];
   const children = [
     new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: `${report.project.key}: ${report.project.name}`, bold: true })] }),
-    new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: `${orgName} · Project status · ${report.project.phase} / ${report.project.stage} · ${report.project.daysInStage} days in stage` })] }),
+    new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: `${orgName} · Project status · ${report.project.phase} / ${report.project.stage} · ${report.project.daysInStage} days in lane` })] }),
     new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: `Health: ${report.health.value} · ${report.health.assessedBy}${report.health.assessedAt ? ` · ${report.health.assessedAt.slice(0, 10)}` : ""}` })] }),
     ...section("Latest update", report.latestUpdate ? [`${report.latestUpdate.title}${report.latestUpdate.at ? ` · ${report.latestUpdate.at.slice(0, 10)}` : ""}`, ...(report.latestUpdate.body ? [report.latestUpdate.body] : [])] : ["No status update yet."]),
     ...section(`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`, report.done.map((row) => row.title), "No work completed in this period."),

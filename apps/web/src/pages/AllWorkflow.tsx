@@ -3,7 +3,7 @@
 // its group's heading, what needs attention first), or every project on one board.
 
 
-import { isClosed, isOwnOrg, waitingOn } from "@1neon/domain";
+import { type Health, isClosed, isOwnOrg, waitingOn } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -11,7 +11,7 @@ import { Board, PHASE_LANES, inPhases } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Empty, inStageFor, layerFromSlug, layerName, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, layerFromSlug, layerName, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
 
@@ -19,16 +19,20 @@ import type { AllProjects } from "../lib/types.ts";
 // The operator's read-only board across every client, refreshed every 30 seconds
 export function AllWorkflow() {
   const all = useQuery({ queryKey: ["all-projects"], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
   // A list by client or one combined board
   const [view, setView] = useState<"list" | "board">("list");
   // Every card under its NEON phase, or on neon1's lanes with what the client calls its workflow and lane
   const [by, setBy] = useState(() => readBoardBy("phases"));
+  // Health filter, as on Projects: open projects with that health, kept in the address (?health=at_risk)
+  const health = (["off_track", "at_risk", "on_track", "not_started"] as const).find((h) => h === params.get("health")) ?? "all";
+  const setHealth = (h: Health | "all") => setParams((now) => { const next = new URLSearchParams(now); if (h === "all") next.delete("health"); else next.set("health", h); return next; }, { replace: true });
   useTopBar(<span>All clients</span>, []);
   // Nothing renders from the data while the gate shows loading or a failure
   const wait = gate([all]);
-  const data = wait ? undefined : all.data;
+  const raw = wait ? undefined : all.data;
+  const data = raw && health !== "all" ? { ...raw, projects: raw.projects.filter((p) => p.health === health && !isClosed(raw.orgs.find((o) => o.id === p.tenantId)?.stages ?? [], p.stageId)) } : raw;
   // Cards link into their own organization, where changes are allowed
   const slugOf = new Map(data?.orgs.map((o) => [o.id, o]) ?? []);
   // A project's page inside its own organization
@@ -48,9 +52,15 @@ export function AllWorkflow() {
         {/* The list names both phase and lane on every row, so only the board asks which to group by */}
         {view === "board" && <BoardBySwitch by={by} setBy={setBy} />}
       </div>
+      <div className="filters">
+        <select aria-label="Health" value={health} onChange={(e) => setHealth(e.target.value as Health | "all")}>
+          <option value="all">Any health</option>
+          {(["off_track", "at_risk", "on_track", "not_started"] as const).map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
+        </select>
+      </div>
       <Stale reads={[all]} />
       {wait}
-      {data && data.projects.length === 0 && <Empty text="No projects in any organization yet." />}
+      {data && data.projects.length === 0 && <Empty text={health === "all" ? "No projects in any organization yet." : "No project matches."} />}
       {/* One board: the default stages, each card tagged with its client ID */}
       {data && view === "board" && (
         by === "phases"

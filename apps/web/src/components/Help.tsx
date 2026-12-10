@@ -139,7 +139,7 @@ const FRAME: Step[] = [
   { at: "nav-home", also: ".top-brand", title: "Home", text: "Start here. It shows what needs you." },
   { at: "nav-projects", also: "[data-tour=menu]", title: "Projects", text: "A project is one piece of work, with its requests, tasks, results, and files. It moves through four phases: Needs, Execute, Observe, and Normalize, the normal way you work." },
   { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. Choose Mini on your profile to keep the menu's icons on screen." },
-  { at: "search", title: "Search", text: "Jump to any page or project, or start something new." },
+  { at: "search", title: "Search", text: "Find any project, task, person, or file, or start something new." },
   { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },
 ];
 const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour anytime from ? or from your profile." };

@@ -20,3 +20,36 @@ export function lineToTake({ state }: { state: EditorState }): { from: number; t
   const text = state.doc.textBetween(range.from, range.to, " ").replace(/\s+/g, " ").trim().replace(/^\[[ x]\]\s*/i, "");
   return text ? { ...range, text: text.slice(0, 160) } : undefined;
 }
+
+/** A `#` being typed for an item: the words after it, up to the cursor, and where the `#` sits */
+export function mentionAt({ state }: { state: EditorState }): { from: number; to: number; query: string } | undefined {
+  const { empty, $from } = state.selection;
+  if (!empty || !$from.parent.isTextblock) return undefined;
+  const before = $from.parent.textBetween(0, $from.parentOffset, undefined, "￼");
+  const m = /(?:^|\s)#([^\s#￼]{0,40})$/.exec(before);
+  if (!m) return undefined;
+  const query = m[1] ?? "";
+  return { from: $from.pos - query.length - 1, to: $from.pos, query };
+}
+
+/** One top-level block of a page as plain lines: a heading, a paragraph, or a list (a line for each entry) */
+export interface Block { heading: boolean; lines: string[] }
+
+/**
+ * A project's brief from its page: the first section (its heading, then the lines up to the next heading),
+ * or the lines before the first heading, at most three. Nothing when the page is empty or the brief only
+ * repeats the project's own sentence
+ */
+export function briefOf(blocks: Block[], summary = ""): { head?: string; lines: string[] } | undefined {
+  const filled = blocks.map((b) => ({ ...b, lines: b.lines.map((l) => l.trim()).filter(Boolean) })).filter((b) => b.lines.length);
+  if (!filled.length) return undefined;
+  const head = filled[0]!.heading ? filled[0]!.lines.join(" ") : undefined;
+  const rest = filled.slice(head ? 1 : 0);
+  const until = rest.findIndex((b) => b.heading);
+  const section = (until < 0 ? rest : rest.slice(0, until)).flatMap((b) => b.lines);
+  const lines = section.slice(0, 3);
+  if (!head && !lines.length) return undefined;
+  const plain = (x: string) => x.toLowerCase().replace(/\W+/g, " ").trim();
+  if (summary && plain(summary).includes(plain([head, ...lines].filter(Boolean).join(" ")))) return undefined;
+  return { head, lines };
+}

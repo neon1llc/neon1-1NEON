@@ -172,7 +172,7 @@ export function statusReport(
       key: project.key,
       name: project.name,
       phase: LAYER_NAMES[stage?.layer ?? ""] ?? "Project",
-      stage: stage?.name ?? "Unknown stage",
+      stage: stage?.name ?? "Unknown lane",
       daysInStage: daysBetween(project.stageEnteredAt, today),
       closed: isClosed(stages, project.stageId),
       summary: project.summary || undefined,

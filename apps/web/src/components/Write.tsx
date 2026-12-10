@@ -1,15 +1,16 @@
 // apps/web/src/components/Write.tsx - Pages, from anywhere: the pen in the top bar opens a sheet with
 // the pages of the project in view (its own page first) and the organization's, and a new one is a
-// name away. A page opens in the same sheet, wide on a desktop and full screen on a phone. Pages also
-// list in Files, can be downloaded as Markdown, and can be saved into Files as a copy. Placement
-// follows the item panel (Linear, Plane): the work stays behind, one tap away.
+// name away. A page opens in the same sheet, wide on a desktop and full screen on a phone. A page can be
+// downloaded as Markdown or saved into Files as a copy; pages themselves list here, not in Files. An
+// address ending in #page-<id> opens that page (Trin's answers link pages this way). Placement follows
+// the item panel (Linear, Plane): the work stays behind, one tap away.
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FilePlus2, FileUp, PenLine, Trash2, X } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
-import { createContext, lazy, Suspense, useContext, useState, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { createContext, lazy, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import type { PageMeta } from "../lib/pagesync.ts";
@@ -183,6 +184,16 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
   // Lists read fresh each time they show, so previews carry what was just written
   const list = () => { setAt(undefined); void qc.invalidateQueries({ queryKey: ["pages", org?.id] }); };
   const open = (x?: Open) => { setAt(x); setShown(true); };
+  // A link to a page (#page-<id>) opens it, the project's when the address is in one, once the projects are known
+  const navigate = useNavigate();
+  const linked = /^#page-(.+)$/.exec(loc.hash)?.[1];
+  const waiting = Boolean(key) && !project;
+  useEffect(() => {
+    if (!linked || !org || waiting) return;
+    open({ pid: project?.id, id: decodeURIComponent(linked) });
+    navigate({ pathname: loc.pathname, search: loc.search, hash: "" }, { replace: true, preventScrollReset: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linked, org?.id, waiting]);
   const pen = org ? <button className="icon-btn" onClick={() => open()} aria-label="Pages" title="Pages"><PenLine size={18} aria-hidden="true" /></button> : null;
   return (
     <WriteCtx.Provider value={{ open }}>

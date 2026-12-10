@@ -44,7 +44,7 @@ export function CloseoutPage() {
   return (
     <ReportFrame label="Closeout record actions" org={org.name} title="Closeout record" lines={[`${record.project.key} · ${record.project.name}`, longDate(today)]} onDownload={() => void downloadCloseoutDocx(record, org.name)}>
       <section className="sr-overview" aria-label="Where the project stands">
-        <div><span>Stage</span><b>{record.project.stage}</b></div>
+        <div><span>Lane</span><b>{record.project.stage}</b></div>
         <div><span>Handed over</span><b>{record.handover ? shortDate(record.handover.at) : "Not yet"}</b></div>
         <div><span>Accepted</span><b>{record.accepted.length} of {record.accepted.length + record.notAccepted.length} steps</b></div>
         {record.ended && <div><span>Ended</span><b>{shortDate(record.ended.at)}</b></div>}

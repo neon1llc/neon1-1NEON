@@ -9,6 +9,7 @@ import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type R
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { BoardLens, keepLens, LensBar, lensFor, PageLens, TimelineLens, type Lens } from "./Lenses.tsx";
+import { PageBrief } from "../components/PageBrief.tsx";
 import { UpdatesLens } from "../components/Updates.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
 import { NeonPath, phaseAt } from "../components/NeonPath.tsx";
@@ -19,7 +20,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { Link, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, LayerBadge, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -438,12 +439,11 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
       {due.length > 0 && (
         <section className="card" aria-labelledby="im-due">
           <h2 className="card-h" id="im-due">Coming up</h2>
-          <ul className="im-list">
+          <ul className="im-list im-due">
             {due.map((i) => {
               const late = i.dueDate! < today;
               return (
                 <li key={i.id}>
-                  <LayerBadge layer={KIND_LAYER[i.kind]} />
                   <span className="im-what">
                     <Link to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
                     {waitsOn(i) && <span className="small muted">Waiting on {waitsOn(i)}</span>}
@@ -579,6 +579,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {canWrite && <button className="btn btn-ghost" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Edit summary and done when</button>}
           </>
         )}
+        {!editing && <PageBrief project={p} base={base} />}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
         {!editing && <InMotion project={p} items={items} base={base} />}
       </section>

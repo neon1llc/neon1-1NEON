@@ -51,6 +51,15 @@ The row of four phases at the top of every project: Needs, Execute, Observe, Nor
 ### What are Overview, Page, Updates, Board, and Timeline?
 Five ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Board moves its items as cards, and Timeline plans them by date. Everyone sees the same work, and your pick is remembered.
 
+### Can notes in a page become tasks?
+Yes. In a project's **Page**, select the words or put the cursor on the line, then press **Make a to-do**. The task shows on the Board and Timeline, its chip in the page shows its current status, and the task links back to the page.
+
+### How do I link an item in a page?
+Type **#** in a project's **Page** and pick one of the project's items. The link shows the item's status and opens it. **Add call notes** starts a call's notes with today's date and lines for who was there, what was decided, and the actions.
+
+### What can search find?
+Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Press **Ctrl K** or **⌘K** and type two letters or more.
+
 ### What is a risk?
 Something that could stop the agreed result. Add one under **Execute** with how likely it is, how bad it would be, and what's being done about it. Its date is the next review, and it stays open until it's dealt with.
 
@@ -79,7 +88,7 @@ They're the project's health, as the team sets it. A new project is **Not assess
 **Waiting on** is whose move it is. A project waits on your decision maker while it sits in a lane that stands for a decision, or once neon1 has recorded that it needs something from you. Otherwise it waits on neon1. **Owner** is the project's sponsor, or its decision maker, or its engineer when it has neither.
 
 ### What is a workflow?
-The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). Pick Core for small work, Established for most, and Full when more people follow each step. They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview.
+The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). Pick Core for small work, Established for most, and Full when more people follow each step. They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview. Once its work has started, only neon1 changes a project's workflow. Lanes you changed before there were several workflows became a workflow called **Custom**. Rename it in Settings.
 
 ### What is a blueprint?
 What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of its three workflows. Duplicate one to change its starters, add people with their roles, and set a target date in days after the start. A copy stays **unlinked** until you link it to a workflow of your own and a project type; from then on, a new project of that type starts with all of it.
