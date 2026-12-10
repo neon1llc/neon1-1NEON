@@ -456,8 +456,8 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   // =================================================================================
   const note = await project({ key: "NOTE-1", name: "Field crew onboarding guide", workflow: "bench", lens: "page", stageId: "build", health: "on_track", made: -9, people: [lead, { userId: lennon!.id, role: "tech_contact" }] });
   // Two lines from the call with Tank were made into to-dos from the page, and show as live chips there
-  const badges = await item(note, "task", "Order badges for the two new hires", { status: "doing", assigneeId: lennon!.id, dueDate: day(4).slice(0, 10), ago: -2 });
-  const dispatch = await item(note, "task", "Dispatch logins for the new hires", { status: "done", assigneeId: neil!.id, ago: -2 });
+  const badges = await item(note, "task", "Order badges for the two new hires", { status: "doing", assigneeId: lennon!.id, dueDate: day(4).slice(0, 10), fields: { page: "main" }, ago: -2 });
+  const dispatch = await item(note, "task", "Dispatch logins for the new hires", { status: "done", assigneeId: neil!.id, fields: { page: "main" }, ago: -2 });
   const chip = (i: Item) => ({ type: "paragraph", content: [{ type: "itemRef", attrs: { id: i.id, title: i.title } }] });
   await page(note.id, "main", note.name, [h2("First day"), bullets(["Truck, phone, and badge from Tank", "Sign in to dispatch (KEY-1 has the one-login plan)", "Shadow a tower climb"]), h2("First week"), todo([["Safety course booked", true], ["Lock vendor app installed", false], ["Ride along on an outage", false]]),
     h2("Call with Tank"), bullets(["New hires start Monday, two of them", "Tank walks them through the trucks"]), { type: "bulletList", content: [badges, dispatch].map((i) => ({ type: "listItem", content: [chip(i)] })) }], lennon!, -1,

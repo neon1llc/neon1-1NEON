@@ -21,9 +21,10 @@ import { useOrg } from "./Shell.tsx";
 import { useToast } from "./ui.tsx";
 
 
-/** The project a page belongs to, which its chips read their items from */
+/** The project a page belongs to, which its chips read their items from, and the page's own ID */
 export interface PageProject {
   id: string;
+  page: string;
   archived?: boolean;
 }
 
@@ -88,7 +89,7 @@ export function MakeTodo({ editor, project }: { editor: Editor; project: PagePro
     if (!at) return;
     setBusy(true);
     try {
-      const item = await api<Item>(`/t/${org.id}/projects/${project.id}/items`, { method: "POST", body: { kind: "task", title: at.text } });
+      const item = await api<Item>(`/t/${org.id}/projects/${project.id}/items`, { method: "POST", body: { kind: "task", title: at.text, fields: { page: project.page } } });
       // The words become the chip where they were; if someone changed them meanwhile, it goes where the cursor is
       const still = lineToTake(editor);
       const range = still?.text === at.text ? still : { from: editor.state.selection.to, to: editor.state.selection.to };
