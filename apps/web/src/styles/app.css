@@ -1613,7 +1613,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .cal-day-head .btn { white-space: nowrap; }
 
 /* --- Proposal (pages/Proposal.tsx): a paper page in neon1's letter look, in either theme --- */
-.proposal { --pp-green: #035704; --pp-glow: #00a651; --pp-ink: #16201a; --pp-muted: #55655b; --pp-line: #cfdcd2;
+.proposal { --pp-green: #246F38; --pp-glow: var(--pp-green); --pp-ink: #16201a; --pp-muted: #55655b; --pp-line: #cfdcd2;
   max-width: 860px; margin: 0 auto var(--sp-6); padding: var(--sp-6) var(--sp-6) var(--sp-5); background: #fff; color: var(--pp-ink);
   border: 1px solid var(--line); border-radius: var(--r-sm, 8px); font-size: var(--fs-ui); line-height: 1.5; font-family: var(--sans, inherit); }
 .proposal h2, .proposal h3 { font-family: inherit; }

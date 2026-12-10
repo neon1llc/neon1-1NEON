@@ -128,7 +128,7 @@ export async function downloadDocx(p: Pick<ProposalFields, "number" | "rev" | "i
   const d = await import("docx");
   const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, Table, TableRow, TableCell, WidthType, AlignmentType, PageNumber, BorderStyle } = d;
   const ref = proposalRef(p.number, p.rev);
-  const green = "1F7A4D";
+  const green = "246F38";
   const cell = (text: string, bold = false) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text, bold, size: 18 })] })] });
   // Each block as Word draws it
   const children = proposalBlocks(p, s, opts).map((b) => {
@@ -137,7 +137,7 @@ export async function downloadDocx(p: Pick<ProposalFields, "number" | "rev" | "i
       case "para": return new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: b.text, size: b.size, color: b.color, italics: b.italics })] });
       // A section head as neon1's documents draw it: green over a green hairline (no solid bar). The words stay the
       // paragraph blockParagraphs expects, so a marked-up copy of an earlier file still compares
-      case "bar": return new Paragraph({ heading: HeadingLevel.HEADING_2, border: { bottom: { color: "00A651", size: 8, space: 2, style: BorderStyle.SINGLE } }, spacing: { before: 280, after: 120 }, children: [new TextRun({ text: ` ${b.text.toUpperCase()} `, bold: true, color: green, size: 24 })] });
+      case "bar": return new Paragraph({ heading: HeadingLevel.HEADING_2, border: { bottom: { color: green, size: 8, space: 2, style: BorderStyle.SINGLE } }, spacing: { before: 280, after: 120 }, children: [new TextRun({ text: ` ${b.text.toUpperCase()} `, bold: true, color: green, size: 24 })] });
       case "sub": return new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: b.text, bold: true, color: green })] });
       case "bullet": return new Paragraph({ bullet: { level: 0 }, children: [new TextRun(b.text)] });
       case "head": return new Paragraph({ heading: HeadingLevel.HEADING_3, spacing: { before: 200 }, children: [new TextRun({ text: `${b.code}  `, color: "777777", size: 18 }), new TextRun({ text: b.title, bold: true }), new TextRun({ text: b.recommended ? "  (recommended)" : "" })] });
