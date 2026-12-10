@@ -10,7 +10,7 @@ import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";

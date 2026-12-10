@@ -3123,12 +3123,13 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .big-count b { color: var(--accent); font: 600 var(--fs-xl) var(--mono); }
 .big-count small { color: var(--text); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layer-bar { display: flex; gap: var(--sp-0); height: 10px; margin: var(--sp-1) 0 var(--sp-3); border-radius: var(--r-pill); overflow: hidden; background: var(--line); }
-.layer-bar .lb-needs { background: var(--l1); } .layer-bar .lb-execution { background: var(--l2); } .layer-bar .lb-observation { background: var(--l3); } .layer-bar .lb-next { background: var(--l4); }
+:is(.layer-bar, .layer-keys) .lb-needs { background: var(--l1); } :is(.layer-bar, .layer-keys) .lb-execution { background: var(--l2); } :is(.layer-bar, .layer-keys) .lb-observation { background: var(--l3); } :is(.layer-bar, .layer-keys) .lb-next { background: var(--l4); }
 .layer-keys { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .layer-keys a { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 32px; color: var(--text); text-decoration: none; font-size: var(--fs-sm); }
 .layer-keys a:hover { color: var(--accent); }
 .layer-keys b { font: 600 var(--fs-sm) var(--mono); color: var(--accent); }
-.layer-keys .badge { width: 22px; height: 22px; font-size: var(--fs-xs); border-radius: var(--sp-1); display: inline-grid; place-items: center; }
+/* A swatch, not a letter, ties each name to its part of the bar: phases are words outside the NEON view */
+.layer-keys .lk { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
 .quick ul { display: grid; gap: var(--sp-0); margin: 0; padding: 0; list-style: none; }
 .quick:is(.v-M, .v-L) ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .quick.v-B { display: flex; align-items: center; gap: var(--sp-3); }

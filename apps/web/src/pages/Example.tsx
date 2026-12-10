@@ -10,7 +10,7 @@ import { EXAMPLE_TITLE, OUTLINE_CARRIES, OUTLINE_PARTS, readinessOf, type Layer,
 import { OutLink } from "../components/OutLink.tsx";
 import { PublicFooter } from "../components/PublicFooter.tsx";
 import { ThemeSwitch } from "../components/PublicBar.tsx";
-import { Arr, LayerBadge, LAYERS, layerHint, layerName, Rings } from "../components/ui.tsx";
+import { Arr, LAYERS, layerHint, layerName, Rings } from "../components/ui.tsx";
 import { VLANS, type Table } from "../lib/artifacts.ts";
 import { useDocumentScroll } from "../lib/edge.ts";
 import { fade } from "../lib/motion.ts";
@@ -327,7 +327,7 @@ export function Example() {
       {TOC.map((t) => (
         <li key={t.id}>
           <a href={`#${t.id}`} aria-current={here === t.id ? "location" : undefined} tabIndex={open ? undefined : -1} onClick={() => setTocOpen(false)}>
-            {t.layer ? <LayerBadge layer={t.layer} /> : null}<span>{t.name}</span><small>{t.hint}</small>
+            <span>{t.name}</span><small>{t.hint}</small>
           </a>
           {(subs[t.id] ?? []).length > 0 && (
             <ol>
@@ -392,7 +392,7 @@ export function Example() {
         {LAYERS.map((l, i) => (
           <section key={l} id={l} className="example-layer" aria-labelledby={`${l}-h`}>
             <p className="eyebrow">Step {i + 1}</p>
-            <h2 id={`${l}-h`} className="example-h"><LayerBadge layer={l} />{layerName(l)}</h2>
+            <h2 id={`${l}-h`} className="example-h">{layerName(l)}</h2>
             <p className="muted">{STORY[l].lead}</p>
             <div className="example-cards">
               {[...carriedCards(s, l), ...STORY[l].cards].map((c) => (
