@@ -23,6 +23,9 @@ const UNSEARCHED = new Set<ItemKind>(["time", "payment"]);
 // Each group shows its best few; typing more narrows it
 const PER_GROUP = 8;
 
+/** The stretch of a long text around the first word typed, so the palette's own ranking sees the match */
+const near = (words: string[], text: string) => { const at = text.toLowerCase().indexOf(words[0] ?? ""); return at < 0 || !words.length ? "" : text.slice(Math.max(0, at - 40), at + 80); };
+
 /** Does every word typed appear somewhere in the text */
 const matches = (words: string[], text: string) => { const t = text.toLowerCase(); return words.every((w) => t.includes(w)); };
 
@@ -48,13 +51,28 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
     if (!deep) return { items: [], people: [], files: [] };
     const keyOf = new Map(live.map((p) => [p.id, p.key]));
     const items = details.flatMap((d) => d.data?.items ?? [])
-      .filter((i) => !UNSEARCHED.has(i.kind) && matches(words, `${i.title} ${kindWord(i.kind)} ${keyOf.get(i.projectId) ?? ""}`))
-      .slice(0, PER_GROUP).map((i) => ({ i, key: keyOf.get(i.projectId) ?? "" }));
+      .filter((i) => !UNSEARCHED.has(i.kind) && matches(words, `${i.title} ${kindWord(i.kind)} ${keyOf.get(i.projectId) ?? ""} ${i.body}`))
+      // Title matches first, then matches only in the details
+      .sort((a, b) => Number(!matches(words, a.title)) - Number(!matches(words, b.title)))
+      .slice(0, PER_GROUP).map((i) => ({ i, key: keyOf.get(i.projectId) ?? "", near: near(words, i.body) }));
     const ppl = (people.data ?? []).filter((m) => m.status !== "deactivated" && matches(words, `${m.name} ${m.title} ${m.email}`)).slice(0, PER_GROUP);
     const docs = (files.data?.docs ?? []).filter((d) => matches(words, d.name)).slice(0, PER_GROUP).map((d) => ({ d, key: d.projectId ? keyOf.get(d.projectId) : undefined }));
     return { items, people: ppl, files: docs };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [deep, q, details.map((d) => d.dataUpdatedAt).join(), people.data, files.data, projects.data]);
+
+  // Any change of place closes it (Back, Forward, an edited address), as Linear's does, and a closed palette
+  // starts empty next time
+  const here = useRef(loc.key);
+  useEffect(() => { if (here.current !== loc.key) { here.current = loc.key; setOpen(false); } }, [loc.key, setOpen]);
+  // The browser's own moves too, which can arrive before the router's (the frame may draw this palette anew)
+  useEffect(() => {
+    const shut = () => setOpen(false);
+    addEventListener("popstate", shut);
+    addEventListener("hashchange", shut);
+    return () => { removeEventListener("popstate", shut); removeEventListener("hashchange", shut); };
+  }, [setOpen]);
+  useEffect(() => { if (!open) setQ(""); }, [open]);
 
   // Ctrl K / ⌘K anywhere. A bare "/" did too, but a single-character shortcut catches speech input and
   // other character keys (WCAG 2.1.4, AP-11); the visible Search button and Ctrl K remain
@@ -106,8 +124,8 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
           )}
           {found.items.length > 0 && (
             <Command.Group heading="Work">
-              {found.items.map(({ i, key }) => (
-                <Command.Item key={i.id} value={`item ${i.id} ${i.title} ${kindWord(i.kind)} ${key}`} onSelect={go(() => nav(`${base}/projects/${key}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`))}>
+              {found.items.map(({ i, key, near: bit }) => (
+                <Command.Item key={i.id} value={`item ${i.id} ${i.title} ${kindWord(i.kind)} ${key} ${bit}`} onSelect={go(() => nav(`${base}/projects/${key}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`))}>
                   <span className="pal-t">{i.title}</span> <span className="small muted">{kindWord(i.kind)} · {key}</span>
                 </Command.Item>
               ))}
