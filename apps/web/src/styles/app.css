@@ -318,6 +318,7 @@ a.row:hover { background: var(--accent-soft); }
 .av { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font: 600 var(--fs-xs) var(--mono); color: var(--on-color); border: 2px solid var(--panel); flex: none; }
 .avs { display: inline-flex; }
 .avs .av + .av { margin-left: calc(-1 * var(--sp-2)); }
+.av.sm { border-width: 1px; letter-spacing: -0.02em; }
 .av.editing { outline: 2px solid var(--amber); outline-offset: 1px; }
 /* Health dots and tags */
 .health { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--fs-xs) var(--mono); white-space: nowrap; }

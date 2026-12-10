@@ -27,10 +27,12 @@ export function initials(name: string) {
 }
 
 
-/** A person's initials; a ring marks someone editing right now */
+/** A person's initials; a ring marks someone editing right now. Never under 24px, the least that holds two
+ * initials at the smallest text step; a small one takes a thinner edge (.av.sm) */
 export function Avatar({ id, name, editing, size = 26 }: { id: string; name: string; editing?: boolean; size?: number }) {
+  const px = Math.max(24, size);
   return (
-    <span className={`av${editing ? " editing" : ""}`} style={{ background: colorFor(id), width: size, height: size }} title={editing ? `${name} is editing` : name} aria-label={editing ? `${name}, editing` : name} role="img">
+    <span className={`av${px < 26 ? " sm" : ""}${editing ? " editing" : ""}`} style={{ background: colorFor(id), width: px, height: px }} title={editing ? `${name} is editing` : name} aria-label={editing ? `${name}, editing` : name} role="img">
       {initials(name)}
     </span>
   );
