@@ -2469,7 +2469,6 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 .btn.bug-link > .bug-glyph:first-child, .btn > svg.lucide-file-text:first-child { margin-inline-start: calc(-1 * var(--sp-0)); }
 .btn > svg.lucide-printer:first-child { margin-inline-start: calc(-.5 * var(--sp-0)); }
 .btn > svg.lucide-external-link:last-child { margin-inline-end: calc(-1 * var(--sp-0)); }
-.vm-btn > .arr:first-child { margin-inline-start: calc(-.25 * var(--sp-0)); }
 .side .nav a.bug-row .ico { color: var(--accent); }
 .side .nav a.bug-row .bug-glyph { margin: 0; vertical-align: 0; }
 .side .nav a.bug-row:hover .out-arrow, .side .nav a.bug-row:focus-visible .out-arrow { transform: translate(1px, -1px); }
