@@ -24,7 +24,9 @@ describe("tour targets", () => {
   // Help.tsx is read as text: importing it needs a browser
   const help = readFileSync(join(SRC, "components/Help.tsx"), "utf8");
   const code = sources(SRC).filter((f) => !f.endsWith("Help.tsx")).map((f) => readFileSync(f, "utf8")).join("\n");
-  const names = [...new Set([...help.matchAll(/\bat: "([\w-]+)"/g)].map((m) => m[1]!))];
+  // The page tours come from the corpus as help/guides.json; the frame's steps are in Help.tsx itself
+  const guides = JSON.parse(readFileSync(join(SRC, "help/guides.json"), "utf8")) as { pages: Record<string, { tour: { at: string }[] }> };
+  const names = [...new Set([...[...help.matchAll(/\bat: "([\w-]+)"/g)].map((m) => m[1]!), ...Object.values(guides.pages).flatMap((g) => g.tour.map((t) => t.at))])];
 
   it("has steps to check", () => {
     expect(names.length).toBeGreaterThan(10);

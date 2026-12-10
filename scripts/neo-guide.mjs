@@ -35,7 +35,8 @@ try {
   const bundle = JSON.parse(readFileSync(join(dir, "dist/portal/bundle.json"), "utf8"));
 
   // Every document must match its digest, and the guide itself must be there
-  const docs = bundle.files.map((f) => {
+  // Page help is the ? panel's own words, a shorter telling of the pages guide Neo already has
+  const docs = bundle.files.filter((f) => f.id !== "1neon-page-help").map((f) => {
     const sum = createHash("sha256").update(f.text).digest("hex");
     if (sum !== f.sha256) throw new Error(`${f.id}: digest mismatch`);
     return { id: f.id, title: f.title, text: f.text };

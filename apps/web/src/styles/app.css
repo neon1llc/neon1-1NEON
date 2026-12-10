@@ -2509,7 +2509,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side .who-link { border-radius: var(--r-sm); }
 /* The site mark in its round border: the accent is the logo's dark green in awake and matrix green in matrix */
 .side .ico.site-mark { border-radius: 50%; border-color: var(--accent); background: none; }
-.side .ico.site-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; }
+.side .ico.site-mark svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
 /* The footer border plus its row match the 60px top and mobile bars. On phones, reserve the safe area
    inside the footer while keeping the logo link centered in the visible 60px bar. */
 @media (max-width: 640px) {

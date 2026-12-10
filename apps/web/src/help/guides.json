@@ -1,0 +1,435 @@
+{
+ "pages": {
+  "home": {
+   "title": "Home",
+   "purpose": "Your starting point: what needs you, and what changed lately.",
+   "howto": [
+    "Needs you lists what's waiting on you, most pressing first. A waiting decision is also emailed after 3 and 7 business days.",
+    "With projects waiting for an assessment, ask for one under Next step.",
+    "On the calendar, choose a day to see it. Editors add leave, closures, meetings, and care plan dates.",
+    "View holds the other cards: To do, Movement, Visuals, and Shortcuts. A count on View means a hidden card holds something.",
+    "Badges count what a card holds: red is urgent, amber suggested, green to know.",
+    "Arrange, under View: hold a card to move it, drag its edge to resize, or open its gear. A preset size ends where the card's content ends; a size you drag is kept, and the content rearranges to fit it. Tidy up repacks everything."
+   ],
+   "tour": [
+    {
+     "at": "next-step-ask",
+     "title": "Next step",
+     "text": "Outline a project, then ask for an assessment of up to three. Add a note, then send. You can edit or withdraw it until it goes."
+    },
+    {
+     "at": "needs-you",
+     "title": "Needs you",
+     "text": "Things waiting on you: approvals, tasks, and files to send. Open one to act on it."
+    },
+    {
+     "at": "coming-up",
+     "title": "Calendar",
+     "text": "Work due, milestones, targets, and your events. Choose a day to see or add. Past, Overdue, Upcoming, and Repeated open below."
+    },
+    {
+     "at": "glance",
+     "title": "Projects at a glance",
+     "text": "Each project's stage, health, progress, late work, and what's next."
+    },
+    {
+     "at": "weekly",
+     "title": "Finished per week",
+     "text": "Items finished each week for the last eight weeks."
+    },
+    {
+     "at": "get-to-know",
+     "title": "Get to know 1NEON",
+     "text": "A way to message me, a sample project, a walkthrough, the demo, and the FAQs. Hide it when you're done."
+    },
+    {
+     "at": "get-started",
+     "title": "Get started",
+     "text": "A short setup checklist. It goes away when done."
+    },
+    {
+     "at": "activity",
+     "title": "Activity log",
+     "text": "What people did lately, newest first, with each edit's changes. Scroll inside it for more."
+    }
+   ]
+  },
+  "projects": {
+   "title": "Projects",
+   "purpose": "Every project, as a list, a board by stage, or a timeline.",
+   "howto": [
+    "Switch between List, Board, and Timeline.",
+    "Search, filter by phase, or sort the list.",
+    "On the Board, editors and admins hold a card or use its Move to menu. Moving past Decide without an approved option asks for a reason.",
+    "Editors and admins start a New project, and archive or restore one from its row menu."
+   ],
+   "tour": [
+    {
+     "at": "new-project",
+     "title": "New project",
+     "text": "A name and how you like to see the work."
+    },
+    {
+     "at": "project-list",
+     "title": "Your projects",
+     "text": "Each row shows the stage, health, and target date."
+    },
+    {
+     "at": "board-column",
+     "title": "Stages",
+     "text": "Columns run left to right, from the first call to care after handover."
+    },
+    {
+     "at": "board-card",
+     "title": "Projects",
+     "text": "Hold a card to move it to another stage, or open it to see the work."
+    }
+   ]
+  },
+  "project": {
+   "title": "Project",
+   "purpose": "One project, seen the way you work. Overview says what it is and where it stands.",
+   "howto": [
+    "The NEON path under the name shows the phase and stage it's in. Tap a phase to open its work.",
+    "Pick how to look at it: Overview, Page to write together, Updates to talk it through, Board to move cards, or Timeline to plan by dates. Everyone sees the same work, and your pick is remembered.",
+    "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.",
+    "Start with Next step.",
+    "Once an option is approved, Kickoff lists what's still to settle. Each line opens the place to settle it.",
+    "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.",
+    "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.",
+    "Editors and admins post a status update under Updates, with the project's health.",
+    "A client admin names the decision maker under People."
+   ],
+   "tour": [
+    {
+     "at": "lenses",
+     "title": "Ways to look at it",
+     "text": "Overview, Page, Updates, Board, or Timeline. Same work, your choice."
+    },
+    {
+     "at": "next-step",
+     "title": "Next step",
+     "text": "What has to happen now, and who it's waiting on."
+    },
+    {
+     "at": "readiness",
+     "title": "Ready for Execute",
+     "text": "0 to 100% before work starts: six outline parts, the assessment, options, and a decision."
+    },
+    {
+     "at": "layers",
+     "title": "The NEON path",
+     "text": "Needs: what's wanted. Execute: the work. Observe: the results. Normalize: making it the normal way you work. The filled phase is where the project is."
+    }
+   ]
+  },
+  "needs": {
+   "title": "Needs",
+   "purpose": "What's wanted, the options, and the decision.",
+   "howto": [
+    "Anyone here can add a request and comment.",
+    "Send a file neon1 asked for with Upload beside it.",
+    "Compare options, then Read the proposal for the full terms. A quick fix has one quote instead.",
+    "To approve, type your name as your signature. That's for the decision maker, or a client admin if none is named, once your organization signs the service agreement."
+   ],
+   "tour": [
+    {
+     "at": "next-step",
+     "title": "Next step",
+     "text": "What has to happen now, and who it's waiting on."
+    },
+    {
+     "at": "layers",
+     "title": "The NEON path",
+     "text": "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work."
+    }
+   ]
+  },
+  "execute": {
+   "title": "Execute",
+   "purpose": "The work: tasks, purchases, hours, and invoices.",
+   "howto": [
+    "Tap an item's title for its owner, due date, details, and comments.",
+    "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.",
+    "neon1 logs hours. On an estimate, they're shown against its range.",
+    "Open an invoice to read, print, or pay it, or to dispute part of it.",
+    "A change that moves the agreed time or cost waits for the decision maker's initials.",
+    "Delivery and review shows the handover, your review date, the defect period, and anything neon1 is waiting on."
+   ],
+   "tour": [
+    {
+     "at": "next-step",
+     "title": "Next step",
+     "text": "What has to happen now, and who it's waiting on."
+    },
+    {
+     "at": "layers",
+     "title": "The NEON path",
+     "text": "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work."
+    }
+   ]
+  },
+  "observe": {
+   "title": "Observe",
+   "purpose": "Whether it worked: measures, checks, and incidents.",
+   "howto": [
+    "Editors and admins add a dated reading to a measure, shown against its starting number and target.",
+    "Tick a check once it's tested."
+   ],
+   "tour": [
+    {
+     "at": "next-step",
+     "title": "Next step",
+     "text": "What has to happen now, and who it's waiting on."
+    },
+    {
+     "at": "layers",
+     "title": "The NEON path",
+     "text": "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work."
+    }
+   ]
+  },
+  "normalize": {
+   "title": "Normalize",
+   "purpose": "Handover, training, and care.",
+   "howto": [
+    "Tick handover steps as they're done.",
+    "When neon1 records the handover, please review within 10 business days. The decision maker signs once to accept, and silence never counts as acceptance. Check it and accept takes one step early.",
+    "A care plan shows the hours used this month against the hours it includes.",
+    "After handover, Closeout record is one page of what was agreed, accepted, and left open. Print it or download it as Word.",
+    "How did it go? is optional. neon1 quotes it only if you tick the box, without names."
+   ],
+   "tour": [
+    {
+     "at": "next-step",
+     "title": "Next step",
+     "text": "What has to happen now, and who it's waiting on."
+    },
+    {
+     "at": "layers",
+     "title": "The NEON path",
+     "text": "Needs, Execute, Observe, and Normalize. The filled phase is where the project is; tap any to open its work."
+    }
+   ]
+  },
+  "newproject": {
+   "title": "New project",
+   "purpose": "Start a project on one screen.",
+   "howto": [
+    "Only the name is required.",
+    "Pick how you like to see the work: Page, Updates, Board, Timeline, or NEON (it opens on its current phase). Anyone can switch later, and every project has an Overview.",
+    "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.",
+    "Ask for a quote or a proposal from inside the project."
+   ],
+   "tour": [
+    {
+     "at": "wizard",
+     "title": "One screen",
+     "text": "A name and how you like to see the work. You can change everything later."
+    }
+   ]
+  },
+  "people": {
+   "title": "People",
+   "purpose": "Who's in this organization, and what each person can do.",
+   "howto": [
+    "Admins invite by email, resend an invitation, change access, and deactivate or reactivate people.",
+    "Inviting and access changes ask you to confirm it's you.",
+    "A suspended account reads only. Its owner, or an admin, can ask to recommission it."
+   ],
+   "tour": [
+    {
+     "at": "invite",
+     "title": "Invite people",
+     "text": "Type their email. They get a link and sign in with a code."
+    },
+    {
+     "at": "people-list",
+     "title": "Access",
+     "text": "Change what someone can do, or deactivate them."
+    }
+   ]
+  },
+  "files": {
+   "title": "Files",
+   "purpose": "Every file shared in this organization.",
+   "howto": [
+    "Choose where to file before you upload: the organization, a project, or one of its layers.",
+    "Up to 100 MB each.",
+    "To write instead, open Pages with the pen at the top. A page can be saved here as a copy.",
+    "Move refiles a file. Whoever uploaded it, or an admin, can delete it.",
+    "To mark up a proposal, upload your edited Word copy here."
+   ],
+   "tour": [
+    {
+     "at": "upload",
+     "title": "Upload",
+     "text": "Drop a file here, or choose one."
+    }
+   ]
+  },
+  "settings": {
+   "title": "Settings",
+   "purpose": "Your organization: its details, agreement, data, workflows, and blueprints.",
+   "howto": [
+    "See your organization's details. Admins can change where it's based, its website, and its LinkedIn company page.",
+    "Read the service agreement and see your case study and client list choices.",
+    "Admins download a copy of everything under Your data.",
+    "Open Core, Established, or Full to see its lanes. Duplicate one to make a workflow of your own, then add, rename, reorder, limit, or hide its lanes.",
+    "Choose the default workflow, and a different one for any project type.",
+    "Under Blueprints, pick a type in a workflow to see what each lane asks. Duplicate a blueprint, change it, and link it to a workflow of your own."
+   ],
+   "tour": [
+    {
+     "at": "stages",
+     "title": "Lanes",
+     "text": "Each row is a column on the board, under its NEON phase."
+    }
+   ]
+  },
+  "me": {
+   "title": "Your profile",
+   "purpose": "Your details, preferences, notifications, security, and sign out.",
+   "howto": [
+    "Add your LinkedIn, business page, and website, if you like. People in your organizations see them.",
+    "Most changes save by themselves. Phone and text settings have their own Save.",
+    "Choose what reaches you by email or text under Notifications.",
+    "Add a passkey, authenticator app, or text codes under Security. Admin actions need one.",
+    "Under Help, replay the tour or bring back Get to know 1NEON. Sign out is below."
+   ],
+   "tour": [
+    {
+     "at": "passkey",
+     "title": "Two-step verification",
+     "text": "Add a passkey, authenticator app, or text codes. Admins need one to manage people and settings."
+    }
+   ]
+  },
+  "contact": {
+   "title": "Contact",
+   "purpose": "Chat, email, call or text, send a message, or book a call.",
+   "howto": [
+    "Chat is shared with everyone in your organization. Turn on private to keep a message between you and me.",
+    "Write about a project in that project, so it stays together."
+   ],
+   "tour": []
+  },
+  "all": {
+   "title": "All clients",
+   "purpose": "Every client's projects on one read-only board.",
+   "howto": [
+    "Switch between List and Board.",
+    "Open a client or a project to make changes. Archived projects are left out."
+   ],
+   "tour": [
+    {
+     "at": "board-column",
+     "title": "Read only",
+     "text": "Look across clients here. Changes happen inside each client."
+    }
+   ]
+  },
+  "proposal": {
+   "title": "Proposal",
+   "purpose": "The proposal or quote as one document.",
+   "howto": [
+    "You can read a draft. Approval opens once neon1 issues it, and earlier revisions stay readable.",
+    "Print or save as PDF. An issued proposal also downloads as Word.",
+    "To suggest changes, comment on the option or quote.",
+    "Approve on the project's Needs tab."
+   ],
+   "tour": []
+  },
+  "invoice": {
+   "title": "Invoice",
+   "purpose": "What's billed, what's paid, and what's left.",
+   "howto": [
+    "Pay online by bank transfer or card. 1NEON never sees your card or bank details.",
+    "For check, Zelle, or wire, put the invoice number in the memo.",
+    "If a line looks wrong, choose Dispute part of this invoice. The rest stays due on its date.",
+    "Print or save it as a PDF. Once it's paid in full, it's your receipt."
+   ],
+   "tour": []
+  },
+  "agreement": {
+   "title": "Service agreement",
+   "purpose": "neon1's terms for all work with your organization.",
+   "howto": [
+    "An admin signs at the bottom with a typed name, before the first approval, giving the legal name and mailing address.",
+    "Choose about anonymized case studies and neon1's client list. Nothing is selected for you.",
+    "An admin can change either choice later on this page.",
+    "Signatures lists each signature and its edition, with a copy to download."
+   ],
+   "tour": []
+  },
+  "prospects": {
+   "title": "Potentials",
+   "purpose": "Free accounts and clients you made potentials, with recommission requests and every suspension above them.",
+   "howto": [
+    "Promote makes one a client. You can also suspend, keep, or delete an account, and pause sign-up.",
+    "Recommission lifts a suspension; Set aside closes a request without lifting it.",
+    "The chat inbox here lists potentials only."
+   ],
+   "tour": []
+  }
+ },
+ "free": {
+  "home": {
+   "howto": [
+    "Outline up to three projects, then ask for an assessment under Next step.",
+    "On the calendar, choose a day to see it or add to it.",
+    "Your account shows how long it's kept, with Keep it 30 more days and Download a copy.",
+    "View shows or hides any card; Arrange moves and resizes them; Tidy up repacks them."
+   ]
+  },
+  "project": {
+   "howto": [
+    "The NEON path shows the phase it's in; tap a phase to open its work.",
+    "Pick how to look at it: Overview, Page, Updates, Board, or Timeline. Everyone sees the same work.",
+    "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.",
+    "Start with Next step.",
+    "Each NEON layer has its own help. Tap an item's title for its status, owner, due date, details, and comments.",
+    "Ready for Execute shows what's left to outline. Everything in it is optional.",
+    "Post a status update under Updates, with the project's health."
+   ]
+  },
+  "needs": {
+   "purpose": "What's wanted.",
+   "howto": [
+    "Add requests and the details behind them. Tap an item's title to comment.",
+    "Options and approvals start once we're working together."
+   ]
+  },
+  "execute": {
+   "purpose": "The work: tasks, milestones, and changes.",
+   "howto": [
+    "Tap an item's title for its owner, due date, details, and comments."
+   ]
+  },
+  "normalize": {
+   "howto": [
+    "Tick handover steps as they're done."
+   ]
+  },
+  "people": {
+   "howto": [
+    "Inviting people starts once we're working together."
+   ]
+  },
+  "files": {
+   "howto": [
+    "Choose where to file before you upload: the organization, a project, or one of its layers.",
+    "10 files, 10 MB each and 50 MB in all.",
+    "Whoever uploaded a file, or an admin, can delete it."
+   ]
+  },
+  "settings": {
+   "purpose": "Your organization: its details, data, and workflows.",
+   "howto": [
+    "Admins can change where it's based, its website, and its LinkedIn company page.",
+    "Admins download a copy of everything under Your data.",
+    "Workflows open up once we're working together."
+   ]
+  }
+ }
+}

@@ -12,7 +12,7 @@ import { driver } from "driver.js";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { problem } from "../lib/hooks.ts";
-import { askNeo, blocks, fit, keep, runStep, type Piece, type Turn } from "../lib/neo.ts";
+import { askNeo, blocks, fit, keep, runStep, type List, type Piece, type Turn } from "../lib/neo.ts";
 import { navigate, refreshAll } from "../lib/nav.ts";
 import { api } from "../lib/api.ts";
 import { Talk, useUnread, type ChatOrg } from "./Talk.tsx";
@@ -71,17 +71,17 @@ function Line({ parts }: { parts: Piece[] }) {
   );
 }
 
+// A list, with any list under one of its items inside that item
+function Items({ list }: { list: List }) {
+  const rows = list.items.map((l, j) => <li key={j}><Line parts={l} />{list.under?.[j] && <Items list={list.under[j]!} />}</li>);
+  return list.kind === "ul" ? <ul>{rows}</ul> : <ol>{rows}</ol>;
+}
+
 export function Reply({ text }: { text: string }) {
   return (
     <>
       {blocks(text).map((b, i) =>
-        b.kind === "p" ? (
-          <p key={i}>{b.lines.map((l, j) => <span key={j}>{j > 0 && <br />}<Line parts={l} /></span>)}</p>
-        ) : b.kind === "ul" ? (
-          <ul key={i}>{b.items.map((l, j) => <li key={j}><Line parts={l} /></li>)}</ul>
-        ) : (
-          <ol key={i}>{b.items.map((l, j) => <li key={j}><Line parts={l} /></li>)}</ol>
-        ),
+        b.kind === "p" ? <p key={i}>{b.lines.map((l, j) => <span key={j}>{j > 0 && <br />}<Line parts={l} /></span>)}</p> : <Items key={i} list={b} />,
       )}
     </>
   );
