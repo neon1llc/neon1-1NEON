@@ -2,7 +2,12 @@
 // clients, and one prospect that signed itself up.
 
 
-import { AGREEMENT_EDITION, AGREEMENT_TEXT, SIGN_AUTHORITY, CalEvent, InvoiceFields, alignPrice, assessed, canonical, depositLines, finalLines, invoiceNumber, invoiceTotal, DEFAULT_STAGES, Item, formatClientId, formatProspectId, PORTAL_TERMS_EDITION, newId, rankBetween, sha256Hex, signature, type Member, type Project, type Tenant, type User } from "@1neon/domain";
+import * as Y from "yjs";
+import { getSchema, Node } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
+import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
+import { AGREEMENT_EDITION, AGREEMENT_TEXT, SIGN_AUTHORITY, CalEvent, InvoiceFields, alignPrice, assessed, canonical, depositLines, finalLines, invoiceNumber, invoiceTotal, DEFAULT_STAGES, Item, formatClientId, formatProspectId, PORTAL_TERMS_EDITION, newId, Page, rankBetween, sha256Hex, signature, type Member, type Project, type Tenant, type User } from "@1neon/domain";
 import type { Repo } from "./store/repo.ts";
 import { issueProposal } from "./proposals.ts";
 
@@ -59,11 +64,11 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
 
   let rank = "";
   // Project and item helpers with ranks appended in creation order
-  const project = async (t: Tenant, key: string, name: string, stageId: string, health: Project["health"], summary: string, people: Project["people"], daysInStage: number, assessedDaysAgo = daysInStage, outcome = "") => {
+  const project = async (t: Tenant, key: string, name: string, stageId: string, health: Project["health"], summary: string, people: Project["people"], daysInStage: number, assessedDaysAgo = daysInStage, outcome = "", extra: Partial<Project> = {}) => {
     rank = rankBetween(rank, "");
     // Made about four days before each stage it has passed, so the activity record reads in order
     const made = day(-Math.min(30, daysInStage + 4 * Math.max(0, DEFAULT_STAGES.findIndex((g) => g.id === stageId))));
-    const p: Project = { tenantId: t.id, id: newId("p"), key, name, summary, outcome, template: "blank", stageId, stageEnteredAt: day(-daysInStage), health, rank, people, flags: [], archived: false, version: 1, createdAt: made, updatedAt: day(-daysInStage), updatedBy: pradeep.id, targetDate: day(30).slice(0, 10), ...assessed(health, pradeep.id, day(-assessedDaysAgo)) };
+    const p: Project = { tenantId: t.id, id: newId("p"), key, name, summary, outcome, template: "blank", stageId, stageEnteredAt: day(-daysInStage), health, rank, people, flags: [], archived: false, version: 1, createdAt: made, updatedAt: day(-daysInStage), updatedBy: pradeep.id, targetDate: day(30).slice(0, 10), ...assessed(health, pradeep.id, day(-assessedDaysAgo)), ...extra };
     await repo.saveProject(p, { create: true });
     await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: pradeep.id, action: "project.created", target: p.id, summary: `Created ${key} ${name}` }, made)]);
     return p;
@@ -78,6 +83,21 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
     await repo.saveItem(i, { create: true });
     return i;
   };
+
+  // A shared page in the editor's own format (web PageEditor: StarterKit, task lists, item chips, field "page")
+  const ItemRef = Node.create({ name: "itemRef", group: "inline", inline: true, atom: true, addAttributes: () => ({ id: { default: "" }, title: { default: "" } }) });
+  const schema = getSchema([StarterKit, TaskList, TaskItem, ItemRef]);
+  const base64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join(""));
+  const page = async (p: Project, blocks: unknown[], by: User, ago: number, text: string) => {
+    const ydoc = prosemirrorJSONToYDoc(schema, { type: "doc", content: blocks }, "page");
+    const x = Page.parse({ tenantId: p.tenantId, projectId: p.id, id: "main", title: p.name, state: base64(Y.encodeStateAsUpdate(ydoc)), text, seen: {}, version: 1, createdAt: day(ago - 5), updatedAt: day(ago), updatedBy: by.id });
+    await repo.table.write([repo.pageOp(x, { create: true })]);
+  };
+  const h2 = (text: string) => ({ type: "heading", attrs: { level: 2 }, content: [{ type: "text", text }] });
+  const para = (text: string) => ({ type: "paragraph", content: [{ type: "text", text }] });
+  const bullets = (xs: string[]) => ({ type: "bulletList", content: xs.map((x) => ({ type: "listItem", content: [para(x)] })) });
+  const todo = (xs: [string, boolean][]) => ({ type: "taskList", content: xs.map(([x, checked]) => ({ type: "taskItem", attrs: { checked }, content: [para(x)] })) });
+  const chips = (xs: Item[]) => ({ type: "bulletList", content: xs.map((i) => ({ type: "listItem", content: [{ type: "paragraph", content: [{ type: "itemRef", attrs: { id: i.id, title: i.title } }] }] })) });
 
   // A project already approved: one option and the decision that signed it, so it reads as past Ready for Execute
   const approve = async (p: Project, title: string, body: string, by: User, ago: number) => {
@@ -137,6 +157,28 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   for (const w of worked) await item(backup, "time", w.what, { status: "done", fields: { date: day(-w.ago).slice(0, 10), hours: w.hours, invoiceId: progress.id }, createdAt: day(-w.ago), updatedAt: day(-1) });
   await item(backup, "time", "Call with the vendor's support about the database login", { status: "done", fields: { date: day(0).slice(0, 10), hours: 1 }, createdAt: day(0), updatedAt: day(0) });
 
+  // Harborline's first project, handed over and now in care: the closeout record, and a care plan's hours this month
+  const pos = await project(acme, "POS-1", "Card terminals on their own network", "care", "on_track", "The card terminals shared the stores' Wi-Fi with staff phones and the guest network, and a busy Saturday dropped payments.", [{ userId: pradeep.id, role: "lead_engineer" }, { userId: raj.id, role: "decision_maker" }, { userId: dana.id, role: "tech_contact" }], 40, 40, "Card terminals in both stores run on their own network, and Tomas hears when one loses its connection.", { createdAt: day(-90), targetDate: day(-50).slice(0, 10), handover: { at: day(-48), by: pradeep.id, name: pradeep.name, note: "Both stores cut over. The old shared network stays for staff phones and guests." } });
+  await item(pos, "discovery", "One real example of how it works today", { status: "done", body: "On the Saturday before Labor Day the Kingston store's terminals dropped six payments in an hour while the guest Wi-Fi was full." });
+  await approve(pos, "Terminals on their own network", "A separate network for the card terminals in both stores, with an alert to Tomas when a terminal goes offline.", raj, 70);
+  for (const [title, ago] of [["Network diagram and passwords in Harborline's vault", 46], ["Runbook: what to do when a terminal goes offline", 45]] as const) {
+    await item(pos, "handoff", title, { status: "done", fields: { accepted: { by: raj.id, name: raj.name, at: day(-ago), note: "" } }, createdAt: day(-50), updatedAt: day(-ago) });
+  }
+  await item(pos, "metric", "Card payments dropped by a lost connection each month", { fields: { category: "reliability", unit: "payments", direction: "down", baseline: 14, baselineDate: day(-80).slice(0, 10), target: 0, readings: [{ at: day(-20).slice(0, 10), value: 0, note: "first full month on the new network" }] } });
+  await item(pos, "retro", "What went well, what to change", { status: "done", body: "Went well: cutting over one store first. Change next time: order the second access point before the first store's cutover." });
+  await item(pos, "care", "Monthly care: terminal updates and a connection check", { body: "First week of each month.", fields: { hours: 3 } });
+  // This month's care hours, so the plan shows hours used against the three it includes
+  await item(pos, "time", "Terminal updates in both stores", { status: "done", fields: { date: day(0).slice(0, 10), hours: 1.5 }, createdAt: day(0), updatedAt: day(0) });
+  await item(pos, "time", "Connection check and alert test", { status: "done", fields: { date: day(0).slice(0, 10), hours: 0.5 }, createdAt: day(0), updatedAt: day(0) });
+
+  // Harborline's Workbench: one shared page of notes, two lines of which were made into to-dos
+  const holiday = await project(acme, "OPS-1", "Holiday season plan", "build", "on_track", "", [{ userId: pradeep.id, role: "lead_engineer" }, { userId: dana.id, role: "tech_contact" }], 3, 3, "", { workflow: "bench", lens: "page" });
+  const sign = await item(holiday, "task", "Print the holiday returns sign for both stores", { status: "doing", assigneeId: dana.id, dueDate: day(5).slice(0, 10), fields: { page: "main" }, createdAt: day(-1), updatedAt: day(-1) });
+  const pickups = await item(holiday, "task", "Ask the warehouse for Saturday pickups", { status: "done", assigneeId: raj.id, fields: { page: "main" }, createdAt: day(-1), updatedAt: day(-1) });
+  await page(holiday, [h2("Holiday weeks"), bullets(["No checkout changes until the holiday weeks are over", "Returns window runs to January 31"]), h2("Before the first weekend"), todo([["Extra handheld scanner charged", true], ["Gift card stock counted", false]]),
+    h2("Call with Tomas"), bullets(["Saturdays need a second warehouse pickup", "Customers keep asking about the returns window"]), chips([sign, pickups])], dana, -1,
+    `Holiday weeks\nNo checkout changes until the holiday weeks are over\nReturns window runs to January 31\nBefore the first weekend\n[x] Extra handheld scanner charged\n[ ] Gift card stock counted\nCall with Tomas\nSaturdays need a second warehouse pickup\nCustomers keep asking about the returns window\n${sign.title}\n${pickups.title}`);
+
   const ask = await project(acme, "AI-1", "Answers from our own policies", "listen", "not_started", "Staff interrupt Priya for policy questions: time off, returns and exchanges, and what to tell customers about backorders.", [{ userId: pradeep.id, role: "lead_engineer" }], 2, 2, "Staff find an answer in our own policies without interrupting Priya, and can see which policy it came from.");
   // Outlined, not complete: what it is, how it works today, and what done looks like are written; who it touches, a measure, and the limits are still open
   await item(ask, "discovery", "One real example of how it works today", { status: "done", body: "A new cashier asked whether she could swap a shift. Priya was with a vendor, so she waited an hour and then asked Tomas, who wasn't sure either." });
@@ -161,7 +203,7 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   };
   await cal(acme, { title: "Tomas on vacation", kind: "leave", personId: dana.id, date: day(5).slice(0, 10), endDate: day(8).slice(0, 10) });
   await cal(acme, { title: "Stores closed for inventory day", kind: "office", date: day(15).slice(0, 10) });
-  await cal(acme, { title: "Monthly check-in call", kind: "care", date: day(9).slice(0, 10), time: "16:00", repeat: "monthly", projectId: backup.id });
+  await cal(acme, { title: "Monthly check-in call", kind: "care", date: day(9).slice(0, 10), time: "16:00", repeat: "monthly", projectId: pos.id });
 
   // A prospect that signed itself up from the site (prospect.ts): Noor at a building-supply yard, one project of needs,
   // with neon1 in it as every prospect organization has. It has a prospect number, not a client ID
