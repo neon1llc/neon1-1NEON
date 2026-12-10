@@ -3431,7 +3431,8 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .neon-path.slim .np-text { display: flex; align-items: baseline; gap: var(--sp-2); }
 .neon-path.slim .np-name { font: 500 var(--fs-sm)/1.3 var(--sans); color: var(--muted); }
 .neon-path.slim .np-now .np-name { color: var(--text); font-weight: 600; }
-.neon-path.slim :is(.np-count, .np-stages), .neon-path.slim li:not(.np-now) .np-sub { display: none; }
+.neon-path.slim :is(.np-count, .np-stages) { display: none; }
+.neon-path.slim .np-sub { min-width: 0; }
 .neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
 @media (max-width: 640px) {
   .neon-path.slim a, .neon-path.slim li:first-child a { grid-template-columns: minmax(0, 1fr); padding: var(--sp-1) var(--sp-2); align-content: center; }
