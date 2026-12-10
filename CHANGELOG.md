@@ -5,10 +5,15 @@
 ## Unreleased
 
 ### Added
+- In a project's Page, Make a to-do turns the selected words, or the line you're on, into a task on the project. The words become a chip that shows the task's status and opens it, and the task links back to the page.
+- Search finds work items such as tasks and risks, people, and files, grouped by type.
+- Projects and All clients filter by health.
+- A blocked item says what it waits on, on the board, in Coming up, and in each phase's list. A late card says how late.
+- Trin answers in the interactive demo, as in the walkthrough. The demo's backup project has an open risk and a change waiting on approval.
 - Workflows: Core (one lane per NEON phase), Established (the nine lanes so far), and Full (seventeen) come with 1NEON, read-only. Duplicate one in Settings to make your own lanes under the four phases. Choose a default, a workflow per project type, or one for a single project. Lanes an organization had already changed are kept as a workflow of its own.
 - Blueprints: what a project of each type starts with in each workflow: what each lane asks, its starter questions, measures, checks, and handover steps, who is on it and in what role, and a default target date. 1NEON's 24 can be read and duplicated; a copy stays unlinked until it is linked to a workflow of your own and a project type.
 - Boards have a Phases / Lanes switch: every project under its NEON phase, or each workflow's own lanes. All clients always shows neon1's own lanes, whatever a client's are.
-- Project types follow neon1's seven services, plus Blank: Cloud, DevOps, and AI replaces Cloud migration and AI assistant, and Tech support replaces Personal or home tech. Earlier projects keep their type.
+- Project types follow neon1's seven services, plus Blank: Cloud, DevOps, and AI replaces Cloud migration and AI assistant, and General tech support replaces Personal or home tech. Earlier projects keep their type.
 - super can delete a client organization when it asks, from its Settings, by typing its name and recording who asked. Locked copies of its signatures and records are written first, and nothing is removed if they can't be.
 - New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on NEON.
 - Kickoff, on a project's Overview once an option is approved: what's still to settle before the work is under way (done-when, decision maker, target date, first milestone, first risk, first update), read from the project's own records. It shows only what's open and goes away when all are settled or the project reaches Observe.
@@ -46,6 +51,16 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- The NEON path says what each phase means beside its name, and the NEON view counts in words ("4 of 14 done").
+- A finished phase shows its outcome and folds its empty groups. The proposal line goes once an option is approved.
+- A client chooses a project's workflow only while it is in Needs. After that only neon1 changes it, and an operator sees what a change does.
+- A project's Archive and Run as a Workbench are named buttons. Ready for Execute says only what each step needs.
+- The project timeline fits the open work and looks back a quarter at most. A row with no target names only its lane.
+- An organization's own lanes are called Custom until renamed.
+- Coming up and Projects at a glance no longer show phase letters.
+- The status report, closeout record, and export say lane.
+- The welcome tour says what a project is and names the four phases, names what search finds, and reaches Home, Projects, and the menu on a desktop and on a phone.
+- On a phone, All clients' tab bar has Projects and Potentials, the same places as its menu. The organization chooser lists All clients and the organizations only.
 - Project types and contact topics use the services' full names: Security readiness and awareness, and General tech support. The contact route names the seven services, and older topic keys fold into them.
 - Files: no phase letter badges. The filter reads All, Organization, Projects, then the four phases in words, and Projects counts every project file.
 - All clients: the list has column names, puts off track, at risk, and late projects first under each client, and shows a late target in red with the days late. The Phases / Lanes switch shows with the Board only.
@@ -119,6 +134,9 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- Small avatars hold two initials.
+- The page editor injects no inline style, so the strict style policy holds on Page.
+- A project's file counts match the files listed.
 - In the Matrix and Sentinel dark looks, Neo's window could open light when the look was painted just after it appeared.
 - On the Projects Timeline, a bar too short for its start date shows the date beside it instead of cutting it off; on a phone the grid lines stay inside each project's track; and Safari draws the Today line as a dashed line, not a dot.
 - Ticking a change done before its approval, or saving any item the portal refuses for a reason of its own, shows that reason instead of "Someone changed it first."
