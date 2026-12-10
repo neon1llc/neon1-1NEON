@@ -127,9 +127,9 @@ export const GUIDES: Record<PageKey, Guide> = {
   },
   settings: {
     title: "Settings",
-    purpose: "Your organization: its details, agreement, data, and board stages.",
-    howto: ["See your organization's details. Admins can change where it's based, its website, and its LinkedIn company page.", "Read the service agreement and see your case study and client list choices.", "Admins download a copy of everything under Your data.", "Admins rename, reorder, limit, and hide board stages, then Save workflow."],
-    tour: [{ at: "stages", title: "Stages", text: "Each row is a column on the board, in order." }],
+    purpose: "Your organization: its details, agreement, data, workflows, and blueprints.",
+    howto: ["See your organization's details. Admins can change where it's based, its website, and its LinkedIn company page.", "Read the service agreement and see your case study and client list choices.", "Admins download a copy of everything under Your data.", "Open Core, Established, or Full to see its lanes. Duplicate one to make a workflow of your own, then add, rename, reorder, limit, or hide its lanes.", "Choose the default workflow, and a different one for any project type.", "Under Blueprints, pick a type in a workflow to see what each lane asks. Duplicate a blueprint, change it, and link it to a workflow of your own."],
+    tour: [{ at: "stages", title: "Lanes", text: "Each row is a column on the board, under its NEON phase." }],
   },
   me: {
     title: "Your profile",
@@ -185,7 +185,7 @@ export const FREE: Partial<Record<PageKey, { purpose?: string; howto: string[] }
   normalize: { howto: ["Tick handover steps as they're done."] },
   people: { howto: ["Inviting people starts once we're working together."] },
   files: { howto: ["Choose where to file before you upload: the organization, a project, or one of its layers.", "10 files, 10 MB each and 50 MB in all.", "Whoever uploaded a file, or an admin, can delete it."] },
-  settings: { purpose: "Your organization: its details, data, and board stages.", howto: ["Admins can change where it's based, its website, and its LinkedIn company page.", "Admins download a copy of everything under Your data.", "Board stages open up once we're working together."] },
+  settings: { purpose: "Your organization: its details, data, and workflows.", howto: ["Admins can change where it's based, its website, and its LinkedIn company page.", "Admins download a copy of everything under Your data.", "Workflows open up once we're working together."] },
 };
 
 

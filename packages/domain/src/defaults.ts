@@ -54,6 +54,8 @@ export interface Template {
   // How much the path asks of everyone, 1 (a quick job) to 4 (many moving parts). The gallery sorts by it
   level: 1 | 2 | 3 | 4;
   items: TemplateItem[];
+  // An earlier type: its projects keep working, and new projects aren't offered it
+  legacy?: true;
 }
 
 
@@ -131,6 +133,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "cloud_migration",
+    legacy: true,
     name: "Cloud migration",
     keyPrefix: "MIG",
     level: 4,
@@ -174,6 +177,23 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
+    id: "cloud_devops_ai",
+    name: "Cloud, DevOps, and AI",
+    keyPrefix: "CLD",
+    level: 4,
+    summary: "Cloud moves and builds, pipelines and infrastructure in code, and AI that answers from your own documents.",
+    items: [
+      ...common,
+      { kind: "asset", title: "Servers, services, and what runs on them" },
+      { kind: "asset", title: "Where the data and backups live, and who may see them" },
+      { kind: "requirement", title: "Daily work keeps running during the change", fields: { priority: "must" } },
+      { kind: "metric", title: "Monthly infrastructure cost", fields: { category: "cost", unit: "$", direction: "down" } },
+      { kind: "metric", title: "Unplanned downtime per month", fields: { category: "reliability", unit: "hours", direction: "down" } },
+      { kind: "check", title: "Backups restored once as a test" },
+      { kind: "check", title: "Rollback rehearsed" },
+    ],
+  },
+  {
     id: "modernization",
     name: "Modernization",
     keyPrefix: "MOD",
@@ -203,6 +223,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "ai_assistant",
+    legacy: true,
     name: "AI assistant",
     keyPrefix: "AI",
     level: 3,
@@ -231,6 +252,7 @@ export const TEMPLATES: Template[] = [
   },
   {
     id: "personal_tech",
+    legacy: true,
     name: "Personal or home tech",
     keyPrefix: "HOME",
     level: 2,
@@ -238,6 +260,19 @@ export const TEMPLATES: Template[] = [
     items: [
       { kind: "discovery", title: "What's not working, in your own words" },
       { kind: "asset", title: "Devices and accounts involved" },
+      { kind: "handoff", title: "Written steps left behind" },
+    ],
+  },
+  {
+    id: "tech_support",
+    name: "Tech support",
+    keyPrefix: "SUP",
+    level: 2,
+    summary: "Devices, accounts, networks, and staying safe online, at work or at home.",
+    items: [
+      { kind: "discovery", title: "What's not working, in your own words" },
+      { kind: "asset", title: "Devices and accounts involved" },
+      { kind: "check", title: "You confirm it works" },
       { kind: "handoff", title: "Written steps left behind" },
     ],
   },

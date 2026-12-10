@@ -6,7 +6,7 @@
 // "choose your view" at project creation.
 
 
-import { atEnd, QUICK_FIX, TEMPLATES } from "@1neon/domain";
+import { atEnd, flowOf, QUICK_FIX, TEMPLATES, workflowsOf } from "@1neon/domain";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
@@ -21,7 +21,7 @@ import { Act } from "../components/Act.tsx";
 
 
 // The kinds of work, Blank first, then lightest to most involved, Quick fix among them
-const KINDS = [...TEMPLATES].sort((a, b) => (a.id === "blank" ? -1 : b.id === "blank" ? 1 : a.level - b.level));
+const KINDS = TEMPLATES.filter((t) => !t.legacy).sort((a, b) => (a.id === "blank" ? -1 : b.id === "blank" ? 1 : a.level - b.level));
 // One line under each lens: what you'd do there
 const LENS_LINE: Record<Exclude<Lens, "overview">, string> = {
   page: "One shared page everyone writes in. Notes, needs, ideas, links.",
@@ -47,6 +47,8 @@ export function NewProject() {
   const [outcome, setOutcome] = useState("");
   const [example, setExample] = useState("");
   const [targetDate, setTargetDate] = useState("");
+  // The workflow: empty leaves it to the type or the organization's default
+  const [flow, setFlow] = useState("");
   const [metrics, setMetrics] = useState<MetricDraft[]>([{ title: "", unit: "", baseline: "", target: "" }]);
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -70,7 +72,7 @@ export function NewProject() {
     try {
       const p = await api<Project>(`/t/${org.id}/projects`, {
         method: "POST",
-        body: { idempotencyKey: requestKey, name: name.trim(), template: kind, workflow: "neon", lens, summary: projectSummary, outcome: quick ? "" : outcome, example: quick ? "" : example, targetDate: targetDate || undefined, metrics: quick ? [] : measures.values },
+        body: { idempotencyKey: requestKey, name: name.trim(), template: kind, workflow: "neon", flow: flow || undefined, lens, summary: projectSummary, outcome: quick ? "" : outcome, example: quick ? "" : example, targetDate: targetDate || undefined, metrics: quick ? [] : measures.values },
       });
       keepLens(p.id, lens);
       refresh();
@@ -126,6 +128,7 @@ export function NewProject() {
             {!quick && <div><label htmlFor="o">What will be true when it's done?</label><textarea id="o" value={outcome} onChange={(e) => setOutcome(e.target.value)} maxLength={500} rows={2} placeholder="e.g. patients upload once, and the front desk sees what's missing" /></div>}
             {!quick && <div><label htmlFor="x">One real example of how it works today</label><textarea id="x" value={example} onChange={(e) => setExample(e.target.value)} maxLength={2000} rows={3} placeholder="e.g. every Monday, Tomas exports the schedule to a spreadsheet…" /></div>}
             <div><label htmlFor="d">Target date</label><input id="d" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} style={{ maxWidth: 220 }} /></div>
+            <div><label htmlFor="wf">Workflow</label><select id="wf" value={flow} onChange={(e) => setFlow(e.target.value)} style={{ maxWidth: 220 }}><option value="">{flowOf(org, { template: kind }).name} (default)</option>{workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
             {!quick && (
               <fieldset className="np-q">
                 <legend>How will you know it worked?</legend>

@@ -139,6 +139,22 @@ export const Suspension = z.object({
 export type Suspension = z.infer<typeof Suspension>;
 
 
+/**
+ * A blueprint: what a project of one type starts with in a workflow, as a "Done when" line by lane ID. It is
+ * linked while it names one of the organization's own workflows and a type, and otherwise kept unlinked
+ */
+export const Blueprint = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1).max(60),
+  lines: z.record(z.string().max(40), z.string().max(200)),
+  flow: z.string().max(40).optional(),
+  type: z.string().max(40).optional(),
+  // The workflow its lines were written against, to name its lanes while it is unlinked
+  from: z.string().max(40).optional(),
+});
+export type Blueprint = z.infer<typeof Blueprint>;
+
+
 export const Tenant = z.object({
   id: id,
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/),
@@ -151,6 +167,8 @@ export const Tenant = z.object({
   // Its other workflows: its own, and its changed copies of Core and Full. Unset: the built-in ones as issued
   workflows: z.array(Workflow).max(12).optional(),
   scheme: Scheme.optional(),
+  // The organization's own blueprints
+  blueprints: z.array(Blueprint).max(60).optional(),
   // IANA time zone for calendar wording such as "this month"; missing means America/New_York
   timeZone: z.string().max(64).optional(),
   // Where neon1 can see the business from outside: a city and state, and its website or a public page

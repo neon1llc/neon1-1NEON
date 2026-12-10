@@ -3,7 +3,7 @@
 // staying on neon1's own lanes whatever a client does.
 
 
-import { BUILT_IN_WORKFLOWS, CORE, DEFAULT_STAGES, ESTABLISHED, FULL, flowOf, placeIn, stagesFor, workflowsOf, type Project, type Tenant, type Workflow } from "@1neon/domain";
+import { BUILT_IN_WORKFLOWS, CORE, DEFAULT_STAGES, ESTABLISHED, FULL, flowOf, placeIn, stagesFor, workflowsOf, type Blueprint, type Project, type Tenant, type Workflow } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -29,7 +29,7 @@ async function call(method: string, path: string, body?: unknown) {
   return { status: r.status, json: text ? JSON.parse(text) : undefined };
 }
 const org = async () => (await repo.getTenant(s.acme.id))!;
-const save = async (workflows: Workflow[], scheme: { default?: string; types: Record<string, string> }) => call("PUT", `/t/${s.acme.id}/workflows`, { version: (await org()).version, workflows, scheme });
+const save = async (workflows: Workflow[], scheme: { default?: string; types: Record<string, string> }, blueprints?: Blueprint[]) => call("PUT", `/t/${s.acme.id}/workflows`, { version: (await org()).version, workflows, scheme, blueprints });
 const make = async (body: Record<string, unknown>) => (await call("POST", `/t/${s.acme.id}/projects`, { name: "Lane check", template: "blank", ...body })).json as Project;
 
 
@@ -118,7 +118,26 @@ describe("an organization's own lanes", () => {
     const all = workflowsOf(await org());
     expect((await save([...all, { ...own, stages: own.stages.slice(0, 3) }], { types: {} })).status).toBe(400);
     expect((await save([...all, { ...own, name: "core" }], { types: {} })).status).toBe(400);
-    expect((await save(all.filter((w) => w.id !== ESTABLISHED), { types: {} })).status).toBe(400);
+    // The issued ones can't be changed, only copied
+    expect((await save(all.map((w) => (w.id === ESTABLISHED ? { ...w, stages: w.stages.map((x) => ({ ...x, name: `${x.name}!` })) } : w)), { types: {} })).status).toBe(400);
+    expect((await save(all.map((w) => (w.id === CORE ? { ...w, name: "Mine" } : w)), { types: {} })).status).toBe(400);
+  });
+
+  it("take a map for a project type, keep one unmapped, and unmap those whose workflow is gone", async () => {
+    const blueprints: Blueprint[] = [
+      { id: "m1", name: "Security on the shop floor", flow: "w_shop", type: "security_readiness", lines: { doing: "Locks fitted" } },
+      { id: "m2", name: "Spare", lines: { doing: "Kept for later" }, from: FULL },
+    ];
+    expect((await save([...workflowsOf(await org()), own], { default: ESTABLISHED, types: {} }, blueprints)).status).toBe(200);
+    const p = await make({ flow: "w_shop", template: "security_readiness" });
+    expect(stagesFor(await org(), p).find((x) => x.id === "doing")!.exit).toBe("Locks fitted");
+    // One map for a workflow and type; none on the workflows that come with 1NEON
+    expect((await save(workflowsOf(await org()), { types: {} }, [...blueprints, { ...blueprints[0]!, id: "m3", name: "Twice" }])).status).toBe(400);
+    expect((await save(workflowsOf(await org()), { types: {} }, [{ ...blueprints[0]!, flow: FULL }])).status).toBe(200);
+    expect((await org()).blueprints![0]!.flow).toBeUndefined();
+    await save(workflowsOf(await org()), { types: {} }, blueprints);
+    expect((await save(workflowsOf(await org()).filter((w) => w.id !== "w_shop"), { types: {} })).status).toBe(200);
+    expect((await org()).blueprints!.map((m) => [m.name, m.flow])).toEqual([["Security on the shop floor", undefined], ["Spare", undefined]]);
   });
 
   it("removing a lane or a whole workflow moves its projects to a lane that exists", async () => {
@@ -136,6 +155,19 @@ describe("an organization's own lanes", () => {
     const last = (await repo.getProject(s.acme.id, p.id))!;
     expect(last.flow).toBeUndefined();
     expect((await org()).stages.some((x) => x.id === last.stageId)).toBe(true);
+  });
+
+  it("changed before there were several become a workflow of its own, the default, and can be renamed", async () => {
+    const t = await org();
+    await repo.saveTenant({ ...t, stages: t.stages.map((x) => (x.id === "listen" ? { ...x, name: "Discover" } : x)), version: t.version + 1 }, t.version);
+    const now = await org();
+    expect(workflowsOf(now).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Your lanes"]);
+    expect(flowOf(now, { template: "blank" }).id).toBe("w_own");
+    expect(workflowsOf(now)[1]!.stages).toEqual(DEFAULT_STAGES);
+    const renamed = workflowsOf(now).map((w) => (w.id === "w_own" ? { ...w, name: "Field work" } : w));
+    expect((await save(renamed, { default: "w_own", types: {} })).status).toBe(200);
+    expect(workflowsOf(await org()).at(-1)).toMatchObject({ name: "Field work" });
+    expect((await org()).stages.find((x) => x.id === "listen")!.name).toBe("Discover");
   });
 });
 

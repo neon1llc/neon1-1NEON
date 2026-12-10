@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf } from "@1neon/domain";
+import { InvoiceFields, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -66,8 +66,8 @@ export function workspaceRoutes(app: App, k: Kit) {
     return c.json(next);
   });
 
-  // Workflows: every workflow and the scheme, saved at once (admins only). Established's lanes are the
-  // organization's stages. A project whose lane is gone, or whose workflow changed under it, moves to the
+  // Workflows: the organization's own workflows, its lines for each project type, and the scheme, saved at
+  // once (admins only). A project whose lane is gone, or whose workflow changed under it, moves to the
   // lane for the same step, or the same phase, and the move is recorded
   app.put("/t/:tid/workflows", async (c) => {
     need(c, "manage_settings");
@@ -80,16 +80,27 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (!w.stages.some((s) => !s.hidden)) fail(400, "invalid", `${w.name} needs at least one lane that shows.`);
       if (!w.stages.some((s) => stepOf(s) === "closed")) fail(400, "invalid", `${w.name} needs a lane that closes a project.`);
     }
-    const established = input.workflows.find((w) => w.id === ESTABLISHED);
-    if (!established) fail(400, "invalid", "The Established workflow can be changed, not removed.");
+    // Core, Established, and Full are read and copied, never changed
+    for (const b of BUILT_IN_WORKFLOWS) {
+      const sent = input.workflows.find((w) => w.id === b.id);
+      if (sent && JSON.stringify(Workflow.parse(sent)) !== JSON.stringify(Workflow.parse(b))) fail(400, "invalid", `${b.name} comes with 1NEON and can't be changed. Copy it to make your own.`);
+    }
+    const mine = input.workflows.filter((w) => !isBuiltIn(w.id));
+    if (mine.length > 12) fail(400, "invalid", "An organization can have up to 12 workflows of its own.");
     const names = input.workflows.map((w) => w.name.toLowerCase());
     if (new Set(names).size !== names.length) fail(400, "invalid", "Two workflows share a name.");
-    // Keep only what differs from the issued ones, so an untouched Core or Full follows later issues
-    const kept = input.workflows.filter((w) => w.id !== ESTABLISHED && JSON.stringify(w) !== JSON.stringify(BUILT_IN_WORKFLOWS.find((b) => b.id === w.id)));
     const live = (id: string | undefined) => (id && (wids.has(id) || isBuiltIn(id)) ? id : undefined);
     const scheme: Scheme = { default: live(input.scheme.default) ?? ESTABLISHED, types: Object.fromEntries(Object.entries(input.scheme.types).filter(([, id]) => live(id))) };
     const ts = now(), by = actorId(c);
-    const next: Tenant = { ...t, stages: established.stages, workflows: kept, scheme, version: t.version + 1, updatedAt: ts, updatedBy: by };
+    // Blueprints: one per workflow and type; one whose workflow is gone, or that names a type no service has, stays, unlinked
+    const blueprints: Blueprint[] = (input.blueprints ?? t.blueprints ?? []).map((m): Blueprint => {
+      const ok = Boolean(m.flow && m.type) && mine.some((w) => w.id === m.flow) && serviceOf(m.type!) === m.type && m.type !== "blank";
+      return ok ? m : (({ flow: _f, type: _t, ...rest }) => rest)(m);
+    });
+    if (new Set(blueprints.map((m) => m.id)).size !== blueprints.length) fail(400, "invalid", "Two blueprints share an ID.");
+    const mapped = blueprints.filter((m) => m.flow).map((m) => `${m.flow}/${m.type}`);
+    if (new Set(mapped).size !== mapped.length) fail(400, "invalid", "A workflow can have one blueprint for each project type.");
+    const next: Tenant = { ...t, stages: mine.find((w) => w.id === OWN)?.stages ?? DEFAULT_STAGES, workflows: mine, scheme, blueprints, version: t.version + 1, updatedAt: ts, updatedBy: by };
     await repo.saveTenant(next, input.version);
     // Projects follow: one whose own workflow was removed goes back to its type's, and each lands in a lane that exists
     const moves = [];

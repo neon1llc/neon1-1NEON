@@ -3463,3 +3463,37 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .flow-phase { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding-bottom: var(--sp-1); border-bottom: 1px solid var(--line); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .flow-lanes .stage .ctl { flex-wrap: wrap; justify-content: flex-end; }
 @media (min-width: 761px) { .flow-lanes .stage { grid-template-columns: minmax(0, 1.2fr) 130px minmax(0, 2fr) 80px 236px; } }
+.flow-type { display: inline-flex; align-items: center; gap: var(--sp-2); margin-inline-start: auto; font-size: var(--fs-sm); color: var(--muted); }
+.flow-starters { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 760px) { .flow-type { margin-inline-start: 0; } }
+.flow-copy { display: grid; gap: var(--sp-3); max-width: 640px; margin: var(--sp-2) 0 var(--sp-4); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
+.flow-copy > label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); }
+.flow-copy fieldset { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; border: 0; }
+.flow-copy legend { padding: 0; margin-bottom: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+.flow-copy .check { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.flow-copy .actions { margin-top: 0; }
+
+/* Settings, Maps: a grid of every project type in every workflow, the unmapped ones, and the open map */
+.map-grid-wrap { overflow-x: auto; margin: var(--sp-3) 0; }
+.map-grid { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
+.map-grid th { text-align: start; font-weight: 600; padding: var(--sp-2); white-space: nowrap; }
+.map-grid thead th { font: 600 var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+.map-grid td { padding: var(--sp-1); border-bottom: 1px solid var(--line); }
+.map-grid tbody th { border-bottom: 1px solid var(--line); }
+.map-cell { width: 100%; min-height: 36px; padding: var(--sp-1) var(--sp-2); border: 1px dashed var(--line); border-radius: var(--r-sm); background: transparent; color: var(--muted); font: inherit; font-size: var(--fs-xs); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+.map-cell.std { border-style: solid; }
+.map-cell.own { border-style: solid; border-color: var(--accent); color: var(--accent); }
+.map-cell:hover, .map-cell:focus-visible { border-color: var(--accent); color: var(--accent); }
+.map-cell[aria-pressed="true"], .map-spare .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.map-spare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.map-open { margin: var(--sp-3) 0; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
+.map-to { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+.map-to label { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.map-to select { width: auto; }
+.map-lane { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.map-lane-name { font-weight: 600; }
+.map-lane textarea { min-height: 40px; resize: none; field-sizing: content; }
+@media (max-width: 760px) { .map-lane { grid-template-columns: minmax(0, 1fr); } }
+.map-cell, .map-open .muted.small, .map-spare > .small, .map-open .chip, .map-to .btn { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.map-cell { justify-content: center; }
+.map-grid tbody th, .map-grid thead th:first-child { width: 1%; padding-inline-end: var(--sp-4); }

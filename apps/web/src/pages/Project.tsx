@@ -578,6 +578,18 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
                 onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
+          {/* The workflow: this project's own choice, or the one its type or the organization's default gives it */}
+          {!isBench(p) && (workflowsOf(org).length > 1) && (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
+              <span className="small muted">Workflow</span>
+              {canWrite && !p.archived ? (
+                <select aria-label="Workflow" value={p.flow ?? ""} style={{ width: "auto", minHeight: 36, padding: "var(--sp-1) var(--sp-2)" }} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
+                  <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
+                  {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                </select>
+              ) : <span className="small">{flowOf(org, p).name}</span>}
+            </div>
+          )}
           {update && <div className="small"><span className="muted">Latest update ({ago(update.updatedAt)})</span><br />{update.title}</div>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
           <div className="actions" style={{ justifyContent: "flex-start" }}>

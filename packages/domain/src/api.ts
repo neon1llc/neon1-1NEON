@@ -4,7 +4,7 @@
 import { NotifyPrefs } from "./notify.ts";
 import { InvoiceLine, InvoiceType, PaymentMethod, SignInput } from "./billing.ts";
 import { z } from "zod";
-import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, ItemKind, Layer, Pricing, ProjectRole, Scheme, Theme, Tour, Workflow, email, id, ChoiceFields, Quote } from "./model.ts";
+import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, ItemKind, Layer, Pricing, ProjectRole, Scheme, Theme, Tour, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
 import { isTimeZone } from "./timing.ts";
 
@@ -137,6 +137,7 @@ export const SaveWorkflowsInput = z.object({
   version: z.number().int(),
   workflows: z.array(Workflow).min(1).max(13),
   scheme: Scheme,
+  blueprints: z.array(Blueprint).max(60).optional(),
 });
 
 

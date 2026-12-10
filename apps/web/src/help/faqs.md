@@ -75,8 +75,17 @@ Read **Next step** at the top. It says what has to happen now and who it's waiti
 ### What do Not assessed, On track, At risk, and Off track mean?
 They're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving stages doesn't change it. Items have their own status: To do, In progress, Blocked, or Done. [Watch it](/1NEON/live?play=build).
 
-### What if we rename, reorder, or hide stages?
-Projects follow the new names and order. A hidden stage still shows while a project is in it. Decide still asks for an approved option, and Closed still ends a project.
+### What is a workflow?
+The lanes a project moves through, each under one of the four NEON phases. 1NEON comes with three: **Core** (one lane per phase), **Established** (nine lanes), and **Full** (seventeen). They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview.
+
+### What is a blueprint?
+What a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of its three workflows. Duplicate one to change it. A copy stays **unlinked** until you link it to a workflow of your own and a project type.
+
+### What if we rename, reorder, or remove lanes?
+Projects follow the new names and order. A hidden lane still shows while a project is in it, and a project in a removed lane moves to the nearest lane in the same phase. The lane you mark as Decide still asks for an approved option, and Closed still ends a project.
+
+### What do Phases and Lanes do on the board?
+**Lanes** shows each workflow's own columns, one board per workflow in use. **Phases** puts every project under Needs, Execute, Observe, or Normalize, whatever its workflow.
 
 ### How do I tell you what I need?
 On the **Needs** tab, tap **Add request** and finish a sentence with a few taps. Only the first choice is required. **Define another need** adds more. [Watch it](/1NEON/live?play=needs).

@@ -51,26 +51,29 @@ const full: Workflow = {
   ],
 };
 
-/** The workflows as issued. Established is the default lanes; an organization's own copy is its `stages` */
+/** The workflows issued with 1NEON. They can be read and copied, never changed */
 export const BUILT_IN_WORKFLOWS: readonly Workflow[] = [core, { id: ESTABLISHED, name: "Established", stages: DEFAULT_STAGES }, full];
 
 export const isBuiltIn = (id: string) => BUILT_IN_WORKFLOWS.some((w) => w.id === id);
 
-/** The scheme every organization starts with: Established for everything, as before there were several */
+/** The scheme every organization starts with: Established for everything */
 export const DEFAULT_SCHEME: Scheme = { default: ESTABLISHED, types: {} };
 
+/** The workflow that holds lanes an organization changed before there were several: its `stages` */
+export const OWN = "w_own";
 
 type Org = Pick<Tenant, "stages" | "workflows" | "scheme">;
+const hasOwn = (t: Org) => JSON.stringify(t.stages) !== JSON.stringify(DEFAULT_STAGES);
 
-/** Every workflow an organization has: the issued ones (its own copy where it changed one), then its own */
+/** Every workflow an organization has: the issued ones, then its own */
 export function workflowsOf(t: Org): Workflow[] {
-  const own = new Map((t.workflows ?? []).map((w) => [w.id, w]));
-  const issued = BUILT_IN_WORKFLOWS.map((w) => (w.id === ESTABLISHED ? { ...w, stages: t.stages } : (own.get(w.id) ?? w)));
-  return [...issued, ...(t.workflows ?? []).filter((w) => !isBuiltIn(w.id))];
+  const mine = (t.workflows ?? []).filter((w) => !isBuiltIn(w.id) && w.id !== OWN);
+  const own = hasOwn(t) ? [{ id: OWN, name: t.workflows?.find((w) => w.id === OWN)?.name ?? "Your lanes", stages: t.stages }] : [];
+  return [...BUILT_IN_WORKFLOWS, ...own, ...mine];
 }
 
-/** The scheme in force: the organization's, or the one every organization starts with */
-export const schemeOf = (t: Org): Scheme => t.scheme ?? DEFAULT_SCHEME;
+/** The scheme in force: the organization's, else its changed lanes for everything, else Established */
+export const schemeOf = (t: Org): Scheme => t.scheme ?? (hasOwn(t) ? { default: OWN, types: {} } : DEFAULT_SCHEME);
 
 /** The workflow a project uses: its own, else its type's, else the organization's default, else Established */
 export function flowOf(t: Org, p?: Pick<Project, "flow" | "template">): Workflow {
@@ -78,9 +81,6 @@ export function flowOf(t: Org, p?: Pick<Project, "flow" | "template">): Workflow
   const by = (wid: string | undefined) => (wid ? all.find((w) => w.id === wid) : undefined);
   return by(p?.flow) ?? by(p ? scheme.types[p.template] : undefined) ?? by(scheme.default) ?? by(ESTABLISHED)!;
 }
-
-/** A project's lanes */
-export const stagesFor = (t: Org, p?: Pick<Project, "flow" | "template">): Stage[] => flowOf(t, p).stages;
 
 /** The first lane that stands for a step */
 export const laneAt = <S extends { id: string; step?: Step }>(stages: readonly S[], step: Step) => stages.find((s) => stepOf(s) === step);
