@@ -49,7 +49,14 @@ describe("NeonPath states", () => {
   it("marks the selected phase as the current page and includes progress", () => {
     const html = markup({ open: "execution" });
     expect(html).toContain('class="np-open"');
-    expect(html).toContain('aria-label="2 of 3 done"');
+    expect(html).toContain("2 of 3 done");
+  });
+
+  it("says what each phase means on the slim line, the current one with its stage", () => {
+    const html = markup({ slim: true });
+    expect(html).toContain("Results");
+    expect(html).toContain("The normal way you work");
+    expect(html).not.toContain(">Done<");
   });
 
   it("keeps renamed and filtered Workbench phases usable", () => {

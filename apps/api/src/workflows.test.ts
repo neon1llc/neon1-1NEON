@@ -23,8 +23,8 @@ beforeEach(async () => {
   app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage() });
 });
 
-async function call(method: string, path: string, body?: unknown) {
-  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": OP }, body: body === undefined ? undefined : JSON.stringify(body) });
+async function call(method: string, path: string, body?: unknown, as = OP) {
+  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
   const text = await r.text();
   return { status: r.status, json: text ? JSON.parse(text) : undefined };
 }
@@ -78,6 +78,17 @@ describe("choosing a workflow", () => {
     expect([core.flow, core.stageId]).toEqual([CORE, "execute"]);
     const back = (await call("PATCH", path, { version: core.version, flow: null })).json as Project;
     expect([back.flow, back.stageId]).toEqual([undefined, "build"]);
+  });
+
+  it("by the client's admin while in Needs, and by neon1 alone once work runs", async () => {
+    const ADMIN = "priya@harborlineoutfitters.example";
+    const p = await make({});
+    const path = `/t/${s.acme.id}/projects/${p.id}`;
+    const picked = await call("PATCH", path, { version: p.version, flow: CORE }, ADMIN);
+    expect(picked.status).toBe(200);
+    const moved = (await call("POST", `${path}/move`, { version: (picked.json as Project).version, stageId: "execute", reason: "test" })).json as Project;
+    expect((await call("PATCH", path, { version: moved.version, flow: null }, ADMIN)).status).toBe(403);
+    expect((await call("PATCH", path, { version: moved.version, flow: null })).status).toBe(200);
   });
 
   it("by project type and as the default, moving the projects it covers", async () => {

@@ -13,11 +13,11 @@ import { CalendarDays, FileText, Kanban, LayoutDashboard, Layers, MessagesSquare
 import { useState, type DragEvent } from "react";
 import { NavLink } from "react-router";
 import { useItemRoute } from "../lib/itemRoute.ts";
-import { ItemPanel, STATUS_WORDS } from "../components/ItemPanel.tsx";
+import { ItemPanel, STATUS_WORDS, waitsOn } from "../components/ItemPanel.tsx";
 import { PageEditor } from "../components/PageEditor.tsx";
 import { pagesPath } from "../components/Write.tsx";
 import { useOrg } from "../components/Shell.tsx";
-import { Avatar, dateLabel, useToast } from "../components/ui.tsx";
+import { Avatar, dateLabel, daysLate, useToast } from "../components/ui.tsx";
 import { api, HttpError, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { prefs } from "../lib/prefs.ts";
@@ -119,13 +119,16 @@ function Card({ item, path, kindLabel, onDrag }: { item: Item; path: string; kin
   const members = useMembers(org.id);
   const [open, setOpen] = useItemRoute(item.id);
   const owner = members.data?.find((m) => m.userId === item.assigneeId);
-  const late = item.dueDate && item.status !== "done" && item.dueDate < todayIn(org.timeZone);
+  // Late as lists say it (Target in ui.tsx): the date and the days past it, in red
+  const late = daysLate(item.dueDate, item.status === "done");
+  const why = waitsOn(item);
   return (
     <div className={`lens-card${item.status === "done" ? " is-done" : ""}`} draggable={Boolean(onDrag)} onDragStart={onDrag}>
       <button type="button" className="item-open" onClick={() => setOpen(true)}>{item.title}</button>
+      {why && <span className="small muted">Waiting on {why}</span>}
       <span className="lens-meta">
         {item.kind !== "task" && <span className="tag">{kindLabel}</span>}
-        {item.dueDate && <span className={`small ${late ? "late" : "muted"}`}>{late && <span className="sr">Overdue, </span>}{dateLabel(item.dueDate)}</span>}
+        {item.dueDate && <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
         {owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={20} />}
       </span>
       <ItemPanel item={item} label={kindLabel} path={path} open={open} onClose={() => setOpen(false)} />

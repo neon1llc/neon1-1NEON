@@ -63,10 +63,11 @@ export function NeonPath({ base, stages, stageId, since, closed, progress, phase
                   <span className="np-name">{name}</span>
                   <span className="np-sub">
                     <span className="sr">, </span>
-                    {state === "now" && here ? <>{here.name} <span className="np-since">{since}</span></> : state === "done" ? "Done" : layerHint(l)}
+                    {/* The slim line says what each phase means; the full path says Done where it is */}
+                    {state === "now" && here ? <>{here.name} <span className="np-since">{since}</span></> : state === "done" && !slim ? "Done" : <>{state === "done" && <span className="sr">Done, </span>}{layerHint(l)}</>}
                   </span>
                 </span>
-                {total > 0 && <span className="np-count" aria-label={`${done} of ${total} done`} title={`${done} of ${total} done`}>{done}/{total}</span>}
+                {total > 0 && <span className="np-count">{done} of {total} done</span>}
                 {/* One tick per stage of the phase: passed, current, or ahead */}
                 {mine.length > 0 && (
                   <span className="np-stages" aria-hidden="true">

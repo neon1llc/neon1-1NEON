@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { atEnd, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -11,8 +11,8 @@ import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { BoardLens, keepLens, LensBar, lensFor, PageLens, TimelineLens, type Lens } from "./Lenses.tsx";
 import { UpdatesLens } from "../components/Updates.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
-import { NeonPath } from "../components/NeonPath.tsx";
-import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete } from "../components/ItemPanel.tsx";
+import { NeonPath, phaseAt } from "../components/NeonPath.tsx";
+import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete, waitsOn } from "../components/ItemPanel.tsx";
 import { downloadDocx, FICTIONAL } from "../lib/docx.ts";
 import { MarkupList } from "../components/Markup.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
@@ -31,7 +31,7 @@ import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
-import { Act, Acts } from "../components/Act.tsx";
+import { Act } from "../components/Act.tsx";
 
 
 // Singular and plural labels for each kind of item
@@ -422,7 +422,10 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
               return (
                 <li key={i.id}>
                   <LayerBadge layer={KIND_LAYER[i.kind]} />
-                  <Link to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
+                  <span className="im-what">
+                    <Link to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
+                    {waitsOn(i) && <span className="small muted">Waiting on {waitsOn(i)}</span>}
+                  </span>
                   {i.status === "blocked" && <span className="tag warn">{statusWord(i.kind, i.status)}</span>}
                   <span className={`small ${late ? "late" : "muted"}`}>{late && <span className="sr">Overdue, </span>}{dateLabel(i.dueDate)}</span>
                 </li>
@@ -463,6 +466,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const [peopleOpen, setPeopleOpen] = useState(false);
   // The current decision (the same one Next step names), measures, and status update feed the overview
   const decision = currentDecision(items).decision;
+  // Past Needs, the work is running on its lanes
+  const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
   const metrics = items.filter((i) => i.kind === "metric");
   const update = items.filter((i) => i.kind === "update").at(-1);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
@@ -581,11 +586,12 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
                 onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
-          {/* The workflow: this project's own choice, or the one its type or the organization's default gives it */}
+          {/* The workflow: this project's own choice, or the one its type or the organization's default gives it.
+              The client's editors pick it while the project is in Needs; once work runs, only neon1 changes it */}
           {!isBench(p) && (workflowsOf(org).length > 1) && (
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
               <span className="small muted">Workflow</span>
-              {canWrite && !p.archived ? (
+              {canWrite && !p.archived && (me.operator || !running) ? (
                 <select aria-label="Workflow" value={p.flow ?? ""} style={{ width: "auto", minHeight: 36, padding: "var(--sp-1) var(--sp-2)" }} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
                   <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
                   {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -593,6 +599,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               ) : <span className="small">{flowOf(org, p).name}</span>}
             </div>
           )}
+          {!isBench(p) && running && me.operator && canWrite && !p.archived && workflowsOf(org).length > 1 && <p className="helper">A change moves it to the matching lane.</p>}
           {update && <div className="small"><span className="muted">Latest update ({ago(update.updatedAt)})</span><br />{update.title}</div>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
           <div className="actions" style={{ justifyContent: "flex-start" }}>
@@ -621,18 +628,16 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {metrics.length === 0 ? <Empty text="No measures yet. Add them under Observe." /> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
         {/* Files for the project as a whole, not filed under one layer */}
         <section className="kind-group">
-          <h2 className="section-h">Project level files <small>{docs.filter((d) => d.uploaded && !d.layer).length}</small></h2>
+          <h2 className="section-h">Project level files <small>{docs.filter((d) => !d.layer && fileState(d) !== "receiving").length}</small></h2>
           <FileList docs={docs.filter((d) => !d.layer)} empty="No project level files yet." />
           {canWrite && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ projectId: p.id }} label="Upload project level files" /></div>}
         </section>
+        {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
         {canWrite && (
-          <p className="small" style={{ marginTop: "var(--sp-4)" }}>
-            {/* Archiving asks first, as deleting does: the project leaves every list and locks. Restoring doesn't need to */}
-<Acts>
-            <Act icon={p.archived ? ArchiveRestore : Archive} label={p.archived ? "Restore from archive" : "Archive this project"} tone={p.archived ? undefined : "danger"} run={() => void archive()} />
-            {!p.archived && !isQuickFix(p) && <Act icon={Shuffle} label={isBench(p) ? "Run on NEON's phases" : "Run as a Workbench"} run={() => void switchWay()} />}
-            </Acts>
-          </p>
+          <div className="actions project-acts">
+            {!p.archived && !isQuickFix(p) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void switchWay()}><Shuffle size={14} aria-hidden="true" />{isBench(p) ? "Run on NEON's phases" : "Run as a Workbench"}</button>}
+            <button type="button" className={`btn btn-sm ${p.archived ? "btn-ghost" : "btn-danger"}`} onClick={() => void archive()}>{p.archived ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}{p.archived ? "Restore from archive" : "Archive"}</button>
+          </div>
         )}
       </aside>
       {/* Who's on the project and in what role; the decision maker approves options */}
@@ -814,59 +819,72 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     return ok;
   };
 
+  // A phase the project has moved past: its empty groups fold away, except Requests, which stay open to anyone
+  const lanes = stagesFor(org, project);
+  const finished = LAYERS.indexOf(layer) < phaseAt(lanes, project.stageId, isClosed(lanes, project.stageId));
+  const folded = finished ? KINDS_IN(layer).filter((k) => k !== "request" && !items.some((i) => i.kind === k)) : [];
+  const group = (kind: ItemKind) => {
+    const list = items.filter((i) => i.kind === kind);
+    // Viewers see only groups with content, plus Requests, which they may add to
+    if (!list.length && !canWrite && kind !== "request") return null;
+    // A quick fix keeps its few groups; any other appears once something is in it
+    const quick = isQuickFix(project);
+    if (quick && !list.length && !QUICK_GROUPS.has(kind)) return null;
+    // Status updates are posted in Updates; this layer lists the ones there are
+    if (kind === "update" && !list.length) return null;
+    return (
+      <section className={`kind-group${list.length ? "" : " bare"}`} key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : undefined}>
+        {/* Checkable groups show done of total, like the tabs; options and records show how many */}
+        <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${list.filter((i) => i.status === "done").length}/${list.length}` : list.length}</small></h2>
+        {/* Options compare side by side, measures show as cards, everything else as rows */}
+        {kind === "option" ? (
+          <Options items={list} all={items} docs={docs} path={path} project={project} />
+        ) : kind === "purchase" ? (
+          <div className="item-list">{list.map((i) => <PurchaseRow key={i.id} item={i} path={path} project={project} receipts={docs.filter((d) => d.itemId === i.id)} onStatus={(status) => void patch(i, { status })} />)}</div>
+        ) : kind === "metric" ? (
+          list.length ? <div className="scores">{list.map((m) => (
+            <MetricCard key={m.id} item={m} path={path} onReading={canWrite ? (value) => {
+              const f = MetricFields.parse(m.fields);
+              return patch(m, { fields: { readings: [...f.readings, { at: todayIn(org.timeZone), value, note: "" }] } });
+            } : undefined} />
+          ))}</div> : null
+        ) : (
+          <div className="item-list">{list.map((i) => (
+            <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void patch(i, { status: i.status === "done" ? "open" : "done" }) : undefined}
+              extra={kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
+                : kind === "discovery" && !i.body.trim() && canWrite ? <Answer question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" })} />
+                : kind === "handoff" ? <Accept item={i} path={path} project={project} />
+                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
+                : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
+                : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
+                : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
+                : undefined} />
+          ))}</div>
+        )}
+        {/* Once every handover step is done, the decision maker accepts them all with one signature */}
+        {kind === "handoff" && <AcceptHandover steps={list} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
+        {/* Anyone may add a request; options come from neon1; everything else from editors */}
+        {/* A quick fix has one quote, written in its own form, so it has no Add option */}
+        {kind === "update" && canWrite && !project.archived && <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/updates#status`}>Post an update</Link>}
+        {kind !== "update" && (kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
+      </section>
+    );
+  };
+
   return (
     <div className="kinds">
       {/* Approved decisions sit at the top of Needs as read-only banners */}
       {layer === "needs" && decisions.map((d) => (
         <DecisionCard key={d.id} d={d} superseded={decisions.some((x) => (x.fields.supersedes as string[] | undefined)?.includes(d.id))} />
       ))}
-      {KINDS_IN(layer).map((kind) => {
-        const list = items.filter((i) => i.kind === kind);
-        // Viewers see only groups with content, plus Requests, which they may add to
-        if (!list.length && !canWrite && kind !== "request") return null;
-        // A quick fix keeps its few groups; any other appears once something is in it
-        const quick = isQuickFix(project);
-        if (quick && !list.length && !QUICK_GROUPS.has(kind)) return null;
-        // Status updates are posted in Updates; this layer lists the ones there are
-        if (kind === "update" && !list.length) return null;
-        return (
-          <section className={`kind-group${list.length ? "" : " bare"}`} key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : undefined}>
-            {/* Checkable groups show done of total, like the tabs; options and records show how many */}
-            <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${list.filter((i) => i.status === "done").length}/${list.length}` : list.length}</small></h2>
-            {/* Options compare side by side, measures show as cards, everything else as rows */}
-            {kind === "option" ? (
-              <Options items={list} all={items} docs={docs} path={path} project={project} />
-            ) : kind === "purchase" ? (
-              <div className="item-list">{list.map((i) => <PurchaseRow key={i.id} item={i} path={path} project={project} receipts={docs.filter((d) => d.itemId === i.id)} onStatus={(status) => void patch(i, { status })} />)}</div>
-            ) : kind === "metric" ? (
-              list.length ? <div className="scores">{list.map((m) => (
-                <MetricCard key={m.id} item={m} path={path} onReading={canWrite ? (value) => {
-                  const f = MetricFields.parse(m.fields);
-                  return patch(m, { fields: { readings: [...f.readings, { at: todayIn(org.timeZone), value, note: "" }] } });
-                } : undefined} />
-              ))}</div> : null
-            ) : (
-              <div className="item-list">{list.map((i) => (
-                <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void patch(i, { status: i.status === "done" ? "open" : "done" }) : undefined}
-                  extra={kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
-                    : kind === "discovery" && !i.body.trim() && canWrite ? <Answer question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" })} />
-                    : kind === "handoff" ? <Accept item={i} path={path} project={project} />
-                    : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
-                    : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
-                    : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
-                    : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
-                    : undefined} />
-              ))}</div>
-            )}
-            {/* Once every handover step is done, the decision maker accepts them all with one signature */}
-            {kind === "handoff" && <AcceptHandover steps={list} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
-            {/* Anyone may add a request; options come from neon1; everything else from editors */}
-            {/* A quick fix has one quote, written in its own form, so it has no Add option */}
-            {kind === "update" && canWrite && !project.archived && <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/updates#status`}>Post an update</Link>}
-            {kind !== "update" && (kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
-          </section>
-        );
-      })}
+      {KINDS_IN(layer).filter((k) => !folded.includes(k)).map(group)}
+      {/* A finished phase shows what it holds; its empty groups wait in one fold for anything added late */}
+      {folded.length > 0 && canWrite && !project.archived && (
+        <details className="n1-fold n1-more kinds-late">
+          <summary>Add to {layerName(layer)}</summary>
+          <div className="kinds">{folded.map(group)}</div>
+        </details>
+      )}
       {/* Execute ends with the money: hours logged against an estimate, then the project's invoices
           (Pay for the client, drafts and payments for neon1) */}
       {/* A new account has no hours or invoices: those open once neon1 and it are working together */}
@@ -875,7 +893,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
       {layer === "execution" && !prospect && <Invoices items={items} path={path} project={project} />}
       {/* Every file filed under this layer of the project; anyone in the organization can add one */}
       <section className="kind-group">
-        <h2 className="section-h">Files <small>{docs.filter((d) => d.uploaded && d.layer === layer).length}</small></h2>
+        <h2 className="section-h">Files <small>{docs.filter((d) => d.layer === layer && fileState(d) !== "receiving").length}</small></h2>
         <FileList docs={docs.filter((d) => d.layer === layer)} empty={`No ${layerName(layer)} files yet.`} />
         <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ layer, projectId: project.id }} label={`Upload ${layerName(layer)} files`} /></div>
       </section>
@@ -916,6 +934,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
       {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span style={{ width: 18 }} />}
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
+        {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}
         {item.body && <div className="body clamp">{item.body}</div>}
         {otherEditing && <div className="small" style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center", marginTop: "var(--sp-1)" }}><Avatar id={otherEditing.userId} name={otherEditing.name} editing size={18} /> {otherEditing.name} is editing</div>}
         {extra}
@@ -1259,6 +1278,8 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
     }
   };
   const named = (n: Item[]) => n.map((o) => o.title).join(", ");
+  // Approved without a numbered proposal (agreed in person): the decision is the record, so there is no draft to issue
+  if (!cur && currentDecision(all).option) return null;
   return (
     <div className={`card proposal-strip${stale ? " faded" : ""}`} data-tour="proposal">
       {cur ? (
