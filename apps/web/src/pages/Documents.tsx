@@ -70,7 +70,7 @@ export function Documents() {
         {/* Organization level is the catch-all: no layer to pick. A project adds "in" and its layers */}
         {projectId && <>
           <span>in</span>
-          <select aria-label="Layer" value={layer} onChange={(e) => setLayer(e.target.value as Layer | "")}>
+          <select aria-label="Phase" value={layer} onChange={(e) => setLayer(e.target.value as Layer | "")}>
             <option value="">Project level</option>
             {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
           </select>

@@ -7,7 +7,7 @@ import { BUILT_IN_WORKFLOWS, CORE, isBench, isClosed, placeIn, type Layer, type 
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { byRank } from "../lib/hooks.ts";
-import { LAYERS, Standing, stageAge } from "./ui.tsx";
+import { daysSince, LAYERS, Standing, stageAge } from "./ui.tsx";
 
 
 /** A requested move: target stage and the ranks of the neighbours it lands between */
@@ -48,6 +48,7 @@ export function Board({
   hrefFor,
   onMove,
   orgName,
+  note,
   phaseFilter,
 }: {
   stages: Stage[];
@@ -55,6 +56,8 @@ export function Board({
   hrefFor: (p: Project) => string;
   onMove?: (m: MoveRequest) => void;
   orgName?: (p: Project) => string | undefined;
+  /** One quiet line under a card's name, such as what the client calls its lane */
+  note?: (p: Project) => string | undefined;
   phaseFilter?: Layer;
 }) {
   // The card held, how far it has moved, and the slot under the pointer (column, index, height)
@@ -176,9 +179,7 @@ export function Board({
             {/* Column header: name and count against its limit */}
             <header>
               <h3><span className="nm">{s.name}</span></h3>
-              <span className={`n${overLimit ? " over" : ""}`} title={s.wipLimit ? `Limit ${s.wipLimit}` : undefined}>
-                {cards.length}{s.wipLimit ? `/${s.wipLimit}` : ""}
-              </span>
+              <span className={`n${overLimit ? " over" : ""}`}>{cards.length}{s.wipLimit ? ` · limit ${s.wipLimit}` : ""}</span>
             </header>
             {s.exit && <div className="exit">Done when: {s.exit}</div>}
             {/* Cards are held to move when the board is editable; the held one follows the pointer */}
@@ -202,9 +203,11 @@ export function Board({
                   {isBench(p) && <span className="tag">Workbench</span>}
                 </div>
                 <Link className="name" to={hrefFor(p)}>{p.name}</Link>
+                {note?.(p) && <div className="note">{note(p)}</div>}
+                {/* The column already names the lane, so the card says only how long */}
                 <div className="meta">
                   <Standing health={p.health} closed={isClosed(stages, s.id)} since={p.stageEnteredAt} />
-                  {!isClosed(stages, s.id) && <span title={`Time in ${s.name}`}>{stageAge(p.stageEnteredAt)} in {s.name}</span>}
+                  {!isClosed(stages, s.id) && <span title={`Time in ${s.name}`}>{stageAge(p.stageEnteredAt)}{daysSince(p.stageEnteredAt) > 0 && " in lane"}</span>}
                 </div>
                 {/* Keyboard, tap, and screen-reader path: the same moves as dragging. Up and down reorder within
                     the column (AP-06); another stage moves the card to the end of that column */}

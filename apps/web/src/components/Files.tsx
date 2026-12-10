@@ -307,7 +307,7 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           </select>
           {toProject && <>
             <span>in</span>
-            <select aria-label="Layer" value={toLayer} onChange={(e) => setToLayer(e.target.value)}>
+            <select aria-label="Phase" value={toLayer} onChange={(e) => setToLayer(e.target.value)}>
               <option value="">Project level</option>
               {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
             </select>

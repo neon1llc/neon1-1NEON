@@ -59,10 +59,8 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
   return (
     <>
       {!embedded && <h1 className="page-title">Board</h1>}
-      <p className={embedded ? "helper board-hint" : "lead"}>
-        {/* Touch screens can't drag cards, so they hear only about the menu */}
-        {!canWrite || by === "phases" ? "Every project and where it stands." : "Hold a card to move it, or use its Move to menu."}
-      </p>
+      {/* Said only where cards move: an editor's Lanes board */}
+      {canWrite && by === "lanes" && <p className={embedded ? "helper board-hint" : "lead"}>Hold a card to move it, or use its Move to menu.</p>}
       {live.length > 0 && <BoardBySwitch by={by} setBy={setBy} />}
       <Stale reads={[projects]} />
       {/* Read-only board for viewers: no onMove */}
@@ -71,7 +69,7 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
       ) : (
         by === "phases" ? (
           // Each card says its own lane; cards move in Lanes, where a move names a real lane
-          <Board stages={PHASE_LANES} projects={inPhases(live, (p) => stagesFor(org, p).find((s) => s.id === p.stageId))} hrefFor={href} orgName={(p) => { const own = live.find((x) => x.id === p.id); return own && stagesFor(org, own).find((s) => s.id === own.stageId)?.name; }} phaseFilter={phaseFilter} />
+          <Board stages={PHASE_LANES} projects={inPhases(live, (p) => stagesFor(org, p).find((s) => s.id === p.stageId))} hrefFor={href} orgName={(p) => { const own = live.find((x) => x.id === p.id); const lane = own && stagesFor(org, own).find((s) => s.id === own.stageId)?.name; return lane === PHASE_LANES.find((s) => s.id === p.stageId)?.name ? undefined : lane; }} phaseFilter={phaseFilter} />
         ) : flows.map((w) => (
           <section key={w.id} className="flow-board" aria-label={`${w.name} workflow`}>
             {flows.length > 1 && <h2 className="flow-name">{w.name}</h2>}

@@ -221,6 +221,27 @@ export function stageAge(iso: string) {
 }
 
 
+/** Whole days an open project is past its target date; 0 when it isn't, or has none */
+export function daysLate(target: string | undefined, closed = false) {
+  if (!target || closed) return 0;
+  return Math.max(0, Math.round((new Date(new Date().toDateString()).getTime() - Date.parse(`${target}T00:00`)) / 86_400_000));
+}
+
+/** A target date for lists: the date, and in red how far past it an open project is, in words not color alone */
+export function Target({ date, closed }: { date?: string; closed: boolean }) {
+  const late = daysLate(date, closed);
+  if (!date) return <span className="small muted none">–</span>;
+  return <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(date)}{late > 0 && ` · ${late}d late`}</span>;
+}
+
+// Worst first: off track, then at risk, not assessed, on track
+const HEALTH_RANK: Record<HealthT, number> = { off_track: 0, at_risk: 1, not_started: 2, on_track: 3 };
+/** Orders open projects by what needs attention: health, then the longest past its target; closed work last */
+export function worstFirst<P extends { health: HealthT; targetDate?: string }>(closed: (p: P) => boolean) {
+  return (a: P, b: P) => Number(closed(a)) - Number(closed(b)) || HEALTH_RANK[a.health] - HEALTH_RANK[b.health] || daysLate(b.targetDate, closed(b)) - daysLate(a.targetDate, closed(a));
+}
+
+
 /**
  * Where a project stands, for cards and lists. An open project shows its health, the team's current
  * assessment. A closed project is finished, so it shows that and when instead: its last health was

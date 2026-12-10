@@ -10,7 +10,7 @@ import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
-import { dateLabel, Empty, stageAge, Standing, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
+import { Empty, inStageFor, Standing, Target, worstFirst, LayerBadge, LAYERS, layerFromSlug, layerName, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
@@ -19,7 +19,8 @@ import { prefs } from "../lib/prefs.ts";
 
 // How the list can be ordered, in plain words
 const SORTS = {
-  stage: "Stage",
+  stage: "Phase",
+  health: "Worst first",
   target: "Target date",
   updated: "Recently changed",
   name: "Name",
@@ -67,6 +68,9 @@ export function Projects() {
   const laneOf = (p: Project) => { const lanes = stagesFor(org, p); const at = lanes.findIndex((s) => s.id === p.stageId); return at < 0 ? undefined : { ...lanes[at]!, at }; };
   const PHASE_AT = { needs: 0, execution: 1, observation: 2, next: 3 } as const;
 
+  // What needs attention first: off track, at risk, past target; closed work last
+  const worst = worstFirst<Project>((p) => isClosed(stagesFor(org, p), p.stageId));
+
   // Filter by archive state, layer, and search, then sort
   const list = useMemo(() => (projects.data ?? [])
     .filter((p) => p.archived === archived)
@@ -76,6 +80,7 @@ export function Projects() {
       if (sort === "target") return (a.targetDate ?? "9999").localeCompare(b.targetDate ?? "9999");
       if (sort === "updated") return b.updatedAt.localeCompare(a.updatedAt);
       if (sort === "name") return a.name.localeCompare(b.name);
+      if (sort === "health") { const w = worst(a, b); if (w) return w; }
       // Workflows differ in their lanes, so order by phase first, then by the lane's place in its own workflow
       const la = laneOf(a), lb = laneOf(b);
       return PHASE_AT[la?.layer ?? "needs"] - PHASE_AT[lb?.layer ?? "needs"] || (la?.at ?? 0) - (lb?.at ?? 0) || a.key.localeCompare(b.key);
@@ -152,7 +157,7 @@ export function Projects() {
         <div className="ptable slide-stage" data-tour="project-list" role="table" aria-label="Projects">
           {list.length > 0 && (
             <div className="ptr head" role="row">
-              <span role="columnheader">Project</span><span role="columnheader">Stage</span><span role="columnheader">Standing</span><span role="columnheader">Target</span><span role="columnheader"><span className="sr">Actions</span></span>
+              <span role="columnheader">Project</span><span role="columnheader">Lane</span><span role="columnheader">Health</span><span role="columnheader">Target</span><span role="columnheader"><span className="sr">Actions</span></span>
             </div>
           )}
           {list.map((p) => {
@@ -161,9 +166,9 @@ export function Projects() {
               // The whole row opens the project (its link stretches over it); the dots menu sits above that
               <div key={p.id} className="ptr" role="row">
                 <span role="cell"><Link className="ptr-link" to={`/o/${summary.slug}/projects/${p.key}`}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
-                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!isClosed(stagesFor(org, p), p.stageId) && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
+                <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!isClosed(stagesFor(org, p), p.stageId) && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
                 <span role="cell"><Standing health={p.health} closed={isClosed(stagesFor(org, p), p.stageId)} since={p.stageEnteredAt} /></span>
-                <span role="cell" className={`small muted${p.targetDate ? "" : " none"}`}>{p.targetDate ? dateLabel(p.targetDate) : "–"}</span>
+                <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={isClosed(stagesFor(org, p), p.stageId)} /></span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
               </div>
             );

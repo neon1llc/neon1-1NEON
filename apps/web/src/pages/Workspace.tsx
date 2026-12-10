@@ -205,7 +205,7 @@ export function WorkspacePage() {
       sizes: { wide: [sz("M", 6, 8), sz("T", 4, 10), sz("W", 12, 5)], narrow: [sz("M", 4, 11)] }, body: () => <GuideCard me={me} prospect={prospect} /> },
     { id: "glance", title: "Projects at a glance", group: "visuals", when: true, off: true, mirror: true, counts: cnt(health("off_track"), health("at_risk")),
       sizes: { wide: [sz("M", 6, 7), sz("T", 4, 8), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 14)] }, body: (v) => atGlance(v) },
-    { id: "layers", title: "Projects by layer", group: "visuals", when: true, off: true, counts: none,
+    { id: "layers", title: "Projects by phase", group: "visuals", when: true, off: true, counts: none,
       sizes: { wide: [sz("S", 3, 4), sz("M", 6, 4), sz("B", 12, 3)], narrow: [sz("S", 2, 5), sz("M", 4, 4)] }, body: (v) => byLayer(v) },
     { id: "stats", title: "Numbers", group: "visuals", when: true, off: true, counts: none,
       sizes: { wide: [sz("B", 12, 2), sz("M", 6, 4), sz("S", 3, 6)], narrow: [sz("M", 4, 6), sz("S", 2, 8)] }, body: (v) => numbers(v) },
@@ -334,7 +334,7 @@ export function WorkspacePage() {
     const per = Layer.options.map((l) => ({ l, n: live.filter((g) => g.layer === l).length }));
     return (
       <section className={`card layers v-${view}`}>
-        <h2 className="section-h">Projects by layer</h2>
+        <h2 className="section-h">Projects by phase</h2>
         <div className="layers-body">
           <span className="layer-bar" role="img" aria-label={per.map((p) => `${p.n} in ${layerName(p.l)}`).join(", ")}>
             {per.map((p) => p.n > 0 && <i key={p.l} className={`lb-${p.l}`} style={{ flexGrow: p.n }} />)}
@@ -405,7 +405,7 @@ export function WorkspacePage() {
         <Link to={`${base}/projects`}><b>{c?.projects ?? "–"}</b> {noun(c?.projects ?? 0, "project")}</Link>
         {/* Deciding opens Needs at its Decide stage; building opens the Execute layer, each listing just those projects */}
         <Link to={`${base}/projects?layer=needs`} title="Projects waiting on a decision"><b>{c?.deciding ?? "–"}</b> deciding</Link>
-        <Link to={`${base}/projects?layer=execute`} title="Projects in the Execute layer"><b>{c?.building ?? "–"}</b> building</Link>
+        <Link to={`${base}/projects?layer=execute`} title="Projects in Execute"><b>{c?.building ?? "–"}</b> building</Link>
         <Link to={`${base}/people`}><b>{c?.people ?? "–"}</b> people{c?.invited ? <small>{c.invited} invited</small> : null}</Link>
         <Link to={`${base}/documents`}><b>{c?.documents ?? "–"}</b> {noun(c?.documents ?? 0, "file")}</Link>
       </nav>

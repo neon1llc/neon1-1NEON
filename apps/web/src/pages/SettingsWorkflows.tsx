@@ -4,12 +4,12 @@
 // Linear's and Plane's statuses (your own names inside fixed groups; here the groups are the phases).
 
 
-import { ESTABLISHED, Step, TEMPLATES, guideFor, isBuiltIn, linesOf, blueprintFor, newId, schemeOf, startersOf, stepOf, workflowsOf, type Blueprint, type StarterKind, type Layer, type Scheme, type Stage, type Tenant, type Workflow } from "@1neon/domain";
+import { CORE, ESTABLISHED, FULL, Step, TEMPLATES, guideFor, isBuiltIn, linesOf, blueprintFor, newId, schemeOf, startersOf, stepOf, workflowsOf, type Blueprint, type StarterKind, type Layer, type Scheme, type Stage, type Tenant, type Workflow } from "@1neon/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link2, Unlink2 } from "lucide-react";
 import { useRef, useState } from "react";
 import { useOrg } from "../components/Shell.tsx";
-import { LAYERS, layerName, useToast } from "../components/ui.tsx";
+import { Arr, LAYERS, layerName, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers } from "../lib/hooks.ts";
 
@@ -23,6 +23,12 @@ const STARTERS: [StarterKind, string][] = [["discovery", "Question"], ["asset", 
 const STARTER_NAME = Object.fromEntries(STARTERS) as Record<StarterKind, string>;
 // The roles a blueprint can give; a decision maker is named on the project itself
 const ROLES: [NonNullable<Blueprint["people"]>[number]["role"], string][] = [["lead_engineer", "Engineer"], ["sponsor", "Sponsor"], ["tech_contact", "Tech contact"], ["stakeholder", "Stakeholder"], ["observer", "Observer"]];
+// When to pick each workflow that comes with 1NEON
+const WHEN: Record<string, string> = {
+  [CORE]: "One lane for each phase. Pick it for small work.",
+  [ESTABLISHED]: "The default. A lane for each step neon1 runs: fit call, discovery, options, decision, build, checks, handover, and care.",
+  [FULL]: "Adds baseline, kickoff, review, measuring, acceptance, training, and closeout. Pick it when more people follow each step.",
+};
 const TYPES = TEMPLATES.filter((t) => !t.legacy).map((t) => ({ id: t.id, name: t.name }));
 
 // The same value whatever order its keys arrived in, to tell a changed working copy from a saved one
@@ -157,9 +163,93 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
   const [to, setTo] = useState<{ flow: string; type: string }>({ flow: "", type: "" });
   const uses = (id: string) => [scheme.default === id && "all projects", ...TYPES.filter((t) => scheme.types[t.id] === id).map((t) => t.name)].filter(Boolean).join(", ");
 
+  // The open blueprint: each lane and what it asks, with the type's starters where they are due. It is drawn
+  // under the row or chip that opened it
+  const panel = shown && (
+    <section className="map-open" aria-label="Blueprint">
+      <div className="flow-head">
+        {openMap && canAdmin
+          ? <input aria-label="Blueprint name" value={openMap.name} maxLength={60} onChange={(e) => setMap(openMap.id, { name: e.target.value })} />
+          : <b>{openType ? typeName(openType) : ""} in {openFlow?.name}</b>}
+        {"flow" in shown && isBuiltIn(shown.flow) && <span className="tag">1NEON standard</span>}
+        {openMap?.flow && <span className="muted small"><Link2 size={14} aria-hidden /> Linked to {typeName(openMap.type!)} in {flowName(openMap.flow)}</span>}
+        {openMap && !openMap.flow && <span className="muted small"><Unlink2 size={14} aria-hidden /> Unlinked{openFlow ? `, written for ${openFlow.name}` : ""}</span>}
+        {"flow" in shown && !isBuiltIn(shown.flow) && !openMap && <span className="muted small">{shown.type === "blank" ? "Blank projects use the lanes' own lines" : "Unlinked: uses 1NEON's line for each lane's step or phase"}</span>}
+        {canAdmin && !(("flow" in shown) && shown.type === "blank") && <button type="button" className="chip add" onClick={duplicateMap}>Duplicate blueprint</button>}
+        {canAdmin && openMap?.flow && <button type="button" className="chip" onClick={() => unmap(openMap.id)}><Unlink2 size={14} aria-hidden /> Unlink</button>}
+        {canAdmin && openMap && <button type="button" className="chip" onClick={() => { setBlueprints(blueprints.filter((m) => m.id !== openMap.id)); setShown(undefined); }}>Delete blueprint</button>}
+      </div>
+      {/* An unlinked blueprint, or an own workflow's empty cell, is linked here */}
+      {canAdmin && openMap && !openMap.flow && (
+        ownFlows.length === 0 ? <p className="helper">Duplicate a workflow first; blueprints link to workflows of your own.</p> : (
+          <form className="map-to" onSubmit={(e) => { e.preventDefault(); if (to.flow && to.type) mapTo(openMap.id, to.flow, to.type); }}>
+            <label>Link to<select value={to.flow} required onChange={(e) => setTo({ ...to, flow: e.target.value })}><option value="">Workflow</option>{ownFlows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+            <select aria-label="Project type" value={to.type} required onChange={(e) => setTo({ ...to, type: e.target.value })}><option value="">Project type</option>{MAPPED.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+            <button className="btn btn-primary btn-sm" type="submit"><Link2 size={14} aria-hidden /> Link</button>
+          </form>
+        )
+      )}
+      {canAdmin && "flow" in shown && !isBuiltIn(shown.flow) && shown.type !== "blank" && !openMap && unmapped.length > 0 && (
+        <label className="map-to">Link here<select value="" onChange={(e) => e.target.value && mapTo(e.target.value, shown.flow, shown.type)}><option value="">Choose an unlinked blueprint</option>{unmapped.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+      )}
+      {openMap && canAdmin && <label className="map-to">Target date, days after start<input inputMode="numeric" style={{ width: 90 }} placeholder="None" value={openMap.targetDays ?? ""} onChange={(e) => setMap(openMap.id, { targetDays: e.target.value ? Math.max(1, Math.min(1095, Number(e.target.value) || 1)) : undefined })} /></label>}
+      {openMap && (canAdmin || people.length > 0) && (
+        <div className="bp-people">
+          <span className="small muted">On every project</span>
+          {people.map((who, n) => {
+            const m = members.data?.find((x) => x.userId === who.userId);
+            return (
+              <div key={who.userId} className="bp-person">
+                <span>{m ? m.name || m.email : "No longer here"}</span>
+                <select aria-label={`Role of ${m?.name || m?.email || "this person"}`} value={who.role} disabled={!canAdmin} onChange={(e) => setPeople(people.map((y, i) => (i === n ? { ...y, role: e.target.value as typeof y.role } : y)))}>{ROLES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+                {canAdmin && <button type="button" className="chip" aria-label={`Remove ${m?.name || m?.email || "this person"}`} onClick={() => setPeople(people.filter((_y, i) => i !== n))}>Remove</button>}
+              </div>
+            );
+          })}
+          {canAdmin && free.length > 0 && people.length < 20 && <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setPeople([...people, { userId: e.target.value, role: "stakeholder" }])}><option value="">Add a person…</option>{free.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}</select>}
+        </div>
+      )}
+      {openFlow ? (
+        <div className="map-lanes">
+          {LAYERS.map((layer) => {
+            const lanes = openFlow.stages.filter((x) => x.layer === layer && stepOf(x) !== "closed");
+            return lanes.length === 0 ? null : (
+              <section key={layer} aria-label={layerName(layer)}>
+                <h3 className="flow-phase">{layerName(layer)}</h3>
+                {lanes.map((x) => (
+                  <div key={x.id} className="map-lane">
+                    <span className="map-lane-name">{x.name}</span>
+                    {openMap && canAdmin
+                      ? <textarea rows={1} aria-label={`Done when, for ${x.name}`} placeholder="Done when…" maxLength={200} value={openMap.lines[x.id] ?? ""} onChange={(e) => setMap(openMap.id, { lines: { ...openMap.lines, [x.id]: e.target.value.replace(/\n/g, " ") } })} />
+                      : <span>{openMap ? (openMap.lines[x.id] ?? "") : guideFor({ blueprints }, openFlow, x, openType ?? "blank")}</span>}
+                    {/* What a new project starts with under this lane: read in a standard blueprint, changed in your own */}
+                    {(shownStarters.some((st) => st.lane === x.id) || (openMap && canAdmin)) && (
+                      <div className="bp-starters">
+                        {shownStarters.map((st, n) => st.lane !== x.id ? null : openMap && canAdmin ? (
+                          <div key={n} className="bp-starter">
+                            <select aria-label="Kind" value={st.kind} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { lane: y.lane, title: y.title, kind: e.target.value as StarterKind } : y)))}>{STARTERS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
+                            <input aria-label="Starter" value={st.title} maxLength={200} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { ...y, title: e.target.value } : y)))} />
+                            <button type="button" className="chip" aria-label={`Remove ${st.title}`} onClick={() => setStarters(shownStarters.filter((_y, m) => m !== n))}>Remove</button>
+                          </div>
+                        ) : <p key={n} className="small muted bp-read"><span className="tag">{STARTER_NAME[st.kind]}</span> {st.title}</p>)}
+                        {openMap && canAdmin && shownStarters.length < 80 && <button type="button" className="chip add" onClick={() => setStarters([...shownStarters, { lane: x.id, kind: layer === "next" ? "handoff" : layer === "observation" ? "check" : "discovery", title: "New starter" }])}>Add starter</button>}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </section>
+            );
+          })}
+        </div>
+      ) : openMap && <dl className="facts">{Object.entries(openMap.lines).map(([lane, line]) => <div key={lane}><dt>{lane}</dt><dd>{line}</dd></div>)}</dl>}
+    </section>
+  );
+
   return (
-    <>
-      <h2 className="section-h" id="stages">Workflows</h2>
+    // Folded until asked for: most visits to Settings are for something else. A link to #stages or
+    // #blueprints opens it (lib/land.ts)
+    <details className="n1-fold flow-fold" id="stages">
+      <summary><h2 className="section-h">Workflows and blueprints</h2><span className="small muted">{dirty ? "Unsaved changes" : `Default: ${flowName(scheme.default ?? ESTABLISHED) ?? "Established"}${ownFlows.length ? ` · ${ownFlows.length} of your own` : ""}`}</span></summary>
       <p className="helper">A workflow is a set of lanes under the four NEON phases. Projects use the default unless their type, or the project itself, names another.</p>
       {!canAdmin && <p className="helper">{prospect ? "Workflows open up once we're working together." : "Only admins can change workflows."}</p>}
 
@@ -177,8 +267,11 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
       </div>
 
       {/* One tab per workflow; the lanes of the open one below */}
-      <div className="flow-tabs" role="tablist" aria-label="Workflows">
-        {flows.map((w) => <button key={w.id} type="button" role="tab" aria-selected={w.id === flow.id} className="chip" onClick={() => setAt(w.id)}>{w.name}</button>)}
+      <div className="flow-tabs">
+        {/* The copy button sits beside the tabs, outside the tab list: a tab list holds only tabs */}
+        <div className="flow-tablist" role="tablist" aria-label="Workflows">
+          {flows.map((w) => <button key={w.id} type="button" role="tab" aria-selected={w.id === flow.id} className="chip" onClick={() => setAt(w.id)}>{w.name}</button>)}
+        </div>
         {canAdmin && flows.length < 15 && !copy && <button type="button" className="chip add" onClick={startCopy}>Duplicate {flow.name}</button>}
       </div>
       {/* Naming a copy, and choosing which project types' lines come with it */}
@@ -199,8 +292,11 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
         <span className="muted small">{uses(flow.id) ? `Used for ${uses(flow.id)}` : "Not assigned; a project can still choose it"}</span>
         {canEdit && <button type="button" className="chip" onClick={removeFlow}>Delete workflow</button>}
       </div>
+      {WHEN[flow.id] && <p className="flow-when">{WHEN[flow.id]}</p>}
 
       <div className="stages flow-lanes" data-tour="stages">
+        {/* The fields carry their own names for screen readers; this row is for the eye, on wide screens */}
+        <div className="stage head" aria-hidden="true"><span>Lane</span><span>Stands for</span><span>Done when</span><span>Limit</span><span /></div>
         {LAYERS.map((layer) => {
           const lanes = flow.stages.filter((s) => s.layer === layer);
           return (
@@ -209,11 +305,21 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
               {lanes.length === 0 && <p className="helper">No lanes. Projects pass straight through this phase.</p>}
               {lanes.map((s, i) => {
                 const step = stepOf(s);
+                // Read only (a workflow that comes with 1NEON, or a member who can't change them): plain text, not disabled fields
+                if (!canEdit) return (
+                  <div key={s.id} className={`stage read${s.hidden ? " off" : ""}`}>
+                    <b>{s.name}</b>
+                    <span className="muted">{step && step !== "closed" && STEP_NAMES[step] !== s.name ? STEP_NAMES[step] : ""}</span>
+                    <span>{s.exit}</span>
+                    <span className="muted">{s.wipLimit ?? ""}</span>
+                    <span className="ctl" />
+                  </div>
+                );
                 return (
                   <div key={s.id} className={`stage${s.hidden ? " off" : ""}`}>
                     <input aria-label={`Name of ${layerName(layer)} lane ${i + 1}`} value={s.name} disabled={!canEdit} onChange={(e) => setLane(s.id, { name: e.target.value })} maxLength={40} />
-                    <select aria-label={`Step ${s.name} stands for`} value={step ?? ""} disabled={!canEdit || step === "closed"} onChange={(e) => setStep(s.id, (e.target.value || undefined) as Step | undefined)}>
-                      <option value="">No step</option>
+                    <select aria-label={`What ${s.name} stands for`} value={step ?? ""} disabled={!canEdit || step === "closed"} onChange={(e) => setStep(s.id, (e.target.value || undefined) as Step | undefined)}>
+                      <option value="">Nothing</option>
                       {PHASE_STEPS[layer].map((x) => <option key={x} value={x}>{STEP_NAMES[x]}</option>)}
                     </select>
                     <textarea rows={1} aria-label={`Done when, for ${s.name}`} placeholder="Done when…" value={s.exit} disabled={!canEdit} onChange={(e) => setLane(s.id, { exit: e.target.value.replace(/\n/g, " ") })} maxLength={200} />
@@ -235,121 +341,44 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
           );
         })}
       </div>
-      <p className="helper">{issued ? `${flow.name} comes with 1NEON. Duplicate it to make your own.` : "A lane's step is where a signed approval or an accepted handover moves a project. Projects in a removed lane move to the nearest lane in the same phase."}</p>
+      <p className="helper">{issued ? `${flow.name} comes with 1NEON. Duplicate it to make your own.` : "What a lane stands for tells 1NEON where a signed approval or an accepted handover moves a project. Projects in a removed lane move to the nearest lane in the same phase."}</p>
 
-      <h2 className="section-h" id="blueprints">Blueprints</h2>
-      <p className="helper">A blueprint is what a project of one type starts with in a workflow: what each lane asks, and the questions, measures, checks, and handover steps it begins with, who is on it, and its target date. The 24 that come with 1NEON can be read and duplicated. A copy stays unlinked until you link it to a workflow of your own.</p>
-      {/* Every type in every workflow: 1NEON's, the organization's own map, or none */}
-      <div className="map-grid-wrap">
-        <table className="map-grid">
-          <thead><tr><th scope="col">Project type</th>{flows.map((w) => <th key={w.id} scope="col">{w.name}</th>)}</tr></thead>
-          <tbody>
-            {TYPES.filter((t) => t.id !== "quick_fix").map((t) => (
-              <tr key={t.id}>
-                <th scope="row">{t.name}</th>
-                {flows.map((w) => {
-                  const own = blueprintFor({ blueprints }, w.id, t.id);
-                  const on = Boolean(shown && "flow" in shown && shown.flow === w.id && shown.type === t.id);
-                  return <td key={w.id}><button type="button" className={`map-cell${isBuiltIn(w.id) ? " std" : own ? " own" : ""}`} aria-pressed={on} onClick={() => setShown({ flow: w.id, type: t.id })}>{isBuiltIn(w.id) ? "1NEON" : t.id === "blank" ? "Lane lines" : own ? <><Link2 size={14} aria-hidden /> {own.name}</> : <><Unlink2 size={14} aria-hidden /> Unlinked</>}</button></td>;
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <h3 className="section-h" id="blueprints">Blueprints</h3>
+      <p className="helper">A blueprint is what a project of one type starts with: what each lane asks, its first questions, measures, checks, and handover steps, who is on it, and its target date.{issued ? " These come with 1NEON. Duplicate one to change it." : ""}</p>
+      {/* The workflow chosen above, and one row per project type in it; a row opens its blueprint in place */}
+      <label className="bp-flow">Workflow<select value={flow.id} onChange={(e) => setAt(e.target.value)}>{flows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+      <div className="bp-list">
+        {TYPES.filter((t) => t.id !== "quick_fix").map((t) => {
+          const own = blueprintFor({ blueprints }, flow.id, t.id);
+          const on = Boolean(shown && "flow" in shown && shown.flow === flow.id && shown.type === t.id);
+          return (
+            <div key={t.id} className={`bp-row${on ? " open" : ""}`}>
+              <button type="button" className="bp-head" aria-expanded={on} onClick={() => setShown(on ? undefined : { flow: flow.id, type: t.id })}>
+                <b>{t.name}</b>
+                {!issued && <span className={`small ${own ? "bp-own" : "muted"}`}>{t.id === "blank" ? "Uses the lanes' own lines" : own ? <><Link2 size={14} aria-hidden /> {own.name}</> : <><Unlink2 size={14} aria-hidden /> Unlinked</>}</span>}
+                <Arr mixed />
+              </button>
+              {on && panel}
+            </div>
+          );
+        })}
       </div>
       {unmapped.length > 0 && (
         <div className="map-spare">
           <span className="small muted"><Unlink2 size={14} aria-hidden /> Unlinked</span>
-          {unmapped.map((m) => <button key={m.id} type="button" className="chip" aria-pressed={Boolean(shown && "map" in shown && shown.map === m.id)} onClick={() => setShown({ map: m.id })}>{m.name}</button>)}
+          {unmapped.map((m) => <button key={m.id} type="button" className="chip" aria-pressed={Boolean(shown && "map" in shown && shown.map === m.id)} onClick={() => setShown(shown && "map" in shown && shown.map === m.id ? undefined : { map: m.id })}>{m.name}</button>)}
         </div>
       )}
-      {/* The open map: each lane and what it asks, with the type's starters where they are due */}
-      {shown && (
-        <section className="map-open" aria-label="Blueprint">
-          <div className="flow-head">
-            {openMap && canAdmin
-              ? <input aria-label="Blueprint name" value={openMap.name} maxLength={60} onChange={(e) => setMap(openMap.id, { name: e.target.value })} />
-              : <b>{openType ? typeName(openType) : ""} in {openFlow?.name}</b>}
-            {"flow" in shown && isBuiltIn(shown.flow) && <span className="tag">1NEON standard</span>}
-            {openMap?.flow && <span className="muted small"><Link2 size={14} aria-hidden /> Linked to {typeName(openMap.type!)} in {flowName(openMap.flow)}</span>}
-            {openMap && !openMap.flow && <span className="muted small"><Unlink2 size={14} aria-hidden /> Unlinked{openFlow ? `, written for ${openFlow.name}` : ""}</span>}
-            {"flow" in shown && !isBuiltIn(shown.flow) && !openMap && <span className="muted small">{shown.type === "blank" ? "Blank projects use the lanes' own lines" : "Unlinked: uses 1NEON's line for each lane's step or phase"}</span>}
-            {canAdmin && !(("flow" in shown) && shown.type === "blank") && <button type="button" className="chip add" onClick={duplicateMap}>Duplicate blueprint</button>}
-            {canAdmin && openMap?.flow && <button type="button" className="chip" onClick={() => unmap(openMap.id)}><Unlink2 size={14} aria-hidden /> Unlink</button>}
-            {canAdmin && openMap && <button type="button" className="chip" onClick={() => { setBlueprints(blueprints.filter((m) => m.id !== openMap.id)); setShown(undefined); }}>Delete blueprint</button>}
-          </div>
-          {/* An unlinked blueprint, or an own workflow's empty cell, is linked here */}
-          {canAdmin && openMap && !openMap.flow && (
-            ownFlows.length === 0 ? <p className="helper">Duplicate a workflow first; blueprints link to workflows of your own.</p> : (
-              <form className="map-to" onSubmit={(e) => { e.preventDefault(); if (to.flow && to.type) mapTo(openMap.id, to.flow, to.type); }}>
-                <label>Link to<select value={to.flow} required onChange={(e) => setTo({ ...to, flow: e.target.value })}><option value="">Workflow</option>{ownFlows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-                <select aria-label="Project type" value={to.type} required onChange={(e) => setTo({ ...to, type: e.target.value })}><option value="">Project type</option>{MAPPED.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-                <button className="btn btn-primary btn-sm" type="submit"><Link2 size={14} aria-hidden /> Link</button>
-              </form>
-            )
-          )}
-          {canAdmin && "flow" in shown && !isBuiltIn(shown.flow) && shown.type !== "blank" && !openMap && unmapped.length > 0 && (
-            <label className="map-to">Link here<select value="" onChange={(e) => e.target.value && mapTo(e.target.value, shown.flow, shown.type)}><option value="">Choose an unlinked blueprint</option>{unmapped.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
-          )}
-          {openMap && canAdmin && <label className="map-to">Target date, days after start<input inputMode="numeric" style={{ width: 90 }} placeholder="None" value={openMap.targetDays ?? ""} onChange={(e) => setMap(openMap.id, { targetDays: e.target.value ? Math.max(1, Math.min(1095, Number(e.target.value) || 1)) : undefined })} /></label>}
-          {openMap && (canAdmin || people.length > 0) && (
-            <div className="bp-people">
-              <span className="small muted">On every project</span>
-              {people.map((who, n) => {
-                const m = members.data?.find((x) => x.userId === who.userId);
-                return (
-                  <div key={who.userId} className="bp-person">
-                    <span>{m ? m.name || m.email : "No longer here"}</span>
-                    <select aria-label={`Role of ${m?.name || m?.email || "this person"}`} value={who.role} disabled={!canAdmin} onChange={(e) => setPeople(people.map((y, i) => (i === n ? { ...y, role: e.target.value as typeof y.role } : y)))}>{ROLES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
-                    {canAdmin && <button type="button" className="chip" aria-label={`Remove ${m?.name || m?.email || "this person"}`} onClick={() => setPeople(people.filter((_y, i) => i !== n))}>Remove</button>}
-                  </div>
-                );
-              })}
-              {canAdmin && free.length > 0 && people.length < 20 && <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setPeople([...people, { userId: e.target.value, role: "stakeholder" }])}><option value="">Add a person…</option>{free.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}</select>}
-            </div>
-          )}
-          {openFlow ? (
-            <div className="map-lanes">
-              {LAYERS.map((layer) => {
-                const lanes = openFlow.stages.filter((x) => x.layer === layer && stepOf(x) !== "closed");
-                return lanes.length === 0 ? null : (
-                  <section key={layer} aria-label={layerName(layer)}>
-                    <h3 className="flow-phase">{layerName(layer)}</h3>
-                    {lanes.map((x) => (
-                      <div key={x.id} className="map-lane">
-                        <span className="map-lane-name">{x.name}</span>
-                        {openMap && canAdmin
-                          ? <textarea rows={1} aria-label={`Done when, for ${x.name}`} placeholder="Done when…" maxLength={200} value={openMap.lines[x.id] ?? ""} onChange={(e) => setMap(openMap.id, { lines: { ...openMap.lines, [x.id]: e.target.value.replace(/\n/g, " ") } })} />
-                          : <span>{openMap ? (openMap.lines[x.id] ?? "") : guideFor({ blueprints }, openFlow, x, openType ?? "blank")}</span>}
-                        {/* What a new project starts with under this lane: read in a standard blueprint, changed in your own */}
-                        {(shownStarters.some((st) => st.lane === x.id) || (openMap && canAdmin)) && (
-                          <div className="bp-starters">
-                            {shownStarters.map((st, n) => st.lane !== x.id ? null : openMap && canAdmin ? (
-                              <div key={n} className="bp-starter">
-                                <select aria-label="Kind" value={st.kind} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { lane: y.lane, title: y.title, kind: e.target.value as StarterKind } : y)))}>{STARTERS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
-                                <input aria-label="Starter" value={st.title} maxLength={200} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { ...y, title: e.target.value } : y)))} />
-                                <button type="button" className="chip" aria-label={`Remove ${st.title}`} onClick={() => setStarters(shownStarters.filter((_y, m) => m !== n))}>Remove</button>
-                              </div>
-                            ) : <p key={n} className="small muted bp-read"><span className="tag">{STARTER_NAME[st.kind]}</span> {st.title}</p>)}
-                            {openMap && canAdmin && shownStarters.length < 80 && <button type="button" className="chip add" onClick={() => setStarters([...shownStarters, { lane: x.id, kind: layer === "next" ? "handoff" : layer === "observation" ? "check" : "discovery", title: "New starter" }])}>Add starter</button>}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </section>
-                );
-              })}
-            </div>
-          ) : openMap && <dl className="facts">{Object.entries(openMap.lines).map(([lane, line]) => <div key={lane}><dt>{lane}</dt><dd>{line}</dd></div>)}</dl>}
-        </section>
-      )}
+      {shown && "map" in shown && panel}
+      {/* With changes waiting, Save and Undo stay in view at the window's foot, as GitHub's and Linear's settings do */}
       {canAdmin && (
-        <div className="actions" style={{ marginTop: "var(--sp-3)" }}>
+        <div className={`actions flow-save${dirty ? " dirty" : ""}`}>
+          {dirty && <span className="small muted" role="status">Unsaved changes</span>}
           <button className="btn btn-primary" disabled={!dirty || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save workflows"}</button>
           {dirty && <button className="btn btn-ghost" onClick={undo}>Undo changes</button>}
         </div>
       )}
       {error && <p className="notice" role="alert">{error}</p>}
-    </>
+    </details>
   );
 }

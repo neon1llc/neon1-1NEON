@@ -19,7 +19,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { Link, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, LayerBadge, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, LayerBadge, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -223,7 +223,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
             {allSteps > 0 && <><dt>Handover checklist</dt><dd>{doneSteps} of {allSteps} done.</dd></>}
           </dl>
         )}
-        <p>{h.empty ? "This project is closed. " : ""}{canWrite ? `Reopen it to pick the work back up in ${back?.name ?? "an earlier stage"}.` : h.empty ? "Nothing more is planned." : "The full handover is under Normalize."}</p>
+        <p>{h.empty ? "This project is closed. " : ""}{canWrite ? `Reopen it to pick the work back up in ${back?.name ?? "an earlier lane"}.` : h.empty ? "Nothing more is planned." : "The full handover is under Normalize."}</p>
         {canWrite && back && <button className="btn btn-primary btn-sm" onClick={() => void moveTo(back, "reopened in")}>Reopen</button>}
       </div>
     );
@@ -301,7 +301,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     if (canWrite && done && !mine.length) move = done;
   } else if (drives && catchUp) {
     // The work ran ahead of the board: say what's done, and move it to where the work is in one step
-    text = <>{catchUp.why}, so this project's work is in <b>{catchUp.to.name}</b>. The board still shows <b>{stage?.name ?? "an earlier stage"}</b>.</>;
+    text = <>{catchUp.why}, so this project's work is in <b>{catchUp.to.name}</b>. The board still shows <b>{stage?.name ?? "an earlier lane"}</b>.</>;
     move = catchUp.to;
   } else if (quick && me.operator && canWrite && !approved && (unissued || !proposed.length)) {
     // A quick fix is quoted and issued in one step, from the quote form under Needs
@@ -336,8 +336,11 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     text = quick ? <>neon1 says it's fixed. Check that it works, then accept it with one signature.</> : <>Every handover step is done. Check them, then accept the handover with one signature.</>;
     action = { to: `${base}/normalize`, label: quick ? "Check and accept" : "Review and accept" };
   } else if (mine.length) {
-    text = <>You have {mine.length} open {mine.length === 1 ? "item" : "items"} here.</>;
-    action = { to: `${base}/${layerSlug(KIND_LAYER[mine[0]!.kind])}#item-${mine[0]!.id}`, label: "Open" };
+    // Name the one to do first (blocked, then the earliest due date) and count the rest
+    const first = [...mine].sort((a, b) => Number(b.status === "blocked") - Number(a.status === "blocked") || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))[0]!;
+    const late = daysLate(first.dueDate);
+    text = <>Yours to do: <b>{first.title}</b>{first.status === "blocked" ? ", blocked" : ""}{first.dueDate ? <>, due {dateLabel(first.dueDate)}{late > 0 && <span className="due-late"> ({late}d late)</span>}</> : ""}.{mine.length > 1 ? ` ${mine.length - 1} more ${mine.length === 2 ? "is" : "are"} yours here.` : ""}</>;
+    action = { to: `${base}/${layerSlug(KIND_LAYER[first.kind])}#item-${first.id}`, label: "Open it" };
   } else if (approved && decideAt >= 0 && at <= decideAt && ahead) {
     // The decision is made, so Decide is done: the step is moving on
     text = <><b>{approved.title}</b> is approved. {drives ? <>Next, move the project to <b>{nextName}</b>.</> : <>Next, neon1 moves the project to <b>{nextName}</b>.</>}</>;
@@ -362,7 +365,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> When it is, move it to <b>{nextName}</b>.</> : ""}</>;
     if (drives && !gated) move = ahead;
   } else if (ahead && drives && !gated) {
-    text = <>When <b>{stage?.name ?? "this stage"}</b> is done, move the project to <b>{nextName}</b>.</>;
+    text = <>When <b>{stage?.name ?? "this lane"}</b> is done, move the project to <b>{nextName}</b>.</>;
     move = ahead;
   } else {
     text = <>Nothing needs doing right now.</>;
@@ -496,8 +499,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const switchWay = async () => {
     const toBench = !isBench(p);
     if (!(await ask({
-      title: toBench ? `Run ${p.key} as a Workbench?` : `Run ${p.key} on NEON's stages?`,
-      body: toBench ? "It becomes one shared page for notes, to-dos, and files, open until someone marks it done. Nothing is removed, and you can switch back." : "It follows Needs, Execute, Observe, and Normalize from the stage it's in now. Nothing is removed, and you can switch back.",
+      title: toBench ? `Run ${p.key} as a Workbench?` : `Run ${p.key} on NEON's phases?`,
+      body: toBench ? "It becomes one shared page for notes, to-dos, and files, open until someone marks it done. Nothing is removed, and you can switch back." : "It follows Needs, Execute, Observe, and Normalize from where it is now. Nothing is removed, and you can switch back.",
       yes: toBench ? "Run as a Workbench" : "Run on NEON",
     }))) return;
     await save(p.version, { workflow: toBench ? "bench" : "neon" });
@@ -627,7 +630,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {/* Archiving asks first, as deleting does: the project leaves every list and locks. Restoring doesn't need to */}
 <Acts>
             <Act icon={p.archived ? ArchiveRestore : Archive} label={p.archived ? "Restore from archive" : "Archive this project"} tone={p.archived ? undefined : "danger"} run={() => void archive()} />
-            {!p.archived && !isQuickFix(p) && <Act icon={Shuffle} label={isBench(p) ? "Run on NEON's stages" : "Run as a Workbench"} run={() => void switchWay()} />}
+            {!p.archived && !isQuickFix(p) && <Act icon={Shuffle} label={isBench(p) ? "Run on NEON's phases" : "Run as a Workbench"} run={() => void switchWay()} />}
             </Acts>
           </p>
         )}
@@ -1579,7 +1582,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         {!quick && !inForce && !isBench(project) && (
           <fieldset className="run-as">
             <legend className="small">Then run the work</legend>
-            <label className="check"><input type="radio" name="run-as" checked={runAs === "neon"} onChange={() => setRunAs("neon")} /> On NEON's stages: build, check the results, hand over</label>
+            <label className="check"><input type="radio" name="run-as" checked={runAs === "neon"} onChange={() => setRunAs("neon")} /> On NEON's phases: build, check the results, hand over</label>
             <label className="check"><input type="radio" name="run-as" checked={runAs === "bench"} onChange={() => setRunAs("bench")} /> On a Workbench: one shared page, open until it's done</label>
           </fieldset>
         )}

@@ -1,6 +1,6 @@
 // apps/web/src/pages/AllWorkflow.tsx - All clients: every organization's projects in one read-only
 // view. A plain list by client (Linear's and GitHub Projects' grouped lists: one row per project under
-// its group's heading), or every project on one board.
+// its group's heading, what needs attention first), or every project on one board.
 
 
 import { isClosed } from "@1neon/domain";
@@ -11,7 +11,7 @@ import { Board, PHASE_LANES, inPhases } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { dateLabel, Empty, layerFromSlug, layerName, stageAge, Standing } from "../components/ui.tsx";
+import { Empty, inStageFor, layerFromSlug, layerName, Standing, Target, worstFirst } from "../components/ui.tsx";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
 
@@ -33,8 +33,8 @@ export function AllWorkflow() {
   const slugOf = new Map(data?.orgs.map((o) => [o.id, o]) ?? []);
   // A project's page inside its own organization
   const href = (tenantId: string, key: string) => `/o/${slugOf.get(tenantId)?.slug}/projects/${key}`;
-  // What the client calls a project's place, where that differs from neon1's lane: "Full: Kickoff"
-  const own = (p: { id: string }) => { const x = data?.projects.find((y) => y.id === p.id); const mine = data?.stages.find((s) => s.id === x?.stageId)?.name; return x?.lane && (x.flowId !== "established" || x.lane !== mine) ? `${x.flowName}: ${x.lane}` : ""; };
+  // What the client calls a project's lane, where that differs from neon1's: "Client's lane: Kickoff"
+  const own = (p: { id: string }) => { const x = data?.projects.find((y) => y.id === p.id); const mine = data?.stages.find((s) => s.id === x?.stageId)?.name; return x?.lane && x.lane !== mine ? `Client's lane: ${x.lane}` : undefined; };
   return (
     <>
       {/* Archived projects and inactive organizations are left out; closed projects stay */}
@@ -45,7 +45,8 @@ export function AllWorkflow() {
           <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
           <button type="button" aria-pressed={view === "board"} onClick={() => setView("board")}>Board</button>
         </div>
-        <BoardBySwitch by={by} setBy={setBy} />
+        {/* The list names both phase and lane on every row, so only the board asks which to group by */}
+        {view === "board" && <BoardBySwitch by={by} setBy={setBy} />}
       </div>
       <Stale reads={[all]} />
       {wait}
@@ -54,7 +55,7 @@ export function AllWorkflow() {
       {data && view === "board" && (
         by === "phases"
           ? <Board stages={PHASE_LANES} projects={inPhases(data.projects, (p) => data.stages.find((s) => s.id === p.stageId))} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} phaseFilter={phaseFilter} />
-          : <Board stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => [slugOf.get(p.tenantId)?.clientId, own(p)].filter(Boolean).join(" · ")} phaseFilter={phaseFilter} />
+          : <Board stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} note={own} phaseFilter={phaseFilter} />
       )}
       {/* The list: one group per client, one row per project; empty clients are skipped */}
       {data && view === "list" && (
@@ -62,11 +63,12 @@ export function AllWorkflow() {
           {data.orgs.map((o) => {
             const mine = data.projects.filter((p) => p.tenantId === o.id);
             if (mine.length === 0) return null;
-            // Rows follow the client's stage order, so the earliest work reads first
+            // What needs attention reads first: off track, at risk, past target; then by lane, earliest first
             const place = new Map(o.stages.map((st, i) => [st.id, i]));
+            const worst = worstFirst<(typeof mine)[number]>((p) => isClosed(o.stages, p.stageId));
             const rows = mine
               .filter((p) => !phaseFilter || o.stages.find((st) => st.id === p.stageId)?.layer === phaseFilter)
-              .sort((a, b) => (place.get(a.stageId) ?? 0) - (place.get(b.stageId) ?? 0) || a.key.localeCompare(b.key));
+              .sort((a, b) => worst(a, b) || (place.get(a.stageId) ?? 0) - (place.get(b.stageId) ?? 0) || a.key.localeCompare(b.key));
             if (rows.length === 0) return null;
             // The count says what is still open and what is finished, never calling closed work active
             const closed = mine.filter((p) => isClosed(o.stages, p.stageId)).length;
@@ -75,15 +77,22 @@ export function AllWorkflow() {
               <section className="lane" key={o.id}>
                 <h3 aria-level={2}><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag client">{o.clientId}</span> <span className="muted small">{counts}</span></h3>
                 <div className="ptable all" role="table" aria-label={`${o.name} projects`}>
+                  {/* Column names show once, over the first client; the rest keep them for screen readers */}
+                  <div className="ptr head" role="row">
+                    <span role="columnheader">Project</span><span role="columnheader">Phase and lane</span><span role="columnheader">Health</span><span role="columnheader">Target</span>
+                  </div>
                   {rows.map((p) => {
                     const st = o.stages.find((x) => x.id === p.stageId);
                     const done = isClosed(o.stages, p.stageId);
+                    // The phase, then neon1's lane where its name differs: "Execute · Build"
+                    const phase = layerName(st?.layer ?? "needs");
+                    const lane = st?.name ?? p.stageId;
                     return (
                       <div key={p.id} className="ptr" role="row">
                         <span role="cell"><Link className="ptr-link" to={href(p.tenantId, p.key)}><span className="s">{p.key}</span><span className="t">{p.name}</span></Link></span>
-                        <span role="cell" className="small stage-cell">{by === "phases" ? layerName(st?.layer ?? "needs") : (own(p) || st?.name || p.stageId)} {!done && <span className="muted">{stageAge(p.stageEnteredAt)}</span>}</span>
+                        <span role="cell" className="small stage-cell" title={own(p)}>{lane === phase || done ? lane : `${phase} · ${lane}`} {!done && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
                         <span role="cell"><Standing health={p.health} closed={done} since={p.stageEnteredAt} /></span>
-                        <span role="cell" className={`small muted${p.targetDate ? "" : " none"}`}>{p.targetDate ? dateLabel(p.targetDate) : "–"}</span>
+                        <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={done} /></span>
                       </div>
                     );
                   })}
