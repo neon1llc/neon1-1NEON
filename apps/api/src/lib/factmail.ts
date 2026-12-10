@@ -109,12 +109,15 @@ function markHtml() {
   const t = (n: number) => +n.toFixed(3), core = 1, soft = 1 / 3, gap = 3 - core - 2 * soft, h = 28;
   // Outer edge of each arc, in px from the left of its half, widest first; each sits one 3px pitch inside the last
   const edges = [13, 10, 7, 4];
-  const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string) =>
-    `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 0;background:${color};border-top-right-radius:${t(outer)}px;font-size:0;line-height:0">${inner}</div>`;
+  const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string, dir = "ltr", left = 0) =>
+    `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 ${left}px;background:${color};border-top-right-radius:${t(outer)}px;direction:${dir};font-size:0;line-height:0">${inner}</div>`;
   const arcs = edges.reduceRight((inner, W, i) => {
     const H = h - 3 * i;
-    const hole = box("mkh", "#ffffff", W - 2 * soft - core, H - 2 * soft - core, inner ? gap : 0, inner);
-    const ringIn = box("mke", MARK_EDGE, W - soft - core, H - soft - core, soft, hole);
+    // The white runs half a pixel past the left and a pixel past the bottom of the green under it: where the two share
+    // an edge, a mail app that places the mark between pixels lets the green show through as a faint dot. Its parent
+    // is right-to-left so it can overflow on the left, since mail apps drop negative margins
+    const hole = box("mkh", "#ffffff", W - 2 * soft - core, H - 2 * soft - core + 1, inner ? gap : 0, inner, "ltr", 0.5);
+    const ringIn = box("mke", MARK_EDGE, W - soft - core, H - soft - core, soft, hole, "rtl");
     const green = box("mk", BRAND, W - soft, H - soft, core, ringIn);
     return box("mke", MARK_EDGE, W, H, soft, green);
   }, "");
