@@ -951,6 +951,8 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .ptr-link:focus-visible { outline: none; }
 .ptr:has(.ptr-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 .ptr-more { position: relative; z-index: 1; }
+/* The facts wrapper takes no box on a wide screen: each fact is its own column of the subgrid */
+.ptr-facts { display: contents; }
 .ptr:first-child { border-top: 0; }
 .ptr:not(.head):hover { background: var(--accent-soft); }
 .ptr.head { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
@@ -961,20 +963,17 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .stage-cell { display: inline-flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
 .stage-cell .badge { width: 20px; height: 20px; font-size: var(--fs-xs); }
 @media (max-width: 640px) {
-  /* On a phone each project is two lines: its name with the menu beside it, then lane, health, whose move it is, and target in one wrapping line */
+  /* On a phone each project is two lines: its name with the menu beside it, then lane, health, whose move it is, and target in one wrapping line.
+     The menu spans both lines, so its 44px target never pushes the facts further than the row gap from the name */
   .ptable { display: block; }
   .ptr.head { display: none; }
   /* With the column names hidden, the first project is the table's top: no rule over it, its corners rounded */
   .ptr.head + .ptr { border-top: 0; border-radius: var(--r) var(--r) 0 0; }
-  .ptr { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); }
-  .ptr > span:nth-child(1) { flex: 1 1 0; min-width: 0; }
-  .ptr > .ptr-more { align-self: flex-start; }
-  /* An empty full-width item ends the first line after the menu */
-  .ptr::after { content: ""; order: 1; flex: 0 0 100%; height: 0; margin-top: calc(-1 * var(--sp-1)); }
-  /* One text size for every fact, so a wrapped line sits the row gap below the one above it */
-  .ptr > span:not(:first-child):not(.ptr-more) { order: 2; font-size: var(--fs-sm); }
+  .ptr { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--sp-1) var(--sp-3); }
+  .ptr > .ptr-more { grid-column: 2; grid-row: 1 / span 2; }
+  .ptr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; font-size: var(--fs-sm); }
   /* The owner is on the project's Overview; the phone line keeps to lane, health, whose move, and target */
-  .ptr > .none, .ptr > .owner-cell { display: none; }
+  .ptr-facts > .none, .ptr-facts > .owner-cell { display: none; }
   .on-phone { display: inline; }
   .off-phone { display: none; }
   .filters input[type="search"] { flex: 1 0 100%; max-width: none; }
@@ -2896,8 +2895,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .row-menu-btn, .icon-act { width: 44px; min-width: 44px; height: 44px; }
   .glance .g-meta a { display: flex; align-items: center; min-height: 44px; }
   /* A project's key and name run as one line of text (a flex link split them into columns and broke the key);
-     the padding makes a single line 44px tall */
-  .updates li > a { display: block; padding-block: max(0px, calc((44px - 1lh) / 2)); }
+     a step of padding above and below makes a single line at least 44px tall */
+  .updates li > a { display: block; padding-block: var(--sp-3); }
   .chip, .linkish.small, .linkish.helper, button.link.small { min-width: 44px; justify-content: center; }
   /* A few fields and buttons carry a smaller height inline for dense rows; a touch screen overrides it */
   :root:root :is(input, select, .btn)[style*="min-height"] { min-height: 44px !important; }
