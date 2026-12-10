@@ -17,7 +17,7 @@ import { ComingUp } from "../components/ComingUp.tsx";
 import { Problem, Stale } from "../components/Reads.tsx";
 import { useHelp } from "../components/Help.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { ago, Changes, dateLabel, Health, LAYERS, LayerBadge, layerName, layerSlug, useToast } from "../components/ui.tsx";
+import { ago, Changes, dateLabel, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
 import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
 import { api } from "../lib/api.ts";
@@ -340,7 +340,7 @@ export function WorkspacePage() {
             {per.map((p) => p.n > 0 && <i key={p.l} className={`lb-${p.l}`} style={{ flexGrow: p.n }} />)}
           </span>
           <ul className="layer-keys">
-            {per.map((p) => <li key={p.l}><Link to={`${base}/projects?layer=${layerSlug(p.l)}`} aria-label={`${layerName(p.l)}: ${p.n}`}><LayerBadge layer={p.l} />{view !== "S" && <span>{layerName(p.l)}</span>}<b>{p.n}</b></Link></li>)}
+            {per.map((p) => <li key={p.l}><Link to={`${base}/projects?layer=${layerSlug(p.l)}`} aria-label={`${layerName(p.l)}: ${p.n}`}><i className={`lk lb-${p.l}`} aria-hidden="true" /><span>{layerName(p.l)}</span><b>{p.n}</b></Link></li>)}
           </ul>
         </div>
       </section>

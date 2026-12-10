@@ -1014,7 +1014,8 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .tl-bar.open { background-image: linear-gradient(90deg, transparent 60%, var(--panel)); }
 /* Started before the range shown: square at the left edge, as if it runs on off the page */
 .tl-bar.cut { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--on-color); white-space: nowrap; }
+/* The date on a bar takes the layer greens' own ink, which holds 4.5:1 on --l2 in every look (white did not on Matrix dark) */
+.tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--badge-ink); white-space: nowrap; }
 /* A bar too short to hold its start date shows it just before the bar instead of cutting it off */
 @container (max-width: 4.5rem) { .tl-date { position: absolute; right: 100%; padding: 0 var(--sp-1) 0 0; color: var(--muted); font-weight: 400; } }
 /* Phones: each project's name sits above its bar, which takes the full width; every other date shows */
@@ -3123,12 +3124,13 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .big-count b { color: var(--accent); font: 600 var(--fs-xl) var(--mono); }
 .big-count small { color: var(--text); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .layer-bar { display: flex; gap: var(--sp-0); height: 10px; margin: var(--sp-1) 0 var(--sp-3); border-radius: var(--r-pill); overflow: hidden; background: var(--line); }
-.layer-bar .lb-needs { background: var(--l1); } .layer-bar .lb-execution { background: var(--l2); } .layer-bar .lb-observation { background: var(--l3); } .layer-bar .lb-next { background: var(--l4); }
+:is(.layer-bar, .layer-keys) .lb-needs { background: var(--l1); } :is(.layer-bar, .layer-keys) .lb-execution { background: var(--l2); } :is(.layer-bar, .layer-keys) .lb-observation { background: var(--l3); } :is(.layer-bar, .layer-keys) .lb-next { background: var(--l4); }
 .layer-keys { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; padding: 0; list-style: none; }
 .layer-keys a { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 32px; color: var(--text); text-decoration: none; font-size: var(--fs-sm); }
 .layer-keys a:hover { color: var(--accent); }
 .layer-keys b { font: 600 var(--fs-sm) var(--mono); color: var(--accent); }
-.layer-keys .badge { width: 22px; height: 22px; font-size: var(--fs-xs); border-radius: var(--sp-1); display: inline-grid; place-items: center; }
+/* A swatch, not a letter, ties each name to its part of the bar: phases are words outside the NEON view */
+.layer-keys .lk { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
 .quick ul { display: grid; gap: var(--sp-0); margin: 0; padding: 0; list-style: none; }
 .quick:is(.v-M, .v-L) ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .quick.v-B { display: flex; align-items: center; gap: var(--sp-3); }

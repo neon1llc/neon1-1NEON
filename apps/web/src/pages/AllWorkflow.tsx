@@ -19,14 +19,15 @@ import type { AllProjects } from "../lib/types.ts";
 // The operator's read-only board across every client, refreshed every 30 seconds
 export function AllWorkflow() {
   const all = useQuery({ queryKey: ["all-projects"], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
   // A list by client or one combined board
   const [view, setView] = useState<"list" | "board">("list");
   // Every card under its NEON phase, or on neon1's lanes with what the client calls its workflow and lane
   const [by, setBy] = useState(() => readBoardBy("phases"));
-  // Health filter, as on Projects: open projects with that health
-  const [health, setHealth] = useState<Health | "all">("all");
+  // Health filter, as on Projects: open projects with that health, kept in the address (?health=at_risk)
+  const health = (["off_track", "at_risk", "on_track", "not_started"] as const).find((h) => h === params.get("health")) ?? "all";
+  const setHealth = (h: Health | "all") => setParams((now) => { const next = new URLSearchParams(now); if (h === "all") next.delete("health"); else next.set("health", h); return next; }, { replace: true });
   useTopBar(<span>All clients</span>, []);
   // Nothing renders from the data while the gate shows loading or a failure
   const wait = gate([all]);
