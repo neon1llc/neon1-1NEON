@@ -355,8 +355,8 @@ export function MePage() {
               </tbody>
             </table>
           </div>
-          {!noTexts && <fieldset className="notify-texts" id="texts">
-            <legend>Text messages</legend>
+          {!noTexts && <div role="group" aria-labelledby="texts-title" className="notify-texts" id="texts">
+            <h3 className="notify-texts-title" id="texts-title">Text messages</h3>
             {/* Consent is distinct from proving the number; the setup message asks for an explicit YES reply */}
             {draft.phone.trim() ? (
               <label className="sms-consent">
@@ -382,7 +382,7 @@ export function MePage() {
                 </form>
               ))}
             {smsDirty && (draft.smsConsent || draft.phone !== me.user.phone) && draft.phone.trim() && <span className="muted">Save first, then confirm the number with a texted code.</span>}
-          </fieldset>}
+          </div>}
           {smsDirty && <div className="actions"><button className="btn btn-primary" form="profile" disabled={busy}>{busy ? "Saving…" : "Save phone and text settings"}</button></div>}
         </div>
       {/* Everything below takes effect right away, so it sits outside the profile form */}

@@ -1377,8 +1377,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .notify .sms-consent { display: grid; font: var(--fs-sm)/1.5 var(--sans, inherit); color: var(--text); letter-spacing: 0; text-transform: none; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2); align-items: start; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); font-size: var(--fs-sm); line-height: 1.5; }
 .notify .sms-consent input { width: 18px; height: 18px; min-height: 0; margin-top: var(--sp-0); accent-color: var(--accent); }
 /* Text messages: apart from email so nothing in it starts ticked; kinds wrap two across */
-.notify-texts { display: grid; gap: var(--sp-2); border: 0; border-top: 1px solid var(--line); padding: var(--sp-3) 0 0; margin: var(--sp-1) 0 0; min-width: 0; }
-.notify-texts legend { float: left; width: 100%; padding: 0; margin: 0; font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.notify-texts { display: grid; gap: var(--sp-2); border-top: 1px solid var(--line); padding: var(--sp-3) 0 0; margin: var(--sp-1) 0 0; min-width: 0; }
+.notify-texts-title { padding: 0; margin: 0; font-weight: normal; font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .notify-text-kinds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-1) var(--sp-4); }
 .notify-kind { display: flex; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
 .notify-kind.off { color: var(--muted); cursor: default; }
