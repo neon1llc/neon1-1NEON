@@ -26,10 +26,13 @@ const KINDS = TEMPLATES.filter((t) => !t.legacy).sort((a, b) => (a.id === "blank
 const LENS_LINE: Record<Exclude<Lens, "overview">, string> = {
   page: "One shared page everyone writes in. Notes, needs, ideas, links.",
   updates: "Messages to everyone on it, answered here or by email, beside what changed.",
-  board: "Cards in To do, In progress, Blocked, Done. Move them as work happens.",
-  timeline: "Work placed on dates, with today and the target marked.",
+  work: "Every item as a list, a board, or a timeline. Filter it, group it, and keep the views you use.",
   steps: "Needs, Execute, Observe, Normalize: options to approve, the work, results, handover.",
 };
+
+
+// The project stores the lens names it knew before Work: Work opens on its board until the domain names it
+const storedLens = (l: Exclude<Lens, "overview">) => (l === "work" ? "board" : l);
 
 
 // One form, one create call; only editors and admins get it
@@ -72,7 +75,7 @@ export function NewProject() {
     try {
       const p = await api<Project>(`/t/${org.id}/projects`, {
         method: "POST",
-        body: { idempotencyKey: requestKey, name: name.trim(), template: kind, workflow: "neon", flow: flow || undefined, lens, summary: projectSummary, outcome: quick ? "" : outcome, example: quick ? "" : example, targetDate: targetDate || undefined, metrics: quick ? [] : measures.values },
+        body: { idempotencyKey: requestKey, name: name.trim(), template: kind, workflow: "neon", flow: flow || undefined, lens: storedLens(lens), summary: projectSummary, outcome: quick ? "" : outcome, example: quick ? "" : example, targetDate: targetDate || undefined, metrics: quick ? [] : measures.values },
       });
       keepLens(p.id, lens);
       refresh();

@@ -1,0 +1,130 @@
+// apps/web/src/work/ListLayout.tsx - The list layout: collapsible sections, one row for each item (state,
+// title, labels, priority, assignee, due date, deliverable, part, sub-item progress), and a quick add at a
+// section's end. After Linear's grouped issue list and Plane's list layout. Arrow keys move between rows,
+// Enter opens one. On a phone a row takes two lines and never scrolls sideways.
+
+
+import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, Plus } from "lucide-react";
+import { useRef, useState, type KeyboardEvent } from "react";
+import { Arr, Avatar, dateLabel, daysLate } from "../components/ui.tsx";
+import { statusWord } from "../components/ItemPanel.tsx";
+import { isFinished, isOverdue, priorityOf, settableStatus, type Item } from "@1neon/domain";
+import type { WorkLayoutProps } from "./types.ts";
+import { addIn } from "./viewState.ts";
+
+
+// The icon for each state; a status with none of its own reads as an open circle
+const ICONS = { backlog: CircleDashed, open: Circle, doing: CircleDot, blocked: CircleAlert, done: CircleCheck, cancelled: Ban } as const;
+
+// Plain work statuses toggle; an unusual one (a purchase's) is left to the item's panel
+const isPlannableStatus = (s: string) => s in ICONS;
+
+// Priority in words; "none" shows nothing
+export const PRIORITY_WORDS: Record<string, string> = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" };
+
+// The portal's own color token behind each label color
+const LABEL_COLOR: Record<string, string> = { red: "var(--red)", amber: "var(--amber)", ok: "var(--ok)", info: "var(--info)", l1: "var(--l1)", l2: "var(--l2)", l3: "var(--l3)", l4: "var(--l4)" };
+
+
+/** A one-line add at a section's end; the new item starts with what the section stands for */
+function AddRow({ label, onAdd }: { label: string; onAdd: (title: string) => Promise<boolean> }) {
+  const [title, setTitle] = useState("");
+  const [busy, setBusy] = useState(false);
+  return (
+    <form className="wk-add-row" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!title.trim() || busy) return;
+      setBusy(true);
+      if (await onAdd(title.trim())) setTitle("");
+      setBusy(false);
+    }}>
+      <Plus size={16} aria-hidden="true" />
+      <input aria-label={label} placeholder={label} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
+    </form>
+  );
+}
+
+
+/** One item as a row */
+function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
+  const { view, rollups, today, labelsById, membersById, deliverablesById, partsById } = p;
+  const shows = (k: (typeof view.props)[number]) => view.props.includes(k);
+  const closed = isFinished(item.status);
+  const late = isOverdue(item, today) ? daysLate(item.dueDate) : 0;
+  const Icon = ICONS[item.status as keyof typeof ICONS] ?? Circle;
+  const owner = item.assigneeId ? membersById.get(item.assigneeId) : undefined;
+  const labels = (item.labelIds ?? []).map((id) => labelsById.get(id)).filter((l) => l !== undefined);
+  const roll = rollups.get(item.id);
+  const prio = priorityOf(item);
+  const deliverable = item.deliverableId ? deliverablesById.get(item.deliverableId) : undefined;
+  const part = item.partId ? partsById.get(item.partId) : undefined;
+  // Done and to do toggle on the icon, for anyone who may change work
+  const toggle = p.editable && !item.archivedAt && settableStatus(item.kind, "done") && settableStatus(item.kind, "open") && isPlannableStatus(item.status);
+  return (
+    <li className={`wk-row${closed ? " is-done" : ""}`} data-state={item.status}>
+      {shows("status") && (toggle
+        ? <button type="button" className="wk-state" aria-label={item.status === "done" ? `Reopen ${item.title}` : `Mark done: ${item.title}`} onClick={() => void p.patch(item, { status: item.status === "done" ? "open" : "done" })}><Icon size={16} aria-hidden="true" /></button>
+        : <span className="wk-state" title={statusWord(item.kind, item.status)}><Icon size={16} aria-hidden="true" /><span className="sr">{statusWord(item.kind, item.status)}</span></span>)}
+      <span className="wk-main">
+        <button type="button" className="item-open wk-title" data-wk-row onClick={() => p.onOpen(item)}>{item.title}</button>
+        {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
+        {shows("labels") && labels.length > 0 && (
+          <span className="wk-labels">{labels.map((l) => <span key={l.id} className="wk-label"><i style={{ background: LABEL_COLOR[l.color] }} aria-hidden="true" />{l.name}</span>)}</span>
+        )}
+      </span>
+      <span className="wk-meta">
+        {shows("progress") && roll?.percent !== undefined && <span className="small muted" title="Sub-items done">{roll.done}/{roll.total}</span>}
+        {shows("deliverable") && deliverable && <span className="small muted wk-clip">{deliverable.name}</span>}
+        {shows("part") && part && <span className="small muted wk-clip">{part.name}</span>}
+        {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
+        {shows("due") && item.dueDate && <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
+        {shows("assignee") && owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={24} />}
+      </span>
+    </li>
+  );
+}
+
+
+/** Grouped, collapsible rows. A section folds to its title and count */
+export function ListLayout(p: WorkLayoutProps) {
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const root = useRef<HTMLDivElement>(null);
+  const grouped = p.view.group !== "none";
+  // Quick adds are neon1's, and a kind's section can't say what to make
+  const mayAdd = p.editable && p.operator && p.view.group !== "kind";
+
+  // Arrows move between rows; Home and End go to the first and last
+  const move = (e: KeyboardEvent) => {
+    if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) || !(e.target as HTMLElement).matches("[data-wk-row]")) return;
+    const rows = [...root.current!.querySelectorAll<HTMLElement>("[data-wk-row]")];
+    const at = rows.indexOf(e.target as HTMLElement);
+    const to = e.key === "Home" ? 0 : e.key === "End" ? rows.length - 1 : at + (e.key === "ArrowDown" ? 1 : -1);
+    if (rows[to]) { e.preventDefault(); rows[to]!.focus(); }
+  };
+
+  if (!p.groups.some((g) => g.items.length) && !mayAdd) return <p className="helper wk-empty">Nothing here.</p>;
+  return (
+    <div className="wk-list" ref={root} onKeyDown={move}>
+      {p.groups.map((g) => {
+        const shut = folded.has(g.key);
+        return (
+          <section key={g.key} className="wk-group" aria-label={grouped ? g.label : "Work"}>
+            {grouped && (
+              <h2 className="section-h wk-group-h">
+                <button type="button" aria-expanded={!shut} onClick={() => setFolded(new Set(shut ? [...folded].filter((k) => k !== g.key) : [...folded, g.key]))}>
+                  <Arr dir={shut ? "right" : "down"} />{g.label} <small>{g.items.length}</small>
+                </button>
+              </h2>
+            )}
+            {!shut && (
+              <>
+                {g.items.length > 0 && <ul className="wk-rows">{g.items.map((i) => <Row key={i.id} item={i} p={p} />)}</ul>}
+                {mayAdd && <AddRow label={grouped ? `Add to ${g.label}` : "Add a task"} onAdd={(title) => p.add(title, addIn(p.view.group, g.key))} />}
+              </>
+            )}
+          </section>
+        );
+      })}
+    </div>
+  );
+}

@@ -24,6 +24,8 @@ export const STATUS_WORDS: Record<string, string> = {
   doing: "In progress",
   blocked: "Blocked",
   done: "Done",
+  backlog: "Backlog",
+  cancelled: "Cancelled",
   draft: "Draft",
   proposed: "Shared for approval",
   declined: "Declined",

@@ -1,36 +1,30 @@
 // apps/web/src/pages/Lenses.tsx - Ways to look at one project: its Overview (what it is, where it stands,
-// who's on it), the shared Page (write it down), Updates (talk it through, components/Updates.tsx), the
-// Board (move cards), the Timeline (plan by dates), and NEON (the four layers, in Project.tsx). Every lens
-// shows the same items, files, and decisions, so switching loses nothing; what's waiting on someone (the
-// quote, the approval, the handover) shows above every lens the same way. Overview comes first and stands
-// on its own, as in Asana's and Linear's project tabs; NEON is one view among peers, not the container.
+// who's on it), the shared Page (write it down), Updates (talk it through, components/Updates.tsx), Work
+// (the items as a list, board, or timeline, work/WorkView.tsx), and NEON (the four layers, in Project.tsx).
+// Every lens shows the same items, files, and decisions, so switching loses nothing; what's waiting on
+// someone (the quote, the approval, the handover) shows above every lens the same way. Overview comes first
+// and stands on its own, as in Asana's and Linear's project tabs; NEON is one view among peers, not the container.
 // References: Notion's and Asana's views over one set of rows, Basecamp's Docs and Schedule, Trello's
-// board, Linear's project page with its document.
+// board, Linear's project page with its document, Plane's work item layouts.
 
 
-import { RECORD_KINDS, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
-import { CalendarDays, FileText, Kanban, LayoutDashboard, Layers, MessagesSquare, Plus } from "lucide-react";
-import { useState, type DragEvent } from "react";
+import type { Project } from "@1neon/domain";
+import { FileText, LayoutDashboard, Layers, ListChecks, MessagesSquare } from "lucide-react";
 import { NavLink } from "react-router";
-import { useItemRoute } from "../lib/itemRoute.ts";
-import { ItemPanel, STATUS_WORDS, waitsOn } from "../components/ItemPanel.tsx";
 import { PageEditor } from "../components/PageEditor.tsx";
 import { pagesPath } from "../components/Write.tsx";
 import { useOrg } from "../components/Shell.tsx";
-import { Avatar, dateLabel, daysLate, useToast } from "../components/ui.tsx";
-import { api, HttpError, clashed } from "../lib/api.ts";
-import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { prefs } from "../lib/prefs.ts";
 
 
 /** The lenses, in the order the switch shows them. Updates is the project's conversation and what changed.
- * NEON keeps the stored ID "steps", so saved choices need no migration */
+ * NEON keeps the stored ID "steps", so saved choices need no migration. Work is the list, board, and timeline
+ * in one place; the older "board" and "timeline" lenses live on as its layouts (see lensFor) */
 export const LENSES = [
   { id: "overview", label: "Overview", hint: "What it is and where it stands", icon: LayoutDashboard },
   { id: "page", label: "Page", hint: "Write it down", icon: FileText },
   { id: "updates", label: "Updates", hint: "Talk it through", icon: MessagesSquare },
-  { id: "board", label: "Board", hint: "Move cards", icon: Kanban },
-  { id: "timeline", label: "Timeline", hint: "Plan by dates", icon: CalendarDays },
+  { id: "work", label: "Work", hint: "List, board, and timeline", icon: ListChecks },
   { id: "steps", label: "NEON", hint: "Needs, Execute, Observe, Normalize", icon: Layers },
 ] as const;
 export type Lens = (typeof LENSES)[number]["id"];
@@ -38,11 +32,20 @@ export type Lens = (typeof LENSES)[number]["id"];
 // A person's own lens for a project, remembered in this browser
 const mine = (pid: string) => `lens:${pid}`;
 
+/** What a stored or remembered lens name means now: the old board and timeline are Work, opening on that layout */
+export function lensName(name: string | undefined | null): { lens: Lens; layout?: string } | undefined {
+  if (name === "board" || name === "timeline") return { lens: "work", layout: name };
+  return name && LENSES.some((l) => l.id === name) ? { lens: name as Lens } : undefined;
+}
+
 /** The lens a project opens on: this person's last choice, else the project's, else its Overview */
 export function lensFor(p: Project): Lens {
-  const own = prefs.get(mine(p.id));
-  if (own && LENSES.some((l) => l.id === own)) return own as Lens;
-  return p.lens ?? (p.workflow === "bench" ? "page" : "overview");
+  return (lensName(prefs.get(mine(p.id))) ?? lensName(p.lens) ?? { lens: p.workflow === "bench" ? "page" : "overview" }).lens;
+}
+
+/** The Work layout an older choice asked for (a remembered or stored Board or Timeline lens), if any */
+export function impliedLayout(p: Project): string | undefined {
+  return (lensName(prefs.get(mine(p.id))) ?? lensName(p.lens))?.layout;
 }
 
 /** Remember a person's lens for a project */
@@ -74,165 +77,6 @@ export function PageLens({ project: p }: { project: Project }) {
   return (
     <section className="lens-page" aria-label="Project page">
       <PageEditor path={`${pagesPath(org.id, p.id)}/main`} canEdit={canWrite && !p.archived} project={{ id: p.id, page: "main", archived: p.archived }} placeholder="Write anything about this project: what you need, notes from a call, ideas, links. Everyone on it sees your words as you type." />
-    </section>
-  );
-}
-
-
-// Work a person moves or dates: not records (decisions, invoices, hours) and not options, measures, or purchases
-const WORK = (i: Item) => !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind);
-const COLUMNS = ["open", "doing", "blocked", "done"] as const;
-const columnOf = (i: Item) => ((COLUMNS as readonly string[]).includes(i.status) ? i.status : "open");
-
-
-/** Item writes shared by the board and the timeline: add a card, change one field */
-function useItems(p: Project) {
-  const { org } = useOrg();
-  const refresh = useRefresh(org.id);
-  const toast = useToast();
-  const path = `/t/${org.id}/projects/${p.id}`;
-  const add = async (title: string, extra: Record<string, unknown> = {}) => {
-    try {
-      await api(`${path}/items`, { method: "POST", body: { kind: "task", title, ...extra } });
-      refresh();
-      return true;
-    } catch (e) {
-      toast(problem(e));
-      return false;
-    }
-  };
-  const patch = async (i: Item, body: Record<string, unknown>) => {
-    try {
-      await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
-    } catch (e) {
-      toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
-    }
-    refresh();
-  };
-  return { path, add, patch };
-}
-
-
-/** One card: title, what it is when it isn't a to-do, date, owner; opens the item's panel */
-function Card({ item, path, kindLabel, onDrag }: { item: Item; path: string; kindLabel: string; onDrag?: (e: DragEvent) => void }) {
-  const { org } = useOrg();
-  const members = useMembers(org.id);
-  const [open, setOpen] = useItemRoute(item.id);
-  const owner = members.data?.find((m) => m.userId === item.assigneeId);
-  // Late as lists say it (Target in ui.tsx): the date and the days past it, in red
-  const late = daysLate(item.dueDate, item.status === "done");
-  const why = waitsOn(item);
-  return (
-    <div className={`lens-card${item.status === "done" ? " is-done" : ""}`} draggable={Boolean(onDrag)} onDragStart={onDrag}>
-      <button type="button" className="item-open" onClick={() => setOpen(true)}>{item.title}</button>
-      {why && <span className="small muted">Waiting on {why}</span>}
-      <span className="lens-meta">
-        {item.kind !== "task" && <span className="tag">{kindLabel}</span>}
-        {item.dueDate && <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
-        {owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={20} />}
-      </span>
-      <ItemPanel item={item} label={kindLabel} path={path} open={open} onClose={() => setOpen(false)} />
-    </div>
-  );
-}
-
-
-/** A one-line add: a title, and a date on the timeline */
-function QuickAdd({ onAdd, dated, label }: { onAdd: (title: string, due?: string) => Promise<boolean>; dated?: boolean; label: string }) {
-  const [title, setTitle] = useState("");
-  const [due, setDue] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <form className="lens-add" onSubmit={async (e) => {
-      e.preventDefault();
-      if (!title.trim()) return;
-      setBusy(true);
-      if (await onAdd(title.trim(), due || undefined)) { setTitle(""); setDue(""); }
-      setBusy(false);
-    }}>
-      <input aria-label={label} placeholder={label} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
-      {dated && <input type="date" aria-label="Date" value={due} onChange={(e) => setDue(e.target.value)} />}
-      <button className="icon-act" disabled={!title.trim() || busy} aria-label="Add"><Plus size={18} aria-hidden="true" /></button>
-    </form>
-  );
-}
-
-
-/** Cards in four columns by status. Drag between columns with a mouse; on touch or a keyboard, one tap
- * moves a card on (Start, Mark done), and its panel sets any status. New cards land in To do */
-export function BoardLens({ project: p, items, kindLabel }: { project: Project; items: Item[]; kindLabel: (k: ItemKind) => string }) {
-  const { canWrite } = useOrg();
-  const { path, add, patch } = useItems(p);
-  const [over, setOver] = useState<string>();
-  const work = items.filter(WORK);
-  const editable = canWrite && !p.archived;
-  const drop = (col: string) => (e: DragEvent) => {
-    e.preventDefault();
-    setOver(undefined);
-    const it = work.find((i) => i.id === e.dataTransfer.getData("text/plain"));
-    if (it && columnOf(it) !== col) void patch(it, { status: col });
-  };
-  return (
-    <section className="lens-board" aria-label="Board">
-      {COLUMNS.map((col) => {
-        const cards = work.filter((i) => columnOf(i) === col);
-        return (
-          <div key={col} className={`lens-col${over === col ? " over" : ""}`} onDragOver={editable ? (e) => { e.preventDefault(); setOver(col); } : undefined} onDragLeave={() => setOver(undefined)} onDrop={editable ? drop(col) : undefined}>
-            <h2 className="section-h">{STATUS_WORDS[col]} <small>{cards.length}</small></h2>
-            {cards.map((i) => (
-              <div key={i.id} className="lens-slot">
-                <Card item={i} path={path} kindLabel={kindLabel(i.kind)} onDrag={editable ? (e) => e.dataTransfer.setData("text/plain", i.id) : undefined} />
-              </div>
-            ))}
-            {col === "open" && editable && <QuickAdd label="Add a card" onAdd={(t) => add(t)} />}
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
-
-/** Dated work by month, with today and the target date marked, then what has no date yet */
-export function TimelineLens({ project: p, items, kindLabel }: { project: Project; items: Item[]; kindLabel: (k: ItemKind) => string }) {
-  const { org, canWrite } = useOrg();
-  const { path, add, patch } = useItems(p);
-  const today = todayIn(org.timeZone);
-  const work = items.filter(WORK);
-  const dated = work.filter((i) => i.dueDate).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!));
-  const undated = work.filter((i) => !i.dueDate && i.status !== "done");
-  const editable = canWrite && !p.archived;
-  // Marks sit among the items by date: today, and the project's target
-  const marks = [{ date: today, label: "Today" }, ...(p.targetDate ? [{ date: p.targetDate, label: "Target date" }] : [])];
-  const rows = [...dated.map((i) => ({ date: i.dueDate!, item: i, mark: undefined })), ...marks.map((m) => ({ date: m.date, item: undefined, mark: m.label }))].sort((a, b) => a.date.localeCompare(b.date) || (a.mark ? -1 : 1));
-  const month = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  return (
-    <section className="lens-time" aria-label="Timeline">
-      {editable && <QuickAdd dated label="Add a dated item" onAdd={(t, due) => add(t, due ? { dueDate: due } : {})} />}
-      <ol className="lens-track">
-        {rows.flatMap((r, n) => {
-          const head = n === 0 || month(rows[n - 1]!.date) !== month(r.date);
-          return [
-            head ? <li key={`m${r.date}`} className="lens-month">{month(r.date)}</li> : null,
-            r.item
-              ? <li key={r.item.id} className="lens-stop"><Card item={r.item} path={path} kindLabel={kindLabel(r.item.kind)} /></li>
-              : <li key={`k${r.mark}`} className="lens-mark"><span>{r.mark}</span> <span className="helper">{dateLabel(r.date)}</span></li>,
-          ];
-        })}
-      </ol>
-      {undated.length > 0 && (
-        <>
-          <h2 className="section-h">No date yet <small>{undated.length}</small></h2>
-          <div className="lens-undated">
-            {undated.map((i) => (
-              <div key={i.id} className="lens-slot">
-                <Card item={i} path={path} kindLabel={kindLabel(i.kind)} />
-                {editable && <input type="date" className="lens-move" aria-label={`Date for ${i.title}`} onChange={(e) => e.target.value && void patch(i, { dueDate: e.target.value })} />}
-              </div>
-            ))}
-          </div>
-        </>
-      )}
     </section>
   );
 }

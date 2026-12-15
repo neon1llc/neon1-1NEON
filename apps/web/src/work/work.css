@@ -1,0 +1,116 @@
+/* apps/web/src/work/work.css - The Work view: saved view tabs, the layout switch, Display, the filter bar, the
+   unsaved bar, and the list layout. Tokens only (the steps, --sp-*, --r, --r-sm, --ctl-*, status colors), so
+   every look and mode follows. The Board and Timeline layouts keep their .lens-* rules in app.css. */
+
+
+.wk { margin-top: var(--sp-3); min-width: 0; }
+/* Panels open under their button; on a phone they take the bar's whole width instead of running off the edge */
+.wk-bar, .wk-filters { position: relative; }
+
+
+/* --- Saved view tabs (neon1 only) --- */
+.wk-tabs { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-bottom: var(--sp-2); }
+.wk-tab { display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--fs-sm) var(--mono); }
+.wk-tab > button, button.wk-tab { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: calc(var(--sp-6) - var(--sp-1)); }
+.wk-tab:hover, .wk-tab:has(> button:focus-visible) { color: var(--accent); }
+.wk-tab.on { background: var(--accent-soft); color: var(--accent); border-color: var(--line-strong); }
+.wk-tab .row-menu-btn { opacity: .65; width: var(--sp-5); height: var(--sp-5); min-width: 0; }
+.wk-tab .row-menu-list { right: auto; left: 0; top: 100%; translate: 0; margin-top: var(--sp-1); }
+
+
+/* --- Layout switch and Display --- */
+.wk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.wk-layouts button { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.wk-request { margin-inline-start: auto; }
+.wk-request:has(.card) { flex: 1 0 100%; margin: 0; }
+.wk-add { display: inline-flex; align-items: center; gap: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-pill); color: var(--muted); font: var(--fs-sm) var(--mono); padding: var(--sp-1) var(--ctl-px-sm); min-height: calc(var(--sp-6) + var(--sp-1)); cursor: pointer; }
+.wk-add:hover, .wk-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.wk-display { margin-inline-start: auto; }
+
+
+/* --- Panels --- */
+.wk-pop-wrap { position: relative; display: inline-flex; }
+.wk-pop { position: absolute; z-index: 20; top: calc(100% + var(--sp-1)); inset-inline-start: 0; display: grid; gap: var(--sp-1); min-width: calc(var(--sp-7) * 4); max-width: calc(var(--sp-7) * 8); max-height: calc(var(--sp-7) * 9); overflow: auto; padding: var(--sp-2); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
+.wk-display .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
+.wk-values { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-0); min-width: 0; }
+.wk-values legend { font: var(--fs-xs) var(--mono); color: var(--muted); padding: 0 var(--sp-2); margin-bottom: var(--sp-1); }
+.wk-opt { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--sp-1); cursor: pointer; font: var(--fs-ui) var(--sans); color: var(--text); margin: 0; transition: background var(--t-hover) var(--ease); }
+.wk-opt:hover { background: var(--accent-soft); }
+.wk-opt span { min-width: 0; overflow-wrap: anywhere; }
+.wk-menu { list-style: none; margin: 0; padding: 0; display: grid; }
+.wk-menu button { width: 100%; text-align: start; border: 0; border-radius: var(--sp-1); background: none; color: var(--text); font: var(--fs-ui) var(--sans); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+.wk-menu button:hover, .wk-menu button:focus-visible { background: var(--accent-soft); }
+.wk-disp { display: grid; gap: var(--sp-2); }
+.wk-disp > label:not(.wk-opt) { font: var(--fs-xs) var(--mono); color: var(--muted); margin: var(--sp-1) 0 calc(-1 * var(--sp-1)); }
+.wk-order { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.wk-order select { flex: 1 1 auto; min-width: 0; }
+
+
+/* --- Filter bar --- */
+.wk-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: var(--sp-3) 0; }
+.wk-q { flex: 0 1 calc(var(--sp-7) * 4); width: auto; min-width: 0; min-height: calc(var(--sp-6) + var(--sp-1)); }
+.wk-pill { display: inline-flex; align-items: center; max-width: 100%; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); font: var(--fs-xs) var(--mono); color: var(--text); }
+.wk-pill-b, .wk-pill-x { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.wk-pill-b { padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: calc(var(--sp-6) - var(--sp-1)); min-width: 0; max-width: calc(var(--sp-7) * 5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-pill-x { display: grid; place-items: center; width: var(--sp-5); height: var(--sp-5); margin-inline-end: var(--sp-1); border-radius: 50%; color: var(--muted); }
+.wk-pill-b:hover, .wk-pill-x:hover { color: var(--accent); }
+.wk-clear { border: 0; background: none; color: var(--accent); font: var(--fs-sm) var(--mono); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; padding: var(--sp-1); }
+
+
+/* --- Unsaved changes --- */
+.wk-unsaved { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--accent-soft); font-size: var(--fs-sm); }
+.wk-unsaved > span { margin-inline-end: auto; }
+
+
+/* --- List layout --- */
+.wk-list { display: grid; gap: var(--sp-3); }
+.wk-group { min-width: 0; }
+.wk-group-h { margin: 0 0 var(--sp-1); }
+.wk-group-h button { all: unset; display: inline-flex; align-items: baseline; gap: var(--sp-2); cursor: pointer; border-radius: var(--sp-1); min-height: var(--sp-5); }
+.wk-group-h button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wk-rows { list-style: none; margin: 0; padding: 0; }
+.wk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-1) var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
+.wk-rows > .wk-row:first-child { border-top-color: var(--line-strong); }
+.wk-state { display: grid; place-items: center; width: var(--sp-5); min-height: var(--sp-5); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); }
+button.wk-state { cursor: pointer; }
+button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
+.wk-row[data-state="done"] .wk-state { color: var(--ok); }
+.wk-row[data-state="blocked"] .wk-state { color: var(--red); }
+.wk-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; }
+.wk-title { min-width: 0; text-align: start; overflow-wrap: anywhere; }
+.wk-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
+.wk-labels { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
+.wk-label { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); }
+.wk-label i { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
+.wk-meta { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-3); min-width: 0; }
+.wk-meta:empty { display: none; }
+.wk-clip { max-width: calc(var(--sp-7) * 3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-prio-urgent { color: var(--red); font-weight: 600; }
+.wk-prio-high { color: var(--amber); font-weight: 600; }
+.wk-prio-medium, .wk-prio-low { color: var(--muted); }
+.wk-add-row { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; color: var(--muted); border-top: 1px solid var(--line); }
+.wk-add-row input { flex: 1; min-width: 0; border-color: transparent; background: none; font-size: var(--fs-input); }
+.wk-add-row input:focus { background: var(--panel); }
+.wk-empty { margin: var(--sp-4) 0; }
+
+
+/* --- Phone: a row takes two lines, the title over its details, and nothing scrolls sideways --- */
+@media (max-width: 640px) {
+  .wk-pop-wrap { position: static; }
+  .wk-pop, .wk-display .wk-pop { inset-inline-start: 0; inset-inline-end: 0; max-width: none; min-width: 0; }
+  .wk-row { grid-template-columns: auto minmax(0, 1fr); }
+  .wk-meta { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
+  .wk-layouts button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .wk-q { flex: 1 0 100%; }
+  .wk-display { margin-inline-start: auto; }
+}
+
+
+/* --- Touch: the controls reach a 44px target --- */
+@media (pointer: coarse) {
+  .wk-state { width: calc(var(--sp-6) + var(--sp-3)); min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-add, .wk-q, .wk-pill-b, .wk-tab > button, button.wk-tab { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-pill-x { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-opt { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-add-row input { font-size: var(--fs-input); }
+}

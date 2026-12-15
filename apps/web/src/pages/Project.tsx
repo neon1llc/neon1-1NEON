@@ -8,7 +8,8 @@ import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } 
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
-import { BoardLens, keepLens, LensBar, lensFor, PageLens, TimelineLens, type Lens } from "./Lenses.tsx";
+import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
+import { WorkView } from "../work/WorkView.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
 import { UpdatesLens } from "../components/Updates.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
@@ -17,7 +18,7 @@ import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete, waits
 import { downloadDocx, FICTIONAL } from "../lib/docx.ts";
 import { MarkupList } from "../components/Markup.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
 import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
@@ -110,7 +111,9 @@ export function ProjectPage() {
   const { project: p, items } = detail.data;
   // The lens in the address, else the one this person (or the project) opens on. A layer's word in the
   // address (needs, execute, ...) is the NEON lens on that layer
-  const named = (["overview", "page", "updates", "board", "timeline"] as const).find((l) => l === tabParam);
+  // The old Board and Timeline addresses open Work on that layout
+  if (tabParam === "board" || tabParam === "timeline") return <Navigate replace to={`${base}/work?layout=${tabParam}`} />;
+  const named = (["overview", "page", "updates", "work"] as const).find((l) => l === tabParam);
   const lens: Lens = named ?? (tabParam ? "steps" : lensFor(p));
   // NEON opens on the layer of the project's stage: Decide opens Needs, Build opens Execute
   const lanes = stagesFor(org, p);
@@ -164,8 +167,7 @@ export function ProjectPage() {
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <UpdatesLens project={p} base={base} />}
-      {lens === "board" && <BoardLens project={p} items={items} kindLabel={kindLabel} />}
-      {lens === "timeline" && <TimelineLens project={p} items={items} kindLabel={kindLabel} />}
+      {lens === "work" && <WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} />}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
       <div className="slide-stage">
@@ -1007,7 +1009,7 @@ function hashText(s: string): string {
 // After a decision, a request says whether it changes what was approved; a yes goes into the next revision
 const SCOPE = [["yes", "Yes, it changes it"], ["no", "No"], ["unsure", "Not sure"]] as const;
 
-function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string; taken: string[]; decided?: boolean }) {
+function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
   const { org } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -1078,6 +1080,8 @@ function AddItem({ kind, path, taken, decided }: { kind: ItemKind; path: string;
 
   // On an empty group, starters show even while closed, so the common answers are one tap away
   if (!open) {
+    // A named button stands alone where the page has one thing to ask for
+    if (addLabel) return <button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>{addLabel}</button>;
     return (
       <div className="add-row">
         <Act icon={Plus} label={`Add ${label.toLowerCase()}`} run={() => setOpen(true)} />

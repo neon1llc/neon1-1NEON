@@ -1,0 +1,94 @@
+// apps/web/src/work/SavedViews.tsx - neon1's saved views: a strip of view tabs above the filter bar, and an
+// unsaved-changes bar once the working view differs from the one opened. After GitHub Projects' view tabs
+// with their "unsaved changes" bar (Discard, Save), Linear's custom views, and Plane's saved views. Clients
+// see none of it.
+
+
+import type { SavedView } from "@1neon/domain";
+import { useState } from "react";
+import { RowMenu } from "../components/RowMenu.tsx";
+import { Dialog, useAsk, useToast } from "../components/ui.tsx";
+import { clashed } from "../lib/api.ts";
+import { problem } from "../lib/hooks.ts";
+import { useViewWrites } from "../lib/work.ts";
+import { toSaved } from "./viewState.ts";
+import type { WorkViewState } from "./types.ts";
+
+
+/** A name to ask for: a new view's, or a view's new one */
+function NameDialog({ title, start, yes, onDone, onClose }: { title: string; start: string; yes: string; onDone: (name: string) => Promise<boolean>; onClose: () => void }) {
+  const [name, setName] = useState(start);
+  const [busy, setBusy] = useState(false);
+  return (
+    <Dialog open onClose={onClose} label={title} className="ask">
+      <form onSubmit={async (e) => {
+        e.preventDefault();
+        if (!name.trim() || busy) return;
+        setBusy(true);
+        if (await onDone(name.trim())) onClose();
+        setBusy(false);
+      }}>
+        <header className="card-top"><h2>{title}</h2></header>
+        <input aria-label="Name" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
+        <div className="actions">
+          <button type="submit" className="btn btn-primary" disabled={!name.trim() || busy}>{yes}</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+
+/** The saved views of this project as tabs, after "All work". Each tab has a menu to rename or delete it */
+export function ViewTabs({ tid, views, current, onOpen }: { tid: string; views: SavedView[]; current?: string; onOpen: (v?: SavedView) => void }) {
+  const writes = useViewWrites(tid);
+  const toast = useToast();
+  const ask = useAsk();
+  const [renaming, setRenaming] = useState<SavedView>();
+  if (!views.length) return null;
+  return (
+    <>
+      <nav className="wk-tabs" aria-label="Saved views">
+        <button type="button" className={`wk-tab${current ? "" : " on"}`} aria-pressed={!current} onClick={() => onOpen(undefined)}>All work</button>
+        {views.map((v) => (
+          <span key={v.id} className={`wk-tab${current === v.id ? " on" : ""}`}>
+            <button type="button" aria-pressed={current === v.id} onClick={() => onOpen(v)}>{v.name}</button>
+            <RowMenu label={`More for ${v.name}`} actions={[
+              { label: "Rename", run: () => setRenaming(v) },
+              { label: "Delete", run: () => void ask({ title: `Delete ${v.name}?`, body: "The work stays. Only the view goes.", yes: "Delete", danger: true }).then(async (yes) => {
+                if (!yes) return;
+                try { await writes.remove.mutateAsync({ id: v.id, version: v.version }); if (current === v.id) onOpen(undefined); } catch (e) { toast(problem(e)); }
+              }) },
+            ]} />
+          </span>
+        ))}
+      </nav>
+      {renaming && <NameDialog title="Rename view" start={renaming.name} yes="Rename" onClose={() => setRenaming(undefined)} onDone={async (name) => {
+        try { await writes.update.mutateAsync({ id: renaming.id, version: renaming.version, name }); return true; } catch (e) { toast(problem(e)); return false; }
+      }} />}
+    </>
+  );
+}
+
+
+/** The bar under the filters while the working view isn't saved: Discard, Save, Save as new */
+export function UnsavedBar({ tid, projectId, view, loaded, onSaved, onDiscard }: { tid: string; projectId: string; view: WorkViewState; loaded?: SavedView; onSaved: (v: SavedView) => void; onDiscard: () => void }) {
+  const writes = useViewWrites(tid);
+  const toast = useToast();
+  const [naming, setNaming] = useState(false);
+  const keep = toSaved(view);
+  return (
+    <div className="wk-unsaved" role="region" aria-label="Unsaved changes">
+      <span>{loaded ? "Unsaved changes" : "Not saved"}</span>
+      {loaded && <button type="button" className="btn btn-ghost btn-sm" onClick={onDiscard}>Discard</button>}
+      {loaded && <button type="button" className="btn btn-primary btn-sm" disabled={writes.update.isPending} onClick={async () => {
+        try { onSaved(await writes.update.mutateAsync({ id: loaded.id, version: loaded.version, ...keep })); } catch (e) { toast(clashed(e) ? "Someone saved this view first. Showing the latest." : problem(e)); }
+      }}>Save</button>}
+      <button type="button" className={`btn btn-sm ${loaded ? "btn-ghost" : "btn-primary"}`} onClick={() => setNaming(true)}>{loaded ? "Save as new" : "Save view"}</button>
+      {naming && <NameDialog title="Save view" start="" yes="Save" onClose={() => setNaming(false)} onDone={async (name) => {
+        try { onSaved(await writes.create.mutateAsync({ name, projectId, ...keep })); return true; } catch (e) { toast(problem(e)); return false; }
+      }} />}
+    </div>
+  );
+}

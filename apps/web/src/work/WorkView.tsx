@@ -1,0 +1,148 @@
+// apps/web/src/work/WorkView.tsx - The project's work in one place: a layout switch, a Display menu, the filter
+// bar, neon1's saved views, and the chosen layout over one set of items. After Plane's work item layouts and
+// display options, Linear's issue list with its filter pills, and GitHub Projects' view tabs. It runs the
+// view over the items once (viewState.ts), owns the item panel and every write, and gives the layout only
+// what it draws (types.ts has the contract). A client sees the same list, read-mostly.
+
+
+import { RECORD_KINDS, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
+import { useMemo, type ReactNode } from "react";
+import { useLocation } from "react-router";
+import { ItemPanel, STATUS_WORDS, statusWord } from "../components/ItemPanel.tsx";
+import { useOrg, useSession } from "../components/Shell.tsx";
+import { useToast } from "../components/ui.tsx";
+import { api, clashed } from "../lib/api.ts";
+import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
+import { useItemRoute, useOpenItem } from "../lib/itemRoute.ts";
+import { useDeliverables, useLabels, useParts, useViews } from "../lib/work.ts";
+import { Display } from "./Display.tsx";
+import { Filters, type FilterOptions } from "./Filters.tsx";
+import { LAYOUTS } from "./layouts.tsx";
+import { PRIORITY_WORDS } from "./ListLayout.tsx";
+import { UnsavedBar, ViewTabs } from "./SavedViews.tsx";
+import type { WorkLayoutProps } from "./types.ts";
+import { useWorkView } from "./useWorkView.ts";
+import { blankView, differs, type Names } from "./viewState.ts";
+import "./work.css";
+
+
+// Work a person moves or dates: not records (decisions, invoices, hours) and not options, measures, or purchases
+const WORK = (i: Item) => !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind);
+const LAYOUT_IDS = LAYOUTS.map((l) => l.id);
+// The states a status filter offers, in the order work moves through them
+const STATES = ["backlog", "open", "doing", "blocked", "done", "cancelled"];
+
+
+/** The one open item's panel; its open state is the address (#item-<id>) */
+function OpenPanel({ item, path, label }: { item: Item; path: string; label: string }) {
+  const [open, setOpen] = useItemRoute(item.id);
+  return <ItemPanel item={item} label={label} path={path} open={open} onClose={() => setOpen(false)} />;
+}
+
+
+/** The Work view of a project. `implied` is the layout an old Board or Timeline address asked for; `request` is the client's way to ask for work */
+export function WorkView({ project: p, items, kindLabel, implied, request }: { project: Project; items: Item[]; kindLabel: (k: ItemKind) => string; implied?: string; request?: ReactNode }) {
+  const { org, canWrite } = useOrg();
+  const me = useSession();
+  const toast = useToast();
+  const refresh = useRefresh(org.id);
+  const { hash } = useLocation();
+  const open = useOpenItem();
+  const operator = me.operator;
+  const editable = canWrite && !p.archived;
+  const today = todayIn(org.timeZone);
+  const path = `/t/${org.id}/projects/${p.id}`;
+
+  // What the view's keys stand for
+  const members = useMembers(org.id).data;
+  const labels = useLabels(org.id, p.id).data;
+  const deliverables = useDeliverables(org.id, p.id).data;
+  const parts = useParts(org.id, p.id).data;
+  const views = useViews(org.id, operator).data;
+  const work = useMemo(() => items.filter(WORK), [items]);
+  const maps = useMemo(() => ({
+    members: new Map((members ?? []).map((m) => [m.userId, m])),
+    labels: new Map((labels ?? []).map((l) => [l.id, l])),
+    deliverables: new Map((deliverables ?? []).map((d) => [d.id, d])),
+    parts: new Map((parts ?? []).map((s) => [s.id, s])),
+    items: new Map(items.map((i) => [i.id, i])),
+  }), [members, labels, deliverables, parts, items]);
+  const names: Names = useMemo(() => ({
+    status: (s) => statusWord("task", s),
+    kind: kindLabel,
+    priority: PRIORITY_WORDS,
+    label: (id) => maps.labels.get(id)?.name,
+    member: (id) => maps.members.get(id)?.name || maps.members.get(id)?.email,
+    deliverable: (id) => maps.deliverables.get(id)?.name,
+    part: (id) => maps.parts.get(id)?.name,
+    parent: (id) => maps.items.get(id)?.title,
+  }), [maps, kindLabel]);
+  const mine = useMemo(() => (views ?? []).filter((v) => v.projectId === p.id), [views, p.id]);
+
+  const v = useWorkView({ pid: p.id, items: work, today, names, layouts: LAYOUT_IDS, implied, saved: mine, lanes: editable && operator, calm: !operator });
+  const roll = useMemo(() => rollups(items), [items]);
+
+  // Writes shared by the layouts: add a task, change one field
+  const add = async (title: string, extra: Record<string, unknown> = {}) => {
+    try {
+      await api(`${path}/items`, { method: "POST", body: { kind: "task", title, ...extra } });
+      refresh();
+      return true;
+    } catch (e) {
+      toast(problem(e));
+      return false;
+    }
+  };
+  const patch = async (i: Item, body: Record<string, unknown>) => {
+    try {
+      await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
+    } catch (e) {
+      toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
+    }
+    refresh();
+  };
+
+  const options: FilterOptions = {
+    statuses: STATES.map((s) => [s, STATUS_WORDS[s] ?? s]),
+    priorities: PRIORITY_WORDS,
+    labels: (labels ?? []).map((l) => [l.id, l.name]),
+    people: (members ?? []).map((m) => [m.userId, m.name || m.email]),
+    deliverables: (deliverables ?? []).map((d) => [d.id, d.name]),
+    parts: (parts ?? []).map((s) => [s.id, s.name]),
+    kinds: [...new Set(work.map((i) => i.kind))].sort().map((k) => [k, kindLabel(k)]),
+  };
+
+  const layout = LAYOUTS.find((l) => l.id === v.state.layout) ?? LAYOUTS[0]!;
+  const Layout = layout.component;
+  const props: WorkLayoutProps = {
+    project: p, items: v.items, groups: v.groups,
+    labelsById: maps.labels, membersById: maps.members, deliverablesById: maps.deliverables, partsById: maps.parts,
+    onOpen: (i) => open(i.id),
+    view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add,
+  };
+  const openItem = items.find((i) => hash === `#item-${i.id}`);
+  // The working view isn't the saved one it came from, or isn't saved at all
+  const unsaved = operator && (v.dirty || (!v.loaded && differs(v.state, blankView(v.state.layout))));
+
+  return (
+    <section className="wk" aria-label="Work">
+      {operator && <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} />}
+      <div className="wk-bar">
+        {LAYOUTS.length > 1 && (
+          <div className="switch wk-layouts" role="group" aria-label="Layout">
+            {LAYOUTS.map((l) => {
+              const Icon = l.icon;
+              return <button key={l.id} type="button" aria-pressed={v.state.layout === l.id} onClick={() => v.set({ layout: l.id })}><Icon size={16} aria-hidden="true" /><span>{l.label}</span></button>;
+            })}
+          </div>
+        )}
+        <Display view={v.state} onChange={v.set} />
+        {!operator && request && <div className="wk-request">{request}</div>}
+      </div>
+      <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator} />
+      {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
+      <Layout {...props} />
+      {openItem && <OpenPanel item={openItem} path={path} label={kindLabel(openItem.kind)} />}
+    </section>
+  );
+}
