@@ -6,8 +6,6 @@
 
 
 /* --- Shared: a card's own control, and the dates opened in place --- */
-.wk-card .wk-move { width: 100%; min-height: calc(var(--sp-6) - var(--sp-1)); padding-block: var(--sp-0); font: var(--fs-xs) var(--mono); border-radius: var(--r-pill); color: var(--muted); background-color: transparent; }
-.wk-card .wk-move:focus-visible { color: var(--text); }
 .wk-dm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; }
 .wk-dm-btn { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
 .wk-dm-btn:hover, .wk-dm-btn[aria-expanded="true"] { color: var(--accent); background: var(--accent-soft); }
@@ -17,16 +15,31 @@
 .wk-dm-form .wk-clear { justify-self: start; }
 
 
-/* --- Board --- */
-.wk-bd { display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--sp-7) * 5); gap: var(--sp-3); align-items: start; overflow-x: auto; padding-bottom: var(--sp-3); min-width: 0; max-width: 100%; }
+/* --- Board: columns of one width (--wk-bd-col) that the board pans across inside itself; a card is its title over one row of properties --- */
+.wk-bd { --wk-bd-col: calc(var(--sp-7) * 7); display: grid; grid-auto-flow: column; grid-auto-columns: var(--wk-bd-col); gap: var(--sp-3); align-items: start; overflow-x: auto; padding-bottom: var(--sp-3); padding-inline-end: var(--sp-0); min-width: 0; max-width: 100%; }
 .wk-bd-col { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; padding: var(--sp-3); border-radius: var(--r); background: var(--accent-soft); min-height: calc(var(--sp-7) * 3); }
 .wk-bd-col.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
 .wk-bd-col .section-h { margin: 0; }
-.wk-card { min-width: 0; transition: border-color var(--t-hover) var(--ease); }
+.wk-card { gap: var(--sp-2); min-width: 0; transition: border-color var(--t-hover) var(--ease); }
 .wk-card:hover { border-color: var(--line-strong); }
-.wk-card .lens-meta { gap: var(--sp-1) var(--sp-2); }
-.wk-card .lens-meta .wk-clip { max-width: 100%; }
-.wk-card .wk-labels { flex: 1 0 100%; }
+.wk-card-head { display: flex; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
+.wk-card .item-open { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.wk-card-head .row-menu { flex: none; margin-block: calc(-1 * var(--sp-1)); margin-inline-end: calc(-1 * var(--sp-1)); }
+.wk-card .row-menu-list { right: 0; top: 100%; translate: none; margin-top: var(--sp-1); }
+.wk-card-wait { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-card-meta { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; min-height: var(--sp-5); }
+.wk-card-meta > * { flex: none; }
+.wk-card-meta .wk-labels { flex: 0 1 auto; min-width: calc(var(--sp-7) + var(--sp-4)); flex-wrap: nowrap; overflow: hidden; }
+.wk-card-meta .wk-label { flex: 0 1 auto; min-width: 0; }
+.wk-card-meta .wk-label-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-card-meta:empty { display: none; }
+/* When the row is full the quiet text gives way first, then the labels */
+.wk-card-meta .wk-card-q { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The date and the owner close the row, the owner at its end */
+.wk-card-due, .wk-card-who { margin-inline-start: auto; }
+.wk-card-due { white-space: nowrap; }
+.wk-card-who { display: flex; }
+.wk-card-due + .wk-card-who { margin-inline-start: 0; }
 .wk-bd-col .lens-add input:not([type="date"]) { font-size: var(--fs-ui); }
 
 
@@ -134,7 +147,7 @@
 
 /* --- Phone: the board pans sideways, the calendar is a list of days, the chart pans with its titles in place --- */
 @media (max-width: 640px) {
-  .wk-bd { grid-auto-columns: 82%; max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); overflow: auto; overscroll-behavior: auto; }
+  .wk-bd { max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); overflow: auto; overscroll-behavior: auto; }
   .wk-cal-grid { display: none; }
   .wk-cal-tray ul { grid-template-columns: minmax(0, 1fr); }
   .wk-cal-agenda { display: grid; gap: var(--sp-3); }
@@ -156,12 +169,15 @@
 /* --- Touch: the controls reach a 44px target, and nothing waits on hover --- */
 @media (pointer: coarse) {
   .wk-dm-btn { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
-  .wk-cal-btn, .wk-card .wk-move, .wk-cell { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-cal-btn, .wk-cell { min-height: calc(var(--sp-6) + var(--sp-3)); }
   .wk-cal-btn { min-width: calc(var(--sp-6) + var(--sp-3)); }
   .wk-sh-sort { min-width: calc(var(--sp-6) + var(--sp-3)); }
   .wk-tl-bar::after, .wk-tl-ms::after { content: ""; position: absolute; inset: calc(-1 * var(--sp-4)) 0; }
-  .wk-cal-chip .wk-dm { opacity: 1; }
-  .wk-dm-form input[type="date"], .wk-cell, .wk-card .wk-move { font-size: var(--fs-input); }
-  .wk-sh-sort, .wk-cal-more { min-height: calc(var(--sp-6) + var(--sp-3)); }
-  .wk-cal-chip .item-open { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-dm-form input[type="date"], .wk-cell { font-size: var(--fs-input); }
+  .wk-sh-sort, .wk-cal-tray .item-open { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-tl { --tl-row: calc(var(--sp-6) + var(--sp-3)); }
+  /* The lanes are as tall as a finger, so a week keeps its shape */
+  .wk-cal-grid { --cal-lane: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-cal-more { height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-cal-week { grid-template-rows: var(--sp-6) repeat(3, var(--cal-lane)) calc(var(--sp-6) + var(--sp-3)); }
 }

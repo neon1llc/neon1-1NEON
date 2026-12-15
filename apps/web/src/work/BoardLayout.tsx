@@ -1,12 +1,13 @@
 // apps/web/src/work/BoardLayout.tsx - Cards in columns by the view's Group by (state, priority, assignee, label,
 // deliverable, or part; state by default). After Linear's board and Plane's Kanban: drag a card to another
-// column to change that field, or pick "Move to" on the card, which works from a keyboard or a phone. A
-// client sees it read-only. On a phone the columns pan sideways inside the board.
+// column to change that field, or use the card's "..." menu (Move to) or Alt with the left and right arrows,
+// which work from a keyboard or a phone. A client sees it read-only. The board pans sideways inside itself.
 
 
 import type { Item } from "@1neon/domain";
-import { useMemo, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { statusWord } from "../components/ItemPanel.tsx";
+import { RowMenu } from "../components/RowMenu.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { Card, QuickAdd, useOptimistic } from "./cards.tsx";
 import { boardColumns, boardField, canTake, cardsIn, moveBody, type BoardField, type Column } from "./layoutMath.ts";
@@ -15,7 +16,7 @@ import { addIn } from "./viewState.ts";
 
 
 // The card property a column already says, so its cards leave it out
-const SAID: Record<BoardField, Prop | undefined> = { status: undefined, priority: "priority", assignee: "assignee", label: "labels", deliverable: "deliverable", part: undefined };
+const SAID: Record<BoardField, Prop | undefined> = { status: undefined, priority: "priority", assignee: "assignee", label: "labels", deliverable: "deliverable", part: "part" };
 
 // What a dragged card carries: which card, and the column it was picked up from
 const CARRY = "application/x-1neon-card";
@@ -43,6 +44,13 @@ export function BoardLayout(p: WorkLayoutProps) {
   const live = p.editable && p.operator;
   const items = useMemo(() => p.items.map(o.of), [p.items, o]);
   const columns = useColumns(p, field, items);
+  // A card moved from the keyboard gets its focus back in its new column
+  const back = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!back.current) return;
+    document.querySelector<HTMLElement>(`[data-card="${back.current}"] .item-open`)?.focus();
+    back.current = undefined;
+  }, [items]);
 
   // Move a card from one column to another, shown at once
   const move = (id: string, from: string, to: string) => {
@@ -50,6 +58,19 @@ export function BoardLayout(p: WorkLayoutProps) {
     const source = p.items.find((i) => i.id === id);
     const body = at && moveBody(field, at, from, to);
     if (source && body) void o.change(p, source, body);
+  };
+  // Where the card may go from here: the columns it can take, in order
+  const targets = (i: Item, from: string) => columns.filter((c) => c.key !== from && canTake(field, i, c.key));
+  // Alt with an arrow moves the focused card a column left or right, to the nearest column that takes it
+  const nudge = (i: Item, from: string) => (e: KeyboardEvent) => {
+    if (!e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    const at = columns.findIndex((c) => c.key === from);
+    const dir = e.key === "ArrowLeft" ? -1 : 1;
+    const to = (dir < 0 ? columns.slice(0, at).reverse() : columns.slice(at + 1)).find((c) => canTake(field, i, c.key));
+    e.preventDefault();
+    if (!to) return;
+    back.current = i.id;
+    move(i.id, from, to.key);
   };
   const drop = (key: string) => (e: DragEvent) => {
     e.preventDefault();
@@ -82,15 +103,10 @@ export function BoardLayout(p: WorkLayoutProps) {
                 item={i}
                 p={p}
                 skip={SAID[field]}
+                menu={live && targets(i, col.key).length > 0 ? <RowMenu label={`More for ${i.title}`} actions={targets(i, col.key).map((c) => ({ label: `Move to ${c.label}`, run: () => { back.current = i.id; move(i.id, col.key, c.key); } }))} /> : undefined}
+                onKeyDown={live ? nudge(i, col.key) : undefined}
                 onDrag={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id, from: col.key })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
-              >
-                {live && (
-                  <select className="wk-move" aria-label={`Move ${i.title} to`} value="" onChange={(e) => { if (e.target.value) move(i.id, col.key, e.target.value); }}>
-                    <option value="">Move to…</option>
-                    {columns.filter((c) => c.key !== col.key && canTake(field, i, c.key)).map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-                  </select>
-                )}
-              </Card>
+              />
             ))}
             {live && <QuickAdd label={`Add to ${col.label}`} onAdd={(t) => p.add(t, addIn(field, col.key))} />}
           </div>
