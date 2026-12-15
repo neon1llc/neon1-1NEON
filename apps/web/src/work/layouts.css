@@ -125,7 +125,7 @@
 /* --- Timeline --- */
 .wk-tl { display: grid; gap: var(--sp-3); min-width: 0; --tl-title: calc(var(--sp-7) * 5); }
 .wk-tl-zoom { justify-self: start; }
-.wk-tl-scroll { overflow: auto; max-width: 100%; max-height: calc(100dvh - var(--sp-7) * 3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); }
+.wk-tl-scroll { overflow: auto; padding-block-end: var(--sp-5); /* the last row clears the horizontal scrollbar along the scroller's bottom edge, which takes the press (root cause of the iPhone WebKit 27px touch-target findings) */ max-width: 100%; max-height: calc(100dvh - var(--sp-7) * 3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); }
 .wk-tl-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-tl-chart { position: relative; width: calc(var(--tl-title) + var(--tl-day) * var(--days)); min-width: 100%; }
 .wk-tl-chart[data-zoom="week"] { --tl-day: var(--sp-6); }
