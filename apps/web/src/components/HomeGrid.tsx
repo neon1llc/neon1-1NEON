@@ -7,7 +7,8 @@
 
 
 import { EyeOff, Settings } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { compact, levelRow, move, presetOf, resizeTo, settleHeight, SIZE_LABEL, viewFor, type Breakpoint, type Cell, type Size } from "../lib/homeGrid.ts";
 
 
@@ -44,6 +45,27 @@ export function CountPills({ counts, className = "" }: { counts?: Counts; classN
 }
 
 
+/** A card's counts sit in its own header, after the title, on the title's line: found in the card the tile holds
+    (the title wrapper that asks for it, else the card's heading) and drawn into it */
+function HeadCounts({ host, counts }: { host: RefObject<HTMLElement | null>; counts?: Counts }) {
+  const [at, setAt] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const body = host.current;
+    if (!body) return;
+    const find = () => {
+      const head = body.querySelector<HTMLElement>(":scope > .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child");
+      const to = head?.matches("[data-count-host]") ? head : head?.querySelector<HTMLElement>("[data-count-host]") ?? (head?.matches("h1, h2, h3") ? head : head?.querySelector<HTMLElement>("h1, h2, h3")) ?? head ?? null;
+      setAt((was) => (was === to ? was : to));
+    };
+    find();
+    const watch = new MutationObserver(find);
+    watch.observe(body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [host]);
+  return at ? createPortal(<CountPills counts={counts} className="head-counts" />, at) : null;
+}
+
+
 export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit }: {
   tiles: Tile[]; cells: Cell[]; bp: Breakpoint; arranging: boolean;
   onChange: (cells: Cell[]) => void; onHide: (id: string) => void;
@@ -54,6 +76,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
   const [width, setWidth] = useState(0);
   const [hold, setHold] = useState<Hold | null>(null);
   const holdRef = useRef<Hold | null>(null);
+  const bodies = useRef<Record<string, HTMLDivElement | null>>({});
   holdRef.current = hold;
   const [pressing, setPressing] = useState<string | null>(null);
   const [cfg, setCfg] = useState<string | null>(null);
@@ -297,8 +320,8 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
             tabIndex={arranging ? 0 : undefined} role={arranging ? "group" : undefined}
             aria-label={arranging ? `${t.title}. Hold to move, or use the arrow keys` : undefined}
             onPointerDown={(e) => press(e, t.id)} onKeyDown={(e) => key(e, t)} onContextMenu={(e) => arranging && e.preventDefault()}>
-            <div className="tile-body" inert={arranging || undefined}>{t.body(view)}</div>
-            <CountPills counts={t.counts} className="tile-counts" />
+            <div className="tile-body" inert={arranging || undefined} ref={(el) => { bodies.current[t.id] = el; }}>{t.body(view)}</div>
+            <HeadCounts host={{ get current() { return bodies.current[t.id] ?? null; } }} counts={t.counts} />
             {arranging && (
               <>
                 {/* The card's own bar: closed to a gear; open, its preset sizes and hide */}
