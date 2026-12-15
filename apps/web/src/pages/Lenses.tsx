@@ -14,6 +14,7 @@ import { NavLink } from "react-router";
 import { PageEditor } from "../components/PageEditor.tsx";
 import { pagesPath } from "../components/Write.tsx";
 import { useOrg } from "../components/Shell.tsx";
+import { lensName, type Lens } from "../lib/lensName.ts";
 import { prefs } from "../lib/prefs.ts";
 
 
@@ -27,16 +28,10 @@ export const LENSES = [
   { id: "work", label: "Work", hint: "List, board, and timeline", icon: ListChecks },
   { id: "steps", label: "NEON", hint: "Needs, Execute, Observe, Normalize", icon: Layers },
 ] as const;
-export type Lens = (typeof LENSES)[number]["id"];
+export type { Lens };
 
 // A person's own lens for a project, remembered in this browser
 const mine = (pid: string) => `lens:${pid}`;
-
-/** What a stored or remembered lens name means now: the old board and timeline are Work, opening on that layout */
-export function lensName(name: string | undefined | null): { lens: Lens; layout?: string } | undefined {
-  if (name === "board" || name === "timeline") return { lens: "work", layout: name };
-  return name && LENSES.some((l) => l.id === name) ? { lens: name as Lens } : undefined;
-}
 
 /** The lens a project opens on: this person's last choice, else the project's, else its Overview */
 export function lensFor(p: Project): Lens {
