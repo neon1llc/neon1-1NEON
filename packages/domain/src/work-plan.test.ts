@@ -1,9 +1,10 @@
-// packages/domain/src/work-plan.test.ts - Project labels, relations, deliverables, and saved views.
+// packages/domain/src/work-plan.test.ts - Project labels, relations, deliverables, parts, and saved views.
 
 
 import { describe, expect, it } from "vitest";
 import { Item, type ItemKind } from "./model.ts";
-import { Deliverable, Label, SavedView, deliverableProgress, labelProblem, labelsOf, normalizeRelation, pairOf, relationProblem, relationsOf, runView, type Relation } from "./work.ts";
+import { CreatePartInput, UpdatePartInput } from "./api.ts";
+import { Deliverable, Label, Part, SavedView, deliverableProgress, labelProblem, labelsOf, normalizeRelation, pairOf, partProblem, partProgress, partState, relationProblem, relationsOf, runView, type Relation } from "./work.ts";
 
 
 const ts = "2026-12-01T00:00:00.000Z";
@@ -89,6 +90,59 @@ describe("deliverables", () => {
   it("need a name", () => {
     expect(Deliverable.safeParse({ tenantId: "t1", projectId: "p1", id: "d1", name: " ", ...meta }).success).toBe(false);
     expect(Deliverable.parse({ tenantId: "t1", projectId: "p1", id: "d1", name: "Network cutover", ...meta }).summary).toBe("");
+  });
+});
+
+
+describe("parts", () => {
+  const part = (id: string, startDate: string, endDate: string, name = id) => Part.parse({ tenantId: "t1", projectId: "p1", id, name, startDate, endDate, ...meta });
+
+  it("count the items that name them, leaving cancelled work and records out", () => {
+    const items = [item("a", { partId: "s1", status: "done" }), item("b", { partId: "s1" }), item("c", { partId: "s1", status: "cancelled" }), item("e", { partId: "s2", status: "done" }), item("f"), item("g", { kind: "decision", partId: "s1" })];
+    expect(partProgress({ id: "s1" }, items)).toEqual({ done: 1, total: 2, percent: 50 });
+    expect(partProgress({ id: "none" }, items)).toEqual({ done: 0, total: 0, percent: undefined });
+  });
+
+  it("need a name of up to 60 characters and both dates", () => {
+    const base = { tenantId: "t1", projectId: "p1", id: "s1", startDate: "2026-12-01", endDate: "2026-12-14", ...meta };
+    expect(Part.safeParse({ ...base, name: " " }).success).toBe(false);
+    expect(Part.safeParse({ ...base, name: "x".repeat(61) }).success).toBe(false);
+    expect(Part.safeParse({ ...base, name: "Part 1", startDate: undefined }).success).toBe(false);
+    expect(Part.parse({ ...base, name: "Part 1" }).summary).toBe("");
+  });
+
+  it("never end before they start", () => {
+    expect(partProblem({ startDate: "2026-12-05", endDate: "2026-12-01" }, [])).toMatch(/before the start/);
+    expect(partProblem({ startDate: "2026-12-05", endDate: "2026-12-05" }, [])).toBeUndefined();
+    expect(CreatePartInput.safeParse({ name: "P", startDate: "2026-12-05", endDate: "2026-12-01" }).success).toBe(false);
+    expect(UpdatePartInput.safeParse({ version: 1, startDate: "2026-12-05", endDate: "2026-12-01" }).success).toBe(false);
+    expect(UpdatePartInput.safeParse({ version: 1, endDate: "2026-12-01" }).success).toBe(true);
+  });
+
+  it("don't overlap another part of the project, a shared end and start day included", () => {
+    const have = [part("a", "2026-12-01", "2026-12-14"), part("b", "2026-12-22", "2026-12-31")];
+    expect(partProblem({ startDate: "2026-12-10", endDate: "2026-12-20" }, have)).toMatch(/overlap "a"/);
+    expect(partProblem({ startDate: "2026-12-14", endDate: "2026-12-20" }, have)).toMatch(/overlap "a"/);
+    expect(partProblem({ startDate: "2026-12-15", endDate: "2026-12-21" }, have)).toBeUndefined();
+    expect(partProblem({ startDate: "2026-11-01", endDate: "2027-01-31" }, have)).toMatch(/overlap/);
+    // A part is never in the way of itself
+    expect(partProblem({ id: "a", startDate: "2026-12-02", endDate: "2026-12-15" }, have)).toBeUndefined();
+  });
+
+  it("read as upcoming, current, or past, both end days counting as current", () => {
+    const p = part("a", "2026-12-01", "2026-12-14");
+    expect(partState(p, "2026-11-30")).toBe("upcoming");
+    expect(partState(p, "2026-12-01")).toBe("current");
+    expect(partState(p, "2026-12-14")).toBe("current");
+    expect(partState(p, "2026-12-15")).toBe("past");
+  });
+
+  it("filter and group a view, an item with no part under none", () => {
+    const items = [item("a", { partId: "s1" }), item("b", { partId: "s2" }), item("c")];
+    const view = (over: Record<string, unknown>) => SavedView.parse({ tenantId: "t1", userId: "u1", id: "v1", name: "Mine", ...meta, ...over });
+    expect(runView(view({ filter: { partId: "s2" } }), items, "2026-12-15")[0]!.items.map((i) => i.id)).toEqual(["b"]);
+    const groups = runView(view({ group: "part" }), items, "2026-12-15");
+    expect(groups.map((g) => [g.key, g.items.map((i) => i.id)])).toEqual([["s1", ["a"]], ["s2", ["b"]], ["none", ["c"]]]);
   });
 });
 

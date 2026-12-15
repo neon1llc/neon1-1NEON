@@ -5,7 +5,7 @@ import { NotifyPrefs } from "./notify.ts";
 import { InvoiceLine, InvoiceType, PaymentMethod, SignInput } from "./billing.ts";
 import { z } from "zod";
 import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectRole, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
-import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, datesProblem } from "./work.ts";
+import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, datesProblem, partDatesProblem } from "./work.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
 import { isTimeZone } from "./timing.ts";
 
@@ -166,6 +166,7 @@ export const CreateItemInput = z.object({
   labelIds: z.array(id).max(20).optional(),
   parentId: id.optional(),
   deliverableId: id.optional(),
+  partId: id.optional(),
   estimateHours: Hours.optional(),
   loggedHours: Hours.optional(),
   fields: z.record(z.string(), z.unknown()).default({}),
@@ -193,6 +194,7 @@ export const UpdateItemInput = z.object({
   labelIds: z.array(id).max(20).optional(),
   parentId: id.nullable().optional(),
   deliverableId: id.nullable().optional(),
+  partId: id.nullable().optional(),
   estimateHours: Hours.nullable().optional(),
   loggedHours: Hours.nullable().optional(),
   fields: z.record(z.string(), z.unknown()).optional(),
@@ -203,7 +205,7 @@ export const UpdateItemInput = z.object({
 });
 
 
-// --- Work planning (work.ts): labels, relations, deliverables, triage, archive, saved views ---
+// --- Work planning (work.ts): labels, relations, deliverables, parts, triage, archive, saved views ---
 
 export const CreateLabelInput = z.object({ name: z.string().trim().min(1).max(40), color: LabelColor, parentId: id.optional() });
 export const UpdateLabelInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(40).optional(), color: LabelColor.optional(), parentId: id.nullable().optional() });
@@ -213,6 +215,17 @@ export const CreateRelationInput = z.object({ from: id, to: id, type: RelationIn
 
 export const CreateDeliverableInput = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(500).default(""), dueDate: z.string().date().optional() });
 export const UpdateDeliverableInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(120).optional(), summary: z.string().max(500).optional(), dueDate: z.string().date().nullable().optional() });
+
+// A part's end never comes before its start; overlap with the project's other parts is checked by the route (work.ts partProblem)
+export const CreatePartInput = z.object({ name: z.string().trim().min(1).max(60), summary: z.string().max(500).default(""), startDate: z.string().date(), endDate: z.string().date() }).superRefine((p, ctx) => {
+  const problem = partDatesProblem(p.startDate, p.endDate);
+  if (problem) ctx.addIssue({ code: "custom", path: ["endDate"], message: problem });
+});
+// Partial part edit; a date sent alone is checked against the other as stored, by the route
+export const UpdatePartInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(60).optional(), summary: z.string().max(500).optional(), startDate: z.string().date().optional(), endDate: z.string().date().optional() }).superRefine((p, ctx) => {
+  const problem = p.startDate && p.endDate ? partDatesProblem(p.startDate, p.endDate) : undefined;
+  if (problem) ctx.addIssue({ code: "custom", path: ["endDate"], message: problem });
+});
 
 // neon1's triage of one request; `until` and `duplicateOf` go with their states only (work.ts triageProblem)
 export const TriageInput = z.object({ version: z.number().int(), state: TriageState, until: z.string().date().optional(), duplicateOf: id.optional(), note: z.string().trim().max(500).default("") });

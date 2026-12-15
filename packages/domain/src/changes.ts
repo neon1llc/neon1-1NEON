@@ -85,6 +85,7 @@ export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[]
   if ((before.labelIds ?? []).join() !== (after.labelIds ?? []).join()) out.push("labels changed");
   if ((before.parentId ?? "") !== (after.parentId ?? "")) out.push(after.parentId ? "moved under another item" : "made a top-level item");
   if ((before.deliverableId ?? "") !== (after.deliverableId ?? "")) out.push(after.deliverableId ? "added to a deliverable" : "removed from its deliverable");
+  if ((before.partId ?? "") !== (after.partId ?? "")) out.push(after.partId ? "planned into a part" : "taken out of its part");
   if ((before.estimateHours ?? -1) !== (after.estimateHours ?? -1)) out.push(after.estimateHours === undefined ? "estimate cleared" : `estimate ${after.estimateHours} h`);
   if ((before.loggedHours ?? -1) !== (after.loggedHours ?? -1)) out.push(after.loggedHours === undefined ? "logged hours cleared" : `logged ${after.loggedHours} h`);
   if ((before.body ?? "") !== (after.body ?? "")) out.push(after.body ? `description now ${quote(after.body, 80)}` : "description cleared");

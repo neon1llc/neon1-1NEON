@@ -1,5 +1,5 @@
 // packages/domain/src/work.ts - Planning on work items, after Plane's project model: priority, dates,
-// sub-items with roll-up, hours, intake triage, and archive. The rules are pure so the API and the web
+// sub-items with roll-up, hours, intake triage, archive, deliverables, and parts. The rules are pure so the API and the web
 // app apply the same ones.
 
 
@@ -319,6 +319,54 @@ export function deliverableProgress(d: Pick<Deliverable, "id">, items: readonly 
 }
 
 
+// --- Parts ------------------------------------------------------------------------
+
+/** A time-boxed slice of a project's work, like a sprint, that neon1 plans. Everyone on the project reads
+ * it, with its progress; an item joins by naming it (Item.partId). A project's parts never overlap */
+export const Part = z.object({
+  tenantId: id,
+  projectId: id,
+  id: id,
+  name: z.string().trim().min(1).max(60),
+  summary: z.string().max(500).default(""),
+  startDate: z.string().date(),
+  endDate: z.string().date(),
+  ...versioned,
+});
+export type Part = z.infer<typeof Part>;
+
+
+/** Why a part's end can't stand with its start, or undefined when they agree */
+export const partDatesProblem = (startDate: string, endDate: string): string | undefined => (endDate < startDate ? "The end date can't be before the start date." : undefined);
+
+
+/**
+ * Why `next` can't be saved as a part, or undefined when it can: its dates agree, and no other part of the
+ * project shares a day with it. Days are inclusive, so a part that ends the day another starts overlaps it.
+ * `others` are the project's parts; `next` itself is skipped by id
+ */
+export function partProblem(next: { id?: string; startDate: string; endDate: string }, others: readonly Pick<Part, "id" | "name" | "startDate" | "endDate">[]): string | undefined {
+  const dates = partDatesProblem(next.startDate, next.endDate);
+  if (dates) return dates;
+  const clash = others.find((o) => o.id !== next.id && o.startDate <= next.endDate && next.startDate <= o.endDate);
+  return clash ? `These dates overlap "${clash.name}". A project's parts don't share days.` : undefined;
+}
+
+
+/** Where a part stands on `today`: not begun, running (both end days count), or over */
+export function partState(part: Pick<Part, "startDate" | "endDate">, today: string): "upcoming" | "current" | "past" {
+  return today < part.startDate ? "upcoming" : today > part.endDate ? "past" : "current";
+}
+
+
+/** How far a part is: its items done out of those that count (cancelled ones are left out) */
+export function partProgress(part: Pick<Part, "id">, items: readonly Pick<Item, "kind" | "status" | "partId">[]): { done: number; total: number; percent: number | undefined } {
+  const mine = items.filter((i) => i.partId === part.id && isPlannable(i.kind) && i.status !== "cancelled");
+  const done = mine.filter((i) => i.status === "done").length;
+  return { done, total: mine.length, percent: mine.length ? Math.round((100 * done) / mine.length) : undefined };
+}
+
+
 // --- Saved views ------------------------------------------------------------------
 
 /** What a saved view keeps: which items, how they are grouped, and in what order */
@@ -330,6 +378,7 @@ export const ViewFilter = z.object({
   // A person, or null for unassigned
   assigneeId: id.nullable().optional(),
   deliverableId: id.optional(),
+  partId: id.optional(),
   triage: z.array(TriageState).max(5).optional(),
   dueBefore: z.string().date().optional(),
   dueAfter: z.string().date().optional(),
@@ -339,7 +388,7 @@ export const ViewFilter = z.object({
 });
 export type ViewFilter = z.infer<typeof ViewFilter>;
 
-export const ViewGroup = z.enum(["none", "status", "priority", "assignee", "label", "deliverable", "kind", "parent"]);
+export const ViewGroup = z.enum(["none", "status", "priority", "assignee", "label", "deliverable", "part", "kind", "parent"]);
 export type ViewGroup = z.infer<typeof ViewGroup>;
 
 export const ViewSort = z.object({ field: z.enum(["priority", "dueDate", "startDate", "status", "title", "updated", "created", "rank"]), dir: z.enum(["asc", "desc"]).default("asc") });
@@ -378,6 +427,7 @@ export function runView(view: Pick<SavedView, "filter" | "group" | "sort">, item
     if (f.labelIds?.length && !f.labelIds.some((l) => i.labelIds?.includes(l))) return false;
     if (f.assigneeId !== undefined && (i.assigneeId ?? null) !== f.assigneeId) return false;
     if (f.deliverableId && i.deliverableId !== f.deliverableId) return false;
+    if (f.partId && i.partId !== f.partId) return false;
     // Only requests are triaged, so a triage filter keeps requests alone
     if (f.triage?.length) { const t = triageOf(i, today); if (!t || !f.triage.includes(t)) return false; }
     if (f.dueBefore && !(i.dueDate && i.dueDate <= f.dueBefore)) return false;
@@ -417,6 +467,7 @@ export function runView(view: Pick<SavedView, "filter" | "group" | "sort">, item
       case "assignee": return [i.assigneeId ?? "unassigned"];
       case "label": return i.labelIds?.length ? i.labelIds : ["none"];
       case "deliverable": return [i.deliverableId ?? "none"];
+      case "part": return [i.partId ?? "none"];
       case "kind": return [i.kind];
       default: return [i.parentId ?? "none"];
     }

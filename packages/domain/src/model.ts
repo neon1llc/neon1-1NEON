@@ -577,6 +577,8 @@ export const Item = z.object({
   parentId: id.optional(),
   // The deliverable it counts toward (work.ts Deliverable)
   deliverableId: id.optional(),
+  // The part (time-boxed slice of the project) it is planned into (work.ts Part)
+  partId: id.optional(),
   // neon1's estimate and the hours logged against this item alone; work.ts rolls them up to its parents
   estimateHours: Hours.optional(),
   loggedHours: Hours.optional(),
