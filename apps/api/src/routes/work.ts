@@ -1,18 +1,19 @@
 // apps/api/src/routes/work.ts - Planning on a project's work, after Plane: labels, relations between
-// items, deliverables, roll-up, request triage, archive, and neon1's saved views. Everyone on a project
-// reads these; editors change labels and relations; deliverables state what the client is buying, so
-// neon1 sets them; triage, archive, and saved views are neon1's alone.
+// items, deliverables, parts, roll-up, request triage, archive, and neon1's saved views. Everyone on a
+// project reads these; editors change labels and relations; deliverables state what the client is buying
+// and parts plan when, so neon1 sets them; triage, archive, and saved views are neon1's alone.
 
 
 import {
-  ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Relation, SavedView,
-  TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  newId, normalizeRelation, pairOf, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
+  ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
+  TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
+  newId, normalizeRelation, pairOf, partProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
+import { ConflictError } from "../store/types.ts";
 import { replayKey } from "./items.ts";
 
 
@@ -20,12 +21,15 @@ import { replayKey } from "./items.ts";
 const MAX_LABELS = 100;
 const MAX_RELATIONS = 1000;
 const MAX_DELIVERABLES = 100;
+const MAX_PARTS = 100;
+// Items a transaction may hold beside the part and its audit event (the table allows 100 writes)
+const CLEAR_BATCH = 90;
 
 
 export function workRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 
-  /** neon1's own tools: deliverables, triage, archive, saved views */
+  /** neon1's own tools: deliverables, parts, triage, archive, saved views */
   const neon1 = (c: Context<Env>, what: string) => {
     if (!who(c).actor.operator) fail(403, "neon1_only", `${what} are neon1's.`);
   };
@@ -186,15 +190,76 @@ export function workRoutes(app: App, k: Kit) {
     return c.json({ ok: true });
   });
 
+  // --- Parts ----------------------------------------------------------------------
+
+  // Each part with its state today and how far it is, in date order, for everyone on the project
+  app.get("/t/:tid/projects/:pid/parts", async (c) => {
+    need(c, "read");
+    const p = await project(c);
+    const [list, items] = await Promise.all([repo.listParts(p.tenantId, p.id), repo.listItems(p.tenantId, p.id)]);
+    const today = todayIn(c.get("tenant").timeZone);
+    return c.json({ parts: list.map((s) => ({ ...s, state: partState(s, today), progress: partProgress(s, items) })) });
+  });
+
+  app.post("/t/:tid/projects/:pid/parts", async (c) => {
+    need(c, "write");
+    neon1(c, "Parts");
+    const p = await project(c);
+    const input = await body(c, CreatePartInput);
+    const have = await repo.listParts(p.tenantId, p.id);
+    if (have.length >= MAX_PARTS) fail(400, "too_many", `A project holds ${MAX_PARTS} parts at most.`);
+    const problem = partProblem(input, have);
+    if (problem) fail(400, "invalid", problem);
+    const ts = now();
+    const s = Part.parse({ ...input, tenantId: p.tenantId, projectId: p.id, id: newId("s"), version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
+    await repo.table.write([repo.partOp(s, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.created", target: s.id, summary: `${p.key}: added part "${s.name}"` })]);
+    return c.json(s, 201);
+  });
+
+  app.patch("/t/:tid/projects/:pid/parts/:sid", async (c) => {
+    need(c, "write");
+    neon1(c, "Parts");
+    const p = await project(c);
+    const s = await repo.getPart(p.tenantId, p.id, c.req.param("sid"));
+    if (!s) fail(404, "not_found", "That part no longer exists.");
+    const input = await body(c, UpdatePartInput);
+    const next: Part = { ...s, name: input.name ?? s.name, summary: input.summary ?? s.summary, startDate: input.startDate ?? s.startDate, endDate: input.endDate ?? s.endDate, version: s.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    const problem = partProblem(next, await repo.listParts(p.tenantId, p.id));
+    if (problem) fail(400, "invalid", problem);
+    await repo.table.write([repo.partOp(next, { version: input.version }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.updated", target: s.id, summary: `${p.key}: changed part "${s.name}"${s.name === next.name ? "" : ` to "${next.name}"`}` })]);
+    return c.json(next);
+  });
+
+  // Removing a part takes its items out of it. The version is checked before any item is touched, so a
+  // stale request changes nothing
+  app.delete("/t/:tid/projects/:pid/parts/:sid", async (c) => {
+    need(c, "write");
+    neon1(c, "Parts");
+    const p = await project(c);
+    const s = await repo.getPart(p.tenantId, p.id, c.req.param("sid"));
+    if (!s) fail(404, "not_found", "That part no longer exists.");
+    const version = Number(c.req.query("version"));
+    if (!Number.isInteger(version)) fail(400, "invalid", "Send the version you last saw.");
+    const at = keys.part(p.tenantId, p.id, s.id);
+    if (version !== s.version) throw new ConflictError(await repo.table.get(at.PK, at.SK));
+    const ts = now();
+    const inPart = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.partId === s.id);
+    for (let at = 0; at < inPart.length; at += CLEAR_BATCH) {
+      await repo.table.write(inPart.slice(at, at + CLEAR_BATCH).map((i) => repo.itemOp({ ...i, partId: undefined, version: i.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: i.version })));
+    }
+    await repo.table.write([{ delete: at, guard: { version } }, repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.deleted", target: s.id, summary: `${p.key}: removed part "${s.name}"` })]);
+    return c.json({ ok: true });
+  });
+
   // --- Roll-up --------------------------------------------------------------------
 
-  // Progress and hours for every item that has sub-items or hours, and each deliverable's progress
+  // Progress and hours for every item that has sub-items or hours, and each deliverable's and part's progress
   app.get("/t/:tid/projects/:pid/progress", async (c) => {
     need(c, "read");
     const p = await project(c);
-    const [items, list] = await Promise.all([repo.listItems(p.tenantId, p.id), repo.listDeliverables(p.tenantId, p.id)]);
+    const [items, list, parts] = await Promise.all([repo.listItems(p.tenantId, p.id), repo.listDeliverables(p.tenantId, p.id), repo.listParts(p.tenantId, p.id)]);
     const sums = Object.fromEntries([...rollups(items)].filter(([, r]) => r.total || r.estimateHours || r.loggedHours));
-    return c.json({ items: sums, deliverables: Object.fromEntries(list.map((d) => [d.id, deliverableProgress(d, items)])) });
+    return c.json({ items: sums, deliverables: Object.fromEntries(list.map((d) => [d.id, deliverableProgress(d, items)])), parts: Object.fromEntries(parts.map((s) => [s.id, partProgress(s, items)])) });
   });
 
   // --- Request triage -------------------------------------------------------------

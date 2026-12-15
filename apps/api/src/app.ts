@@ -9,6 +9,7 @@ import {
   Item,
   Label as LabelSchema,
   Member as MemberSchema,
+  Part as PartSchema,
   Project as ProjectSchema,
   Tenant as TenantSchema,
   type User,
@@ -221,7 +222,7 @@ export function createApp(d: Deps) {
   memberRoutes(app, k);
   projectRoutes(app, k);
   itemRoutes(app, k);
-  // Labels, relations, deliverables, triage, archive, and neon1's saved views
+  // Labels, relations, deliverables, parts, triage, archive, and neon1's saved views
   workRoutes(app, k);
   commentRoutes(app, k);
   streamRoutes(app, k);
@@ -262,6 +263,7 @@ const CONFLICT_VIEWS: Record<string, { safeParse(v: unknown): { success: boolean
   item: Item,
   label: LabelSchema,
   deliverable: DeliverableSchema,
+  part: PartSchema,
   doc: DocumentRecord,
   member: MemberSchema,
   tenant: TenantSchema,

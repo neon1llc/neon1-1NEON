@@ -3,7 +3,7 @@
 // hand.
 
 
-import type { AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
+import type { AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 
@@ -64,10 +64,11 @@ export const keys = {
   doc: (tid: string, pid: string | undefined, did: string) => ({ PK: `T#${tid}#P#${pid ?? "_"}`, SK: `DOC#${did}` }),
   // Pages sit beside the files of the same project (or the organization's, "_")
   page: (tid: string, pid: string | undefined, pgid: string) => ({ PK: `T#${tid}#P#${pid ?? "_"}`, SK: `PAGE#${pgid}` }),
-  // A project's labels, relations between its items, and deliverables, beside its items
+  // A project's labels, relations between its items, deliverables, and parts, beside its items
   label: (tid: string, pid: string, lid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `LABEL#${lid}` }),
   relation: (tid: string, pid: string, rid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `REL#${rid}` }),
   deliverable: (tid: string, pid: string, did: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `DELIV#${did}` }),
+  part: (tid: string, pid: string, sid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `PART#${sid}` }),
   // One person's saved views in an organization; neon1's own, so they never sit in a project's partition
   view: (tid: string, uid: string, vid: string) => ({ PK: `T#${tid}`, SK: `VIEW#${uid}#${vid}` }),
   edit: (tid: string, pid: string, recordId: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `EDIT#${recordId}` }),
@@ -485,7 +486,7 @@ export class Repo {
     await this.table.write([{ delete: keys.item(tid, pid, iid), guard: { version } }]);
   }
 
-  // --- Labels, relations, deliverables, and saved views (work.ts) -----------------
+  // --- Labels, relations, deliverables, parts, and saved views (work.ts) -----------------
 
   // A project's labels, in the order they were made
   async listLabels(tid: string, pid: string) {
@@ -527,6 +528,22 @@ export class Repo {
   // Deliverable write to combine with others in one transaction
   deliverableOp(d: Deliverable, guard: Guard): WriteOp {
     return { put: { ...keys.deliverable(d.tenantId, d.projectId, d.id), type: "deliverable", ...d }, guard };
+  }
+
+  // A project's parts, in date order
+  async listParts(tid: string, pid: string) {
+    return (await this.table.query(`T#${tid}#P#${pid}`, "PART#")).map((r) => entity<Part>(r)!).sort((a, b) => a.startDate.localeCompare(b.startDate));
+  }
+
+  // One part
+  async getPart(tid: string, pid: string, sid: string) {
+    const k = keys.part(tid, pid, sid);
+    return entity<Part>(await this.table.get(k.PK, k.SK));
+  }
+
+  // Part write to combine with others in one transaction
+  partOp(s: Part, guard: Guard): WriteOp {
+    return { put: { ...keys.part(s.tenantId, s.projectId, s.id), type: "part", ...s }, guard };
   }
 
   // One person's saved views in an organization

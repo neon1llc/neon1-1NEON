@@ -5,6 +5,7 @@
 
 
 import { beforeEach, describe, expect, it } from "vitest";
+import { Part } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -63,6 +64,17 @@ describe("export: trashed projects", () => {
     expect(t.docs.map((d: { id: string }) => d.id)).toEqual([doc.id]);
     // The normal reads still treat it as gone
     expect((await call(PRIYA, "GET", `/t/${s.acme.id}/projects/${p.id}`)).status).toBe(404);
+  });
+
+  it("includes the project's deliverables and parts", async () => {
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+    const ts = new Date().toISOString();
+    const meta = { tenantId: s.acme.id, projectId: p.id, version: 1, createdAt: ts, updatedAt: ts, updatedBy: "u" };
+    await repo.table.write([repo.partOp(Part.parse({ ...meta, id: "s1", name: "Part 1", startDate: "2026-12-01", endDate: "2026-12-14" }), { create: true })]);
+    await trashWithFile();
+    const [t] = (await call(PRIYA, "GET", `/t/${s.acme.id}/export/trash`)).json.projects;
+    expect(t.parts).toMatchObject([{ id: "s1", name: "Part 1", startDate: "2026-12-01", endDate: "2026-12-14" }]);
+    expect(t.deliverables).toEqual([]);
   });
 
   it("answers an empty list when nothing is in Trash", async () => {

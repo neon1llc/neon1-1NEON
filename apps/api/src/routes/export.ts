@@ -27,10 +27,10 @@ export function exportRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const operator = who(c).actor.operator;
     const projects = await Promise.all((await repo.listTrashedProjects(t.id)).map(async (project) => {
-      const [items, docs, labels, relations, deliverables] = await Promise.all([repo.listItems(t.id, project.id), repo.listDocs(t.id, project.id), repo.listLabels(t.id, project.id), repo.listRelations(t.id, project.id), repo.listDeliverables(t.id, project.id)]);
+      const [items, docs, labels, relations, deliverables, parts] = await Promise.all([repo.listItems(t.id, project.id), repo.listDocs(t.id, project.id), repo.listLabels(t.id, project.id), repo.listRelations(t.id, project.id), repo.listDeliverables(t.id, project.id), repo.listParts(t.id, project.id)]);
       // Invoice drafts are neon1's working copies, hidden from clients here as on a live project
       const shown = operator ? items : items.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
-      return { project, items: shown.sort(byRank), docs, labels, relations, deliverables };
+      return { project, items: shown.sort(byRank), docs, labels, relations, deliverables, parts };
     }));
     return c.json({ projects });
   });

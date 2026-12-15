@@ -70,7 +70,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.status !== undefined && !settableStatus(input.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
     const fields = validateFields(input.kind, input.fields);
-    // Priority, dates, labels, a parent, a deliverable, and hours (neon1's alone) must hold together
+    // Priority, dates, labels, a parent, a deliverable, a part, and hours (neon1's alone) must hold together
     await checkPlan(k, c, p, input.kind, input, input);
     // A create with a requestId has an item id derived from it (person, project, request), so a repeat
     // finds the item already made and answers with it, unchanged, instead of making another (EP-04)
@@ -150,9 +150,9 @@ export function itemRoutes(app: App, k: Kit) {
       if (!settableStatus(item.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     }
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
-    const { version, assigneeId, dueDate, fields, priority, startDate, labelIds, parentId, deliverableId, estimateHours, loggedHours, ...patch } = input;
+    const { version, assigneeId, dueDate, fields, priority, startDate, labelIds, parentId, deliverableId, partId, estimateHours, loggedHours, ...patch } = input;
     // A start date is checked against the due date as it will stand, whichever of the two this edit sends
-    await checkPlan(k, c, p, item.kind, { priority, startDate, labelIds, parentId, deliverableId, estimateHours, loggedHours }, { startDate: startDate === undefined ? item.startDate : startDate, dueDate: dueDate === undefined ? item.dueDate : dueDate }, item.id);
+    await checkPlan(k, c, p, item.kind, { priority, startDate, labelIds, parentId, deliverableId, partId, estimateHours, loggedHours }, { startDate: startDate === undefined ? item.startDate : startDate, dueDate: dueDate === undefined ? item.dueDate : dueDate }, item.id);
     const next: Item = { ...item, ...defined(patch), version: item.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     if (assigneeId !== undefined) next.assigneeId = assigneeId ?? undefined;
     if (dueDate !== undefined) next.dueDate = dueDate ?? undefined;
@@ -161,6 +161,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (startDate !== undefined) next.startDate = startDate ?? undefined;
     if (parentId !== undefined) next.parentId = parentId ?? undefined;
     if (deliverableId !== undefined) next.deliverableId = deliverableId ?? undefined;
+    if (partId !== undefined) next.partId = partId ?? undefined;
     if (estimateHours !== undefined) next.estimateHours = estimateHours ?? undefined;
     if (loggedHours !== undefined) next.loggedHours = loggedHours ?? undefined;
     if (fields) {

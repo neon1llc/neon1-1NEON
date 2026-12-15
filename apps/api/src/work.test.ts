@@ -296,6 +296,91 @@ describe("deliverables", () => {
 });
 
 
+describe("parts", () => {
+  const part = (body: Record<string, unknown> = {}) => call(OP, "POST", `${base()}/parts`, { name: "Part 1", startDate: "2026-12-01", endDate: "2026-12-14", ...body });
+
+  it("plan a stretch of work, with state and progress, for a client viewer to read", async () => {
+    const now = new Date();
+    const day = (n: number) => new Date(now.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+    const cur = (await part({ name: "Now", startDate: day(-3), endDate: day(3) })).json;
+    const next = (await part({ name: "Next", startDate: day(10), endDate: day(20) })).json;
+    await make({ partId: cur.id, status: "done" });
+    await make({ partId: cur.id });
+    await make({ partId: cur.id, status: "cancelled" });
+    const read = await call(VIEWER, "GET", `${base()}/parts`);
+    expect(read.status).toBe(200);
+    expect(read.json.parts.map((s: { name: string; state: string }) => [s.name, s.state])).toEqual([["Now", "current"], ["Next", "upcoming"]]);
+    expect(read.json.parts[0].progress).toEqual({ done: 1, total: 2, percent: 50 });
+    expect(read.json.parts[1].progress.percent).toBeUndefined();
+    const progress = (await call(VIEWER, "GET", `${base()}/progress`)).json;
+    expect(progress.parts[cur.id].percent).toBe(50);
+    expect(progress.parts[next.id].total).toBe(0);
+    expect(progress.deliverables).toEqual({});
+  });
+
+  it("are set by neon1 only", async () => {
+    const s = (await part()).json;
+    for (const who of [ADMIN, EDITOR, VIEWER]) {
+      expect((await call(who, "POST", `${base()}/parts`, { name: "No", startDate: "2027-01-01", endDate: "2027-01-02" })).status).toBe(403);
+      expect((await call(who, "PATCH", `${base()}/parts/${s.id}`, { version: 1, name: "X" })).status).toBe(403);
+      expect((await call(who, "DELETE", `${base()}/parts/${s.id}?version=1`)).status).toBe(403);
+      expect((await call(who, "GET", `${base()}/parts`)).status).toBe(200);
+    }
+    expect((await call(OP, "PATCH", `${base()}/parts/${s.id}`, { version: 1, name: "Part one" })).json).toMatchObject({ name: "Part one", version: 2 });
+    const trail = await repo.listAudit(tid);
+    expect(trail.map((a) => a.action)).toEqual(expect.arrayContaining(["part.created", "part.updated"]));
+  });
+
+  it("refuse dates that end before they start, and parts that share a day", async () => {
+    expect((await part({ startDate: "2026-12-10", endDate: "2026-12-01" })).status).toBe(400);
+    const a = (await part()).json;
+    expect((await part({ name: "Clash", startDate: "2026-12-10", endDate: "2026-12-20" })).status).toBe(400);
+    // Ending the day the other starts is an overlap too
+    expect((await part({ name: "Touch", startDate: "2026-11-20", endDate: "2026-12-01" })).status).toBe(400);
+    const b = await part({ name: "Part 2", startDate: "2026-12-15", endDate: "2026-12-28" });
+    expect(b.status).toBe(201);
+    // An edit is held to the same rules, against the dates as stored
+    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-15" })).status).toBe(400);
+    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-11-01" })).status).toBe(400);
+    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-13" })).status).toBe(200);
+    // A part's own days aren't in its way
+    expect((await call(OP, "PATCH", `${base()}/parts/${b.json.id}`, { version: 1, startDate: "2026-12-14" })).status).toBe(200);
+  });
+
+  it("take items in and out, and only items of the project join", async () => {
+    const s = (await part()).json;
+    const it = await make({ partId: s.id });
+    expect(it.partId).toBe(s.id);
+    const out = await call(EDITOR, "PATCH", `${base()}/items/${it.id}`, { version: it.version, partId: null });
+    expect(out.json.partId).toBeUndefined();
+    const back = await call(EDITOR, "PATCH", `${base()}/items/${it.id}`, { version: out.json.version, partId: s.id });
+    expect(back.json.partId).toBe(s.id);
+    expect((await call(ADMIN, "POST", `${base()}/items`, { kind: "task", title: "x", partId: "s_other" })).status).toBe(400);
+    expect((await call(ADMIN, "PATCH", `${base()}/items/${it.id}`, { version: back.json.version, partId: "s_other" })).status).toBe(400);
+    // A record is not planned into a part
+    expect((await call(OP, "POST", `${base()}/items`, { kind: "update", title: "News", partId: s.id })).status).toBe(400);
+  });
+
+  it("clear their items when removed, and leave a stale delete alone", async () => {
+    const s = (await part()).json;
+    const a = await make({ partId: s.id });
+    const b = await make({ partId: s.id });
+    const other = await make({});
+    expect((await call(OP, "DELETE", `${base()}/parts/${s.id}?version=9`)).status).toBe(409);
+    expect((await repo.getItem(tid, pid, a.id))!.partId).toBe(s.id);
+    expect((await call(OP, "DELETE", `${base()}/parts/${s.id}?version=1`)).status).toBe(200);
+    for (const i of [a, b]) {
+      const now = (await repo.getItem(tid, pid, i.id))!;
+      expect(now.partId).toBeUndefined();
+      expect(now.version).toBe(i.version + 1);
+    }
+    expect((await repo.getItem(tid, pid, other.id))!.version).toBe(other.version);
+    expect((await call(VIEWER, "GET", `${base()}/parts`)).json.parts).toEqual([]);
+    expect((await repo.listAudit(tid)).map((x) => x.action)).toContain("part.deleted");
+  });
+});
+
+
 describe("request triage", () => {
   const req = (as = ADMIN) => make({ kind: "request", title: "Add a printer" }, as);
   const triage = (as: string, it: Item, body: Record<string, unknown>) => call(as, "POST", `${base()}/items/${it.id}/triage`, { version: it.version, ...body });

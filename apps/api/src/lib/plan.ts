@@ -14,6 +14,7 @@ export interface PlanChange {
   labelIds?: string[];
   parentId?: string | null;
   deliverableId?: string | null;
+  partId?: string | null;
   estimateHours?: number | null;
   loggedHours?: number | null;
 }
@@ -21,15 +22,15 @@ export interface PlanChange {
 
 /**
  * Refuse planning fields that don't hold: hours from anyone but neon1, planning on a record, a start after
- * the due date, labels or a deliverable that aren't the project's, and a parent that would make a loop.
+ * the due date, labels or a deliverable or part that aren't the project's, and a parent that would make a loop.
  * `after` is the item's start and due date once the edit lands; only fields the edit sends are checked,
  * so an item that already points at something since removed can still be edited
  */
 export async function checkPlan(k: Kit, c: Context<Env>, p: Project, kind: ItemKind, change: PlanChange, after: { startDate?: string | null; dueDate?: string | null }, selfId?: string) {
   const { repo } = k;
   if ((change.estimateHours !== undefined || change.loggedHours !== undefined) && !who(c).actor.operator) fail(403, "neon1_only", "Hours are set by neon1.");
-  if (!isPlannable(kind) && ((change.priority && change.priority !== "none") || change.labelIds?.length || change.startDate || change.parentId || change.deliverableId || change.estimateHours != null || change.loggedHours != null)) {
-    fail(400, "invalid", "Records take no priority, labels, start date, sub-items, deliverable, or hours.");
+  if (!isPlannable(kind) && ((change.priority && change.priority !== "none") || change.labelIds?.length || change.startDate || change.parentId || change.deliverableId || change.partId || change.estimateHours != null || change.loggedHours != null)) {
+    fail(400, "invalid", "Records take no priority, labels, start date, sub-items, deliverable, part, or hours.");
   }
   const dates = datesProblem(after.startDate, after.dueDate);
   if (dates) fail(400, "invalid", dates);
@@ -43,4 +44,5 @@ export async function checkPlan(k: Kit, c: Context<Env>, p: Project, kind: ItemK
     if (problem) fail(400, "invalid", problem);
   }
   if (change.deliverableId && !(await repo.getDeliverable(p.tenantId, p.id, change.deliverableId))) fail(400, "invalid", "Choose a deliverable from this project.");
+  if (change.partId && !(await repo.getPart(p.tenantId, p.id, change.partId))) fail(400, "invalid", "Choose a part from this project.");
 }
