@@ -1,7 +1,7 @@
 // apps/web/src/lib/care.ts - Hours used against the hours a care plan includes each month.
 
 
-import { CareFields, type Item } from "@1neon/domain";
+import { CareFields, isFinished, type Item } from "@1neon/domain";
 
 
 /** One care plan's month: the hours it includes, the hours logged in it, and when it renews */
@@ -27,7 +27,7 @@ function nextMonthStart(today: string) {
  */
 export function careBurn(items: Item[], today: string): CareBurn[] {
   const time = items.filter((i) => i.kind === "time").map((i) => ({ date: String(i.fields.date ?? ""), hours: Number(i.fields.hours ?? 0) }));
-  return items.filter((i) => i.kind === "care" && i.status !== "done").flatMap((item) => {
+  return items.filter((i) => i.kind === "care" && !isFinished(i.status)).flatMap((item) => {
     const f = CareFields.safeParse(item.fields);
     if (!f.success || !f.data.hours) return [];
     const renews = f.data.renews ?? nextMonthStart(today);

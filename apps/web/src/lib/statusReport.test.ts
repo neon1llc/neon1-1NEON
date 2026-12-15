@@ -174,4 +174,17 @@ describe("status report", () => {
     expect(nearlyEmpty).toMatchObject({ project: { key: "NEB-1", daysInStage: 1, closed: false }, health: { value: "Not assessed", assessedBy: "Nobody has assessed health yet" }, done: [], next: [], blocked: [], changes: [], measures: [], needs: { options: [], files: [], signoffs: [], purchases: [], invoices: [] } });
     expect(closed.project).toMatchObject({ key: "ZION-1", closed: true });
   });
+
+  it("treats cancelled work as closed: no open change, risk, file, or sign-off", () => {
+    const report = build([
+      item("change", "Dropped change", { status: "cancelled" }),
+      item("risk", "Dropped risk", { status: "cancelled", fields: { likelihood: "high", impact: "high", mitigation: "None." } }),
+      item("file_request", "Dropped file", { status: "cancelled" }),
+      item("signoff", "Dropped approval", { status: "cancelled" }),
+    ]);
+    expect(report.changes).toEqual([]);
+    expect(report.risks).toEqual([]);
+    expect(report.needs.files).toEqual([]);
+    expect(report.needs.signoffs).toEqual([]);
+  });
 });

@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { daysLate, worstFirst } from "./ui.tsx";
+import { daysLate, layerProgress, worstFirst } from "./ui.tsx";
 
 
 describe("days past a target", () => {
@@ -53,5 +53,19 @@ describe("worst first", () => {
       { key: "done", health: "off_track", targetDate: "2026-11-01", closed: true },
       { key: "open", health: "on_track" },
     ])).toEqual(["open", "done"]);
+  });
+});
+
+
+describe("layer progress", () => {
+  const layerOf = () => "execution" as const;
+
+  it("counts cancelled work as neither done nor left to do", () => {
+    const p = layerProgress([
+      { kind: "task", status: "done" },
+      { kind: "task", status: "open" },
+      { kind: "task", status: "cancelled" },
+    ], layerOf);
+    expect(p.execution).toEqual([1, 2]);
   });
 });

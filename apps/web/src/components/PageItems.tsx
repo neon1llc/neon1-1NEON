@@ -6,7 +6,7 @@
 // linked mentions, and Plane's issue embeds in Pages.
 
 
-import { RECORD_KINDS, todayIn, type Item } from "@1neon/domain";
+import { RECORD_KINDS, isFinished, todayIn, type Item } from "@1neon/domain";
 import { Extension, Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, useEditorState, type ReactNodeViewProps } from "@tiptap/react";
 import { Circle, CircleCheck, CircleDot, ListPlus, NotebookPen } from "lucide-react";
@@ -42,8 +42,8 @@ function Chip({ node, extension }: ReactNodeViewProps) {
   if (!item) {
     return <NodeViewWrapper as="span" className={`page-item${project.data ? " gone" : ""}`} title={project.data ? "Deleted" : undefined}>{title}</NodeViewWrapper>;
   }
-  const done = item.status === "done";
-  const Icon = done ? CircleCheck : item.status === "doing" ? CircleDot : Circle;
+  const done = isFinished(item.status);
+  const Icon = item.status === "done" ? CircleCheck : item.status === "doing" ? CircleDot : Circle;
   const label = KIND_LABEL[item.kind]?.[0] ?? "Item";
   return (
     <NodeViewWrapper as="span" className={`page-item${done ? " is-done" : ""}`}>
@@ -157,7 +157,7 @@ function matches(items: Item[], query: string) {
   const q = query.toLowerCase();
   return items
     .filter((i) => (!RECORD_KINDS.has(i.kind) || i.kind === "decision") && i.title.toLowerCase().includes(q))
-    .sort((a, b) => Number(a.status === "done") - Number(b.status === "done"))
+    .sort((a, b) => Number(isFinished(a.status)) - Number(isFinished(b.status)))
     .slice(0, 6);
 }
 

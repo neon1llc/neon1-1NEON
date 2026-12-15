@@ -2,7 +2,7 @@
 // project already holds: what was agreed, delivered, accepted, measured, and left open.
 
 
-import { CareFields, ChangeFields, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
+import { CareFields, ChangeFields, isFinished, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
 import type { MemberRow } from "./types.ts";
 import { isWork, statusReport, type ReportBudget, type ReportMeasure } from "./statusReport.ts";
 
@@ -50,13 +50,13 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
     notAccepted: handoffs.filter((i) => !accepted(i)).map((i) => i.title),
     measures: report.measures,
     files: docs.filter((d) => d.uploaded || d.state === "ready").map((d) => ({ name: d.name, phase: d.layer ? PHASE[d.layer] ?? "" : "Project" })).sort((a, b) => a.phase.localeCompare(b.phase) || a.name.localeCompare(b.name)),
-    care: of("care").filter((i) => i.status !== "done").map((i) => {
+    care: of("care").filter((i) => !isFinished(i.status)).map((i) => {
       const f = CareFields.safeParse(i.fields);
       const hours = f.success && f.data.hours ? `${f.data.hours} hours a month` : undefined;
       return { title: i.title, at: i.dueDate, note: [hours, i.body].filter(Boolean).join(". ") || undefined };
     }),
     open: [
-      ...items.filter((i) => isWork(i) && i.kind !== "care" && i.status !== "done").map((i) => ({ title: i.title, at: i.dueDate, by: i.assigneeId ? names.get(i.assigneeId) : undefined })),
+      ...items.filter((i) => isWork(i) && i.kind !== "care" && !isFinished(i.status)).map((i) => ({ title: i.title, at: i.dueDate, by: i.assigneeId ? names.get(i.assigneeId) : undefined })),
       ...report.risks.map((r) => ({ title: `Risk: ${r.title}`, at: r.dueDate, by: r.owner })),
     ],
     // A retro's title is a prompt ("What went well, what to change"); the record wants what was written under it

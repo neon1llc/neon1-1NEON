@@ -12,6 +12,7 @@ import {
   invoiceTotal,
   isClosed,
   MetricFields,
+  isFinished,
   metricReached,
   payableOn,
   priceOf,
@@ -163,7 +164,7 @@ export function statusReport(
       paidCents: payments.reduce((sum, payment) => sum + Number(payment.fields.amountCents ?? 0), 0),
     };
   }
-  const files = items.filter((item) => item.kind === "file_request" && item.status !== "done" && !docs.some((doc) => doc.itemId === item.id && (doc.uploaded || doc.state === "ready"))).map((item) => item.title);
+  const files = items.filter((item) => item.kind === "file_request" && !isFinished(item.status) && !docs.some((doc) => doc.itemId === item.id && (doc.uploaded || doc.state === "ready"))).map((item) => item.title);
   const handoffs = items.filter((item) => item.kind === "handoff" && !item.fields.accepted);
   const readyToAccept = handoffs.length > 0 && handoffs.every((item) => item.status === "done");
 
@@ -196,17 +197,17 @@ export function statusReport(
       options: decision.option ? [] : items.filter((item) => item.kind === "option" && item.status === "proposed").map((item) => item.title),
       files,
       signoffs: [
-        ...items.filter((item) => item.kind === "signoff" && item.status !== "done").map((item) => item.title),
+        ...items.filter((item) => item.kind === "signoff" && !isFinished(item.status)).map((item) => item.title),
         ...(readyToAccept ? ["Accept the handover"] : []),
       ],
-      changes: items.filter((item) => item.kind === "change" && item.status !== "done" && changeNeedsApproval(item.fields)).map((item) => item.title),
+      changes: items.filter((item) => item.kind === "change" && !isFinished(item.status) && changeNeedsApproval(item.fields)).map((item) => item.title),
       purchases: items.filter((item) => item.kind === "purchase" && item.fields.buyer === "neon1" && !item.fields.agreed).map((item) => item.title),
       invoices: dueInvoices,
       waitingOnYou: project.waiting?.need,
     },
     blocked: work.filter((item) => item.status === "blocked").map(asWork),
-    changes: items.filter((item) => item.kind === "change" && item.status !== "done").map(asWork),
-    risks: items.filter((item) => item.kind === "risk" && item.status !== "done").map((item) => ({ ...asWork(item), rating: riskRating(item.fields), mitigation: String(item.fields.mitigation ?? "") })),
+    changes: items.filter((item) => item.kind === "change" && !isFinished(item.status)).map(asWork),
+    risks: items.filter((item) => item.kind === "risk" && !isFinished(item.status)).map((item) => ({ ...asWork(item), rating: riskRating(item.fields), mitigation: String(item.fields.mitigation ?? "") })),
     measures: metrics,
     budget,
   };

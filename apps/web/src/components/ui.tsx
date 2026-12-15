@@ -2,7 +2,7 @@
 // layer badges, toasts, the are-you-sure dialog, conflict dialog.
 
 
-import { LAYER_LETTER, LAYER_NAMES, RECORD_KINDS, type Health as HealthT, type Layer } from "@1neon/domain";
+import { LAYER_LETTER, LAYER_NAMES, RECORD_KINDS, isFinished, type Health as HealthT, type Layer } from "@1neon/domain";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { firstControl, needsInitialFocus } from "../lib/dialogfocus.ts";
 import "../lib/page-index-a11y.ts";
@@ -110,6 +110,8 @@ export function layerProgress(items: { kind: string; status: string }[], layerOf
     // Records (decisions, updates, revisions, constraints, invoices, payments, hours) aren't work to
     // finish; options count once below
     if (!l || i.kind === "option" || RECORD_KINDS.has(i.kind)) continue;
+    // Cancelled work is dropped on purpose, so it is neither left to do nor counted
+    if (i.status === "cancelled") continue;
     out[l][1]++;
     if (i.status === "done" || (i.kind === "purchase" && i.status === "returned")) out[l][0]++;
   }
