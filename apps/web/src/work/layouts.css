@@ -112,16 +112,22 @@
 .wk-tl-chart[data-zoom="quarter"] { --tl-day: var(--sp-1); }
 .wk-tl-head, .wk-tl-row, .wk-tl-gh { display: grid; grid-template-columns: var(--tl-title) calc(var(--tl-day) * var(--days)); }
 .wk-tl-head { position: sticky; top: 0; z-index: 4; border-bottom: 1px solid var(--line-strong); background: var(--panel); }
-.wk-tl-title { position: sticky; inset-inline-start: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: var(--sp-1); min-width: 0; padding: var(--sp-1) var(--sp-3); border-inline-end: 1px solid var(--line); background: var(--panel); font-size: var(--fs-ui); }
-.wk-tl-title .wk-title { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; text-align: start; }
+.wk-tl-title { position: sticky; inset-inline-start: 0; z-index: 3; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; padding: 0 var(--sp-3); border-inline-end: 1px solid var(--line); background: var(--panel); font-size: var(--fs-ui); }
+.wk-tl-title .wk-title { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+/* Dates open as a popover under the title, so a row never grows */
+.wk-tl-title .wk-dm { position: relative; flex: none; }
+.wk-tl-title .wk-dm-form { position: absolute; z-index: 1; top: 100%; inset-inline-end: 0; min-width: calc(var(--sp-7) * 3); box-shadow: var(--shadow-pop); }
+.wk-tl-title:focus-within { z-index: 4; }
 .wk-tl-corner { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-tl-ticks { position: relative; min-height: calc(var(--sp-6) + var(--sp-4)); }
 .wk-tl-tick { position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); padding: var(--sp-1) var(--sp-2); border-inline-start: 1px solid var(--line); overflow: hidden; font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
-.wk-tl-row { border-top: 1px solid var(--line); min-height: var(--sp-6); }
+/* Every row is one height, so the titles, the tracks, and the marks line up */
+.wk-tl { --tl-row: calc(var(--sp-6) + var(--sp-2)); }
+.wk-tl-row { box-sizing: content-box; height: var(--tl-row); border-top: 1px solid var(--line); }
 .wk-tl-gh { margin: 0; border-top: 1px solid var(--line-strong); }
 .wk-tl-gh > span { position: sticky; inset-inline-start: 0; z-index: 3; padding: var(--sp-2) var(--sp-3); background: var(--panel); border-inline-end: 1px solid var(--line); }
 .wk-tl-gh small { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.wk-tl-track { position: relative; min-height: var(--sp-6); }
+.wk-tl-track { position: relative; }
 .wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; top: 50%; translate: 0 -50%; cursor: pointer; background: var(--accent); }
 .wk-tl-bar { inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); min-width: var(--sp-3); height: var(--sp-4); border-radius: var(--r-sm); }
 .wk-tl-bar.is-done, .wk-tl-ms.is-done { background: var(--ok); }
@@ -159,8 +165,6 @@
   .wk-cal-row .wk-dm { margin-inline-start: auto; }
   .wk-cal-chip .wk-dm { opacity: 1; }
   .wk-tl { --tl-title: calc(var(--sp-7) * 3); }
-  .wk-tl-title { flex-wrap: nowrap; }
-  .wk-tl-title .wk-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wk-tl-title { padding-inline: var(--sp-2); }
   .wk-sh-table th.wk-sh-title { min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
 }

@@ -101,7 +101,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
     return (
       <div key={i.id} className="wk-tl-row">
         <div className="wk-tl-title">
-          <button type="button" className="item-open wk-title" onClick={() => p.onOpen(i)}>{i.title}</button>
+          <button type="button" className="item-open wk-title" title={i.title} onClick={() => p.onOpen(i)}>{i.title}</button>
           {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
         </div>
         <div className="wk-tl-track">
