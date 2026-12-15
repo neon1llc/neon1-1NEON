@@ -15,7 +15,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
 import {
-  AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, QUICK_FIX, SIGN_AUTHORITY, CalEvent, DEFAULT_STAGES, DocumentRecord, InvoiceFields, Item, Page, alignPrice,
+  AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, QUICK_FIX, SIGN_AUTHORITY, CalEvent, DEFAULT_STAGES, DocumentRecord, InvoiceFields, Item, Page, Part, alignPrice,
   assessed, canonical, depositLines, finalLines, formatClientId, invoiceNumber, invoiceTotal, rankBetween, sha256Hex, signature,
   type ChatBlock, type ChatMessage, type ChatThread, type HomeLayout, type Member, type Project, type Stage, type Tenant, type User,
 } from "@1neon/domain";
@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.3.0";
+export const MATRIS_VERSION = "1.4.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -404,7 +404,15 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     summary: "Who opened which tower cabinet lives on paper in each truck.", outcome: "Every cabinet opening is logged with who, when, and why, from the lock itself.", people: [lead, { userId: neil!.id, role: "decision_maker" }, { userId: tank!.id, role: "stakeholder" }] });
   await approve(tank1, "Lock vendor's API into a shared log", "Pull openings from the lock vendor every 5 minutes into a log the NOC can search.", { pricing: "fixed", cost: "$3,100 fixed", timeline: "4 weeks", depositPercent: 0 }, neil!, -15);
   const board: [string, string, User, number][] = [["Lock vendor API key in MATRIS's name", "done", neil!, -12], ["Pull openings every 5 minutes", "done", neon1, -8], ["Search page for the NOC", "doing", neon1, 3], ["Reason codes with Tank's crew", "doing", lennon!, 4], ["Alert on openings without a work order", "open", neon1, 9], ["Retire the paper logbooks", "open", jorgeus!, 25], ["Cabinet MX-04 lock replaced", "blocked", neil!, -1]];
-  for (const [s, st, u, due] of board) await item(tank1, "task", s, { status: st, assigneeId: u.id, dueDate: date(due), ago: -13 });
+  // Two parts: one running now and one next, with the board's tasks planned into whichever they fall in
+  const parts = [["Cabinet log, first pass", -14, 6], ["Cabinet log, NOC search and alerts", 7, 27]] as const;
+  const [partNow, partNext] = await Promise.all(parts.map(async ([name, from, to]) => {
+    const at = day(-14);
+    const s = Part.parse({ tenantId: tid, projectId: tank1.id, id: idAt(at, "s"), name, summary: "", startDate: date(from), endDate: date(to), version: 1, createdAt: at, updatedAt: at, updatedBy: neon1.id });
+    await repo.table.write([repo.partOp(s, { create: true })]);
+    return s;
+  }));
+  for (const [s, st, u, due] of board) await item(tank1, "task", s, { status: st, assigneeId: u.id, dueDate: date(due), partId: due <= 6 ? partNow!.id : partNext!.id, ago: -13 });
 
   // Paused: approved, then put on hold by MATRIS's budget freeze
   const cyph = await project({ key: "CYPH-1", name: "Payroll export cleanup", stageId: "build", health: "off_track", made: -70, moved: -50, people: [lead, dm],

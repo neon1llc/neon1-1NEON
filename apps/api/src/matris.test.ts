@@ -75,6 +75,13 @@ describe("MATRIS fixture", () => {
     expect(m.files.length).toBeGreaterThanOrEqual(5);
   });
 
+  it("plans TANK-1 into a running part and the next, tasks in each", async () => {
+    const tank = m.projects["TANK-1"]!;
+    const read = (await call(as("lennon"), "GET", `${base}/projects/${tank.id}/parts`)).json as { parts: { state: string; progress: { total: number } }[] };
+    expect(read.parts.map((s) => s.state)).toEqual(["current", "upcoming"]);
+    for (const s of read.parts) expect(s.progress.total).toBeGreaterThan(0);
+  });
+
   it("holds risks in each work state, with ratings, mitigation, ownership, and an outcome link", async () => {
     const morph = m.projects["MORPH-1"]!;
     const apoc = m.projects["APOC-1"]!;

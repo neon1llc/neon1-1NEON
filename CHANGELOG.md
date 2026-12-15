@@ -9,11 +9,12 @@
 - Sub-items: an item can sit under another, down five levels, and a parent shows how many of its sub-items are done. Cancelled ones aren't counted, and an item can't be put under itself or anything beneath it. neon1 can record estimated and logged hours on each item, and they add up through its parents to a proposal option.
 - Relations between items: blocks, blocked by, relates to, and duplicate of. Each pair is stored once and reads from both items.
 - Deliverables: named groups of a project's items with their progress, read by everyone on the project.
+- Parts: a project's time-boxed slices of work, like sprints, each with a start and end day, a state (upcoming, current, past), and progress, read by everyone on the project. A project's parts don't share days, and items are planned into one. Only neon1 sets parts; removing one takes its items out of it.
 - Work statuses add Backlog and Cancelled. Cancelled work is never open or overdue, and earlier items keep their status.
 - Request triage, for neon1: accept, decline, snooze to a date, or mark a duplicate of another request. A snoozed request comes back as pending on its day.
 - Saved views, for neon1: a named filter, grouping, and sort, kept per person in each organization.
 - neon1 can archive done or cancelled work. It stays in the project and its export, marked as archived, and comes back on restore. Archived items can't be edited until restored.
-- Clients read all of this in the API; editors change labels and relations, and only neon1 changes deliverables, triage, hours, saved views, and the archive. This release changes the API and stored data only, so the screens don't show it yet.
+- Clients read all of this in the API; editors change labels and relations, and only neon1 changes deliverables, parts, triage, hours, saved views, and the archive. This release changes the API and stored data only, so the screens don't show it yet.
 - In a project's Page, Make a to-do turns the selected words, or the line you're on, into a task on the project. The words become a chip that shows the task's status and opens it, and the task links back to the page.
 - Search finds work items such as tasks and risks, people, and files, grouped by type.
 - Projects and All clients filter by health.
