@@ -48,8 +48,11 @@ The four phases of every project. **Needs** is what you want and the options, **
 ### What is the NEON path?
 The row of four phases at the top of every project: Needs, Execute, Observe, Normalize. The lit one is where the project stands, with its lane and how long it has been there. Tap a phase to open its work.
 
-### What are Overview, Page, Updates, Work, and NEON?
-Five ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Work lists its items, with a Board and a Timeline one tap away, and NEON opens each phase's work. Everyone sees the same work, and your pick is remembered.
+### What are Overview, Page, Updates, Work, Plan, and NEON?
+Six ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Work lists its items, with a Board and a Timeline one tap away. Plan shows what's being delivered and in which parts, with progress. NEON opens each phase's work. Everyone sees the same work, and your pick is remembered.
+
+### What are deliverables and parts?
+A deliverable is something you're getting, with a due date and how much of its work is done. A part is a stretch of days, like a sprint, with its own progress. Both are under **Plan**, and neon1 sets them up. Tap an item there to open it.
 
 ### Can notes in a page become tasks?
 Yes. In a project's **Page**, select the words or put the cursor on the line, then press **Make a to-do**. The task shows in Work, its chip in the page shows its current status, and the task links back to the page.
