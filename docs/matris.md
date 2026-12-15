@@ -2,6 +2,7 @@
 
 MATRIS, Inc. is a made-up client on dev that holds every state 1NEON knows, so anyone can sign in and find each feature with believable data in it. It is a regional fiber and tower operator in Meta City, MX, and a returning client: work in 2025, a lapse as a potential, and a full slate of projects now.
 
+- Project management coverage, case by case with who sees it and what is not covered: [matris-pm-coverage.md](matris-pm-coverage.md)
 - Data: [`apps/api/src/fixtures/matris.ts`](../apps/api/src/fixtures/matris.ts) (`MATRIS_VERSION`)
 - Put it on dev, or reset it to the story: `AWS_PROFILE=neon1 npx tsx src/scripts/matris.ts --yes` from `apps/api`. It keeps the organization ID and client number, and touches nothing else.
 - Checked by [`apps/api/src/matris.test.ts`](../apps/api/src/matris.test.ts): every signed-in read for every role, and the edge cases below that the API can see.
@@ -23,6 +24,7 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | Felicity Thise-Dojj | editor, decision maker | Finance; proposals, quotes, approvals, invoices | neon1llc+fthise-dojj@gmail.com |
 | Lennon K | editor | Field analyst; everything else | neon1llc+lk@gmail.com |
 | Sirus Hill | viewer | Troublemaker; suspended for abuse, asking to come back | neon1llc+shill@gmail.com |
+| Ines Calderon | viewer | Compliance auditor; reads every project and changes nothing (the signed-in client viewer) | neon1llc+icalderon@gmail.com |
 | Cypher Reyes | admin, deactivated | Signed the 2025 agreement, then left | no sign-in |
 | Tank Ortiz | viewer, invited | Never accepted | neon1llc+tortiz@gmail.com |
 
@@ -59,6 +61,10 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | | Deliverables: one overdue and still open, one on track, one finished | TANK-1 |
 | | Relations of every type: blocks, blocked by, relates to, duplicate of, duplicated by | TANK-1 |
 | | Intake triage: three pending, one accepted, one declined with its reason, one snoozed, one duplicate | TANK-1 (Needs) |
+| | Backup power audit: long and nested label names, four labels on one task, a chain of tasks that each wait on the one before, seven tasks due the same day, parts over, running, next, and empty, deliverables at 100%, partway, 0%, and empty, work with no date, owner, label, part, or deliverable, a done task put away | PWR-1 |
+| | Saved view "Battery risks" for each neon1 operator | super: PWR-1 Work |
+| | A project with nothing planned: no work, deliverables, or parts (the empty Work and Plan screens) | ROOF-1 |
+| | Home calendar card states: two long event titles (one with no spaces), six events on one day, and a weekly event with a long title | super and the client: Home, Coming up |
 | | Archive: one done and one cancelled item put away | TANK-1 |
 | | A smaller set so lists differ: 3 labels, 1 deliverable, 1 relation, 6 tasks, 2 requests | MORPH-1 |
 | | Saved views "Overdue" and "Waiting on client by deliverable" for each neon1 operator | super: Work view |
