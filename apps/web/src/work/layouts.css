@@ -149,8 +149,9 @@
 .wk-tl-gh > span { position: sticky; inset-inline-start: 0; z-index: 3; padding: var(--sp-2) var(--sp-3); background: var(--panel); border-inline-end: 1px solid var(--line); }
 .wk-tl-gh small { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-tl-track { position: relative; }
-.wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; inset-block: 0; margin-block: auto; cursor: pointer; background: var(--accent); }
+.wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; top: calc((var(--tl-row) - var(--sp-4)) / 2); cursor: pointer; background: var(--accent); }
 .wk-tl-bar { inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); min-width: var(--sp-3); height: var(--sp-4); border-radius: var(--r-sm); }
+.wk-tl-bar::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--sp-5); translate: 0 -50%; } /* a 24px target on any pointer; the thin bar is what's drawn */
 .wk-tl-bar.is-done, .wk-tl-ms.is-done::before { background: var(--ok); }
 .wk-tl-bar.is-late, .wk-tl-ms.is-late::before { background: var(--red); }
 .wk-tl-bar:focus-visible, .wk-tl-ms:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -162,7 +163,7 @@
 .wk-tl-edge-start { inset-inline-start: 0; }
 .wk-tl-edge-end { inset-inline-end: 0; }
 /* A milestone is a diamond centered on its day. The button is the square that takes the press (44px on a touch screen) and its diamond is drawn inside it, so the hit area is not turned with it */
-.wk-tl-ms { --ms-hit: calc(var(--sp-4) + var(--sp-1)); inset-inline-start: calc(var(--tl-day) * var(--at) + var(--tl-day) / 2); width: var(--ms-hit); height: var(--ms-hit); margin-inline-start: calc(var(--ms-hit) / -2); background: none; }
+.wk-tl-ms { --ms-hit: calc(var(--sp-4) + var(--sp-1)); inset-inline-start: calc(var(--tl-day) * var(--at) + var(--tl-day) / 2); top: calc((var(--tl-row) - var(--ms-hit)) / 2); width: var(--ms-hit); height: var(--ms-hit); margin-inline-start: calc(var(--ms-hit) / -2); background: none; }
 .wk-tl-ms::before { content: ""; position: absolute; top: 50%; left: 50%; width: var(--sp-3); height: var(--sp-3); translate: -50% -50%; rotate: 45deg; border-radius: var(--sp-0); background: var(--accent); }
 .wk-tl-mark { position: absolute; top: 0; bottom: 0; z-index: 2; inset-inline-start: calc(var(--tl-title) + var(--tl-day) * var(--at)); border-inline-start: 1px solid var(--accent); pointer-events: none; }
 .wk-tl-mark.is-target { border-inline-start-style: dashed; border-inline-start-color: var(--amber); }
