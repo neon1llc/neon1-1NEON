@@ -1,7 +1,7 @@
 // apps/web/src/components/Write.tsx - Pages, from anywhere: the pen in the top bar opens a sheet with
 // the pages of the project in view (its own page first) and the organization's, and a new one is a
 // name away. A page opens in the same sheet, wide on a desktop and full screen on a phone. A page can be
-// downloaded as Markdown or saved into Files as a copy; pages themselves list here, not in Files. An
+// downloaded as Markdown or saved into Files, where it keeps one file that each save updates; pages themselves list here. An
 // address ending in #page-<id> opens that page (Trin's answers link pages this way). Placement follows
 // the item panel (Linear, Plane): the work stays behind, one tap away.
 
@@ -9,29 +9,23 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FilePlus2, FileUp, PenLine, Trash2, X } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
-import { createContext, lazy, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import type { PageMeta } from "../lib/pagesync.ts";
 import { read } from "../lib/reads.ts";
+import { dots } from "../lib/dots.ts";
 import { uploadFiles } from "./Files.tsx";
 // The editor (Tiptap and Yjs) loads only when a page opens, so the rest of the app never carries it
 const PageEditor = lazy(() => import("./PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
 const markdown = async (json: JSONContent) => (await import("./PageEditor.tsx")).toMarkdown(json);
 import { gate } from "./Reads.tsx";
 import { ago, Arr, Dialog, useAsk, useToast } from "./ui.tsx";
+import { useWrite, WriteCtx, type Open } from "./write-context.ts";
 
 
-/** Which page is open: a project's (or the organization's, without one) */
-interface Open {
-  pid?: string;
-  id: string;
-}
-
-const WriteCtx = createContext<{ open: (x?: Open) => void }>({ open: () => {} });
-/** Open the Pages sheet, on a page or on the list */
-export const useWrite = () => useContext(WriteCtx);
+export { useWrite };
 
 /** API path for a scope's pages */
 export const pagesPath = (tid: string, pid?: string) => (pid ? `/t/${tid}/projects/${pid}/pages` : `/t/${tid}/pages`);
@@ -48,11 +42,11 @@ function Rows({ tid, pid, onOpen, mainFirst }: { tid: string; pid?: string; onOp
   const list = q.data ?? [];
   const main = list.find((x) => x.id === "main");
   const rest = list.filter((x) => x.id !== "main");
-  const row = (x: Pick<PageMeta, "id" | "title" | "preview"> & { updatedAt?: string }) => (
+  const row = (x: Pick<PageMeta, "id" | "title" | "preview" | "saved"> & { updatedAt?: string }) => (
     <li key={x.id}>
       <button type="button" className="page-row" onClick={() => onOpen({ pid, id: x.id })}>
         <b>{x.title}</b>
-        <span className="helper">{x.preview || "Empty"}{x.updatedAt ? ` · ${ago(x.updatedAt)}` : ""}</span>
+        <span className="helper">{dots(x.preview || "Empty", x.updatedAt && ago(x.updatedAt), x.saved && "In Files")}</span>
       </button>
     </li>
   );
@@ -96,12 +90,16 @@ function NewPage({ tid, pid, onMade }: { tid: string; pid?: string; onMade: (x: 
 
 
 /** The open page: its name (editable), who's here, and download, save to Files, delete */
-function OpenPage({ tid, at, canWrite, onBack }: { tid: string; at: Open; canWrite: boolean; onBack: () => void }) {
+function OpenPage({ tid, at, canWrite, onBack, toFiles }: { tid: string; at: Open; canWrite: boolean; onBack: () => void; toFiles: (docId: string) => void }) {
   const path = `${pagesPath(tid, at.pid)}/${at.id}`;
   const qc = useQueryClient();
   const toast = useToast();
   const ask = useAsk();
   const [title, setTitle] = useState<string>();
+  // One save at a time, and the file the page now has in Files (this save's, or the one it opened with)
+  const saving = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [saved, setSaved] = useState<{ id: string; at: string }>();
   async function rename(next: string, was: string) {
     if (!next.trim() || next.trim() === was) return setTitle(undefined);
     try {
@@ -131,19 +129,37 @@ function OpenPage({ tid, at, canWrite, onBack }: { tid: string; at: Open; canWri
       project={at.pid ? { id: at.pid, page: at.id } : undefined}
       head={({ editor, meta }) => {
         const name = meta?.title ?? "";
-        const md = async () => (editor ? markdown(editor.getJSON()) : "");
+        const md = async () => (editor ? `${(await markdown(editor.getJSON())).trimEnd()}\n` : "");
         const download = async () => {
           const url = URL.createObjectURL(new Blob([await md()], { type: "text/markdown" }));
           const a = Object.assign(document.createElement("a"), { href: url, download: fileName(name) });
           a.click();
           setTimeout(() => URL.revokeObjectURL(url), 1000);
         };
-        // A copy into Files, filed with the page's project; the page itself keeps changing
+        // The page's one file in Files: made the first time, then updated in place under the page's name.
+        // The page's ID is the key, so a double press or a second save at once changes the same file
         const save = async () => {
-          const [job] = await uploadFiles(tid, [{ file: new File([await md()], fileName(name), { type: "text/markdown" }) }], { projectId: at.pid });
-          toast(job?.error ? `Not saved to Files: ${job.error}` : `Saved "${fileName(name)}" to Files`);
-          void qc.invalidateQueries({ queryKey: ["project", tid] });
+          if (saving.current || !editor) return;
+          saving.current = true;
+          setBusy(true);
+          try {
+            const text = await md();
+            const file = fileName(title ?? name);
+            const [job] = await uploadFiles(tid, [{ file: new File([text], file, { type: "text/markdown" }) }], { projectId: at.pid, pageId: at.id });
+            if (job?.error || !job?.result) toast(`Not saved to Files: ${job?.error ?? "it didn't finish"}`);
+            else {
+              setSaved({ id: job.result.id, at: job.result.updatedAt });
+              toast(`Saved "${file}" to Files`);
+            }
+            void qc.invalidateQueries({ queryKey: ["project", tid] });
+            void qc.invalidateQueries({ queryKey: ["pages", tid] });
+            void qc.invalidateQueries({ queryKey: ["docs", tid] });
+          } finally {
+            saving.current = false;
+            setBusy(false);
+          }
         };
+        const file = saved ? { id: saved.id, at: saved.at } : meta?.file ? { id: meta.file.id, at: meta.file.savedAt } : undefined;
         return (
           <div className="doc-head">
             <button type="button" className="icon-act" onClick={onBack} aria-label="All pages" title="All pages"><Arr mixed /></button>
@@ -151,8 +167,10 @@ function OpenPage({ tid, at, canWrite, onBack }: { tid: string; at: Open; canWri
               ? <input className="page-title" aria-label="Page name" value={title ?? name} maxLength={120} onChange={(e) => setTitle(e.target.value)} onBlur={(e) => void rename(e.target.value, name)} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} />
               : <h2 className="page-title">{name || "Page"}</h2>}
             <button type="button" className="icon-act" onClick={() => void download()} disabled={!editor} aria-label="Download as Markdown" title="Download as Markdown"><Download size={16} aria-hidden="true" /></button>
-            {canWrite && <button type="button" className="icon-act" onClick={() => void save()} disabled={!editor} aria-label="Save a copy to Files" title="Save a copy to Files"><FileUp size={16} aria-hidden="true" /></button>}
+            {canWrite && <button type="button" className="icon-act" onClick={() => void save()} disabled={!editor || busy} aria-busy={busy} aria-label={busy ? "Saving to Files" : file ? "Update the file in Files" : "Save to Files"} title={file ? "Update the file in Files" : "Save to Files"}><FileUp size={16} aria-hidden="true" /></button>}
             {canWrite && at.id !== "main" && <button type="button" className="icon-act del" onClick={() => void remove(name)} aria-label="Delete page" title="Delete page"><Trash2 size={16} aria-hidden="true" /></button>}
+            {busy && <p className="helper doc-saved" role="status">Saving to Files…</p>}
+            {!busy && file && <p className="helper doc-saved"><button type="button" className="linkish" onClick={() => toFiles(file.id)}>Saved to Files</button>{` · ${ago(file.at)}`}</p>}
           </div>
         );
       }}
@@ -208,7 +226,7 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
             </span>
           </div>
           {at ? (
-            <OpenPage tid={org.id} at={at} canWrite={org.canWrite} onBack={list} />
+            <OpenPage tid={org.id} at={at} canWrite={org.canWrite} onBack={list} toFiles={(id) => { setShown(false); list(); navigate({ pathname: `${/^\/o\/[^/]+/.exec(loc.pathname)?.[0] ?? ""}/documents`, hash: `#doc-${id}` }); }} />
           ) : (
             <>
               {project && (

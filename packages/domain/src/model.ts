@@ -867,6 +867,10 @@ export const DocumentRecord = z.object({
   // Missing on records from before states existed: those read as ready if uploaded, else receiving
   state: FileState.optional(),
   problem: FileProblem.optional(),
+  // The page this file is the saved copy of: one page keeps one file, updated in place
+  pageId: id.optional(),
+  // While a page's file is being replaced: the key of the last ready copy, kept until the new one is ready
+  replaces: z.string().max(512).optional(),
   ...versioned,
 });
 export type DocumentRecord = z.infer<typeof DocumentRecord>;

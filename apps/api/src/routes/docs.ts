@@ -3,6 +3,7 @@
 
 
 import { CreateDocInput, DocumentRecord, MoveDocInput, fileState, newId, revisions, VIEWABLE, type FileProblem } from "@1neon/domain";
+import { ConflictError } from "../store/types.ts";
 import type { Context } from "hono";
 import { settleFile, unwatchOp, watchOp } from "../files.ts";
 import { actorId, body, fail, need, now, type Env } from "../lib/http.ts";
@@ -63,7 +64,7 @@ export function docRoutes(app: App, k: Kit) {
   // --- Documents: organization-level files, project-level files, and files filed by layer -------------
 
   // Where a file's bytes live: the organization's folder, then the project (or "_"), then the record
-  const docKey = (x: DocumentRecord) => `t/${x.tenantId}/${x.projectId ?? "_"}/${x.id}/${x.name.replace(/[^\w.\- ]+/g, "_")}`;
+  const docKey = (x: DocumentRecord, rev?: string) => `t/${x.tenantId}/${x.projectId ?? "_"}/${x.id}/${rev ? `${rev}/` : ""}${x.name.replace(/[^\w.\- ]+/g, "_")}`;
 
   /** The record named by :did, in the project given as ?p= (none for general files); a trashed project's files are gone too */
   async function doc(c: Context<Env>) {
@@ -107,6 +108,40 @@ export function docRoutes(app: App, k: Kit) {
       if (!item || !["file_request", "purchase", "proposal"].includes(item.kind)) fail(400, "invalid", "Files can only answer a \"file needed\" item, a purchase, or a proposal in the same project.");
     }
     const ts = now();
+    // A page's file: made once, then replaced in place (same record, new bytes, a new key until the new copy is ready)
+    if (input.pageId) {
+      need(c, "write");
+      if (input.itemId) fail(400, "invalid", "A page's file can't answer an item.");
+      if (!(await repo.getPage(t.id, input.projectId, input.pageId))) fail(404, "not_found", "That page doesn't exist or was deleted.");
+      for (let tries = 0; tries < 3; tries++) {
+        const have = (await repo.listDocs(t.id, input.projectId)).find((x) => x.pageId === input.pageId);
+        const rev = newId("r");
+        if (have) {
+          const last = fileState(have) === "ready" ? have.key : have.replaces;
+          const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
+          next.key = docKey(next, rev);
+          try {
+            await repo.table.write([repo.docOp(next, { version: have.version }), watchOp(next)]);
+          } catch (e) {
+            if (e instanceof ConflictError) continue;
+            throw e;
+          }
+          return c.json({ doc: next, upload: await d.storage.putUrl(next.key, next.contentType, next.size), updated: true }, 201);
+        }
+        // The first save: a record named by the page, so two saves at once make one file
+        const x = DocumentRecord.parse({ ...input, projectId: input.projectId, layer: input.projectId ? input.layer : undefined, tenantId: t.id, id: `pf-${input.pageId}`.slice(0, 64), key: "", scan: "pending", uploaded: false, version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
+        x.key = docKey(x, rev);
+        x.state = "receiving";
+        try {
+          await repo.table.write([repo.docOp(x, { create: true }), watchOp(x)]);
+        } catch (e) {
+          if (e instanceof ConflictError) continue;
+          throw e;
+        }
+        return c.json({ doc: x, upload: await d.storage.putUrl(x.key, x.contentType, x.size), updated: false }, 201);
+      }
+      fail(409, "busy", "That page was being saved at the same moment. Try again.");
+    }
     // Organization-level files take no layer
     if (!input.projectId) delete input.layer;
     const x = DocumentRecord.parse({ ...input, tenantId: t.id, id: newId("d"), key: "", scan: "pending", uploaded: false, version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
@@ -149,7 +184,8 @@ export function docRoutes(app: App, k: Kit) {
       if (p.archived && projectId !== x.projectId) fail(409, "archived", "This project is archived. Unarchive it to add files.");
     }
     if (projectId === x.projectId && layer === x.layer) return c.json(x);
-    const next = DocumentRecord.parse({ ...x, projectId, layer, version: x.version + 1, updatedAt: now() });
+    // A page's file that is moved becomes an ordinary file: the page makes a fresh one where it was
+    const next = DocumentRecord.parse({ ...x, projectId, layer, pageId: projectId === x.projectId ? x.pageId : undefined, version: x.version + 1, updatedAt: now() });
     // Changing project changes the record's key: drop the old one and write the new one together
     const moved = projectId !== x.projectId;
     await repo.table.write([
