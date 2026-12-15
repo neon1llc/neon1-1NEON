@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.8.0";
+export const MATRIS_VERSION = "1.9.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -575,6 +575,18 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
       const sv = SavedView.parse({ tenantId: tid, userId: uid, id: idAt(stamp, "v"), name: v.name, projectId: tank1.id, filter: v.filter, group: v.group, sort: v.sort, version: 1, createdAt: stamp, updatedAt: stamp, updatedBy: uid });
       await repo.table.write([repo.viewOp(sv, { create: true })]);
     }
+  }
+
+  // Views shared with a project (everyone with access reads them; only the maker or a neon1 admin changes them).
+  // Two are made by Pradeep, one by neon1, so each operator sees one made by someone else. Two use the None filters
+  const shared = [
+    { by: pradeep.id, name: "Not in a part yet", project: tank1.id, filter: { partId: "none", statuses: ["backlog", "open", "doing", "blocked"], archived: "hide" as const }, group: "status" as const },
+    { by: pradeep.id, name: "No deliverable, high or urgent", project: tank1.id, filter: { deliverableId: "none", priorities: ["high" as const, "urgent" as const], archived: "hide" as const }, group: "none" as const },
+    { by: neon1.id, name: "Loose work", project: pwr.id, filter: { deliverableId: "none", partId: "none", archived: "hide" as const }, group: "priority" as const },
+  ];
+  for (const v of shared) {
+    const sv = SavedView.parse({ tenantId: tid, userId: v.by, id: idAt(stamp, "v"), name: v.name, projectId: v.project, visibility: "shared", filter: v.filter, group: v.group, sort: [], version: 1, createdAt: stamp, updatedAt: stamp, updatedBy: v.by });
+    await repo.table.write([repo.viewOp(sv, { create: true })]);
   }
 
   // Paused: approved, then put on hold by MATRIS's budget freeze

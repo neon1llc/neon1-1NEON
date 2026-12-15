@@ -71,6 +71,18 @@ describe("the view in the address", () => {
     expect(s.sort).toEqual([]);
   });
 
+  it("keeps \"none\" for a deliverable and a part in the link, a saved view, and the count", () => {
+    const s = v.parseView(sp("layout=list&part=none&deliverable=none&priority=high"), LAYOUTS, "list");
+    expect(s.filter).toMatchObject({ partId: "none", deliverableId: "none", priorities: ["high"] });
+    expect(v.writeView(s).toString()).toBe("layout=list&priority=high&deliverable=none&part=none");
+    expect(v.filterCount(s.filter)).toBe(3);
+    // Work with neither, together with another filter
+    expect(ids(v.runWork(s, ITEMS, TODAY, NAMES).items)).toEqual([]);
+    const both = v.parseView(sp("part=none&deliverable=none"), LAYOUTS, "list");
+    expect(ids(v.runWork(both, ITEMS, TODAY, NAMES).items).sort()).toEqual(["c", "e"]);
+    expect(v.differs(both, { filter: { archived: "hide", partId: "none" }, group: "none", sort: [] })).toBe(true);
+  });
+
   it("tells a link to a saved view alone from a view that has been changed", () => {
     expect(v.hasViewParams(sp("view=v1"))).toBe(false);
     expect(v.hasViewParams(sp("view=v1&q=x"))).toBe(true);

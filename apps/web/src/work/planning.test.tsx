@@ -44,8 +44,8 @@ describe("labels", () => {
 
 
 describe("the view strip's Triage tab", () => {
-  const strip = (triage?: { count: number; on: boolean }, views: SavedView[] = []) => renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}><ViewTabs tid="t" views={views} onOpen={() => undefined} triage={triage && { ...triage, open: () => undefined }} /></QueryClientProvider>,
+  const strip = (triage?: { count: number; on: boolean }, views: SavedView[] = [], canChange = true) => renderToStaticMarkup(
+    <QueryClientProvider client={new QueryClient()}><ViewTabs tid="t" views={views} canChange={canChange} onOpen={() => undefined} triage={triage && { ...triage, open: () => undefined }} /></QueryClientProvider>,
   );
 
   it("comes first, with the count waiting, and is pressed while the inbox is open", () => {
@@ -59,5 +59,18 @@ describe("the view strip's Triage tab", () => {
   it("shows no count when nothing waits, and no strip at all for a client", () => {
     expect(strip({ count: 0, on: false })).not.toContain("<small");
     expect(strip(undefined)).toBe("");
+  });
+
+  const view = (name: string, visibility: "personal" | "shared"): SavedView => ({ tenantId: "t", userId: "u", id: `v-${name}`, name, visibility, filter: { archived: "hide" }, group: "none", sort: [], version: 1, createdAt: "2026-12-01T00:00:00.000Z", updatedAt: "2026-12-01T00:00:00.000Z", updatedBy: "u" });
+
+  it("marks a shared view, gives neon1 its menu, and gives a client the tab alone", () => {
+    const views = [view("Mine", "personal"), view("Open work", "shared")];
+    const neon = strip(undefined, views);
+    expect(neon).toContain("shared with the project");
+    expect(neon).toContain("More for Open work");
+    const client = strip(undefined, [views[1]!], false);
+    expect(client).toContain("Open work");
+    expect(client).toContain("shared with the project");
+    expect(client).not.toContain("More for");
   });
 });

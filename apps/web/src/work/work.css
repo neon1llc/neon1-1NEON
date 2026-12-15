@@ -11,7 +11,8 @@
 /* --- Saved view tabs (neon1 only) --- */
 .wk-tabs { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-bottom: var(--sp-2); }
 .wk-tab { display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--fs-sm) var(--mono); }
-.wk-tab > button { font: inherit; }
+.wk-tab > button { font: inherit; display: inline-flex; align-items: center; gap: var(--sp-1); }
+.wk-share { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-ui); }
 .wk-tab > button, button.wk-tab { border: 0; background: none; color: inherit; cursor: pointer; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: calc(var(--sp-6) - var(--sp-1)); }
 .wk-tab:hover, .wk-tab:has(> button:focus-visible) { color: var(--accent); }
 .wk-tab.on { background: var(--accent-soft); color: var(--accent); border-color: var(--line-strong); }

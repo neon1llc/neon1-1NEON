@@ -64,7 +64,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const labels = useLabels(org.id, p.id).data;
   const deliverables = useDeliverables(org.id, p.id).data;
   const parts = useParts(org.id, p.id).data;
-  const views = useViews(org.id, operator).data;
+  const views = useViews(org.id, true).data;
   const work = useMemo(() => items.filter(WORK), [items]);
   const maps = useMemo(() => ({
     members: new Map((members ?? []).map((m) => [m.userId, m])),
@@ -83,7 +83,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     part: (id) => maps.parts.get(id)?.name,
     parent: (id) => maps.items.get(id)?.title,
   }), [maps, kindLabel]);
-  const mine = useMemo(() => (views ?? []).filter((v) => v.projectId === p.id), [views, p.id]);
+  // This project's views: neon1's own and the ones shared with it; a client sees the shared ones, read-only
+  const mine = useMemo(() => (views ?? []).filter((v) => v.projectId === p.id && (v.visibility === "shared" || (operator && v.userId === me.user.id))), [views, p.id, operator, me.user.id]);
 
   const v = useWorkView({ pid: p.id, items: work, today, names, layouts: LAYOUT_IDS, implied, saved: mine, lanes: editable && operator, calm: !operator });
   const roll = useMemo(() => rollups(items), [items]);
@@ -135,7 +136,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
 
   return (
     <section className="wk" aria-label="Work">
-      {operator && <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} triage={{ count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) }} />}
+      <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={operator ? { count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) } : undefined} />
       {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
       <div className="wk-bar">
         {LAYOUTS.length > 1 && (

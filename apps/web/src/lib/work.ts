@@ -3,7 +3,7 @@
 
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { archiveProblem, isOpenWork, isPlannable, triageOf, type Deliverable, type Item, type Label, type Part, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { archiveProblem, isOpenWork, isPlannable, triageOf, type Deliverable, type Item, type Label, type Part, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
 import { api } from "./api.ts";
 import { read } from "./reads.ts";
 
@@ -27,7 +27,7 @@ export interface ProgressReply {
 }
 
 /** What a saved view keeps, as created or replaced */
-export interface ViewBody { name?: string; projectId?: string | null; filter?: ViewFilter; group?: ViewGroup; sort?: ViewSort[] }
+export interface ViewBody { name?: string; projectId?: string | null; visibility?: ViewVisibility; filter?: ViewFilter; group?: ViewGroup; sort?: ViewSort[] }
 
 
 // --- Keys -------------------------------------------------------------------------
@@ -67,7 +67,7 @@ export function fetchProgress(tid: string, pid: string): Promise<ProgressReply> 
   return read<ProgressReply>(`${base(tid, pid)}/progress`, { items: "object", deliverables: "object", parts: "object" });
 }
 
-/** This person's saved views in the organization (neon1 only) */
+/** The saved views in the organization this person may see: neon1's own and the shared ones, or a client's shared ones */
 export async function fetchViews(tid: string): Promise<SavedView[]> {
   return (await read<{ views: SavedView[] }>(`/t/${tid}/views`, { views: "array" })).views;
 }
@@ -109,7 +109,7 @@ export function useItemRelations(tid: string, pid: string, iid: string, enabled:
   return useQuery({ queryKey: wk.relations(tid, pid, iid), queryFn: () => fetchRelations(tid, pid, iid), enabled });
 }
 
-/** This person's saved views; off for anyone but neon1, whose API refuses them */
+/** The saved views this person may see; clients get the shared ones, read-only */
 export function useViews(tid: string, enabled: boolean) {
   return useQuery({ queryKey: wk.views(tid), queryFn: () => fetchViews(tid), enabled: enabled && Boolean(tid) });
 }

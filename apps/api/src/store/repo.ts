@@ -156,6 +156,9 @@ export interface EditMarker {
 
 
 /** Typed reads and writes for every entity; the `*Op` methods build writes to combine in one transaction */
+/** Views saved before they could be shared are personal */
+const withVisibility = (v: SavedView): SavedView => ({ ...v, visibility: v.visibility ?? "personal" });
+
 export class Repo {
   constructor(readonly table: TableStore) {}
 
@@ -547,14 +550,19 @@ export class Repo {
   }
 
   // One person's saved views in an organization
+  /** Every saved view in the organization, whoever made it */
+  async listAllViews(tid: string) {
+    return (await this.table.query(`T#${tid}`, "VIEW#")).map((r) => withVisibility(entity<SavedView>(r)!));
+  }
   async listViews(tid: string, uid: string) {
-    return (await this.table.query(`T#${tid}`, `VIEW#${uid}#`)).map((r) => entity<SavedView>(r)!);
+    return (await this.table.query(`T#${tid}`, `VIEW#${uid}#`)).map((r) => withVisibility(entity<SavedView>(r)!));
   }
 
   // One saved view
   async getView(tid: string, uid: string, vid: string) {
     const k = keys.view(tid, uid, vid);
-    return entity<SavedView>(await this.table.get(k.PK, k.SK));
+    const v = entity<SavedView>(await this.table.get(k.PK, k.SK));
+    return v && withVisibility(v);
   }
 
   // View write to combine with others in one transaction

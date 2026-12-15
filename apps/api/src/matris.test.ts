@@ -179,12 +179,16 @@ describe("MATRIS fixture", () => {
     expect(await repo.listDeliverables(m.tenant.id, morph.id)).toHaveLength(1);
     expect((await repo.listRelations(m.tenant.id, morph.id)).length).toBeGreaterThan(0);
 
-    // Each operator keeps three saved views that run against the items
+    // Each operator keeps three personal saved views that run against the items
     for (const u of [m.neon1, m.pradeep]) {
-      const saved = await repo.listViews(m.tenant.id, u.id);
+      const saved = (await repo.listViews(m.tenant.id, u.id)).filter((v) => v.visibility === "personal");
       expect(saved.map((v) => v.name).sort()).toEqual(["Battery risks", "Overdue", "Waiting on client by deliverable"]);
       for (const v of saved) expect(runView(v, v.projectId === pwr.id ? pi : items, today).length, v.name).toBeGreaterThan(0);
     }
+    // Three views are shared with a project; each finds work, two through the None filters
+    const shared = (await repo.listAllViews(m.tenant.id)).filter((v) => v.visibility === "shared");
+    expect(shared.map((v) => `${v.name}:${v.userId === m.pradeep.id ? "pradeep" : "neon1"}`).sort()).toEqual(["Loose work:neon1", "No deliverable, high or urgent:pradeep", "Not in a part yet:pradeep"]);
+    for (const v of shared) expect(runView(v, v.projectId === pwr.id ? pi : items, today).flatMap((g) => g.items).length, v.name).toBeGreaterThan(0);
 
     // Every role that can sign in reads all of it without errors (views are neon1's alone)
     for (const who of [OPS[1]!, ...["jorgeus", "neil", "felicity", "lennon", "sirus", "ines"].map(as)]) {

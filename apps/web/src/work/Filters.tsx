@@ -3,7 +3,7 @@
 // assignee, module, and cycle; each pill reopens its own values. The filters live in the address.
 
 
-import { PRIORITY_ORDER, type ViewFilter } from "@1neon/domain";
+import { NONE, PRIORITY_ORDER, type ViewFilter } from "@1neon/domain";
 import { ListFilter, X } from "lucide-react";
 import { useState } from "react";
 import { Pop } from "./Pop.tsx";
@@ -43,8 +43,8 @@ const FIELDS: Field[] = [
     get: (f) => (f.assigneeId === undefined ? [] : [f.assigneeId === null ? "none" : f.assigneeId]),
     set: (v) => ({ assigneeId: v[0] === undefined ? undefined : v[0] === "none" ? null : v[0] }),
   },
-  { id: "deliverable", label: "Deliverable", multi: false, values: (o) => o.deliverables, get: (f) => (f.deliverableId ? [f.deliverableId] : []), set: (v) => ({ deliverableId: v[0] }) },
-  { id: "part", label: "Part", multi: false, values: (o) => o.parts, get: (f) => (f.partId ? [f.partId] : []), set: (v) => ({ partId: v[0] }) },
+  { id: "deliverable", label: "Deliverable", multi: false, values: (o) => [[NONE, "No deliverable"], ...o.deliverables], get: (f) => (f.deliverableId ? [f.deliverableId] : []), set: (v) => ({ deliverableId: v[0] }) },
+  { id: "part", label: "Part", multi: false, values: (o) => [[NONE, "No part"], ...o.parts], get: (f) => (f.partId ? [f.partId] : []), set: (v) => ({ partId: v[0] }) },
   { id: "kind", label: "Kind", multi: true, values: (o) => o.kinds, get: (f) => f.kinds ?? [], set: (v) => ({ kinds: v.length ? (v as ViewFilter["kinds"]) : undefined }) },
   { id: "triage", label: "Triage", multi: true, operator: true, values: () => TRIAGE, get: (f) => f.triage ?? [], set: (v) => ({ triage: v.length ? (v as ViewFilter["triage"]) : undefined }) },
   {

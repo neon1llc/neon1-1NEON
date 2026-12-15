@@ -3,7 +3,7 @@
 // days, an end before its start) shows the API's own message in the dialog and keeps what was typed.
 
 
-import type { Item } from "@1neon/domain";
+import { partProblem, type Item } from "@1neon/domain";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Dialog } from "../components/ui.tsx";
 import type { DeliverableRow, PartRow } from "../lib/work.ts";
@@ -70,12 +70,14 @@ export function DeliverableDialog({ open, onClose, initial, onSave }: { open: bo
 
 
 /** A part's name, summary, and first and last day. `start` and `end` fill a new one */
-export function PartDialog({ open, onClose, initial, start, end, onSave }: { open: boolean; onClose: () => void; initial?: PartRow; start: string; end: string; onSave: Save<{ name: string; summary: string; startDate: string; endDate: string }> }) {
+export function PartDialog({ open, onClose, initial, start, end, others = [], onSave }: { open: boolean; onClose: () => void; initial?: PartRow; start: string; end: string; others?: readonly PartRow[]; onSave: Save<{ name: string; summary: string; startDate: string; endDate: string }> }) {
   const [v, setV] = useState({ name: "", summary: "", startDate: "", endDate: "" });
   const s = useSaving(onClose);
   useEffect(() => { if (open) { setV({ name: initial?.name ?? "", summary: initial?.summary ?? "", startDate: initial?.startDate ?? start, endDate: initial?.endDate ?? end }); s.clear(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Dates that share a day with another part are refused as they are typed, naming that part and its dates (the API says the same)
+  const clash = v.startDate && v.endDate ? partProblem({ id: initial?.id, startDate: v.startDate, endDate: v.endDate }, others) : undefined;
   return (
-    <Frame open={open} onClose={onClose} title={initial ? "Edit part" : "Add part"} busy={s.busy} error={s.error} ready={Boolean(v.name.trim() && v.startDate && v.endDate)} save={() => void s.run(() => onSave({ ...v, name: v.name.trim() }))}>
+    <Frame open={open} onClose={onClose} title={initial ? "Edit part" : "Add part"} busy={s.busy} error={clash ?? s.error} ready={Boolean(v.name.trim() && v.startDate && v.endDate) && !clash} save={() => void s.run(() => onSave({ ...v, name: v.name.trim() }))}>
       <label htmlFor="pl-pn">Name</label>
       <input id="pl-pn" autoComplete="off" value={v.name} maxLength={60} required onChange={(e) => setV({ ...v, name: e.target.value })} />
       <label htmlFor="pl-ps">Summary</label>

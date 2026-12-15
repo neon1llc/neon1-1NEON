@@ -340,16 +340,35 @@ export type Part = z.infer<typeof Part>;
 export const partDatesProblem = (startDate: string, endDate: string): string | undefined => (endDate < startDate ? "The end date can't be before the start date." : undefined);
 
 
+const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "Jan 5", or "Jan 5, 2028" when `iso` falls in another year than `near` */
+const dayName = (iso: string, near: string) => {
+  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
+  return `${MONTH_ABBR[m - 1]} ${d}${iso.slice(0, 4) === near.slice(0, 4) ? "" : `, ${y}`}`;
+};
+
+/** The other part that shares a day with `next` (days are inclusive, so a part that ends the day another
+ * starts overlaps it), or undefined. `next` itself is skipped by id */
+export function partClash<T extends Pick<Part, "id" | "name" | "startDate" | "endDate">>(next: { id?: string; startDate: string; endDate: string }, others: readonly T[]): T | undefined {
+  return others.find((o) => o.id !== next.id && o.startDate <= next.endDate && next.startDate <= o.endDate);
+}
+
+/** The refusal for a clash, naming the part and its dates, and where the dates could go instead */
+export function clashWords(next: { startDate: string }, clash: Pick<Part, "name" | "startDate" | "endDate">): string {
+  const span = `${dayName(clash.startDate, next.startDate)} to ${dayName(clash.endDate, next.startDate)}`;
+  const pick = next.startDate < clash.startDate ? `before ${dayName(clash.startDate, next.startDate)}` : `after ${dayName(clash.endDate, next.startDate)}`;
+  return `Overlaps ${clash.name}, ${span}. Pick dates ${pick}.`;
+}
+
 /**
  * Why `next` can't be saved as a part, or undefined when it can: its dates agree, and no other part of the
- * project shares a day with it. Days are inclusive, so a part that ends the day another starts overlaps it.
- * `others` are the project's parts; `next` itself is skipped by id
+ * project shares a day with it. `others` are the project's parts
  */
 export function partProblem(next: { id?: string; startDate: string; endDate: string }, others: readonly Pick<Part, "id" | "name" | "startDate" | "endDate">[]): string | undefined {
   const dates = partDatesProblem(next.startDate, next.endDate);
   if (dates) return dates;
-  const clash = others.find((o) => o.id !== next.id && o.startDate <= next.endDate && next.startDate <= o.endDate);
-  return clash ? `These dates overlap "${clash.name}". A project's parts don't share days.` : undefined;
+  const clash = partClash(next, others);
+  return clash ? clashWords(next, clash) : undefined;
 }
 
 
@@ -367,6 +386,10 @@ export function partProgress(part: Pick<Part, "id">, items: readonly Pick<Item, 
 }
 
 
+/** The value of a deliverable or part filter that keeps work with none */
+export const NONE = "none";
+
+
 // --- Saved views ------------------------------------------------------------------
 
 /** What a saved view keeps: which items, how they are grouped, and in what order */
@@ -377,6 +400,7 @@ export const ViewFilter = z.object({
   labelIds: z.array(id).max(20).optional(),
   // A person, or null for unassigned
   assigneeId: id.nullable().optional(),
+  // "none" keeps the work that has no deliverable (or no part)
   deliverableId: id.optional(),
   partId: id.optional(),
   triage: z.array(TriageState).max(5).optional(),
@@ -394,6 +418,9 @@ export type ViewGroup = z.infer<typeof ViewGroup>;
 export const ViewSort = z.object({ field: z.enum(["priority", "dueDate", "startDate", "status", "title", "updated", "created", "rank"]), dir: z.enum(["asc", "desc"]).default("asc") });
 export type ViewSort = z.infer<typeof ViewSort>;
 
+export const ViewVisibility = z.enum(["personal", "shared"]);
+export type ViewVisibility = z.infer<typeof ViewVisibility>;
+
 /** A person's saved view in one organization, optionally for one project. It is neon1's working tool, so
  * only neon1 reads and writes them */
 export const SavedView = z.object({
@@ -402,6 +429,9 @@ export const SavedView = z.object({
   id: id,
   name: z.string().trim().min(1).max(60),
   projectId: id.optional(),
+  // Personal: its maker's alone. Shared: everyone with access to the project reads it; only its maker or
+  // neon1 changes it. Views from before this existed are personal
+  visibility: ViewVisibility.default("personal"),
   filter: ViewFilter.default({ archived: "hide" }),
   group: ViewGroup.default("none"),
   sort: z.array(ViewSort).max(3).default([]),
@@ -426,8 +456,8 @@ export function runView(view: Pick<SavedView, "filter" | "group" | "sort">, item
     if (f.priorities?.length && !f.priorities.includes(priorityOf(i))) return false;
     if (f.labelIds?.length && !f.labelIds.some((l) => i.labelIds?.includes(l))) return false;
     if (f.assigneeId !== undefined && (i.assigneeId ?? null) !== f.assigneeId) return false;
-    if (f.deliverableId && i.deliverableId !== f.deliverableId) return false;
-    if (f.partId && i.partId !== f.partId) return false;
+    if (f.deliverableId && (f.deliverableId === NONE ? i.deliverableId : i.deliverableId !== f.deliverableId)) return false;
+    if (f.partId && (f.partId === NONE ? i.partId : i.partId !== f.partId)) return false;
     // Only requests are triaged, so a triage filter keeps requests alone
     if (f.triage?.length) { const t = triageOf(i, today); if (!t || !f.triage.includes(t)) return false; }
     if (f.dueBefore && !(i.dueDate && i.dueDate <= f.dueBefore)) return false;

@@ -7,7 +7,7 @@
 import {
   ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
   TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  newId, normalizeRelation, pairOf, partProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
+  clashWords, newId, normalizeRelation, pairOf, partClash, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -33,6 +33,14 @@ export function workRoutes(app: App, k: Kit) {
   const neon1 = (c: Context<Env>, what: string) => {
     if (!who(c).actor.operator) fail(403, "neon1_only", `${what} are neon1's.`);
   };
+
+  /** Refuse part dates that disagree (400) or share a day with another part (409, naming that part and its dates) */
+  function refusePart(next: { id?: string; startDate: string; endDate: string }, others: readonly Part[]) {
+    const dates = partDatesProblem(next.startDate, next.endDate);
+    if (dates) fail(400, "invalid", dates);
+    const clash = partClash(next, others);
+    if (clash) fail(409, "parts_overlap", clashWords(next, clash), undefined, { partId: clash.id, name: clash.name, startDate: clash.startDate, endDate: clash.endDate });
+  }
 
   /** One item of the project in :iid, or 404 */
   async function itemOf(p: Project, c: Context<Env>) {
@@ -208,8 +216,7 @@ export function workRoutes(app: App, k: Kit) {
     const input = await body(c, CreatePartInput);
     const have = await repo.listParts(p.tenantId, p.id);
     if (have.length >= MAX_PARTS) fail(400, "too_many", `A project holds ${MAX_PARTS} parts at most.`);
-    const problem = partProblem(input, have);
-    if (problem) fail(400, "invalid", problem);
+    refusePart(input, have);
     const ts = now();
     const s = Part.parse({ ...input, tenantId: p.tenantId, projectId: p.id, id: newId("s"), version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
     await repo.table.write([repo.partOp(s, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.created", target: s.id, summary: `${p.key}: added part "${s.name}"` })]);
@@ -224,8 +231,7 @@ export function workRoutes(app: App, k: Kit) {
     if (!s) fail(404, "not_found", "That part no longer exists.");
     const input = await body(c, UpdatePartInput);
     const next: Part = { ...s, name: input.name ?? s.name, summary: input.summary ?? s.summary, startDate: input.startDate ?? s.startDate, endDate: input.endDate ?? s.endDate, version: s.version + 1, updatedAt: now(), updatedBy: actorId(c) };
-    const problem = partProblem(next, await repo.listParts(p.tenantId, p.id));
-    if (problem) fail(400, "invalid", problem);
+    refusePart(next, await repo.listParts(p.tenantId, p.id));
     await repo.table.write([repo.partOp(next, { version: input.version }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.updated", target: s.id, summary: `${p.key}: changed part "${s.name}"${s.name === next.name ? "" : ` to "${next.name}"`}` })]);
     return c.json(next);
   });
@@ -313,24 +319,37 @@ export function workRoutes(app: App, k: Kit) {
 
   // --- Saved views ----------------------------------------------------------------
 
-  // One person's own views in the organization, neon1's only; nobody else reads or changes them
+  // A view is personal (its maker's alone) or shared with its project. Everyone with access to the project
+  // reads the shared ones; only neon1 makes, changes, or deletes views, and a shared view changes only in
+  // the hands of the one who made it or of any neon1 admin. Clients see shared views read-only
   app.get("/t/:tid/views", async (c) => {
     need(c, "read");
-    neon1(c, "Saved views");
-    return c.json({ views: await repo.listViews(c.get("tenant").id, actorId(c)) });
+    const t = c.get("tenant");
+    const me = actorId(c);
+    const all = await repo.listAllViews(t.id);
+    const mayRead = who(c).actor.operator;
+    return c.json({ views: all.filter((v) => (v.visibility === "shared" && v.projectId) || (mayRead && v.userId === me)) });
   });
 
-  /** A view's name may not repeat one of the same person's */
-  const nameTaken = (list: SavedView[], name: string, except?: string) => list.some((v) => v.id !== except && v.name.toLowerCase() === name.toLowerCase());
+  /** A view's name may not repeat one of the same person's, or another shared view of the same project */
+  const nameTaken = (all: SavedView[], name: string, me: string, scope: { visibility: string; projectId?: string }, except?: string) =>
+    all.some((v) => v.id !== except && v.name.toLowerCase() === name.toLowerCase() && (scope.visibility === "shared" ? v.visibility === "shared" && v.projectId === scope.projectId : v.userId === me && v.visibility === "personal"));
+
+  /** A shared view belongs to a project, so one without a project can't be shared */
+  const sharedNeedsProject = (visibility: string, projectId: string | undefined) => {
+    if (visibility === "shared" && !projectId) fail(400, "invalid", "A shared view belongs to a project.");
+  };
 
   app.post("/t/:tid/views", async (c) => {
     need(c, "write");
     neon1(c, "Saved views");
     const t = c.get("tenant");
     const input = await body(c, CreateViewInput);
-    const have = await repo.listViews(t.id, actorId(c));
+    sharedNeedsProject(input.visibility, input.projectId);
+    const all = await repo.listAllViews(t.id);
+    const have = all.filter((v) => v.userId === actorId(c));
     if (have.length >= MAX_VIEWS) fail(400, "too_many", `You can keep ${MAX_VIEWS} saved views here.`);
-    if (nameTaken(have, input.name)) fail(409, "name_taken", "You already have a view with that name.");
+    if (nameTaken(all, input.name, actorId(c), input)) fail(409, "name_taken", input.visibility === "shared" ? "This project already has a shared view with that name." : "You already have a view with that name.");
     if (input.projectId && !(await repo.getProject(t.id, input.projectId))) fail(404, "not_found", "That project doesn't exist.");
     const ts = now();
     const view = SavedView.parse({ ...input, tenantId: t.id, userId: actorId(c), id: newId("v"), version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
@@ -338,16 +357,28 @@ export function workRoutes(app: App, k: Kit) {
     return c.json(view, 201);
   });
 
+  /** The view in :vid that this person may change: their own, or a shared one (any neon1 admin may) */
+  async function changeable(c: Context<Env>) {
+    const t = c.get("tenant");
+    const all = await repo.listAllViews(t.id);
+    const view = all.find((v) => v.id === c.req.param("vid") && (v.userId === actorId(c) || v.visibility === "shared"));
+    if (!view) fail(404, "not_found", "That view no longer exists.");
+    return { view, all };
+  }
+
   app.patch("/t/:tid/views/:vid", async (c) => {
     need(c, "write");
     neon1(c, "Saved views");
     const t = c.get("tenant");
-    const view = await repo.getView(t.id, actorId(c), c.req.param("vid"));
-    if (!view) fail(404, "not_found", "That view no longer exists.");
+    const { view, all } = await changeable(c);
     const input = await body(c, UpdateViewInput);
-    if (input.name && nameTaken(await repo.listViews(t.id, actorId(c)), input.name, view.id)) fail(409, "name_taken", "You already have a view with that name.");
+    const projectId = input.projectId === undefined ? view.projectId : (input.projectId ?? undefined);
+    const visibility = input.visibility ?? view.visibility;
+    sharedNeedsProject(visibility, projectId);
+    const name = input.name ?? view.name;
+    if ((input.name || input.visibility || input.projectId !== undefined) && nameTaken(all, name, view.userId, { visibility, projectId }, view.id)) fail(409, "name_taken", visibility === "shared" ? "This project already has a shared view with that name." : "You already have a view with that name.");
     if (input.projectId && !(await repo.getProject(t.id, input.projectId))) fail(404, "not_found", "That project doesn't exist.");
-    const next: SavedView = { ...view, name: input.name ?? view.name, projectId: input.projectId === undefined ? view.projectId : (input.projectId ?? undefined), filter: input.filter ?? view.filter, group: input.group ?? view.group, sort: input.sort ?? view.sort, version: view.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    const next: SavedView = { ...view, name, projectId, visibility, filter: input.filter ?? view.filter, group: input.group ?? view.group, sort: input.sort ?? view.sort, version: view.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     await repo.table.write([repo.viewOp(next, { version: input.version })]);
     return c.json(next);
   });
@@ -356,11 +387,10 @@ export function workRoutes(app: App, k: Kit) {
     need(c, "write");
     neon1(c, "Saved views");
     const t = c.get("tenant");
-    const view = await repo.getView(t.id, actorId(c), c.req.param("vid"));
-    if (!view) fail(404, "not_found", "That view no longer exists.");
+    const { view } = await changeable(c);
     const version = Number(c.req.query("version"));
     if (!Number.isInteger(version)) fail(400, "invalid", "Send the version you last saw.");
-    await repo.table.write([{ delete: keys.view(t.id, actorId(c), view.id), guard: { version } }]);
+    await repo.table.write([{ delete: keys.view(t.id, view.userId, view.id), guard: { version } }]);
     return c.json({ ok: true });
   });
 }

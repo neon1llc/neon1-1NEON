@@ -334,13 +334,16 @@ describe("parts", () => {
   it("refuse dates that end before they start, and parts that share a day", async () => {
     expect((await part({ startDate: "2026-12-10", endDate: "2026-12-01" })).status).toBe(400);
     const a = (await part()).json;
-    expect((await part({ name: "Clash", startDate: "2026-12-10", endDate: "2026-12-20" })).status).toBe(400);
+    const clash = await part({ name: "Clash", startDate: "2026-12-10", endDate: "2026-12-20" });
+    // A refusal that names the part it clashes with, its dates, and where to go instead
+    expect(clash.status).toBe(409);
+    expect(clash.json).toMatchObject({ error: "parts_overlap", message: `Overlaps ${a.name}, Dec 1 to Dec 14. Pick dates after Dec 14.`, detail: { partId: a.id, name: a.name, startDate: "2026-12-01", endDate: "2026-12-14" } });
     // Ending the day the other starts is an overlap too
-    expect((await part({ name: "Touch", startDate: "2026-11-20", endDate: "2026-12-01" })).status).toBe(400);
+    expect((await part({ name: "Touch", startDate: "2026-11-20", endDate: "2026-12-01" })).status).toBe(409);
     const b = await part({ name: "Part 2", startDate: "2026-12-15", endDate: "2026-12-28" });
     expect(b.status).toBe(201);
     // An edit is held to the same rules, against the dates as stored
-    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-15" })).status).toBe(400);
+    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-15" })).status).toBe(409);
     expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-11-01" })).status).toBe(400);
     expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-13" })).status).toBe(200);
     // A part's own days aren't in its way
@@ -477,11 +480,50 @@ describe("archive", () => {
 describe("saved views", () => {
   const path = () => `/t/${tid}/views`;
 
-  it("are neon1's alone, to read or write", async () => {
+  it("are made and changed by neon1 alone; clients read only the shared ones", async () => {
+    await call(OP, "POST", path(), { name: "Private" });
     for (const as of [EDITOR, ADMIN, VIEWER]) {
-      expect((await call(as, "GET", path())).status, as).toBe(403);
+      expect((await call(as, "GET", path())).json.views, as).toEqual([]);
       expect((await call(as, "POST", path(), { name: "Mine" })).status, as).toBe(403);
+      expect((await call(as, "POST", path(), { name: "Mine", projectId: pid, visibility: "shared" })).status, as).toBe(403);
     }
+  });
+
+  it("can be shared with a project: everyone reads them, only the maker or a neon1 admin changes them", async () => {
+    const made = await call(OP, "POST", path(), { name: "Open items", projectId: pid, visibility: "shared", filter: { partId: "none" } });
+    expect(made.status).toBe(201);
+    expect(made.json).toMatchObject({ visibility: "shared", filter: { partId: "none" } });
+    // A shared view needs a project, and its name is the project's to hold once
+    expect((await call(OP, "POST", path(), { name: "Loose", visibility: "shared" })).status).toBe(400);
+    expect((await call(OP, "POST", path(), { name: "open items", projectId: pid, visibility: "shared" })).status).toBe(409);
+    // Clients see it (and no personal view), and cannot change or delete it
+    await call(OP, "POST", path(), { name: "Private", projectId: pid });
+    for (const as of [EDITOR, ADMIN, VIEWER]) {
+      expect((await call(as, "GET", path())).json.views.map((v: { name: string }) => v.name), as).toEqual(["Open items"]);
+      expect((await call(as, "PATCH", `${path()}/${made.json.id}`, { version: 1, name: "Mine now" })).status, as).toBe(403);
+      expect((await call(as, "DELETE", `${path()}/${made.json.id}?version=1`)).status, as).toBe(403);
+    }
+    // Another neon1 admin sees it, may change it, and still doesn't see the maker's personal ones
+    const other = "neon1-second-admin@neon1.tech";
+    const ts = new Date().toISOString();
+    const second = User.parse({ id: newId("u"), email: other, name: "Second", operator: true, version: 1, createdAt: ts, updatedAt: ts, updatedBy: made.json.userId });
+    await repo.createUser(second);
+    const cfgApp = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP, other], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage() });
+    const asOther = async (method: string, p: string, b?: unknown) => { const r = await cfgApp.request(`/1NEON/api${p}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": other }, body: b === undefined ? undefined : JSON.stringify(b) }); return { status: r.status, json: await r.json() }; };
+    expect((await asOther("GET", path())).json.views.map((v: { name: string }) => v.name)).toEqual(["Open items"]);
+    expect((await asOther("PATCH", `${path()}/${made.json.id}`, { version: 1, name: "Open work" })).json).toMatchObject({ name: "Open work", userId: made.json.userId });
+    expect((await asOther("DELETE", `${path()}/${made.json.id}?version=2`)).status).toBe(200);
+    expect((await call(OP, "GET", path())).json.views.map((v: { name: string }) => v.name)).toEqual(["Private"]);
+  });
+
+  it("keeps views saved before sharing existed personal", async () => {
+    const made = await call(OP, "POST", path(), { name: "Old" });
+    const k = keys.view(tid, made.json.userId, made.json.id);
+    const row = (await table.get(k.PK, k.SK))!;
+    const { visibility: _v, ...old } = row as Record<string, unknown>;
+    await table.write([{ put: { ...(old as never) } }]);
+    expect((await call(OP, "GET", path())).json.views[0].visibility).toBe("personal");
+    expect((await call(EDITOR, "GET", path())).json.views).toEqual([]);
   });
 
   it("keep a filter, group, and sort, and change them", async () => {

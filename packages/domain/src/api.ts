@@ -5,7 +5,7 @@ import { NotifyPrefs } from "./notify.ts";
 import { InvoiceLine, InvoiceType, PaymentMethod, SignInput } from "./billing.ts";
 import { z } from "zod";
 import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectRole, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
-import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, datesProblem, partDatesProblem } from "./work.ts";
+import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, ViewVisibility, datesProblem, partDatesProblem } from "./work.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
 import { isTimeZone } from "./timing.ts";
 
@@ -236,6 +236,7 @@ export const ArchiveItemInput = z.object({ version: z.number().int() });
 export const CreateViewInput = z.object({
   name: z.string().trim().min(1).max(60),
   projectId: id.optional(),
+  visibility: ViewVisibility.default("personal"),
   filter: ViewFilter.default({ archived: "hide" }),
   group: ViewGroup.default("none"),
   sort: z.array(ViewSort).max(3).default([]),
@@ -244,6 +245,7 @@ export const UpdateViewInput = z.object({
   version: z.number().int(),
   name: z.string().trim().min(1).max(60).optional(),
   projectId: id.nullable().optional(),
+  visibility: ViewVisibility.optional(),
   filter: ViewFilter.optional(),
   group: ViewGroup.optional(),
   sort: z.array(ViewSort).max(3).optional(),
@@ -374,6 +376,8 @@ export interface ApiError {
   error: string;
   message: string;
   current?: unknown;
+  // What a refusal names: a part's overlap carries the part it clashes with
+  detail?: unknown;
 }
 
 
