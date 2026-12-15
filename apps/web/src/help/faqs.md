@@ -54,6 +54,12 @@ Six ways to see one project. Overview says what it is and where it stands. Page 
 ### What are deliverables and parts?
 A deliverable is something you're getting, with a due date and how much of its work is done. A part is a stretch of days, like a sprint, with its own progress. Both are under **Plan**, and neon1 sets them up. Tap an item there to open it.
 
+### What are labels, relations, and sub-items?
+Open an item. Labels group work, and one can sit under another. Relations say what an item blocks, what blocks it, what it relates to, or what it repeats. Sub-items are its steps. Editors change them; everyone reads them.
+
+### What happens to a request?
+neon1 accepts it, snoozes it to a day, marks it a duplicate, or declines it with a reason. You see the answer on the request.
+
 ### Can notes in a page become tasks?
 Yes. In a project's **Page**, select the words or put the cursor on the line, then press **Make a to-do**. The task shows in Work, its chip in the page shows its current status, and the task links back to the page.
 
