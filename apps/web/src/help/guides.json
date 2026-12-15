@@ -91,8 +91,9 @@
    "purpose": "One project, seen the way you work. Overview says what it is and where it stands.",
    "howto": [
     "The NEON path under the name shows the phase and lane it's in. Tap a phase to open its work.",
-    "Pick how to look at it: Overview, Page to write together, Updates to talk it through, Board to move cards, Timeline to plan by dates, or NEON for each phase's work. Everyone sees the same work, and your pick is remembered.",
+    "Pick how to look at it: Overview, Page to write together, Updates to talk it through, Work for the list, board, and timeline, or NEON for each phase's work. Everyone sees the same work, and your pick is remembered.",
     "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.",
+    "Work lists the project's items. Switch to Board or Timeline, filter with Add filter, and group or order under Display. The address keeps your view, so a link opens it. neon1 saves views as tabs. Ask for something with Request something.",
     "Start with Next step, on Overview and in NEON.",
     "Once an option is approved, Kickoff lists what's still to settle. Each line opens the place to settle it.",
     "Each NEON phase has its own help. Tap an item's title for its status, owner, due date, details, and comments. A blocked item says what it waits on.",
@@ -107,7 +108,7 @@
     {
      "at": "lenses",
      "title": "Ways to look at it",
-     "text": "Overview, Page, Updates, Board, Timeline, or NEON. Same work, your choice."
+     "text": "Overview, Page, Updates, Work, or NEON. Same work, your choice."
     },
     {
      "at": "next-step",
@@ -222,7 +223,7 @@
    "purpose": "Start a project on one screen.",
    "howto": [
     "Only the name is required.",
-    "Pick how you like to see the work: Page, Updates, Board, Timeline, or NEON (it opens on its current phase). Anyone can switch later, and every project has an Overview.",
+    "Pick how you like to see the work: Page, Updates, Work, or NEON (it opens on its current phase). Anyone can switch later, and every project has an Overview.",
     "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.",
     "Ask for a quote or a proposal from inside the project."
    ],
@@ -391,7 +392,7 @@
   "project": {
    "howto": [
     "The NEON path shows the phase it's in. Tap a phase to open its work.",
-    "Pick how to look at it: Overview, Page, Updates, Board, Timeline, or NEON. Everyone sees the same work.",
+    "Pick how to look at it: Overview, Page, Updates, Work, or NEON. Everyone sees the same work.",
     "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.",
     "Start with Next step.",
     "Each NEON phase has its own help. Tap an item's title for its status, owner, due date, details, and comments.",

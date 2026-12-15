@@ -14,7 +14,8 @@
 - Request triage, for neon1: accept, decline, snooze to a date, or mark a duplicate of another request. A snoozed request comes back as pending on its day.
 - Saved views, for neon1: a named filter, grouping, and sort, kept per person in each organization.
 - neon1 can archive done or cancelled work. It stays in the project and its export, marked as archived, and comes back on restore. Archived items can't be edited until restored.
-- Clients read all of this in the API; editors change labels and relations, and only neon1 changes deliverables, parts, triage, hours, saved views, and the archive. This release changes the API and stored data only, so the screens don't show it yet.
+- Clients read all of this in the API; editors change labels and relations, and only neon1 changes deliverables, parts, triage, hours, saved views, and the archive.
+- Work, a new view of a project beside Overview, Page, and Updates, replaces Board and Timeline in the switch. It lists a project's work in sections, with state, labels, priority, assignee, due date, deliverable, part, and sub-item progress on each row; Board and Timeline are two of its layouts, and the layout you pick is remembered. Filter by state, priority, label, assignee, deliverable, part, and kind, or search; each filter is a pill you can remove, and the address keeps the view, so a link opens it. Display groups by state, priority, assignee, label, deliverable, part, kind, or parent, orders by priority, dates, state, title, or rank, and picks which properties show. neon1 saves views as tabs, with Discard, Save, and Save as new while a view has changes, and adds work at the end of a section. A client reads the same list, and asks for work with Request something.
 - In a project's Page, Make a to-do turns the selected words, or the line you're on, into a task on the project. The words become a chip that shows the task's status and opens it, and the task links back to the page.
 - Search finds work items such as tasks and risks, people, and files, grouped by type.
 - Projects and All clients filter by health.
@@ -66,6 +67,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- The old Board and Timeline addresses, and a Board or Timeline you had chosen, open Work on that layout.
 - Phases read as words everywhere outside the NEON view.
 - A project's Needs leads with the decision in force, earlier ones under one fold.
 - Needs you and Next step ask the decision maker for changes and purchases waiting on their approval.
@@ -152,6 +154,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- Cancelled work no longer counts as open: not in a project's progress, its next steps and late work, the status report, the closeout record, or care plans.
 - Projects on a phone: each project's facts sit one step under its name, and the menu no longer pushes them down.
 - Home: Project updates links use the spacing scale and keep a 44px tap target.
 - Home: the View button's arrow sits evenly inside the button.
