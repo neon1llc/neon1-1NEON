@@ -70,6 +70,14 @@
 .plan-opt small { margin-inline-start: auto; flex: none; color: var(--muted); }
 
 
+/* --- Touch: a link in an items list takes a 44px row --- */
+@media (pointer: coarse) {
+  .plan-items li { min-height: calc(var(--sp-6) + var(--sp-3)); align-items: center; }
+  .plan-items li a { display: inline-flex; align-items: center; min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .plan-fold > summary { min-height: calc(var(--sp-6) + var(--sp-3)); }
+}
+
+
 /* --- Phone --- */
 @media (max-width: 640px) {
   .plan-part-main { grid-template-columns: minmax(0, 1fr) auto; }

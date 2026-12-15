@@ -47,10 +47,10 @@ export function useWorkView({ pid, items, today, names, layouts, implied, saved,
   const state: WorkViewState = calm ? { ...raw, filter: { ...raw.filter, archived: "hide", triage: undefined } } : raw;
   const dirty = Boolean(loaded && differs(state, loaded));
 
-  // Write the view into the address, replacing the entry so a filter tweak adds no Back step
+  // Write the view into the address. A filter tweak replaces the entry (no Back step); a new layout or saved view is a step, so Back returns to the one before
   const put = (next: WorkViewState, id: string | undefined = savedId) => {
     if (next.layout !== state.layout) prefs.set(mine(pid), next.layout);
-    setSp(writeView(next, id), { replace: true, preventScrollReset: true });
+    setSp(writeView(next, id), { replace: next.layout === state.layout && id === savedId, preventScrollReset: true });
   };
   const ran = useMemo(() => runWork(state, items, today, names, lanes), [JSON.stringify([...sp]), loaded?.id, items, today, names, lanes]); // eslint-disable-line react-hooks/exhaustive-deps
 

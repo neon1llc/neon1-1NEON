@@ -157,6 +157,9 @@
 @media (pointer: coarse) {
   .wk-dm-btn { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
   .wk-cal-btn, .wk-card .wk-move, .wk-cell { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-cal-btn { min-width: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-sh-sort { min-width: calc(var(--sp-6) + var(--sp-3)); }
+  .wk-tl-bar::after, .wk-tl-ms::after { content: ""; position: absolute; inset: calc(-1 * var(--sp-4)) 0; }
   .wk-cal-chip .wk-dm { opacity: 1; }
   .wk-dm-form input[type="date"], .wk-cell, .wk-card .wk-move { font-size: var(--fs-input); }
   .wk-sh-sort, .wk-cal-more { min-height: calc(var(--sp-6) + var(--sp-3)); }

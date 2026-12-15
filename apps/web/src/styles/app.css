@@ -3337,7 +3337,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .stream .s-event { grid-template-columns: minmax(0, 1fr) auto var(--sp-6); padding-left: calc(28px + var(--sp-3)); color: var(--muted); font-size: var(--fs-sm); }
 .stream .s-event b { color: var(--text); font-weight: 600; }
 .stream time { white-space: nowrap; }
-@media (pointer: coarse) { .lens-bar a { min-height: 44px; } }
+@media (pointer: coarse) { .lens-bar a { min-height: 44px; min-width: 44px; justify-content: center; } }
 /* The project page reads as a document: one card at a reading measure */
 .lens-page { margin-top: var(--sp-3); max-width: 760px; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 @media (max-width: 640px) { .lens-page { padding: var(--sp-3); } }
