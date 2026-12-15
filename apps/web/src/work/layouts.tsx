@@ -4,10 +4,12 @@
 
 
 import type { LucideIcon } from "lucide-react";
-import { CalendarDays, Kanban, List } from "lucide-react";
+import { CalendarDays, ChartGantt, Kanban, List, Table } from "lucide-react";
 import type { ComponentType } from "react";
 import { BoardLayout } from "./BoardLayout.tsx";
+import { CalendarLayout } from "./CalendarLayout.tsx";
 import { ListLayout } from "./ListLayout.tsx";
+import { SheetLayout } from "./SheetLayout.tsx";
 import { TimelineLayout } from "./TimelineLayout.tsx";
 import type { LayoutId, WorkLayoutProps } from "./types.ts";
 
@@ -25,5 +27,7 @@ export interface Layout {
 export const LAYOUTS: readonly Layout[] = [
   { id: "list", label: "List", icon: List, component: ListLayout },
   { id: "board", label: "Board", icon: Kanban, component: BoardLayout },
-  { id: "timeline", label: "Timeline", icon: CalendarDays, component: TimelineLayout },
+  { id: "sheet", label: "Spreadsheet", icon: Table, component: SheetLayout },
+  { id: "calendar", label: "Calendar", icon: CalendarDays, component: CalendarLayout },
+  { id: "timeline", label: "Timeline", icon: ChartGantt, component: TimelineLayout },
 ];

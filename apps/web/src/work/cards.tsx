@@ -1,36 +1,82 @@
-// apps/web/src/work/cards.tsx - The card and the one-line add that the Board and Timeline layouts share.
-// A card opens its item through the view's onOpen, as every layout does.
+// apps/web/src/work/cards.tsx - What the Board, Calendar, Timeline, and Spreadsheet layouts share: the card,
+// the one-line add, the date menu, label colors, and a change shown at once while it is written. A card
+// opens its item through the view's onOpen, as every layout does.
 
 
-import { isFinished, type Item } from "@1neon/domain";
-import { Plus } from "lucide-react";
-import { useState, type DragEvent } from "react";
+import { CalendarDays, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
+import { isOverdue, priorityOf, type Item } from "@1neon/domain";
 import { waitsOn } from "../components/ItemPanel.tsx";
 import { Avatar, dateLabel, daysLate } from "../components/ui.tsx";
-import type { WorkLayoutProps } from "./types.ts";
+import { PRIORITY_WORDS } from "../lib/work.ts";
+import { LABEL_COLOR } from "./Labels.tsx";
+import { setDue, setStart, shapeOf } from "./layoutMath.ts";
+import type { Prop, WorkLayoutProps } from "./types.ts";
 
 
-/** One card: title, what it is when it isn't a to-do, date, owner */
-export function Card({ item, p, onDrag }: { item: Item; p: WorkLayoutProps; onDrag?: (e: DragEvent) => void }) {
+/** Changes shown on the item at once, while the write goes through. `of` reads an item as it now shows; `change` writes and keeps the new values until the fresh items arrive */
+export function useOptimistic(items: readonly Item[]) {
+  const [over, setOver] = useState<Record<string, Partial<Item>>>({});
+  const settled = useRef(new Set<string>());
+  const drop = (ids: ReadonlySet<string>) => setOver((o) => Object.fromEntries(Object.entries(o).filter(([id]) => !ids.has(id))));
+  // Fresh items carry the written values (or the unchanged ones, if a write failed), so what was shown ahead of them goes
+  useEffect(() => {
+    if (!settled.current.size) return;
+    const ids = new Set(settled.current);
+    settled.current.clear();
+    drop(ids);
+  }, [items]);
+  return useMemo(() => ({
+    of: (i: Item): Item => (over[i.id] ? { ...i, ...over[i.id] } : i),
+    change: async (p: Pick<WorkLayoutProps, "patch">, item: Item, body: Record<string, unknown>) => {
+      setOver((o) => ({ ...o, [item.id]: { ...o[item.id], ...shapeOf(body) } }));
+      await p.patch(item, body);
+      settled.current.add(item.id);
+      // A failed write may bring no new items; the old values then come back after a moment
+      setTimeout(() => { if (settled.current.delete(item.id)) drop(new Set([item.id])); }, 2000);
+    },
+  }), [over]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
+
+/** A card's labels, each its color and name */
+export function LabelChips({ item, p }: { item: Item; p: WorkLayoutProps }) {
+  const labels = (item.labelIds ?? []).map((id) => p.labelsById.get(id)).filter((l) => l !== undefined);
+  if (!labels.length) return null;
+  return <span className="wk-labels">{labels.map((l) => <span key={l.id} className="wk-label"><i style={{ background: LABEL_COLOR[l.color] }} aria-hidden="true" />{l.name}</span>)}</span>;
+}
+
+
+/** One card: title, then the properties the view shows (kind, labels, priority, deliverable, sub-items, date, owner). `skip` leaves out the property the column already says; `children` is the card's own control */
+export function Card({ item, p, skip, onDrag, children }: { item: Item; p: WorkLayoutProps; skip?: Prop; onDrag?: (e: DragEvent) => void; children?: ReactNode }) {
+  const shows = (k: Prop) => k !== skip && p.view.props.includes(k);
   const owner = item.assigneeId ? p.membersById.get(item.assigneeId) : undefined;
   // Late as lists say it (Target in ui.tsx): the date and the days past it, in red
-  const late = daysLate(item.dueDate, isFinished(item.status));
+  const late = isOverdue(item, p.today) ? daysLate(item.dueDate) : 0;
   const why = waitsOn(item);
+  const roll = p.rollups.get(item.id);
+  const prio = priorityOf(item);
+  const deliverable = item.deliverableId ? p.deliverablesById.get(item.deliverableId) : undefined;
   return (
-    <div className={`lens-card${item.status === "done" ? " is-done" : ""}`} draggable={Boolean(onDrag)} onDragStart={onDrag}>
+    <div className={`lens-card wk-card${item.status === "done" ? " is-done" : ""}`} draggable={Boolean(onDrag)} onDragStart={onDrag}>
       <button type="button" className="item-open" onClick={() => p.onOpen(item)}>{item.title}</button>
       {why && <span className="small muted">Waiting on {why}</span>}
       <span className="lens-meta">
-        {item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
-        {item.dueDate && <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
-        {owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={20} />}
+        {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
+        {shows("labels") && <LabelChips item={item} p={p} />}
+        {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
+        {shows("deliverable") && deliverable && <span className="small muted wk-clip">{deliverable.name}</span>}
+        {shows("progress") && roll?.percent !== undefined && <span className="small muted" title="Sub-items done">{roll.done}/{roll.total}</span>}
+        {shows("due") && item.dueDate && <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
+        {shows("assignee") && owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={24} />}
       </span>
+      {children}
     </div>
   );
 }
 
 
-/** A one-line add: a title, and a date on the timeline */
+/** A one-line add: a title, and a date when `dated` */
 export function QuickAdd({ onAdd, dated, label }: { onAdd: (title: string, due?: string) => Promise<boolean>; dated?: boolean; label: string }) {
   const [title, setTitle] = useState("");
   const [due, setDue] = useState("");
@@ -47,5 +93,38 @@ export function QuickAdd({ onAdd, dated, label }: { onAdd: (title: string, due?:
       {dated && <input type="date" aria-label="Date" value={due} onChange={(e) => setDue(e.target.value)} />}
       <button className="icon-act" disabled={!title.trim() || busy} aria-label="Add"><Plus size={18} aria-hidden="true" /></button>
     </form>
+  );
+}
+
+
+/** The keyboard and touch way to date an item: a button that opens its due date (and start date when `start`) in place, with a way to clear them. Escape closes it and hands focus back */
+export function DateMenu({ item, start, onSet }: { item: Item; start?: boolean; onSet: (body: Record<string, string | null>) => void }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const form = useRef<HTMLSpanElement>(null);
+  // The first date takes focus when it opens, so the keyboard can go straight on
+  useEffect(() => { if (open) form.current?.querySelector("input")?.focus(); }, [open]);
+  const key = (e: KeyboardEvent) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    setOpen(false);
+    button.current?.focus();
+  };
+  const set = (body: Record<string, string | null> | undefined) => { if (body) onSet(body); };
+  return (
+    <span className="wk-dm" onKeyDown={key}>
+      <button ref={button} type="button" className="wk-dm-btn" aria-label={`Dates for ${item.title}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <CalendarDays size={16} aria-hidden="true" />
+      </button>
+      {open && (
+        <span className="wk-dm-form" role="group" aria-label={`Dates for ${item.title}`} ref={form}>
+          {start && <label>Start <input type="date" value={item.startDate ?? ""} onChange={(e) => set(setStart(item, e.target.value || null))} /></label>}
+          <label>Due <input type="date" value={item.dueDate ?? ""} onChange={(e) => set(setDue(item, e.target.value || null))} /></label>
+          {(item.dueDate || (start && item.startDate)) && (
+            <button type="button" className="wk-clear" onClick={() => { set({ dueDate: null, ...(start ? { startDate: null } : {}) }); setOpen(false); button.current?.focus(); }}>Clear</button>
+          )}
+        </span>
+      )}
+    </span>
   );
 }

@@ -14,6 +14,7 @@
 //   - `editable` says whether the person may change work; `operator` whether this is neon1. A client
 //     (`!operator`) gets a calm, read-mostly layout: no quick add, no planning fields
 //   - `patch` changes one field of an item and refreshes; `add` makes a task and refreshes
+//   - `setSort` (when given) changes the view's Order by; the spreadsheet's headers use it
 //
 // To add a layout: put a component taking WorkLayoutProps in work/, add its id to LayoutId, and add one
 // entry to LAYOUTS in work/layouts.tsx (its label, icon, and component). Nothing else changes: the
@@ -25,7 +26,7 @@ import type { MemberRow } from "../lib/types.ts";
 
 
 /** The layouts that exist, by their address and stored name. Add a layout's id here and to LAYOUTS */
-export type LayoutId = "list" | "board" | "timeline";
+export type LayoutId = "list" | "board" | "sheet" | "calendar" | "timeline";
 
 
 /** Row properties a person can show or hide in a list */
@@ -77,5 +78,7 @@ export interface WorkLayoutProps {
   editable: boolean;
   operator: boolean;
   patch: (item: Item, body: Record<string, unknown>) => Promise<void>;
+  // Changes Order by (a spreadsheet's header click); absent when a layout may not reorder the view
+  setSort?: (sort: ViewSort[]) => void;
   add: (title: string, extra?: Record<string, unknown>) => Promise<boolean>;
 }
