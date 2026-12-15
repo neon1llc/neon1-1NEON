@@ -80,6 +80,7 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
       <span className="wk-main">
         <button type="button" className="item-open wk-title" data-wk-row onClick={() => p.onOpen(item)}>{item.title}</button>
         {item.archivedAt && <span className="tag">Archived</span>}
+        {item.archivedAt && p.operator && <Unarchive item={item} pid={p.project.id} />}
         {decision && <span className="tag pl-decision">{decision}</span>}
         {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
         {shows("labels") && labels.length > 0 && (
@@ -87,13 +88,12 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
         )}
       </span>
       <span className="wk-meta">
-        {shows("progress") && roll?.percent !== undefined && <span className="small muted" title="Sub-items done">{roll.done}/{roll.total}</span>}
-        {shows("deliverable") && deliverable && <span className="small muted wk-clip">{deliverable.name}</span>}
-        {shows("part") && part && <span className="small muted wk-clip">{part.name}</span>}
-        {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
-        {shows("due") && item.dueDate && <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
-        {shows("assignee") && owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={24} />}
-        {item.archivedAt && p.operator && <Unarchive item={item} pid={p.project.id} />}
+        {shows("progress") && <span className="small muted wk-c wk-c-prog" title={roll?.percent !== undefined ? "Sub-items done" : undefined}>{roll?.percent !== undefined && `${roll.done}/${roll.total}`}</span>}
+        {shows("deliverable") && <span className="small muted wk-c wk-c-deliv" title={deliverable?.name}>{deliverable?.name}</span>}
+        {shows("part") && <span className="small muted wk-c wk-c-part" title={part?.name}>{part?.name}</span>}
+        {shows("priority") && <span className={`small wk-c wk-c-prio${prio !== "none" ? ` wk-prio wk-prio-${prio}` : ""}`}>{prio !== "none" && PRIORITY_WORDS[prio]}</span>}
+        {shows("due") && <span className={`small wk-c wk-c-due ${late ? "due-late" : "muted"}`}>{item.dueDate && <>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</>}</span>}
+        {shows("assignee") && <span className="wk-c wk-c-who">{owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={24} />}</span>}
       </span>
     </li>
   );

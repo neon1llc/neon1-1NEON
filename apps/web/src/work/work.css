@@ -78,13 +78,22 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk-row[data-state="done"] .wk-state { color: var(--ok); }
 .wk-row[data-state="blocked"] .wk-state { color: var(--red); }
 .wk-main { display: flex; flex-wrap: wrap; align-items: center; align-content: center; min-height: var(--sp-5); gap: var(--sp-1) var(--sp-2); min-width: 0; }
+.wk-main .btn { min-height: var(--sp-5); padding-block: 0; }
 .wk-title { min-width: 0; text-align: start; overflow-wrap: anywhere; }
 .wk-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
 .wk-labels { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .wk-label { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); }
 .wk-label i { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
+/* Each property is a column of one width for every row, so the same property sits at the same x down the list; the title takes the rest. Dates end at the column's right edge, the rest start at its left */
+.wk-rows { --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: var(--sp-5); }
 .wk-meta { display: flex; align-items: center; justify-content: flex-end; min-height: var(--sp-5); gap: var(--sp-3); min-width: 0; }
-.wk-meta:empty { display: none; }
+.wk-meta:empty, .wk-meta:not(:has(> :not(:empty))) { display: none; }
+.wk-c { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-c-prog { width: var(--wk-w-prog); text-align: end; }
+.wk-c-deliv, .wk-c-part { width: var(--wk-w-deliv); }
+.wk-c-prio { width: var(--wk-w-prio); }
+.wk-c-due { width: var(--wk-w-due); text-align: end; }
+.wk-c-who { display: flex; justify-content: flex-end; width: var(--wk-w-who); overflow: visible; }
 .wk-clip { max-width: calc(var(--sp-7) * 3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk-prio-urgent { color: var(--red); font-weight: 600; }
 .wk-prio-high { color: var(--amber); font-weight: 600; }
@@ -95,14 +104,22 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk-empty { margin: var(--sp-4) 0; }
 
 
-/* --- Phone: a row takes two lines, the title over its details, and nothing scrolls sideways --- */
+/* --- Narrow: a row takes two lines, the title over its details (empty columns drop out), and nothing scrolls sideways --- */
+@media (max-width: 960px) {
+  .wk-row { grid-template-columns: auto minmax(0, 1fr); }
+  .wk-meta { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
+  .wk-c { width: auto; }
+  .wk-c:empty { display: none; }
+  .wk-c-prog, .wk-c-due { text-align: start; }
+}
+
+
+/* --- Phone --- */
 @media (max-width: 640px) {
   .wk-pop-wrap { position: static; }
   .wk-pop, .wk-display .wk-pop { inset-inline-start: 0; inset-inline-end: 0; max-width: none; min-width: 0; }
   .wk-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .wk-tab { flex: none; white-space: nowrap; }
-  .wk-row { grid-template-columns: auto minmax(0, 1fr); }
-  .wk-meta { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
   .wk-layouts button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wk-q { flex: 1 0 100%; }
   .wk-display { margin-inline-start: auto; }
