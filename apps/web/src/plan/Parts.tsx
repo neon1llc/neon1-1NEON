@@ -1,0 +1,89 @@
+// apps/web/src/plan/Parts.tsx - A project's time-boxed parts, as Plane's Cycles page and GitHub Projects' iterations lay them
+// out: the part running now at the top (its dates, days left, and progress), then Upcoming and Past as compact rows.
+// Everyone on the project reads it; only neon1 adds, changes, and deletes parts, and adds work to one. There is no
+// burndown chart: an item doesn't record the day it joined a part, so a chart of done against total would only guess.
+
+
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import type { Item } from "@1neon/domain";
+import { Act, Acts } from "../components/Act.tsx";
+import type { PartRow } from "../lib/work.ts";
+import { Bar, Fold } from "./bits.tsx";
+import { orderParts, partNumber, progressWords, rangeWords, timingWords } from "./planLogic.ts";
+
+
+export interface PartsProps {
+  rows: PartRow[];
+  items: Item[];
+  today: string;
+  editable: boolean;
+  onAdd: () => void;
+  onEdit: (p: PartRow) => void;
+  onRemove: (p: PartRow) => void;
+  // Opens the picker of open work not yet in a part
+  onAddWork: (p: PartRow) => void;
+}
+
+
+/** Edit, Delete, and Add work for one part, for neon1 */
+function PartActs({ part, items, onEdit, onRemove, onAddWork, addWork = true }: { part: PartRow; items: Item[]; onEdit: PartsProps["onEdit"]; onRemove: PartsProps["onRemove"]; onAddWork: PartsProps["onAddWork"]; addWork?: boolean }) {
+  const n = items.filter((i) => i.partId === part.id).length;
+  return (
+    <Acts>
+      {addWork && <Act icon={Plus} label="Add work" title={`Add work to ${part.name}`} run={() => onAddWork(part)} />}
+      <Act icon={Pencil} label="Edit" title={`Edit ${part.name}`} run={() => onEdit(part)} />
+      <Act icon={Trash2} tone="danger" label="Delete" title={`Delete ${part.name}`} run={() => onRemove(part)}
+        confirm={{ title: `Delete ${part.name}?`, body: n ? `Its ${n} ${n === 1 ? "item leaves" : "items leave"} it and stay${n === 1 ? "s" : ""} in the project.` : "Nothing is in it." }} />
+    </Acts>
+  );
+}
+
+
+/** A part as a compact row: name and dates, how far it is, and its bar */
+function PartRowView({ part, today, ...rest }: { part: PartRow; today: string; items: Item[]; editable: boolean; onEdit: PartsProps["onEdit"]; onRemove: PartsProps["onRemove"]; onAddWork: PartsProps["onAddWork"] }) {
+  return (
+    <li className="plan-part" aria-labelledby={`pp-${part.id}`}>
+      <div className="plan-part-main">
+        <b id={`pp-${part.id}`}>{part.name}</b>
+        <span className="small muted">{rangeWords(part, today)} · {timingWords(part, today)}</span>
+        <span className="small mono plan-part-n">{progressWords(part.progress)}</span>
+        {rest.editable && <PartActs part={part} items={rest.items} onEdit={rest.onEdit} onRemove={rest.onRemove} onAddWork={rest.onAddWork} addWork={part.state !== "past"} />}
+      </div>
+      <Bar progress={part.progress} />
+    </li>
+  );
+}
+
+
+export function Parts({ rows, items, today, editable, onAdd, onEdit, onRemove, onAddWork }: PartsProps) {
+  if (!editable && rows.length === 0) return null;
+  const { current, upcoming, past } = orderParts(rows);
+  const row = { today, items, editable, onEdit, onRemove, onAddWork };
+  return (
+    <section className="plan-sec" aria-labelledby="plan-p">
+      <h2 className="section-h" id="plan-p">Parts{rows.length > 0 && <small>{rows.length}</small>}{editable && <button type="button" className="btn btn-ghost btn-sm plan-add" onClick={onAdd}><Plus size={14} aria-hidden="true" />Add part</button>}</h2>
+      {rows.length === 0 && <p className="small muted">None yet.</p>}
+      {current && (
+        <article className="card plan-now" aria-labelledby={`pp-${current.id}`}>
+          <header className="plan-head">
+            <div>
+              <p className="eyebrow">Now · Part {partNumber(rows, current.id).n} of {rows.length}</p>
+              <h3 id={`pp-${current.id}`}>{current.name}</h3>
+            </div>
+            {editable && <PartActs part={current} items={items} onEdit={onEdit} onRemove={onRemove} onAddWork={onAddWork} />}
+          </header>
+          {current.summary && <p className="small muted plan-sum-line">{current.summary}</p>}
+          <p className="plan-meta small"><span className="muted">{rangeWords(current, today)} · {timingWords(current, today)}</span><span className="mono">{progressWords(current.progress)}</span></p>
+          <Bar progress={current.progress} />
+        </article>
+      )}
+      {upcoming.length > 0 && (
+        <div className="plan-group">
+          <h3 className="plan-group-h">Upcoming <small>{upcoming.length}</small></h3>
+          <ul className="plan-parts">{upcoming.map((p) => <PartRowView key={p.id} part={p} {...row} />)}</ul>
+        </div>
+      )}
+      {past.length > 0 && <Fold name="Past" count={past.length}><ul className="plan-parts">{past.map((p) => <PartRowView key={p.id} part={p} {...row} />)}</ul></Fold>}
+    </section>
+  );
+}

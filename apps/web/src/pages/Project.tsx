@@ -10,6 +10,8 @@ import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
 import { WorkView } from "../work/WorkView.tsx";
+import { PlanLens } from "../plan/PlanLens.tsx";
+import { PlanGlance } from "../plan/PlanGlance.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
 import { UpdatesLens } from "../components/Updates.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
@@ -113,7 +115,7 @@ export function ProjectPage() {
   // address (needs, execute, ...) is the NEON lens on that layer
   // The old Board and Timeline addresses open Work on that layout
   if (tabParam === "board" || tabParam === "timeline") return <Navigate replace to={`${base}/work?layout=${tabParam}`} />;
-  const named = (["overview", "page", "updates", "work"] as const).find((l) => l === tabParam);
+  const named = (["overview", "page", "updates", "work", "plan"] as const).find((l) => l === tabParam);
   const lens: Lens = named ?? (tabParam ? "steps" : lensFor(p));
   // NEON opens on the layer of the project's stage: Decide opens Needs, Build opens Execute
   const lanes = stagesFor(org, p);
@@ -168,6 +170,7 @@ export function ProjectPage() {
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <UpdatesLens project={p} base={base} />}
       {lens === "work" && <WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} />}
+      {lens === "plan" && <PlanLens project={p} items={items} kindLabel={kindLabel} />}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
       <div className="slide-stage">
@@ -585,6 +588,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         )}
         {!editing && <PageBrief project={p} base={base} />}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
+        {!editing && <PlanGlance project={p} base={base} />}
         {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project level files, and archiving */}

@@ -1,0 +1,43 @@
+// apps/web/src/plan/PlanGlance.tsx - One compact card on a project's Overview: the part running now and the open deliverable due
+// soonest, each with its progress, and a link into Plan. It shows nothing until something is planned.
+
+
+import type { Project } from "@1neon/domain";
+import { todayIn } from "@1neon/domain";
+import { Link } from "react-router";
+import { useOrg } from "../components/Shell.tsx";
+import { useDeliverables, useParts } from "../lib/work.ts";
+import { dueWords, isComplete, lateWords, nearestDeliverable, orderParts, progressWords, timingWords } from "./planLogic.ts";
+import "./plan.css";
+
+
+export function PlanGlance({ project: p, base }: { project: Project; base: string }) {
+  const { org } = useOrg();
+  const ds = useDeliverables(org.id, p.id).data;
+  const ps = useParts(org.id, p.id).data;
+  if (!ds || !ps) return null;
+  const today = todayIn(org.timeZone);
+  const part = orderParts(ps).current;
+  const next = nearestDeliverable(ds);
+  if (!part && !next) return null;
+  const due = next && dueWords(next.dueDate, today, isComplete(next.progress));
+  return (
+    <section className="card plan-glance" aria-labelledby="plan-g">
+      <h2 className="card-h" id="plan-g"><Link to={`${base}/plan`}>Plan</Link></h2>
+      <ul className="plan-g-list">
+        {part && (
+          <li>
+            <span className="im-what"><b>{part.name}</b><span className="small muted">{timingWords(part, today)}</span></span>
+            <span className="small mono">{progressWords(part.progress)}</span>
+          </li>
+        )}
+        {next && due && (
+          <li>
+            <span className="im-what"><b>{next.name}</b><span className={`small ${due.late ? "due-late" : "muted"}`}>{due.text}{due.late > 0 && <> · {lateWords(due.late)}</>}</span></span>
+            <span className="small mono">{progressWords(next.progress)}</span>
+          </li>
+        )}
+      </ul>
+    </section>
+  );
+}

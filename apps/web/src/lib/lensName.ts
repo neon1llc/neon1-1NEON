@@ -3,7 +3,7 @@
 
 
 /** The lenses a project can be viewed through (pages/Lenses.tsx lists them with their words) */
-export const LENS_IDS = ["overview", "page", "updates", "work", "steps"] as const;
+export const LENS_IDS = ["overview", "page", "updates", "work", "plan", "steps"] as const;
 export type Lens = (typeof LENS_IDS)[number];
 
 

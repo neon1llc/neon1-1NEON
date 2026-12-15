@@ -23,7 +23,7 @@ import { Act } from "../components/Act.tsx";
 // The kinds of work, Blank first, then lightest to most involved, Quick fix among them
 const KINDS = TEMPLATES.filter((t) => !t.legacy).sort((a, b) => (a.id === "blank" ? -1 : b.id === "blank" ? 1 : a.level - b.level));
 // One line under each lens: what you'd do there
-const LENS_LINE: Record<Exclude<Lens, "overview">, string> = {
+const LENS_LINE: Record<Exclude<Lens, "overview" | "plan">, string> = {
   page: "One shared page everyone writes in. Notes, needs, ideas, links.",
   updates: "Messages to everyone on it, answered here or by email, beside what changed.",
   work: "Every item as a list, a board, or a timeline. Filter it, group it, and keep the views you use.",
@@ -31,8 +31,8 @@ const LENS_LINE: Record<Exclude<Lens, "overview">, string> = {
 };
 
 
-// The project stores the lens names it knew before Work: Work opens on its board until the domain names it
-const storedLens = (l: Exclude<Lens, "overview">) => (l === "work" ? "board" : l);
+// What the project stores as the lens it opens on. Plan is never a starting choice: nothing is planned yet
+const storedLens = (l: Exclude<Lens, "overview" | "plan">) => l;
 
 
 // One form, one create call; only editors and admins get it
@@ -43,7 +43,7 @@ export function NewProject() {
   const toast = useToast();
   const refresh = useRefresh(org.id);
   // Clients start on the shared page, neon1 on NEON
-  const [lens, setLens] = useState<Exclude<Lens, "overview">>(me.operator ? "steps" : "page");
+  const [lens, setLens] = useState<Exclude<Lens, "overview" | "plan">>(me.operator ? "steps" : "page");
   const [kind, setKind] = useState("blank");
   const [name, setName] = useState("");
   const [projectSummary, setSummary] = useState("");
@@ -100,13 +100,13 @@ export function NewProject() {
           <legend>How do you like to see the work?</legend>
           <div className="options np-lenses">
             {/* Every project has an Overview, so the choice is among the ways to work */}
-            {LENSES.filter((l) => l.id !== "overview").map((l) => {
+            {LENSES.filter((l) => l.id !== "overview" && l.id !== "plan").map((l) => {
               const Icon = l.icon;
               return (
                 <label key={l.id} className={`card option np-lens${lens === l.id ? " rec" : ""}`}>
-                  <input type="radio" name="lens" value={l.id} checked={lens === l.id} onChange={() => setLens(l.id as Exclude<Lens, "overview">)} className="sr" />
+                  <input type="radio" name="lens" value={l.id} checked={lens === l.id} onChange={() => setLens(l.id as Exclude<Lens, "overview" | "plan">)} className="sr" />
                   <span className="np-lens-head"><Icon size={18} aria-hidden="true" /><b>{l.label}</b></span>
-                  <span className="helper">{LENS_LINE[l.id as Exclude<Lens, "overview">]}</span>
+                  <span className="helper">{LENS_LINE[l.id as Exclude<Lens, "overview" | "plan">]}</span>
                 </label>
               );
             })}

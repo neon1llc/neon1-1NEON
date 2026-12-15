@@ -102,7 +102,7 @@ export const CreateProjectInput = z.object({
   flow: id.optional(),
   start: z.enum(["intake", "proposal"]).default("intake"),
   // The picture the project opens on (Project.lens)
-  lens: z.enum(["page", "updates", "board", "timeline", "steps"]).optional(),
+  lens: z.enum(["page", "updates", "board", "timeline", "work", "plan", "steps"]).optional(),
   summary: z.string().max(500).default(""),
   outcome: z.string().max(500).default(""),
   example: z.string().max(2000).default(""),
@@ -129,7 +129,7 @@ export const UpdateProjectInput = z.object({
   workflow: z.enum(["neon", "bench"]).optional(),
   // null goes back to the type's or the organization's workflow
   flow: id.nullable().optional(),
-  lens: z.enum(["page", "updates", "board", "timeline", "steps"]).optional(),
+  lens: z.enum(["page", "updates", "board", "timeline", "work", "plan", "steps"]).optional(),
 });
 
 

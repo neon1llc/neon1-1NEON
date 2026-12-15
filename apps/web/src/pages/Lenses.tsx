@@ -1,15 +1,16 @@
 // apps/web/src/pages/Lenses.tsx - Ways to look at one project: its Overview (what it is, where it stands,
 // who's on it), the shared Page (write it down), Updates (talk it through, components/Updates.tsx), Work
-// (the items as a list, board, or timeline, work/WorkView.tsx), and NEON (the four layers, in Project.tsx).
+// (the items as a list, board, or timeline, work/WorkView.tsx), Plan (what is being delivered, and in which
+// parts, plan/PlanLens.tsx), and NEON (the four layers, in Project.tsx).
 // Every lens shows the same items, files, and decisions, so switching loses nothing; what's waiting on
 // someone (the quote, the approval, the handover) shows above every lens the same way. Overview comes first
 // and stands on its own, as in Asana's and Linear's project tabs; NEON is one view among peers, not the container.
 // References: Notion's and Asana's views over one set of rows, Basecamp's Docs and Schedule, Trello's
-// board, Linear's project page with its document, Plane's work item layouts.
+// board, Linear's project page with its document, Plane's work item layouts, Plane's Modules and Cycles for Plan.
 
 
 import type { Project } from "@1neon/domain";
-import { FileText, LayoutDashboard, Layers, ListChecks, MessagesSquare } from "lucide-react";
+import { FileText, LayoutDashboard, Layers, ListChecks, MessagesSquare, Milestone } from "lucide-react";
 import { NavLink } from "react-router";
 import { PageEditor } from "../components/PageEditor.tsx";
 import { pagesPath } from "../components/Write.tsx";
@@ -20,12 +21,14 @@ import { prefs } from "../lib/prefs.ts";
 
 /** The lenses, in the order the switch shows them. Updates is the project's conversation and what changed.
  * NEON keeps the stored ID "steps", so saved choices need no migration. Work is the list, board, and timeline
- * in one place; the older "board" and "timeline" lenses live on as its layouts (see lensFor) */
+ * in one place; the older "board" and "timeline" lenses live on as its layouts (see lensFor). Plan sits between
+ * Work and NEON: what is being delivered and when, as deliverables and parts */
 export const LENSES = [
   { id: "overview", label: "Overview", hint: "What it is and where it stands", icon: LayoutDashboard },
   { id: "page", label: "Page", hint: "Write it down", icon: FileText },
   { id: "updates", label: "Updates", hint: "Talk it through", icon: MessagesSquare },
   { id: "work", label: "Work", hint: "List, board, and timeline", icon: ListChecks },
+  { id: "plan", label: "Plan", hint: "Deliverables and parts", icon: Milestone },
   { id: "steps", label: "NEON", hint: "Needs, Execute, Observe, Normalize", icon: Layers },
 ] as const;
 export type { Lens };
