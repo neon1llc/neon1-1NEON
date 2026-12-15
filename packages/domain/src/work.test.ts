@@ -3,13 +3,14 @@
 
 
 import { describe, expect, it } from "vitest";
-import { Item, WORK_STATUSES, isFinished, settableStatus } from "./model.ts";
+import { Item, WORK_STATUSES, isFinished, settableStatus, type ItemKind } from "./model.ts";
 import { MAX_DEPTH, archiveProblem, datesProblem, isOpenWork, isOverdue, parentProblem, priorityOf, rollups, triageOf, triageProblem } from "./work.ts";
 
 
 // A stored item as written before these fields existed
 const OLD = { tenantId: "t1", projectId: "p1", id: "i1", kind: "task", title: "Order the switch", body: "", status: "open", rank: "m", fields: {}, version: 1, createdAt: "2026-11-01T00:00:00.000Z", updatedAt: "2026-11-01T00:00:00.000Z", updatedBy: "u1" };
-const n = (id: string, over: Record<string, unknown> = {}) => ({ id, kind: "task", status: "open", parentId: undefined as string | undefined, estimateHours: undefined as number | undefined, loggedHours: undefined as number | undefined, ...over });
+type N = { id: string; kind: ItemKind; status: string; parentId?: string; estimateHours?: number; loggedHours?: number };
+const n = (id: string, over: Partial<N> = {}): N => ({ id, kind: "task", status: "open", ...over });
 
 
 describe("records stored before planning fields", () => {
@@ -43,7 +44,7 @@ describe("work statuses", () => {
   });
 
   it("never count cancelled work as open or overdue", () => {
-    const late = { kind: "task", dueDate: "2026-11-01", archivedAt: undefined };
+    const late = { kind: "task" as const, dueDate: "2026-11-01", archivedAt: undefined };
     expect(isFinished("cancelled")).toBe(true);
     expect(isOpenWork({ ...late, status: "cancelled" })).toBe(false);
     expect(isOverdue({ ...late, status: "cancelled" }, "2026-12-01")).toBe(false);

@@ -3,7 +3,8 @@
 // app apply the same ones.
 
 
-import { RECORD_KINDS, isFinished, type Item, type Priority, type TriageState } from "./model.ts";
+import { z } from "zod";
+import { ItemKind, Priority, RECORD_KINDS, TriageState, id, isFinished, isoDate, versioned, type Item } from "./model.ts";
 
 
 /** Priorities from most to least urgent; the order sorts and groups them */
@@ -185,4 +186,241 @@ export function archiveProblem(i: Pick<Item, "kind" | "status" | "archivedAt">):
   if (!isPlannable(i.kind)) return "Records are kept in view. They can't be archived.";
   if (!isFinished(i.status)) return "Only done or cancelled work can be archived.";
   return undefined;
+}
+
+
+// --- Labels -----------------------------------------------------------------------
+
+/** A label's color is one of the portal's own status and layer tokens (app.css), never a free color, so
+ * it stays readable in every theme */
+export const LabelColor = z.enum(["red", "amber", "ok", "info", "l1", "l2", "l3", "l4"]);
+export type LabelColor = z.infer<typeof LabelColor>;
+
+
+/** A project's label. A label with a parent sits under it as a group; groups go one level deep */
+export const Label = z.object({
+  tenantId: id,
+  projectId: id,
+  id: id,
+  name: z.string().trim().min(1).max(40),
+  color: LabelColor,
+  parentId: id.optional(),
+  ...versioned,
+});
+export type Label = z.infer<typeof Label>;
+
+
+/** Why a label can't be saved as `next`, or undefined when it can. `others` are the project's other labels */
+export function labelProblem(next: { id?: string; name: string; parentId?: string | null }, others: readonly Pick<Label, "id" | "name" | "parentId">[]): string | undefined {
+  const rest = others.filter((l) => l.id !== next.id);
+  if (rest.some((l) => l.name.toLowerCase() === next.name.trim().toLowerCase())) return "This project already has a label with that name.";
+  if (!next.parentId) return undefined;
+  if (next.parentId === next.id) return "A label can't be its own parent.";
+  const parent = rest.find((l) => l.id === next.parentId);
+  if (!parent) return "That parent label is not in this project.";
+  if (parent.parentId) return "Labels group one level deep. Choose a top-level label as the parent.";
+  // A label that already holds others is a group itself, and can't sit under one (it would make a loop or a third level)
+  if (next.id && rest.some((l) => l.parentId === next.id)) return "This label groups others, so it can't have a parent.";
+  return undefined;
+}
+
+
+/** The labels an item shows: those still in the project, in the project's order */
+export function labelsOf(i: Pick<Item, "labelIds">, labels: readonly Label[]): Label[] {
+  const on = new Set(i.labelIds ?? []);
+  return labels.filter((l) => on.has(l.id));
+}
+
+
+// --- Relations --------------------------------------------------------------------
+
+/** How two items relate, as stored once: `from` blocks `to`, is related to it, or duplicates it */
+export const RelationType = z.enum(["blocks", "relates_to", "duplicate_of"]);
+export type RelationType = z.infer<typeof RelationType>;
+
+/** What a request names: the stored types, plus blocked_by, which is "blocks" seen from the other side */
+export const RelationInput = z.enum(["blocks", "blocked_by", "relates_to", "duplicate_of"]);
+export type RelationInput = z.infer<typeof RelationInput>;
+
+/** What one item reads: each stored type from the side it is on */
+export type RelationView = RelationInput | "duplicated_by";
+
+
+/** One stored relation between two items of a project. There is one row per pair of items, whichever way it is read */
+export const Relation = z.object({
+  tenantId: id,
+  projectId: id,
+  id: id,
+  type: RelationType,
+  from: id,
+  to: id,
+  ...versioned,
+});
+export type Relation = z.infer<typeof Relation>;
+
+
+/** A requested relation as it is stored: blocked_by turns around into blocks, and a mutual one keeps its ids in order */
+export function normalizeRelation(type: RelationInput, a: string, b: string): { type: RelationType; from: string; to: string } {
+  if (type === "blocked_by") return { type: "blocks", from: b, to: a };
+  if (type === "relates_to" && b < a) return { type, from: b, to: a };
+  return { type, from: a, to: b };
+}
+
+
+/** The two items in a pair, in order: the one key a pair is stored under, so it can't be stored twice */
+export const pairOf = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+
+
+/** Why `a` and `b` can't be related, or undefined when they can. `existing` are the project's relations */
+export function relationProblem(a: string, b: string, items: readonly Pick<Item, "id" | "kind">[], existing: readonly Pick<Relation, "from" | "to">[]): string | undefined {
+  if (a === b) return "An item can't relate to itself.";
+  for (const x of [a, b]) {
+    const it = items.find((i) => i.id === x);
+    if (!it) return "Both items must be in this project.";
+    if (!isPlannable(it.kind)) return "Records can't be related.";
+  }
+  const pair = pairOf(a, b);
+  if (existing.some((r) => pairOf(r.from, r.to) === pair)) return "These two items are already related. Remove that relation to choose another.";
+  return undefined;
+}
+
+
+/** Every relation an item is in, read from its side: blocks and blocked_by are each other's inverse, as are duplicate_of and duplicated_by */
+export function relationsOf(itemId: string, relations: readonly Relation[]): { id: string; type: RelationView; itemId: string }[] {
+  const inverse: Record<RelationType, RelationView> = { blocks: "blocked_by", relates_to: "relates_to", duplicate_of: "duplicated_by" };
+  return relations
+    .filter((r) => r.from === itemId || r.to === itemId)
+    .map((r) => (r.from === itemId ? { id: r.id, type: r.type, itemId: r.to } : { id: r.id, type: inverse[r.type], itemId: r.from }));
+}
+
+
+// --- Deliverables -----------------------------------------------------------------
+
+/** A named group of a project's items that counts toward one thing the client is getting. Everyone on the
+ * project reads it, with its progress; an item joins by naming it (Item.deliverableId) */
+export const Deliverable = z.object({
+  tenantId: id,
+  projectId: id,
+  id: id,
+  name: z.string().trim().min(1).max(120),
+  summary: z.string().max(500).default(""),
+  dueDate: z.string().date().optional(),
+  ...versioned,
+});
+export type Deliverable = z.infer<typeof Deliverable>;
+
+
+/** How far a deliverable is: its items done out of those that count (cancelled ones are left out) */
+export function deliverableProgress(d: Pick<Deliverable, "id">, items: readonly Pick<Item, "kind" | "status" | "deliverableId">[]): { done: number; total: number; percent: number | undefined } {
+  const mine = items.filter((i) => i.deliverableId === d.id && isPlannable(i.kind) && i.status !== "cancelled");
+  const done = mine.filter((i) => i.status === "done").length;
+  return { done, total: mine.length, percent: mine.length ? Math.round((100 * done) / mine.length) : undefined };
+}
+
+
+// --- Saved views ------------------------------------------------------------------
+
+/** What a saved view keeps: which items, how they are grouped, and in what order */
+export const ViewFilter = z.object({
+  kinds: z.array(ItemKind).max(30).optional(),
+  statuses: z.array(z.string().max(24)).max(10).optional(),
+  priorities: z.array(Priority).max(5).optional(),
+  labelIds: z.array(id).max(20).optional(),
+  // A person, or null for unassigned
+  assigneeId: id.nullable().optional(),
+  deliverableId: id.optional(),
+  triage: z.array(TriageState).max(5).optional(),
+  dueBefore: z.string().date().optional(),
+  dueAfter: z.string().date().optional(),
+  text: z.string().trim().max(80).optional(),
+  // Put-away work stays out unless the view asks for it
+  archived: z.enum(["hide", "include", "only"]).default("hide"),
+});
+export type ViewFilter = z.infer<typeof ViewFilter>;
+
+export const ViewGroup = z.enum(["none", "status", "priority", "assignee", "label", "deliverable", "kind", "parent"]);
+export type ViewGroup = z.infer<typeof ViewGroup>;
+
+export const ViewSort = z.object({ field: z.enum(["priority", "dueDate", "startDate", "status", "title", "updated", "created", "rank"]), dir: z.enum(["asc", "desc"]).default("asc") });
+export type ViewSort = z.infer<typeof ViewSort>;
+
+/** A person's saved view in one organization, optionally for one project. It is neon1's working tool, so
+ * only neon1 reads and writes them */
+export const SavedView = z.object({
+  tenantId: id,
+  userId: id,
+  id: id,
+  name: z.string().trim().min(1).max(60),
+  projectId: id.optional(),
+  filter: ViewFilter.default({ archived: "hide" }),
+  group: ViewGroup.default("none"),
+  sort: z.array(ViewSort).max(3).default([]),
+  ...versioned,
+});
+export type SavedView = z.infer<typeof SavedView>;
+
+
+/** Saved views one person may keep in an organization */
+export const MAX_VIEWS = 50;
+
+
+/** The items a view's filter keeps, in its sort order, then grouped. Items pass the filter all at once, so a
+ * group only holds what the filter kept; groups come in the order their first item sorts */
+export function runView(view: Pick<SavedView, "filter" | "group" | "sort">, items: readonly Item[], today: string): { key: string; items: Item[] }[] {
+  const f = view.filter;
+  const text = f.text?.toLowerCase();
+  const kept = items.filter((i) => {
+    if (f.archived === "hide" ? i.archivedAt : f.archived === "only" ? !i.archivedAt : false) return false;
+    if (f.kinds?.length && !f.kinds.includes(i.kind)) return false;
+    if (f.statuses?.length && !f.statuses.includes(i.status)) return false;
+    if (f.priorities?.length && !f.priorities.includes(priorityOf(i))) return false;
+    if (f.labelIds?.length && !f.labelIds.some((l) => i.labelIds?.includes(l))) return false;
+    if (f.assigneeId !== undefined && (i.assigneeId ?? null) !== f.assigneeId) return false;
+    if (f.deliverableId && i.deliverableId !== f.deliverableId) return false;
+    // Only requests are triaged, so a triage filter keeps requests alone
+    if (f.triage?.length) { const t = triageOf(i, today); if (!t || !f.triage.includes(t)) return false; }
+    if (f.dueBefore && !(i.dueDate && i.dueDate <= f.dueBefore)) return false;
+    if (f.dueAfter && !(i.dueDate && i.dueDate >= f.dueAfter)) return false;
+    return !text || i.title.toLowerCase().includes(text) || i.body.toLowerCase().includes(text);
+  });
+  // An item with no value for a field sorts last, in either direction
+  const value = (i: Item, field: ViewSort["field"]): string | number | undefined => {
+    switch (field) {
+      case "priority": return PRIORITY_ORDER.indexOf(priorityOf(i));
+      case "dueDate": return i.dueDate;
+      case "startDate": return i.startDate;
+      case "status": return i.status;
+      case "title": return i.title.toLowerCase();
+      case "updated": return i.updatedAt;
+      case "created": return i.createdAt;
+      case "rank": return i.rank;
+    }
+  };
+  const order = view.sort.length ? view.sort : [{ field: "rank" as const, dir: "asc" as const }];
+  const sorted = [...kept].sort((a, b) => {
+    for (const s of order) {
+      const x = value(a, s.field), y = value(b, s.field);
+      if (x === y) continue;
+      if (x === undefined) return 1;
+      if (y === undefined) return -1;
+      return (x < y ? -1 : 1) * (s.dir === "desc" ? -1 : 1);
+    }
+    return 0;
+  });
+  if (view.group === "none") return [{ key: "all", items: sorted }];
+  // An item with several labels sits in each label's group
+  const keysOf = (i: Item): string[] => {
+    switch (view.group) {
+      case "status": return [i.status];
+      case "priority": return [priorityOf(i)];
+      case "assignee": return [i.assigneeId ?? "unassigned"];
+      case "label": return i.labelIds?.length ? i.labelIds : ["none"];
+      case "deliverable": return [i.deliverableId ?? "none"];
+      case "kind": return [i.kind];
+      default: return [i.parentId ?? "none"];
+    }
+  };
+  const groups = new Map<string, Item[]>();
+  for (const i of sorted) for (const k of keysOf(i)) groups.set(k, [...(groups.get(k) ?? []), i]);
+  return [...groups].map(([key, list]) => ({ key, items: list }));
 }
