@@ -80,6 +80,33 @@ export function spanPart(i: Pick<Item, "startDate" | "dueDate">, day: string): "
 }
 
 
+/** One item's mark in a week: the columns it runs over (0 is Monday), the lane it sits in, and whether it carries on from the week before or into the week after */
+export interface WeekSlot<T> { item: T; from: number; to: number; lane: number; bar: boolean; before: boolean; after: boolean }
+
+
+/** Lays a week out in `lanes` rows: items with a start and a due date are bars across their days, the rest are one-day chips; bars take the first lanes, longest first, then chips in the order given. `more[c]` holds the items on column c that found no lane */
+export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: readonly T[], week: readonly string[], lanes: number): { slots: WeekSlot<T>[]; more: T[][] } {
+  const first = week[0]!;
+  const last = week[week.length - 1]!;
+  const marks = items.flatMap((item) => {
+    const s = spanOf(item);
+    if (!s || s.end < first || s.start > last) return [];
+    return [{ item, from: Math.max(0, daysBetween(first, s.start)), to: Math.min(week.length - 1, daysBetween(first, s.end)), bar: s.start < s.end, before: s.start < first, after: s.end > last }];
+  });
+  const order = [...marks.filter((m) => m.bar).sort((a, b) => a.from - b.from || (b.to - b.from) - (a.to - a.from)), ...marks.filter((m) => !m.bar)];
+  const taken: boolean[][] = Array.from({ length: lanes }, () => Array<boolean>(week.length).fill(false));
+  const slots: WeekSlot<T>[] = [];
+  const more: T[][] = week.map(() => []);
+  for (const m of order) {
+    const lane = taken.findIndex((row) => row.slice(m.from, m.to + 1).every((t) => !t));
+    if (lane < 0) { for (let c = m.from; c <= m.to; c++) more[c]!.push(m.item); continue; }
+    taken[lane]!.fill(true, m.from, m.to + 1);
+    slots.push({ ...m, lane });
+  }
+  return { slots, more };
+}
+
+
 /** What dropping an item on a day changes. A dated item moves by the days between where it was picked up and the drop, keeping its length; an undated one takes the day as its due date */
 export function moveDates(item: Pick<Item, "startDate" | "dueDate">, to: string, from?: string): Record<string, string | null> | undefined {
   if (!item.dueDate) return { dueDate: to, ...(item.startDate && item.startDate > to ? { startDate: null } : {}) };

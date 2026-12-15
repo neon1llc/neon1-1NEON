@@ -1,20 +1,22 @@
-// apps/web/src/work/CalendarLayout.tsx - The calendar layout: a month of weeks that start on Monday, each item on
-// its due date (across its days when it also has a start date), a "+N more" for a crowded day, and a tray
-// of work with no date. After Plane's calendar layout: drag an item to another day to change its date, or
-// open its dates from the card, which works from a keyboard or a phone. On a phone the month is a list of the
-// days that have work, so nothing is dragged or squeezed into seven narrow columns.
+// apps/web/src/work/CalendarLayout.tsx - The calendar layout: a month of weeks that start on Monday, every week the same
+// height. Each item is a one-line chip on its due date, or a bar across its days when it has a start date too;
+// a week draws three lanes, and a day's overflow is one "+N more" that opens that day's list. A tray holds work
+// with no date. After Plane's and GitHub Projects' calendars (and Google's month view): drag a chip to another
+// day to change its date, or move the focused chip with Alt and the arrows (a day sideways, a week up or down),
+// or open its dates from the day's list, which works from a keyboard or a phone. On a phone the month is a list
+// of the days that have work, so nothing is dragged or squeezed into seven narrow columns.
 
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { isFinished, isOverdue, type Item } from "@1neon/domain";
 import { dateLabel, daysLate } from "../components/ui.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
-import { addMonths, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, spanPart, weekStart } from "./layoutMath.ts";
+import { addDays, addMonths, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, weekLanes, type WeekSlot } from "./layoutMath.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
 
-// Items a day shows before "+N more"
+// Lanes a week draws before a day says "+N more"
 const MOST = 3;
 
 // What a dragged item carries: which item, and the day it was picked up from
@@ -23,13 +25,18 @@ const CARRY = "application/x-1neon-day";
 // Weekday names, Monday first
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
+/** A custom property on an element's style: where a chip sits in its week's grid */
+const place = (v: Record<string, number>) => v as unknown as CSSProperties;
+
 
 /** The month's weeks of days with their items, a tray for work with no date, and a list of the days with work for a phone */
 export function CalendarLayout(p: WorkLayoutProps) {
   const [anchor, setAnchor] = useState(monthStart(p.today));
-  const [wide, setWide] = useState<ReadonlySet<string>>(new Set());
+  const [more, setMore] = useState<string>();
   const [over, setOver] = useState<string>();
   const o = useOptimistic(p.items);
+  // A chip moved from the keyboard gets its focus back where it lands
+  const back = useRef<string | undefined>(undefined);
   // Dates are neon1's to plan; a client reads the calendar
   const live = p.editable && p.operator;
   // Dropped work has no place on a calendar
@@ -37,58 +44,83 @@ export function CalendarLayout(p: WorkLayoutProps) {
   const dated = work.filter((i) => i.dueDate);
   const tray = work.filter((i) => !i.dueDate && !isFinished(i.status));
   const weeks = monthGrid(anchor);
-  // Lanes: inside a week each item keeps one row, so a span lines up across its days and the weeks stay level
-  const lanes = useMemo(() => {
-    const out = new Map<string, number>();
-    for (const w of monthGrid(anchor)) {
-      const ids = [...new Set(w.flatMap((d) => itemsOn(dated, d).map((i) => i.id)))];
-      const taken: Set<string>[] = [];
-      for (const id of ids) {
-        const i = dated.find((x) => x.id === id)!;
-        const days = w.filter((d) => itemsOn([i], d).length);
-        let k = taken.findIndex((t) => !days.some((d) => t.has(d)));
-        if (k < 0) k = taken.push(new Set()) - 1;
-        days.forEach((d) => taken[k]!.add(d));
-        out.set(`${w[0]}|${id}`, k);
-      }
-    }
-    return out;
-  }, [dated, anchor]);
   const source = (id: string) => p.items.find((i) => i.id === id);
+
+  useEffect(() => {
+    if (!back.current) return;
+    document.querySelector<HTMLElement>(`[data-cal-item="${back.current}"] .item-open`)?.focus();
+    back.current = undefined;
+  }, [work]);
+
+  // A day's list closes on Escape (focus back on its button) and on a press anywhere else
+  useEffect(() => {
+    if (!more) return;
+    const out = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest(`[data-more="${more}"]`)) setMore(undefined); };
+    const key = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      document.querySelector<HTMLElement>(`[data-more="${more}"] .wk-cal-more`)?.focus();
+      setMore(undefined);
+    };
+    addEventListener("pointerdown", out);
+    addEventListener("keydown", key);
+    return () => { removeEventListener("pointerdown", out); removeEventListener("keydown", key); };
+  }, [more]);
 
   // Change an item's dates, shown at once
   const set = (item: Item, body: Record<string, unknown> | undefined) => {
     const src = source(item.id);
     if (src && body) void o.change(p, src, body);
   };
-  const drop = (day: string) => (e: DragEvent) => {
+
+  // The day under a pointer in a week: seven equal columns
+  const dayAt = (week: readonly string[], el: HTMLElement, x: number) => {
+    const r = el.getBoundingClientRect();
+    return week[Math.min(6, Math.max(0, Math.floor(((x - r.left) / r.width) * 7)))]!;
+  };
+  const drop = (week: readonly string[]) => (e: DragEvent<HTMLElement>) => {
     e.preventDefault();
     setOver(undefined);
     try {
       const { id, from } = JSON.parse(e.dataTransfer.getData(CARRY)) as { id: string; from?: string };
       const item = work.find((i) => i.id === id);
-      if (item) set(item, moveDates(item, day, from));
+      if (item) set(item, moveDates(item, dayAt(week, e.currentTarget, e.clientX), from));
     } catch { /* something other than an item was dropped */ }
   };
-  const toggle = (day: string) => setWide(new Set(wide.has(day) ? [...wide].filter((d) => d !== day) : [...wide, day]));
+  // Alt with an arrow moves the focused chip a day (left, right) or a week (up, down)
+  const nudge = (i: Item) => (e: KeyboardEvent) => {
+    const by = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" ? -7 : e.key === "ArrowDown" ? 7 : 0;
+    if (!e.altKey || !by || !i.dueDate) return;
+    e.preventDefault();
+    back.current = i.id;
+    set(i, moveDates(i, addDays(i.dueDate, by)));
+  };
 
-  // An item's chip on a day: its title (on the first day of its span and each week's first), and the dates control
-  const chip = (i: Item, day: string, key: string) => {
-    const part = spanPart(i, day);
-    const named = part === "only" || part === "start" || weekStart(day) === day;
+  // One item's chip or bar in a week, over its columns and in its lane
+  const chip = (week: readonly string[], s: WeekSlot<Item>) => {
+    const i = s.item;
     const late = isOverdue(i, p.today) ? daysLate(i.dueDate) : 0;
+    const words = s.bar ? `${i.title}, ${dateLabel(i.startDate)} to ${dateLabel(i.dueDate)}` : `${i.title}, due ${dateLabel(i.dueDate)}`;
+    const state = i.status === "done" ? "done" : late || i.status === "blocked" ? "late" : i.status === "doing" ? "doing" : "open";
     return (
       <li
-        key={key}
-        className={`wk-cal-chip is-${part}${i.status === "done" ? " is-done" : ""}${late ? " is-late" : ""}`}
+        key={`${week[0]}|${i.id}`}
+        data-cal-item={i.id}
+        className={`wk-cal-chip${s.bar ? " is-bar" : ""}${s.before ? " is-before" : ""}${s.after ? " is-after" : ""} is-${state}`}
+        style={place({ "--c": s.from + 1, "--e": s.to + 2, "--l": s.lane + 2 })}
         draggable={live}
-        onDragStart={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id, from: day })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
+        onKeyDown={live ? nudge(i) : undefined}
+        onDragStart={live ? (e) => {
+          const el = e.currentTarget.closest<HTMLElement>(".wk-cal-week")!;
+          e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id, from: dayAt(week, el, e.clientX) }));
+          e.dataTransfer.setData("text/plain", i.id);
+          e.dataTransfer.effectAllowed = "move";
+        } : undefined}
       >
-        <button type="button" className="item-open" onClick={() => p.onOpen(i)}>
-          {named ? i.title : <span className="sr">{i.title}</span>}
+        <i className="wk-cal-dot" aria-hidden="true" />
+        <button type="button" className="item-open" title={words} onClick={() => p.onOpen(i)}>
+          {i.title}
           {late > 0 && <span className="sr">, {late}d late</span>}
         </button>
-        {live && named && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
       </li>
     );
   };
@@ -109,28 +141,54 @@ export function CalendarLayout(p: WorkLayoutProps) {
       </div>
 
       <div className="wk-cal-grid">
-        {WEEKDAYS.map((d) => <span key={d} className="wk-cal-dow">{d}</span>)}
-        {weeks.flat().map((day) => {
-          const wk = weekStart(day);
-          const here = itemsOn(dated, day).sort((a, b) => lanes.get(`${wk}|${a.id}`)! - lanes.get(`${wk}|${b.id}`)!);
-          const all = wide.has(day);
-          const rows = weeks.find((w) => w[0] === wk)!.flatMap((d) => itemsOn(dated, d)).map((i) => lanes.get(`${wk}|${i.id}`)! + 1);
-          const depth = all ? Math.max(...rows, 0) : Math.min(MOST, Math.max(...rows, 0));
-          const slots = Array.from({ length: depth }, (_, k) => here.find((i) => lanes.get(`${wk}|${i.id}`) === k));
-          const hidden = all ? 0 : here.filter((i) => lanes.get(`${wk}|${i.id}`)! >= MOST).length;
+        <div className="wk-cal-head">{WEEKDAYS.map((d) => <span key={d} className="wk-cal-dow">{d}</span>)}</div>
+        {weeks.map((week) => {
+          const { slots, more: rest } = weekLanes(dated, week, MOST);
           return (
             <div
-              key={day}
-              className={`wk-cal-day${day.slice(0, 7) !== anchor.slice(0, 7) ? " is-out" : ""}${day === p.today ? " is-today" : ""}${over === day ? " over" : ""}`}
-              role="group"
-              aria-label={longDay(day)}
-              onDragOver={live ? (e) => { e.preventDefault(); setOver(day); } : undefined}
+              key={week[0]}
+              className="wk-cal-week"
+              onDragOver={live ? (e) => { e.preventDefault(); setOver(dayAt(week, e.currentTarget, e.clientX)); } : undefined}
               onDragLeave={live ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(undefined); } : undefined}
-              onDrop={live ? drop(day) : undefined}
+              onDrop={live ? drop(week) : undefined}
             >
-              <span className="wk-cal-n">{day === p.today ? <><span className="sr">Today, </span>{Number(day.slice(8))}</> : Number(day.slice(8))}</span>
-              {slots.length > 0 && <ul className="wk-cal-items">{slots.map((i, k) => i ? chip(i, day, i.id) : <li key={`g${k}`} className="wk-cal-chip is-gap" aria-hidden="true"><span className="item-open">&nbsp;</span></li>)}</ul>}
-              {(hidden > 0 || all) && <button type="button" className="wk-cal-more" aria-expanded={all} onClick={() => toggle(day)}>{all ? "Show less" : `+${hidden} more`}</button>}
+              {week.map((day, c) => (
+                <div
+                  key={day}
+                  className={`wk-cal-day${day.slice(0, 7) !== anchor.slice(0, 7) ? " is-out" : ""}${c > 4 ? " is-weekend" : ""}${day === p.today ? " is-today" : ""}${over === day ? " over" : ""}`}
+                  style={place({ "--c": c + 1 })}
+                  role="group"
+                  aria-label={longDay(day)}
+                >
+                  <span className="wk-cal-n">{day === p.today ? <><span className="sr">Today, </span>{Number(day.slice(8))}</> : Number(day.slice(8))}</span>
+                </div>
+              ))}
+              {slots.length > 0 && <ul className="wk-cal-items">{slots.map((s) => chip(week, s))}</ul>}
+              {week.map((day, c) => {
+                const n = rest[c]!.length;
+                if (!n) return null;
+                const here = itemsOn(dated, day);
+                return (
+                  <div key={day} className={`wk-cal-more-wrap${c > 3 ? " is-right" : ""}`} style={place({ "--c": c + 1 })} data-more={day}>
+                    <button type="button" className="wk-cal-more" aria-expanded={more === day} aria-haspopup="dialog" onClick={() => setMore(more === day ? undefined : day)}>+{n} more</button>
+                    {more === day && (
+                      <div className="wk-cal-pop" role="dialog" aria-label={`Work on ${longDay(day)}`}>
+                        <h3 className="section-h">{longDay(day)} <small>{here.length}</small></h3>
+                        <ul>
+                          {here.map((i) => (
+                            <li key={i.id} className={`wk-cal-row${i.status === "done" ? " is-done" : ""}`}>
+                              <button type="button" className="item-open" onClick={() => { setMore(undefined); p.onOpen(i); }}>{i.title}</button>
+                              {i.startDate && i.startDate < day && <span className="small muted">from {dateLabel(i.startDate)}</span>}
+                              {isOverdue(i, p.today) && <span className="small due-late">{daysLate(i.dueDate)}d late</span>}
+                              {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           );
         })}
@@ -162,10 +220,11 @@ export function CalendarLayout(p: WorkLayoutProps) {
             {tray.map((i) => (
               <li
                 key={i.id}
-                className="wk-cal-chip is-only"
+                className="wk-cal-chip is-only is-open"
                 draggable={live}
                 onDragStart={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
               >
+                <i className="wk-cal-dot" aria-hidden="true" />
                 <button type="button" className="item-open" onClick={() => p.onOpen(i)}>{i.title}</button>
                 {live && <DateMenu item={i} onSet={(body) => set(i, body)} />}
               </li>

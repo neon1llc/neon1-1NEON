@@ -87,6 +87,22 @@ describe("the calendar grid", () => {
     expect(m.spanPart(a, "2026-12-16")).toBe("only");
   });
 
+  it("lays a week out in lanes: bars first across their days, chips after, and what finds no lane goes to its days' overflow", () => {
+    const week = m.monthGrid("2026-12-15")[2]!;
+    const bar = item("bar", { startDate: "2026-12-15", dueDate: "2026-12-17" });
+    const chips = ["x", "y", "z", "v"].map((id) => item(id, { dueDate: "2026-12-16" }));
+    const { slots, more } = m.weekLanes([chips[0]!, bar, ...chips.slice(1)], week, 3);
+    // The bar takes lane 0 over Tue to Thu; the chips share Wednesday's other two lanes
+    expect(slots.find((s) => s.item.id === "bar")).toMatchObject({ from: 1, to: 3, lane: 0, bar: true });
+    expect(slots.filter((s) => !s.bar).map((s) => s.lane)).toEqual([1, 2]);
+    expect(more.map((d) => d.map((i) => i.id))).toEqual([[], [], ["z", "v"], [], [], [], []]);
+    // A span from the week before is squared off at the left
+    const long = item("long", { startDate: "2026-12-10", dueDate: "2026-12-16" });
+    expect(m.weekLanes([long], week, 3).slots[0]).toMatchObject({ from: 0, to: 2, before: true, after: false });
+    // A one-day span is a chip, and work outside the week is left out
+    expect(m.weekLanes([item("s", { startDate: "2026-12-16", dueDate: "2026-12-16" }), item("far", { dueDate: "2027-02-01" })], week, 3).slots.map((s) => [s.item.id, s.bar])).toEqual([["s", false]]);
+  });
+
   it("ignores a start date that passes the due date", () => {
     expect(m.spanOf({ startDate: "2026-12-20", dueDate: "2026-12-16" })).toEqual({ start: "2026-12-16", end: "2026-12-16" });
   });
@@ -288,7 +304,9 @@ describe("what the layouts draw", () => {
     expect(html).toContain("Portal");
     expect(html).toContain("1/4");
     expect(html).toContain("5d late");
-    expect(html).toContain('aria-label="Move Write copy to"');
+    // Moving is the card's "..." menu, not a select on every card
+    expect(html).toContain('aria-label="More for Write copy"');
+    expect(html).not.toContain("wk-move");
     expect(html).toContain('draggable="true"');
   });
 
@@ -298,7 +316,7 @@ describe("what the layouts draw", () => {
     expect(byPriority).toContain(">Urgent ");
     expect(byPriority).toContain(">No priority ");
     const client = renderToStaticMarkup(<BoardLayout {...props({ operator: false }, WORK)} />);
-    expect(client).not.toContain("Move Write copy to");
+    expect(client).not.toContain("More for Write copy");
     expect(client).not.toContain('draggable="true"');
     expect(client).not.toContain("Add to");
   });
@@ -331,9 +349,10 @@ describe("what the layouts draw", () => {
     expect(html).toContain("Pick a name");
     // Cancelled work has no place on a calendar
     expect(html).not.toContain("Dropped");
-    expect(html).toContain("Dates for Write copy");
+    // Dates open from the tray's chips (and a day's list); a chip itself stays one line
+    expect(html).toContain("Dates for Pick a name");
     const client = renderToStaticMarkup(<CalendarLayout {...props({ operator: false }, WORK)} />);
-    expect(client).not.toContain("Dates for Write copy");
+    expect(client).not.toContain("Dates for Pick a name");
     expect(client).not.toContain('draggable="true"');
   });
 
