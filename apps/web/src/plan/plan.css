@@ -14,8 +14,16 @@
 
 
 /* --- Deliverables: a card each --- */
-.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-7) * 6)), 1fr)); gap: var(--sp-4); align-items: start; }
+.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-7) * 6)), 1fr)); gap: var(--sp-4); align-items: stretch; }
 .plan-card, .plan-now { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
+/* A deliverable card takes five rows of its row of cards (name, summary, dates and count, bar, items), so a name or summary
+   that wraps in one card moves the dates and bars of its neighbours with it, and every card in a row is one height */
+.plan-card { grid-row: span 5; grid-template-rows: subgrid; row-gap: var(--sp-2); }
+.plan-card > .plan-head { grid-row: 1; }
+.plan-card > .plan-sum-line { grid-row: 2; }
+.plan-card > .plan-meta { grid-row: 3; }
+.plan-card > .plan-bar { grid-row: 4; }
+.plan-card > .plan-fold { grid-row: 5; }
 .plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
 .plan-head > div { min-width: 0; }
 .plan-head h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }

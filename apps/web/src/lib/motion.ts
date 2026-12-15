@@ -60,6 +60,9 @@ export function aimDropdowns() {
   // Pressing a dropdown focuses it at once: Safari and Firefox on a Mac don't focus a select on a click, so its focus
   // border (the same as a text field's) would otherwise wait until a choice was made
   document.addEventListener("pointerdown", (e) => { const s = at(e.target); if (s) { aimDropdown(s); if (!s.disabled && document.activeElement !== s) s.focus({ preventScroll: true }); } }, true);
+  // Safari (a Mac's and an iPhone's) doesn't focus a button or link a press lands on either, so a dialog or panel the press
+  // opens would have nothing to give focus back to when it closes. The press focuses what was pressed, as other browsers do
+  document.addEventListener("click", (e) => { const b = e.target instanceof Element ? e.target.closest<HTMLElement>("button, a[href], summary, [role=button]") : null; if (b && !(b as HTMLButtonElement).disabled && document.activeElement !== b) b.focus({ preventScroll: true }); }, true);
   document.addEventListener("keydown", (e) => { const s = at(e.target); if (s && (e.key === " " || e.key === "Enter" || (e.altKey && e.key === "ArrowDown"))) aimDropdown(s); }, true);
 }
 

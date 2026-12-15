@@ -67,7 +67,7 @@
     {
      "at": "new-project",
      "title": "New project",
-     "text": "A name and how you like to see the work."
+     "text": "What kind of project, and a name."
     },
     {
      "at": "project-list",
@@ -224,15 +224,15 @@
    "purpose": "Start a project on one screen.",
    "howto": [
     "Only the name is required.",
-    "Pick how you like to see the work: Page, Updates, Work, or NEON (it opens on its current phase). Anyone can switch later, and every project has an Overview.",
-    "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.",
+    "Pick what kind of project it is (Blank, or a service), then name it. Every project has every view and opens on Overview.",
+    "More about it holds what done looks like, an example, the workflow, and measures.",
     "Ask for a quote or a proposal from inside the project."
    ],
    "tour": [
     {
      "at": "wizard",
      "title": "One screen",
-     "text": "A name and how you like to see the work. You can change everything later."
+     "text": "What kind of project, a name, and a sentence. You can change everything later."
     }
    ]
   },

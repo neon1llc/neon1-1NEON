@@ -79,7 +79,12 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk-row[data-state="blocked"] .wk-state { color: var(--red); }
 .wk-main { display: flex; flex-wrap: wrap; align-items: center; align-content: center; min-height: var(--sp-5); gap: var(--sp-1) var(--sp-2); min-width: 0; }
 .wk-main .btn { min-height: var(--sp-5); padding-block: 0; }
+/* Whatever sits beside or under the title takes a whole line step, so a second line is one height whether it holds a tag or labels */
+.wk-main > :not(.wk-title) { display: inline-flex; align-items: center; min-height: var(--sp-5); }
 .wk-title { min-width: 0; text-align: start; overflow-wrap: anywhere; }
+/* A whole-step line height, and padding that brings the title to the row's hit height, so the first line's center is the state icon's center and every row's height is whole pixels, however many lines a title takes */
+.wk-row { --wk-hit: var(--sp-5); }
+.wk-row .wk-title { box-sizing: border-box; line-height: var(--sp-5); padding-block: calc((var(--wk-hit) - var(--sp-5)) / 2); }
 .wk-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
 .wk-labels { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .wk-label { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); }
@@ -88,7 +93,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk-rows { --wk-w-prog: calc(var(--sp-6) + var(--sp-2)); --wk-w-deliv: calc(var(--sp-7) * 3); --wk-w-prio: calc(var(--sp-6) * 2); --wk-w-due: calc(var(--sp-7) * 2 + var(--sp-6)); --wk-w-who: var(--sp-5); }
 .wk-meta { display: flex; align-items: center; justify-content: flex-end; min-height: var(--sp-5); gap: var(--sp-3); min-width: 0; }
 .wk-meta:empty, .wk-meta:not(:has(> :not(:empty))) { display: none; }
-.wk-c { flex: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-c { flex: none; min-width: 0; height: var(--sp-5); line-height: var(--sp-5); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wk-c-prog { width: var(--wk-w-prog); text-align: end; }
 .wk-c-deliv, .wk-c-part { width: var(--wk-w-deliv); }
 .wk-c-prio { width: var(--wk-w-prio); }
@@ -128,6 +133,9 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 
 /* --- Touch: the controls reach a 44px target --- */
 @media (pointer: coarse) {
+  .wk-row { --wk-hit: calc(var(--sp-6) + var(--sp-3)); }
+  /* Unarchive is a whole target, so the second line it sits on is one height for every archived row */
+  .wk-main .btn { min-height: calc(var(--sp-6) + var(--sp-3)); }
   .wk .switch button, .wk-clear, .wk-tab .row-menu-btn { min-height: calc(var(--sp-6) + var(--sp-3)); }
   .wk .switch button, .wk-clear { min-width: calc(var(--sp-6) + var(--sp-3)); }
   .wk-tab .row-menu-btn { min-width: calc(var(--sp-6) + var(--sp-3)); }

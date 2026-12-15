@@ -1,6 +1,7 @@
 // apps/web/src/work/CalendarLayout.tsx - The calendar layout: a month of weeks that start on Monday, every week the same
 // height. Each item is a one-line chip on its due date, or a bar across its days when it has a start date too;
-// a week draws three lanes, and a day's overflow is one "+N more" that opens that day's list. A tray holds work
+// a week draws one lane (a bar shows only when it fits in it), and a day with more than one item says "3 items",
+// which opens that day's list, as Plane's month view stays calm. A tray holds work
 // with no date. After Plane's and GitHub Projects' calendars (and Google's month view): drag a chip to another
 // day to change its date, or move the focused chip with Alt and the arrows (a day sideways, a week up or down),
 // or open its dates from the day's list, which works from a keyboard or a phone. On a phone the month is a list
@@ -16,8 +17,8 @@ import { addDays, addMonths, itemsOn, longDay, monthGrid, monthStart, monthTitle
 import type { WorkLayoutProps } from "./types.ts";
 
 
-// Lanes a week draws before a day says "+N more"
-const MOST = 3;
+// Lanes a week draws: one, so a day reads as one chip and a count
+const MOST = 1;
 
 // What a dragged item carries: which item, and the day it was picked up from
 const CARRY = "application/x-1neon-day";
@@ -149,7 +150,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
       <div className="wk-cal-grid">
         <div className="wk-cal-head">{WEEKDAYS.map((d) => <span key={d} className="wk-cal-dow">{d}</span>)}</div>
         {weeks.map((week) => {
-          const { slots, more: rest } = weekLanes(dated, week, MOST);
+          const { slots, more: left } = weekLanes(dated, week, MOST, true);
           return (
             <div
               key={week[0]}
@@ -171,12 +172,13 @@ export function CalendarLayout(p: WorkLayoutProps) {
               ))}
               {slots.length > 0 && <ul className="wk-cal-items">{slots.map((s) => chip(week, s))}</ul>}
               {week.map((day, c) => {
-                const n = rest[c]!.length;
-                if (!n) return null;
+                // A day with one item shows it alone; with more, the lane holds one and the count opens them all (a bar that shares a day with anything else is counted, not drawn)
                 const here = itemsOn(dated, day);
+                const n = here.length;
+                if (n < 2 && !left[c]!.length) return null;
                 return (
                   <div key={day} className={`wk-cal-more-wrap${c > 3 ? " is-right" : ""}`} style={place({ "--c": c + 1 })} data-more={day}>
-                    <button type="button" className="wk-cal-more" aria-expanded={more === day} aria-haspopup="dialog" onClick={() => setMore(more === day ? undefined : day)}>+{n} more</button>
+                    <button type="button" className="wk-cal-more" aria-expanded={more === day} aria-haspopup="dialog" onClick={() => setMore(more === day ? undefined : day)}>{n} {n === 1 ? "item" : "items"}</button>
                     {more === day && (
                       <div className="wk-cal-pop" role="dialog" aria-label={`Work on ${longDay(day)}`}>
                         <h3 className="section-h">{longDay(day)} <small>{here.length}</small></h3>

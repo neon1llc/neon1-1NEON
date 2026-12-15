@@ -47,7 +47,7 @@ export function LabelChips({ item, p }: { item: Item; p: WorkLayoutProps }) {
 }
 
 
-/** One card: the title on top (two lines at most), then one row of what the view shows (priority, labels, deliverable, sub-items, date) with the owner at its end. `skip` leaves out the property the column already says; `menu` is the card's own "..." menu; `data-card` and `onKeyDown` let a layout move it by keyboard */
+/** One card: the title on top, then what the view shows (priority, labels, sub-items, date, and on a line of its own the deliverable and part), wrapping rather than cutting anything off, with the owner at the end of the first row. `skip` leaves out the property the column already says; `menu` is the card's own "..." menu; `data-card` and `onKeyDown` let a layout move it by keyboard */
 export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p: WorkLayoutProps; skip?: Prop; onDrag?: (e: DragEvent) => void; onKeyDown?: (e: KeyboardEvent) => void; menu?: ReactNode }) {
   const shows = (k: Prop) => k !== skip && p.view.props.includes(k);
   const owner = item.assigneeId ? p.membersById.get(item.assigneeId) : undefined;
@@ -63,17 +63,19 @@ export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p
   return (
     <div className={`lens-card wk-card${item.status === "done" ? " is-done" : ""}`} data-card={item.id} draggable={Boolean(onDrag)} onDragStart={onDrag} onKeyDown={onKeyDown}>
       <div className="wk-card-head">
-        <button type="button" className="item-open" title={item.title} onClick={() => p.onOpen(item)}>{item.title}</button>
+        <button type="button" className="item-open" onClick={() => p.onOpen(item)}>{item.title}</button>
         {menu}
       </div>
       {why && <span className="small muted wk-card-wait">Waiting on {why}</span>}
       <span className="wk-card-meta">
-        {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
-        {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
-        {shows("labels") && <LabelChips item={item} p={p} />}
-        {quiet && <span className="small muted wk-card-q" title={quiet}>{quiet}</span>}
-        {shows("progress") && roll?.percent !== undefined && <span className="small muted" title="Sub-items done">{roll.done}/{roll.total}</span>}
-        {shows("due") && item.dueDate && <span className={`small wk-card-due ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
+        <span className="wk-card-props">
+          {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
+          {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
+          {shows("labels") && <LabelChips item={item} p={p} />}
+          {shows("progress") && roll?.percent !== undefined && <span className="small muted" title="Sub-items done">{roll.done}/{roll.total}</span>}
+          {shows("due") && item.dueDate && <span className={`small wk-card-due ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
+          {quiet && <span className="small muted wk-card-q">{quiet}</span>}
+        </span>
         {shows("assignee") && owner && <span className="wk-card-who"><Avatar id={owner.userId} name={owner.name || owner.email} size={24} /></span>}
       </span>
     </div>

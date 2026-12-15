@@ -84,8 +84,8 @@ export function spanPart(i: Pick<Item, "startDate" | "dueDate">, day: string): "
 export interface WeekSlot<T> { item: T; from: number; to: number; lane: number; bar: boolean; before: boolean; after: boolean }
 
 
-/** Lays a week out in `lanes` rows: items with a start and a due date are bars across their days, the rest are one-day chips; bars take the first lanes, longest first, then chips in the order given. `more[c]` holds the items on column c that found no lane */
-export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: readonly T[], week: readonly string[], lanes: number): { slots: WeekSlot<T>[]; more: T[][] } {
+/** Lays a week out in `lanes` rows: items with a start and a due date are bars across their days, the rest are one-day chips; bars take the first lanes, longest first, then chips in the order given (`chipsFirst` turns that round, so a bar is drawn only where nothing else needs its days). `more[c]` holds the items on column c that found no lane */
+export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: readonly T[], week: readonly string[], lanes: number, chipsFirst = false): { slots: WeekSlot<T>[]; more: T[][] } {
   const first = week[0]!;
   const last = week[week.length - 1]!;
   const marks = items.flatMap((item) => {
@@ -93,7 +93,8 @@ export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: 
     if (!s || s.end < first || s.start > last) return [];
     return [{ item, from: Math.max(0, daysBetween(first, s.start)), to: Math.min(week.length - 1, daysBetween(first, s.end)), bar: s.start < s.end, before: s.start < first, after: s.end > last }];
   });
-  const order = [...marks.filter((m) => m.bar).sort((a, b) => a.from - b.from || (b.to - b.from) - (a.to - a.from)), ...marks.filter((m) => !m.bar)];
+  const bars = marks.filter((m) => m.bar).sort((a, b) => a.from - b.from || (b.to - b.from) - (a.to - a.from));
+  const order = chipsFirst ? [...marks.filter((m) => !m.bar), ...bars] : [...bars, ...marks.filter((m) => !m.bar)];
   const taken: boolean[][] = Array.from({ length: lanes }, () => Array<boolean>(week.length).fill(false));
   const slots: WeekSlot<T>[] = [];
   const more: T[][] = week.map(() => []);

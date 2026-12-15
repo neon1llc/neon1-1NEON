@@ -23,23 +23,22 @@
 .wk-card { gap: var(--sp-2); min-width: 0; transition: border-color var(--t-hover) var(--ease); }
 .wk-card:hover { border-color: var(--line-strong); }
 .wk-card-head { display: flex; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
-.wk-card .item-open { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-.wk-card-head .row-menu { flex: none; margin-block: calc(-1 * var(--sp-1)); margin-inline-end: calc(-1 * var(--sp-1)); }
+.wk-card .item-open { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; line-height: var(--sp-5); }
+.wk-card-head .row-menu { flex: none; margin-block: calc(-1 * var(--sp-1)); }
 .wk-card .row-menu-list { right: 0; top: 100%; translate: none; margin-top: var(--sp-1); }
-.wk-card-wait { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wk-card-meta { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; min-height: var(--sp-5); }
-.wk-card-meta > * { flex: none; }
-.wk-card-meta .wk-labels { flex: 0 1 auto; min-width: calc(var(--sp-7) + var(--sp-4)); flex-wrap: nowrap; overflow: hidden; }
-.wk-card-meta .wk-label { flex: 0 1 auto; min-width: 0; }
-.wk-card-meta .wk-label-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wk-card-meta:empty { display: none; }
-/* When the row is full the quiet text gives way first, then the labels */
-.wk-card-meta .wk-card-q { flex: 0 100 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The date and the owner close the row, the owner at its end */
-.wk-card-due, .wk-card-who { margin-inline-start: auto; }
+.wk-card-wait { overflow-wrap: anywhere; }
+/* The properties wrap onto more lines and the card grows, so nothing on a card is cut off; the owner stays at the end of the first line */
+.wk-card-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--sp-2); min-width: 0; }
+.wk-card-props { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--sp-2); row-gap: var(--sp-1); min-width: 0; }
+.wk-card-props > * { flex: none; max-width: 100%; display: inline-flex; align-items: center; min-height: var(--sp-5); line-height: var(--sp-5); overflow-wrap: anywhere; }
+.wk-card-props .wk-labels { display: contents; }
+.wk-card-props .wk-label { flex: none; max-width: 100%; min-width: 0; margin-block: var(--sp-1); line-height: var(--sp-4); }
+.wk-card-props .wk-label-t { min-width: 0; overflow-wrap: anywhere; }
+.wk-card-meta:not(:has(> :not(:empty))) { display: none; }
+/* The deliverable and part take a line of their own below, whole */
+.wk-card-props .wk-card-q { flex: 1 0 100%; display: block; min-height: 0; padding-block: var(--sp-1); line-height: var(--sp-4); }
 .wk-card-due { white-space: nowrap; }
-.wk-card-who { display: flex; }
-.wk-card-due + .wk-card-who { margin-inline-start: 0; }
+.wk-card-who { display: flex; align-items: center; min-height: var(--sp-5); }
 .wk-bd-col .lens-add input:not([type="date"]) { font-size: var(--fs-ui); }
 
 
@@ -73,11 +72,11 @@
 .wk-cal-nav { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .wk-cal-btn { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--sp-6) + var(--sp-1)); min-height: calc(var(--sp-6) + var(--sp-1)); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--fs-sm) var(--mono); cursor: pointer; }
 .wk-cal-btn:hover { color: var(--accent); border-color: var(--accent); }
-/* The month: weeks of one height. A week is a grid of seven columns over a row for the day numbers, three lanes, and a row for "+N more"; the lanes and rows are tokens, so no week grows or shrinks with its work */
+/* The month: weeks of one height. A week is a grid of seven columns over a row for the day numbers, one lane, and a row for "3 items"; the lane and rows are tokens, so no week grows or shrinks with its work */
 .wk-cal-grid { --cal-lane: calc(var(--sp-5) + var(--sp-1)); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); overflow: clip; }
 .wk-cal-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .wk-cal-dow { padding: var(--sp-1) var(--sp-2); font: var(--fs-xs) var(--mono); color: var(--muted); }
-.wk-cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: var(--sp-6) repeat(3, var(--cal-lane)) var(--sp-5); padding-bottom: var(--sp-1); border-top: 1px solid var(--line); }
+.wk-cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: var(--sp-6) var(--cal-lane) var(--sp-5); padding-bottom: var(--sp-1); border-top: 1px solid var(--line); }
 .wk-cal-head + .wk-cal-week { border-top-color: var(--line-strong); }
 .wk-cal-day { grid-column: var(--c); grid-row: 1 / -1; display: flex; align-items: flex-start; min-width: 0; padding: var(--sp-1); border-inline-end: 1px solid var(--line); }
 .wk-cal-day:nth-child(7) { border-inline-end: 0; }
@@ -103,7 +102,7 @@
 .wk-cal-chip .item-open { flex: 1 1 0; min-width: 0; min-height: 0; font-size: var(--fs-sm); text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 .wk-cal-chip.is-late .item-open { color: var(--red); }
 .wk-cal-chip.is-done .item-open { color: var(--muted); text-decoration: line-through; }
-/* One "+N more" for a day, at the foot of its cell, and the day's list under it */
+/* One "3 items" for a day with more than one, at the foot of its cell, and the day's list under it */
 .wk-cal-more-wrap { grid-column: var(--c); grid-row: -2; position: relative; min-width: 0; padding-inline: var(--sp-1); }
 .wk-cal-more { all: unset; box-sizing: border-box; display: flex; align-items: center; height: var(--sp-5); max-width: 100%; padding: 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: var(--sp-1); }
 .wk-cal-more:hover { background: var(--accent-soft); }
@@ -150,18 +149,21 @@
 .wk-tl-gh > span { position: sticky; inset-inline-start: 0; z-index: 3; padding: var(--sp-2) var(--sp-3); background: var(--panel); border-inline-end: 1px solid var(--line); }
 .wk-tl-gh small { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-tl-track { position: relative; }
-.wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; top: 50%; translate: 0 -50%; cursor: pointer; background: var(--accent); }
+.wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; inset-block: 0; margin-block: auto; cursor: pointer; background: var(--accent); }
 .wk-tl-bar { inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); min-width: var(--sp-3); height: var(--sp-4); border-radius: var(--r-sm); }
-.wk-tl-bar.is-done, .wk-tl-ms.is-done { background: var(--ok); }
-.wk-tl-bar.is-late, .wk-tl-ms.is-late { background: var(--red); }
+.wk-tl-bar.is-done, .wk-tl-ms.is-done::before { background: var(--ok); }
+.wk-tl-bar.is-late, .wk-tl-ms.is-late::before { background: var(--red); }
 .wk-tl-bar:focus-visible, .wk-tl-ms:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-tl-bar.can-drag, .wk-tl-ms.can-drag { cursor: grab; touch-action: pan-x pan-y; }
-.wk-tl-bar.is-held, .wk-tl-ms.is-held { cursor: grabbing; box-shadow: var(--lift-2); }
-.wk-tl-edge { position: absolute; top: 0; bottom: 0; width: var(--sp-2); cursor: ew-resize; }
+.wk-tl-bar.is-held { box-shadow: var(--lift-2); }
+.wk-tl-bar.is-held, .wk-tl-ms.is-held { cursor: grabbing; }
+.wk-tl-ms.is-held::before { box-shadow: var(--lift-2); }
+.wk-tl-edge { position: absolute; z-index: 1; top: 0; bottom: 0; width: var(--sp-2); cursor: ew-resize; }
 .wk-tl-edge-start { inset-inline-start: 0; }
 .wk-tl-edge-end { inset-inline-end: 0; }
-/* A milestone is a diamond centered on its day */
-.wk-tl-ms { inset-inline-start: calc(var(--tl-day) * var(--at) + var(--tl-day) / 2); width: var(--sp-3); height: var(--sp-3); margin-inline-start: calc(var(--sp-3) / -2); rotate: 45deg; border-radius: var(--sp-0); }
+/* A milestone is a diamond centered on its day. The button is the square that takes the press (44px on a touch screen) and its diamond is drawn inside it, so the hit area is not turned with it */
+.wk-tl-ms { --ms-hit: calc(var(--sp-4) + var(--sp-1)); inset-inline-start: calc(var(--tl-day) * var(--at) + var(--tl-day) / 2); width: var(--ms-hit); height: var(--ms-hit); margin-inline-start: calc(var(--ms-hit) / -2); background: none; }
+.wk-tl-ms::before { content: ""; position: absolute; top: 50%; left: 50%; width: var(--sp-3); height: var(--sp-3); translate: -50% -50%; rotate: 45deg; border-radius: var(--sp-0); background: var(--accent); }
 .wk-tl-mark { position: absolute; top: 0; bottom: 0; z-index: 2; inset-inline-start: calc(var(--tl-title) + var(--tl-day) * var(--at)); border-inline-start: 1px solid var(--accent); pointer-events: none; }
 .wk-tl-mark.is-target { border-inline-start-style: dashed; border-inline-start-color: var(--amber); }
 /* Today and the target date are named in the header, over the scale, and run down the rows as a line */
@@ -197,12 +199,14 @@
   .wk-cal-btn, .wk-cell { min-height: calc(var(--sp-6) + var(--sp-3)); }
   .wk-cal-btn { min-width: calc(var(--sp-6) + var(--sp-3)); }
   .wk-sh-sort { min-width: calc(var(--sp-6) + var(--sp-3)); }
-  .wk-tl-bar::after, .wk-tl-ms::after { content: ""; position: absolute; inset: calc(-1 * var(--sp-4)) 0; }
+  /* A bar is thin to look at and 44px to press: a clear layer at least that tall and wide, centered on it */
+  .wk-tl-bar::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, calc(var(--sp-6) + var(--sp-3))); height: calc(var(--sp-6) + var(--sp-3)); translate: -50% -50%; }
+  .wk-tl-ms { --ms-hit: calc(var(--sp-6) + var(--sp-3)); }
   .wk-dm-form input[type="date"], .wk-cell { font-size: var(--fs-input); }
   .wk-sh-sort, .wk-cal-tray .item-open { min-height: calc(var(--sp-6) + var(--sp-3)); }
   .wk-tl { --tl-row: calc(var(--sp-6) + var(--sp-3)); }
   /* The lanes are as tall as a finger, so a week keeps its shape */
   .wk-cal-grid { --cal-lane: calc(var(--sp-6) + var(--sp-3)); }
   .wk-cal-more { height: calc(var(--sp-6) + var(--sp-3)); }
-  .wk-cal-week { grid-template-rows: var(--sp-6) repeat(3, var(--cal-lane)) calc(var(--sp-6) + var(--sp-3)); }
+  .wk-cal-week { grid-template-rows: var(--sp-6) var(--cal-lane) calc(var(--sp-6) + var(--sp-3)); }
 }

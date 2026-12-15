@@ -87,6 +87,16 @@ describe("the calendar grid", () => {
     expect(m.spanPart(a, "2026-12-16")).toBe("only");
   });
 
+  it("with chips first, a bar is drawn only where nothing else needs its days", () => {
+    const week = m.monthGrid("2026-12-15")[2]!;
+    const bar = item("bar", { startDate: "2026-12-15", dueDate: "2026-12-17" });
+    const lone = item("lone", { startDate: "2026-12-18", dueDate: "2026-12-19" });
+    const chip = item("chip", { dueDate: "2026-12-16" });
+    const { slots, more } = m.weekLanes([bar, lone, chip], week, 1, true);
+    expect(slots.map((s) => s.item.id).sort()).toEqual(["chip", "lone"]);
+    expect(more.map((d) => d.map((i) => i.id))).toEqual([[], ["bar"], ["bar"], ["bar"], [], [], []]);
+  });
+
   it("lays a week out in lanes: bars first across their days, chips after, and what finds no lane goes to its days' overflow", () => {
     const week = m.monthGrid("2026-12-15")[2]!;
     const bar = item("bar", { startDate: "2026-12-15", dueDate: "2026-12-17" });
@@ -356,11 +366,15 @@ describe("what the layouts draw", () => {
     expect(client).not.toContain('draggable="true"');
   });
 
-  it("shows a crowded day's overflow", async () => {
+  it("draws one lane a day and says how many items a crowded day has", async () => {
     const { CalendarLayout } = await import("./CalendarLayout.tsx");
     const crowd = ["w", "x", "y", "z", "v"].map((id) => item(id, { dueDate: "2026-12-16" }));
     const html = renderToStaticMarkup(<CalendarLayout {...props({}, crowd)} />);
-    expect(html).toContain("+2 more");
+    // One chip for the day, and the count that opens the rest
+    expect(html).toContain("5 items");
+    expect(html.match(/class="wk-cal-chip /g)).toHaveLength(1);
+    // A day with one item says nothing more
+    expect(renderToStaticMarkup(<CalendarLayout {...props({}, crowd.slice(0, 1))} />)).not.toContain("items<");
   });
 
   it("shows the timeline with bars, a milestone, today and the target, and the work with no dates", async () => {
