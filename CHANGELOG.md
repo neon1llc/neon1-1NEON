@@ -13,7 +13,7 @@
 - Request triage, for neon1: accept, decline, snooze to a date, or mark a duplicate of another request. A snoozed request comes back as pending on its day.
 - Saved views, for neon1: a named filter, grouping, and sort, kept per person in each organization.
 - neon1 can archive done or cancelled work. It stays in the project and its export, marked as archived, and comes back on restore. Archived items can't be edited until restored.
-- Clients read all of this in the API; editors change labels, relations, and deliverables, and only neon1 changes triage, hours, saved views, and the archive. This release changes the API and stored data only, so the screens don't show it yet.
+- Clients read all of this in the API; editors change labels and relations, and only neon1 changes deliverables, triage, hours, saved views, and the archive. This release changes the API and stored data only, so the screens don't show it yet.
 - In a project's Page, Make a to-do turns the selected words, or the line you're on, into a task on the project. The words become a chip that shows the task's status and opens it, and the task links back to the page.
 - Search finds work items such as tasks and risks, people, and files, grouped by type.
 - Projects and All clients filter by health.
