@@ -1,0 +1,78 @@
+/* apps/web/src/plan/plan.css - Plan, the lens beside Work, and its glance card on the Overview. Tokens only (the type steps,
+   --sp-*, --r, --lift-1, status colors), so every look and mode follows; the bar is app.css's .progress and the fold is
+   its .ag-group.fold, the same as Coming up's. */
+
+
+/* --- The page: a quiet line, then Deliverables and Parts, each a section with its own head --- */
+.plan { display: grid; gap: var(--sp-5); }
+.plan > .empty { margin: 0; }
+.plan-sum { margin: 0; }
+.plan-sec { display: grid; gap: var(--sp-3); align-content: start; }
+.plan-sec > .section-h { margin: 0; align-items: center; }
+.plan-sec > .small { margin: 0; }
+.plan-add { margin-inline-start: auto; }
+
+
+/* --- Deliverables: a card each --- */
+.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-7) * 6)), 1fr)); gap: var(--sp-4); align-items: start; }
+.plan-card, .plan-now { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
+.plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
+.plan-head > div { min-width: 0; }
+.plan-head h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.plan-head .act-row { flex: none; }
+.plan-sum-line { margin: 0; }
+.plan-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-0) var(--sp-3); margin: 0; }
+.plan-meta .due-late { font-weight: 600; }
+.plan-bar { margin-top: 0; }
+.plan-card .plan-fold, .plan-now .plan-fold { margin-top: var(--sp-1); }
+.plan-items { list-style: none; margin: 0; padding: 0; display: grid; }
+.plan-items li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); min-width: 0; }
+.plan-items li:first-child { border-top: 0; }
+.plan-items li a { min-width: 0; overflow-wrap: anywhere; color: inherit; text-decoration-line: underline; }
+.plan-items li a:hover { color: var(--accent); }
+.plan-items li .small { flex: none; white-space: nowrap; }
+.plan-items li.done a { color: var(--muted); }
+.plan-loose { margin: 0; }
+
+
+/* --- Parts: the running one as a card, the rest as rows --- */
+.plan-now { box-shadow: var(--lift-2); }
+.plan-now .eyebrow { margin: 0; }
+.plan-group { display: grid; gap: var(--sp-2); }
+.plan-group-h { margin: 0; font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.plan-group-h small { margin-inline-start: var(--sp-1); font: inherit; }
+.plan-parts { list-style: none; margin: 0; padding: 0; display: grid; }
+.plan-part { display: grid; gap: var(--sp-1); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.plan-parts > .plan-part:first-child { border-top-color: var(--line-strong); }
+.plan-part-main { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--sp-3); }
+.plan-part-main > b { grid-column: 1; font-size: var(--fs-ui); overflow-wrap: anywhere; }
+.plan-part-main > .muted { grid-column: 1; }
+.plan-part-main > .plan-part-n { grid-column: 2; grid-row: 1 / span 2; }
+.plan-part-main > .act-row { grid-column: 3; grid-row: 1 / span 2; }
+.plan-part .plan-bar { margin-top: var(--sp-1); }
+
+
+/* --- The Overview's glance: the running part and the deliverable due next --- */
+.plan-glance { margin-top: var(--sp-5); }
+.plan-g-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.plan-g-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.plan-g-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+.plan-g-list .small:last-child { white-space: nowrap; }
+
+
+/* --- The pick dialog: open work to put in a part --- */
+.plan-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.plan-dates > div { display: grid; gap: var(--sp-1); min-width: 0; }
+.plan-pick { list-style: none; display: grid; gap: var(--sp-1); max-height: calc(var(--sp-7) * 6); overflow: auto; margin: 0; padding: 0; }
+.plan-opt { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: var(--sp-1) 0; font: var(--fs-ui) var(--sans); color: var(--text); }
+.plan-opt input { flex: none; width: auto; min-height: 0; }
+.plan-opt span { min-width: 0; overflow-wrap: anywhere; }
+.plan-opt small { margin-inline-start: auto; flex: none; color: var(--muted); }
+
+
+/* --- Phone --- */
+@media (max-width: 640px) {
+  .plan-part-main { grid-template-columns: minmax(0, 1fr) auto; }
+  .plan-part-main > .plan-part-n { grid-column: 2; grid-row: 1; }
+  .plan-part-main > .act-row { grid-column: 1 / -1; grid-row: auto; justify-self: end; }
+}

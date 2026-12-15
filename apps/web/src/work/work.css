@@ -11,7 +11,8 @@
 /* --- Saved view tabs (neon1 only) --- */
 .wk-tabs { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-bottom: var(--sp-2); }
 .wk-tab { display: inline-flex; align-items: center; border-radius: var(--r-pill); border: 1px solid transparent; color: var(--muted); font: var(--fs-sm) var(--mono); }
-.wk-tab > button, button.wk-tab { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: calc(var(--sp-6) - var(--sp-1)); }
+.wk-tab > button { font: inherit; }
+.wk-tab > button, button.wk-tab { border: 0; background: none; color: inherit; cursor: pointer; padding: var(--sp-1) var(--ctl-px-sm); border-radius: var(--r-pill); min-height: calc(var(--sp-6) - var(--sp-1)); }
 .wk-tab:hover, .wk-tab:has(> button:focus-visible) { color: var(--accent); }
 .wk-tab.on { background: var(--accent-soft); color: var(--accent); border-color: var(--line-strong); }
 .wk-tab .row-menu-btn { opacity: .65; width: var(--sp-5); height: var(--sp-5); min-width: 0; }
@@ -98,6 +99,8 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 @media (max-width: 640px) {
   .wk-pop-wrap { position: static; }
   .wk-pop, .wk-display .wk-pop { inset-inline-start: 0; inset-inline-end: 0; max-width: none; min-width: 0; }
+  .wk-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .wk-tab { flex: none; white-space: nowrap; }
   .wk-row { grid-template-columns: auto minmax(0, 1fr); }
   .wk-meta { grid-column: 2; justify-content: flex-start; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
   .wk-layouts button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

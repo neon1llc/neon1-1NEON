@@ -37,6 +37,23 @@ export function CalendarLayout(p: WorkLayoutProps) {
   const dated = work.filter((i) => i.dueDate);
   const tray = work.filter((i) => !i.dueDate && !isFinished(i.status));
   const weeks = monthGrid(anchor);
+  // Lanes: inside a week each item keeps one row, so a span lines up across its days and the weeks stay level
+  const lanes = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const w of monthGrid(anchor)) {
+      const ids = [...new Set(w.flatMap((d) => itemsOn(dated, d).map((i) => i.id)))];
+      const taken: Set<string>[] = [];
+      for (const id of ids) {
+        const i = dated.find((x) => x.id === id)!;
+        const days = w.filter((d) => itemsOn([i], d).length);
+        let k = taken.findIndex((t) => !days.some((d) => t.has(d)));
+        if (k < 0) k = taken.push(new Set()) - 1;
+        days.forEach((d) => taken[k]!.add(d));
+        out.set(`${w[0]}|${id}`, k);
+      }
+    }
+    return out;
+  }, [dated, anchor]);
   const source = (id: string) => p.items.find((i) => i.id === id);
 
   // Change an item's dates, shown at once
@@ -94,9 +111,13 @@ export function CalendarLayout(p: WorkLayoutProps) {
       <div className="wk-cal-grid">
         {WEEKDAYS.map((d) => <span key={d} className="wk-cal-dow">{d}</span>)}
         {weeks.flat().map((day) => {
-          const here = itemsOn(dated, day);
+          const wk = weekStart(day);
+          const here = itemsOn(dated, day).sort((a, b) => lanes.get(`${wk}|${a.id}`)! - lanes.get(`${wk}|${b.id}`)!);
           const all = wide.has(day);
-          const shown = all ? here : here.slice(0, MOST);
+          const rows = weeks.find((w) => w[0] === wk)!.flatMap((d) => itemsOn(dated, d)).map((i) => lanes.get(`${wk}|${i.id}`)! + 1);
+          const depth = all ? Math.max(...rows, 0) : Math.min(MOST, Math.max(...rows, 0));
+          const slots = Array.from({ length: depth }, (_, k) => here.find((i) => lanes.get(`${wk}|${i.id}`) === k));
+          const hidden = all ? 0 : here.filter((i) => lanes.get(`${wk}|${i.id}`)! >= MOST).length;
           return (
             <div
               key={day}
@@ -108,8 +129,8 @@ export function CalendarLayout(p: WorkLayoutProps) {
               onDrop={live ? drop(day) : undefined}
             >
               <span className="wk-cal-n">{day === p.today ? <><span className="sr">Today, </span>{Number(day.slice(8))}</> : Number(day.slice(8))}</span>
-              {shown.length > 0 && <ul className="wk-cal-items">{shown.map((i) => chip(i, day, i.id))}</ul>}
-              {here.length > MOST && <button type="button" className="wk-cal-more" aria-expanded={all} onClick={() => toggle(day)}>{all ? "Show less" : `+${here.length - MOST} more`}</button>}
+              {slots.length > 0 && <ul className="wk-cal-items">{slots.map((i, k) => i ? chip(i, day, i.id) : <li key={`g${k}`} className="wk-cal-chip is-gap" aria-hidden="true"><span className="item-open">&nbsp;</span></li>)}</ul>}
+              {(hidden > 0 || all) && <button type="button" className="wk-cal-more" aria-expanded={all} onClick={() => toggle(day)}>{all ? "Show less" : `+${hidden} more`}</button>}
             </div>
           );
         })}

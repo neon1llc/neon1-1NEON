@@ -421,7 +421,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {/* Priority, dates, and where the work sits in the plan. Deliverable and part are neon1's to set */}
       {planned && (
         <>
-          <div className="props">
+          <div className="props props-plan">
             <label>Priority
               <select value={draft.priority} disabled={!canWrite} onChange={(e) => setProp("priority", e.target.value)}>
                 {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_WORDS[p]}</option>)}
