@@ -4,7 +4,8 @@
 import { NotifyPrefs } from "./notify.ts";
 import { InvoiceLine, InvoiceType, PaymentMethod, SignInput } from "./billing.ts";
 import { z } from "zod";
-import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, ItemKind, Layer, Pricing, ProjectRole, Scheme, Theme, Tour, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
+import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectRole, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
+import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, datesProblem } from "./work.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
 import { isTimeZone } from "./timing.ts";
 
@@ -159,11 +160,22 @@ export const CreateItemInput = z.object({
   status: z.string().max(24).optional(),
   assigneeId: id.optional(),
   dueDate: z.string().date().optional(),
+  // Planning fields (work.ts). Hours are neon1's alone, and the route refuses them from anyone else
+  priority: Priority.optional(),
+  startDate: z.string().date().optional(),
+  labelIds: z.array(id).max(20).optional(),
+  parentId: id.optional(),
+  deliverableId: id.optional(),
+  estimateHours: Hours.optional(),
+  loggedHours: Hours.optional(),
   fields: z.record(z.string(), z.unknown()).default({}),
   // The client's name for this one logical create, kept while its draft exists. Sending it again (a retry
   // after a lost reply, or after part of a batch failed) returns the item already made instead of a
   // second one (EP-04). Scoped to the person and project on the server
   requestId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
+}).superRefine((i, ctx) => {
+  const problem = datesProblem(i.startDate, i.dueDate);
+  if (problem) ctx.addIssue({ code: "custom", path: ["startDate"], message: problem });
 });
 
 
@@ -176,7 +188,52 @@ export const UpdateItemInput = z.object({
   rank: z.string().max(64).optional(),
   assigneeId: id.nullable().optional(),
   dueDate: z.string().date().nullable().optional(),
+  priority: Priority.optional(),
+  startDate: z.string().date().nullable().optional(),
+  labelIds: z.array(id).max(20).optional(),
+  parentId: id.nullable().optional(),
+  deliverableId: id.nullable().optional(),
+  estimateHours: Hours.nullable().optional(),
+  loggedHours: Hours.nullable().optional(),
   fields: z.record(z.string(), z.unknown()).optional(),
+}).superRefine((i, ctx) => {
+  // Both sent in this edit; an edit of one is checked against the other as stored, by the route
+  const problem = datesProblem(i.startDate, i.dueDate);
+  if (problem) ctx.addIssue({ code: "custom", path: ["startDate"], message: problem });
+});
+
+
+// --- Work planning (work.ts): labels, relations, deliverables, triage, archive, saved views ---
+
+export const CreateLabelInput = z.object({ name: z.string().trim().min(1).max(40), color: LabelColor, parentId: id.optional() });
+export const UpdateLabelInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(40).optional(), color: LabelColor.optional(), parentId: id.nullable().optional() });
+
+// `from` is `type` `to`: "a blocked_by b" is stored as "b blocks a"
+export const CreateRelationInput = z.object({ from: id, to: id, type: RelationInput });
+
+export const CreateDeliverableInput = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(500).default(""), dueDate: z.string().date().optional() });
+export const UpdateDeliverableInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(120).optional(), summary: z.string().max(500).optional(), dueDate: z.string().date().nullable().optional() });
+
+// neon1's triage of one request; `until` and `duplicateOf` go with their states only (work.ts triageProblem)
+export const TriageInput = z.object({ version: z.number().int(), state: TriageState, until: z.string().date().optional(), duplicateOf: id.optional(), note: z.string().trim().max(500).default("") });
+
+// Archiving and restoring name the version they act on
+export const ArchiveItemInput = z.object({ version: z.number().int() });
+
+export const CreateViewInput = z.object({
+  name: z.string().trim().min(1).max(60),
+  projectId: id.optional(),
+  filter: ViewFilter.default({ archived: "hide" }),
+  group: ViewGroup.default("none"),
+  sort: z.array(ViewSort).max(3).default([]),
+});
+export const UpdateViewInput = z.object({
+  version: z.number().int(),
+  name: z.string().trim().min(1).max(60).optional(),
+  projectId: id.nullable().optional(),
+  filter: ViewFilter.optional(),
+  group: ViewGroup.optional(),
+  sort: z.array(ViewSort).max(3).optional(),
 });
 
 

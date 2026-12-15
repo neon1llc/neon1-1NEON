@@ -12,7 +12,7 @@ export type NameOf = (userId: string) => string;
 
 // Words people read, for the stored values
 const HEALTH: Record<string, string> = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not assessed" };
-const STATUS: Record<string, string> = { open: "To do", doing: "Doing", blocked: "Blocked", done: "Done", draft: "Draft", proposed: "Proposed", declined: "Declined", approved: "Approved" };
+const STATUS: Record<string, string> = { backlog: "Backlog", cancelled: "Cancelled", open: "To do", doing: "Doing", blocked: "Blocked", done: "Done", draft: "Draft", proposed: "Proposed", declined: "Declined", approved: "Approved" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 
@@ -80,6 +80,13 @@ export function itemChanges(before: Item, after: Item, nameOf: NameOf): string[]
   if (before.status !== after.status) out.push(`status ${STATUS[before.status] ?? before.status} → ${STATUS[after.status] ?? after.status}`);
   if ((before.assigneeId ?? "") !== (after.assigneeId ?? "")) out.push(after.assigneeId ? `assigned to ${nameOf(after.assigneeId)}${before.assigneeId ? ` (was ${nameOf(before.assigneeId)})` : ""}` : `unassigned from ${nameOf(before.assigneeId!)}`);
   if ((before.dueDate ?? "") !== (after.dueDate ?? "")) out.push(after.dueDate ? `due ${dayWords(before.dueDate)} → ${dayWords(after.dueDate)}` : `due date ${dayWords(before.dueDate)} cleared`);
+  if ((before.priority ?? "none") !== (after.priority ?? "none")) out.push(`priority ${before.priority ?? "none"} → ${after.priority ?? "none"}`);
+  if ((before.startDate ?? "") !== (after.startDate ?? "")) out.push(after.startDate ? `starts ${dayWords(after.startDate)}` : "start date cleared");
+  if ((before.labelIds ?? []).join() !== (after.labelIds ?? []).join()) out.push("labels changed");
+  if ((before.parentId ?? "") !== (after.parentId ?? "")) out.push(after.parentId ? "moved under another item" : "made a top-level item");
+  if ((before.deliverableId ?? "") !== (after.deliverableId ?? "")) out.push(after.deliverableId ? "added to a deliverable" : "removed from its deliverable");
+  if ((before.estimateHours ?? -1) !== (after.estimateHours ?? -1)) out.push(after.estimateHours === undefined ? "estimate cleared" : `estimate ${after.estimateHours} h`);
+  if ((before.loggedHours ?? -1) !== (after.loggedHours ?? -1)) out.push(after.loggedHours === undefined ? "logged hours cleared" : `logged ${after.loggedHours} h`);
   if ((before.body ?? "") !== (after.body ?? "")) out.push(after.body ? `description now ${quote(after.body, 80)}` : "description cleared");
   // Kind-specific fields, by name; a list (a measure's readings) says what was added or removed
   const keys = new Set([...Object.keys(before.fields ?? {}), ...Object.keys(after.fields ?? {})]);

@@ -4,7 +4,7 @@
 // organization's own events. Each change is in the activity record, worded with what changed.
 
 
-import { CalEvent, CreateCalEventInput, UpdateCalEventInput, changeRecord, dayWords, isClosed, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
+import { CalEvent, CreateCalEventInput, isFinished, UpdateCalEventInput, changeRecord, dayWords, isClosed, newId, occurrences, plusDays, todayIn, stagesFor } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 
@@ -59,7 +59,7 @@ export function calendarRoutes(app: App, k: Kit) {
       else if (p.targetDate && open && p.targetDate < today && p.targetDate < from) overdue.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: false, overdue: true, mine: false });
       for (const i of await repo.listItems(t.id, p.id)) {
         if (!i.dueDate || i.kind === "update" || i.kind === "decision") continue;
-        const done = i.status === "done" || i.status === "approved" || i.status === "declined";
+        const done = isFinished(i.status) || i.status === "approved" || i.status === "declined";
         const e: CalEntry = { date: i.dueDate, title: i.title, kind: i.kind, source: "work", projectKey: p.key, itemId: i.id, done, overdue: !done && i.dueDate < today, mine: i.assigneeId === me, requestedTiming: i.requestedTiming };
         if (i.dueDate >= from && i.dueDate <= to) entries.push(e);
         else if (e.overdue && i.dueDate < from) overdue.push(e);

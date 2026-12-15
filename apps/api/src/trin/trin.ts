@@ -5,7 +5,7 @@
 // organization: every read is by its tenant ID.
 
 
-import { KIND_LAYER, MAIN_PAGE, RECORD_KINDS, type Item, type Project, type TrinAsk } from "@1neon/domain";
+import { KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
 
 
@@ -129,7 +129,7 @@ export async function search(repo: Repo, model: TrinModel, tid: string, chunks: 
 export function nudges(projects: Project[], items: Map<string, Item[]>, today: string): string[] {
   const out: string[] = [];
   for (const p of projects.filter((x) => !x.archived)) {
-    const open = (items.get(p.id) ?? []).filter((i) => !RECORD_KINDS.has(i.kind) && i.status !== "done" && !["option", "metric"].includes(i.kind));
+    const open = (items.get(p.id) ?? []).filter((i) => !RECORD_KINDS.has(i.kind) && !isFinished(i.status) && !["option", "metric"].includes(i.kind));
     // Each count names up to three of its items, so an answer can say which ones
     const named = (list: Item[], what: string) => list.length ? `${list.length} ${what} (${list.slice(0, 3).map((i) => `"${i.title.replace(/"/g, "'")}"`).join(", ")}${list.length > 3 ? ", and more" : ""})` : "";
     const late = named(open.filter((i) => i.dueDate && i.dueDate < today), "overdue");

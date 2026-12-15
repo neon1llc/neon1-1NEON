@@ -132,7 +132,11 @@ export function projectRoutes(app: App, k: Kit) {
     const p = await project(c);
     const [items, docs, edits] = await Promise.all([repo.listItems(t.id, p.id), repo.listDocs(t.id, p.id), repo.listEdits(t.id, p.id)]);
     // Invoice drafts are neon1's working copies; a client sees an invoice once it is issued
-    const shown = who(c).actor.operator ? items : items.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
+    const drafts = who(c).actor.operator ? items : items.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
+    // Archived work (routes/work.ts) is read with the rest, marked by archivedAt, so nothing a project
+    // holds goes missing from a copy of it; ?archived=hide or only narrows the list
+    const mode = c.req.query("archived");
+    const shown = mode === "hide" ? drafts.filter((i) => !i.archivedAt) : mode === "only" ? drafts.filter((i) => i.archivedAt) : drafts;
     return c.json({ project: p, items: shown.sort(byRank), docs, edits });
   });
 

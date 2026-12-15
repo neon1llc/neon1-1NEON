@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, initialsWaiting, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -160,7 +160,7 @@ export function workspaceRoutes(app: App, k: Kit) {
         }
       }
       // A handover with every step done waits on the decision maker's signature
-      const steps = items.filter((i) => i.kind === "handoff");
+      const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
       const unsigned = steps.filter((i) => !i.fields.accepted);
       if (mayDecide && !actor.operator && steps.length && unsigned.length && steps.every((i) => i.status === "done")) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: unsigned[0]!.id, title: "Accept the handover", kind: "handoff", action: "accept", count: unsigned.length });
       const options = decider ? items.filter((i) => i.kind === "option" && i.status === "proposed").sort((a, b) => a.title.localeCompare(b.title)) : [];
@@ -168,8 +168,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
       if (mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
       for (const i of items) {
-        const action = i.kind === "file_request" && i.status !== "done" && !actor.operator ? "upload"
-          : i.kind !== "option" && i.assigneeId === me && i.status !== "done" ? "do" : undefined;
+        const action = i.kind === "file_request" && !isFinished(i.status) && !actor.operator ? "upload"
+          : i.kind !== "option" && i.assigneeId === me && !isFinished(i.status) ? "do" : undefined;
         if (action) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, action, dueDate: i.dueDate });
       }
     }
@@ -253,7 +253,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       const open = !isClosed(stagesFor(t, p), p.stageId);
       if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: p.targetDate < today, mine: false });
       for (const i of await repo.listItems(t.id, p.id)) {
-        if (!i.dueDate || i.status === "done" || i.status === "approved" || i.dueDate > to) continue;
+        if (!i.dueDate || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;
         // Overdue items stay listed however old they are; future ones only up to six weeks out
         events.push({ date: i.dueDate, title: i.title, projectKey: p.key, kind: i.kind, itemId: i.id, overdue: i.dueDate < today, mine: i.assigneeId === me, requestedTiming: i.requestedTiming });
       }
@@ -310,7 +310,7 @@ export function workspaceRoutes(app: App, k: Kit) {
           const wk = week(doneOn);
           doneByWeek.set(wk, (doneByWeek.get(wk) ?? 0) + 1);
           if (i.dueDate) (doneOn <= i.dueDate ? onTime++ : late++);
-        } else if (i.status !== "approved") {
+        } else if (i.status !== "approved" && i.status !== "cancelled") {
           open++;
           if (i.dueDate && i.dueDate < today) overdue++;
         }

@@ -11,6 +11,7 @@ import { itemQuota } from "../lib/guards.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { keys, type Repo } from "../store/repo.ts";
 import { issueProposal } from "../proposals.ts";
+import { checkPlan } from "../lib/plan.ts";
 
 
 // Edit markers last two minutes; the editor's browser renews them while the form is open
@@ -69,6 +70,8 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.status !== undefined && !settableStatus(input.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
     const fields = validateFields(input.kind, input.fields);
+    // Priority, dates, labels, a parent, a deliverable, and hours (neon1's alone) must hold together
+    await checkPlan(k, c, p, input.kind, input, input);
     // A create with a requestId has an item id derived from it (person, project, request), so a repeat
     // finds the item already made and answers with it, unchanged, instead of making another (EP-04)
     const replayId = input.requestId ? `i_r${replayKey(`${p.tenantId}|${p.id}|${actorId(c)}|${input.requestId}`)}` : undefined;
@@ -130,6 +133,8 @@ export function itemRoutes(app: App, k: Kit) {
     if (item.kind === "invoice" || item.kind === "payment") fail(400, "immutable", "Invoices and payments change only through Billing.");
     if (item.kind === "option" && !who(c).actor.operator) fail(403, "neon1_only", "Options are proposed by neon1. Comment on the option to ask for a change.");
     if (item.kind === "time") await timeOpen(c, p, item);
+    // Archived work is put away: restore it first (routes/work.ts)
+    if (item.archivedAt) fail(409, "archived", "This item is archived. Restore it to make changes.");
     const input = await body(c, UpdateItemInput);
     if (item.kind === "time" && input.fields) delete input.fields.invoiceId;
     // Agreements and acceptances only come from their routes; an edit keeps whatever was recorded
@@ -145,10 +150,19 @@ export function itemRoutes(app: App, k: Kit) {
       if (!settableStatus(item.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     }
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
-    const { version, assigneeId, dueDate, fields, ...patch } = input;
+    const { version, assigneeId, dueDate, fields, priority, startDate, labelIds, parentId, deliverableId, estimateHours, loggedHours, ...patch } = input;
+    // A start date is checked against the due date as it will stand, whichever of the two this edit sends
+    await checkPlan(k, c, p, item.kind, { priority, startDate, labelIds, parentId, deliverableId, estimateHours, loggedHours }, { startDate: startDate === undefined ? item.startDate : startDate, dueDate: dueDate === undefined ? item.dueDate : dueDate }, item.id);
     const next: Item = { ...item, ...defined(patch), version: item.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     if (assigneeId !== undefined) next.assigneeId = assigneeId ?? undefined;
     if (dueDate !== undefined) next.dueDate = dueDate ?? undefined;
+    if (priority !== undefined) next.priority = priority;
+    if (labelIds !== undefined) next.labelIds = labelIds;
+    if (startDate !== undefined) next.startDate = startDate ?? undefined;
+    if (parentId !== undefined) next.parentId = parentId ?? undefined;
+    if (deliverableId !== undefined) next.deliverableId = deliverableId ?? undefined;
+    if (estimateHours !== undefined) next.estimateHours = estimateHours ?? undefined;
+    if (loggedHours !== undefined) next.loggedHours = loggedHours ?? undefined;
     if (fields) {
       // Sent fields replace what was there; a field sent as null is cleared
       const merged: Record<string, unknown> = { ...item.fields, ...fields };
@@ -432,7 +446,7 @@ export function itemRoutes(app: App, k: Kit) {
     const next: Item = { ...it, status: "done", completedAt: completionAfter(it, "done", ts), fields: { ...it.fields, accepted: { by, name: u.name || u.email, at: ts, note: input.note, quote: input.quote, signature: signed } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     // The last handover step accepted: neon1 gets a draft of the final invoice for what's left on the price
     const items = await repo.listItems(p.tenantId, p.id);
-    const steps = items.filter((i) => i.kind === "handoff").map((i) => (i.id === it.id ? next : i));
+    const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.id === it.id ? next : i));
     const decision = currentDecision(items);
     const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
     const final = steps.every((i) => i.status === "done") && decision && !hasFinal ? closingDraft(p, decision, items, ts, by) : undefined;
@@ -452,7 +466,7 @@ export function itemRoutes(app: App, k: Kit) {
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
     const input = await body(c, AcceptInput.omit({ version: true }));
     const items = await repo.listItems(p.tenantId, p.id);
-    const steps = items.filter((i) => i.kind === "handoff");
+    const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
     const open = steps.filter((i) => i.status !== "done");
     if (open.length) fail(409, "not_done", `${open.length === 1 ? "One step isn't" : `${open.length} steps aren't`} done yet. Accept the finished ones one by one, or come back when every step is done.`);
     const waiting = steps.filter((i) => !i.fields.accepted);

@@ -34,7 +34,7 @@ export function projectDecisions(p: Pick<Project, "id" | "key" | "template">, it
     }
   }
   // A finished handover waits for a recorded acceptance; silence never accepts it
-  const steps = items.filter((i) => i.kind === "handoff");
+  const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
   if (steps.length && steps.every((i) => i.status === "done") && steps.some((i) => !i.fields.accepted)) {
     out.push({ ...base, key: `accept:${p.id}`, kind: "accept", title: "Accept the handover", since: latest(steps) });
   }
