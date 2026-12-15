@@ -41,15 +41,13 @@
 .plan-group { display: grid; gap: var(--sp-2); }
 .plan-group-h { margin: 0; font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .plan-group-h small { margin-inline-start: var(--sp-1); font: inherit; }
-.plan-parts { list-style: none; margin: 0; padding: 0; display: grid; }
-.plan-part { display: grid; gap: var(--sp-1); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
-.plan-parts > .plan-part:first-child { border-top-color: var(--line-strong); }
-.plan-part-main { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--sp-3); }
-.plan-part-main > b { grid-column: 1; font-size: var(--fs-ui); overflow-wrap: anywhere; }
-.plan-part-main > .muted { grid-column: 1; }
-.plan-part-main > .plan-part-n { grid-column: 2; grid-row: 1 / span 2; }
-.plan-part-main > .act-row { grid-column: 3; grid-row: 1 / span 2; }
-.plan-part .plan-bar { margin-top: var(--sp-1); }
+/* Upcoming and Past are one card of rows with the running part's card's insets, and each row has its shape: name and actions, dates and count, bar */
+.plan-parts { list-style: none; margin: 0; display: grid; padding-block: 0; }
+.plan-part { display: grid; gap: var(--sp-2); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.plan-parts > .plan-part:first-child { border-top: 0; }
+.plan-part .plan-head { align-items: center; }
+.plan-part .plan-head b { font-size: var(--fs-ui); overflow-wrap: anywhere; }
+.plan-part .plan-bar { margin-top: 0; }
 
 
 /* --- The Overview's glance: the running part and the deliverable due next --- */
@@ -75,12 +73,4 @@
   .plan-items li { min-height: calc(var(--sp-6) + var(--sp-3)); align-items: center; }
   .plan-items li a { display: inline-flex; align-items: center; min-height: calc(var(--sp-6) + var(--sp-3)); }
   .plan-fold > summary { min-height: calc(var(--sp-6) + var(--sp-3)); }
-}
-
-
-/* --- Phone --- */
-@media (max-width: 640px) {
-  .plan-part-main { grid-template-columns: minmax(0, 1fr) auto; }
-  .plan-part-main > .plan-part-n { grid-column: 2; grid-row: 1; }
-  .plan-part-main > .act-row { grid-column: 1 / -1; grid-row: auto; justify-self: end; }
 }

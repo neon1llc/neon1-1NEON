@@ -39,16 +39,15 @@ function PartActs({ part, items, onEdit, onRemove, onAddWork, addWork = true }: 
 }
 
 
-/** A part as a compact row: name and dates, how far it is, and its bar */
+/** A part as a compact row, laid out as the running part's card is: name and actions, then its dates and count, then its bar */
 function PartRowView({ part, today, ...rest }: { part: PartRow; today: string; items: Item[]; editable: boolean; onEdit: PartsProps["onEdit"]; onRemove: PartsProps["onRemove"]; onAddWork: PartsProps["onAddWork"] }) {
   return (
     <li className="plan-part" aria-labelledby={`pp-${part.id}`}>
-      <div className="plan-part-main">
+      <div className="plan-head">
         <b id={`pp-${part.id}`}>{part.name}</b>
-        <span className="small muted">{rangeWords(part, today)} · {timingWords(part, today)}</span>
-        <span className="small mono plan-part-n">{progressWords(part.progress)}</span>
         {rest.editable && <PartActs part={part} items={rest.items} onEdit={rest.onEdit} onRemove={rest.onRemove} onAddWork={rest.onAddWork} addWork={part.state !== "past"} />}
       </div>
+      <p className="plan-meta small"><span className="muted">{rangeWords(part, today)} · {timingWords(part, today)}</span><span className="mono">{progressWords(part.progress)}</span></p>
       <Bar progress={part.progress} />
     </li>
   );
@@ -80,10 +79,10 @@ export function Parts({ rows, items, today, editable, onAdd, onEdit, onRemove, o
       {upcoming.length > 0 && (
         <div className="plan-group">
           <h3 className="plan-group-h">Upcoming <small>{upcoming.length}</small></h3>
-          <ul className="plan-parts">{upcoming.map((p) => <PartRowView key={p.id} part={p} {...row} />)}</ul>
+          <ul className="plan-parts card">{upcoming.map((p) => <PartRowView key={p.id} part={p} {...row} />)}</ul>
         </div>
       )}
-      {past.length > 0 && <Fold name="Past" count={past.length}><ul className="plan-parts">{past.map((p) => <PartRowView key={p.id} part={p} {...row} />)}</ul></Fold>}
+      {past.length > 0 && <Fold name="Past" count={past.length}><ul className="plan-parts card">{past.map((p) => <PartRowView key={p.id} part={p} {...row} />)}</ul></Fold>}
     </section>
   );
 }
