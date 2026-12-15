@@ -272,7 +272,7 @@ describe("relations", () => {
 
 describe("deliverables", () => {
   it("group items with progress, for a client viewer to read", async () => {
-    const d = (await call(EDITOR, "POST", `${base()}/deliverables`, { name: "Network cutover", dueDate: "2026-12-31" })).json;
+    const d = (await call(OP, "POST", `${base()}/deliverables`, { name: "Network cutover", dueDate: "2026-12-31" })).json;
     await make({ deliverableId: d.id, status: "done" });
     await make({ deliverableId: d.id });
     await make({ deliverableId: d.id, status: "cancelled" });
@@ -281,13 +281,17 @@ describe("deliverables", () => {
     expect((await call(VIEWER, "GET", `${base()}/progress`)).json.deliverables[d.id].percent).toBe(50);
   });
 
-  it("are changed by editors only, and only items of the project join", async () => {
-    expect((await call(VIEWER, "POST", `${base()}/deliverables`, { name: "No" })).status).toBe(403);
-    const d = (await call(ADMIN, "POST", `${base()}/deliverables`, { name: "Rollout" })).json;
-    expect((await call(VIEWER, "PATCH", `${base()}/deliverables/${d.id}`, { version: 1, name: "X" })).status).toBe(403);
-    expect((await call(ADMIN, "PATCH", `${base()}/deliverables/${d.id}`, { version: 1, name: "Rollout 2" })).json.name).toBe("Rollout 2");
+  it("are set by neon1 only, and only items of the project join", async () => {
+    const d = (await call(OP, "POST", `${base()}/deliverables`, { name: "Rollout" })).json;
+    for (const who of [ADMIN, EDITOR, VIEWER]) {
+      expect((await call(who, "POST", `${base()}/deliverables`, { name: "No" })).status).toBe(403);
+      expect((await call(who, "PATCH", `${base()}/deliverables/${d.id}`, { version: 1, name: "X" })).status).toBe(403);
+      expect((await call(who, "DELETE", `${base()}/deliverables/${d.id}?version=1`)).status).toBe(403);
+      expect((await call(who, "GET", `${base()}/deliverables`)).status).toBe(200);
+    }
+    expect((await call(OP, "PATCH", `${base()}/deliverables/${d.id}`, { version: 1, name: "Rollout 2" })).json.name).toBe("Rollout 2");
     expect((await call(ADMIN, "POST", `${base()}/items`, { kind: "task", title: "x", deliverableId: "d_other" })).status).toBe(400);
-    expect((await call(ADMIN, "DELETE", `${base()}/deliverables/${d.id}?version=2`)).status).toBe(200);
+    expect((await call(OP, "DELETE", `${base()}/deliverables/${d.id}?version=2`)).status).toBe(200);
   });
 });
 

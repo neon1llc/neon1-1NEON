@@ -1,7 +1,7 @@
 // apps/api/src/routes/work.ts - Planning on a project's work, after Plane: labels, relations between
 // items, deliverables, roll-up, request triage, archive, and neon1's saved views. Everyone on a project
-// reads these; editors change labels, relations, and deliverables; triage, archive, and saved views are
-// neon1's alone.
+// reads these; editors change labels and relations; deliverables state what the client is buying, so
+// neon1 sets them; triage, archive, and saved views are neon1's alone.
 
 
 import {
@@ -25,7 +25,7 @@ const MAX_DELIVERABLES = 100;
 export function workRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 
-  /** neon1's own tools: triage, archive, saved views */
+  /** neon1's own tools: deliverables, triage, archive, saved views */
   const neon1 = (c: Context<Env>, what: string) => {
     if (!who(c).actor.operator) fail(403, "neon1_only", `${what} are neon1's.`);
   };
@@ -151,6 +151,7 @@ export function workRoutes(app: App, k: Kit) {
 
   app.post("/t/:tid/projects/:pid/deliverables", async (c) => {
     need(c, "write");
+    neon1(c, "Deliverables");
     const p = await project(c);
     const input = await body(c, CreateDeliverableInput);
     if ((await repo.listDeliverables(p.tenantId, p.id)).length >= MAX_DELIVERABLES) fail(400, "too_many", `A project holds ${MAX_DELIVERABLES} deliverables at most.`);
@@ -162,6 +163,7 @@ export function workRoutes(app: App, k: Kit) {
 
   app.patch("/t/:tid/projects/:pid/deliverables/:did", async (c) => {
     need(c, "write");
+    neon1(c, "Deliverables");
     const p = await project(c);
     const d = await repo.getDeliverable(p.tenantId, p.id, c.req.param("did"));
     if (!d) fail(404, "not_found", "That deliverable no longer exists.");
@@ -174,6 +176,7 @@ export function workRoutes(app: App, k: Kit) {
   // Items keep the ID of a deliverable removed, and stop counting toward it
   app.delete("/t/:tid/projects/:pid/deliverables/:did", async (c) => {
     need(c, "write");
+    neon1(c, "Deliverables");
     const p = await project(c);
     const d = await repo.getDeliverable(p.tenantId, p.id, c.req.param("did"));
     if (!d) fail(404, "not_found", "That deliverable no longer exists.");
