@@ -361,6 +361,14 @@ describe("parts", () => {
     expect((await call(OP, "POST", `${base()}/items`, { kind: "update", title: "News", partId: s.id })).status).toBe(400);
   });
 
+  it("clear every item of a part with more than one batch of them", async () => {
+    const s = (await part()).json;
+    const ids: string[] = [];
+    for (let n = 0; n < 95; n++) ids.push((await make({ partId: s.id })).id);
+    expect((await call(OP, "DELETE", `${base()}/parts/${s.id}?version=1`)).status).toBe(200);
+    for (const id of ids) expect((await repo.getItem(tid, pid, id))!.partId).toBeUndefined();
+  });
+
   it("clear their items when removed, and leave a stale delete alone", async () => {
     const s = (await part()).json;
     const a = await make({ partId: s.id });

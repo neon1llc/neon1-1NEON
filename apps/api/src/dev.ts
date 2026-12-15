@@ -1,10 +1,11 @@
 // apps/api/src/dev.ts - Local API on http://localhost:8787 with an in-memory table and demo data.
-// Sign in by sending `x-dev-user: <email>` (the web app's dev switcher does this).
+// Sign in by sending `x-dev-user: <email>` (the web app's dev switcher does this). SEED_MATRIS=1 also seeds MATRIS, Inc.
 
 
 import { serve } from "@hono/node-server";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
+import { seedMatris } from "./fixtures/matris.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -23,5 +24,7 @@ const texter = new (class extends MemoryTexter {
   }
 })();
 await seed(repo);
+// SEED_MATRIS=1 adds the MATRIS, Inc. client with every project-management state (docs/matris.md), for pradeep@neon1.tech and neon1llc@gmail.com as operators
+if (process.env.SEED_MATRIS === "1") await seedMatris(repo, { operators: ["pradeep@neon1.tech", "neon1llc@gmail.com"] });
 const app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter, storage: new MemoryStorage() });
 serve({ fetch: app.fetch, port: Number(process.env.PORT ?? 8787) }, (i) => console.log(`1NEON API (memory) on http://localhost:${i.port}/1NEON/api`));

@@ -44,7 +44,7 @@ describe("MATRIS fixture", () => {
   });
 
   it("reads cleanly on every signed-in page, for every role that can sign in", async () => {
-    const people = [OPS[1]!, ...["jorgeus", "neil", "felicity", "lennon", "sirus"].map(as)];
+    const people = [OPS[1]!, ...["jorgeus", "neil", "felicity", "lennon", "sirus", "ines"].map(as)];
     const pages = ["/me", base, `${base}/workspace`, `${base}/projects`, `${base}/notifications`, `${base}/upcoming`, `${base}/calendar`, `${base}/docs`, `${base}/members`, `${base}/activity`, `${base}/insights`, `${base}/chat`, `${base}/agreement`, `${base}/requests`, `${base}/keep`, `${base}/recommission`];
     for (const who of people) {
       for (const path of pages) {
@@ -138,23 +138,57 @@ describe("MATRIS fixture", () => {
     for (const s of ["accepted", "declined", "snoozed", "duplicate"]) expect(states.filter((x) => x === s), s).toHaveLength(1);
     expect(reqs.find((r) => r.triage?.state === "declined")?.triage?.note).toBeTruthy();
     expect(byId.get(reqs.find((r) => r.triage?.state === "duplicate")!.triage!.duplicateOf!)?.kind).toBe("request");
+    // A project with nothing planned reads empty everywhere
+    const roof = m.projects["ROOF-1"]!;
+    expect(await repo.listItems(m.tenant.id, roof.id)).toHaveLength(0);
+    expect(await repo.listDeliverables(m.tenant.id, roof.id)).toHaveLength(0);
+    expect(await repo.listParts(m.tenant.id, roof.id)).toHaveLength(0);
     // Two archived: one done, one cancelled
     expect(items.filter((i) => i.archivedAt).map((i) => i.status).sort()).toEqual(["cancelled", "done"]);
+    // PWR-1: what TANK-1 does not hold
+    const pwr = m.projects["PWR-1"]!;
+    const pi = await repo.listItems(m.tenant.id, pwr.id);
+    const pl = await repo.listLabels(m.tenant.id, pwr.id);
+    const pd = await repo.listDeliverables(m.tenant.id, pwr.id);
+    const pp = await repo.listParts(m.tenant.id, pwr.id);
+    const pr = await repo.listRelations(m.tenant.id, pwr.id);
+    expect(Math.max(...pl.map((l) => l.name.length))).toBeGreaterThanOrEqual(36);
+    expect(Math.max(...pi.map((i) => i.labelIds?.length ?? 0))).toBeGreaterThanOrEqual(4);
+    // A chain of three blocks: each task is the target of one and the source of the next
+    const chain = pr.filter((r) => r.kind === "blocks");
+    expect(chain.some((r) => chain.some((q) => q.to === r.from) && chain.some((q) => q.from === r.to))).toBe(true);
+    const days = new Map<string, number>();
+    for (const i of pi.filter((x) => x.dueDate)) days.set(i.dueDate!, (days.get(i.dueDate!) ?? 0) + 1);
+    expect(Math.max(...days.values())).toBeGreaterThanOrEqual(7);
+    // Deliverables at 100%, partway, 0%, and with no work at all
+    const pdp = pd.map((d) => deliverableProgress(d, pi));
+    expect(pdp.some((x) => x.total > 0 && x.done === x.total)).toBe(true);
+    expect(pdp.some((x) => x.done > 0 && x.done < x.total)).toBe(true);
+    expect(pdp.some((x) => x.total > 0 && x.done === 0)).toBe(true);
+    expect(pdp.some((x) => x.total === 0)).toBe(true);
+    // Parts over, running, next, and empty, none overlapping
+    expect(pp.some((s) => s.endDate < today)).toBe(true);
+    expect(pp.some((s) => s.startDate <= today && s.endDate >= today)).toBe(true);
+    expect(pp.some((s) => s.startDate > today && pi.some((i) => i.partId === s.id))).toBe(true);
+    expect(pp.some((s) => !pi.some((i) => i.partId === s.id))).toBe(true);
+    // Work with no date, owner, label, part, or deliverable; a done task put away
+    expect(pi.some((i) => i.kind === "task" && !i.dueDate && !i.assigneeId && !i.labelIds?.length && !i.partId && !i.deliverableId)).toBe(true);
+    expect(pi.filter((i) => i.archivedAt)).toHaveLength(1);
     // The smaller set on MORPH-1
     expect(await repo.listLabels(m.tenant.id, morph.id)).toHaveLength(3);
     expect(await repo.listDeliverables(m.tenant.id, morph.id)).toHaveLength(1);
     expect((await repo.listRelations(m.tenant.id, morph.id)).length).toBeGreaterThan(0);
 
-    // Each operator keeps two saved views that run against the items
+    // Each operator keeps three saved views that run against the items
     for (const u of [m.neon1, m.pradeep]) {
       const saved = await repo.listViews(m.tenant.id, u.id);
-      expect(saved.map((v) => v.name).sort()).toEqual(["Overdue", "Waiting on client by deliverable"]);
-      for (const v of saved) expect(runView(v, items, today).length, v.name).toBeGreaterThan(0);
+      expect(saved.map((v) => v.name).sort()).toEqual(["Battery risks", "Overdue", "Waiting on client by deliverable"]);
+      for (const v of saved) expect(runView(v, v.projectId === pwr.id ? pi : items, today).length, v.name).toBeGreaterThan(0);
     }
 
     // Every role that can sign in reads all of it without errors (views are neon1's alone)
-    for (const who of [OPS[1]!, ...["jorgeus", "neil", "felicity", "lennon", "sirus"].map(as)]) {
-      for (const p of [tank, morph]) {
+    for (const who of [OPS[1]!, ...["jorgeus", "neil", "felicity", "lennon", "sirus", "ines"].map(as)]) {
+      for (const p of [tank, morph, pwr]) {
         for (const path of ["labels", "deliverables", "parts", "relations", "progress", "items"]) {
           const r = await call(who, "GET", `${base}/projects/${p.id}/${path}`);
           expect([200, 404], `${who} ${p.key} ${path}: ${JSON.stringify(r.json).slice(0, 200)}`).toContain(r.status);

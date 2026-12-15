@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.5.0";
+export const MATRIS_VERSION = "1.8.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -53,6 +53,7 @@ export const PEOPLE: MatrisPerson[] = [
   { key: "felicity", name: "Felicity Thise-Dojj", title: "Finance director", access: "editor", status: "joined", tag: "fthise-dojj" },
   { key: "lennon", name: "Lennon K", title: "Field systems analyst", access: "editor", status: "joined", tag: "lk" },
   { key: "sirus", name: "Sirus Hill", title: "Contract technician", access: "viewer", status: "joined", tag: "shill" },
+  { key: "ines", name: "Ines Calderon", title: "Compliance auditor", access: "viewer", status: "joined", tag: "icalderon" },
   // Edge cases: the admin who signed the 2025 agreement and left, and an invitation never accepted
   { key: "cypher", name: "Cypher Reyes", title: "Former IT manager", access: "admin", status: "deactivated", tag: "creyes" },
   { key: "tank", name: "Tank Ortiz", title: "Tower crew chief", access: "viewer", status: "invited", tag: "tortiz" },
@@ -110,12 +111,13 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     felicity: { theme: "providence", tour: "later", timeZone: tz, businessLinkedin: "https://www.linkedin.com/company/example-matris" },
     lennon: { theme: "device", tour: "new", timeZone: "America/Tijuana" },
     sirus: { theme: "awake", timeZone: tz, notify: { chat: { email: false, sms: false } } },
+    ines: { theme: "providence", tour: "done", timeZone: tz },
     cypher: { theme: "awake", tour: "done" },
     tank: {},
   };
   const who: Record<string, User> = {};
   for (const p of PEOPLE) who[p.key] = await ensure(matrisEmail(base, p.tag), p.name, p.title, looks[p.key]);
-  const { jorgeus, neil, felicity, lennon, sirus, cypher, tank } = who as Record<string, User>;
+  const { jorgeus, neil, felicity, lennon, sirus, ines, cypher, tank } = who as Record<string, User>;
 
   // --- The organization --------------------------------------------------------
   const tid = o.tenantId ?? idAt(t0, "t");
@@ -152,7 +154,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   };
   await member(neon1, { access: "admin", status: "joined", title: "" }, -430);
   if (pradeep.id !== neon1.id) await member(pradeep, { access: "admin", status: "joined", title: "" }, -430);
-  const joinedAt: Record<string, number> = { jorgeus: -428, neil: -428, felicity: -400, lennon: -40, sirus: -30, cypher: -428, tank: -3 };
+  const joinedAt: Record<string, number> = { jorgeus: -428, neil: -428, felicity: -400, lennon: -40, sirus: -30, ines: -60, cypher: -428, tank: -3 };
   for (const p of PEOPLE) {
     // Sirus: suspended automatically for abuse after a third chat pause (suspension.ts)
     const extra: Partial<Member> = p.key === "sirus" ? { suspended: { at: day(-2), why: "abuse" } } : {};
@@ -504,6 +506,65 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await item(morph, "request", "Show the next invoice date on the portal", { ago: -3, updatedBy: felicity!.id });
   await item(morph, "request", "Let me pause a plan for a month", { ago: -12, updatedBy: jorgeus!.id, triage: triage("accepted", -10, { note: "Planned after the pilot." }) });
 
+
+  // PWR-1: what the first project does not hold. Long label names and four labels on one task, a chain of tasks that
+  // each wait on the one before, seven tasks due the same day, a part that is over, one running, one next and one
+  // still empty, a deliverable at 100%, partway, at nothing and with no work yet, work with no date, owner, label,
+  // part, or deliverable, and a done task put away
+  const pwr = await project({ key: "PWR-1", name: "Backup power audit", stageId: "build", health: "at_risk", made: -42, moved: -9,
+    summary: "Whether the tower generators and batteries carry each site through a two-day outage.", outcome: "Every tower site has a tested backup power plan, and each site that fails has a dated fix.", people: [lead, { userId: neil!.id, role: "decision_maker" }] });
+  const mkPart = async (name: string, summary: string, from: number, to: number) => {
+    const at = day(-30);
+    const sp = Part.parse({ tenantId: tid, projectId: pwr.id, id: idAt(at, "s"), name, summary, startDate: date(from), endDate: date(to), version: 1, createdAt: at, updatedAt: at, updatedBy: neon1.id });
+    await repo.table.write([repo.partOp(sp, { create: true })]);
+    return sp;
+  };
+  const pSurvey = await mkPart("Survey and baseline", "Walk every site and write down what is there.", -40, -9);
+  const pTests = await mkPart("Battery and generator tests", "Load-test the batteries and run each generator under load.", -8, 14);
+  const pFixes = await mkPart("Fixes and sign-off", "Replace what failed, test it again, and sign the report.", 15, 35);
+  await mkPart("Winter readiness review", "Cold-weather derating once the tests are in.", 40, 55);
+  const lSites = await mkLabel(pwr, "Sites", "ok");
+  const lRidge = await mkLabel(pwr, "North ridge", "l1", lSites);
+  const lCoast = await mkLabel(pwr, "Coastal", "l2", lSites);
+  const lBatt = await mkLabel(pwr, "Battery", "amber");
+  const lGen = await mkLabel(pwr, "Generator fuel and transfer-switch tests", "info");
+  const lPermit = await mkLabel(pwr, "Permits", "red");
+  const dSurvey = await mkDeliverable(pwr, "Site survey photos and notes", "Every cabinet, battery string, and generator photographed and written up.", -8);
+  const dBatt = await mkDeliverable(pwr, "Battery health report", "Load-test results and a pass or fail for every battery string.", 12);
+  const dGen = await mkDeliverable(pwr, "Generator test schedule", "Each generator run under load once, with the transfer-switch timing recorded.", 20);
+  await mkDeliverable(pwr, "Replacement quotes", "Quotes for whatever fails, from two vendors each.", 30);
+  const pt = (title: string, o: W) => item(pwr, "task", title, { ago: -25, ...o });
+  await pt("Photograph every cabinet and generator", { status: "done", priority: "medium", startDate: date(-38), dueDate: date(-20), deliverableId: dSurvey.id, partId: pSurvey.id, assigneeId: lennon!.id, labelIds: [lSites.id], estimateHours: 24, loggedHours: 26, completedAt: day(-20) });
+  await pt("Record fuel tank sizes for each site", { status: "done", priority: "low", dueDate: date(-14), deliverableId: dSurvey.id, partId: pSurvey.id, assigneeId: lennon!.id, estimateHours: 4, loggedHours: 3, completedAt: day(-14) });
+  await pt("Collect transfer-switch model numbers", { status: "done", priority: "medium", dueDate: date(-12), deliverableId: dSurvey.id, partId: pSurvey.id, assigneeId: neil!.id, labelIds: [lGen.id], completedAt: day(-12) });
+  const loadTest = await pt("Load-test the batteries at the twelve ridge and coastal sites", { status: "doing", priority: "high", startDate: date(-6), dueDate: date(5), deliverableId: dBatt.id, partId: pTests.id, assigneeId: lennon!.id, labelIds: [lBatt.id, lSites.id, lRidge.id, lCoast.id], estimateHours: 30, loggedHours: 14 });
+  await pt("Ridge sites: load tests", { status: "done", priority: "high", dueDate: date(-2), parentId: loadTest.id, deliverableId: dBatt.id, partId: pTests.id, assigneeId: lennon!.id, labelIds: [lRidge.id], estimateHours: 14, loggedHours: 14, completedAt: day(-2) });
+  await pt("Coastal sites: load tests", { status: "doing", priority: "high", dueDate: date(5), parentId: loadTest.id, deliverableId: dBatt.id, partId: pTests.id, assigneeId: lennon!.id, labelIds: [lCoast.id], estimateHours: 16, loggedHours: 0 });
+  // A chain: each task waits on the one before it
+  const order = await pt("Order replacement cell strings", { status: "doing", priority: "urgent", startDate: date(-3), dueDate: date(2), deliverableId: dBatt.id, partId: pTests.id, assigneeId: felicity!.id, labelIds: [lBatt.id] });
+  const replace = await pt("Replace the failed cell strings", { status: "blocked", priority: "urgent", startDate: date(3), dueDate: date(9), deliverableId: dBatt.id, partId: pTests.id, assigneeId: lennon!.id, labelIds: [lBatt.id, lRidge.id], fields: { waitingOn: "the vendor to ship the cell strings" } });
+  const retest = await pt("Re-test the replaced strings", { status: "open", priority: "high", startDate: date(10), dueDate: date(13), deliverableId: dBatt.id, partId: pFixes.id, assigneeId: lennon!.id, labelIds: [lBatt.id] });
+  const signoff = await pt("Sign off the battery health report", { status: "open", priority: "medium", dueDate: date(16), deliverableId: dBatt.id, partId: pFixes.id, assigneeId: neil!.id });
+  await relate(pwr, "blocks", order, replace);
+  await relate(pwr, "blocks", replace, retest);
+  await relate(pwr, "blocks", retest, signoff);
+  await pt("Run each generator for four hours under load", { status: "open", priority: "high", startDate: date(4), dueDate: date(11), deliverableId: dGen.id, partId: pTests.id, assigneeId: neil!.id, labelIds: [lGen.id], estimateHours: 20 });
+  await pt("Time every transfer switch from loss of power to load", { status: "open", priority: "medium", dueDate: date(12), deliverableId: dGen.id, partId: pTests.id, assigneeId: neil!.id, labelIds: [lGen.id] });
+  await pt("Check the fuel delivery contract covers a two-day outage", { status: "backlog", priority: "low", deliverableId: dGen.id, assigneeId: felicity!.id });
+  // Seven tasks due the same day
+  const crowd: [string, User][] = [["Confirm the fuel truck window for the ridge sites", felicity!], ["Confirm the fuel truck window for the coast", felicity!], ["Sign out the cabinet keys for the test crew", lennon!], ["Tell the NOC before the first generator test", neil!], ["Renew the tower climber permits", jorgeus!], ["Photograph the meter readings before the tests", lennon!], ["Update the runbook for battery swaps", neil!]];
+  for (const [title, who] of crowd) await pt(title, { status: "open", priority: "medium", dueDate: date(3), assigneeId: who.id, partId: pTests.id, labelIds: title.includes("permits") ? [lPermit.id] : [] });
+  await pt("Renew the generator fuel permit", { status: "open", priority: "high", dueDate: date(-4), assigneeId: jorgeus!.id, labelIds: [lPermit.id] });
+  await pt("Compare three generator vendors' maintenance contracts against the cost of an unplanned outage at a single tower site", { status: "open", priority: "medium", startDate: date(1), dueDate: date(21), assigneeId: felicity!.id, estimateHours: 8 });
+  await pt("Ask the vendor how cold weather derates the batteries", { status: "backlog", priority: "none" });
+  await pt("Old generator log scanned and filed", { status: "done", priority: "low", dueDate: date(-35), assigneeId: lennon!.id, completedAt: day(-35), archivedAt: day(-18), ago: -38 });
+  await item(pwr, "request", "Add the two rooftop sites to the audit", { ago: -2, updatedBy: felicity!.id });
+  await item(pwr, "request", "A one-page power status for the board", { ago: -6, updatedBy: jorgeus!.id, triage: triage("accepted", -5, { note: "Added as the battery health report's summary page." }) });
+  for (const uid of new Set([neon1.id, pradeep.id])) {
+    const sv = SavedView.parse({ tenantId: tid, userId: uid, id: idAt(stamp, "v"), name: "Battery risks", projectId: pwr.id, filter: { labelIds: [lBatt.id], statuses: ["open", "doing", "blocked"], archived: "hide" }, group: "status", sort: [{ field: "dueDate", dir: "asc" }], version: 1, createdAt: stamp, updatedAt: stamp, updatedBy: uid });
+    await repo.table.write([repo.viewOp(sv, { create: true })]);
+  }
+
   // neon1's saved views (each operator keeps their own)
   const viewDefs = [
     { name: "Overdue", filter: { statuses: ["backlog", "open", "doing", "blocked"], dueBefore: date(-1), archived: "hide" as const }, group: "assignee" as const, sort: [{ field: "dueDate" as const, dir: "asc" as const }] },
@@ -580,6 +641,8 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   const ivr = await project({ key: "IVR-1", name: "Call center phone menu", stageId: "build", health: "off_track", made: -150, moved: -120, people: [lead],
     ended: { at: day(-100), by: neon1.id, name: "neon1", note: "MATRIS moved its call center to the vendor's managed plan.", reason: "notice" } });
   await item(ivr, "task", "Menu tree drafted", { status: "done", ago: -125 });
+  // A new project with nothing planned yet, for the empty Work and Plan screens: no items, deliverables, or parts
+  await project({ key: "ROOF-1", name: "Roof access audit", stageId: "listen", health: "not_started", made: -4, people: [lead, dm], summary: "Which rooftop sites need a safer way up." });
   await project({ key: "IDEA-1", name: "Drone tower inspections", stageId: "parked", health: "not_started", made: -200, archived: true, summary: "Parked until the drone waiver question is settled." });
   await project({ key: "KEY-2", name: "One sign-in (duplicate)", stageId: "intake", health: "not_started", made: -19, deletedAt: day(-17), summary: "Made twice by accident; KEY-1 is the real one." });
 
@@ -602,6 +665,11 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await cal({ title: "Office closed: Día de la Revolución", kind: "office", date: date(12) });
   await cal({ title: "Board meeting: inventory decision", kind: "meeting", date: date(6), time: "10:00", projectId: src.id });
   await cal({ title: "ORA-1 monthly care call", kind: "care", date: date(-20), time: "16:00", repeat: "monthly", projectId: ora.id });
+  // 1.8.0, Home calendar card states: long titles (one with no spaces at all), and many things on one day
+  await cal({ title: "Annual planning offsite with every site lead, finance, and both outside auditors, dinner the night before", kind: "meeting", date: date(2), time: "09:30" });
+  await cal({ title: "Replace-the-uninterruptible-power-supply-batteries-at-the-north-ridge-and-coastal-sites-before-winter", kind: "other", date: date(3) });
+  for (const [i, who] of ["Morning stand-up", "Vendor call: Hittemi Freight", "Audit walkthrough: dock 4", "Payroll cut-off", "Safety briefing", "Regional check-in"].entries()) await cal({ title: who, kind: "meeting", date: date(9), time: `${String(8 + i).padStart(2, "0")}:00` });
+  await cal({ title: "Quarterly care plan check-in and retro for the Meta City and Coastal offices", kind: "care", date: date(5), time: "14:00", repeat: "weekly", until: date(60), projectId: ora.id });
   await cal({ title: "NOC stand-up", kind: "meeting", date: date(-30), time: "09:00", repeat: "weekly", until: date(60) });
 
   // =================================================================================
