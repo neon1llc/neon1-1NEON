@@ -63,7 +63,7 @@ function pillText(field: Field, f: ViewFilter, o: FilterOptions): string {
 
 
 /** The search box, the pills, and Add filter */
-export function Filters({ filter, onChange, options, operator }: { filter: ViewFilter; onChange: (patch: Partial<ViewFilter>) => void; options: FilterOptions; operator: boolean }) {
+export function Filters({ filter, onChange, options, operator, onManageLabels }: { filter: ViewFilter; onChange: (patch: Partial<ViewFilter>) => void; options: FilterOptions; operator: boolean; onManageLabels?: () => void }) {
   // Which panel is open: the Add menu, or one filter's values
   const [open, setOpen] = useState<string>();
   const close = () => setOpen(undefined);
@@ -89,6 +89,7 @@ export function Filters({ filter, onChange, options, operator }: { filter: ViewF
           </label>
         );
       })}
+      {x.id === "label" && onManageLabels && <button type="button" className="linkish pl-manage" onClick={() => { close(); onManageLabels(); }}>Manage labels</button>}
     </fieldset>
   );
 

@@ -7,9 +7,14 @@
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, Plus } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Arr, Avatar, dateLabel, daysLate } from "../components/ui.tsx";
+import { useOrg } from "../components/Shell.tsx";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { isFinished, isOverdue, priorityOf, settableStatus, type Item } from "@1neon/domain";
 import type { WorkLayoutProps } from "./types.ts";
+import { PRIORITY_WORDS } from "../lib/work.ts";
+import { LABEL_COLOR } from "./Labels.tsx";
+import { useArchive } from "./Archive.tsx";
+import { triageLine } from "./Triage.tsx";
 import { addIn } from "./viewState.ts";
 
 
@@ -19,11 +24,8 @@ const ICONS = { backlog: CircleDashed, open: Circle, doing: CircleDot, blocked: 
 // Plain work statuses toggle; an unusual one (a purchase's) is left to the item's panel
 const isPlannableStatus = (s: string) => s in ICONS;
 
-// Priority in words; "none" shows nothing
-export const PRIORITY_WORDS: Record<string, string> = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" };
-
-// The portal's own color token behind each label color
-const LABEL_COLOR: Record<string, string> = { red: "var(--red)", amber: "var(--amber)", ok: "var(--ok)", info: "var(--info)", l1: "var(--l1)", l2: "var(--l2)", l3: "var(--l3)", l4: "var(--l4)" };
+// Priority in words (lib/work.ts holds them, for the panel too); "none" shows nothing
+export { PRIORITY_WORDS };
 
 
 /** A one-line add at a section's end; the new item starts with what the section stands for */
@@ -45,6 +47,14 @@ function AddRow({ label, onAdd }: { label: string; onAdd: (title: string) => Pro
 }
 
 
+/** A put-away row's way back, for neon1 */
+function Unarchive({ item, pid }: { item: Item; pid: string }) {
+  const { org } = useOrg();
+  const { restore } = useArchive(org.id, pid);
+  return <button type="button" className="btn btn-ghost btn-sm" aria-label={`Unarchive ${item.title}`} onClick={() => void restore(item)}>Unarchive</button>;
+}
+
+
 /** One item as a row */
 function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
   const { view, rollups, today, labelsById, membersById, deliverablesById, partsById } = p;
@@ -59,14 +69,18 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
   const deliverable = item.deliverableId ? deliverablesById.get(item.deliverableId) : undefined;
   const part = item.partId ? partsById.get(item.partId) : undefined;
   // Done and to do toggle on the icon, for anyone who may change work
+  // A request's decision, as the person who asked reads it
+  const decision = triageLine(item, p.items, today);
   const toggle = p.editable && !item.archivedAt && settableStatus(item.kind, "done") && settableStatus(item.kind, "open") && isPlannableStatus(item.status);
   return (
-    <li className={`wk-row${closed ? " is-done" : ""}`} data-state={item.status}>
+    <li className={`wk-row${closed ? " is-done" : ""}${item.archivedAt ? " is-archived" : ""}`} data-state={item.status}>
       {shows("status") && (toggle
         ? <button type="button" className="wk-state" aria-label={item.status === "done" ? `Reopen ${item.title}` : `Mark done: ${item.title}`} onClick={() => void p.patch(item, { status: item.status === "done" ? "open" : "done" })}><Icon size={16} aria-hidden="true" /></button>
         : <span className="wk-state" title={statusWord(item.kind, item.status)}><Icon size={16} aria-hidden="true" /><span className="sr">{statusWord(item.kind, item.status)}</span></span>)}
       <span className="wk-main">
         <button type="button" className="item-open wk-title" data-wk-row onClick={() => p.onOpen(item)}>{item.title}</button>
+        {item.archivedAt && <span className="tag">Archived</span>}
+        {decision && <span className="tag pl-decision">{decision}</span>}
         {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
         {shows("labels") && labels.length > 0 && (
           <span className="wk-labels">{labels.map((l) => <span key={l.id} className="wk-label"><i style={{ background: LABEL_COLOR[l.color] }} aria-hidden="true" />{l.name}</span>)}</span>
@@ -79,6 +93,7 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
         {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
         {shows("due") && item.dueDate && <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
         {shows("assignee") && owner && <Avatar id={owner.userId} name={owner.name || owner.email} size={24} />}
+        {item.archivedAt && p.operator && <Unarchive item={item} pid={p.project.id} />}
       </span>
     </li>
   );

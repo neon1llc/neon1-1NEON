@@ -6,24 +6,28 @@
 
 
 import { RECORD_KINDS, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
-import { useMemo, type ReactNode } from "react";
-import { useLocation } from "react-router";
+import { useMemo, useState, type ReactNode } from "react";
+import { useLocation, useSearchParams } from "react-router";
 import { ItemPanel, STATUS_WORDS, statusWord } from "../components/ItemPanel.tsx";
 import { useOrg, useSession } from "../components/Shell.tsx";
 import { useToast } from "../components/ui.tsx";
 import { api, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { useItemRoute, useOpenItem } from "../lib/itemRoute.ts";
-import { useDeliverables, useLabels, useParts, useViews } from "../lib/work.ts";
+import { triageCount, useDeliverables, useLabels, useParts, useViews } from "../lib/work.ts";
 import { Display } from "./Display.tsx";
 import { Filters, type FilterOptions } from "./Filters.tsx";
+import { LabelsManager } from "./LabelsManager.tsx";
 import { LAYOUTS } from "./layouts.tsx";
 import { PRIORITY_WORDS } from "./ListLayout.tsx";
 import { UnsavedBar, ViewTabs } from "./SavedViews.tsx";
+import { TriageInbox } from "./Triage.tsx";
 import type { WorkLayoutProps } from "./types.ts";
 import { useWorkView } from "./useWorkView.ts";
 import { blankView, differs, type Names } from "./viewState.ts";
 import "./work.css";
+import "./layouts.css";
+import "./planning.css";
 
 
 // Work a person moves or dates: not records (decisions, invoices, hours) and not options, measures, or purchases
@@ -47,6 +51,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const { hash } = useLocation();
+  const [sp, setSp] = useSearchParams();
+  const [managing, setManaging] = useState(false);
   const open = useOpenItem();
   const operator = me.operator;
   const editable = canWrite && !p.archived;
@@ -118,15 +124,19 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     project: p, items: v.items, groups: v.groups,
     labelsById: maps.labels, membersById: maps.members, deliverablesById: maps.deliverables, partsById: maps.parts,
     onOpen: (i) => open(i.id),
-    view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add,
+    view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),
   };
   const openItem = items.find((i) => hash === `#item-${i.id}`);
+  // neon1's request inbox, first in the strip: its own address (?inbox=1), so Back and a link keep it
+  const inbox = operator && sp.get("inbox") === "1";
+  const waiting = triageCount(work, today);
   // The working view isn't the saved one it came from, or isn't saved at all
   const unsaved = operator && (v.dirty || (!v.loaded && differs(v.state, blankView(v.state.layout))));
 
   return (
     <section className="wk" aria-label="Work">
-      {operator && <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} />}
+      {operator && <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} triage={{ count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) }} />}
+      {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
       <div className="wk-bar">
         {LAYOUTS.length > 1 && (
           <div className="switch wk-layouts" role="group" aria-label="Layout">
@@ -139,10 +149,12 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
         <Display view={v.state} onChange={v.set} />
         {!operator && request && <div className="wk-request">{request}</div>}
       </div>
-      <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator} />
+      <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator} onManageLabels={editable ? () => setManaging(true) : undefined} />
       {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
       <Layout {...props} />
-      {openItem && <OpenPanel item={openItem} path={path} label={kindLabel(openItem.kind)} />}
+      </>}
+      {openItem && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}
+      {editable && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={p.id} labels={labels ?? []} items={items} />}
     </section>
   );
 }

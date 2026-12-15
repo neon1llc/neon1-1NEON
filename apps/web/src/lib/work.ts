@@ -3,7 +3,7 @@
 
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { Deliverable, Item, Label, Part, Rollup, SavedView, TriageState, ViewFilter, ViewGroup, ViewSort } from "@1neon/domain";
+import { archiveProblem, isOpenWork, isPlannable, triageOf, type Deliverable, type Item, type Label, type Part, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
 import { api } from "./api.ts";
 import { read } from "./reads.ts";
 
@@ -39,6 +39,7 @@ export const wk = {
   parts: (tid: string, pid: string) => ["project", tid, pid, "parts"] as const,
   progress: (tid: string, pid: string) => ["project", tid, pid, "progress"] as const,
   views: (tid: string) => ["views", tid] as const,
+  relations: (tid: string, pid: string, iid: string) => ["project", tid, pid, "relations", iid] as const,
 };
 
 
@@ -72,6 +73,15 @@ export async function fetchViews(tid: string): Promise<SavedView[]> {
 }
 
 
+/** One of an item's relations, read from its side, with the other item's title (GET .../items/:iid/relations) */
+export interface RelationRow { id: string; type: RelationView; itemId: string; title: string }
+
+/** A project's relations of one item, as the API lists them */
+export async function fetchRelations(tid: string, pid: string, iid: string): Promise<RelationRow[]> {
+  return (await read<{ relations: RelationRow[] }>(`${base(tid, pid)}/items/${iid}/relations`, { relations: "array" })).relations;
+}
+
+
 // --- Reads ------------------------------------------------------------------------
 
 /** A project's labels */
@@ -92,6 +102,11 @@ export function useParts(tid: string, pid: string | undefined) {
 /** A project's roll-ups */
 export function useProgress(tid: string, pid: string | undefined) {
   return useQuery({ queryKey: wk.progress(tid, pid ?? ""), queryFn: () => fetchProgress(tid, pid!), enabled: Boolean(pid) });
+}
+
+/** One item's relations; they load while the item's panel is open */
+export function useItemRelations(tid: string, pid: string, iid: string, enabled: boolean) {
+  return useQuery({ queryKey: wk.relations(tid, pid, iid), queryFn: () => fetchRelations(tid, pid, iid), enabled });
 }
 
 /** This person's saved views; off for anyone but neon1, whose API refuses them */
@@ -115,6 +130,15 @@ export function useLabelWrites(tid: string, pid: string) {
     create: useProjectWrite(tid, pid, (b: { name: string; color: Label["color"]; parentId?: string }) => api<Label>(p, { method: "POST", body: b })),
     update: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; name?: string; color?: Label["color"]; parentId?: string | null }) => api<Label>(`${p}/${id}`, { method: "PATCH", body: b })),
     remove: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api(`${p}/${id}?version=${version}`, { method: "DELETE" })),
+  };
+}
+
+/** Relate two items, or remove a relation. `from` is `type` `to`, so "a blocked_by b" reads as written */
+export function useRelationWrites(tid: string, pid: string) {
+  const p = `${base(tid, pid)}/relations`;
+  return {
+    add: useProjectWrite(tid, pid, (b: { from: string; to: string; type: RelationInput }) => api<Relation>(p, { method: "POST", body: b })),
+    remove: useProjectWrite(tid, pid, (id: string) => api(`${p}/${id}`, { method: "DELETE" })),
   };
 }
 
@@ -157,4 +181,104 @@ export function useViewWrites(tid: string) {
     update: useMutation({ mutationFn: ({ id, ...b }: ViewBody & { id: string; version: number }) => api<SavedView>(`/t/${tid}/views/${id}`, { method: "PATCH", body: b }), onSuccess: done }),
     remove: useMutation({ mutationFn: ({ id, version }: { id: string; version: number }) => api(`/t/${tid}/views/${id}?version=${version}`, { method: "DELETE" }), onSuccess: done }),
   };
+}
+
+
+// --- Pure rules the planning controls share -----------------------------------------
+
+/** Priority in words; "none" reads as no priority */
+export const PRIORITY_WORDS: Record<string, string> = { urgent: "Urgent", high: "High", medium: "Medium", low: "Low", none: "No priority" };
+
+
+/** Work a person plans: not a record, and not an option, measure, or purchase (they carry their own fields) */
+export const isWorkKind = (kind: string) => isPlannable(kind) && !["option", "metric", "purchase"].includes(kind);
+
+
+/** Each way two items relate, in the words an item reads from its own side */
+export const RELATION_WORDS: Record<RelationView, string> = { blocks: "Blocks", blocked_by: "Blocked by", relates_to: "Relates to", duplicate_of: "Duplicate of", duplicated_by: "Duplicated by" };
+
+/** The order a panel lists them in; Duplicated by is only ever read, never chosen */
+export const RELATION_ORDER: readonly RelationView[] = ["blocks", "blocked_by", "relates_to", "duplicate_of", "duplicated_by"];
+
+/** The four a person can add */
+export const RELATION_CHOICES: readonly RelationInput[] = ["blocks", "blocked_by", "relates_to", "duplicate_of"];
+
+
+/** An item's relation rows under their heading, in RELATION_ORDER, leaving out the headings with none */
+export function relationGroups<T extends { type: RelationView }>(rows: readonly T[]): { type: RelationView; rows: T[] }[] {
+  return RELATION_ORDER.map((type) => ({ type, rows: rows.filter((r) => r.type === type) })).filter((g) => g.rows.length > 0);
+}
+
+
+/** Items that hold this one up: those it is "blocked by" that are still open work. A finished or put-away blocker no longer counts */
+export function openBlockers(rows: readonly { type: RelationView; itemId: string }[], items: ReadonlyMap<string, Pick<Item, "id" | "title" | "kind" | "status" | "archivedAt">>): Item["title"][] {
+  return rows.filter((r) => r.type === "blocked_by").flatMap((r) => {
+    const x = items.get(r.itemId);
+    return x && isOpenWork(x) ? [x.title] : [];
+  });
+}
+
+
+/** Items still free to relate to `item`: work in the project, not itself, not already related to it */
+export function relatable<T extends Pick<Item, "id" | "kind" | "title">>(item: Pick<Item, "id">, items: readonly T[], rows: readonly { itemId: string }[], text: string): T[] {
+  const taken = new Set([item.id, ...rows.map((r) => r.itemId)]);
+  const q = text.trim().toLowerCase();
+  return items.filter((i) => !taken.has(i.id) && isPlannable(i.kind) && (!q || i.title.toLowerCase().includes(q)));
+}
+
+
+/** The project's labels as the picker lists them: each top-level label in the project's order, its nested ones right after it. A label whose parent is gone reads as top-level */
+export function labelTree<T extends Pick<Label, "id" | "parentId">>(labels: readonly T[]): { label: T; depth: 0 | 1 }[] {
+  const ids = new Set(labels.map((l) => l.id));
+  const top = labels.filter((l) => !l.parentId || !ids.has(l.parentId));
+  return top.flatMap((l) => [{ label: l, depth: 0 as const }, ...labels.filter((k) => k.parentId === l.id).map((k) => ({ label: k, depth: 1 as const }))]);
+}
+
+
+/** A label's name with its parent's ahead of it ("Area / Billing") */
+export function labelName(label: Pick<Label, "name" | "parentId">, byId: ReadonlyMap<string, Pick<Label, "name">>): string {
+  const parent = label.parentId ? byId.get(label.parentId) : undefined;
+  return parent ? `${parent.name} / ${label.name}` : label.name;
+}
+
+
+/** How many items carry a label, for the question before it is deleted */
+export const labelUse = (labelId: string, items: readonly Pick<Item, "labelIds">[]) => items.filter((i) => i.labelIds?.includes(labelId)).length;
+
+
+/** Requests waiting on neon1: pending today (a snooze that has come due counts) and not put away */
+export const pendingRequests = <T extends Pick<Item, "kind" | "triage" | "archivedAt">>(items: readonly T[], today: string): T[] => items.filter((i) => !i.archivedAt && triageOf(i, today) === "pending");
+
+/** The count the Triage tab carries */
+export const triageCount = (items: readonly Pick<Item, "kind" | "triage" | "archivedAt">[], today: string) => pendingRequests(items, today).length;
+
+
+/** What the person who asked reads of neon1's decision: a quiet word, with the reason or date after it. Pending says nothing */
+export function triageWords(i: Pick<Item, "kind" | "triage">, today: string, names: { item: (id: string) => string | undefined; date: (iso: string) => string }): string | undefined {
+  const state = triageOf(i, today);
+  const t = i.triage;
+  if (!state || state === "pending" || !t) return undefined;
+  if (state === "accepted") return "Accepted";
+  if (state === "declined") return t.note.trim() ? `Declined: ${t.note.trim()}` : "Declined";
+  if (state === "snoozed") return t.until ? `Snoozed until ${names.date(t.until)}` : "Snoozed";
+  const of = t.duplicateOf ? names.item(t.duplicateOf) : undefined;
+  return of ? `Duplicate of ${of}` : "Duplicate";
+}
+
+
+/** One line for a write that lost to someone else's save: what changed, and that the latest is showing */
+export const staleLine = (what: string) => `Someone changed ${what} first. Showing the latest.`;
+
+
+/** Archive or restore, as the panel's menu offers it: the action, and why it can't be taken now */
+export function archiveChoice(i: Pick<Item, "kind" | "status" | "archivedAt">): { label: "Archive" | "Unarchive"; reason?: string } {
+  return i.archivedAt ? { label: "Unarchive" } : { label: "Archive", reason: archiveProblem(i) };
+}
+
+
+/** The day after an ISO day: the earliest a snooze can end */
+export function dayAfter(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
 }

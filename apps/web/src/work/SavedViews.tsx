@@ -40,20 +40,24 @@ function NameDialog({ title, start, yes, onDone, onClose }: { title: string; sta
 }
 
 
-/** The saved views of this project as tabs, after "All work". Each tab has a menu to rename or delete it */
-export function ViewTabs({ tid, views, current, onOpen }: { tid: string; views: SavedView[]; current?: string; onOpen: (v?: SavedView) => void }) {
+/** The saved views of this project as tabs, after "All work". Each tab has a menu to rename or delete it. `triage` puts neon1's request inbox first in the strip, with the count waiting */
+export function ViewTabs({ tid, views, current, onOpen, triage }: { tid: string; views: SavedView[]; current?: string; onOpen: (v?: SavedView) => void; triage?: { count: number; on: boolean; open: () => void } }) {
   const writes = useViewWrites(tid);
   const toast = useToast();
   const ask = useAsk();
   const [renaming, setRenaming] = useState<SavedView>();
-  if (!views.length) return null;
+  if (!views.length && !triage) return null;
+  const inbox = Boolean(triage?.on);
   return (
     <>
       <nav className="wk-tabs" aria-label="Saved views">
-        <button type="button" className={`wk-tab${current ? "" : " on"}`} aria-pressed={!current} onClick={() => onOpen(undefined)}>All work</button>
+        {triage && (
+          <button type="button" className={`wk-tab${inbox ? " on" : ""}`} aria-pressed={inbox} onClick={triage.open}>Triage{triage.count > 0 && <small className="pl-count-pill" aria-label={`, ${triage.count} waiting`}>{triage.count}</small>}</button>
+        )}
+        <button type="button" className={`wk-tab${current || inbox ? "" : " on"}`} aria-pressed={!current && !inbox} onClick={() => onOpen(undefined)}>All work</button>
         {views.map((v) => (
-          <span key={v.id} className={`wk-tab${current === v.id ? " on" : ""}`}>
-            <button type="button" aria-pressed={current === v.id} onClick={() => onOpen(v)}>{v.name}</button>
+          <span key={v.id} className={`wk-tab${current === v.id && !inbox ? " on" : ""}`}>
+            <button type="button" aria-pressed={current === v.id && !inbox} onClick={() => onOpen(v)}>{v.name}</button>
             <RowMenu label={`More for ${v.name}`} actions={[
               { label: "Rename", run: () => setRenaming(v) },
               { label: "Delete", run: () => void ask({ title: `Delete ${v.name}?`, body: "The work stays. Only the view goes.", yes: "Delete", danger: true }).then(async (yes) => {

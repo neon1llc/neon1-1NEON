@@ -3,14 +3,24 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { BasisLine, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
+import { BasisLine, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, DEMO, HttpError, clashed } from "../lib/api.ts";
-import { problem, useMembers, useRefresh, useSubmit } from "../lib/hooks.ts";
+import { problem, useMembers, useProject, useRefresh, useSubmit } from "../lib/hooks.ts";
+import { useOpenItem } from "../lib/itemRoute.ts";
 import { read } from "../lib/reads.ts";
+import { PRIORITY_WORDS, archiveChoice, isWorkKind, useDeliverables, useLabels, useParts } from "../lib/work.ts";
+import { useArchive } from "../work/Archive.tsx";
+import { Labels } from "../work/Labels.tsx";
+import { LabelsManager } from "../work/LabelsManager.tsx";
+import { BlockedLine, Relations } from "../work/Relations.tsx";
+import { SubItems } from "../work/SubItems.tsx";
+import { TriageActions, triageLine } from "../work/Triage.tsx";
+import { RowMenu } from "./RowMenu.tsx";
+import "../work/planning.css";
 import { gate } from "./Reads.tsx";
 import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Avatar, ConflictDialog, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
@@ -69,11 +79,14 @@ interface Comment {
 // --- Editing draft ----------------------------------------------------------------
 
 
-/** The fields the panel edits, as form values (no owner or due date is an empty string). `f` holds a
+/** The fields the panel edits, as form values (no owner, date, deliverable, or part is an empty string). `f` holds a
  * kind's own fields as text: an option's cost, timeline, hours, outside costs, result, scores, and recommendation; a measure's unit,
  * starting point, and target */
-type Draft = { title: string; body: string; status: string; assigneeId: string; dueDate: string; f: Record<string, string> };
-const draftOf = (i: Item): Draft => ({ title: i.title, body: i.body, status: i.status, assigneeId: i.assigneeId ?? "", dueDate: i.dueDate ?? "", f: kindFields(i) });
+type Draft = { title: string; body: string; status: string; assigneeId: string; dueDate: string; priority: string; startDate: string; labelIds: string[]; deliverableId: string; partId: string; f: Record<string, string> };
+const draftOf = (i: Item): Draft => ({
+  title: i.title, body: i.body, status: i.status, assigneeId: i.assigneeId ?? "", dueDate: i.dueDate ?? "", priority: i.priority ?? "none", startDate: i.startDate ?? "", labelIds: i.labelIds ?? [],
+  deliverableId: i.deliverableId ?? "", partId: i.partId ?? "", f: kindFields(i),
+});
 
 /** What a blocked item waits on, in the words its owner wrote, for the card face and lists. Only work kinds
  * with free-form fields keep it (a kind with its own schema would drop the key) */
@@ -139,6 +152,11 @@ export function changesFrom(draft: Draft, from: Item): Record<string, unknown> {
   if (draft.status !== was.status) out.status = draft.status;
   if (draft.assigneeId !== was.assigneeId) out.assigneeId = draft.assigneeId || null;
   if (draft.dueDate !== was.dueDate) out.dueDate = draft.dueDate || null;
+  if (draft.priority !== was.priority) out.priority = draft.priority;
+  if (draft.startDate !== was.startDate) out.startDate = draft.startDate || null;
+  if (draft.labelIds.join() !== was.labelIds.join()) out.labelIds = draft.labelIds;
+  if (draft.deliverableId !== was.deliverableId) out.deliverableId = draft.deliverableId || null;
+  if (draft.partId !== was.partId) out.partId = draft.partId || null;
   // Only the kind's fields that changed are sent; the API merges them into the rest
   const fields = Object.fromEntries(Object.keys(draft.f).filter((k) => draft.f[k] !== was.f[k]).map((k) => [k, typed(k, draft.f[k]!)]));
   if (Object.keys(fields).length) out.fields = fields;
@@ -197,13 +215,26 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const me = useSession();
   // Options are neon1's proposals: the client reads, comments on, and approves them, but doesn't edit
   // them. An approved option is part of its decision's record, so nobody edits it
-  const canWrite = writer && (item.kind !== "option" || me.operator) && item.status !== "approved";
+  // Put-away work reads only, until neon1 restores it
+  const canWrite = writer && (item.kind !== "option" || me.operator) && item.status !== "approved" && !item.archivedAt;
   const mayDelete = useMayDelete(item);
   const deleteItem = useDeleteItem(path);
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const members = useMembers(org.id);
   const write = useWrite();
+  // Planning: the project's items, labels, parts, and deliverables, read while the panel is open on work
+  const planned = isWorkKind(item.kind);
+  const pid = item.projectId;
+  const project = useProject(org.id, open ? pid : undefined);
+  const labels = useLabels(org.id, open && planned ? pid : undefined).data;
+  const parts = useParts(org.id, open && planned ? pid : undefined).data;
+  const deliverables = useDeliverables(org.id, open && planned ? pid : undefined).data;
+  const projectItems = project.data?.items;
+  const openItem = useOpenItem();
+  const archive = useArchive(org.id, pid);
+  const [managing, setManaging] = useState(false);
+  const today = todayIn(org.timeZone);
   const [base, setBase] = useState(item);
   const [draft, setDraft] = useState(() => draftOf(item));
   // The newer record from a 409, shown beside the draft until the person chooses
@@ -282,11 +313,14 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   });
   // Status, owner, and due date save the moment they change, as Linear's properties do: only that field, from
   // the saved record, so a half-typed title or details stays a draft for Save
-  type Prop = "status" | "assigneeId" | "dueDate";
-  const setProp = (field: Prop, value: string) => {
-    setDraft((d) => ({ ...d, [field]: value }));
+  // A start date after the due date is refused here, before anything is sent
+  const setNow = (patch: Partial<Draft>) => {
+    const next = { ...draftNow.current, ...patch };
+    const clash = ("startDate" in patch || "dueDate" in patch) ? datesProblem(next.startDate, next.dueDate) : undefined;
+    if (clash) { toast(clash); return; }
+    setDraft((d) => ({ ...d, ...patch }));
     void runSave(async () => {
-      const body = changesFrom({ ...draftOf(base), [field]: value }, base);
+      const body = changesFrom({ ...draftOf(base), ...patch }, base);
       if (!Object.keys(body).length) return;
       try {
         const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version: base.version, ...body } });
@@ -300,6 +334,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       refresh();
     });
   };
+  const setProp = (field: "status" | "assigneeId" | "dueDate" | "priority" | "startDate" | "deliverableId" | "partId", value: string) => setNow({ [field]: value });
   // Delete after the are-you-sure, against the version the panel opened with
   const remove = async () => {
     if (await deleteItem(base, label)) onClose();
@@ -332,8 +367,15 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     <Dialog open={open} onClose={onClose} label={`${label}: ${item.title}`} className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
       <div className="panel-head">
-        <p className="eyebrow">{label}</p>
-        <button className="icon-act" onClick={onClose} aria-label="Close" autoFocus><X size={18} aria-hidden="true" /></button>
+        <p className="eyebrow">{label}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
+        <div className="pl-head">
+          {/* Put finished work away, or bring it back: neon1's. A refusal shows its reason in the menu */}
+          {me.operator && planned && (() => {
+            const choice = archiveChoice(item);
+            return <RowMenu label="More" actions={[{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? archive.put(item).then((ok) => ok && onClose()) : archive.restore(item)) }]} />;
+          })()}
+          <button className="icon-act" onClick={onClose} aria-label="Close" autoFocus><X size={18} aria-hidden="true" /></button>
+        </div>
       </div>
       {/* Someone saved while this draft was dirty: the draft stays, and the person decides */}
       {canWrite && dirty && newer && (
@@ -366,6 +408,49 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           <input type="date" value={draft.dueDate} disabled={!canWrite} onChange={(e) => setProp("dueDate", e.target.value)} />
         </label>
       </div>
+      {/* A request's decision, quietly; neon1 decides here as in the inbox */}
+      {item.kind === "request" && (() => {
+        const said = triageLine(item, projectItems ?? [], today);
+        return (said || (me.operator && !item.archivedAt)) ? (
+          <div className="pl-triage">
+            {said && <span className="tag">{said}</span>}
+            {me.operator && !item.archivedAt && projectItems && <TriageActions item={item} items={projectItems} tid={org.id} pid={pid} today={today} />}
+          </div>
+        ) : null;
+      })()}
+      {/* Priority, dates, and where the work sits in the plan. Deliverable and part are neon1's to set */}
+      {planned && (
+        <>
+          <div className="props">
+            <label>Priority
+              <select value={draft.priority} disabled={!canWrite} onChange={(e) => setProp("priority", e.target.value)}>
+                {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_WORDS[p]}</option>)}
+              </select>
+            </label>
+            <label>Start
+              <input type="date" value={draft.startDate} max={draft.dueDate || undefined} disabled={!canWrite} onChange={(e) => setProp("startDate", e.target.value)} />
+            </label>
+            {(me.operator || draft.partId) && (
+              <label>Part
+                <select value={draft.partId} disabled={!canWrite || !me.operator} onChange={(e) => setProp("partId", e.target.value)}>
+                  <option value="">None</option>
+                  {(parts ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </label>
+            )}
+            {(me.operator || draft.deliverableId) && (
+              <label>Deliverable
+                <select value={draft.deliverableId} disabled={!canWrite || !me.operator} onChange={(e) => setProp("deliverableId", e.target.value)}>
+                  <option value="">None</option>
+                  {(deliverables ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </label>
+            )}
+          </div>
+          {labels && <Labels tid={org.id} pid={pid} labels={labels} selected={draft.labelIds} onChange={(ids) => setNow({ labelIds: ids })} editable={canWrite} onManage={canWrite ? () => setManaging(true) : undefined} />}
+          {projectItems && <BlockedLine item={item} items={projectItems} tid={org.id} pid={pid} />}
+        </>
+      )}
       {/* Why a blocked card is stuck, shown on its face (Jira's and Linear's blocked reason) */}
       {"waitingOn" in draft.f && draft.status === "blocked" && (canWrite
         ? <label className="field">Waiting on<input value={draft.f.waitingOn} maxLength={120} placeholder="Who or what" onChange={(e) => setDraft({ ...draft, f: { ...draft.f, waitingOn: e.target.value } })} /></label>
@@ -376,6 +461,12 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
       {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} />}
       {item.status === "approved" && <p className="small muted">Approved, so its terms are locked in the decision record. A different plan is a new option.</p>}
+      {planned && projectItems && (
+        <>
+          <SubItems item={item} items={projectItems} tid={org.id} path={path} editable={canWrite} onOpen={openItem} />
+          <Relations item={item} items={projectItems} tid={org.id} pid={pid} editable={canWrite} onOpen={openItem} />
+        </>
+      )}
       {(canWrite || mayDelete) && (
         <div className="actions">
           {canWrite && <button className="btn btn-primary" disabled={!dirty || !draft.title.trim() || saving || (base.kind === "metric" && Boolean(numberProblem(draft.f.baseline ?? "") || numberProblem(draft.f.target ?? "")))} onClick={() => void save(base.version)}>{saving ? "Saving…" : "Save"}</button>}
@@ -411,6 +502,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           <ul className="feed">{thread.data!.history.map((h) => <li key={h.id}><span>{h.summary} <small className="by">{nameOf(h.actorId)}</small><Changes e={h} /></span><time>{ago(h.at)}</time></li>)}</ul>
         </details>
       )}
+      {labels && projectItems && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={pid} labels={labels} items={projectItems} />}
       {/* Yours beside theirs for each field the person changed; Keep mine saves those fields over theirs */}
       <ConflictDialog
         open={Boolean(conflict)}
@@ -435,6 +527,8 @@ function conflictRows(draft: Draft, base: Item, theirs: Item, person: (uid: stri
   if ("status" in mine) rows.push({ label: "Status", mine: statusWord(base.kind, draft.status), theirs: statusWord(base.kind, t.status) });
   if ("assigneeId" in mine) rows.push({ label: "Owner", mine: person(draft.assigneeId), theirs: person(t.assigneeId) });
   if ("dueDate" in mine) rows.push({ label: "Due", mine: draft.dueDate, theirs: t.dueDate });
+  if ("priority" in mine) rows.push({ label: "Priority", mine: PRIORITY_WORDS[draft.priority] ?? draft.priority, theirs: PRIORITY_WORDS[t.priority] ?? t.priority });
+  if ("startDate" in mine) rows.push({ label: "Start", mine: draft.startDate, theirs: t.startDate });
   // A kind's own fields (cost, scores, unit, and so on), one row each
   for (const k of Object.keys((mine.fields as Record<string, unknown> | undefined) ?? {})) rows.push({ label: k, mine: draft.f[k] ?? "", theirs: t.f[k] ?? "" });
   return rows;

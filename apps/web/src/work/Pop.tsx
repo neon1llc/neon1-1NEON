@@ -4,6 +4,7 @@
 
 
 import { useEffect, useRef, type ReactNode } from "react";
+import "./work.css";
 
 
 /** The trigger, and its panel while `open`. The trigger is the caller's own button, the first in `trigger` */
@@ -14,15 +15,17 @@ export function Pop({ open, onClose, trigger, children, className, label }: { op
     const out = (e: PointerEvent) => { if (!wrap.current?.contains(e.target as Node)) onClose(); };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // Inside a dialog (the item panel) Escape shuts only this panel, not the dialog under it
       e.stopPropagation();
+      e.preventDefault();
       onClose();
       wrap.current?.querySelector<HTMLElement>("button")?.focus();
     };
     addEventListener("pointerdown", out);
-    addEventListener("keydown", key);
+    addEventListener("keydown", key, true);
     // The first control takes focus, so the keyboard can go straight on
     wrap.current?.querySelector<HTMLElement>(".wk-pop :is(input, button):not(:disabled)")?.focus();
-    return () => { removeEventListener("pointerdown", out); removeEventListener("keydown", key); };
+    return () => { removeEventListener("pointerdown", out); removeEventListener("keydown", key, true); };
   }, [open, onClose]);
   return (
     <span className={`wk-pop-wrap${className ? ` ${className}` : ""}`} ref={wrap}>

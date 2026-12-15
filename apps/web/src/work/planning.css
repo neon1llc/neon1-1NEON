@@ -1,0 +1,101 @@
+/* apps/web/src/work/planning.css - The planning controls: an item's labels, relations, sub-items, and triage in the
+   panel, the label manager, the triage inbox and its count on the view strip, and an archived row. Tokens only (the
+   steps, --sp-*, --r, --r-sm, --ctl-*, status and layer colors), so every look and mode follows. Popovers reuse
+   work.css's .wk-pop; the panel's grid is app.css's .props. */
+
+
+/* --- In the item panel --- */
+.pl-row-labels, .pl-sec, .pl-triage { position: relative; display: grid; gap: var(--sp-1); min-width: 0; }
+.pl-sec { gap: var(--sp-2); }
+.pl-k { margin: 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
+.pl-k small { font: inherit; color: inherit; }
+.pl-chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; }
+.pl-chip { display: inline-flex; align-items: center; gap: var(--sp-1); max-width: 100%; font: var(--fs-xs) var(--mono); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); min-height: var(--sp-5); overflow-wrap: anywhere; }
+.pl-chip i { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
+.pl-add { display: inline-flex; align-items: center; gap: var(--sp-1); border: 1px dashed var(--line-strong); border-radius: var(--r-pill); background: none; color: var(--muted); font: var(--fs-xs) var(--mono); padding: 0 var(--ctl-px-sm); min-height: var(--sp-5); cursor: pointer; }
+.pl-add:hover, .pl-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
+.pl-head { display: flex; align-items: center; gap: var(--sp-1); }
+.pl-blocked, .pl-sec > .pl-k { margin: 0; }
+.pl-group { display: grid; gap: var(--sp-1); min-width: 0; }
+.pl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.pl-list li { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-ui); }
+.pl-list .item-open { min-width: 0; overflow-wrap: anywhere; }
+.pl-list small { font: var(--fs-xs) var(--mono); white-space: nowrap; }
+.pl-list .icon-act { margin-inline-start: auto; width: var(--sp-5); height: var(--sp-5); flex: none; }
+.pl-subadd input { font-size: var(--fs-input); min-height: calc(var(--sp-6) + var(--sp-1)); }
+.pl-triage { grid-auto-flow: row; }
+.pl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
+.pl-triage .tag { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+
+/* --- Popover contents --- */
+.pl-pick { display: grid; gap: var(--sp-2); min-width: 0; }
+.pl-pick > label { display: grid; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); margin: 0; }
+.pl-pick input, .pl-pick select { width: 100%; min-width: 0; }
+.pl-pick .wk-menu { max-height: calc(var(--sp-7) * 5); overflow: auto; }
+.pl-pick .wk-menu button { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); min-width: 0; }
+.pl-pick .wk-menu button span { min-width: 0; overflow-wrap: anywhere; }
+.pl-pick .wk-menu button small { font: var(--fs-xs) var(--mono); white-space: nowrap; }
+/* Inside a dialog a label is a block; a choice in a picker keeps its row */
+dialog .pl-pick label.wk-opt { display: flex; align-items: center; gap: var(--sp-2); font: var(--fs-ui) var(--sans); color: var(--text); margin: 0; }
+.pl-opt svg { margin-inline-start: auto; color: var(--accent); flex: none; }
+.pl-nest { padding-inline-start: calc(var(--sp-2) + var(--sp-4)); }
+.pl-new { display: flex; align-items: center; gap: var(--sp-2); border: 0; border-radius: var(--sp-1); background: none; color: var(--accent); font: var(--fs-ui) var(--sans); text-align: start; padding: var(--sp-2); cursor: pointer; overflow-wrap: anywhere; }
+.pl-new:hover:not(:disabled), .pl-new:focus-visible { background: var(--accent-soft); }
+.pl-manage { justify-self: start; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-sm); }
+
+
+/* --- The label manager --- */
+dialog.pl-mgr { width: calc(100% - 32px); }
+dialog.pl-mgr .dlg { display: grid; gap: var(--sp-3); }
+.pl-mlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
+.pl-mrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--sp-2); }
+.pl-mrow input { min-height: calc(var(--sp-6) + var(--sp-1)); }
+.pl-mrow select { min-width: 0; }
+.pl-count { min-width: var(--sp-4); text-align: end; }
+.pl-swatch { width: var(--sp-5); height: var(--sp-5); padding: 0; border-radius: 50%; border: 1px solid var(--line-strong); cursor: pointer; }
+.pl-swatch:hover, .pl-swatch[aria-expanded="true"] { outline: 2px solid var(--line-strong); outline-offset: 2px; }
+.pl-colors { display: flex; flex-wrap: wrap; gap: var(--sp-2); border: 0; margin: 0; padding: var(--sp-1); }
+dialog .pl-colors label.pl-color { position: relative; display: inline-grid; margin: 0; }
+.pl-color input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pl-color i { width: var(--sp-5); height: var(--sp-5); border-radius: 50%; border: 1px solid var(--line-strong); }
+.pl-color input:checked + i { outline: 2px solid var(--text); outline-offset: 2px; }
+.pl-color input:focus-visible + i { outline: 2px solid var(--focus); outline-offset: 2px; }
+.pl-madd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; }
+
+
+/* --- The strip's Triage tab and the inbox --- */
+.pl-count-pill { margin-inline-start: var(--sp-2); padding: 0 var(--sp-1); min-width: var(--sp-4); text-align: center; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--accent); font: var(--fs-xs) var(--mono); }
+.pl-inbox { list-style: none; margin: 0; padding: 0; }
+.pl-req { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--sp-2) var(--sp-3); padding: var(--sp-3) 0; border-top: 1px solid var(--line); position: relative; }
+.pl-inbox > .pl-req:first-child { border-top-color: var(--line-strong); }
+.pl-req-main { min-width: 0; display: grid; gap: var(--sp-1); }
+.pl-req-main p { margin: 0; }
+.pl-req-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+
+
+/* --- Put-away rows and decided requests in the list --- */
+.wk-row.is-archived .wk-title, .wk-row.is-archived .wk-meta { color: var(--muted); }
+.pl-decision { min-width: 0; max-width: calc(var(--sp-7) * 4); overflow: hidden; text-overflow: ellipsis; }
+.row-menu-list button[aria-disabled="true"] { color: var(--muted); cursor: default; }
+.row-menu-list button[aria-disabled="true"]:hover { background: none; }
+.row-menu-list button small { display: block; font: var(--fs-xs) var(--sans); white-space: normal; max-width: calc(var(--sp-7) * 4); margin-top: var(--sp-0); }
+
+
+/* --- Phone: the panel's pickers take the row's width, and a manager row takes two lines --- */
+@media (max-width: 640px) {
+  .pl-req { grid-template-columns: minmax(0, 1fr); }
+  .pl-mrow { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .pl-mrow select { grid-column: 2 / -1; grid-row: 2; width: 100%; max-width: none; }
+}
+
+
+/* --- Touch: the controls reach a 44px target --- */
+@media (pointer: coarse) {
+  .pl-add { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .pl-list .icon-act { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
+  .pl-swatch { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
+  .pl-color i { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
+  .pl-new, .pl-pick .wk-menu button, .pl-manage { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .pl-subadd input, .pl-mrow input { font-size: var(--fs-input); }
+}
