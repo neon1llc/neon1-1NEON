@@ -3,6 +3,7 @@
 
 
 import { beforeAll, describe, expect, it } from "vitest";
+import { PRIORITY_ORDER, deliverableProgress, isOverdue, relationsOf, runView, triageOf } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { MATRIS_SLUG, PEOPLE, matrisEmail, seedMatris } from "./fixtures/matris.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -90,5 +91,78 @@ describe("MATRIS fixture", () => {
     expect(morphRisks.find((i) => i.status === "open")).toMatchObject({ assigneeId: expect.any(String), fields: { likelihood: "high", impact: "high", mitigation: expect.any(String) } });
     expect(morphRisks.find((i) => i.status === "done")?.fields.became).toBeTruthy();
     expect((await repo.listItems(m.tenant.id, apoc.id)).some((i) => i.kind === "risk")).toBe(true);
+  });
+
+  it("holds the work-planning states: labels, deliverables, sub-items, relations, requests, archive, and saved views", async () => {
+    const tank = m.projects["TANK-1"]!;
+    const morph = m.projects["MORPH-1"]!;
+    const today = new Date().toISOString().slice(0, 10);
+    const items = await repo.listItems(m.tenant.id, tank.id);
+    const labels = await repo.listLabels(m.tenant.id, tank.id);
+    const delivs = await repo.listDeliverables(m.tenant.id, tank.id);
+    const rels = await repo.listRelations(m.tenant.id, tank.id);
+    const work = items.filter((i) => i.kind === "task");
+
+    // Six labels over several colors, two nested under one group
+    expect(labels).toHaveLength(6);
+    expect(new Set(labels.map((l) => l.color)).size).toBeGreaterThanOrEqual(5);
+    expect(labels.filter((l) => l.parentId)).toHaveLength(2);
+    // Every state and priority, with dates spread, overdue open work, cancelled work, due-only and undated items
+    for (const st of ["backlog", "open", "doing", "done", "cancelled"]) expect(work.some((i) => i.status === st), st).toBe(true);
+    for (const p of PRIORITY_ORDER) expect(work.some((i) => (i.priority ?? "none") === p), p).toBe(true);
+    expect(work.filter((i) => isOverdue(i, today)).length).toBeGreaterThanOrEqual(3);
+    expect(work.filter((i) => i.status === "cancelled").length).toBeGreaterThanOrEqual(3);
+    expect(work.filter((i) => i.dueDate && !i.startDate).length).toBeGreaterThanOrEqual(3);
+    expect(work.filter((i) => !i.dueDate && !i.startDate).length).toBeGreaterThanOrEqual(3);
+    expect(work.some((i) => !i.assigneeId)).toBe(true);
+    expect(new Set(work.map((i) => i.assigneeId).filter(Boolean)).size).toBeGreaterThanOrEqual(4);
+    // Sub-items two levels deep, with estimates and logged hours
+    const byId = new Map(items.map((i) => [i.id, i]));
+    expect(items.some((i) => i.parentId && byId.get(byId.get(i.parentId)?.parentId ?? "")?.id)).toBe(true);
+    expect(work.some((i) => i.estimateHours && i.loggedHours)).toBe(true);
+    // Three deliverables: one overdue and still open, one finished; items in the existing parts
+    expect(delivs).toHaveLength(3);
+    const prog = (d: (typeof delivs)[number]) => deliverableProgress(d, items);
+    expect(delivs.some((d) => d.dueDate! < today && prog(d).done < prog(d).total)).toBe(true);
+    expect(delivs.some((d) => prog(d).total > 0 && prog(d).done === prog(d).total)).toBe(true);
+    const parts = await repo.listParts(m.tenant.id, tank.id);
+    for (const s of parts) expect(items.some((i) => i.partId === s.id && i.parentId), s.name).toBe(true);
+    // Relations of every type, read from both sides
+    expect(new Set(rels.map((r) => r.kind))).toEqual(new Set(["blocks", "relates_to", "duplicate_of"]));
+    const views = new Set(rels.flatMap((r) => [relationsOf(r.from, rels), relationsOf(r.to, rels)]).flat().map((r) => r.type));
+    for (const t of ["blocks", "blocked_by", "relates_to", "duplicate_of", "duplicated_by"]) expect(views.has(t as never), t).toBe(true);
+    // Requests in each triage state, the decline with its reason and the duplicate pointing at an original
+    const reqs = items.filter((i) => i.kind === "request");
+    const states = reqs.map((r) => triageOf(r, today));
+    expect(states.filter((s) => s === "pending")).toHaveLength(3);
+    for (const s of ["accepted", "declined", "snoozed", "duplicate"]) expect(states.filter((x) => x === s), s).toHaveLength(1);
+    expect(reqs.find((r) => r.triage?.state === "declined")?.triage?.note).toBeTruthy();
+    expect(byId.get(reqs.find((r) => r.triage?.state === "duplicate")!.triage!.duplicateOf!)?.kind).toBe("request");
+    // Two archived: one done, one cancelled
+    expect(items.filter((i) => i.archivedAt).map((i) => i.status).sort()).toEqual(["cancelled", "done"]);
+    // The smaller set on MORPH-1
+    expect(await repo.listLabels(m.tenant.id, morph.id)).toHaveLength(3);
+    expect(await repo.listDeliverables(m.tenant.id, morph.id)).toHaveLength(1);
+    expect((await repo.listRelations(m.tenant.id, morph.id)).length).toBeGreaterThan(0);
+
+    // Each operator keeps two saved views that run against the items
+    for (const u of [m.neon1, m.pradeep]) {
+      const saved = await repo.listViews(m.tenant.id, u.id);
+      expect(saved.map((v) => v.name).sort()).toEqual(["Overdue", "Waiting on client by deliverable"]);
+      for (const v of saved) expect(runView(v, items, today).length, v.name).toBeGreaterThan(0);
+    }
+
+    // Every role that can sign in reads all of it without errors (views are neon1's alone)
+    for (const who of [OPS[1]!, ...["jorgeus", "neil", "felicity", "lennon", "sirus"].map(as)]) {
+      for (const p of [tank, morph]) {
+        for (const path of ["labels", "deliverables", "parts", "relations", "progress", "items"]) {
+          const r = await call(who, "GET", `${base}/projects/${p.id}/${path}`);
+          expect([200, 404], `${who} ${p.key} ${path}: ${JSON.stringify(r.json).slice(0, 200)}`).toContain(r.status);
+          expect(r.status, `${who} ${p.key} ${path}`).toBeLessThan(500);
+        }
+      }
+      expect((await call(who, "GET", `${base}/views`)).status, `${who} views`).toBeLessThan(500);
+    }
+    expect(((await call(OPS[1]!, "GET", `${base}/views`)).json as { views: unknown[] }).views.length).toBeGreaterThanOrEqual(2);
   });
 });

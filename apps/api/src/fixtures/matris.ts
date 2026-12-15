@@ -15,16 +15,16 @@ import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
 import {
-  AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, QUICK_FIX, SIGN_AUTHORITY, CalEvent, DEFAULT_STAGES, DocumentRecord, InvoiceFields, Item, Page, Part, alignPrice,
+  AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, QUICK_FIX, SIGN_AUTHORITY, CalEvent, DEFAULT_STAGES, Deliverable, DocumentRecord, InvoiceFields, Item, Label, Page, Part, Relation, SavedView, alignPrice, normalizeRelation,
   assessed, canonical, depositLines, finalLines, formatClientId, invoiceNumber, invoiceTotal, rankBetween, sha256Hex, signature,
-  type ChatBlock, type ChatMessage, type ChatThread, type HomeLayout, type Member, type Project, type Stage, type Tenant, type User,
+  type RelationInput, type TriageState, type ChatBlock, type ChatMessage, type ChatThread, type HomeLayout, type Member, type Project, type Stage, type Tenant, type User,
 } from "@1neon/domain";
 import { issueProposal } from "../proposals.ts";
 import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.4.0";
+export const MATRIS_VERSION = "1.5.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -413,6 +413,108 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     return s;
   }));
   for (const [s, st, u, due] of board) await item(tank1, "task", s, { status: st, assigneeId: u.id, dueDate: date(due), partId: due <= 6 ? partNow!.id : partNext!.id, ago: -13 });
+
+  // --- Work planning: labels, deliverables, sub-items, relations, requests, archive, saved views ------
+  // Every date is relative to the seed day, so the data stays current when reseeded
+  const stamp = day(-13);
+  const mkLabel = async (p: Project, name: string, color: Label["color"], parent?: Label) => {
+    const l = Label.parse({ tenantId: tid, projectId: p.id, id: idAt(stamp, "l"), name, color, ...(parent ? { parentId: parent.id } : {}), version: 1, createdAt: stamp, updatedAt: stamp, updatedBy: neon1.id });
+    await repo.table.write([repo.labelOp(l, { create: true })]);
+    return l;
+  };
+  const mkDeliverable = async (p: Project, name: string, summary: string, due: number) => {
+    const d = Deliverable.parse({ tenantId: tid, projectId: p.id, id: idAt(stamp, "d"), name, summary, dueDate: date(due), version: 1, createdAt: stamp, updatedAt: stamp, updatedBy: neon1.id });
+    await repo.table.write([repo.deliverableOp(d, { create: true })]);
+    return d;
+  };
+  const relate = async (p: Project, type: RelationInput, a: Item, b: Item) => {
+    const r = Relation.parse({ ...normalizeRelation(type, a.id, b.id), tenantId: tid, projectId: p.id, id: idAt(stamp, "r"), version: 1, createdAt: stamp, updatedAt: stamp, updatedBy: neon1.id });
+    await repo.table.write([repo.relationOp(r, { create: true })]);
+  };
+  const triage = (state: TriageState, ago: number, extra: { until?: string; duplicateOf?: string; note?: string } = {}) => ({ state, note: "", by: neon1.id, at: day(ago), ...extra });
+
+  // TANK-1: six labels (Cabinets and Crew sit under Field), three deliverables, and the plan
+  const lSec = await mkLabel(tank1, "Security", "red");
+  const lField = await mkLabel(tank1, "Field", "ok");
+  const lCab = await mkLabel(tank1, "Cabinets", "l1", lField);
+  const lCrew = await mkLabel(tank1, "Crew", "l2", lField);
+  const lNoc = await mkLabel(tank1, "NOC", "info");
+  const lRep = await mkLabel(tank1, "Reporting", "l3");
+  const dLog = await mkDeliverable(tank1, "Cabinet log live", "The searchable log running for every MATRIS cabinet.", 21);
+  const dVendor = await mkDeliverable(tank1, "Lock vendor integration", "Keys, contract, and the openings feed from the lock vendor.", -5);
+  const dCrew = await mkDeliverable(tank1, "Crew onboarding", "Crews have logins, cards, and know the reason codes.", -10);
+
+  type W = Partial<Item> & { ago?: number };
+  const task = (title: string, o: W) => item(tank1, "task", title, { ago: -12, ...o });
+  const log = await task("Cabinet log v1", { status: "doing", priority: "high", startDate: date(-14), dueDate: date(14), labelIds: [lCab.id], deliverableId: dLog.id, partId: partNext!.id, assigneeId: neon1.id, estimateHours: 4 });
+  const logSchema = await task("Log schema and retention", { status: "done", priority: "medium", startDate: date(-14), dueDate: date(-9), parentId: log.id, deliverableId: dLog.id, partId: partNow!.id, assigneeId: neon1.id, estimateHours: 6, loggedHours: 6, labelIds: [lNoc.id] });
+  const searchApi = await task("Search API for openings", { status: "doing", priority: "high", startDate: date(-7), dueDate: date(5), parentId: log.id, deliverableId: dLog.id, partId: partNow!.id, assigneeId: neon1.id, estimateHours: 16, loggedHours: 9, labelIds: [lNoc.id] });
+  const filter = await task("Filter by cabinet and date", { status: "done", priority: "medium", startDate: date(-7), dueDate: date(-2), parentId: searchApi.id, assigneeId: neon1.id, estimateHours: 4, loggedHours: 4.25 });
+  const exportCsv = await task("Export to CSV for finance", { status: "open", priority: "low", dueDate: date(4), parentId: searchApi.id, assigneeId: neon1.id, estimateHours: 3 });
+  await task("Paging over 10,000 rows", { status: "backlog", priority: "none", parentId: searchApi.id, estimateHours: 2 });
+  await task("NOC search page polish", { status: "open", priority: "medium", startDate: date(7), dueDate: date(14), parentId: log.id, deliverableId: dLog.id, partId: partNext!.id, assigneeId: neil!.id, estimateHours: 8, labelIds: [lNoc.id] });
+  const amend = await task("Lock vendor contract amendment", { status: "blocked", priority: "urgent", startDate: date(-20), dueDate: date(-3), deliverableId: dVendor.id, assigneeId: neil!.id, estimateHours: 3, loggedHours: 2, labelIds: [lSec.id], fields: { waitingOn: "MATRIS to countersign the vendor's amendment" } });
+  const rotate = await task("Rotate vendor API keys", { status: "open", priority: "high", startDate: date(-10), dueDate: date(-6), deliverableId: dVendor.id, assigneeId: lennon!.id, estimateHours: 2, labelIds: [lSec.id] });
+  await task("Crew training session at the depot", { status: "open", priority: "medium", startDate: date(10), dueDate: date(12), deliverableId: dLog.id, assigneeId: lennon!.id, estimateHours: 5, labelIds: [lCrew.id] });
+  await task("Crew quick-reference cards", { status: "done", priority: "low", dueDate: date(-12), deliverableId: dCrew.id, assigneeId: lennon!.id, estimateHours: 2, loggedHours: 2, labelIds: [lCrew.id], completedAt: day(-12) });
+  await task("Crew login accounts created", { status: "done", priority: "medium", startDate: date(-18), dueDate: date(-11), deliverableId: dCrew.id, assigneeId: neil!.id, estimateHours: 3, loggedHours: 3.5, labelIds: [lCrew.id], completedAt: day(-11) });
+  await task("Print the old logbook index", { status: "cancelled", priority: "low", dueDate: date(-8), deliverableId: dCrew.id, labelIds: [lCrew.id], estimateHours: 1 });
+  await task("Pilot on cabinet MX-02", { status: "cancelled", priority: "medium", startDate: date(-20), dueDate: date(-15), labelIds: [lCab.id], loggedHours: 1.5 });
+  await task("Monthly openings report", { status: "open", priority: "none", dueDate: date(30), assigneeId: felicity!.id, labelIds: [lRep.id], estimateHours: 4 });
+  const offHours = await task("Decide what counts as an off-hours opening", { status: "open", priority: "high", dueDate: date(2), assigneeId: jorgeus!.id, labelIds: [lNoc.id] });
+  const noise = await task("Alert noise tuning", { status: "open", priority: "medium", startDate: date(14), dueDate: date(35), labelIds: [lNoc.id], estimateHours: 6 });
+  await task("Handover walkthrough with MATRIS", { status: "backlog", priority: "medium", startDate: date(49), dueDate: date(56), assigneeId: jorgeus!.id, estimateHours: 6 });
+  const doorA = await task("Door sensor reports closed when open", { status: "open", priority: "urgent", dueDate: date(-1), assigneeId: lennon!.id, labelIds: [lCab.id, lSec.id], estimateHours: 3, loggedHours: 1 });
+  const doorB = await task("Cabinet MX-09 sensor stuck", { status: "cancelled", priority: "high", labelIds: [lCab.id] });
+  const sandbox = await task("Vendor sandbox account opened", { status: "done", priority: "low", dueDate: date(-30), assigneeId: neon1.id, loggedHours: 1, ago: -34, completedAt: day(-30), archivedAt: day(-20) });
+  const sms = await task("Drop the SMS alert idea", { status: "cancelled", priority: "none", ago: -33, archivedAt: day(-20) });
+  // Two levels under the log: a sub-item of a sub-item (Filter by cabinet and date) already holds hours
+
+  // Relations of every type
+  await relate(tank1, "blocks", amend, rotate);
+  await relate(tank1, "blocked_by", noise, searchApi);
+  await relate(tank1, "relates_to", searchApi, exportCsv);
+  await relate(tank1, "relates_to", offHours, noise);
+  await relate(tank1, "duplicate_of", doorB, doorA);
+  await relate(tank1, "blocks", filter, exportCsv);
+
+  // Client requests in every triage state
+  const req = (title: string, ago: number, by: User, o: W = {}) => item(tank1, "request", title, { ago, updatedBy: by.id, ...o });
+  await req("Show the cabinet's last three openings on the map", -2, lennon!);
+  await req("Email me when MX-17 opens after hours", -1, neil!, { requestedTiming: "this month", dueDate: date(20) });
+  await req("Let crews see the log on a phone", -4, jorgeus!);
+  await req("A weekly PDF of openings by crew", -9, felicity!, { triage: triage("accepted", -8, { note: "Fits the monthly report; added to Reporting." }), labelIds: [lRep.id] });
+  await req("Replace the lock vendor with a cheaper one", -10, felicity!, { status: "cancelled", triage: triage("declined", -9, { note: "Outside this project's scope; the vendor choice was settled in the approved option." }) });
+  const origReq = await req("Dark mode for the NOC wall screen", -7, neil!, { triage: triage("snoozed", -6, { until: date(9), note: "Revisit after the search page ships." }) });
+  await req("A dark theme for the wall screens", -5, lennon!, { triage: triage("duplicate", -4, { duplicateOf: origReq.id, note: "Same ask as the earlier wall-screen request." }) });
+
+  // MORPH-1: a smaller set so lists differ
+  const lBill = await mkLabel(morph, "Billing", "amber");
+  const lEs = await mkLabel(morph, "Spanish", "l4");
+  const lPilot = await mkLabel(morph, "Pilot", "info");
+  const dPilot = await mkDeliverable(morph, "Pilot for 50 customers", "The first fifty customers can change a plan themselves.", 18);
+  const mt = (title: string, o: W) => item(morph, "task", title, { ago: -20, ...o });
+  const screens = await mt("Customer plan-change screens", { status: "done", priority: "high", startDate: date(-28), dueDate: date(-6), deliverableId: dPilot.id, assigneeId: neon1.id, estimateHours: 10, loggedHours: 11, labelIds: [lPilot.id], completedAt: day(-6) });
+  const cardForm = await mt("Card update form", { status: "done", priority: "high", dueDate: date(-9), parentId: screens.id, assigneeId: neon1.id, estimateHours: 4, loggedHours: 5, labelIds: [lBill.id], completedAt: day(-9) });
+  await mt("Error messages in Spanish", { status: "open", priority: "medium", dueDate: date(8), parentId: cardForm.id, assigneeId: lennon!.id, estimateHours: 2, labelIds: [lEs.id] });
+  const writeBack = await mt("Write-back to the billing database", { status: "blocked", priority: "urgent", startDate: date(-6), dueDate: date(4), deliverableId: dPilot.id, assigneeId: neil!.id, estimateHours: 12, loggedHours: 3, labelIds: [lBill.id], fields: { waitingOn: "the VPN account from MATRIS's firewall vendor" } });
+  const pilotList = await mt("Pilot customer list", { status: "open", priority: "medium", dueDate: date(10), deliverableId: dPilot.id, assigneeId: felicity!.id, labelIds: [lPilot.id] });
+  await mt("Old plan-change phone script", { status: "cancelled", priority: "low", dueDate: date(-5) });
+  await relate(morph, "blocks", writeBack, pilotList);
+  await item(morph, "request", "Show the next invoice date on the portal", { ago: -3, updatedBy: felicity!.id });
+  await item(morph, "request", "Let me pause a plan for a month", { ago: -12, updatedBy: jorgeus!.id, triage: triage("accepted", -10, { note: "Planned after the pilot." }) });
+
+  // neon1's saved views (each operator keeps their own)
+  const viewDefs = [
+    { name: "Overdue", filter: { statuses: ["backlog", "open", "doing", "blocked"], dueBefore: date(-1), archived: "hide" as const }, group: "assignee" as const, sort: [{ field: "dueDate" as const, dir: "asc" as const }] },
+    { name: "Waiting on client by deliverable", filter: { kinds: ["task" as const], statuses: ["blocked"], archived: "hide" as const }, group: "deliverable" as const, sort: [{ field: "priority" as const, dir: "asc" as const }, { field: "dueDate" as const, dir: "asc" as const }] },
+  ];
+  for (const uid of new Set([neon1.id, pradeep.id])) {
+    for (const v of viewDefs) {
+      const sv = SavedView.parse({ tenantId: tid, userId: uid, id: idAt(stamp, "v"), name: v.name, projectId: tank1.id, filter: v.filter, group: v.group, sort: v.sort, version: 1, createdAt: stamp, updatedAt: stamp, updatedBy: uid });
+      await repo.table.write([repo.viewOp(sv, { create: true })]);
+    }
+  }
 
   // Paused: approved, then put on hold by MATRIS's budget freeze
   const cyph = await project({ key: "CYPH-1", name: "Payroll export cleanup", stageId: "build", health: "off_track", made: -70, moved: -50, people: [lead, dm],

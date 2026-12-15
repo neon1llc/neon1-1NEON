@@ -54,6 +54,14 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | | Paused, with a draft invoice | CYPH-1 |
 | | Tasks in every status, blocked with comments, change request, sign-off, health update | MORPH-1, TANK-1 |
 | | Parts: one running (cabinet log, first pass), one next, with the board's tasks planned into each | TANK-1 |
+| | Work planning: six labels (Cabinets and Crew nested under Field) over five colors; 22 tasks and 8 requests across backlog, to do, doing, done, and cancelled, urgent to no priority, with start and due dates from about 5 weeks back to 8 weeks ahead (overdue, due-only, and undated), and with and without assignees | TANK-1 (Work view, Spreadsheet, Calendar, Timeline) |
+| | Sub-items two levels deep with estimates and logged hours that roll up; items planned into the running and next parts | TANK-1: Cabinet log v1 |
+| | Deliverables: one overdue and still open, one on track, one finished | TANK-1 |
+| | Relations of every type: blocks, blocked by, relates to, duplicate of, duplicated by | TANK-1 |
+| | Intake triage: three pending, one accepted, one declined with its reason, one snoozed, one duplicate | TANK-1 (Needs) |
+| | Archive: one done and one cancelled item put away | TANK-1 |
+| | A smaller set so lists differ: 3 labels, 1 deliverable, 1 relation, 6 tasks, 2 requests | MORPH-1 |
+| | Saved views "Overdue" and "Waiting on client by deliverable" for each neon1 operator | super: Work view |
 | | Risks open, being mitigated, and closed; high/high with owner and mitigation; one became a change | MORPH-1 |
 | | Open risk with an owner, mitigation, and next review | APOC-1 |
 | | Updates: messages to everyone, one answered by email reply | MORPH-1 |
