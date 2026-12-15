@@ -33,7 +33,7 @@ export type Health = z.infer<typeof Health>;
 
 
 /** Every stored record carries a version for optimistic concurrency */
-const versioned = {
+export const versioned = {
   version: z.number().int().nonnegative(),
   createdAt: isoDate,
   updatedAt: isoDate,
@@ -509,8 +509,13 @@ export const STATUSES: Partial<Record<ItemKind, readonly string[]>> = {
   // Logged hours are a record of work done: there or not, with no status to move
   time: [],
 };
-// Every other kind is a simple work item
-export const WORK_STATUSES = ["open", "doing", "blocked", "done"] as const;
+// Every other kind is a simple work item. Backlog is work not yet planned, and cancelled is work dropped
+// on purpose: neither done nor open, so it never counts as late. Earlier items keep their status
+export const WORK_STATUSES = ["backlog", "open", "doing", "blocked", "done", "cancelled"] as const;
+
+
+/** Has this status ended the work, finished or dropped? Cancelled work is never open or overdue */
+export const isFinished = (status: string) => status === "done" || status === "cancelled";
 
 
 /** May a person set `status` on an item of `kind`? */
@@ -521,6 +526,32 @@ export function settableStatus(kind: ItemKind, status: string) {
 
 /** A 1 to 5 score used to compare options */
 export const Score = z.number().int().min(1).max(5);
+
+
+/** How soon a work item needs attention, most urgent first. "none" is unset, and what earlier items read as */
+export const Priority = z.enum(["urgent", "high", "medium", "low", "none"]);
+export type Priority = z.infer<typeof Priority>;
+
+
+/** Hours on one item, in quarter hours like logged time; set by neon1 only */
+export const Hours = z.number().min(0).max(1000).refine((h) => Number.isInteger(h * 4), "Use quarter hours, such as 1.25 or 2.5.");
+
+
+/** Where an intake request stands: waiting for neon1, accepted, declined, snoozed until a date, or a
+ * duplicate of another request. Set only by neon1 (work.ts has the rules); no triage reads as pending */
+export const TriageState = z.enum(["pending", "accepted", "declined", "snoozed", "duplicate"]);
+export type TriageState = z.infer<typeof TriageState>;
+export const Triage = z.object({
+  state: TriageState,
+  // Snoozed: the first day it comes back to pending
+  until: z.string().date().optional(),
+  // Duplicate: the request it repeats
+  duplicateOf: id.optional(),
+  note: z.string().max(500).default(""),
+  by: id,
+  at: isoDate,
+});
+export type Triage = z.infer<typeof Triage>;
 
 
 /** One item in a project layer: a question, task, option, measure, and so on */
@@ -535,6 +566,24 @@ export const Item = z.object({
   rank: z.string().max(64).default("m"),
   assigneeId: id.optional(),
   dueDate: z.string().date().optional(),
+  // Planning fields (work.ts). All optional, so items stored before they existed read as they did
+  // Parsing fills the default; readers of a raw stored row use priorityOf
+  priority: Priority.default("none").optional(),
+  // First day of work, never after dueDate
+  startDate: z.string().date().optional(),
+  // Project labels on it (work.ts Label)
+  labelIds: z.array(id).max(20).default([]).optional(),
+  // The item it is part of: a sub-item of a task, milestone, or proposal option
+  parentId: id.optional(),
+  // The deliverable it counts toward (work.ts Deliverable)
+  deliverableId: id.optional(),
+  // neon1's estimate and the hours logged against this item alone; work.ts rolls them up to its parents
+  estimateHours: Hours.optional(),
+  loggedHours: Hours.optional(),
+  // Requests only: neon1's triage decision
+  triage: Triage.optional(),
+  // Put away, never deleted: done or cancelled work that neon1 hid from lists. Restoring clears it
+  archivedAt: isoDate.optional(),
   // When the item last moved to done. Set by the server on the transition, kept through later edits,
   // cleared by reopening; completing again sets a new time, so it is the latest completion. Items done
   // before this field existed have none, and Insights counts them as "completion date unknown"
