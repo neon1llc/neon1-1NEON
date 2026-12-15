@@ -21,6 +21,9 @@ const SAID: Record<BoardField, Prop | undefined> = { status: undefined, priority
 // What a dragged card carries: which card, and the column it was picked up from
 const CARRY = "application/x-1neon-card";
 
+// How long a card moved from the keyboard may take its focus back, in ms
+const FOCUS_HOLD = 2000;
+
 
 /** The board's columns for this project, in order */
 function useColumns(p: WorkLayoutProps, field: BoardField, items: readonly Item[]): Column[] {
@@ -45,11 +48,14 @@ export function BoardLayout(p: WorkLayoutProps) {
   const items = useMemo(() => p.items.map(o.of), [p.items, o]);
   const columns = useColumns(p, field, items);
   // A card moved from the keyboard gets its focus back in its new column
-  const back = useRef<string | undefined>(undefined);
+  const back = useRef<{ id: string; until: number } | undefined>(undefined);
+  // The fresh items may reorder the column, which drops focus again, so it is taken back for a moment
   useEffect(() => {
-    if (!back.current) return;
-    document.querySelector<HTMLElement>(`[data-card="${back.current}"] .item-open`)?.focus();
-    back.current = undefined;
+    const b = back.current;
+    if (!b) return;
+    if (Date.now() > b.until) { back.current = undefined; return; }
+    if (document.activeElement && document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>(`[data-card="${b.id}"] .item-open`)?.focus();
   }, [items]);
 
   // Move a card from one column to another, shown at once
@@ -69,7 +75,7 @@ export function BoardLayout(p: WorkLayoutProps) {
     const to = (dir < 0 ? columns.slice(0, at).reverse() : columns.slice(at + 1)).find((c) => canTake(field, i, c.key));
     e.preventDefault();
     if (!to) return;
-    back.current = i.id;
+    back.current = { id: i.id, until: Date.now() + FOCUS_HOLD };
     move(i.id, from, to.key);
   };
   const drop = (key: string) => (e: DragEvent) => {
@@ -103,7 +109,7 @@ export function BoardLayout(p: WorkLayoutProps) {
                 item={i}
                 p={p}
                 skip={SAID[field]}
-                menu={live && targets(i, col.key).length > 0 ? <RowMenu label={`More for ${i.title}`} actions={targets(i, col.key).map((c) => ({ label: `Move to ${c.label}`, run: () => { back.current = i.id; move(i.id, col.key, c.key); } }))} /> : undefined}
+                menu={live && targets(i, col.key).length > 0 ? <RowMenu label={`More for ${i.title}`} actions={targets(i, col.key).map((c) => ({ label: `Move to ${c.label}`, run: () => { back.current = { id: i.id, until: Date.now() + FOCUS_HOLD }; move(i.id, col.key, c.key); } }))} /> : undefined}
                 onKeyDown={live ? nudge(i, col.key) : undefined}
                 onDrag={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id, from: col.key })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
               />

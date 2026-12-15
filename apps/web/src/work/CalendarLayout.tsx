@@ -22,6 +22,9 @@ const MOST = 3;
 // What a dragged item carries: which item, and the day it was picked up from
 const CARRY = "application/x-1neon-day";
 
+// How long a chip moved from the keyboard may take its focus back, in ms
+const FOCUS_HOLD = 2000;
+
 // Weekday names, Monday first
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -36,7 +39,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
   const [over, setOver] = useState<string>();
   const o = useOptimistic(p.items);
   // A chip moved from the keyboard gets its focus back where it lands
-  const back = useRef<string | undefined>(undefined);
+  const back = useRef<{ id: string; until: number } | undefined>(undefined);
   // Dates are neon1's to plan; a client reads the calendar
   const live = p.editable && p.operator;
   // Dropped work has no place on a calendar
@@ -46,10 +49,13 @@ export function CalendarLayout(p: WorkLayoutProps) {
   const weeks = monthGrid(anchor);
   const source = (id: string) => p.items.find((i) => i.id === id);
 
+  // The fresh items may reorder a week, which drops focus again, so it is taken back for a moment
   useEffect(() => {
-    if (!back.current) return;
-    document.querySelector<HTMLElement>(`[data-cal-item="${back.current}"] .item-open`)?.focus();
-    back.current = undefined;
+    const b = back.current;
+    if (!b) return;
+    if (Date.now() > b.until) { back.current = undefined; return; }
+    if (document.activeElement && document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>(`[data-cal-item="${b.id}"] .item-open`)?.focus();
   }, [work]);
 
   // A day's list closes on Escape (focus back on its button) and on a press anywhere else
@@ -91,7 +97,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
     const by = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" ? -7 : e.key === "ArrowDown" ? 7 : 0;
     if (!e.altKey || !by || !i.dueDate) return;
     e.preventDefault();
-    back.current = i.id;
+    back.current = { id: i.id, until: Date.now() + FOCUS_HOLD };
     set(i, moveDates(i, addDays(i.dueDate, by)));
   };
 
