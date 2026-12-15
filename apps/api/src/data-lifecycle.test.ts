@@ -19,6 +19,8 @@ const REVIEWED = [
   "totpPending", "assurance", "smsChallenge", "smsOwner", "phoneHold", "smsInbound", "sessionRef", "subjectRef", "replyToken", "replyPointer", "smsSent", "security", "member", "bell",
   "project", "projectCounter", "membershipRev", "idempotency", "item", "doc", "page", "edit", "comment", "audit",
   "calEvent", "chat", "chatMessage", "chatSeen", "chatBlock", "chatLast",
+  // Labels, relations, and deliverables live in their project's partition, and views in the organization's: all leave with a purge
+  "label", "relation", "deliverable", "view",
 ];
 
 // Purge uses synthetic data and in-memory services only.

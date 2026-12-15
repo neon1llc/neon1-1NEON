@@ -10,7 +10,7 @@ const ts = "2026-12-01T00:00:00.000Z";
 const meta = { version: 1, createdAt: ts, updatedAt: ts, updatedBy: "u1" };
 const item = (id: string, over: Record<string, unknown> = {}) => Item.parse({ tenantId: "t1", projectId: "p1", id, kind: "task", title: id, rank: id, ...meta, ...over });
 const label = (id: string, name: string, parentId?: string) => Label.parse({ tenantId: "t1", projectId: "p1", id, name, color: "info", parentId, ...meta });
-const rel = (id: string, type: Relation["type"], from: string, to: string): Relation => ({ tenantId: "t1", projectId: "p1", id, type, from, to, ...meta });
+const rel = (id: string, kind: Relation["kind"], from: string, to: string): Relation => ({ tenantId: "t1", projectId: "p1", id, kind, from, to, ...meta });
 
 
 describe("labels", () => {
@@ -48,9 +48,9 @@ describe("labels", () => {
 
 describe("relations", () => {
   it("store blocked_by once, as the other item blocking this one", () => {
-    expect(normalizeRelation("blocked_by", "a", "b")).toEqual({ type: "blocks", from: "b", to: "a" });
-    expect(normalizeRelation("blocks", "a", "b")).toEqual({ type: "blocks", from: "a", to: "b" });
-    expect(normalizeRelation("duplicate_of", "b", "a")).toEqual({ type: "duplicate_of", from: "b", to: "a" });
+    expect(normalizeRelation("blocked_by", "a", "b")).toEqual({ kind: "blocks", from: "b", to: "a" });
+    expect(normalizeRelation("blocks", "a", "b")).toEqual({ kind: "blocks", from: "a", to: "b" });
+    expect(normalizeRelation("duplicate_of", "b", "a")).toEqual({ kind: "duplicate_of", from: "b", to: "a" });
   });
 
   it("store relates_to in one order whichever item it was made from", () => {

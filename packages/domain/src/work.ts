@@ -251,7 +251,8 @@ export const Relation = z.object({
   tenantId: id,
   projectId: id,
   id: id,
-  type: RelationType,
+  // Named kind, not type: a stored row's own `type` is its record class (store/repo.ts)
+  kind: RelationType,
   from: id,
   to: id,
   ...versioned,
@@ -260,10 +261,10 @@ export type Relation = z.infer<typeof Relation>;
 
 
 /** A requested relation as it is stored: blocked_by turns around into blocks, and a mutual one keeps its ids in order */
-export function normalizeRelation(type: RelationInput, a: string, b: string): { type: RelationType; from: string; to: string } {
-  if (type === "blocked_by") return { type: "blocks", from: b, to: a };
-  if (type === "relates_to" && b < a) return { type, from: b, to: a };
-  return { type, from: a, to: b };
+export function normalizeRelation(type: RelationInput, a: string, b: string): { kind: RelationType; from: string; to: string } {
+  if (type === "blocked_by") return { kind: "blocks", from: b, to: a };
+  if (type === "relates_to" && b < a) return { kind: type, from: b, to: a };
+  return { kind: type, from: a, to: b };
 }
 
 
@@ -290,7 +291,7 @@ export function relationsOf(itemId: string, relations: readonly Relation[]): { i
   const inverse: Record<RelationType, RelationView> = { blocks: "blocked_by", relates_to: "relates_to", duplicate_of: "duplicated_by" };
   return relations
     .filter((r) => r.from === itemId || r.to === itemId)
-    .map((r) => (r.from === itemId ? { id: r.id, type: r.type, itemId: r.to } : { id: r.id, type: inverse[r.type], itemId: r.from }));
+    .map((r) => (r.from === itemId ? { id: r.id, type: r.kind, itemId: r.to } : { id: r.id, type: inverse[r.kind], itemId: r.from }));
 }
 
 

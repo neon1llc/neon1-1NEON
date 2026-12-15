@@ -3,7 +3,7 @@
 // hand.
 
 
-import type { AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, DocumentRecord, Item, Member, Page, Project, Tenant, User } from "@1neon/domain";
+import type { AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 
@@ -64,6 +64,12 @@ export const keys = {
   doc: (tid: string, pid: string | undefined, did: string) => ({ PK: `T#${tid}#P#${pid ?? "_"}`, SK: `DOC#${did}` }),
   // Pages sit beside the files of the same project (or the organization's, "_")
   page: (tid: string, pid: string | undefined, pgid: string) => ({ PK: `T#${tid}#P#${pid ?? "_"}`, SK: `PAGE#${pgid}` }),
+  // A project's labels, relations between its items, and deliverables, beside its items
+  label: (tid: string, pid: string, lid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `LABEL#${lid}` }),
+  relation: (tid: string, pid: string, rid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `REL#${rid}` }),
+  deliverable: (tid: string, pid: string, did: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `DELIV#${did}` }),
+  // One person's saved views in an organization; neon1's own, so they never sit in a project's partition
+  view: (tid: string, uid: string, vid: string) => ({ PK: `T#${tid}`, SK: `VIEW#${uid}#${vid}` }),
   edit: (tid: string, pid: string, recordId: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `EDIT#${recordId}` }),
   // Comments on one item, in time order
   comment: (tid: string, pid: string, iid: string, at: string, cid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `COMMENT#${iid}#${at}#${cid}` }),
@@ -477,6 +483,66 @@ export class Repo {
   // Hard delete, guarded so a stale page can't remove a newer edit
   async deleteItem(tid: string, pid: string, iid: string, version: number) {
     await this.table.write([{ delete: keys.item(tid, pid, iid), guard: { version } }]);
+  }
+
+  // --- Labels, relations, deliverables, and saved views (work.ts) -----------------
+
+  // A project's labels, in the order they were made
+  async listLabels(tid: string, pid: string) {
+    return (await this.table.query(`T#${tid}#P#${pid}`, "LABEL#")).map((r) => entity<Label>(r)!);
+  }
+
+  // One label
+  async getLabel(tid: string, pid: string, lid: string) {
+    const k = keys.label(tid, pid, lid);
+    return entity<Label>(await this.table.get(k.PK, k.SK));
+  }
+
+  // Label write to combine with others in one transaction
+  labelOp(l: Label, guard: Guard): WriteOp {
+    return { put: { ...keys.label(l.tenantId, l.projectId, l.id), type: "label", ...l }, guard };
+  }
+
+  // Every relation between a project's items
+  async listRelations(tid: string, pid: string) {
+    return (await this.table.query(`T#${tid}#P#${pid}`, "REL#")).map((r) => entity<Relation>(r)!);
+  }
+
+  // Relation write to combine with others in one transaction
+  relationOp(r: Relation, guard: Guard): WriteOp {
+    return { put: { ...keys.relation(r.tenantId, r.projectId, r.id), type: "relation", ...r }, guard };
+  }
+
+  // A project's deliverables
+  async listDeliverables(tid: string, pid: string) {
+    return (await this.table.query(`T#${tid}#P#${pid}`, "DELIV#")).map((r) => entity<Deliverable>(r)!);
+  }
+
+  // One deliverable
+  async getDeliverable(tid: string, pid: string, did: string) {
+    const k = keys.deliverable(tid, pid, did);
+    return entity<Deliverable>(await this.table.get(k.PK, k.SK));
+  }
+
+  // Deliverable write to combine with others in one transaction
+  deliverableOp(d: Deliverable, guard: Guard): WriteOp {
+    return { put: { ...keys.deliverable(d.tenantId, d.projectId, d.id), type: "deliverable", ...d }, guard };
+  }
+
+  // One person's saved views in an organization
+  async listViews(tid: string, uid: string) {
+    return (await this.table.query(`T#${tid}`, `VIEW#${uid}#`)).map((r) => entity<SavedView>(r)!);
+  }
+
+  // One saved view
+  async getView(tid: string, uid: string, vid: string) {
+    const k = keys.view(tid, uid, vid);
+    return entity<SavedView>(await this.table.get(k.PK, k.SK));
+  }
+
+  // View write to combine with others in one transaction
+  viewOp(v: SavedView, guard: Guard): WriteOp {
+    return { put: { ...keys.view(v.tenantId, v.userId, v.id), type: "view", ...v }, guard };
   }
 
   // A project's document records, or the general ones without a project (the files live in S3)

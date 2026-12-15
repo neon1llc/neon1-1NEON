@@ -4,8 +4,10 @@
 
 
 import {
+  Deliverable as DeliverableSchema,
   DocumentRecord,
   Item,
+  Label as LabelSchema,
   Member as MemberSchema,
   Project as ProjectSchema,
   Tenant as TenantSchema,
@@ -43,6 +45,7 @@ import { neoRoutes } from "./routes/neo.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
 import { orgRoutes } from "./routes/orgs.ts";
 import { projectRoutes } from "./routes/projects.ts";
+import { workRoutes } from "./routes/work.ts";
 import { workspaceRoutes } from "./routes/workspace.ts";
 import { calendarRoutes } from "./routes/calendar.ts";
 import { billingRoutes, stripeWebhook } from "./routes/billing.ts";
@@ -218,6 +221,8 @@ export function createApp(d: Deps) {
   memberRoutes(app, k);
   projectRoutes(app, k);
   itemRoutes(app, k);
+  // Labels, relations, deliverables, triage, archive, and neon1's saved views
+  workRoutes(app, k);
   commentRoutes(app, k);
   streamRoutes(app, k);
   // The organization's shared chat with neon1
@@ -255,6 +260,8 @@ const BUSY_ERRORS = new Set(["ProvisionedThroughputExceededException", "Throttli
 const CONFLICT_VIEWS: Record<string, { safeParse(v: unknown): { success: boolean; data?: unknown } }> = {
   project: ProjectSchema,
   item: Item,
+  label: LabelSchema,
+  deliverable: DeliverableSchema,
   doc: DocumentRecord,
   member: MemberSchema,
   tenant: TenantSchema,
