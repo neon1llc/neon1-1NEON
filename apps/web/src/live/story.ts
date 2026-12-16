@@ -629,7 +629,7 @@ export const STORY: Section[] = [
       await openTab(s, "Overview", 1000);
       await s.say("His update says what went wrong, including that it was his assumption");
       await s.think("He says the dry run flagged too much because he assumed the wrong thing.");
-      await s.hover({ sel: ".card, article, section", text: S.updates.fail.title }, 1600);
+      await s.hover({ sel: ".in-motion li", text: S.updates.fail.title }, 1600);
       await s.say("The fix is outside what she approved, so it comes as revised terms, not a surprise invoice");
       await openTab(s, "Needs", 1000);
       await s.think(`Ten more hours, and nothing else changes. ${MONEY.firstHours} becomes ${MONEY.hours}.`);
@@ -665,8 +665,8 @@ export const STORY: Section[] = [
         await uploadFiles("observe");
       }, 900, "Pradeep posted the test results and recorded the numbers");
       await openTab(s, "Overview", 1000);
-      if (!S.revision && (await s.has({ sel: ".card, article, section", text: S.updates.fail.title }))) await s.hover({ sel: ".card, article, section", text: S.updates.fail.title }, 1500);
-      await s.hover({ sel: ".card, article, section", text: S.updates.pass.title }, 1500);
+      if (!S.revision && (await s.has({ sel: ".in-motion li", text: S.updates.fail.title }))) await s.hover({ sel: ".in-motion li", text: S.updates.fail.title }, 1500);
+      await s.hover({ sel: ".in-motion li", text: S.updates.pass.title }, 1500);
       await openTab(s, "Observe", 1000);
       await s.say("Each measure shows its baseline, its target, and where it is now");
       await s.think(S.voice.numbersThink);
