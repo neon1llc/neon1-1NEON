@@ -1,6 +1,6 @@
 // apps/api/src/lib/contactmail.ts - The contact form email, laid out like the bug report and feedback emails: a
-// left-aligned table of facts (from, organization, about, timing, how they found neon1, their local time, when it was
-// sent), then what they wrote in its own blocks. Plain text carries the same rows in aligned columns.
+// what they wrote first, then a left-aligned table of facts (from, about, timing, how they found neon1, their local time, when it was
+// sent). Plain text carries the same rows in aligned columns.
 import { sentAt } from "../mail.ts";
 import { factMail, gist, replyTo, subjectOf } from "./factmail.ts";
 
@@ -27,22 +27,20 @@ export function contactSubject(m: Pick<ContactMessage, "name" | "company">) {
 export function contactMail(m: ContactMessage) {
   return factMail({
     kicker: "contact form",
-    title: m.name,
+    title: `${m.name} wrote`,
     sub: m.company || undefined,
-    intro: [`${m.name} wrote through the contact form about: ${gist(m.about, 120)}.`],
     preheader: `${m.name}: ${gist(m.about)}`,
+    blocks: [["What happens today", m.today], ...(m.better ? [["What would be better", m.better] as [string, string]] : [])],
     facts: [
-      { k: "From", v: `${m.name} <${m.email}> (reply to this email)` },
-      ...(m.company ? [{ k: "Organization", v: m.company }] : []),
+      { k: "From", v: `${m.name} <${m.email}>` },
       { k: "About", v: m.about },
       ...(m.timing ? [{ k: "Timing", v: m.timing }] : []),
       ...(m.found ? [{ k: "Found neon1 through", v: m.found }] : []),
       ...(m.localTime ? [{ k: "Their local time", v: m.localTime }] : []),
       { k: "Sent", v: sentAt(m.at, m.zone).replace(/^Sent /, "") },
     ],
-    blocks: [["What happens today", m.today], ...(m.better ? [["What would be better", m.better] as [string, string]] : [])],
     action: { label: `Reply to ${m.name}`, url: replyTo(m.email, contactSubject(m)) },
     why: "Someone sent this through the contact form on neon1.tech.",
-    reply: "Reply to this email to answer them directly.",
+    more: ["Reply to this email to answer them directly."],
   });
 }

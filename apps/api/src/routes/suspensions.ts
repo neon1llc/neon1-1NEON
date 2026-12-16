@@ -219,7 +219,7 @@ export function suspensionRoutes(app: App, k: Kit) {
       title: `Recommission ${ask.scope === "org" ? t.name : r.userName}?`,
       sub: t.name,
       preheader: ask.reason.slice(0, 120),
-      intro: [ask.reason],
+      blocks: [["", ask.reason]],
       facts: [{ k: "Asked by", v: `${r.byName} (${user.email})` }, { k: "For", v: ask.scope === "org" ? "The organization" : uid === user.id ? "Their own account" : `${r.userName}'s account` }],
       action: { label: "Open Potentials", url: `${k.cfg.publicUrl}/1NEON/all/prospects` },
       why: "You're super in 1NEON, and someone suspended asked to be recommissioned.",
@@ -236,13 +236,13 @@ export function dormantEmail(t: Tenant, when: string, url: string) {
   const mail = factMail({
     kicker: "account activity",
     title: `Sign in to keep ${t.name} active`,
-    sub: t.name,
     preheader: `Without a sign-in by ${when}, it's suspended.`,
-    intro: [`Nobody has opened ${t.name} in 1NEON for a while. Signing in is enough to keep it active.`, "A suspension deletes nothing, and you can ask to recommission it any time. Reply to this email to talk."],
-    facts: [{ k: "Suspended on", v: when }],
+    intro: ["Signing in is enough."],
+    figure: { kind: "date", value: when, note: "The day it's suspended if nobody signs in" },
+    facts: [],
     action: { label: "Open 1NEON", url },
-    why: `You're an admin of ${t.name} in 1NEON. An organization with no activity for ${INACTIVE_DAYS} days is suspended.`,
-    reply: "Reply to this email to reach me.",
+    why: "A suspension deletes nothing, and you can ask to recommission it any time.",
+    more: ["Reply to this email to reach me."],
   });
   return { subject: subjectOf(`Sign in by ${when}`, t.name), ...mail };
 }

@@ -11,7 +11,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { sentAt, type SenderKind } from "../mail.ts";
+import type { SenderKind } from "../mail.ts";
 import { phoneDigest } from "../sms.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
 import { keys } from "../store/repo.ts";
@@ -399,33 +399,32 @@ export async function finishPurges(k: PurgeKit, opts: { at?: Date; deadline?: nu
 
 
 // What each quiet-prospect email says: two kind check-ins, then the final notice. Replies reach Pradeep
-export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", when: string, signup: string, at = new Date()) {
-  const sent = { k: "Sent", v: sentAt(at).replace(/^Sent /, "") };
+export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", when: string, signup: string) {
   if (step === "nudge") {
     const mail = factMail({
       kicker: "free account check-in",
       title: "Checking in",
       sub: t.name,
       preheader: "Add or update your needs any time, or reply to talk it through.",
-      intro: [`If your needs have changed, update them in 1NEON, then ask for an assessment from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and we'll find a time."],
-      facts: [sent],
+      intro: [`If your needs have changed, update them in 1NEON, then ask for an assessment from Next step on Home and book the call.`, "If it's easier to talk, reply to this email and I'll find a time."],
+      facts: [],
       action: { label: "Open 1NEON", url: portal },
       why: `You have a free 1NEON account for ${t.name}, and nothing has changed in it for a while.`,
-      reply: "Reply to this email to reach me.",
+      more: ["Reply to this email to reach me."],
     });
     return { subject: subjectOf("Checking in", t.name), ...mail, as: "trial" as SenderKind, replyTo: "hello@neon1.tech" };
   }
   const mail = factMail({
     kicker: "free account closing",
-    title: `Your free account closes on ${when}`,
+    title: "Your free account is closing",
     sub: t.name,
     preheader: `Add or change anything before ${when} to keep it.`,
-    intro: [`Nothing has changed in your account for three weeks. To keep it, add or change anything there before ${when}.`, `Otherwise it, its projects, and its files will be deleted on ${when}. You can sign up again any time and start fresh, or reply to this email to talk.`],
-    facts: [{ k: "Closes", v: when }, sent],
+    intro: ["Its projects and files are deleted that day."],
+    figure: { kind: "date", value: when, note: "Add or change anything before then to keep it" },
+    facts: [],
     action: { label: "Open 1NEON to keep it", url: portal },
-    why: `You have a free 1NEON account for ${atEnd(t.name)} A final notice comes after three quiet weeks, and the account is deleted nine days later.`,
-    settings: { text: "After it closes, you can start fresh.", url: signup, label: "Sign up again" },
-    reply: "Reply to this email to reach me.",
+    why: `A final notice comes after three quiet weeks, and the account is deleted nine days later.`,
+    more: [["You can ", { label: "sign up again", url: signup }, " any time. Reply to this email to talk."]],
   });
   return { subject: subjectOf(`Free account closes ${when}`, t.name), ...mail, as: "trial" as SenderKind, replyTo: "hello@neon1.tech" };
 }
@@ -471,7 +470,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
     }
     const portal = `${cfg.publicUrl}/1NEON/`;
     const when = new Date(at.getTime() + PROSPECT_GRACE_DAYS * DAY_MS).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-    const mail = quietEmail(t, portal, step, when, `${portal}?signup=1`, at);
+    const mail = quietEmail(t, portal, step, when, `${portal}?signup=1`);
     // Replies reach Pradeep, so a check-in can turn into a conversation. The clock moves on only if the
     // mail service took at least one; otherwise the same email is tried again on the next pass
     const to = (await repo.listMembers(t.id)).filter((m) => m.status === "joined" && !cfg.operatorEmails.includes(m.email.toLowerCase()));

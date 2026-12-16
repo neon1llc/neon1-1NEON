@@ -1,24 +1,23 @@
 // apps/api/src/lib/messagemail.ts - The email a project message sends to everyone else on the project, with
 // the message in the mail and, where reply-by-email is set up, a Reply-To that posts the answer back.
 import { factMail, gist, subjectOf } from "./factmail.ts";
-import { sentAt } from "../mail.ts";
 
 
-/** To one person on the project: who wrote, the words, and how to answer */
-export function messageMail(o: { by: string; org: string; projectKey: string; projectName: string; body: string; url: string; replyTo?: string; at: Date; zone?: string }) {
+/** To one person on the project: who wrote and the words themselves, which are the mail */
+export function messageMail(o: { by: string; org: string; projectKey: string; projectName: string; body: string; url: string; replyTo?: string; settingsUrl?: string }) {
   return {
     subject: subjectOf(o.projectKey, `${o.by} wrote`),
     ...factMail({
       kicker: "project message",
       title: `${o.by} wrote`,
       sub: `${o.projectKey} ${o.projectName}`,
-      intro: [`${o.by} wrote to everyone on ${o.projectKey} in 1NEON.`],
       preheader: gist(o.body, 90),
-      facts: [{ k: "Organization", v: o.org }, { k: "Sent", v: sentAt(o.at, o.zone).replace(/^Sent /, "") }],
-      blocks: [["Message", o.body]],
+      blocks: [["", o.body]],
+      facts: [],
       action: { label: "Open the project's updates", url: o.url },
-      why: "Someone wrote in a project's Updates. Choose your emails in your 1NEON profile, under Notifications.",
-      ...(o.replyTo ? { reply: "Reply to this email to answer everyone on the project." } : {}),
+      ...(o.replyTo ? { before: ["Reply to this email to answer everyone on the project."] } : {}),
+      why: `You're a member of ${o.org} on 1NEON.`,
+      settingsUrl: o.settingsUrl,
     }),
     replyTo: o.replyTo,
     as: "portal" as const,

@@ -53,24 +53,23 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
   const one = shown.length === 1 ? shown[0]! : undefined;
   const base = `${portal}o/${t.slug}/projects`;
   const last = step === NUDGE_DAYS.length - 1;
-  const intro = [
-    one
-      ? `${one.p.key} ${one.p.name} has ${one.have} of ${OUTLINE_PARTS.length} outline parts written. A few words on what's missing make the assessment and our call sharper.`
-      : `${shown.length} projects in ${t.name} have outlines still to finish. A few words on what's missing make the assessment and our call sharper.`,
-    `When it reads right to you, ask for an assessment from Next step on Home.${last ? " This is the last reminder." : ""}`,
-  ];
+  const parts = OUTLINE_PARTS.length;
+  const tip = (x: Unfinished) => `${outlineTip(x.missing)[0]!.toUpperCase()}${outlineTip(x.missing).slice(1)}.`;
   const mail = factMail({
     kicker: free ? "free account tip" : "outline tip",
-    title: "Outline tips",
-    sub: t.name,
+    title: one ? `${one.p.key} is ${one.have} of ${parts} parts written` : `${shown.length} outlines to finish`,
+    sub: one ? one.p.name : t.name,
     preheader: one ? `${one.p.key}: ${outlineTip(one.missing)}.` : `${shown.length} outlines to finish in ${atEnd(t.name)}`,
-    intro,
-    facts: shown.map((x) => ({ k: x.p.key, v: `${x.p.name} · ${x.have} of ${OUTLINE_PARTS.length}`, href: `${base}/${x.p.key}` })),
-    blocks: shown.map((x): [string, string] => [`${x.p.key} tips`, `${outlineTip(x.missing)[0]!.toUpperCase()}${outlineTip(x.missing).slice(1)}.`]),
+    intro: ["A few words on what's missing sharpen the assessment and our call."],
+    figure: one
+      ? { kind: "progress", done: one.have, of: parts, note: `${one.have} of ${parts} parts written` }
+      : { kind: "list", rows: shown.map((x) => ({ tag: `${x.have} of ${parts}`, v: `${x.p.key} ${x.p.name}`, href: `${base}/${x.p.key}` })) },
+    blocks: one ? [["Next", tip(one)]] : shown.map((x): [string, string] => [x.p.key, tip(x)]),
+    facts: [],
     action: { label: one ? `Open ${one.p.key}` : "Open your projects", url: one ? `${base}/${one.p.key}` : base },
     why: `You're a member of ${t.name}${free ? "'s free account" : ""} on 1NEON, and an outline there isn't finished yet.`,
-    settings: { text: "Turn outline tips off in your 1NEON profile, under Notifications.", url: `${portal}me#notifications` },
-    reply: "Reply to this email to reach me.",
+    settingsUrl: `${portal}me#notifications`,
+    more: [...(last ? ["This is the last reminder."] : []), "Reply to this email to reach me."],
   });
   return { subject: subjectOf("Outline tips", one ? `${one.p.key} ${one.p.name}` : t.name), ...mail, as: (free ? "trial" : "portal") as SenderKind, replyTo: "hello@neon1.tech" };
 }
