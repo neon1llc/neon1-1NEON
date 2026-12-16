@@ -23,7 +23,7 @@ export function Display({ view, onChange }: { view: WorkViewState; onChange: (pa
   const toggle = (p: Prop) => onChange({ props: PROPS.filter((x) => (x === p ? !view.props.includes(p) : view.props.includes(x))) });
   return (
     <Pop open={open} onClose={() => setOpen(false)} label="Display" className="wk-display" trigger={
-      <button type="button" className="wk-add" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="wk-add" aria-label="Display" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
         <SlidersHorizontal size={16} aria-hidden="true" /><span>Display</span>
       </button>
     }>

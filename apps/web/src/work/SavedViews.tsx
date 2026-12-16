@@ -7,7 +7,7 @@
 
 import type { SavedView } from "@1neon/domain";
 import { Users } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { Dialog, useAsk, useToast } from "../components/ui.tsx";
 import { clashed } from "../lib/api.ts";
@@ -50,11 +50,33 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
   const toast = useToast();
   const ask = useAsk();
   const [renaming, setRenaming] = useState<SavedView>();
+  const strip = useRef<HTMLElement>(null);
+  // Move only the strip. The menu opens outside it, clear of the scrolling edge
+  useLayoutEffect(() => {
+    const el = strip.current;
+    if (!el) return;
+    const edges = () => {
+      el.classList.toggle("before", el.scrollLeft > 1);
+      el.classList.toggle("after", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    };
+    const reveal = () => {
+      const pick = el.querySelector<HTMLElement>(".wk-tab.on");
+      if (pick && el.clientWidth) {
+        const x = pick.getBoundingClientRect().left - el.getBoundingClientRect().left;
+        if (x < 0 || x + pick.offsetWidth > el.clientWidth) el.scrollLeft += x + (pick.offsetWidth - el.clientWidth) / 2;
+      }
+      edges();
+    };
+    const resize = new ResizeObserver(reveal);
+    resize.observe(el);
+    el.addEventListener("scroll", edges);
+    return () => { resize.disconnect(); el.removeEventListener("scroll", edges); };
+  }, [current, triage?.on, views]);
   if (!views.length && !triage) return null;
   const inbox = Boolean(triage?.on);
   return (
     <>
-      <nav className="wk-tabs" aria-label="Saved views">
+      <div className="wk-strip"><nav ref={strip} className="wk-tabs" aria-label="Saved views">
         {triage && (
           <button type="button" className={`wk-tab${inbox ? " on" : ""}`} aria-pressed={inbox} onClick={triage.open}>Triage{triage.count > 0 && <small className="pl-count-pill" aria-label={`, ${triage.count} waiting`}>{triage.count}</small>}</button>
         )}
@@ -72,7 +94,7 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
             ]} />}
           </span>
         ))}
-      </nav>
+      </nav></div>
       {renaming && <NameDialog title="Rename view" start={renaming.name} yes="Rename" onClose={() => setRenaming(undefined)} onDone={async (name) => {
         try { await writes.update.mutateAsync({ id: renaming.id, version: renaming.version, name }); return true; } catch (e) { toast(problem(e)); return false; }
       }} />}

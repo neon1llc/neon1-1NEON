@@ -4,8 +4,9 @@
 
 
 import { NONE, PRIORITY_ORDER, type ViewFilter } from "@1neon/domain";
-import { ListFilter, X } from "lucide-react";
-import { useState } from "react";
+import { ListFilter, Search, X } from "lucide-react";
+import { flushSync } from "react-dom";
+import { useRef, useState, type ReactNode } from "react";
 import { Pop } from "./Pop.tsx";
 
 
@@ -63,7 +64,18 @@ function pillText(field: Field, f: ViewFilter, o: FilterOptions): string {
 
 
 /** The search box, the pills, and Add filter */
-export function Filters({ filter, onChange, options, operator, onManageLabels }: { filter: ViewFilter; onChange: (patch: Partial<ViewFilter>) => void; options: FilterOptions; operator: boolean; onManageLabels?: () => void }) {
+export function Filters({ filter, onChange, options, operator, onManageLabels, layouts, display, request }: {
+  layouts: ReactNode; display: ReactNode; request?: ReactNode;
+  filter: ViewFilter; onChange: (patch: Partial<ViewFilter>) => void; options: FilterOptions; operator: boolean; onManageLabels?: () => void;
+}) {
+  // Keep a query opened from a link visible too. Focus in the tap so a phone offers its keyboard
+  const [searching, setSearching] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  const search = useRef<HTMLButtonElement>(null);
+  const endSearch = () => {
+    flushSync(() => { setSearching(false); onChange({ text: undefined }); });
+    requestAnimationFrame(() => (search.current?.clientWidth ? search.current : field.current)?.focus());
+  };
   // Which panel is open: the Add menu, or one filter's values
   const [open, setOpen] = useState<string>();
   const close = () => setOpen(undefined);
@@ -94,30 +106,46 @@ export function Filters({ filter, onChange, options, operator, onManageLabels }:
   );
 
   return (
-    <div className="wk-filters" role="search" aria-label="Filter work">
-      <input type="search" className="wk-q" aria-label="Search work" placeholder="Search" value={filter.text ?? ""} maxLength={80} onChange={(e) => onChange({ text: e.target.value || undefined })} />
-      {on.map((x) => (
-        <span key={x.id} className="wk-pill">
-          <Pop open={open === x.id} onClose={close} label={x.label} trigger={
-            <button type="button" className="wk-pill-b" aria-haspopup="true" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? undefined : x.id)}>{pillText(x, filter, options)}</button>
-          }>{values(x)}</Pop>
-          <button type="button" className="wk-pill-x" aria-label={`Remove ${x.label} filter`} onClick={() => onChange(x.set([]))}><X size={14} aria-hidden="true" /></button>
-        </span>
-      ))}
-      {off.length > 0 && (
-        <Pop open={open === "add" || off.some((x) => x.id === open)} onClose={close} label="Add filter" trigger={
-          <button type="button" className="wk-add" aria-haspopup="true" aria-expanded={open !== undefined && !on.some((x) => x.id === open)} onClick={() => setOpen(open === undefined || on.some((x) => x.id === open) ? "add" : undefined)}>
-            <ListFilter size={16} aria-hidden="true" /><span>Add filter</span>
-          </button>
-        }>
-          {open === "add" ? (
-            <ul className="wk-menu" role="menu">
-              {off.map((x) => <li key={x.id} role="none"><button type="button" role="menuitem" onClick={() => setOpen(x.id)}>{x.label}</button></li>)}
-            </ul>
-          ) : (() => { const x = off.find((y) => y.id === open); return x ? values(x) : null; })()}
-        </Pop>
-      )}
-      {(on.length > 0 || filter.text) && <button type="button" className="wk-clear" onClick={() => onChange({ statuses: undefined, priorities: undefined, labelIds: undefined, assigneeId: undefined, deliverableId: undefined, partId: undefined, kinds: undefined, triage: undefined, archived: "hide", text: undefined })}>Clear</button>}
-    </div>
+    <>
+      <div className={`wk-bar${searching || filter.text ? " searching" : ""}`} role="search" aria-label="Filter work">
+        <div className="wk-line">
+          {layouts}
+          <button type="button" className="icon-act wk-search" ref={search} aria-label="Search work" onClick={() => {
+            flushSync(() => setSearching(true));
+            field.current?.focus();
+          }}><Search size={18} aria-hidden="true" /></button>
+          <div className="wk-query">
+            <input ref={field} type="search" className="wk-q" aria-label="Search work" placeholder="Search" value={filter.text ?? ""} maxLength={80}
+              onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); endSearch(); } }}
+              onChange={(e) => onChange({ text: e.target.value || undefined })} />
+            <button type="button" className="icon-act wk-close" aria-label="Clear and close search" onClick={endSearch}><X size={18} aria-hidden="true" /></button>
+          </div>
+          <Pop open={open === "add" || off.some((x) => x.id === open)} onClose={close} label="Add filter" trigger={
+            <button type="button" className="wk-add" aria-label={on.length ? `Add filter, ${on.length} active` : "Add filter"} aria-haspopup="true" aria-expanded={open !== undefined && !on.some((x) => x.id === open)} onClick={() => setOpen(open === undefined || on.some((x) => x.id === open) ? "add" : undefined)}>
+              <ListFilter size={16} aria-hidden="true" /><span>Add filter</span>{on.length > 0 && <small>{on.length}</small>}
+            </button>
+          }>
+            {open === "add" ? (
+              <ul className="wk-menu" role="menu">
+                {(off.length ? off : on).map((x) => <li key={x.id} role="none"><button type="button" role="menuitem" onClick={() => setOpen(x.id)}>{x.label}</button></li>)}
+              </ul>
+            ) : (() => { const x = off.find((y) => y.id === open); return x ? values(x) : null; })()}
+          </Pop>
+          {display}
+        </div>
+        {request && <div className="wk-request">{request}</div>}
+      </div>
+      {on.length > 0 && <div className="wk-filters">
+        {on.map((x) => (
+          <span key={x.id} className="wk-pill">
+            <Pop open={open === x.id} onClose={close} label={x.label} trigger={
+              <button type="button" className="wk-pill-b" aria-haspopup="true" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? undefined : x.id)}>{pillText(x, filter, options)}</button>
+            }>{values(x)}</Pop>
+            <button type="button" className="wk-pill-x" aria-label={`Remove ${x.label} filter`} onClick={() => onChange(x.set([]))}><X size={14} aria-hidden="true" /></button>
+          </span>
+        ))}
+        <button type="button" className="wk-clear" onClick={() => onChange({ statuses: undefined, priorities: undefined, labelIds: undefined, assigneeId: undefined, deliverableId: undefined, partId: undefined, kinds: undefined, triage: undefined, archived: "hide", text: undefined })}>Clear</button>
+      </div>}
+    </>
   );
 }

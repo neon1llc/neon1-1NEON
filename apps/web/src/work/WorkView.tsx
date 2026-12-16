@@ -138,19 +138,19 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     <section className="wk" aria-label="Work">
       <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={operator ? { count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) } : undefined} />
       {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
-      <div className="wk-bar">
-        {LAYOUTS.length > 1 && (
+      <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
+        onManageLabels={editable ? () => setManaging(true) : undefined}
+        display={<Display view={v.state} onChange={v.set} />}
+        request={!operator && request}
+        layouts={
           <div className="switch wk-layouts" role="group" aria-label="Layout">
             {LAYOUTS.map((l) => {
               const Icon = l.icon;
-              return <button key={l.id} type="button" aria-pressed={v.state.layout === l.id} onClick={() => v.set({ layout: l.id })}><Icon size={16} aria-hidden="true" /><span>{l.label}</span></button>;
+              return <button key={l.id} title={l.label} aria-label={l.label} type="button" aria-pressed={v.state.layout === l.id} onClick={() => v.set({ layout: l.id })}><Icon size={16} aria-hidden="true" /><span>{l.label}</span></button>;
             })}
           </div>
-        )}
-        <Display view={v.state} onChange={v.set} />
-        {!operator && request && <div className="wk-request">{request}</div>}
-      </div>
-      <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator} onManageLabels={editable ? () => setManaging(true) : undefined} />
+        }
+      />
       {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
       <Suspense fallback={<p className="helper" role="status">Opening…</p>}><Layout {...props} /></Suspense>
       </>}
