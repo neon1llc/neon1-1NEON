@@ -5,7 +5,7 @@
 
 import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { RotateCw } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useRouteError } from "react-router";
 import { failureOf, hidesData, offline } from "../lib/reads.ts";
 import { ago } from "./ui.tsx";
@@ -34,7 +34,10 @@ export const signInAgain = () => dispatchEvent(new CustomEvent("1neon:signed-out
 
 /** A loading line that says what it's waiting for; the query's own retries and timeout bound it */
 export function Loading({ what = "Loading…" }: { what?: string }) {
-  return <p className="muted" aria-busy="true">{what}</p>;
+  // A wait that runs long says so, so a failing read that is still retrying does not look like a frozen page
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setSlow(true), 3000); return () => clearTimeout(t); }, []);
+  return <p className="muted" aria-busy="true">{slow ? "Still loading…" : what}</p>;
 }
 
 

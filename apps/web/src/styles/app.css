@@ -1449,7 +1449,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* --- Notifications: the bell breathes softly while something's new; its list drops below it --- */
 .bell { position: relative; }
 .bell-btn { position: relative; }
-.bell-btn.breathing { animation: breathe 2.8s ease-in-out infinite; }
+.bell-btn.breathing { animation: breathe 2.8s ease-in-out infinite; transition: none; } /* a transition under an endless animation restarts every frame in Safari */
 @keyframes breathe { 0%, 100% { background: var(--panel); } 50% { background: var(--accent-soft); border-color: var(--accent); } }
 .bell-count { position: absolute; top: -4px; right: -4px; min-width: 17px; height: 17px; padding: 0 var(--sp-1); border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink); font: 700 var(--fs-xs)/17px var(--mono); text-align: center; }
 .bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }

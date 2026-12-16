@@ -16,6 +16,7 @@ walkthrough-failure-*.png
 
 # Pictures that differ from their baselines, left by npm run layout:pictures
 layout-pictures/
+layout/chaos-out/
 
 # Secrets and OS clutter
 .env*
