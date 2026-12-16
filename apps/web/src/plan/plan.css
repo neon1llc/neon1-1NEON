@@ -28,7 +28,7 @@
 .plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
 .plan-head > div { min-width: 0; }
 .plan-head :is(h3, h4) { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
-.plan-head .act-row { flex: none; }
+.plan-head .row-menu { flex: none; }
 .plan-sum-line { margin: 0; }
 .plan-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-0) var(--sp-3); margin: 0; }
 .plan-meta .due-late { font-weight: 600; }
@@ -61,6 +61,8 @@
 .plan-glance { margin-top: var(--sp-5); }
 .plan-g-list { list-style: none; margin: 0; padding: 0; }
 .plan-g-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
+.plan-g-list li.plan-g-item { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+.plan-g-item .plan-bar { width: min(100%, calc(var(--sp-7) * 3)); }
 .plan-g-list .small:last-child { white-space: nowrap; }
 
 

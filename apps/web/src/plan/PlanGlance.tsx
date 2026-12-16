@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { useOrg } from "../components/Shell.tsx";
 import { useDeliverables, useParts } from "../lib/work.ts";
 import { dueWords, isComplete, lateWords, nearestDeliverable, orderParts, progressWords, timingWords } from "./planLogic.ts";
+import { Bar } from "./bits.tsx";
 import "./plan.css";
 
 
@@ -26,15 +27,15 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
       <h2 className="card-h" id="plan-g"><Link to={`${base}/plan`}>Plan</Link></h2>
       <ul className="plan-g-list">
         {part && (
-          <li>
-            <span className="im-what"><b>{part.name}</b><span className="small muted">{timingWords(part, today)}</span></span>
-            <span className="small mono">{progressWords(part.progress)}</span>
+          <li className="plan-g-item">
+            <span className="im-what"><b>{part.name}</b><span className="small muted">{timingWords(part, today)}</span><span className="small mono">{progressWords(part.progress)}</span></span>
+            <Bar progress={part.progress} />
           </li>
         )}
         {next && due && (
-          <li>
-            <span className="im-what"><b>{next.name}</b><span className={`small ${due.late ? "due-late" : "muted"}`}>{due.text}{due.late > 0 && <> · {lateWords(due.late)}</>}</span></span>
-            <span className="small mono">{progressWords(next.progress)}</span>
+          <li className="plan-g-item">
+            <span className="im-what"><b>{next.name}</b><span className={`small ${due.late ? "due-late" : "muted"}`}>{due.late > 0 ? lateWords(due.late) : due.text}</span><span className="small mono">{progressWords(next.progress)}</span></span>
+            <Bar progress={next.progress} />
           </li>
         )}
       </ul>

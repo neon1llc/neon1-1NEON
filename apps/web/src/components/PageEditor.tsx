@@ -17,6 +17,7 @@ import { toMarkdown } from "../lib/pagemd.ts";
 export { toMarkdown };
 import { CallNotes, ItemRef, MakeTodo, MentionKeys, Mentions, type PageProject } from "./PageItems.tsx";
 import { Avatar } from "./ui.tsx";
+import { ProjectWait } from "./ProjectWait.tsx";
 
 
 /** The formats a touch screen can't type as shortcuts, as one row of icon buttons */
@@ -100,7 +101,7 @@ export function PageEditor({ path, canEdit, project, placeholder = "Write anythi
     <div className="page-doc">
       {head?.({ editor, meta })}
       {trouble && <p className="helper warn" role="status">{trouble}</p>}
-      {ready ? <Surface doc={doc} canEdit={canEdit} placeholder={placeholder} onEditor={setEditor} aside={here.length ? <Present here={here} /> : undefined} project={project} /> : !trouble && <p className="helper" role="status">Opening…</p>}
+      {ready ? <Surface doc={doc} canEdit={canEdit} placeholder={placeholder} onEditor={setEditor} aside={here.length ? <Present here={here} /> : undefined} project={project} /> : !trouble && <ProjectWait kind="page" />}
     </div>
   );
 }

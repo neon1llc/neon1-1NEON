@@ -3,9 +3,10 @@
 // fold. Everyone on the project reads it; only neon1 adds, changes, and deletes. Late is said in words, not color alone.
 
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Item } from "@1neon/domain";
-import { Act, Acts } from "../components/Act.tsx";
+import { RowMenu } from "../components/RowMenu.tsx";
+import { useAsk } from "../components/ui.tsx";
 import type { DeliverableRow } from "../lib/work.ts";
 import { Bar, Fold } from "./bits.tsx";
 import { dueWords, isComplete, itemsIn, lateWords, orderDeliverables, progressWords, unassignedCount } from "./planLogic.ts";
@@ -42,9 +43,15 @@ function ItemList({ list, onOpen, statusOf }: { list: Item[]; onOpen: (id: strin
 
 
 export function Deliverables({ rows, items, today, editable, onOpen, statusOf, onAdd, onEdit, onRemove }: DeliverablesProps) {
+  const ask = useAsk();
   // A client with nothing planned sees nothing here: no empty scaffold
   if (!editable && rows.length === 0) return null;
   const loose = unassignedCount(items);
+  const remove = async (d: DeliverableRow) => {
+    const all = items.filter((i) => i.deliverableId === d.id).length;
+    if (!(await ask({ title: `Delete ${d.name}?`, body: all ? `Its ${all} ${all === 1 ? "item stays" : "items stay"} in the project, outside any deliverable.` : "Nothing is in it.", yes: "Delete", danger: true }))) return;
+    onRemove(d);
+  };
   return (
     <section className="plan-sec" aria-labelledby="plan-d">
       <h2 className="section-h" id="plan-d">Deliverables{rows.length > 0 && <small>{rows.length}</small>}{editable && <button type="button" className="btn btn-ghost btn-sm plan-add" onClick={onAdd}><Plus size={14} aria-hidden="true" />Add deliverable</button>}</h2>
@@ -53,17 +60,15 @@ export function Deliverables({ rows, items, today, editable, onOpen, statusOf, o
         {orderDeliverables(rows).map((d) => {
           const mine = itemsIn(items, d.id);
           const due = dueWords(d.dueDate, today, isComplete(d.progress));
-          const all = items.filter((i) => i.deliverableId === d.id).length;
           return (
             <article className="card plan-card" key={d.id} aria-labelledby={`pd-${d.id}`}>
               <header className="plan-head">
                 <h3 id={`pd-${d.id}`}>{d.name}</h3>
                 {editable && (
-                  <Acts>
-                    <Act icon={Pencil} label="Edit" title={`Edit ${d.name}`} run={() => onEdit(d)} />
-                    <Act icon={Trash2} tone="danger" label="Delete" title={`Delete ${d.name}`} run={() => onRemove(d)}
-                      confirm={{ title: `Delete ${d.name}?`, body: all ? `Its ${all} ${all === 1 ? "item stays" : "items stay"} in the project, outside any deliverable.` : "Nothing is in it." }} />
-                  </Acts>
+                  <RowMenu label={`More for ${d.name}`} actions={[
+                    { label: "Edit", run: () => onEdit(d) },
+                    { label: "Delete", run: () => void remove(d) },
+                  ]} />
                 )}
               </header>
               {d.summary && <p className="small muted plan-sum-line">{d.summary}</p>}

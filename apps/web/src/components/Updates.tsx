@@ -8,10 +8,9 @@
 
 import { KIND_LAYER, type ItemKind, type Project } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { Act } from "./Act.tsx";
+import { RowMenu } from "./RowMenu.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
@@ -126,7 +125,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
                     {" "}<time className="muted small" dateTime={e.at}>{ago(e.at)}</time>
                     {e.type === "message" && e.via === "email" && <span className="muted small"> · by email</span>}
                   </span>
-                  {e.type === "message" && mayOn(e.authorId, "delete") && <Act icon={Trash2} label="Delete" tone="danger" title="Delete message" run={() => void remove(e.id)} />}
+                  {e.type === "message" && mayOn(e.authorId, "delete") && <RowMenu label={`More for ${e.by}'s message`} actions={[{ label: "Delete", run: () => void remove(e.id) }]} />}
                 </p>
                 {e.type === "update" && <p className="s-title">{e.title}</p>}
                 {e.body && <p className="pre">{e.body}</p>}

@@ -14,6 +14,7 @@ import { FileText, LayoutDashboard, Layers, ListChecks, MessagesSquare, Mileston
 import { lazy, Suspense } from "react";
 import { NavLink } from "react-router";
 import { pagesPath } from "../components/Write.tsx";
+import { ProjectWait } from "../components/ProjectWait.tsx";
 import { useOrg } from "../components/Shell.tsx";
 import { lensName, type Lens } from "../lib/lensName.ts";
 import { prefs } from "../lib/prefs.ts";
@@ -78,7 +79,7 @@ export function PageLens({ project: p }: { project: Project }) {
   const { org, canWrite } = useOrg();
   return (
     <section className="lens-page" aria-label="Project page">
-      <Suspense fallback={<p className="helper" role="status">Opening…</p>}>
+      <Suspense fallback={<ProjectWait kind="page" />}>
         <PageEditor path={`${pagesPath(org.id, p.id)}/main`} canEdit={canWrite && !p.archived} project={{ id: p.id, page: "main", archived: p.archived }} placeholder="Write anything about this project: what you need, notes from a call, ideas, links. Everyone on it sees your words as you type." />
       </Suspense>
     </section>
