@@ -5,8 +5,7 @@
 
 
 import { bindNumbers, withUnit } from "../lib/reportText.ts";
-import { FileText, Printer } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import logo from "../assets/neon1-logo-v6-horizontal.svg?raw";
 import { cssText, usePageRule } from "../lib/pagerule.ts";
 import "../styles/sheet.css";
@@ -57,6 +56,8 @@ export function Sheet({ kind, who, title, amount, line, sweep = false, foot, add
   kind: string; who: string; title: string; amount?: ReactNode; line?: ReactNode[][]; sweep?: boolean; foot: Foot; address?: boolean; end?: ReactNode; className?: string; children: ReactNode;
 }) {
   usePageRule(pageRule(foot));
+  // The footer's faces are only drawn in the page margin, which does not start their download: ask for them while the sheet is open
+  useEffect(() => { void document.fonts?.load(`500 8pt "JetBrains Mono"`); void document.fonts?.load(`italic 600 9pt Figtree`); }, []);
   return (
     <article className={`sheet ${className}`.trim()} aria-labelledby="sheet-h1">
       <header className="sh-head">

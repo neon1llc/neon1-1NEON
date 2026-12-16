@@ -165,7 +165,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
         className={`proposal${stale || older ? " pp-faded" : ""}`}
         kind={word} who={`For ${s.orgName}`} title={s.project.name} sweep
         line={[[s.project.key, ref ? `ID ${ref}` : "Draft, not issued", rev && `Issued ${longDate(rev.issuedAt)}`], [`Prepared for ${prepared}, by Pradeep Tathineni`]]}
-        foot={{ kind: word, id: ref, title: s.project.name, date: rev ? longDate(rev.issuedAt) : "Draft, not issued", note: DEMO ? "Fictional sample, not an offer" : undefined }}
+        foot={{ kind: word, id: ref, title: s.project.name, date: rev ? longDate(rev.issuedAt) : "Draft, not issued", note: DEMO ? "Fictional sample" : undefined }}
         end={<p>Prepared by neon1 LLC · Your tech: Pradeep Tathineni, pradeep@neon1.tech</p>}
       >
         {/* The fictional label, on screen and in every printed page's footer */}

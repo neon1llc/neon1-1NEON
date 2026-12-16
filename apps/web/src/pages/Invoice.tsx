@@ -97,7 +97,7 @@ export function InvoicePage() {
         title={`${f.type === "credit" ? "Credit" : "Invoice"} ${f.number ?? "(draft)"}`}
         amount={amount}
         line={[[TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" ? undefined : f.termsDays ? `Due in ${f.termsDays} days` : "Due on receipt"]]}
-        foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample, not a bill" : undefined }}
+        foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample" : undefined }}
         address={false}
       >
         {DEMO && <p className="sh-fict">{FICTIONAL.replace("proposal", "invoice").replace("Not an offer", "Not a bill")}</p>}

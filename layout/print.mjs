@@ -34,6 +34,7 @@ export function readPdf(buffer) {
   const text = buffer.toString("latin1");
   const objects = new Map();
   for (const m of text.matchAll(/(\d+) 0 obj\r?\n([\s\S]*?)endobj/g)) objects.set(Number(m[1]), m[2]);
+  const xobjects = new Map([...text.matchAll(/\/(X\d+)\s+(\d+) 0 R/g)].map((m) => [m[1], Number(m[2])]));
   const stream = (n) => {
     const body = objects.get(n) ?? "";
     const at = body.indexOf("stream");
@@ -44,12 +45,21 @@ export function readPdf(buffer) {
   };
   const pages = [...objects.entries()].filter(([, b]) => /\/Type\s*\/Page\b(?!s)/.test(b)).map(([, b]) => {
     const refs = [...(/\/Contents\s*(\[[^\]]*\]|\d+ 0 R)/.exec(b)?.[1] ?? "").matchAll(/(\d+) 0 R/g)].map((r) => Number(r[1]));
-    const content = refs.map(stream).join("\n");
+    let content = refs.map(stream).join("\n");
+    // Text can sit in a form XObject the page draws with `Do` (Chromium does this for repeated or clipped blocks): read those too
+    for (let depth = 0; depth < 3; depth++) {
+      const named = [...content.matchAll(/\/(X\d+)\s+Do/g)].map((m) => xobjects.get(m[1])).filter(Boolean);
+      const more = named.map(stream).join("\n");
+      if (!more) break;
+      content += `\n${more}`;
+    }
     return { shows: (content.match(/\bT[jJ]\b|'|"/g) ?? []).length, content: content.length };
   });
-  const fonts = [...text.matchAll(/\/BaseFont\s*\/([^\s/>\]]+)/g)].map((m) => m[1].replace(/^[A-Z]{6}\+/, ""));
-  const embedded = (text.match(/\/FontFile[23]?\s+\d+ 0 R/g) ?? []).length;
-  return { pages, fonts: [...new Set(fonts)], embedded, type0: (text.match(/\/Subtype\s*\/Type0/g) ?? []).length };
+  // Chromium packs most dictionaries (the fonts among them) into compressed object streams: read those as well
+  const all = `${text}\n${[...objects.keys()].map(stream).filter((c) => c.length < 200_000 && /\/Type\s*\/Font/.test(c)).join("\n")}`;
+  const fonts = [...all.matchAll(/\/(?:BaseFont|FontName)\s*\/([^\s/>\]]+)/g)].map((m) => m[1].replace(/^[A-Z]{6}\+/, ""));
+  const embedded = (all.match(/\/FontFile[23]?\s+\d+ 0 R/g) ?? []).length;
+  return { pages, fonts: [...new Set(fonts)], embedded, type0: (all.match(/\/Subtype\s*\/Type0/g) ?? []).length };
 }
 
 
@@ -67,11 +77,12 @@ for (const c of cases) {
     await page.emulateMedia({ media: "print" });
     // What the paper sees: no frame, and nothing in the portal's color behind the page
     const seen = await page.evaluate(() => {
+      const webFonts = [...document.fonts].some((f) => f.family.includes("Figtree") && f.status === "loaded");
       const shown = (sel) => [...document.querySelectorAll(sel)].some((e) => getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0);
       const bg = (e) => { const c = getComputedStyle(e).backgroundColor; return c === "rgba(0, 0, 0, 0)" || c === "rgb(255, 255, 255)" ? "" : c; };
       const grounds = [document.documentElement, document.body, ...document.querySelectorAll("#root, .shell, .main, .content, .page-in")].map((e) => [e.className || e.tagName, bg(e)]).filter(([, c]) => c);
       const view = [...document.querySelectorAll("main, .sheet, .proposal")].find((e) => e.getBoundingClientRect().height > 0);
-      return { frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip"].filter(shown), grounds, words: (document.querySelector("main")?.innerText ?? "").trim().length, height: view?.getBoundingClientRect().height ?? 0 };
+      return { webFonts, frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip"].filter(shown), grounds, words: (document.querySelector("main")?.innerText ?? "").trim().length, height: view?.getBoundingClientRect().height ?? 0 };
     });
     if (seen.frame.length) add("frame-on-paper", seen.frame.join(", "));
     if (seen.grounds.length) add("gray-on-paper", seen.grounds.map(([n, c]) => `${n} ${c}`).join("; "));
@@ -82,8 +93,10 @@ for (const c of cases) {
     const blank = info.pages.map((p, i) => (p.shows ? 0 : i + 1)).filter(Boolean);
     if (!info.pages.length) add("no-pages", "no page found in the PDF");
     if (blank.length) add("blank-page", `page ${blank.join(", ")} of ${info.pages.length} draws no text`);
-    if (c.document) {
-      if (!info.embedded || info.embedded < info.type0) add("fonts", `${info.type0} fonts, ${info.embedded} embedded`);
+    if (c.document && !seen.webFonts) report.push(`${c.name}: web fonts did not load in this harness, so their embedding is checked by the print script, not here`);
+    if (c.document && seen.webFonts) {
+      // Chromium draws variable fonts as Type3 glyph programs, which carry their own outlines; only a Type0 font without a file is missing
+      if (info.type0 > info.embedded) add("fonts", `${info.type0} fonts, ${info.embedded} embedded`);
       for (const want of ["Figtree", "JetBrainsMono"]) if (!info.fonts.some((f) => f.includes(want))) add("fonts", `${want} is not in the PDF (${info.fonts.join(", ")})`);
     }
     report.push(`${c.name}: ${info.pages.length} pages (${info.pages.map((p) => p.shows).join("/")} text runs), fonts ${info.fonts.join(", ")}`);

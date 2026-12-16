@@ -1916,7 +1916,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
   html, body { background: #fff; color: #000; }
   html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
   html, body { background: #fff; }
-  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .rainctl, .readonly-bar, .pp-tools, .sr-tools, .pp-state, .dispute, .toc-side { display: none; }
+  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .rainctl, .readonly-bar, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
   .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
 }
