@@ -126,6 +126,7 @@
 - New project shows all five ways of working in one row on a wide screen. A project's Timeline sits in a centred column, and an invoice's dispute lines up with the invoice.
 - Your profile sits above the line at the foot of the menu, over report a bug and feedback.
 - Cards and panels stand off the page: a lighter surface and a soft two-step shadow in every look.
+- The menu opens in one timing: the drawer and its backdrop together, then each section's rule and its names in turn, with the icons still. Reduced motion shows it at once. Up, Down, Home, and End move between its rows, and Contact neon1 and your profile sit under a new Account name. The small round controls at the top and foot get a 44px tap area on touch. The admin menu moves the same way, and Escape returns focus to its button.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
 - Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
 - Trin always answers with the open project's summary in hand, and knows each project's stage.
@@ -166,6 +167,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- A person's first line on People is one height whether it holds an access menu or a tag, so the gap to the details under it is the same on every row, and the links under a person reach 44px on a touch screen.
 - Home's calendar card no longer scrolls sideways on a phone or anywhere else: dates stay in their column and long titles wrap, with the same gap between a title and its kind on every row. A card's counts sit in its header beside the title instead of over its top edge, and the calendar shows its month once, in the picker.
 - Work and Plan, first review: touch targets reach 44px, icons sit centered in list rows, Back steps through layouts, the triage popover is spaced on the scale, Plan reads the same in every style, and phone tabs and timeline titles keep one line.
 - Work and Plan, second review: list rows are whole pixels tall and each state icon sits on its title's first line; the Calendar shows one chip or bar for each day and a count that opens the list; a board card wraps its deliverable, part, and labels instead of cutting them off; the slim NEON path, the breadcrumb, the timeline's bars and diamonds, and the skip link reach 44px on a touch screen; and an empty project reads cleanly in Work and Plan.
@@ -188,6 +190,7 @@
 - In the Matrix and Sentinel dark looks, Neo's window could open light when the look was painted just after it appeared.
 - On the Projects Timeline, a bar too short for its start date shows the date beside it instead of cutting it off; on a phone the grid lines stay inside each project's track; and Safari draws the Today line as a dashed line, not a dot.
 - Ticking a change done before its approval, or saving any item the portal refuses for a reason of its own, shows that reason instead of "Someone changed it first."
+- In an open dropdown list, the rule under a choice now follows the one picked (it sat under the first choice, so "Needs" was underlined while "Execute" was selected), each row is 44px tall on a phone, and a choice's text lines up with the text in the closed box.
 - On a phone, a project's people show their names, an item's title takes the whole row with its date, status, and owner under it, and each person on People is one block with nothing off the edge.
 - Home's calendar lists no longer draw a hairline beside each line.
 - A sentence that ends with an organization's name keeps one period ("Private to MATRIS, Inc.").

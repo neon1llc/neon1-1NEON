@@ -22,6 +22,7 @@ import { keyFirstEntry } from "./lib/scrollmemory.ts";
 import { offline } from "./lib/reads.ts";
 import "./styles/app.css";
 import "./styles/sentinel.css";
+import "./styles/menu-motion.css";
 import { keyboardSemantics } from "./lib/keys.ts";
 import { startInkCenter } from "./lib/inkcenter.ts";
 

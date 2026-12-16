@@ -5,6 +5,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
+import { menuArrows } from "../lib/menukeys.ts";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
@@ -1014,7 +1015,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         if (open && link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== "_blank") shut();
       }} onTransitionEnd={(event) => {
         if (!open && event.target === event.currentTarget && ["width", "transform", "clip-path"].includes(event.propertyName)) setScrimVisible(false);
-      }} className={`side${open ? " open" : ""}${leaving ? " leaving" : ""}`} aria-label="Menu" inert={tucked}>
+      }} onKeyDown={menuArrows} className={`side${open ? " open" : ""}${leaving ? " leaving" : ""}`} aria-label="Menu" inert={tucked}>
         {/* The mark and name lead Home, from the open menu and the Mini rail alike. It sits exactly where
             the top bar's own mark sits, so opening the menu covers one with the other */}
         <div className="side-head">
@@ -1055,6 +1056,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </ul>
         {/* Every way to reach neon1, for every account, new ones included */}
         <ul className="nav contact-nav">
+          <li className="sep"><span className="lbl gl"><span className="gt">Account</span></span></li>
           <Item to={all ? "/all/contact" : "/contact"} icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
         </ul>
         {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the

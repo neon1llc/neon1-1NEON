@@ -83,10 +83,10 @@ describe("the sign-up form", () => {
   it("takes where the business is based and a link as optional, and keeps them on the organization", async () => {
     expect((await signup({ ...form, email: "d@example.com", link: "" }, "198.51.100.10")).status).toBe(200);
     expect((await signup({ ...form, link: "javascript:alert(1)" })).status).toBe(400);
-    expect((await signup({ ...form, link: "", place: "Queens, NY" })).status).toBe(200);
+    expect((await signup({ ...form, link: "", place: "Troy, NY" })).status).toBe(200);
     const { tenant } = await prospect("b@example.com");
     expect(tenant).toMatchObject({ link: "https://kimdental.com/" });
-    const p2 = await signup({ ...form, email: "c@example.com", link: "", place: "Queens, NY" }, "198.51.100.9");
+    const p2 = await signup({ ...form, email: "c@example.com", link: "", place: "Troy, NY" }, "198.51.100.9");
     expect(p2.status).toBe(200);
     expect((await claimSignup({ repo, cfg }, "c@example.com"))).toBeTruthy();
   });
@@ -162,10 +162,10 @@ describe("the sign-up form", () => {
     const { tid, tenant } = await prospect("e@example.com");
     const put = (b: unknown) => as("e@example.com", `/t/${tid}/profile`, "PUT", b);
     expect((await put({ version: tenant.version, place: "", link: "bad link" })).status).toBe(400);
-    const r = await put({ version: tenant.version, place: "Bayside, NY", link: "" });
+    const r = await put({ version: tenant.version, place: "Schenectady, NY", link: "" });
     expect(r.status).toBe(200);
     const after = (await repo.getTenant(tid))!;
-    expect(after.place).toBe("Bayside, NY");
+    expect(after.place).toBe("Schenectady, NY");
     expect(after.link).toBeUndefined();
   });
 

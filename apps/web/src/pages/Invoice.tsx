@@ -93,7 +93,7 @@ export function InvoicePage() {
         {/* Letterhead: neon1 left, the invoice's number and dates right */}
         <header className="pp-head">
           <div className="pp-mark">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30" />
               <path d="M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30" />
             </svg>
@@ -108,7 +108,10 @@ export function InvoicePage() {
             <h1 id="inv-h1">{f.type === "credit" ? "Credit" : "Invoice"} {f.number ?? "(draft)"}</h1>
             <span>{TYPE[f.type]} · {detail.data!.project.key} {detail.data!.project.name}</span>
             {f.issuedAt && <span>Issued {longDate(f.issuedAt)}</span>}
-            {f.dueDate && f.type !== "credit" && <span>Due {longDate(f.dueDate)}</span>}
+            {/* What is owed and by when sits with the title, as on Stripe's and most invoices; the lines below show how */}
+            {f.dueDate && f.type !== "credit" && (it.status === "issued" && left > 0
+              ? <span><b>{money(left)} due {longDate(f.dueDate)}</b></span>
+              : <span>Due {longDate(f.dueDate)}</span>)}
           </div>
         </header>
 

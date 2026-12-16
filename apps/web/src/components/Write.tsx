@@ -194,6 +194,7 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
   const [at, setAt] = useState<Open>();
   const [wide, setWide] = useState(false);
   const loc = useLocation();
+  const navigate = useNavigate();
   const projects = useProjects(org?.id ?? "");
   // The project in view, from the address (/o/:slug/projects/:key/...)
   const key = /\/projects\/([^/]+)/.exec(loc.pathname)?.[1];
@@ -203,7 +204,6 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
   const list = () => { setAt(undefined); void qc.invalidateQueries({ queryKey: ["pages", org?.id] }); };
   const open = (x?: Open) => { setAt(x); setShown(true); };
   // A link to a page (#page-<id>) opens it, the project's when the address is in one, once the projects are known
-  const navigate = useNavigate();
   const linked = /^#page-(.+)$/.exec(loc.hash)?.[1];
   const waiting = Boolean(key) && !project;
   useEffect(() => {

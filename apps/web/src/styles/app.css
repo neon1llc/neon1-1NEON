@@ -1658,6 +1658,9 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 @media (max-width: 520px) {
   .cal .ag-group ul { grid-template-columns: 52px minmax(0, 1fr); }
   .cal .ag-group li > .s { grid-column: 2; }
+  /* A date that wraps (a range) keeps its first line on the title's baseline and adds nothing to the row: its second line
+     hangs in the date column, so the details sit one gap under the title on every row */
+  .cal .ag-group li > time { margin-bottom: -1lh; }
 }
 /* Each line's link or button is at least a 24px target */
 .ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: var(--sp-5); }
@@ -1668,7 +1671,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .cal-day-head .btn { white-space: nowrap; }
 
 /* --- Proposal (pages/Proposal.tsx): a paper page in neon1's letter look, in either theme --- */
-.proposal { --pp-green: #035704; --pp-ink: #16201a; --pp-muted: #55655b; --pp-line: #cfdcd2;
+.proposal { --pp-green: #246F38; --pp-glow: var(--pp-green); --pp-ink: #16201a; --pp-muted: #55655b; --pp-line: #cfdcd2;
   max-width: 860px; margin: 0 auto var(--sp-6); padding: var(--sp-6) var(--sp-6) var(--sp-5); background: #fff; color: var(--pp-ink);
   border: 1px solid var(--line); border-radius: var(--r-sm, 8px); font-size: var(--fs-ui); line-height: 1.5; font-family: var(--sans, inherit); }
 .proposal h2, .proposal h3 { font-family: inherit; }
@@ -1684,12 +1687,16 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .pp-title b { font-size: var(--fs-xl); line-height: 1.2; }
 .pp-title span:nth-child(2) { font-size: var(--fs-md); font-weight: 600; }
 .pp-facts, .pp-costs, .pp-duties { width: 100%; border-collapse: collapse; margin: 0 0 var(--sp-4); font-size: var(--fs-sm); }
-.pp-facts th, .pp-facts td, .pp-costs th, .pp-costs td, .pp-duties th, .pp-duties td { border: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
-.pp-facts th, .pp-costs thead th, .pp-duties thead th { background: #eef6f0; color: var(--pp-green); font-weight: 600; }
+/* Tables follow neon1's document tables (neon1.tech docs/design/documents.md): a green rule under small green column
+   names, hairlines between rows, no vertical rules or fills. The facts table is a label column over the same hairlines */
+.pp-facts th, .pp-facts td, .pp-costs th, .pp-costs td, .pp-duties th, .pp-duties td { border: 0; border-bottom: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
+.pp-costs thead th, .pp-duties thead th { border-bottom: 1.5px solid var(--pp-green); color: var(--pp-green); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; }
+.pp-facts th { padding-left: 0; color: var(--pp-green); font-weight: 600; }
+.pp-facts { border-top: 1.5px solid var(--pp-green); }
 .pp-facts th { width: 18%; white-space: nowrap; }
 .pp-duties td { width: 50%; }
 .pp-section { margin: 0 0 var(--sp-3); break-inside: auto; }
-.pp-bar { margin: var(--sp-4) 0 var(--sp-2); padding: var(--sp-1) var(--sp-2); background: var(--pp-green); color: var(--on-color); font-size: var(--fs-sm); letter-spacing: .08em; text-transform: uppercase; font-weight: 700; break-after: avoid; }
+.pp-bar { margin: var(--sp-5) 0 var(--sp-2); padding: 0 0 var(--sp-1); border-bottom: 1.5px solid var(--pp-glow); color: var(--pp-green); font-size: var(--fs-xl); line-height: 1.25; font-weight: 700; break-after: avoid; } /* neon1's document section head: green over a green hairline, as the Knowledge Center's pages and PDFs */
 .pp-sub { margin: var(--sp-2) 0 var(--sp-1); font-weight: 700; color: var(--pp-green); }
 .proposal p { margin: 0 0 var(--sp-2); }
 .pp-list { list-style: none; margin: 0 0 var(--sp-2); padding: 0; }
@@ -1703,9 +1710,10 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* The work behind an option's hours, as a narrow table */
 .pp-basis { margin: var(--sp-2) 0 var(--sp-3); break-inside: avoid; }
 .pp-hours { width: 100%; max-width: 560px; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); }
-.pp-hours th, .pp-hours td { border: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
-.pp-hours thead th { background: #eef6f0; color: var(--pp-green); font-weight: 600; }
-.pp-hours td:last-child, .pp-hours th:last-child { text-align: right; white-space: nowrap; }
+.pp-hours th, .pp-hours td { border: 0; border-bottom: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
+.pp-hours thead th { border-bottom: 1.5px solid var(--pp-green); color: var(--pp-green); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; }
+.pp-hours td:last-child, .pp-hours th:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pp-hours .total td { border-top: 1.5px solid var(--pp-ink); border-bottom: 0; }
 .pp-hours .total td { font-weight: 700; }
 .inv-hours { max-width: none; }
 .inv-hours td:first-child { white-space: nowrap; }
@@ -2195,19 +2203,19 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   select[data-dir="up"]::picker(select) { position-area: block-start span-inline-end; margin: 0 0 var(--sp-1); }
   select[data-dir="up"]:open::picker-icon { rotate: 90deg; }
   select[data-dir="up"]:open::picker(select) { animation-name: unroll-up; }
-  select option { padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-1); min-height: 0; }
+  /* The row's inset plus the list's border and padding equals the field's border and padding, so a choice's text sits exactly under the text it replaces */
+  select option { --opt-in: calc(var(--sp-3) - var(--sp-1)); padding: var(--sp-2) var(--opt-in); border-radius: var(--sp-1); min-height: 0; }
   select option::checkmark { display: none; }
-  select option:checked { color: var(--accent); font-weight: 600; }
+  /* The chosen row carries the mark: accent text, bold, and a rule in the brand colour under it, the weight of the arrow and the focus border. Only the checked row, so the first choice isn't marked when another is picked; hover sets only background-color so it never wipes the line */
+  select option:checked { color: var(--accent); font-weight: 600; background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 2 * var(--opt-in)) 1.5px; background-position: var(--opt-in) 100%; }
   select option:is(:hover, :focus-visible) { background-color: var(--accent-soft); outline: none; }
-  /* The first choice (the placeholder, whatever its value) carries a rule under it in the brand colour, the weight of the arrow and the focus border; hover sets only background-color so it never wipes the line */
-  select option:first-child { background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 24px) 1.5px; background-position: 12px 100%; margin-bottom: var(--sp-1); padding-bottom: var(--sp-2); }
+  @media (pointer: coarse) { select option { min-height: 44px; display: flex; align-items: center; } }
   select.unpicked selectedcontent, select.unpicked > button { color: inherit; }
   /* The dark sign-in screen: the neon arrow, a dark list */
   .signin select::picker-icon { background: var(--neon, #00FF41); }
   .signin ::picker(select) { background: #0D0208; color: var(--m-ink, #EDF1ED); border-color: rgba(0, 255, 65, .3); }
   .signin select option:is(:hover, :focus-visible) { background-color: rgba(0, 255, 65, .12); }
-  .signin select option:checked { color: #00FF41; }
-  .signin select option:first-child { background-image: linear-gradient(var(--neon, #00FF41), var(--neon, #00FF41)); }
+  .signin select option:checked { color: #00FF41; background-image: linear-gradient(var(--neon, #00FF41), var(--neon, #00FF41)); }
   /* The board card's small stage menu keeps its compact size */
   .pcard .move select::picker-icon { font-size: var(--arr-fs-sm, var(--fs-md)); }
 }
@@ -2367,8 +2375,7 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
   .signin.awake select::picker-icon { background: var(--accent); }
   .signin.awake ::picker(select) { background: var(--panel); color: var(--text); border-color: var(--line-strong); box-shadow: var(--shadow-pop); }
   .signin.awake select option:is(:hover, :focus-visible) { background-color: var(--accent-soft); }
-  .signin.awake select option:first-child { background-image: linear-gradient(var(--accent), var(--accent)); }
-  .signin.awake select option:checked { color: var(--accent); }
+  .signin.awake select option:checked { color: var(--accent); background-image: linear-gradient(var(--accent), var(--accent)); }
 }
 /* The required asterisk is the theme's green, light or dark (it was red in awake) */
 .signin.awake { --req-color: var(--accent); }
@@ -2878,6 +2885,12 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .ag-group li :is(a, .linkish) { position: relative; }
   .ag-group li :is(a, .linkish)::after { content: ""; position: absolute; inset: calc((var(--sp-6) + var(--sp-3) - var(--sp-5)) / -2) 0; }
   .row-menu-btn, .icon-act { width: 44px; min-width: 44px; height: 44px; }
+  /* The shell's own links keep their look and reach 44px through a clear layer centered on them: the layer is at least 44px each way and never narrower than the link (a skip link takes the height when it shows) */
+  .skip:focus { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+  .top .crumb { min-height: 44px; }
+  .top-brand { margin-right: 0; }
+  .top-brand, .crumb a { position: relative; }
+  .top-brand::after, .crumb a::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
   .glance .g-meta a { display: flex; align-items: center; min-height: 44px; }
   /* A project's key and name run as one line of text (a flex link split them into columns and broke the key);
      a step of padding above and below makes a single line at least 44px tall */
@@ -3374,6 +3387,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* New project (pages/NewProject.tsx): the kinds of project are cards up front; More folds the rest */
 .np-more > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
 .np-more-body { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
+@media (pointer: coarse) { .np-more > summary { display: flex; align-items: center; min-height: 44px; } }
 .board-hint { margin: 0 0 var(--sp-3); }
 
 /* The menu's frame, the same in every state and through the slide (Pradeep, 2026-11-30):
@@ -3632,7 +3646,8 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .rp-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 /* A person: name and access on line one (access in a column of its own width, so it lines up from person to person), email and last seen on line two */
 .rp-person .rp-body > * { justify-self: stretch; }
-.rp-line1 { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; }
+.rp-line1 { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; min-height: 32px; }
+@media (pointer: coarse) { .rp-line1 { min-height: 44px; } .rp-line3 a { display: inline-flex; align-items: center; min-height: 44px; } }
 .rp-role { width: calc(var(--sp-7) * 2); display: flex; align-items: center; justify-content: flex-start; }
 .rp-role select { width: 100%; }
 .rp-line2, .rp-line3 { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-2); align-items: center; }

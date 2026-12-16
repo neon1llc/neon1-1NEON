@@ -133,7 +133,7 @@ Every project as a card, under its phase with **Phases** or in its lane with **L
 Under **Projects**, **Timeline** draws each project from start to target date. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
 
 ### How do I start a project?
-Choose **New project**, name it, and pick how you like to see the work. Add the rest now or later. [Watch it](/1NEON/live?play=start).
+Choose **New project**, pick the kind of work, and name it. Add the rest now or later. [Watch it](/1NEON/live?play=start).
 
 ### Is there a simpler way for a small job?
 Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**, and you sign once. When it's fixed, you accept that one step with your signature, and I send one invoice. Your organization still signs the service agreement once before its first approval.
@@ -187,6 +187,9 @@ neon1's 1 to 5 rating of each option, where more dots is always better. **Cost**
 ### How do I send a file?
 Use **Upload** next to a file I asked for, or upload in **Files**. Files filed at **Organization level** belong to your whole organization. Choose a project to file under it, in one of its phases or at **Project level** for the project as a whole. [Watch it](/1NEON/live?play=listen).
 
+### What does Save to Files do with a page?
+It keeps one file for the page, named for it. Save again and the same file is updated; rename the page and the file follows. In **Files** it has a **Page** tag, opens to read with its checklist boxes, and **Edit in Pages** goes back to the page. The page shows **Saved to Files** and when. If you delete the page, the file stays as an ordinary file.
+
 ### Can I move a file later?
 Yes. Choose **Move** on a file and pick Organization level, a project, or a phase. Only where it's listed changes.
 
@@ -219,7 +222,7 @@ A sign-in with your face, fingerprint, or device PIN instead of a code. It's phi
 ## Your account
 
 ### How do I change my name or the look?
-Open your profile from the menu to change your name, title, time zone, menu, or notifications. Most changes save by themselves. The theme and dark mode switches are at the bottom of the menu. [Watch it](/1NEON/live?play=profile).
+Open your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. The theme and dark mode switches are at the bottom of the menu. [Watch it](/1NEON/live?play=profile).
 
 ### How do I sign out?
 Open the menu, tap the sign-out icon at the top, then tap **Sign out**. Or choose **Sign out** on your profile.

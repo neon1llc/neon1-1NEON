@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.9.0";
+export const MATRIS_VERSION = "1.9.1";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -665,6 +665,12 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
     "Who decides\nSpend over $1,000: Felicity\nNetwork changes: Neil\nEverything else: Jorgeus\nChange freeze\nNo network changes Dec 15 to Jan 6 without an approved exception (APOC-1).");
   await page(src.id, "main", src.name, [h2("Questions for the decision"), bullets(["Which AWS account pays for NetBox?", "Who owns the radio import?"])], felicity!, -10,
     "Questions for the decision\nWhich AWS account pays for NetBox?\nWho owns the radio import?");
+  // A page saved to Files: one file named for the page (its ID names the record), with its checklist as
+  // boxes, tagged Page and offering Edit in Pages; the handbook page is not saved
+  await doc({ id: "pf-main", projectId: note.id, pageId: "main", name: "Field crew onboarding guide.md", contentType: "text/markdown", updatedBy: lennon!.id }, -1,
+    "## First day\n\n- Truck, phone, and badge from Tank\n- Sign in to dispatch (KEY-1 has the one-login plan)\n- Shadow a tower climb\n\n## First week\n\n- [x] Safety course booked\n- [ ] Lock vendor app installed\n- [ ] Ride along on an outage\n");
+  // A long name must clip in the row, not push its actions off it or widen the page
+  await doc({ name: "MATRIS tower inspection photos, regional sites 14 through 22, revised after the March storm season review.pdf", contentType: "application/pdf", updatedBy: neil!.id }, -6, MINI_PDF);
   await doc({ name: "MATRIS network map.pdf", contentType: "application/pdf", updatedBy: neil!.id }, -40, MINI_PDF);
   await doc({ projectId: src.id, itemId: srcInv.id, name: "radio-vendor-invoice.txt", contentType: "text/plain", updatedBy: felicity!.id }, -5, "Radio vendor support contract\nRenewal invoice\n");
   await doc({ projectId: key.id, layer: "needs", name: "tool-list.txt", contentType: "text/plain", updatedBy: lennon!.id, needsApproval: true }, -11, "dispatch\nwork orders\nlock vendor\nworkspace\n");

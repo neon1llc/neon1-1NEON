@@ -171,13 +171,13 @@ describe("every email", () => {
       expect(m.html, at).toMatch(/<title>[^<]+<\/title>/);
       expect(m.html, at).toContain("prefers-color-scheme:dark");
       expect(m.html, at).toContain('name="color-scheme" content="light dark"');
-      // The logo is HTML borders that recolor with the text, with the image only for Outlook for Windows
+      // The logo is HTML boxes that recolor with the text, with the image only for Outlook for Windows
       expect(m.html, at).toContain('class="mk"');
       // The wordmark as the site sets it: "neon" at 1.3x and weight 450, the "1" bold
       expect(m.html, at).toContain('font-size:1.3em;font-weight:450">neon</span><span style="font-weight:700">1</span>');
-      expect(m.html, at).toMatch(/\[data-ogsc\] \.mk\{border-color/);
+      expect(m.html, at).toContain(".mk{background:#6fe36f !important}");
       expect(m.html, at).toMatch(/\[data-ogsc\] \.muted\{color/);
-      expect(m.html, at).toContain('<!--[if mso]><img src="https://neon1.tech/shared/mail/neon1-mark-mid.png"');
+      expect(m.html, at).toContain('<!--[if mso]><img src="https://neon1.tech/shared/mail/neon1-mark-v6-mid.png"');
       expect(m.html, at).not.toContain("invert(1)");
       // One primary action: a single button, and its address is in the text too
       const buttons = m.html.match(/class="btn" href="([^"]+)"/g) ?? [];
@@ -223,10 +223,10 @@ describe("every email", () => {
 
   it("lists a signup's details as facts instead of one long sentence", async () => {
     const { noticeEmail, prospectFacts } = await import("./emails.ts");
-    const details = prospectFacts({ place: "Queens, NY", link: "https://kimdental.example", prospect: { kind: "other", kindOther: "A dental practice", found: "other", foundOther: "LinkedIn" } });
-    const m = noticeEmail({ orgName: "Kim Dental", trial: true, ref: "NP-0002", by: "Tomas Greer", byEmail: "tomas@example.com", action: "prospect.signedup", summary: "Tomas Greer (tomas@example.com) signed up as Kim Dental (NP-0002), A dental practice, Queens, NY", url: "https://x/ws", operator: true, important: true, details });
+    const details = prospectFacts({ place: "Troy, NY", link: "https://kimdental.example", prospect: { kind: "other", kindOther: "A dental practice", found: "other", foundOther: "LinkedIn" } });
+    const m = noticeEmail({ orgName: "Kim Dental", trial: true, ref: "NP-0002", by: "Tomas Greer", byEmail: "tomas@example.com", action: "prospect.signedup", summary: "Tomas Greer (tomas@example.com) signed up as Kim Dental (NP-0002), A dental practice, Troy, NY", url: "https://x/ws", operator: true, important: true, details });
     expect(m.subject).toBe("Free account created: Kim Dental (NP-0002)");
-    expect(m.text).toMatch(/Where\s+Queens, NY/);
+    expect(m.text).toMatch(/Where\s+Troy, NY/);
     expect(m.text).toMatch(/Link\s+https:\/\/kimdental\.example/);
     expect(m.text).toMatch(/Found neon1 via\s+LinkedIn/);
     expect(m.text).toContain("Tomas Greer created a free account.");

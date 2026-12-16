@@ -7,7 +7,8 @@ import { fileLimitsLine } from "../lib/prospect.ts";
 import { Building2, Download, Folder, FolderInput, PenLine, RotateCw, Trash2, X } from "lucide-react";
 import { fileState, PROSPECT_ACCEPT, proposalRef, revisions, VIEWABLE, type DocumentRecord, type FileState, type Item, type Layer } from "@1neon/domain";
 import { proposalRefOf } from "../lib/docx.ts";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import { api, HttpError, openable, send } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { useOrg, useSession } from "./Shell.tsx";
@@ -246,7 +247,6 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
   const ask = useAsk();
   // Ready files, plus ones still checking or that failed, so nobody wonders where an upload went
   const list = docs.filter((d) => fileState(d) !== "receiving");
-  if (!list.length) return <p className="muted small">{empty}</p>;
   const q = (d: DocumentRecord) => (d.projectId ? `?p=${d.projectId}` : "");
   // Downloads wait for the malware scan; a pending scan says so instead of failing quietly
   const download = async (d: DocumentRecord) => {
@@ -315,6 +315,10 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
     }
     refresh();
   };
+  // Opened by a link from its page (#doc-<id>): scroll the file into view once the list shows it
+  const hash = useLocation().hash;
+  useEffect(() => { if (hash.startsWith("#doc-")) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" }); }, [hash, list.length]);
+  if (!list.length) return <p className="muted small">{empty}</p>;
   return (
     <div className="files">
       {/* Move: pick the level (organization, or a project), then for a project its layer or the project as a whole */}

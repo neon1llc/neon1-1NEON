@@ -113,7 +113,7 @@ describe("email", () => {
   it("sends the invite with the mark, the portal link, and a timed sign-off", async () => {
     await call("priya@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/members/invite`, { people: [{ email: "x@y.example" }] });
     const mail = mailer.sent.at(-1)!;
-    expect(mail.html.match(/neon1-mark-mid\.png/g)).toHaveLength(1);
+    expect(mail.html.match(/neon1-mark-v6-mid\.png/g)).toHaveLength(1);
     expect(mail.html).toContain(" · invitation</span>");
     expect(mail.html).toContain('<html lang="en">');
     expect(mail.subject).toBe("Invitation: Harborline Outfitters, from Priya Raman");

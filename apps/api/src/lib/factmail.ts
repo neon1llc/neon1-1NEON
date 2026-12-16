@@ -62,8 +62,8 @@ export const block = (k: string, v: string) =>
   `<p class="muted" style="margin:0 0 8px;${label()}">${esc(k)}</p>
 <div class="quote ink" dir="auto" style="margin:0 0 22px;padding:12px 14px;background:${PAPER};border-left:3px solid ${BRAND};border-radius:4px;font:15px/1.55 ${SANS};color:${INK};white-space:pre-wrap;word-break:break-word;overflow-wrap:anywhere">${esc(v)}</div>`;
 
-// Dark mode and the narrow-phone table. The logo is HTML borders so it recolors with the text: a mail app that force-inverts colors
-// (Gmail's apps) flips its borders like the text, and one that honors dark mode takes the .mk rule. Dark colors keep AA contrast: light text on #16241c, bright green links and a
+// Dark mode and the narrow-phone table. The logo is HTML boxes so it recolors with the text: a mail app that force-inverts colors
+// (Gmail's apps) flips its green and white like the text and card, and one that honors dark mode takes the .mk rules. Dark colors keep AA contrast: light text on #16241c, bright green links and a
 // bright green button with dark text
 const STYLES = `
 :root{color-scheme:light dark;supported-color-schemes:light dark}
@@ -78,9 +78,10 @@ const STYLES = `
 .btn{background:#6fe36f !important;color:#08210a !important}
 .code{background:#0e1712 !important;color:#6fe36f !important;border-color:rgba(111,227,111,.5) !important}
 .warn{color:#fbbf24 !important}
-.mk{border-color:#6cffa8 !important}
+.mk{background:#6fe36f !important}
+.mke{background:#428345 !important}
+.mkh{background:#16241c !important}
 }
-[data-ogsc] .mk{border-color:#6cffa8 !important}
 /* Outlook's dark mode repaints the card a pale gray-green; the quiet text has to stay readable on it */
 [data-ogsc] .muted{color:#d5e0d8 !important}
 [data-ogsc] .brand,[data-ogsc] .lk{color:#8df78d !important}
@@ -92,24 +93,49 @@ const STYLES = `
 }`;
 
 
-// The neon1 mark drawn as nested bordered boxes (a quarter-turn arc each: top and right borders with a rounded corner),
-// scaled from the 64-unit site mark so it stands 26px tall beside 13px text, as the site's logo does. The stroke is
-// 1.5px, Neo's launcher weight (3.4 in 58 units) at this size; each box's offsets and radii follow from it.
-// Borders, not an image, so a mail app that recolors HTML for dark mode recolors the logo with the text. Outlook for
-// Windows ignores border-radius, so it gets the image
+// The neon1 mark drawn as nested filled boxes: each arc is a green box with a rounded top-right corner, holding a box in
+// the card's white inset by the stroke, which holds the next arc inset by the gap. Filled boxes, not borders: mail apps
+// snap borders to whole pixels (Chrome draws any border under 2px at 1px) and join a top and right border with a
+// diagonal seam. Sized like the site's logo beside 13px text. Renderers draw a box's straight edges sharp on whole
+// device pixels but blend its curved corners, so a plain stem shows where its soft curve meets its hard straight. Each
+// stroke is a 1px green core between two 1/3px half-tone rings, so the straights carry the same one-pixel blend as the
+// curves: on a 3x phone, 3 device pixels of green and a half-tone pixel each side, which reads as 4. Every edge sits at
+// the same offset from a whole pixel, so all eight stems draw alike, and every box ends on one line, so they end level.
+// HTML, not an image, so a mail app that recolors for dark mode recolors the logo with the text and the card (Gmail's
+// apps lighten text a shade more than shapes, which no box can follow). Outlook for Windows ignores border-radius, so
+// it gets the image
+const MARK_EDGE = "#81ab81"; // halfway from BRAND to the card's white
 function markHtml() {
-  const k = 0.48, S = 1.5, px = (n: number) => +n.toFixed(2);
-  // Arc radii in mark units, widest first; each arc nests one stroke gap inside the last
-  const radii = [24, 18, 12, 6], gap = px(6 * k - S);
-  const outerW = (r: number) => px(r * k + S / 2);
-  const h = px(60 * k - (6 * k - S / 2) - S);
-  const group = radii.map((r, i) => {
-    const content = px(h - i * (gap + S));
-    return { r, content };
-  }).reduceRight((inner, { r, content }, i) =>
-    `<div class="mk" style="${i ? `margin:${gap}px ${gap}px 0 0;` : `width:${px(outerW(r) - S)}px;`}height:${content}px;border-top:${S}px solid ${BRAND};border-right:${S}px solid ${BRAND};border-top-right-radius:${outerW(r)}px;font-size:0;line-height:0">${inner}</div>`, "");
-  const cell = `<td valign="top" style="width:${outerW(24)}px;padding:0">${group}</td>`;
-  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${cell}<td style="width:${px(4 * k - S / 2)}px;padding:0"></td>${cell}</tr></table><!--<![endif]-->`
+  const t = (n: number) => +n.toFixed(3), core = 1, soft = 1 / 3, gap = 3 - core - 2 * soft, h = 28, reach = 0.15;
+  // Outer edge of each arc, in px from the left of its half, widest first; each sits one 3px pitch inside the last
+  const edges = [13, 10, 7, 4];
+  const box = (cls: string, color: string, outer: number, height: number, pad: number, inner: string, dir = "ltr", left = 0) =>
+    `<div class="${cls}" style="width:${t(outer - pad)}px;height:${t(height - pad)}px;padding:${t(pad)}px ${t(pad)}px 0 ${left}px;background:${color};border-top-right-radius:${t(outer)}px;direction:${dir};font-size:0;line-height:0">${inner}</div>`;
+  const arcs = edges.reduceRight((inner, W, i) => {
+    const H = h + reach - 3 * i;
+    // The white runs half a pixel past the left and a pixel past the bottom of the green under it: where the two share
+    // an edge, a mail app that places the mark between pixels lets the green show through as a faint dot. Its parent
+    // is right-to-left so it can overflow on the left, since mail apps drop negative margins
+    const hole = box("mkh", "#ffffff", W - 2 * soft - core, H - 2 * soft - core + 1, inner ? gap : 0, inner, "ltr", 0.5);
+    const ringIn = box("mke", MARK_EDGE, W - soft - core, H - soft - core, soft, hole, "rtl");
+    const green = box("mk", BRAND, W - soft, H - soft, core, ringIn);
+    return box("mke", MARK_EDGE, W, H, soft, green);
+  }, "");
+  // Round ends like the site's logo: half discs the stroke's width, each a half-tone rim around a green core, drawn
+  // after the arcs so they sit on top. Each half is a right-to-left table, so its end-cap column shows on the left
+  // but comes after the arcs. The left caps reach half a pixel over the arcs' ends, and the stems run a little into
+  // the caps below them, so no two pieces merely touch: a shared edge shows as a hairline. Only table cells, padding,
+  // widths and heights place them, since mail apps drop negative margins and zero heights
+  const r = soft + core / 2, over = 0.5;
+  const leftCap = `<div class="mke" style="width:${t(r + over - soft)}px;height:${t(core)}px;padding:${t(soft)}px 0 ${t(soft)}px ${t(soft)}px;background:${MARK_EDGE};border-radius:${t(r)}px 0 0 ${t(r)}px;font-size:0;line-height:0"><div class="mk" style="width:${t(core / 2 + over)}px;height:${t(core)}px;background:${BRAND};border-radius:${t(core / 2)}px 0 0 ${t(core / 2)}px;font-size:0;line-height:0"></div></div>`;
+  const stemCap = (left: number) => `<div class="mke" style="display:inline-block;vertical-align:top;margin-left:${t(left)}px;width:${t(core)}px;height:${t(core / 2)}px;padding:0 ${t(soft)}px ${t(soft)}px;background:${MARK_EDGE};border-radius:0 0 ${t(r)}px ${t(r)}px;font-size:0;line-height:0"><div class="mk" style="width:${t(core)}px;height:${t(core / 2)}px;background:${BRAND};border-radius:0 0 ${t(core / 2)}px ${t(core / 2)}px;font-size:0;line-height:0"></div></div>`;
+  const leftCaps = edges.map((_, i) => (i ? `<div style="height:${t(3 - 2 * r)}px;font-size:0;line-height:0"></div>` : "") + leftCap).join("");
+  const stemCaps = [...edges].reverse().map((W, i) => stemCap(i ? 3 - 2 * r : W - 2 * r)).join("");
+  const td = (style: string, inner = "") => `<td valign="top" style="padding:0;direction:ltr;${style}">${inner}</td>`;
+  const half = `<table role="presentation" cellpadding="0" cellspacing="0" style="direction:rtl"><tr>${td("width:13px", `<div style="height:${h}px">${arcs}</div>`)}${td(`width:${t(r)}px`, `<div style="width:${t(r)}px">${leftCaps}</div>`)}</tr>`
+    + `<tr>${td("font-size:0;line-height:0", stemCaps)}${td("")}</tr></table>`;
+  // The right half's caps sit in the gap between the halves, as on the site
+  return `<!--[if !mso]><!--><table role="presentation" cellpadding="0" cellspacing="0"><tr>${td("", half)}${td(`width:${t(1 - r)}px`)}${td("", half)}</tr></table><!--<![endif]-->`
     + `<!--[if mso]><img src="${MARK}" width="26" height="26" alt="" style="display:block;width:26px;height:26px;border:0"><![endif]-->`;
 }
 
@@ -126,7 +152,7 @@ export function shell(m: Pick<FactMail, "kicker" | "title" | "sub" | "preheader"
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${esc(m.preheader)}${"&#847;&zwnj;&nbsp;".repeat(60)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${PAPER}"><tr><td align="center" style="padding:20px 10px 24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:600px;background:#fff;border:1px solid ${LINE};border-radius:12px"><tr><td class="pad" style="padding:22px 24px 20px;text-align:left">
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr><td style="vertical-align:middle">${markHtml()}</td><td class="brand" style="vertical-align:middle;padding-left:10px;font-family:${MONO};color:${BRAND}">${wordmark(m.kicker)}</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 14px"><tr><td style="vertical-align:middle">${markHtml()}</td><td class="brand" style="vertical-align:middle;padding-left:8px;font-family:${MONO};color:${BRAND}">${wordmark(m.kicker)}</td></tr></table>
 <h1 class="ink" style="margin:0 0 14px;font:700 22px/1.3 ${MONO};color:${INK};${WRAP}"><bdi>${esc(m.title)}</bdi>${m.sub ? ` <span class="muted" style="display:block;font:500 15px/1.4 ${SANS};color:${MUTED};margin-top:4px;${WRAP}">${esc(m.sub)}</span>` : ""}</h1>
 ${intro}${inner}
 ${footer}

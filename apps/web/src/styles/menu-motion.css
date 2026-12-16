@@ -1,0 +1,56 @@
+/* apps/web/src/styles/menu-motion.css - How the menu opens and closes: one drawer timing, section by section.
+ * The drawer, its scrim, and each section's rule and name share one curve (--ease). The rows' labels
+ * follow in a short stagger, section by section; icon boxes, the mark, and the avatar never move.
+ * Reduced motion (the device's, or the profile's "Reduced") leaves only the scrim's fade. */
+
+:root {
+  --menu-t: 220ms;       /* the drawer and scrim in */
+  --menu-t-out: 180ms;   /* the drawer and scrim out: leaving is quicker than arriving */
+  --menu-t-row: 180ms;   /* one label or rule */
+  --menu-step: 16ms;     /* between rows; the ninth row on shares the eighth's delay */
+  --menu-shift: var(--sp-2); /* how far a label travels */
+}
+
+/* Drawer and scrim */
+.side { transition: width var(--menu-t-out) var(--ease), box-shadow var(--menu-t-out) var(--ease); }
+.side.open { transition-duration: var(--menu-t); }
+.scrim { transition: opacity var(--menu-t-out) var(--ease); animation: fade-in var(--menu-t) var(--ease); }
+.scrim.closing { animation: none; }
+@media (max-width: 640px) {
+  .shell:not(.mini) .side { transition: transform var(--menu-t-out) var(--ease), box-shadow var(--menu-t-out) var(--ease); }
+  .shell.mini .side { transition: clip-path var(--menu-t-out) var(--ease), box-shadow var(--menu-t-out) var(--ease); }
+  .shell:not(.mini) .side.open, .shell.mini .side.open { transition-duration: var(--menu-t); }
+}
+
+/* Sections, in order: a rule draws out from the left, its name fades in, then the rows under it */
+@keyframes menu-label { from { opacity: 0; translate: calc(-1 * var(--menu-shift)) 0; } }
+@keyframes menu-rule { from { transform: scaleX(0); } }
+@keyframes menu-fade { from { opacity: 0; } }
+.side.open :is(.nav a, .nav button, .out-group .nav a) .lbl,
+.side.open .menu-footer .site-end .lbl { animation: menu-label var(--menu-t-row) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * var(--menu-step)); }
+.side.open .nav > li.sep > .lbl.gl::before, .side.open .nav > li.sep > .lbl.gl::after, .side.open .out-group > .gline::before {
+  transform-origin: left center; animation: menu-rule var(--menu-t-row) var(--ease) backwards; animation-delay: calc(min(var(--i, 0), 8) * var(--menu-step)); }
+.side.open .nav > li.sep > .lbl.gl .gt { transition-delay: calc(min(var(--i, 0), 8) * var(--menu-step)); }
+.side.open .menu-footer { animation: menu-fade var(--menu-t-row) var(--ease) backwards; animation-delay: calc(8 * var(--menu-step)); }
+
+/* Row order, counted down the whole menu. The organization's own list (Home to Settings and its section name) is 1 to 6,
+   Account's name, Contact, and the profile 7 to 9, the links out 10 and 11 */
+.side .nav > li:nth-child(1) { --i: 1; } .side .nav > li:nth-child(2) { --i: 2; } .side .nav > li:nth-child(3) { --i: 3; }
+.side .nav > li:nth-child(4) { --i: 4; } .side .nav > li:nth-child(5) { --i: 5; } .side .nav > li:nth-child(6) { --i: 6; }
+.side .contact-nav > li:nth-child(1) { --i: 7; } .side .contact-nav > li:nth-child(2) { --i: 8; } .side .contact-nav > li:nth-child(3) { --i: 9; }
+.side .out-group > .gline { --i: 10; } .side .out-group .nav > li:nth-child(1) { --i: 10; } .side .out-group .nav > li:nth-child(2) { --i: 11; }
+
+/* Less motion: the drawer and rows are in place at once; the scrim still fades, since nothing travels */
+@media (prefers-reduced-motion: reduce) {
+  .side, .side.open, .shell:not(.mini) .side, .shell.mini .side { transition: none; }
+  .side.open :is(.lbl, .menu-footer), .side.open .gl::before, .side.open .gl::after, .side.open .gline::before { animation: none; }
+  .side .gl .gt { transition: none; }
+  .scrim { animation: none; transition: opacity var(--t-fast) var(--ease); }
+}
+
+/* Touch: the small round and switch controls in the menu's head and foot keep their look and get an invisible tap area to 44px */
+@media (pointer: coarse) {
+  .side :is(.sign-out, .menu-theme-switch) { position: relative; }
+  .side :is(.sign-out, .menu-theme-switch)::after { content: ""; position: absolute; inset: -9px -8px; }
+}
+.side .head-acts .menu-theme-switch::after { inset: -9px -8px -9px 0; } /* beside the sign-out control, its tap area starts at its own edge */

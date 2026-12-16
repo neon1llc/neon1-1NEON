@@ -509,7 +509,7 @@ describe("saved views", () => {
     const second = User.parse({ id: newId("u"), email: other, name: "Second", operator: true, version: 1, createdAt: ts, updatedAt: ts, updatedBy: made.json.userId });
     await repo.createUser(second);
     const cfgApp = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP, other], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage() });
-    const asOther = async (method: string, p: string, b?: unknown) => { const r = await cfgApp.request(`/1NEON/api${p}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": other }, body: b === undefined ? undefined : JSON.stringify(b) }); return { status: r.status, json: await r.json() }; };
+    const asOther = async (method: string, p: string, b?: unknown) => { const r = await cfgApp.request(`/1NEON/api${p}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": other }, body: b === undefined ? undefined : JSON.stringify(b) }); return { status: r.status, json: (await r.json()) as { views: { name: string }[] } & Record<string, unknown> }; };
     expect((await asOther("GET", path())).json.views.map((v: { name: string }) => v.name)).toEqual(["Open items"]);
     expect((await asOther("PATCH", `${path()}/${made.json.id}`, { version: 1, name: "Open work" })).json).toMatchObject({ name: "Open work", userId: made.json.userId });
     expect((await asOther("DELETE", `${path()}/${made.json.id}?version=2`)).status).toBe(200);
@@ -521,7 +521,7 @@ describe("saved views", () => {
     const k = keys.view(tid, made.json.userId, made.json.id);
     const row = (await table.get(k.PK, k.SK))!;
     const { visibility: _v, ...old } = row as Record<string, unknown>;
-    await table.write([{ put: { ...(old as never) } }]);
+    await table.write([{ put: old as never, guard: { always: true } }]);
     expect((await call(OP, "GET", path())).json.views[0].visibility).toBe("personal");
     expect((await call(EDITOR, "GET", path())).json.views).toEqual([]);
   });
