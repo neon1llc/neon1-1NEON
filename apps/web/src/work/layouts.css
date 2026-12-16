@@ -54,8 +54,8 @@
 .wk-sh-title .wk-title { overflow-wrap: anywhere; text-align: start; }
 .wk-sh-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
 /* A sub-item under the row above it sits one step in, in the title column and the timeline's name column */
-.wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: calc(var(--sp-3) + var(--sp-4)); }
-.wk-tl-row.is-child .wk-tl-title { padding-inline-start: calc(var(--sp-3) + var(--sp-4)); }
+.wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-5); }
+.wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-5); }
 /* The kind chip is a block in its cell, so the cell centers it like the text beside it */
 .wk .wk-sh-table td[data-prop="kind"] > .tag { display: block; width: fit-content; }
 .wk-sh-row:hover > * { background: var(--accent-soft); }
@@ -231,7 +231,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-tl { --tl-title: calc(var(--sp-7) * 3); }
   .wk-tl-title { padding-inline: var(--sp-2); }
   .wk-sh-table th.wk-sh-title { min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
-  .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: calc(var(--sp-3) + var(--sp-2)); }
+  .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-4); }
   /* The name gets the whole column, over two lines, and the dates are set from the item's panel */
   .wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-2); }
   .wk-tl-title .wk-dm { display: none; }
