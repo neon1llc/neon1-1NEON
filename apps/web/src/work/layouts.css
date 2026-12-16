@@ -60,6 +60,13 @@
 .wk-sh-group > th > span { position: sticky; inset-inline-start: var(--sp-3); }
 .wk-sh-group small { font: var(--fs-xs) var(--mono); font-weight: 400; color: var(--muted); }
 .wk-cell { width: auto; max-width: calc(var(--sp-7) * 4); min-height: var(--ctl-h-sm); padding: var(--sp-0) var(--sp-2); border-color: transparent; background-color: transparent; font-size: var(--fs-ui); color: var(--text); }
+/* Both the native fallback and the customizable picker reserve the arrow's space */
+.wk-sh-row select.wk-cell { --arr-color: transparent; --arr-fs-sm: var(--fs-xs); --in: var(--sp-2); }
+.wk-sh-row select.wk-cell::picker-icon { background: var(--arr-color); }
+.wk-sh-row td:is(:active, :focus-within) select.wk-cell { --arr-color: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .wk-sh-row:hover select.wk-cell, .wk-sh-row td:focus-within select.wk-cell { --arr-color: var(--accent); }
+}
 .wk-cell:hover, .wk-cell:focus-visible { border-color: var(--field-line); background-color: var(--panel); }
 .wk-person, .wk-due { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .wk-sh-table td[data-prop="labels"] { white-space: normal; min-width: calc(var(--sp-7) * 3); }

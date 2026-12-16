@@ -285,7 +285,7 @@ describe("spreadsheet order", () => {
 function props(over: Partial<WorkLayoutProps> = {}, items: Item[] = []): WorkLayoutProps {
   const groups = [{ key: "all", label: "", items }];
   return {
-    project: { id: "p", targetDate: "2027-01-10" } as WorkLayoutProps["project"], items, groups,
+    project: { id: "p", targetDate: "2027-01-10" } as WorkLayoutProps["project"], items, groups, fold: { open: false, toggle: () => {} },
     labelsById: new Map([["bug", { id: "bug", name: "Bug", color: "red" }]]) as unknown as WorkLayoutProps["labelsById"],
     membersById: new Map([["u1", { userId: "u1", name: "Una Lee", email: "u@x.co" }]]) as unknown as WorkLayoutProps["membersById"],
     deliverablesById: new Map([["d1", { id: "d1", name: "Portal" }]]) as unknown as WorkLayoutProps["deliverablesById"],

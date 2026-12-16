@@ -16,6 +16,7 @@ import { QuickAdd } from "./cards.tsx";
 import { LABEL_COLOR } from "./Labels.tsx";
 import { useArchive } from "./Archive.tsx";
 import { triageLine } from "./Triage.tsx";
+import { DoneFold, keepRowFocus } from "./DoneFold.tsx";
 import { addIn } from "./viewState.ts";
 
 
@@ -55,7 +56,7 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
   const decision = triageLine(item, p.items, today);
   const toggle = p.editable && !item.archivedAt && settableStatus(item.kind, "done") && settableStatus(item.kind, "open") && isPlannableStatus(item.status) && !stateRefusal(item);
   return (
-    <li className={`wk-row${closed ? " is-done" : ""}${item.archivedAt ? " is-archived" : ""}`} data-state={item.status}>
+    <li ref={keepRowFocus} className={`wk-row${closed ? " is-done" : ""}${item.archivedAt ? " is-archived" : ""}`} data-state={item.status}>
       {shows("status") && (toggle
         ? <button type="button" className="wk-state" aria-label={item.status === "done" ? `Reopen ${item.title}` : `Mark done: ${item.title}`} onClick={() => void p.patch(item, { status: item.status === "done" ? "open" : "done" })}><Icon size={16} aria-hidden="true" /></button>
         : <span className="wk-state" title={statusWord(item.kind, item.status)}><Icon size={16} aria-hidden="true" /><span className="sr">{statusWord(item.kind, item.status)}</span></span>)}
@@ -103,9 +104,12 @@ export function ListLayout(p: WorkLayoutProps) {
   return (
     <div className="wk-list" ref={root} onKeyDown={move}>
       {p.groups.map((g) => {
-        const shut = folded.has(g.key);
+        const finished = !grouped && g.key === "finished";
+        const shut = finished ? !p.fold.open : folded.has(g.key);
+        if (!finished && !mayAdd && !grouped && !g.items.length) return null;
         return (
           <section key={g.key} className="wk-group" aria-label={grouped ? g.label : undefined}>
+            {finished && <h2 className="section-h wk-group-h"><DoneFold count={g.items.length} fold={p.fold} /></h2>}
             {grouped && (
               <h2 className="section-h wk-group-h">
                 <button type="button" aria-expanded={!shut} onClick={() => setFolded(new Set(shut ? [...folded].filter((k) => k !== g.key) : [...folded, g.key]))}>
@@ -115,7 +119,7 @@ export function ListLayout(p: WorkLayoutProps) {
             )}
             {!shut && (
               <>
-                {mayAdd && <QuickAdd label={grouped ? `Add to ${g.label}` : "Add a task"} onAdd={(title) => p.add(title, addIn(p.view.group, g.key))} />}
+                {mayAdd && !finished && <QuickAdd label={grouped ? `Add to ${g.label}` : "Add a task"} onAdd={(title) => p.add(title, addIn(p.view.group, g.key))} />}
                 {g.items.length > 0 && <ul className="wk-rows">{g.items.map((i) => <Row key={i.id} item={i} p={p} />)}</ul>}
               </>
             )}

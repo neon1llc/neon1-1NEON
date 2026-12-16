@@ -7,11 +7,12 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Fragment } from "react";
-import { PRIORITY_ORDER, WORK_STATUSES, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
+import { PRIORITY_ORDER, WORK_STATUSES, isFinished, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { Avatar, daysLate, Due } from "../components/ui.tsx";
 import { LabelChips, useOptimistic } from "./cards.tsx";
+import { DoneFold, keepRowFocus } from "./DoneFold.tsx";
 import { triageLine } from "./Triage.tsx";
 import { SORT_FIELD, nextSort, setDue } from "./layoutMath.ts";
 import { PROP_WORDS, type Prop, type WorkLayoutProps } from "./types.ts";
@@ -109,10 +110,13 @@ export function SheetLayout(p: WorkLayoutProps) {
           {p.groups.map((g) => (
             <Fragment key={g.key}>
               {grouped && <tr className="wk-sh-group"><th colSpan={cols} scope="colgroup"><span>{g.label} <small>{g.items.length}</small></span></th></tr>}
-              {g.items.map((src) => {
+              {!grouped && g.key === "finished" && (
+                <tr className="wk-sh-group"><th colSpan={cols}><span className="wk-group-h"><DoneFold count={g.items.length} fold={p.fold} /></span></th></tr>
+              )}
+              {(grouped || g.key !== "finished" || p.fold.open) && g.items.map((src) => {
                 const i = o.of(src);
                 return (
-                  <tr key={i.id} className={`wk-sh-row${i.status === "done" ? " is-done" : ""}`} data-state={i.status}>
+                  <tr key={i.id} ref={keepRowFocus} className={`wk-sh-row${isFinished(i.status) ? " is-done" : ""}`} data-state={i.status}>
                     <th scope="row" className="wk-sh-title"><button type="button" className="item-open wk-title" onClick={() => p.onOpen(src)}>{i.title}</button>{triageLine(i, p.items, p.today) && <span className="tag pl-decision">{triageLine(i, p.items, p.today)}</span>}</th>
                     {view.props.map((k) => <td key={k} data-prop={k}>{cell(src, k)}</td>)}
                   </tr>

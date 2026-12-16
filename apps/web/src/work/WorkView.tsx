@@ -15,6 +15,7 @@ import { api, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { useItemRoute, useOpenItem } from "../lib/itemRoute.ts";
 import { triageCount, useDeliverables, useLabels, useParts, useViews } from "../lib/work.ts";
+import { useDoneFold } from "./DoneFold.tsx";
 import { Display } from "./Display.tsx";
 import { Filters, type FilterOptions } from "./Filters.tsx";
 import { LabelsManager } from "./LabelsManager.tsx";
@@ -86,7 +87,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   // This project's views: neon1's own and the ones shared with it; a client sees the shared ones, read-only
   const mine = useMemo(() => (views ?? []).filter((v) => v.projectId === p.id && (v.visibility === "shared" || (operator && v.userId === me.user.id))), [views, p.id, operator, me.user.id]);
 
-  const v = useWorkView({ pid: p.id, items: work, today, names, layouts: LAYOUT_IDS, implied, saved: mine, lanes: editable && operator, calm: !operator });
+  const fold = useDoneFold(work);
+  const v = useWorkView({ settling: fold.settling, pid: p.id, items: work, today, names, layouts: LAYOUT_IDS, implied, saved: mine, lanes: editable && operator, calm: !operator });
   const roll = useMemo(() => rollups(items), [items]);
 
   // Writes shared by the layouts: add a task, change one field
@@ -103,6 +105,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const patch = async (i: Item, body: Record<string, unknown>) => {
     try {
       await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
+      if (body.status === "done" && v.groups[0]?.key === "all" && (v.state.layout === "list" || v.state.layout === "sheet")) fold.hold(i.id);
     } catch (e) {
       toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
     }
@@ -122,7 +125,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const layout = LAYOUTS.find((l) => l.id === v.state.layout) ?? LAYOUTS[0]!;
   const Layout = layout.component;
   const props: WorkLayoutProps = {
-    project: p, items: v.items, groups: v.groups,
+    project: p, items: v.items, groups: v.groups, fold,
     labelsById: maps.labels, membersById: maps.members, deliverablesById: maps.deliverables, partsById: maps.parts,
     onOpen: (i) => open(i.id),
     view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),

@@ -110,6 +110,26 @@ describe("running the view", () => {
     expect(ids(run("q=portal").items)).toEqual(["c"]);
   });
 
+  it("folds finished and cancelled rows after open work, keeping finished children with their open parent", () => {
+    const rows = [item("first", { status: "done" }), item("child", { parentId: "a", status: "done" }), ...ITEMS];
+    for (const layout of ["list", "sheet"] as const) {
+      const state = v.blankView(layout);
+      state.filter.archived = "include";
+      const groups = v.runWork(state, rows, TODAY, NAMES).groups;
+      expect(groups.map((g) => [g.label, ids(g.items)])).toEqual([["", ["a", "child", "b", "e"]], ["Done", ["c", "d", "first"]]]);
+      expect(v.splitRows(state, [rows[1]!])?.[1]?.items).toEqual([rows[1]]);
+      expect(v.splitRows(state, [rows[0]!], new Set(["first"]))).toHaveLength(1);
+    }
+  });
+
+  it("respects grouping, explicit order, status filters, and other layouts", () => {
+    for (const q of ["order=rank", "status=done", "layout=board", "layout=timeline"]) {
+      expect(run(q).groups.map((g) => g.key)).toEqual(["all"]);
+    }
+    expect(run("group=kind").groups.map((g) => g.key)).toEqual(["task"]);
+    expect(run("priority=high").groups.map((g) => g.key)).toEqual(["all"]);
+  });
+
   it("orders by the chosen field and direction, with no value last", () => {
     expect(ids(run("order=priority").items)).toEqual(["b", "a", "e", "c"]);
     expect(ids(run("order=dueDate").items)).toEqual(["a", "b", "c", "e"]);
@@ -155,7 +175,7 @@ describe("saved views", () => {
   it("differs only when filter, group, or order differ, whatever the list order", () => {
     const same = v.fromSaved({ ...saved, filter: { archived: "hide", statuses: ["doing", "open"] } }, "board");
     expect(v.differs(same, saved)).toBe(false);
-    expect(v.differs({ ...same, sort: [{ field: "rank", dir: "asc" }] }, saved)).toBe(false);
+    expect(v.differs({ ...same, sort: [{ field: "rank", dir: "asc" }] }, saved)).toBe(true);
     expect(v.differs({ ...same, group: "priority" }, saved)).toBe(true);
     expect(v.differs({ ...same, filter: { ...same.filter, text: "x" } }, saved)).toBe(true);
     // The layout and the row display are the person's own
