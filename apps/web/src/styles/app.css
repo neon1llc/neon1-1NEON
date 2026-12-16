@@ -776,8 +776,8 @@ dialog.palette .dlg { padding: 0; }
 .card-top > p { margin: var(--sp-1) 0 0; font-size: var(--fs-sm); color: var(--muted); }
 /* A list of rows right under the head starts on the head's rule, not a second one of its own, and the last row ends on the card's
    inset. Any list whose rows carry their own padding is named here once */
-.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child:has(+ :is(.factors, .rows, .feed, .updates, .todo, .todo-groups, .im-list, .plan-g-list, .checklist)) { margin-bottom: calc(-1 * var(--card-gap, 0px)); }
-.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .todo-groups, .im-list, .plan-g-list, .checklist) { border-top: 0; }
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child:has(+ :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist)) { margin-bottom: calc(-1 * var(--card-gap, 0px)); }
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) { border-top: 0; }
 .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) > :first-child { border-top: 0; }
 .card > :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist):last-child > :last-child { border-bottom: 0; padding-bottom: 0; }
 /* A linked part of a page (#security, #options) lands clear of the sticky top bar */
@@ -800,7 +800,7 @@ dialog.palette .dlg { padding: 0; }
 .todo-due { flex: none; white-space: nowrap; }
 /* Needs you under small heads by when (Linear's My issues, GitHub's inbox). A row is one link: its end is the verb when that says
    more than Open, else the quiet arrow, and the link's layer covers the row so pressing anywhere opens it */
-.todo-when { margin: 0; padding: var(--sp-3) 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.todo-when { margin: 0; padding: 0 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .todo-when.w-late { color: var(--red); }
 .todo-groups > .todo-when:not(:first-child) { padding-top: var(--sp-4); }
 .todo-groups > :last-child > :last-child { padding-bottom: 0; }
@@ -3004,8 +3004,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .switch :is(button, label), .lens-bar a { min-width: var(--hit); }
   .switch :is(button, label)::after, .lens-bar a::after { content: ""; position: absolute; inset: calc(-1 * var(--ctl-track)) 0; }
   /* A link that is a row's or a heading's own words keeps its line, and a clear layer around it takes the 44px */
-  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a), .page-text ul[data-type="taskList"] li > label { position: relative; }
-  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a)::after, .page-text ul[data-type="taskList"] li > label::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: 0 -50%; }
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a, .own-links > a), .page-text ul[data-type="taskList"] li > label { position: relative; }
+  :is(.im-list a, .s-head > a, .invoice-head .title, .rev-line > a, .lane h3 a, .prospect-head h2 a, .toc-body li > a, .own-links > a)::after, .page-text ul[data-type="taskList"] li > label::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: max(100%, var(--hit)); translate: 0 -50%; }
   .page-text ul[data-type="taskList"] li > label::after { left: 50%; translate: -50% -50%; }
   .tabs a, .tabs button { min-height: var(--hit); }
   .props input[type="date"], .props select, .props input { min-height: var(--hit); }
