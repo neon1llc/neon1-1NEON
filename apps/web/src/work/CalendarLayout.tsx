@@ -1,24 +1,33 @@
 // apps/web/src/work/CalendarLayout.tsx - The calendar layout: a month of weeks that start on Monday, every week the same
 // height. Each item is a one-line chip on its due date, or a bar across its days when it has a start date too;
-// a week draws one lane (a bar shows only when it fits in it), and a day with more than one item says "3 items",
-// which opens that day's list, as Plane's month view stays calm. A tray holds work
+// each day names only the open items that didn't fit. The day number opens its whole list. A tray holds work
 // with no date. After Plane's and GitHub Projects' calendars (and Google's month view): drag a chip to another
 // day to change its date, or move the focused chip with Alt and the arrows (a day sideways, a week up or down),
 // or open its dates from the day's list, which works from a keyboard or a phone. On a phone the month is a list
 // of the days that have work, so nothing is dragged or squeezed into seven narrow columns.
 
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
-import { isFinished, isOverdue, type Item } from "@1neon/domain";
-import { dateLabel, daysLate } from "../components/ui.tsx";
+import { isFinished, isOpenWork, isOverdue, type Item } from "@1neon/domain";
+import { dateLabel, daysLate, Dialog } from "../components/ui.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
 import { addDays, addMonths, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, weekLanes, type WeekSlot } from "./layoutMath.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
 
-// Lanes a week draws: one, so a day reads as one chip and a count
-const MOST = 1;
+// The same lane count places the chips and sizes the grid as the window changes height
+const short = () => matchMedia("(max-height: 640px)");
+export function useLaneCount() {
+  const [lanes, setLanes] = useState(() => typeof matchMedia === "function" && short().matches ? 2 : 3);
+  useEffect(() => {
+    const media = short();
+    const update = () => setLanes(media.matches ? 2 : 3);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return lanes;
+}
 
 // What a dragged item carries: which item, and the day it was picked up from
 const CARRY = "application/x-1neon-day";
@@ -50,6 +59,7 @@ function DayRow({ item: i, day, today, onOpen, onSet }: { item: Item; day: strin
 
 /** The month's weeks of days with their items, a tray for work with no date, and a list of the days with work for a phone */
 export function CalendarLayout(p: WorkLayoutProps) {
+  const lanes = useLaneCount();
   const [anchor, setAnchor] = useState(monthStart(p.today));
   const [more, setMore] = useState<string>();
   const [over, setOver] = useState<string>();
@@ -73,20 +83,6 @@ export function CalendarLayout(p: WorkLayoutProps) {
     if (document.activeElement && document.activeElement !== document.body) return;
     document.querySelector<HTMLElement>(`[data-cal-item="${b.id}"] .item-open`)?.focus();
   }, [work]);
-
-  // A day's list closes on Escape (focus back on its button) and on a press anywhere else
-  useEffect(() => {
-    if (!more) return;
-    const out = (e: PointerEvent) => { if (!(e.target as HTMLElement).closest(`[data-more="${more}"]`)) setMore(undefined); };
-    const key = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      document.querySelector<HTMLElement>(`[data-more="${more}"] .wk-cal-more`)?.focus();
-      setMore(undefined);
-    };
-    addEventListener("pointerdown", out);
-    addEventListener("keydown", key);
-    return () => { removeEventListener("pointerdown", out); removeEventListener("keydown", key); };
-  }, [more]);
 
   // Change an item's dates, shown at once
   const set = (item: Item, body: Record<string, unknown> | undefined) => {
@@ -125,7 +121,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
     const state = i.status === "done" ? "done" : late || i.status === "blocked" ? "late" : i.status === "doing" ? "doing" : "open";
     return (
       <li
-        key={`${week[0]}|${i.id}`}
+        key={`${week[0]}|${i.id}|${s.from}`}
         data-cal-item={i.id}
         className={`wk-cal-chip${s.bar ? " is-bar" : ""}${s.before ? " is-before" : ""}${s.after ? " is-after" : ""} is-${state}`}
         style={place({ "--c": s.from + 1, "--e": s.to + 2, "--l": s.lane + 2 })}
@@ -149,6 +145,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
 
   // The days of the visible month that have something due, for the phone's list
   const inMonth = dated.filter((i) => i.dueDate!.startsWith(anchor.slice(0, 7)));
+  const here = more ? itemsOn(dated, more).sort((a, b) => Number(isOpenWork(b)) - Number(isOpenWork(a))) : [];
   const agenda = [...new Set(inMonth.map((i) => i.dueDate!))].sort();
 
   return (
@@ -162,10 +159,10 @@ export function CalendarLayout(p: WorkLayoutProps) {
         </div>
       </div>
 
-      <div className="wk-cal-grid">
+      <div className="wk-cal-grid" style={place({ "--lanes": lanes })}>
         <div className="wk-cal-head">{WEEKDAYS.map((d) => <span key={d} className="wk-cal-dow">{d}</span>)}</div>
         {weeks.map((week) => {
-          const { slots, more: left } = weekLanes(dated, week, MOST, true);
+          const { slots, more: left } = weekLanes(dated, week, lanes);
           return (
             <div
               key={week[0]}
@@ -182,28 +179,19 @@ export function CalendarLayout(p: WorkLayoutProps) {
                   role="group"
                   aria-label={longDay(day)}
                 >
-                  <span className="wk-cal-n">{day === p.today ? <><span className="sr">Today, </span>{Number(day.slice(8))}</> : Number(day.slice(8))}</span>
+                  {itemsOn(dated, day).length
+                    ? <button type="button" className="wk-cal-n" aria-label={`Work on ${longDay(day)}`} aria-current={day === p.today ? "date" : undefined} aria-haspopup="dialog" onClick={() => setMore(day)}>{Number(day.slice(8))}</button>
+                    : <span className="wk-cal-n">{Number(day.slice(8))}</span>}
                 </div>
               ))}
               {slots.length > 0 && <ul className="wk-cal-items">{slots.map((s) => chip(week, s))}</ul>}
               {week.map((day, c) => {
-                // A day with one item shows it alone; with more, the lane holds one and the count opens them all (a bar that shares a day with anything else is counted, not drawn)
-                const here = itemsOn(dated, day);
-                const n = here.length;
-                if (n < 2 && !left[c]!.length) return null;
+                const n = left[c]!.length;
+                if (!n) return null;
+                const date = new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
                 return (
-                  <div key={day} className={`wk-cal-more-wrap${c > 3 ? " is-right" : ""}`} style={place({ "--c": c + 1 })} data-more={day}>
-                    <button type="button" className="wk-cal-more" aria-expanded={more === day} aria-haspopup="dialog" onClick={() => setMore(more === day ? undefined : day)}>{n} {n === 1 ? "item" : "items"}</button>
-                    {more === day && (
-                      <div className="wk-cal-pop" role="dialog" aria-label={`Work on ${longDay(day)}`}>
-                        <h3 className="section-h">{longDay(day)} <small>{here.length}</small></h3>
-                        <ul>
-                          {here.map((i) => (
-                            <DayRow key={i.id} item={i} day={day} today={p.today} onOpen={() => { setMore(undefined); p.onOpen(i); }} onSet={live ? (body) => set(i, body) : undefined} />
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                  <div key={day} className="wk-cal-more-wrap" style={place({ "--c": c + 1 })}>
+                    <button type="button" className="wk-cal-more" aria-label={`${n} more on ${date}`} aria-haspopup="dialog" onClick={() => setMore(day)}>+{n}</button>
                   </div>
                 );
               })}
@@ -211,6 +199,21 @@ export function CalendarLayout(p: WorkLayoutProps) {
           );
         })}
       </div>
+
+      {/* The whole day stays reachable even in the last week, clear of the grid's clip */}
+      <Dialog className="wk-cal-pop" open={!!more} label={more ? `Work on ${longDay(more)}` : "Day"} onClose={() => setMore(undefined)}>
+        {more && <>
+          <header className="card-top">
+            <h3 className="section-h">{longDay(more)}</h3>
+            <button type="button" className="icon-act" aria-label="Close day" onClick={() => setMore(undefined)}><X size={18} aria-hidden="true" /></button>
+          </header>
+          <ul>
+            {here.map((i) => (
+              <DayRow key={i.id} item={i} day={more} today={p.today} onOpen={() => { setMore(undefined); p.onOpen(i); }} onSet={live ? (body) => set(i, body) : undefined} />
+            ))}
+          </ul>
+        </>}
+      </Dialog>
 
       <div className="wk-cal-agenda">
         {agenda.length === 0 && <p className="helper wk-empty">Nothing due this month.</p>}

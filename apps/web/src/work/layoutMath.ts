@@ -3,7 +3,7 @@
 // a drop changes. No React here, so each is tested directly.
 
 
-import { PRIORITY_ORDER, WORK_STATUSES, priorityOf, settableStatus, type Item, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { PRIORITY_ORDER, WORK_STATUSES, isOpenWork, priorityOf, settableStatus, type Item, type ViewGroup, type ViewSort } from "@1neon/domain";
 
 
 // --- Dates ----------------------------------------------------------------------
@@ -84,8 +84,8 @@ export function spanPart(i: Pick<Item, "startDate" | "dueDate">, day: string): "
 export interface WeekSlot<T> { item: T; from: number; to: number; lane: number; bar: boolean; before: boolean; after: boolean }
 
 
-/** Lays a week out in `lanes` rows: items with a start and a due date are bars across their days, the rest are one-day chips; bars take the first lanes, longest first, then chips in the order given (`chipsFirst` turns that round, so a bar is drawn only where nothing else needs its days). `more[c]` holds the items on column c that found no lane */
-export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: readonly T[], week: readonly string[], lanes: number, chipsFirst = false): { slots: WeekSlot<T>[]; more: T[][] } {
+/** Open work gets the first lanes. Only hidden open items count toward a day's overflow */
+export function weekLanes(items: readonly Item[], week: readonly string[], lanes: number) {
   const first = week[0]!;
   const last = week[week.length - 1]!;
   const marks = items.flatMap((item) => {
@@ -93,16 +93,26 @@ export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: 
     if (!s || s.end < first || s.start > last) return [];
     return [{ item, from: Math.max(0, daysBetween(first, s.start)), to: Math.min(week.length - 1, daysBetween(first, s.end)), bar: s.start < s.end, before: s.start < first, after: s.end > last }];
   });
-  const bars = marks.filter((m) => m.bar).sort((a, b) => a.from - b.from || (b.to - b.from) - (a.to - a.from));
-  const order = chipsFirst ? [...marks.filter((m) => !m.bar), ...bars] : [...bars, ...marks.filter((m) => !m.bar)];
+  // Long spans start first. Keep a span in one lane until it runs out of room
+  marks.sort((a, b) => Number(isOpenWork(b.item)) - Number(isOpenWork(a.item)) || Number(b.bar) - Number(a.bar) || a.from - b.from || b.to - a.to);
   const taken: boolean[][] = Array.from({ length: lanes }, () => Array<boolean>(week.length).fill(false));
-  const slots: WeekSlot<T>[] = [];
-  const more: T[][] = week.map(() => []);
-  for (const m of order) {
-    const lane = taken.findIndex((row) => row.slice(m.from, m.to + 1).every((t) => !t));
-    if (lane < 0) { for (let c = m.from; c <= m.to; c++) more[c]!.push(m.item); continue; }
-    taken[lane]!.fill(true, m.from, m.to + 1);
-    slots.push({ ...m, lane });
+  const slots: WeekSlot<Item>[] = [];
+  const more: Item[][] = week.map(() => []);
+  for (const m of marks) {
+    for (let from = m.from; from <= m.to;) {
+      const lane = taken.findIndex((row) => !row[from]);
+      if (lane < 0) {
+        if (isOpenWork(m.item)) more[from]!.push(m.item);
+        from++;
+        continue;
+      }
+      // Resume a bar beyond a crowded day instead of dropping it from the rest of the week
+      let to = from;
+      while (to < m.to && !taken[lane]![to + 1]) to++;
+      taken[lane]!.fill(true, from, to + 1);
+      slots.push({ ...m, lane, from, to, before: m.before || from > m.from, after: m.after || to < m.to });
+      from = to + 1;
+    }
   }
   return { slots, more };
 }

@@ -80,19 +80,21 @@
 .wk-cal-nav { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .wk-cal-btn { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--sp-6) + var(--sp-1)); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--fs-sm) var(--mono); cursor: pointer; }
 .wk-cal-btn:hover { color: var(--accent); border-color: var(--accent); }
-/* The month: weeks of one height. A week is a grid of seven columns over a row for the day numbers, one lane, and a row for "3 items"; the lane and rows are tokens, so no week grows or shrinks with its work */
-.wk-cal-grid { --cal-lane: calc(var(--sp-5) + var(--sp-1)); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); overflow: clip; }
+/* Dates, work, and overflow each have their own track, even in an empty week */
+.wk-cal-grid { --cal-lane: calc(var(--sp-5) + var(--sp-1)); --cal-head: var(--sp-6); --cal-foot: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); overflow: clip; }
 .wk-cal-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .wk-cal-dow { padding: var(--sp-1) var(--sp-2); font: var(--fs-xs) var(--mono); color: var(--muted); }
-.wk-cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: var(--sp-6) var(--cal-lane) var(--sp-5); padding-bottom: var(--sp-1); border-top: 1px solid var(--line); }
+.wk-cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: var(--cal-head) repeat(var(--lanes), var(--cal-lane)) var(--cal-foot); padding-bottom: var(--sp-1); border-top: 1px solid var(--line); }
 .wk-cal-head + .wk-cal-week { border-top-color: var(--line-strong); }
 .wk-cal-day { grid-column: var(--c); grid-row: 1 / -1; display: flex; align-items: flex-start; min-width: 0; padding: var(--sp-1); border-inline-end: 1px solid var(--line); }
 .wk-cal-day:nth-child(7) { border-inline-end: 0; }
 .wk-cal-day.is-weekend { background: var(--accent-soft); }
 .wk-cal-day.is-out { background: var(--bg); color: var(--muted); }
 .wk-cal-day.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
-.wk-cal-n { min-width: var(--sp-5); height: var(--sp-5); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: var(--fs-xs) var(--mono); line-height: var(--sp-5); color: var(--muted); text-align: center; }
-.wk-cal-day.is-out .wk-cal-n { opacity: .6; }
+.wk-cal-n { border: 0; background: none; min-width: var(--sp-5); height: var(--sp-5); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: var(--fs-xs) var(--mono); line-height: var(--sp-5); color: var(--muted); text-align: center; }
+button.wk-cal-n { cursor: pointer; color: var(--text); }
+button.wk-cal-n:hover { text-decoration: underline; }
+.wk-cal-day.is-out .wk-cal-n { color: var(--muted); }
 .wk-cal-day.is-today .wk-cal-n { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .wk-cal-items, .wk-cal-tray ul, .wk-cal-ag ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); min-width: 0; }
 .wk-cal-items { display: contents; }
@@ -106,17 +108,16 @@
 .wk-cal-dot { flex: none; width: var(--sp-2); height: var(--sp-2); border-radius: 50%; background: var(--muted); }
 .wk-cal-chip.is-doing .wk-cal-dot { background: var(--accent); }
 .wk-cal-chip.is-late .wk-cal-dot { background: var(--red); }
-.wk-cal-chip.is-done .wk-cal-dot { background: var(--ok); }
+.wk-cal-chip.is-done { background: var(--bg); border-color: var(--line); }
+.wk-cal-chip.is-done .wk-cal-dot { background: var(--muted); }
 .wk-cal-chip .item-open { flex: 1 1 0; min-width: 0; min-height: 0; font-size: var(--fs-sm); text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 .wk-cal-chip.is-late .item-open { color: var(--red); }
 .wk-cal-chip.is-done .item-open { color: var(--muted); text-decoration: line-through; }
-/* One "3 items" for a day with more than one, at the foot of its cell, and the day's list under it */
+/* Only open work that did not fit gets a count */
 .wk-cal-more-wrap { grid-column: var(--c); grid-row: -2; position: relative; min-width: 0; padding-inline: var(--sp-1); }
 .wk-cal-more { all: unset; box-sizing: border-box; display: flex; align-items: center; height: var(--sp-5); max-width: 100%; padding: 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: var(--sp-1); }
 .wk-cal-more:hover { background: var(--accent-soft); }
 .wk-cal-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.wk-cal-pop { position: absolute; z-index: 6; top: 100%; inset-inline-start: 0; display: grid; gap: var(--sp-2); width: max-content; min-width: calc(var(--sp-7) * 5); max-width: calc(var(--sp-7) * 7); padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); box-shadow: var(--shadow-pop); animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
-.wk-cal-more-wrap.is-right .wk-cal-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-cal-pop .section-h { margin: 0; }
 .wk-cal-pop ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .wk-cal-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
@@ -218,7 +219,8 @@
   .wk-tl-title .wk-title { display: block; line-height: var(--hit); }
   .wk-tl { --tl-row: var(--hit); }
   /* The lanes are as tall as a finger, so a week keeps its shape */
-  .wk-cal-grid { --cal-lane: var(--hit); }
-  .wk-cal-more { height: var(--hit); }
-  .wk-cal-week { grid-template-rows: var(--sp-6) var(--cal-lane) var(--hit); }
+  .wk-cal-grid { --cal-head: calc(var(--hit) + var(--sp-2)); --cal-lane: calc(var(--hit) + var(--sp-1)); --cal-foot: var(--hit); }
+  .wk-cal-more, button.wk-cal-n { height: var(--hit); min-width: var(--hit); }
+  .wk-cal-grid .wk-cal-chip .item-open { position: static; display: block; line-height: var(--hit); }
+  .wk-cal-grid .wk-cal-chip .item-open::after { content: ""; position: absolute; inset: -1px; }
 }
