@@ -103,9 +103,11 @@ async function trial(browser, win, c, seq, start, keep) {
 const real = [], noise = [];
 let ran = 0, skipped = 0;
 for (const win of windows) {
-  const browser = await win.engine.launch();
+  let browser = await win.engine.launch();
   for (const c of cases) for (const seq of sequences) {
     if (seq.when && !seq.when(c, win)) continue;
+    // A browser that was closed under the run (a busy machine) is started again, never counted against the page
+    if (!browser.isConnected()) browser = await win.engine.launch();
     const start = seq.seed ?? args.look ?? "matrix-dark";
     const name = `${win.id} ${c.name} ${seq.id}`;
     let first;
