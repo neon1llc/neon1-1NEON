@@ -867,6 +867,8 @@ details.faq p { margin: 0 0 var(--sp-3); }
 /* An action in a line of text takes the line's height, so a head or a message is as tall with one as without */
 :is(.card-head, .s-head, .card-h, .section-h, td, .ready-parts .small) > .act-slot { margin-block: calc((1lh - var(--act-h)) / 2); }
 .s-head > .act-slot { margin-inline-start: auto; align-self: center; }
+/* The row's ... menu takes the same slack, so a taller button does not grow the line the avatar centers on */
+.s-head > .row-menu { margin-inline-start: auto; align-self: center; margin-block: calc((1lh - var(--ctl-h-sm)) / 2); }
 :is(td, .ready-parts .small) > .act-slot { vertical-align: middle; }
 .card-head .icon-act { margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; flex: none; }
 .btn-danger { display: inline-flex; align-items: center; gap: var(--sp-1); }
@@ -3419,9 +3421,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* On touch the delete button is a full target, so the line it sits on grows to hold it and it never covers the message */
 @media (pointer: coarse) {
   .stream .s-head { align-items: flex-start; }
-  .stream .s-head > .act-slot { margin-block: 0; align-self: flex-start; }
-  .s-words:has(+ .act-slot) { padding-block: calc((var(--hit) - 1lh) / 2); }
-  .stream > li:has(.s-head > .act-slot) > .av { --line-1: var(--hit); }
+  .stream .s-head > :is(.act-slot, .row-menu) { margin-block: 0; align-self: flex-start; }
+  .s-words:has(+ :is(.act-slot, .row-menu)) { padding-block: calc((var(--hit) - 1lh) / 2); }
+  .stream > li:has(.s-head > :is(.act-slot, .row-menu)) > .av { --line-1: var(--hit); }
   .s-words { align-items: center; }
   .s-words > a { position: relative; }
   .s-words > a::after { content: ""; position: absolute; inset: calc((1lh - var(--hit)) / 2) 0; }
