@@ -1772,6 +1772,17 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .pp-head { display: flex; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-4); }
 .pp-mark { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--pp-green); }
 .pp-mark svg { width: 46px; height: 46px; flex: none; }
+/* The one toolbar over every document (components/ReportFrame.tsx DocTools): back on the left, Word and Print or PDF on the right, on one line.
+   It keeps `pp-tools` so the print rules still hide it */
+.doc-tools { align-items: center; flex-wrap: nowrap; }
+.doc-tools-narrow { max-width: 72ch; margin: var(--sp-4) auto 0; padding: 0 var(--sp-4); }
+.doc-back { min-width: 0; }
+.doc-back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
+@media (max-width: 480px) { .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } }
+/* A dispute's notice holds its one action, at the left under the words */
+.dispute-notice p { margin: 0; }
+.dispute-notice .actions { justify-content: flex-start; margin-top: var(--sp-2); }
 .pp-mark div { display: grid; color: var(--pp-ink); font-size: var(--fs-xs); }
 .pp-mark b { color: var(--pp-green); font-size: var(--fs-xl); line-height: 1.1; }
 .pp-title { display: grid; text-align: right; color: var(--pp-green); font-size: var(--fs-sm); }

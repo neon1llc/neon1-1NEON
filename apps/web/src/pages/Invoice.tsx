@@ -4,7 +4,6 @@
 
 
 import { InvoiceFields, PaymentFields, balanceOf, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
-import { Printer } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -15,6 +14,7 @@ import { Empty } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { FICTIONAL } from "../lib/docx.ts";
 import { useProject, useProjects } from "../lib/hooks.ts";
+import { DocTools } from "../components/ReportFrame.tsx";
 import { Wm } from "../components/Wordmark.tsx";
 
 
@@ -75,12 +75,10 @@ export function InvoicePage() {
   const carried = hours.some((h) => !mine(h));
   return (
     <>
-      <div className="pp-tools">
-        <Link className="btn btn-ghost btn-sm" to={`${base}/execute#billing`}>Back to invoices</Link>
-        {/* The client pays what's left right here, as from the project's Invoices */}
+      {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
+      <DocTools label="Invoice actions" back={{ to: `${base}/execute#billing`, label: "Back to invoices" }}>
         {!me.operator && f.type !== "credit" && it.status === "issued" && payable > 0 && <button type="button" className="btn btn-primary btn-sm" onClick={() => void pay(it)}>{failed ? "Pay again: " : "Pay "}{money(payable)}</button>}
-        <button type="button" className={`btn ${!me.operator && payable > 0 && it.status === "issued" ? "btn-ghost" : "btn-primary"} btn-sm`} onClick={() => window.print()}><Printer size={15} aria-hidden="true" /> Print or save as PDF</button>
-      </div>
+      </DocTools>
       {payPage}
       {/* A bank payment on its way, or one the bank refused, is said before anything else */}
       {clearing.map((x, i) => <p key={i} className="pp-state" role="status">A bank payment of {money(x.amountCents)} was started on {longDate(x.receivedAt)}. It takes a few business days to clear, and you'll be told when it does.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing more to pay."}</p>)}

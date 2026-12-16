@@ -59,7 +59,7 @@ export function StatusReportPage() {
     ...(report.needs.waitingOnYou ? [`${report.needs.waitingOnYou}`] : []),
   ];
   return (
-    <ReportFrame label="Status report actions" org={org.name} title="Project status" lines={[`${report.project.key} · ${report.project.name}`, longDate(today)]} onDownload={download}>
+    <ReportFrame label="Status report actions" back={base} org={org.name} title="Project status" lines={[`${report.project.key} · ${report.project.name}`, longDate(today)]} onDownload={download}>
         <section className="sr-overview" aria-label="Project standing">
           <div><span>Phase</span><b>{report.project.phase}</b></div>
           <div><span>Lane</span><b>{report.project.stage} · {report.project.daysInStage} {report.project.daysInStage === 1 ? "day" : "days"}</b></div>

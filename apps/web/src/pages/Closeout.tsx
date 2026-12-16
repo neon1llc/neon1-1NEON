@@ -42,7 +42,7 @@ export function CloseoutPage() {
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
   const record = closeout(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today);
   return (
-    <ReportFrame label="Closeout record actions" org={org.name} title="Closeout record" lines={[`${record.project.key} · ${record.project.name}`, longDate(today)]} onDownload={() => void downloadCloseoutDocx(record, org.name)}>
+    <ReportFrame label="Closeout record actions" back={base} org={org.name} title="Closeout record" lines={[`${record.project.key} · ${record.project.name}`, longDate(today)]} onDownload={() => void downloadCloseoutDocx(record, org.name)}>
       <section className="sr-overview" aria-label="Where the project stands">
         <div><span>Lane</span><b>{record.project.stage}</b></div>
         <div><span>Handed over</span><b>{record.handover ? shortDate(record.handover.at) : "Not yet"}</b></div>

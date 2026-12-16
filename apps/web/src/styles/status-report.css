@@ -1,14 +1,5 @@
 /* apps/web/src/styles/status-report.css - Reading and print layout for the project status report. */
 
-.sr-tools {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--sp-2);
-  max-width: 72ch;
-  margin: var(--sp-4) auto 0;
-  padding: 0 var(--sp-4);
-}
-
 .status-report {
   max-width: 72ch;
   margin: var(--sp-4) auto var(--sp-7);
@@ -203,10 +194,6 @@
   .status-report {
     margin: var(--sp-3) var(--sp-3) var(--sp-6);
     padding: var(--sp-4);
-  }
-
-  .sr-tools {
-    margin-top: var(--sp-3);
   }
 
   .sr-head {
