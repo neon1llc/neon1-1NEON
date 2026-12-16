@@ -3,13 +3,13 @@
 // decisions in one message, at most one an hour. neon1 is told with the second reminder, to follow up.
 
 import {
-  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOwnOrg, isProspect, money, projectDecisions, signatureDecision, todayIn, undisputedOn, wants,
+  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOwnOrg, isProspect, dollars, money, priceLine, priceOf, projectDecisions, signatureDecision, todayIn, undisputedOn, wants,
   type ClientDecision, type ProposalFields, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { alertNeon1 } from "../lib/alert.ts";
-import { factMail, subjectOf } from "../lib/factmail.ts";
+import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
 
 const ROW = "REMIND#decisions";
@@ -60,21 +60,37 @@ export function optionsEmail(o: { org: string; projectKey: string; proposal: str
   const count = (n: number, what: string) => `${n} ${n === 1 ? "option" : "options"} ${what}`;
   const changed = [added.length ? count(added.length, "added") : "", edited.length ? count(edited.length, "edited") : "", removed.length ? count(removed.length, "removed") : ""].filter(Boolean).join(", ");
   const summary = o.quick ? "A quote is ready" : changed || "The proposal was issued again with the same options";
-  const title = o.quick ? "Quote to review" : "Options to review";
-  const rows = (k: string, list: Option[]) => list.map((x) => ({ k, v: x.title }));
+  // The subject keeps the kind of mail it always had; the headline says it the way the person reads it
+  const kind = o.quick ? "Quote to review" : "Options to review";
+  const rows: ListRow[] = o.quick
+    ? o.after.map((x) => ({ v: x.title }))
+    : [...added.map((x) => ({ tag: "Added", v: x.title })), ...edited.map((x) => ({ tag: "Edited", v: x.title })), ...removed.map((x) => ({ tag: "Removed", v: x.title, struck: true }))];
+  // A quote leads with the money. One priced option is the figure; several keep the list with each price on its row.
+  // The price is worded as the portal words it, and an option without numbers has none to show
+  const priced = o.quick ? o.after.map((x) => ({ x, price: x.fields ? priceOf(x.fields) : undefined })) : [];
+  const only = priced.length === 1 ? priced[0]!.price : undefined;
+  let figure: Figure | undefined;
+  if (o.quick && only) {
+    const range = only.kind === "fixed" ? dollars(only.totalCents) : only.lowCents === only.highCents ? dollars(only.highCents) : `${dollars(only.lowCents)} to ${dollars(only.highCents)}`;
+    figure = { kind: "amount", value: range, note: `${only.kind === "fixed" ? "Fixed" : "Estimate"}, for ${priced[0]!.x.title}` };
+  } else if (rows.length) {
+    figure = { kind: "list", rows: o.quick ? priced.map(({ x, price }) => ({ v: x.title, ...(price ? { note: priceLine(price) } : {}) })) : rows };
+  }
+  const intro = [...(rows.length ? [] : [`${summary}.`]), ...(o.named ? [] : [NAME_ONE])];
   const mail = factMail({
     kicker: "decision",
-    title,
-    sub: o.org,
+    title: o.quick ? "Your quote is ready" : "Options to review",
+    sub: `${o.projectKey} · ${o.org}`,
     preheader: `${o.projectKey}: ${summary}.`,
-    intro: [`${summary}.`, ...(o.named ? [] : [NAME_ONE])],
-    facts: [{ k: "Project", v: o.projectKey, mono: true }, { k: o.quick ? "Quote" : "Proposal", v: o.proposal.replace(/^(Proposal|Quote) /, "") }, ...(o.quick ? rows("For", o.after) : [...rows("Added", added), ...rows("Edited", edited), ...rows("Removed", removed)])],
+    intro,
+    figure,
+    facts: [{ k: o.quick ? "Quote" : "Proposal", v: o.proposal.replace(/^(Proposal|Quote) /, "") }],
     action: { label: o.quick ? "Review the quote" : "Review the options", url: o.url },
     why: o.named ? `You're a decision maker for ${o.projectKey} on 1NEON.` : `You're an admin of ${o.org} on 1NEON.`,
-    settings: { text: "Choose your emails in your 1NEON profile, under Notifications.", url: o.settingsUrl, label: "Notification settings" },
-    reply: "Reply to this email to reach me.",
+    settingsUrl: o.settingsUrl,
+    more: ["Reply to this email to reach me."],
   });
-  return { subject: subjectOf(title, o.quick ? o.projectKey : `${o.projectKey}, ${summary[0]!.toLowerCase()}${summary.slice(1)}`, 90), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
+  return { subject: subjectOf(kind, o.quick ? o.projectKey : `${o.projectKey}, ${summary[0]!.toLowerCase()}${summary.slice(1)}`, 90), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
 }
 
 /** The one email a person gets: every decision waiting on them */
@@ -82,20 +98,22 @@ export function decisionEmail(t: Tenant, list: ClientDecision[], reminder: boole
   const one = list.length === 1 ? list[0]! : undefined;
   const home = `${portal}o/${t.slug}`;
   const url = (d: ClientDecision) => (d.projectKey ? `${home}/projects/${d.projectKey}` : `${home}/agreement`);
-  const title = reminder ? "Still waiting on you" : "Your decision is needed";
+  // The subject keeps its words; the headline counts what is waiting
+  const kind = reminder ? "Still waiting on you" : "Your decision is needed";
   const mail = factMail({
     kicker: reminder ? "reminder" : "decision",
-    title,
+    title: one ? "1 decision is waiting on you" : `${list.length} decisions are waiting on you`,
     sub: t.name,
     preheader: one ? `${one.title}${one.projectKey ? `, ${one.projectKey}` : ""}.` : `${list.length} decisions are waiting.`,
-    intro: [one ? "The work waits for this." : "The work waits for these.", ...(unnamed ? [NAME_ONE] : [])],
-    facts: list.map((d) => ({ k: d.projectKey ?? "Agreement", v: d.title, href: url(d) })),
-    action: { label: one ? "Open it in 1NEON" : "See what needs you", url: one ? url(one) : `${home}/workspace` },
+    intro: [one ? "The work waits for it." : "The work waits for them.", ...(unnamed ? [NAME_ONE] : [])],
+    figure: { kind: "list", rows: list.map((d) => ({ tag: d.projectKey ?? "Agreement", mono: Boolean(d.projectKey), v: d.title, href: url(d) })) },
+    facts: [],
+    action: { label: one ? "Decide in 1NEON" : "See what needs you", url: one ? url(one) : `${home}/workspace` },
     why: unnamed ? `You're an admin of ${t.name} on 1NEON.` : `You decide for ${t.name} on 1NEON.`,
-    settings: { text: "Choose your emails in your 1NEON profile, under Notifications.", url: `${portal}me#notifications` },
-    reply: "Reply to this email to reach me.",
+    settingsUrl: `${portal}me#notifications`,
+    more: ["Reply to this email to reach me."],
   });
-  return { subject: subjectOf(title, one ? `${one.projectKey ? `${one.projectKey} ` : ""}${one.title}` : t.name), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
+  return { subject: subjectOf(kind, one ? `${one.projectKey ? `${one.projectKey} ` : ""}${one.title}` : t.name), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
 }
 
 /** The reminder pass, at most once an hour */
@@ -178,7 +196,8 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
         kicker: "follow up", title: "A client decision is still waiting", sub: t.name,
         preheader: `${stuck.length} waiting ${REMIND_BUSINESS_DAYS.at(-1)} business days or more.`,
         intro: [`Both reminders are done. Follow up personally.`],
-        facts: stuck.map((x) => ({ k: x.projectKey ?? "Agreement", v: x.title, href: `${portal}o/${t.slug}${x.projectKey ? `/projects/${x.projectKey}` : "/agreement"}` })),
+        figure: { kind: "list", rows: stuck.map((x) => ({ tag: x.projectKey ?? "Agreement", mono: Boolean(x.projectKey), v: x.title, href: `${portal}o/${t.slug}${x.projectKey ? `/projects/${x.projectKey}` : "/agreement"}` })) },
+        facts: [],
         action: { label: "Open the organization", url: `${portal}o/${t.slug}/workspace` },
         why: "You run 1NEON.",
       });

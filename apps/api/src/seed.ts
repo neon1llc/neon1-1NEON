@@ -24,7 +24,7 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   const t0 = day(-30);
   // A demo person; `strong` stands in for a passkey or authenticator app
   const user = (email: string, name: string, title: string, strong = false): User => ({
-    id: newId("u"), email, name, title, phone: "", operator: false, strongAuth: strong, theme: "awake", menu: "default", version: 1, createdAt: t0, updatedAt: t0, updatedBy: "seed",
+    id: newId("u"), email, name, title, phone: "", operator: false, strongAuth: strong, theme: "providence", menu: "default", version: 1, createdAt: t0, updatedAt: t0, updatedBy: "seed",
   });
   // People: the operator, an Harborline admin and editor, and a Ridgeview contact who hasn't joined yet
   const pradeep = user(operatorEmail, "Pradeep", "Engineer", true);

@@ -11,7 +11,7 @@
 
 import { messageMail } from "./lib/messagemail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
+import { longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
@@ -303,6 +303,21 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       review = { ...asked, mail: { org: tenant?.name ?? "1NEON", projectKey: key, proposal: quick ? issued.title.replace("Proposal", "Quote") : issued.title, before: all.find((r) => r.p.rev === issued.p.rev - 1)?.p.snapshot.options, after: issued.p.snapshot.options, quick, url: `${home}/projects/${key}/needs#options`, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` } };
     }
   }
+  // A comment's notice carries the comment's own words. Everyone it reaches is a joined member, and every member may
+  // read any comment in the portal (the comments route asks only for "read"); a draft invoice is hidden from clients,
+  // so its comments stay out of their mail. The comment is the actor's nearest one to the event: written in the same
+  // transaction, so a close match is the one, and a deleted comment sends the notice without a quote
+  let comment: { quote?: string; title?: string; hidden: boolean } | undefined;
+  if (e.action === "comment.created" && key) {
+    const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.key === key);
+    const item = project ? await io(repo.getItem(e.tenantId, project.id, e.target)) : undefined;
+    if (project && item) {
+      const at = Date.parse(e.at);
+      const mine = (await io(repo.listComments(e.tenantId, project.id, item.id))).filter((c) => c.authorId === e.actorId && Math.abs(Date.parse(c.at) - at) <= 2 * 60_000);
+      const nearest = mine.sort((a, b) => Math.abs(Date.parse(a.at) - at) - Math.abs(Date.parse(b.at) - at))[0];
+      comment = { quote: nearest?.body, title: item.title, hidden: item.kind === "invoice" && item.status === "draft" };
+    }
+  }
   for (const m of members) {
     if (m.status !== "joined" || (m.userId === e.actorId && !selfToo)) continue;
     const u = await io(repo.getUser(m.userId));
@@ -320,7 +335,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       const msg = project ? (await io(repo.listComments(e.tenantId, project.id, THREAD))).find((c) => c.id === e.target) : undefined;
       if (project && msg) {
         const replyTo = d.replies ? await io(replyAddress(repo, d.replies, e.tenantId, project.id, u.id)) : undefined;
-        const mail = messageMail({ by: msg.authorName, org: tenant?.name ?? "1NEON", projectKey: project.key, projectName: project.name, body: msg.body, url: `${home}/projects/${project.key}/updates`, replyTo, at: new Date(msg.at), zone: u.timeZone });
+        const mail = messageMail({ by: msg.authorName, org: tenant?.name ?? "1NEON", projectKey: project.key, projectName: project.name, body: msg.body, url: `${home}/projects/${project.key}/updates`, replyTo, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` });
         targets.push({ key: u.id, channel: "email", send: (signal) => d.mailer.send(u.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as) });
       }
     } else if (wants(u.notify, e.action, "email")) {
@@ -337,6 +352,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence
         details: operator && tenant && isProspect(tenant) ? prospectFacts(tenant) : undefined, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications`, at: Number.isNaN(Date.parse(e.at)) ? undefined : new Date(e.at), changes: e.details,
+        ...(e.action === "prospect.kept" && tenant?.prospect?.keptUntil ? { until: longDay(tenant.prospect.keptUntil) } : {}),
+        ...(comment ? { itemTitle: comment.title, quote: comment.hidden && !operator ? undefined : comment.quote } : {}),
       });
       targets.push({ key: u.id, channel: "email", send: (signal) => d.mailer.send(u.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as) });
     }

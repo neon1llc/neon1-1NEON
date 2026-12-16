@@ -97,7 +97,9 @@ describe("the options email", () => {
 
   it("lists what was added, edited, and removed, and asks for a decision maker only while none is named", () => {
     const m = optionsEmail({ ...base, before: [o("A", 1), o("B", 1), o("C", 1)], after: [o("A", 1), o("B", 2), o("D", 1)], named: false });
-    expect(m.text).toContain("1 option added, 1 option edited, 1 option removed.");
+    expect(m.text).toContain("Added: Option D");
+    expect(m.text).toContain("Edited: Option B");
+    expect(m.text).toContain("Removed: Option C (removed)");
     expect(m.text).toContain(NAME_ONE);
     expect(m.text).not.toContain("Option A");
     expect(optionsEmail({ ...base, before: [o("A", 1)], after: [o("A", 2)], named: true }).text).not.toContain(NAME_ONE);

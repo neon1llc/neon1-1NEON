@@ -181,7 +181,7 @@ describe("event notices", () => {
     await pass();
     const texts = mailer.sent.slice(before).filter((m) => m.to === s.raj.email).map((m) => m.text);
     const home = `https://example.invalid/1NEON/o/${s.acme.slug}`;
-    const billing = texts.find((t) => t.includes("issued INV-"))!;
+    const billing = texts.find((t) => t.includes("Invoice INV-"))!;
     expect(billing).toContain(`See the invoice: ${home}/projects/FLOW-1/invoices/${made.json.id}`);
     // A task is on the Execute tab; the email lands on it, not on Home
     for (const t of texts.filter((x) => x !== billing)) expect(t).toContain(`Open in 1NEON: ${home}/projects/FLOW-1/execute#item-${task.json.id}`);
@@ -204,7 +204,7 @@ describe("event notices", () => {
     await pass();
     const toRaj = mailer.sent.slice(before).filter((m) => m.to === s.raj.email).map((m) => m.text);
     const home = `https://example.invalid/1NEON/o/${s.acme.slug}`;
-    expect(toRaj.some((t) => t.includes(`Open in 1NEON: ${home}/projects/FLOW-1/needs#item-${item.id}`))).toBe(true);
+    expect(toRaj.some((t) => t.includes(`Reply in 1NEON: ${home}/projects/FLOW-1/needs#item-${item.id}`))).toBe(true);
     expect(toRaj.some((t) => /Open in 1NEON: \S+\/projects\/FLOW-1$/m.test(t))).toBe(true);
     expect(toRaj.some((t) => t.includes(`Open in 1NEON: ${home}/workspace`))).toBe(true);
   });
@@ -216,7 +216,8 @@ describe("event notices", () => {
     await pass();
     const toRaj = mailer.sent.slice(before).filter((m) => m.to === s.raj.email);
     expect(toRaj.map((m) => m.subject)).toEqual([expect.stringMatching(/^Decision approved: FLOW-1 · /)]);
-    expect(toRaj[0]!.text).toMatch(/Who\s+You\n/);
+    // A signature is a record, so its mail keeps the time
+    expect(toRaj[0]!.text).toMatch(/^When\s/m);
   });
 });
 

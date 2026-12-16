@@ -31,7 +31,7 @@ export async function liveSeed(repo: Repo, mailer: MemoryMailer): Promise<LiveSe
     id: newId("u"), email, name, title, phone: "", operator: false,
     // The whole project's owner is set up already; a short demo's owner has no second step yet,
     // and an invitee hasn't seen the welcome tour
-    strongAuth: !short, theme: "awake", menu: "default", tour: fresh ? undefined : "done",
+    strongAuth: !short, theme: "providence", menu: "default", tour: fresh ? undefined : "done",
     version: 1, createdAt: t0, updatedAt: t0, updatedBy: "seed",
   });
   const pradeep = { ...user(PRADEEP, "Pradeep", "Engineer"), strongAuth: true };
@@ -65,7 +65,7 @@ export async function liveSeed(repo: Repo, mailer: MemoryMailer): Promise<LiveSe
   await member(client, owner, "admin", !invite);
   // The invitation, waiting in her inbox, written by the same template real invites use
   if (invite) {
-    const mail = inviteEmail({ orgName: client.name, inviter: pradeep.name, url: `${location.origin}/1NEON/live/?email=${encodeURIComponent(OWNER)}`, at: new Date(Date.now() - 4 * 60_000) });
+    const mail = inviteEmail({ orgName: client.name, inviter: pradeep.name, url: `${location.origin}/1NEON/live/?email=${encodeURIComponent(OWNER)}` });
     await mailer.send(OWNER, mail.subject, mail.text, mail.html);
   }
   // Asking Trin needs work to ask about: the project mid-build, with something late, something blocked, and something nobody owns

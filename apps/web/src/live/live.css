@@ -82,6 +82,8 @@
   .live-row { grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-1); }
   .live-step span:not(.arr) { display: none; }
   .live-step { padding: 0 var(--sp-2); }
+  /* The line above already counts the chapters, so the name gets the room; a screen reader still hears the count */
+  .live-count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .live-speed span { display: none; }
   .live-speed svg { margin-left: 0; }
   .live-speed { padding: 0 var(--sp-2); }

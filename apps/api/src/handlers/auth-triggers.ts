@@ -53,7 +53,7 @@ export function message(event: CustomMessageTriggerEvent, at = new Date(), zone?
   }
   const kind = CODES[event.triggerSource];
   if (!kind) return event;
-  const mail = codeEmail({ ...kind, code: event.request.codeParameter, portal: PORTAL, at, zone });
+  const mail = codeEmail({ ...kind, code: event.request.codeParameter, portal: PORTAL });
   event.response.emailSubject = mail.subject;
   event.response.emailMessage = mail.html;
   return event;

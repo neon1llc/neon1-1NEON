@@ -77,7 +77,7 @@ describe("identity", () => {
 });
 
 
-// Awake is everyone's theme until they choose otherwise
+// A sample person has the default look until they choose another
 describe("theme", () => {
   it("reads a stored legacy \"system\" theme as awake", async () => {
     const uid = (await repo.userIdForEmail("tomas@harborlineoutfitters.example"))!;
@@ -88,7 +88,7 @@ describe("theme", () => {
 
   it("keeps device matching once chosen, and refuses the old value", async () => {
     const me = await call("tomas@harborlineoutfitters.example", "GET", "/me");
-    expect(me.json.user.theme).toBe("awake");
+    expect(me.json.user.theme).toBe("providence");
     const saved = await call("tomas@harborlineoutfitters.example", "PATCH", "/me", { version: me.json.user.version, theme: "device" });
     expect(saved.json.theme).toBe("device");
     expect((await call("tomas@harborlineoutfitters.example", "GET", "/me")).json.user.theme).toBe("device");
@@ -110,7 +110,7 @@ describe("theme", () => {
 
 // Branded email: the mark once, subtle links, a copyable code, and a sign-off Gmail won't collapse
 describe("email", () => {
-  it("sends the invite with the mark, the portal link, and a timed sign-off", async () => {
+  it("sends the invite with the mark and the portal link", async () => {
     await call("priya@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/members/invite`, { people: [{ email: "x@y.example" }] });
     const mail = mailer.sent.at(-1)!;
     expect(mail.html.match(/neon1-mark-v6-mid\.png/g)).toHaveLength(1);
@@ -119,9 +119,10 @@ describe("email", () => {
     expect(mail.subject).toBe("Invitation: Harborline Outfitters, from Priya Raman");
     expect(mail.as).toBe("portal");
     expect(mail.replyTo).toBe("hello@neon1.tech");
-    expect(mail.html).toMatch(/>Sent<\/td><td[^>]*>.+ E[SD]T \(\d\d:\d\d UTC(, [A-Z][a-z]{2} \d+)?\)</);
-    expect(mail.text).toContain("stay in one place");
-    expect(mail.text).toContain("Why you got this:");
+    // The mail app shows when it came, so the mail carries no time row
+    expect(mail.html).not.toMatch(/>Sent<\/td>/);
+    expect(mail.text).toContain("Your projects, decisions, files, and invoices with neon1 are all there.");
+    expect(mail.text).toContain("Not expecting this? Ignore it.");
   });
 
   it("puts the sign-in code in one selectable piece with the send time in the subject", () => {
@@ -129,8 +130,7 @@ describe("email", () => {
     const out = message(event, new Date("2026-11-06T20:22:00Z"));
     expect(out.response.emailSubject).toBe("Your 1NEON sign-in code, sent 3:22 PM EST");
     expect(out.response.emailMessage).toMatch(/user-select:all">\{####\}<\/span>/);
-    expect(out.response.emailMessage).toContain("Your 1NEON sign-in code is {####}. Use it to sign in to 1NEON.");
-    expect(out.response.emailMessage).toContain("Nov 6, 2026, 3:22 PM EST (20:22 UTC)");
+    expect(out.response.emailMessage).toContain("Your 1NEON sign-in code is {####}. Works for a few minutes.");
     expect(out.response.emailMessage).toContain(" · sign-in code</span>");
     // The link finishes sign-in with the code in the fragment, never in a server-visible query
     expect(out.response.emailMessage).toContain('href="https://neon1.tech/1NEON/#code={####}"');
@@ -146,10 +146,10 @@ describe("email", () => {
     delete process.env.GATE_CLIENT_ID;
   });
 
-  it("shows the sign-in code's time in the person's own zone when 1NEON has one", () => {
+  it("words the sign-in code's subject time in the person's own zone when 1NEON has one", () => {
     const event = { triggerSource: "CustomMessage_Authentication", request: { codeParameter: "{####}", userAttributes: {} }, response: {} } as unknown as CustomMessageTriggerEvent;
     const out = message(event, new Date("2026-11-06T20:22:00Z"), "Europe/Berlin");
-    expect(out.response.emailMessage).toContain("Nov 6, 2026, 9:22 PM GMT+1 (20:22 UTC)");
+    expect(out.response.emailSubject).toBe("Your 1NEON sign-in code, sent 9:22 PM GMT+1");
   });
 
   it("leaves messages it doesn't brand to Cognito", () => {

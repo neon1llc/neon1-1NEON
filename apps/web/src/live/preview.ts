@@ -45,7 +45,7 @@ export const PREVIEW: Show = {
   intro: {
     text: [
       S.voice.previewIntro,
-      `In about three minutes you'll watch ${owner} sign in, ask for what is needed, compare ${shown.length === 1 ? "the recommendation" : `${word} priced options`}, approve one, see the work and its hours, and take the handover. A line under the controls says what's happening, and ${owner}'s thoughts appear beside the cursor.`,
+      `You'll watch ${owner} sign in, ask for what is needed, compare ${shown.length === 1 ? "the recommendation" : `${word} priced options`}, approve one, see the work and its hours, and take the handover.`,
     ],
   },
   end: "That's the short version.",

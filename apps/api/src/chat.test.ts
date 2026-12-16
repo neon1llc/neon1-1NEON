@@ -345,7 +345,7 @@ describe("abuse protection", { timeout: 30_000 }, () => {
   it("mutes a person for a day after five refused messages, tells neon1, and lets them read; the mute ends", async () => {
     const tid = s.acme.id;
     for (let i = 0; i < 5; i++) expect((await say(TOMAS, tid, "!!!!!!!!")).status).toBe(400);
-    expect(flagMails().some((m) => /Muted automatically/.test(m.text))).toBe(true);
+    expect(flagMails().some((m) => /muted automatically/i.test(m.text))).toBe(true);
     const paused = await say(TOMAS, tid, "A real message now");
     expect(paused.status).toBe(403);
     const body = (await paused.json()) as { error: string; message: string };
@@ -390,7 +390,7 @@ describe("abuse protection", { timeout: 30_000 }, () => {
     const reply = (await open(OP, tid)).messages.at(-1)!.id;
     const report = (id: string, who = PRIYA) => as(who, `${chat(tid)}/${id}/report`, "POST", {});
     expect((await report(mid)).status).toBe(200);
-    expect(flagMails().some((m) => /Reported by Priya Raman/.test(m.text) && /Something out of line/.test(m.text))).toBe(true);
+    expect(flagMails().some((m) => /Reported by\s+Priya Raman/.test(m.text) && /Something out of line/.test(m.text))).toBe(true);
     expect((await open(OP, tid)).messages[0]).toMatchObject({ flags: ["reported"], reports: [expect.any(String)] });
     // Once each, never your own, never neon1's
     const before = flagMails().length;
@@ -409,7 +409,7 @@ describe("abuse protection", { timeout: 30_000 }, () => {
     expect(rude.status).toBe(201);
     expect(((await rude.json()) as { message: ChatMessage }).message.flags).toEqual(["offensive"]);
     // The burst's first alert already went, but the flag is told on its own
-    expect(flagMails().some((m) => /Flagged: offensive/.test(m.text))).toBe(true);
+    expect(flagMails().some((m) => /Flagged for\s+offensive/.test(m.text))).toBe(true);
     expect((await open(OP, tid)).thread).toMatchObject({ ownerFlagged: 1 });
     // A repeat reaches the limit (an obscenity counts twice) and mutes
     await say(TOMAS, tid, "what a load of crap, bullshit again");
