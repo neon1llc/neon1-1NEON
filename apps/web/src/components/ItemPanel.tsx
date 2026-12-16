@@ -188,9 +188,9 @@ const STATE_ICONS = { backlog: CircleDashed, open: Circle, doing: CircleDot, blo
 /** One fact: its name in a fixed column, its value beside it. The control inside is the field itself, with no box at rest */
 function Fact({ label, mark, empty, children }: { label: string; mark?: ReactNode; empty?: boolean; children: ReactNode }) {
   return (
-    <label className={`fact${empty ? " is-empty" : ""}`}>
-      <span className="fact-k">{label}</span>
-      <span className="fact-v">{mark}{children}</span>
+    <label className={`pfact${empty ? " is-empty" : ""}`}>
+      <span className="pfact-k">{label}</span>
+      <span className="pfact-v">{mark}{children}</span>
     </label>
   );
 }
@@ -198,9 +198,9 @@ function Fact({ label, mark, empty, children }: { label: string; mark?: ReactNod
 /** A fact nobody here can change: plain text, no box */
 function FactText({ label, mark, empty, children }: { label: string; mark?: ReactNode; empty?: boolean; children: ReactNode }) {
   return (
-    <div className={`fact${empty ? " is-empty" : ""}`}>
-      <span className="fact-k">{label}</span>
-      <span className="fact-v">{mark}<span className="fact-t">{children}</span></span>
+    <div className={`pfact${empty ? " is-empty" : ""}`}>
+      <span className="pfact-k">{label}</span>
+      <span className="pfact-v">{mark}<span className="pfact-t">{children}</span></span>
     </div>
   );
 }
@@ -211,11 +211,11 @@ function DateFact({ label, value, max, editable, onChange }: { label: string; va
   const input = useRef<HTMLInputElement>(null);
   if (!editable) return <FactText label={label} empty={!value}>{value ? dateLabel(value) : "No date"}</FactText>;
   return (
-    <label className={`fact fact-date${value ? "" : " is-empty"}`}>
-      <span className="fact-k">{label}</span>
-      <span className="fact-v">
+    <label className={`pfact pfact-date${value ? "" : " is-empty"}`}>
+      <span className="pfact-k">{label}</span>
+      <span className="pfact-v">
         <input ref={input} type="date" value={value} max={max} onChange={(e) => onChange(e.target.value)} onClick={() => { try { input.current?.showPicker?.(); } catch { /* the browser has no picker to open, or one is open */ } }} />
-        {!value && <span className="fact-none" aria-hidden="true">No date</span>}
+        {!value && <span className="pfact-none" aria-hidden="true">No date</span>}
       </span>
     </label>
   );
@@ -390,7 +390,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const owner = draft.assigneeId ? members.data?.find((m) => m.userId === draft.assigneeId) : undefined;
   const editStatus = canWrite && base.status !== "approved";
   const StateIcon = STATE_ICONS[draft.status as keyof typeof STATE_ICONS] ?? Circle;
-  const stateMark = <StateIcon className="fact-mark" data-state={draft.status} size={16} aria-hidden="true" />;
+  const stateMark = <StateIcon className="pfact-mark" data-state={draft.status} size={16} aria-hidden="true" />;
   return (
     <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
@@ -424,7 +424,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         <p className="helper"><button type="button" className="linkish" onClick={() => void leave().then((ok) => { if (ok) { onClose(); write.open({ pid: item.projectId, id: String(item.fields.page) }); } })}>Made from a page</button></p>
       )}
       {/* Status, owner, and due date as facts (Linear's issue page): the name on the left, the field on the right, no box until it is pointed at */}
-      <div className="facts">
+      <div className="panel-facts">
         {editStatus ? (
           <Fact label="Status" mark={stateMark}>
             <select value={draft.status} onChange={(e) => setProp("status", e.target.value)}>

@@ -144,7 +144,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
                           {e.actorId === "stripe" ? <span className="bell-pay" aria-hidden="true"><Receipt size={14} /></span> : <Avatar id={e.actorId} name={who} size={24} />}
                           <span className="what">
                             <span className="sum">{e.unread && <span className="sr-only">Unread: </span>}{e.summary}</span>
-                            <span className="muted small">{who}{timed && ` · ${clock(tz, e.at)}`}<span className={`tag why${e.level === "critical" ? " imp" : ""}`} title="Why it reached you: you follow this kind of change under Notifications on your profile">{GROUP_LABEL.get(e.group) ?? "Update"}</span></span>
+                            <span className="muted small">{[!e.summary.includes(who) && who, timed && clock(tz, e.at)].filter(Boolean).join(" · ")}<span className={`tag why${e.level === "critical" ? " imp" : ""}`} title="Why it reached you: you follow this kind of change under Notifications on your profile">{GROUP_LABEL.get(e.group) ?? "Update"}</span></span>
                           </span>
                           <span className="dot" aria-hidden="true" />
                         </>

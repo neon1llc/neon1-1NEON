@@ -107,6 +107,26 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   }, [setOpen]);
   useEffect(() => { if (!open) setQ(""); }, [open]);
 
+  // The top row stays picked until the person moves (arrows or pointer), however the list changes under it: recents that wait on a
+  // project read arrive late and would otherwise push in above the picked row, so Enter always opens the first
+  const [pick, setPick] = useState("");
+  const moved = useRef(false);
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  useEffect(() => { moved.current = false; }, [open, q]);
+  useEffect(() => {
+    const list = root?.querySelector("[cmdk-list]");
+    if (!open || !list) return;
+    const top = () => {
+      if (moved.current) return;
+      const first = list.querySelector("[cmdk-item]")?.getAttribute("data-value");
+      if (first != null) setPick(first);
+    };
+    const watch = new MutationObserver(top);
+    watch.observe(list, { childList: true, subtree: true });
+    top();
+    return () => watch.disconnect();
+  }, [open, q, root]);
+
   // Ctrl K / ⌘K anywhere. A bare "/" did too, but a single-character shortcut catches speech input and
   // other character keys (WCAG 2.1.4, AP-11); the visible Search button and Ctrl K remain
   useEffect(() => {
@@ -146,9 +166,10 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   });
   return (
     <Dialog open={open} onClose={() => setOpen(false)} label="Search" className="palette">
-      <Command label="Search 1NEON" loop>
+      <Command ref={setRoot} label="Search 1NEON" loop value={pick} onValueChange={setPick}
+        onKeyDown={(e) => { if (/^(Arrow(Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/i.test(e.key))) moved.current = true; }}>
         <Command.Input value={q} onValueChange={setQ} placeholder="Search projects, work, people, and files, or type a command" autoFocus />
-        <Command.List>
+        <Command.List onPointerMove={() => { moved.current = true; }}>
           {searching ? <Command.Loading>Searching…</Command.Loading> : <Command.Empty>Nothing matches. Try another word.</Command.Empty>}
           {/* With nothing typed, the last five things opened here lead, as long as the reads still return them */}
           {org && !q.trim() && recentRows.length > 0 && (

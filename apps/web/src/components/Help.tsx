@@ -251,7 +251,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
         {/* The tour first, full width; the two ways to put it off side by side under it, quiet */}
         <div className="welcome-acts">
           <button className="btn btn-primary" onClick={() => (nameError ? setNameLeft(true) : welcomeTour())}>Start the tour</button>
-          <button className="btn" onClick={() => { setWelcome(false); void saveTour("later"); }}>Remind me next time</button>
+          <button className="btn" onClick={() => { setWelcome(false); void saveTour("later"); }}>Remind me later</button>
           <button className="btn" onClick={() => { setWelcome(false); void saveTour("done"); }}>Skip</button>
         </div>
         <p className="small muted">You can replay it anytime from <b>?</b> at the top right, or from your profile.</p>
