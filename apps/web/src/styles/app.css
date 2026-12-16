@@ -1973,16 +1973,16 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
   .pp-facts tr { display: grid; grid-template-columns: 1fr; }
   .pp-facts th { width: auto; border-bottom: 0; }
 }
-/* Printing shows only the proposal, as a plain white page */
+/* Printing: the portal's frame (bar, menu, tabs, chat, banners, toasts) stays off the paper, and the page's own content prints on white.
+   A document page prints its sheet; any other page prints what it shows in main. Never hide everything and show one thing: that blanked
+   every page but the proposal. The one @page rule is built where a document is drawn (lib/pagerule.ts) */
 @media print {
-  @page { margin: 14mm; }
-  body * { visibility: hidden; }
-  .proposal, .proposal * { visibility: visible; }
-  .proposal { position: absolute; inset: 0 0 auto 0; max-width: none; margin: 0; padding: 0; border: 0; }
-  .pp-tools, .pp-state { display: none; }
-  .proposal.pp-faded { filter: none; }
+  html, body { background: #fff; color: #000; }
+  html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
+  html, body { background: #fff; }
+  .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .rainctl, .readonly-bar, .pp-tools, .sr-tools, .pp-state, .dispute, .toc-side { display: none; }
   .pp-note { max-width: none; margin: 0 0 var(--sp-2); border-left: 3px solid #b26b00; background: none; }
-  .pp-bar, .pp-facts th, .pp-costs thead th, .pp-duties thead th, .pp-hours thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; }
 }
 
 
@@ -3244,7 +3244,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* An invoice's dispute (Dispute.tsx): above the letter, and left out of a printed or saved copy */
 /* A dispute and its answer sit in the document's own column */
 .dispute { max-width: 860px; margin: 0 auto var(--sp-3); }
-@media print { .dispute { display: none; } }
 /* The form widens to the page */
 .form.wide { max-width: none; }
 /* Involvement: four steps, each filled one stronger than the last */

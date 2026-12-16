@@ -218,34 +218,7 @@
   }
 }
 
-@page {
-  size: letter;
-  margin: 0.55in;
-}
-
 @media print {
-  html:has(.status-report),
-  body:has(.status-report),
-  body:has(.status-report) #root,
-  body:has(.status-report) .shell,
-  body:has(.status-report) .shell-main,
-  body:has(.status-report) main {
-    width: auto !important;
-    height: auto !important;
-    min-height: 0 !important;
-    overflow: visible !important;
-    background: transparent !important;
-  }
-
-  body:has(.status-report) .top,
-  body:has(.status-report) .side,
-  body:has(.status-report) .phone-tabs,
-  body:has(.status-report) .n1chat,
-  body:has(.status-report) .n1chat-launch,
-  .sr-tools {
-    display: none !important;
-  }
-
   .status-report {
     max-width: none;
     margin: 0;
@@ -270,9 +243,5 @@
 
   .sr-section h2 {
     font-size: var(--fs-md);
-  }
-
-  a {
-    color: inherit;
   }
 }

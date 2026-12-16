@@ -14,6 +14,7 @@ import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { downloadDocx, FICTIONAL, type Acceptance } from "../lib/docx.ts";
+import { cssText, usePageRule } from "../lib/pagerule.ts";
 import { problem, useMembers, useProject, useProjects } from "../lib/hooks.ts";
 import { DocTools } from "../components/ReportFrame.tsx";
 import { Wm } from "../components/Wordmark.tsx";
@@ -117,21 +118,9 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
     document.title = `${title} · ${s.orgName} · 1NEON`;
     return () => { document.title = was; };
   }, [title, s.orgName]);
-  // On paper, the ID (and the Demo's fictional label) prints in every page's bottom margin, with the
-  // page number. A constructed sheet, since the portal's policy allows no inline style elements
+  // On paper, the ID (and the Demo's fictional label) prints in every page's bottom margin, with the page number
   const foot = `${ref ? `${word} ${ref}` : `${word} draft, not issued`}${DEMO ? " · Fictional sample, not an offer" : ""}`;
-  useEffect(() => {
-    if (typeof CSSStyleSheet === "undefined" || !("adoptedStyleSheets" in document)) return;
-    const sheet = new CSSStyleSheet();
-    const text = JSON.stringify(foot);
-    try {
-      sheet.replaceSync(`@page { @bottom-left { content: ${text}; font: 9px sans-serif; color: #55655b; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9px sans-serif; color: #55655b; } }`);
-    } catch {
-      return;
-    }
-    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-    return () => { document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== sheet); };
-  }, [foot]);
+  usePageRule(`size: letter; margin: 14mm; @bottom-left { content: ${cssText(foot)}; font: 9px sans-serif; color: #55655b; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9px sans-serif; color: #55655b; }`);
   const stale = rev && !decided.length && priceCheckDue(rev, todayIn(timeZone));
   const older = rev && latestRev && rev.rev < latestRev;
   const accepted = decided.find((d) => d.id === inForce) ?? decided.at(-1);

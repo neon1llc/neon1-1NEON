@@ -24,6 +24,7 @@
     "layout:press": "node layout/press.mjs",
     "layout:pictures": "node layout/pictures.mjs",
     "layout:chaos": "node layout/chaos.mjs",
+    "layout:print": "node layout/print.mjs",
     "walkthroughs": "node scripts/walkthroughs.mjs",
     "bump": "node scripts/bump.mjs"
   },
