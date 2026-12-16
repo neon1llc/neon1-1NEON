@@ -7,7 +7,7 @@
 //
 //   - `items` is the flat list that passed the filter, in the view's order, each item once
 //   - `groups` is the same items under the view's Group by, in display order (one group, key "all",
-//     when Group by is none). An item with several labels sits in each label's group
+//     plus a trailing "finished" fold for default list and spreadsheet rows). An item with several labels sits in each label's group
 //   - `onOpen(item)` opens the item's panel through the address (#item-<id>); a layout never renders
 //     ItemPanel itself
 //   - `view` carries the Display choices a layout should honor (`view.props`, `view.subItems`)
@@ -65,6 +65,7 @@ export interface WorkLayoutProps {
   project: Project;
   items: Item[];
   groups: WorkGroup[];
+  fold: { open: boolean; toggle: () => void };
   labelsById: ReadonlyMap<string, Label>;
   membersById: ReadonlyMap<string, MemberRow>;
   deliverablesById: ReadonlyMap<string, Deliverable>;

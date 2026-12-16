@@ -3,7 +3,7 @@
 // a drop changes. No React here, so each is tested directly.
 
 
-import { PRIORITY_ORDER, WORK_STATUSES, priorityOf, settableStatus, type Item, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { PRIORITY_ORDER, WORK_STATUSES, isOpenWork, isOverdue, priorityOf, settableStatus, type Item, type ViewGroup, type ViewSort } from "@1neon/domain";
 
 
 // --- Dates ----------------------------------------------------------------------
@@ -22,6 +22,19 @@ export const addDays = (iso: string, n: number) => isoOf(dayNum(iso) + n);
 
 /** Days from `a` to `b`; negative when `b` is earlier */
 export const daysBetween = (a: string, b: string) => dayNum(b) - dayNum(a);
+
+/** The phone calendar's days for a month. In the current month the past folds into `earlier`, except days that hold open late work, which stay as ordinary heads. Other months show every day */
+export function agendaDays(items: readonly Item[], month: string, today: string): { days: string[]; earlier: { days: string[]; count: number } } {
+  const all = [...new Set(items.filter((i) => i.dueDate!.startsWith(month.slice(0, 7))).map((i) => i.dueDate!))].sort();
+  if (month.slice(0, 7) !== today.slice(0, 7)) return { days: all, earlier: { days: [], count: 0 } };
+  const late = new Set(items.filter((i) => isOverdue(i, today)).map((i) => i.dueDate!));
+  const folded = all.filter((d) => d < today && !late.has(d));
+  return {
+    days: all.filter((d) => !folded.includes(d)),
+    earlier: { days: folded, count: items.filter((i) => folded.includes(i.dueDate!)).length },
+  };
+}
+
 
 /** The first of the month an ISO day is in */
 export const monthStart = (iso: string) => `${iso.slice(0, 7)}-01`;
@@ -84,8 +97,8 @@ export function spanPart(i: Pick<Item, "startDate" | "dueDate">, day: string): "
 export interface WeekSlot<T> { item: T; from: number; to: number; lane: number; bar: boolean; before: boolean; after: boolean }
 
 
-/** Lays a week out in `lanes` rows: items with a start and a due date are bars across their days, the rest are one-day chips; bars take the first lanes, longest first, then chips in the order given (`chipsFirst` turns that round, so a bar is drawn only where nothing else needs its days). `more[c]` holds the items on column c that found no lane */
-export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: readonly T[], week: readonly string[], lanes: number, chipsFirst = false): { slots: WeekSlot<T>[]; more: T[][] } {
+/** Open work gets the first lanes. Only hidden open items count toward a day's overflow */
+export function weekLanes(items: readonly Item[], week: readonly string[], lanes: number) {
   const first = week[0]!;
   const last = week[week.length - 1]!;
   const marks = items.flatMap((item) => {
@@ -93,16 +106,28 @@ export function weekLanes<T extends Pick<Item, "startDate" | "dueDate">>(items: 
     if (!s || s.end < first || s.start > last) return [];
     return [{ item, from: Math.max(0, daysBetween(first, s.start)), to: Math.min(week.length - 1, daysBetween(first, s.end)), bar: s.start < s.end, before: s.start < first, after: s.end > last }];
   });
-  const bars = marks.filter((m) => m.bar).sort((a, b) => a.from - b.from || (b.to - b.from) - (a.to - a.from));
-  const order = chipsFirst ? [...marks.filter((m) => !m.bar), ...bars] : [...bars, ...marks.filter((m) => !m.bar)];
+  // Long spans start first. Keep a span in one lane until it runs out of room
+  marks.sort((a, b) => Number(isOpenWork(b.item)) - Number(isOpenWork(a.item)) || Number(b.bar) - Number(a.bar) || a.from - b.from || b.to - a.to);
   const taken: boolean[][] = Array.from({ length: lanes }, () => Array<boolean>(week.length).fill(false));
-  const slots: WeekSlot<T>[] = [];
-  const more: T[][] = week.map(() => []);
-  for (const m of order) {
-    const lane = taken.findIndex((row) => row.slice(m.from, m.to + 1).every((t) => !t));
-    if (lane < 0) { for (let c = m.from; c <= m.to; c++) more[c]!.push(m.item); continue; }
-    taken[lane]!.fill(true, m.from, m.to + 1);
-    slots.push({ ...m, lane });
+  const slots: WeekSlot<Item>[] = [];
+  const more: Item[][] = week.map(() => []);
+  for (const m of marks) {
+    for (let from = m.from; from <= m.to;) {
+      // Prefer a continuous lane to splitting across two adjacent free stretches
+      const whole = taken.findIndex((row) => !row.slice(from, m.to + 1).some(Boolean));
+      const lane = whole >= 0 ? whole : taken.findIndex((row) => !row[from]);
+      if (lane < 0) {
+        if (isOpenWork(m.item)) more[from]!.push(m.item);
+        from++;
+        continue;
+      }
+      // Resume a bar beyond a crowded day instead of dropping it from the rest of the week
+      let to = from;
+      while (to < m.to && !taken[lane]![to + 1]) to++;
+      taken[lane]!.fill(true, from, to + 1);
+      slots.push({ ...m, lane, from, to, before: m.before || from > m.from, after: m.after || to < m.to });
+      from = to + 1;
+    }
   }
   return { slots, more };
 }
@@ -163,7 +188,10 @@ export function barSpan(i: Pick<Item, "startDate" | "dueDate">): { start: string
 export function timelineRange(items: readonly Pick<Item, "startDate" | "dueDate">[], today: string, zoom: Zoom, target?: string): { start: string; days: number } {
   const dates = [today, ...(target ? [target] : []), ...items.flatMap((i) => { const s = barSpan(i); return s ? [s.start, s.end] : []; })].sort();
   const pad = ZOOMS[zoom].pad;
-  const start = weekStart(addDays(dates[0]!, -Math.min(pad, 14)));
+  // Leave enough scale before today to place it a third of the way across even on a new project
+  const lead = addDays(today, -Math.ceil(ZOOMS[zoom].least / 3));
+  const earliest = addDays(dates[0]!, -Math.min(pad, 14));
+  const start = weekStart(earliest < lead ? earliest : lead);
   const end = addDays(dates.at(-1)!, pad);
   return { start, days: Math.min(MOST_DAYS, Math.max(ZOOMS[zoom].least, daysBetween(start, end) + 1)) };
 }

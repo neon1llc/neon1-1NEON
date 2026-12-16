@@ -24,7 +24,7 @@ export function layoutFor(pid: string, layouts: readonly string[], implied?: str
 
 
 /** The view in the address, the items it keeps, and the ways to change it */
-export function useWorkView({ pid, items, today, names, layouts, implied, saved, lanes, calm }: {
+export function useWorkView({ pid, items, today, names, layouts, implied, saved, lanes, calm, settling }: {
   pid: string;
   items: readonly Item[];
   today: string;
@@ -36,6 +36,7 @@ export function useWorkView({ pid, items, today, names, layouts, implied, saved,
   lanes: boolean;
   // A client's view: put-away work and request triage are neon1's, so they never filter it
   calm?: boolean;
+  settling?: ReadonlySet<string>;
 }) {
   const [sp, setSp] = useSearchParams();
   const fallback = layoutFor(pid, layouts, implied);
@@ -52,7 +53,7 @@ export function useWorkView({ pid, items, today, names, layouts, implied, saved,
     if (next.layout !== state.layout) prefs.set(mine(pid), next.layout);
     setSp(writeView(next, id), { replace: next.layout === state.layout && id === savedId, preventScrollReset: true });
   };
-  const ran = useMemo(() => runWork(state, items, today, names, lanes), [JSON.stringify([...sp]), loaded?.id, items, today, names, lanes]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ran = useMemo(() => runWork(state, items, today, names, lanes, settling), [settling, JSON.stringify([...sp]), loaded?.id, items, today, names, lanes]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return {
     state,

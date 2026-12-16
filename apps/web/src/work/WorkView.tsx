@@ -15,12 +15,14 @@ import { api, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { useItemRoute, useOpenItem } from "../lib/itemRoute.ts";
 import { triageCount, useDeliverables, useLabels, useParts, useViews } from "../lib/work.ts";
+import { useDoneFold } from "./DoneFold.tsx";
 import { Display } from "./Display.tsx";
 import { Filters, type FilterOptions } from "./Filters.tsx";
 import { LabelsManager } from "./LabelsManager.tsx";
-import { LAYOUTS } from "./layouts.tsx";
+import { WorkWait } from "./WorkWait.tsx";
+import { LAYOUTS, WarmLayouts } from "./layouts.tsx";
 import { PRIORITY_WORDS } from "./ListLayout.tsx";
-import { UnsavedBar, ViewTabs } from "./SavedViews.tsx";
+import { UnsavedBar, useStrip, ViewTabs } from "./SavedViews.tsx";
 import { TriageInbox } from "./Triage.tsx";
 import type { WorkLayoutProps } from "./types.ts";
 import { useWorkView } from "./useWorkView.ts";
@@ -60,11 +62,11 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const path = `/t/${org.id}/projects/${p.id}`;
 
   // What the view's keys stand for
-  const members = useMembers(org.id).data;
-  const labels = useLabels(org.id, p.id).data;
-  const deliverables = useDeliverables(org.id, p.id).data;
-  const parts = useParts(org.id, p.id).data;
-  const views = useViews(org.id, true).data;
+  const { data: members, isLoading: membersLoading } = useMembers(org.id);
+  const { data: labels, isLoading: labelsLoading } = useLabels(org.id, p.id);
+  const { data: deliverables, isLoading: deliverablesLoading } = useDeliverables(org.id, p.id);
+  const { data: parts, isLoading: partsLoading } = useParts(org.id, p.id);
+  const { data: views, isLoading: viewsLoading } = useViews(org.id, true);
   const work = useMemo(() => items.filter(WORK), [items]);
   const maps = useMemo(() => ({
     members: new Map((members ?? []).map((m) => [m.userId, m])),
@@ -86,7 +88,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   // This project's views: neon1's own and the ones shared with it; a client sees the shared ones, read-only
   const mine = useMemo(() => (views ?? []).filter((v) => v.projectId === p.id && (v.visibility === "shared" || (operator && v.userId === me.user.id))), [views, p.id, operator, me.user.id]);
 
-  const v = useWorkView({ pid: p.id, items: work, today, names, layouts: LAYOUT_IDS, implied, saved: mine, lanes: editable && operator, calm: !operator });
+  const fold = useDoneFold(work);
+  const v = useWorkView({ settling: fold.settling, pid: p.id, items: work, today, names, layouts: LAYOUT_IDS, implied, saved: mine, lanes: editable && operator, calm: !operator });
   const roll = useMemo(() => rollups(items), [items]);
 
   // Writes shared by the layouts: add a task, change one field
@@ -103,6 +106,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const patch = async (i: Item, body: Record<string, unknown>) => {
     try {
       await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
+      if (body.status === "done" && v.groups[0]?.key === "all" && (v.state.layout === "list" || v.state.layout === "sheet")) fold.hold(i.id);
     } catch (e) {
       toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
     }
@@ -121,8 +125,11 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
 
   const layout = LAYOUTS.find((l) => l.id === v.state.layout) ?? LAYOUTS[0]!;
   const Layout = layout.component;
+  const strip = useStrip<HTMLDivElement>(sp.get("inbox") ?? layout.id);
+  const loading = membersLoading || labelsLoading || deliverablesLoading || partsLoading || viewsLoading;
+  const wait = <WorkWait layout={layout.id} today={today} />;
   const props: WorkLayoutProps = {
-    project: p, items: v.items, groups: v.groups,
+    project: p, items: v.items, groups: v.groups, fold,
     labelsById: maps.labels, membersById: maps.members, deliverablesById: maps.deliverables, partsById: maps.parts,
     onOpen: (i) => open(i.id),
     view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),
@@ -138,21 +145,21 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     <section className="wk" aria-label="Work">
       <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={operator ? { count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) } : undefined} />
       {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
-      <div className="wk-bar">
-        {LAYOUTS.length > 1 && (
-          <div className="switch wk-layouts" role="group" aria-label="Layout">
+      <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
+        onManageLabels={editable ? () => setManaging(true) : undefined}
+        display={<Display view={v.state} onChange={v.set} />}
+        request={!operator && request}
+        layouts={
+          <div ref={strip} className="switch wk-layouts" role="group" aria-label="Layout">
             {LAYOUTS.map((l) => {
               const Icon = l.icon;
-              return <button key={l.id} type="button" aria-pressed={v.state.layout === l.id} onClick={() => v.set({ layout: l.id })}><Icon size={16} aria-hidden="true" /><span>{l.label}</span></button>;
+              return <button key={l.id} title={l.label} aria-label={l.label} type="button" aria-pressed={v.state.layout === l.id} onClick={() => v.set({ layout: l.id })}><Icon size={16} aria-hidden="true" /><span>{l.label}</span></button>;
             })}
           </div>
-        )}
-        <Display view={v.state} onChange={v.set} />
-        {!operator && request && <div className="wk-request">{request}</div>}
-      </div>
-      <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator} onManageLabels={editable ? () => setManaging(true) : undefined} />
+        }
+      />
       {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
-      <Suspense fallback={<p className="helper" role="status">Opening…</p>}><Layout {...props} /></Suspense>
+      {loading ? wait : <Suspense fallback={wait}><Layout {...props} /><WarmLayouts /></Suspense>}
       </>}
       {openItem && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}
       {editable && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={p.id} labels={labels ?? []} items={items} />}

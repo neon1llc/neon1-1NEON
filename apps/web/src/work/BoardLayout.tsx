@@ -4,8 +4,9 @@
 // which work from a keyboard or a phone. A client sees it read-only. The board pans sideways inside itself.
 
 
-import type { Item } from "@1neon/domain";
-import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { isOpenWork, type Item } from "@1neon/domain";
+import { Plus } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
@@ -38,8 +39,62 @@ function useColumns(p: WorkLayoutProps, field: BoardField, items: readonly Item[
 }
 
 
+/** The plus reveals this column's own draft. Escape puts the keyboard back on the plus */
+function ColumnHead({ col, count, add }: { col: Column; count: number; add?: (title: string) => Promise<boolean> }) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const form = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (open) form.current?.querySelector("input")?.focus(); }, [open]);
+  const label = `Add to ${col.label}`;
+  return (
+    <>
+      <h2 className="section-h">{col.label} <small>{count}</small>
+        {add && <button type="button" ref={button} className="icon-act" aria-label={label} aria-expanded={open} onClick={() => setOpen(!open)}><Plus size={18} aria-hidden="true" /></button>}
+      </h2>
+      {add && <div hidden={!open} ref={form} onKeyDown={(e) => {
+        if (e.key === "Escape") { e.stopPropagation(); setOpen(false); button.current?.focus(); }
+      }}><QuickAdd label={label} onAdd={add} /></div>}
+    </>
+  );
+}
+
+
+/** The board pans independently of the page. Restore this entry, or start at active work on a phone */
+function useBoardPosition() {
+  const board = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const saved = history.state?.workBoard;
+    const resize = new ResizeObserver(() => {
+      if (!el.clientWidth) return;
+      resize.disconnect();
+      if (el.scrollLeft || el.scrollTop) return;
+      if (saved) {
+        el.scrollTo(saved.left, saved.top);
+      } else if (matchMedia("(max-width: 640px)").matches) {
+        const first = el.querySelector<HTMLElement>("[data-active]");
+        if (first) el.scrollLeft = first.getBoundingClientRect().left - el.getBoundingClientRect().left;
+      }
+    });
+    resize.observe(el);
+    // A swipe to zero is also a position. Never reset it as the cards refresh
+    const remember = () => {
+      resize.disconnect();
+      try {
+        history.replaceState({ ...history.state, workBoard: { left: el.scrollLeft, top: el.scrollTop } }, "");
+      } catch { /* history writes may be throttled during a long swipe */ }
+    };
+    el.addEventListener("scroll", remember);
+    return () => { resize.disconnect(); el.removeEventListener("scroll", remember); };
+  }, []);
+  return board;
+}
+
+
 /** Columns over the items the view kept; cards move between them by drag or by menu */
 export function BoardLayout(p: WorkLayoutProps) {
+  const board = useBoardPosition();
   const [over, setOver] = useState<string>();
   const o = useOptimistic(p.items);
   const field = boardField(p.view.group);
@@ -89,21 +144,21 @@ export function BoardLayout(p: WorkLayoutProps) {
 
   if (!items.length && !live) return <p className="helper wk-empty">Nothing here.</p>;
   return (
-    <section className="wk-bd" aria-label="Board">
+    <section ref={board} className="wk-bd" aria-label="Board">
       {columns.map((col) => {
         const cards = cardsIn(field, items, col.key);
         return (
           <div
             key={col.key}
             className={`wk-bd-col${over === col.key ? " over" : ""}`}
+            data-active={cards.some((i) => i.status !== "backlog" && isOpenWork(i)) || undefined}
             role="group"
             aria-label={col.label}
             onDragOver={live ? (e) => { e.preventDefault(); setOver(col.key); } : undefined}
             onDragLeave={live ? (e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(undefined); } : undefined}
             onDrop={live ? drop(col.key) : undefined}
           >
-            <h2 className="section-h">{col.label} <small>{cards.length}</small></h2>
-            {live && <QuickAdd label={`Add to ${col.label}`} onAdd={(t) => p.add(t, addIn(field, col.key))} />}
+            <ColumnHead col={col} count={cards.length} add={live ? (t) => p.add(t, addIn(field, col.key)) : undefined} />
             {cards.map((i) => (
               <Card
                 key={i.id}

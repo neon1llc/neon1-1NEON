@@ -19,7 +19,8 @@
 .wk-bd { --wk-bd-col: calc(var(--sp-7) * 7); display: grid; grid-auto-flow: column; grid-auto-columns: var(--wk-bd-col); gap: var(--sp-3); align-items: start; overflow-x: auto; padding-bottom: var(--sp-3); padding-inline-end: var(--sp-0); min-width: 0; max-width: 100%; }
 .wk-bd-col { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; padding: var(--sp-3); border-radius: var(--r); background: var(--accent-soft); min-height: calc(var(--sp-7) * 3); }
 .wk-bd-col.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
-.wk-bd-col .section-h { margin: 0; }
+.wk-bd-col .section-h { margin: 0; overflow-wrap: anywhere; }
+.wk-bd-col .section-h .icon-act { flex: none; border-radius: 50%; margin-inline-start: auto; background: var(--panel); color: var(--accent); }
 .wk-card { gap: var(--sp-2); min-width: 0; transition: border-color var(--t-hover) var(--ease); }
 .wk-card:hover { border-color: var(--line-strong); }
 .wk-card-head { display: flex; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
@@ -39,7 +40,7 @@
 .wk-card-props .wk-card-q { flex: 1 0 100%; display: block; min-height: 0; padding-block: var(--sp-1); line-height: var(--sp-4); }
 .wk-card-due { white-space: nowrap; }
 .wk-card-who { display: flex; align-items: center; min-height: var(--sp-5); }
-.wk-bd-col .lens-add input:not([type="date"]) { font-size: var(--fs-ui); }
+
 
 
 /* --- Spreadsheet --- */
@@ -52,6 +53,11 @@
 .wk-sh-table thead th.wk-sh-title { z-index: 4; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-sh-title .wk-title { overflow-wrap: anywhere; text-align: start; }
 .wk-sh-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
+/* A sub-item under the row above it sits one step in, in the title column and the timeline's name column */
+.wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-5); }
+.wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-5); }
+/* The kind chip is a block in its cell, so the cell centers it like the text beside it */
+.wk .wk-sh-table td[data-prop="kind"] > .tag { display: block; width: fit-content; }
 .wk-sh-row:hover > * { background: var(--accent-soft); }
 .wk-sh-sort { all: unset; display: inline-flex; align-items: center; gap: var(--sp-1); cursor: pointer; border-radius: var(--sp-1); min-height: var(--sp-5); color: inherit; }
 .wk-sh-sort:hover, th[aria-sort="ascending"] .wk-sh-sort, th[aria-sort="descending"] .wk-sh-sort { color: var(--accent); }
@@ -60,7 +66,16 @@
 .wk-sh-group > th > span { position: sticky; inset-inline-start: var(--sp-3); }
 .wk-sh-group small { font: var(--fs-xs) var(--mono); font-weight: 400; color: var(--muted); }
 .wk-cell { width: auto; max-width: calc(var(--sp-7) * 4); min-height: var(--ctl-h-sm); padding: var(--sp-0) var(--sp-2); border-color: transparent; background-color: transparent; font-size: var(--fs-ui); color: var(--text); }
+/* Both the native fallback and the customizable picker reserve the arrow's space */
+.wk-sh-row select.wk-cell { --arr-color: transparent; --arr-fs-sm: var(--fs-xs); --in: var(--sp-2); }
+.wk-sh-row select.wk-cell::picker-icon { background: var(--arr-color); }
+.wk-sh-row td:is(:active, :focus-within) select.wk-cell { --arr-color: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .wk-sh-row:hover select.wk-cell, .wk-sh-row td:focus-within select.wk-cell { --arr-color: var(--accent); }
+}
 .wk-cell:hover, .wk-cell:focus-visible { border-color: var(--field-line); background-color: var(--panel); }
+.wk-choose { display: contents; }
+.wk-choose-v { display: none; }
 .wk-person, .wk-due { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .wk-sh-table td[data-prop="labels"] { white-space: normal; min-width: calc(var(--sp-7) * 3); }
 
@@ -72,19 +87,21 @@
 .wk-cal-nav { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .wk-cal-btn { display: inline-flex; align-items: center; justify-content: center; min-width: calc(var(--sp-6) + var(--sp-1)); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); font: var(--fs-sm) var(--mono); cursor: pointer; }
 .wk-cal-btn:hover { color: var(--accent); border-color: var(--accent); }
-/* The month: weeks of one height. A week is a grid of seven columns over a row for the day numbers, one lane, and a row for "3 items"; the lane and rows are tokens, so no week grows or shrinks with its work */
-.wk-cal-grid { --cal-lane: calc(var(--sp-5) + var(--sp-1)); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); overflow: clip; }
+/* Dates, work, and overflow each have their own track, even in an empty week */
+.wk-cal-grid { --cal-lane: calc(var(--sp-5) + var(--sp-1)); --cal-head: var(--sp-6); --cal-foot: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); overflow: clip; }
 .wk-cal-head { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .wk-cal-dow { padding: var(--sp-1) var(--sp-2); font: var(--fs-xs) var(--mono); color: var(--muted); }
-.wk-cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: var(--sp-6) var(--cal-lane) var(--sp-5); padding-bottom: var(--sp-1); border-top: 1px solid var(--line); }
+.wk-cal-week { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: var(--cal-head) repeat(var(--lanes), var(--cal-lane)) var(--cal-foot); padding-bottom: var(--sp-1); border-top: 1px solid var(--line); }
 .wk-cal-head + .wk-cal-week { border-top-color: var(--line-strong); }
 .wk-cal-day { grid-column: var(--c); grid-row: 1 / -1; display: flex; align-items: flex-start; min-width: 0; padding: var(--sp-1); border-inline-end: 1px solid var(--line); }
 .wk-cal-day:nth-child(7) { border-inline-end: 0; }
 .wk-cal-day.is-weekend { background: var(--accent-soft); }
 .wk-cal-day.is-out { background: var(--bg); color: var(--muted); }
 .wk-cal-day.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
-.wk-cal-n { min-width: var(--sp-5); height: var(--sp-5); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: var(--fs-xs) var(--mono); line-height: var(--sp-5); color: var(--muted); text-align: center; }
-.wk-cal-day.is-out .wk-cal-n { opacity: .6; }
+.wk-cal-n { border: 0; background: none; min-width: var(--sp-5); height: var(--sp-5); padding: 0 var(--sp-1); border-radius: var(--r-pill); font: var(--fs-xs) var(--mono); line-height: var(--sp-5); color: var(--muted); text-align: center; }
+button.wk-cal-n { cursor: pointer; color: var(--text); }
+button.wk-cal-n:hover { text-decoration: underline; }
+.wk-cal-day.is-out .wk-cal-n { color: var(--muted); }
 .wk-cal-day.is-today .wk-cal-n { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .wk-cal-items, .wk-cal-tray ul, .wk-cal-ag ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); min-width: 0; }
 .wk-cal-items { display: contents; }
@@ -98,17 +115,16 @@
 .wk-cal-dot { flex: none; width: var(--sp-2); height: var(--sp-2); border-radius: 50%; background: var(--muted); }
 .wk-cal-chip.is-doing .wk-cal-dot { background: var(--accent); }
 .wk-cal-chip.is-late .wk-cal-dot { background: var(--red); }
-.wk-cal-chip.is-done .wk-cal-dot { background: var(--ok); }
+.wk-cal-chip.is-done { background: var(--bg); border-color: var(--line); }
+.wk-cal-chip.is-done .wk-cal-dot { background: var(--muted); }
 .wk-cal-chip .item-open { flex: 1 1 0; min-width: 0; min-height: 0; font-size: var(--fs-sm); text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
 .wk-cal-chip.is-late .item-open { color: var(--red); }
 .wk-cal-chip.is-done .item-open { color: var(--muted); text-decoration: line-through; }
-/* One "3 items" for a day with more than one, at the foot of its cell, and the day's list under it */
+/* Only open work that did not fit gets a count */
 .wk-cal-more-wrap { grid-column: var(--c); grid-row: -2; position: relative; min-width: 0; padding-inline: var(--sp-1); }
 .wk-cal-more { all: unset; box-sizing: border-box; display: flex; align-items: center; height: var(--sp-5); max-width: 100%; padding: 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--accent); cursor: pointer; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; border-radius: var(--sp-1); }
 .wk-cal-more:hover { background: var(--accent-soft); }
 .wk-cal-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.wk-cal-pop { position: absolute; z-index: 6; top: 100%; inset-inline-start: 0; display: grid; gap: var(--sp-2); width: max-content; min-width: calc(var(--sp-7) * 5); max-width: calc(var(--sp-7) * 7); padding: var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); box-shadow: var(--shadow-pop); animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
-.wk-cal-more-wrap.is-right .wk-cal-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-cal-pop .section-h { margin: 0; }
 .wk-cal-pop ul { list-style: none; margin: 0; padding: 0; display: grid; }
 .wk-cal-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
@@ -125,8 +141,23 @@
 
 
 /* --- Timeline --- */
-.wk-tl { display: grid; gap: var(--sp-3); min-width: 0; --tl-title: calc(var(--sp-7) * 5); }
-.wk-tl-zoom { justify-self: start; }
+.wk-tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; container: timeline / inline-size; --tl-title: clamp(calc(var(--sp-7) * 4), 32cqi, calc(var(--sp-7) * 9)); }
+.wk-tl-tools, .wk-tl-key, .wk-tl-key li { display: flex; align-items: center; gap: var(--sp-2); }
+.wk-tl-tools { flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
+.wk-tl-key { list-style: none; margin: 0; padding: 0; gap: var(--sp-3); font-size: var(--fs-xs); color: var(--muted); }
+.wk-tl-key li { white-space: nowrap; gap: var(--sp-1); }
+.wk-tl-sample { width: var(--sp-5); height: var(--sp-4); border-radius: var(--r-sm); --share: 50%; }
+@container timeline (max-width: 22rem) {
+  .wk-tl-key { gap: var(--sp-2); }
+  .wk-tl-key li { gap: var(--sp-0); }
+  .wk-tl-sample { width: var(--sp-4); }
+}
+/* Beside the mini rail the four samples share one line above their names */
+@container timeline (max-width: 18rem) {
+  .wk-tl-key { width: 100%; justify-content: space-between; gap: var(--sp-1); }
+  .wk-tl-key li { flex-direction: column; }
+  .wk-tl-scroll { --tl-title: min(48cqi, calc(var(--sp-7) * 3)); }
+}
 .wk-tl-scroll { overflow: auto; padding-block-end: var(--sp-5); /* the last row clears the horizontal scrollbar along the scroller's bottom edge, which takes the press (root cause of the iPhone WebKit 27px touch-target findings) */ max-width: 100%; max-height: calc(100dvh - var(--sp-7) * 3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); }
 .wk-tl-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-tl-chart { position: relative; width: calc(var(--tl-title) + var(--tl-day) * var(--days)); min-width: 100%; }
@@ -142,7 +173,7 @@
 :is(.wk-tl-title, .wk-tl-none) .wk-dm-form { position: absolute; z-index: 1; top: 100%; inset-inline-end: 0; min-width: calc(var(--sp-7) * 3); box-shadow: var(--shadow-pop); }
 .wk-tl-title:focus-within { z-index: 4; }
 .wk-tl-corner { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.wk-tl-ticks { position: relative; min-height: calc(var(--sp-6) + var(--sp-4)); }
+.wk-tl-ticks { position: relative; min-height: calc(var(--sp-5) * 3); }
 .wk-tl-tick { position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); padding: var(--sp-1) var(--sp-2); border-inline-start: 1px solid var(--line); overflow: hidden; font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
 /* Every row is one height, so the titles, the tracks, and the marks line up */
 .wk-tl { --tl-row: calc(var(--sp-6) + var(--sp-2)); }
@@ -153,11 +184,19 @@
 .wk-tl-gh > span { position: sticky; inset-inline-start: 0; z-index: 3; padding: var(--sp-2) var(--sp-3); background: var(--panel); border-inline-end: 1px solid var(--line); }
 .wk-tl-gh small { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-tl-track { position: relative; }
-.wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; top: calc((var(--tl-row) - var(--sp-4)) / 2); cursor: pointer; background: var(--accent); }
-.wk-tl-bar { inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); min-width: var(--sp-3); height: var(--sp-4); border-radius: var(--r-sm); }
+.wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; top: calc((var(--tl-row) - var(--sp-4)) / 2); cursor: pointer; }
+.wk-tl-bar { inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); min-width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-sm); }
 .wk-tl-bar::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--sp-5); translate: 0 -50%; } /* a 24px target on any pointer; the thin bar is what's drawn */
-.wk-tl-bar.is-done, .wk-tl-ms.is-done::before { background: var(--ok); }
-.wk-tl-bar.is-late, .wk-tl-ms.is-late::before { background: var(--red); }
+/* A milestone turns its outline only. The check and blocked mark stay upright */
+.wk-tl :is(.wk-tl-bar, .wk-tl-sample, .wk-tl-ms) { display: grid; place-items: center; color: var(--accent); }
+.wk-tl-bar, .wk-tl-sample, .wk-tl-ms::before { border: 1px solid currentColor; background: var(--panel); }
+.wk-tl :is(.is-late, .is-blocked) { color: var(--red); }
+.wk-tl-bar.is-doing, .wk-tl-sample.is-doing, .wk-tl-ms.is-doing::before {
+  background: linear-gradient(to right, currentColor var(--share), color-mix(in srgb, currentColor 18%, var(--panel)) var(--share));
+}
+.wk-tl :is(.wk-tl-bar, .wk-tl-sample, .wk-tl-ms).is-done { color: var(--muted); }
+.wk-tl-bar.is-done, .wk-tl-sample.is-done, .wk-tl-ms.is-done::before { border-color: var(--line-strong); background: var(--accent-soft); }
+.wk-tl :is(.wk-tl-bar, .wk-tl-sample, .wk-tl-ms) svg { position: relative; width: var(--sp-3); height: var(--sp-3); stroke-width: 3; pointer-events: none; }
 .wk-tl-bar:focus-visible, .wk-tl-ms:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .wk-tl-bar.can-drag, .wk-tl-ms.can-drag { cursor: grab; touch-action: pan-x pan-y; }
 .wk-tl-bar.is-held { box-shadow: var(--lift-2); }
@@ -168,12 +207,12 @@
 .wk-tl-edge-end { inset-inline-end: 0; }
 /* A milestone is a diamond centered on its day. The button is the square that takes the press (44px on a touch screen) and its diamond is drawn inside it, so the hit area is not turned with it */
 .wk-tl-ms { --ms-hit: calc(var(--sp-4) + var(--sp-1)); inset-inline-start: calc(var(--tl-day) * var(--at) + var(--tl-day) / 2); top: calc((var(--tl-row) - var(--ms-hit)) / 2); width: var(--ms-hit); height: var(--ms-hit); margin-inline-start: calc(var(--ms-hit) / -2); background: none; }
-.wk-tl-ms::before { content: ""; position: absolute; top: 50%; left: 50%; width: var(--sp-3); height: var(--sp-3); translate: -50% -50%; rotate: 45deg; border-radius: var(--sp-0); background: var(--accent); }
+.wk-tl-ms::before { content: ""; position: absolute; top: 50%; left: 50%; width: var(--sp-4); height: var(--sp-4); translate: -50% -50%; rotate: 45deg; border-radius: var(--sp-0); }
 .wk-tl-mark { position: absolute; top: 0; bottom: 0; z-index: 2; inset-inline-start: calc(var(--tl-title) + var(--tl-day) * var(--at)); border-inline-start: 1px solid var(--accent); pointer-events: none; }
 .wk-tl-mark.is-target { border-inline-start-style: dashed; border-inline-start-color: var(--amber); }
-/* Today and the target date are named in the header, over the scale, and run down the rows as a line */
+/* Separate lines leave both labels legible even when the dates coincide */
 .wk-tl-mark-l { position: absolute; bottom: var(--sp-1); inset-inline-start: calc(var(--tl-day) * var(--at)); padding: 0 var(--sp-1); border-inline-start: 1px solid var(--accent); font: var(--fs-xs) var(--mono); color: var(--accent); white-space: nowrap; }
-.wk-tl-mark-l.is-target { border-inline-start-style: dashed; border-inline-start-color: var(--amber); color: var(--amber); }
+.wk-tl-mark-l.is-target { bottom: var(--sp-5); border-inline-start-style: dashed; border-inline-start-color: var(--amber); color: var(--amber); }
 .wk-tl-none { display: grid; gap: var(--sp-2); }
 .wk-tl-none .section-h { margin: 0; }
 .wk-tl-none ul { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); list-style: none; margin: 0; padding: 0; }
@@ -182,7 +221,7 @@
 
 /* --- Phone: the board pans sideways, the calendar is a list of days, the chart pans with its titles in place --- */
 @media (max-width: 640px) {
-  .wk-bd { max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); overflow: auto; overscroll-behavior: auto; }
+  .wk-bd { grid-auto-columns: min(100%, var(--wk-bd-col)); max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); overflow: auto; overscroll-behavior: auto; }
   .wk-cal-grid { display: none; }
   .wk-cal-tray ul { grid-template-columns: minmax(0, 1fr); }
   .wk-cal-agenda { display: grid; gap: var(--sp-3); }
@@ -192,6 +231,12 @@
   .wk-tl { --tl-title: calc(var(--sp-7) * 3); }
   .wk-tl-title { padding-inline: var(--sp-2); }
   .wk-sh-table th.wk-sh-title { min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
+  .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-4); }
+  /* The name gets the whole column, over two lines, and the dates are set from the item's panel */
+  .wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-2); }
+  .wk-tl-title .wk-dm { display: none; }
+  .wk-tl .wk-tl-title .wk-title { display: flex; align-items: center; min-height: var(--tl-row); line-height: normal; white-space: normal; overflow: visible; }
+  .wk-tl-title .wk-title > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: var(--sp-4); overflow-wrap: anywhere; }
 }
 
 
@@ -205,12 +250,18 @@
   .wk-tl-bar::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit)); height: var(--hit); translate: -50% -50%; }
   .wk-tl-ms { --ms-hit: var(--hit); }
   .wk-dm-form input[type="date"], .wk-cell { font-size: var(--fs-input); }
+  /* The value is text at the row's size; the select over it only takes the touch, so the two sizes agree and nothing zooms */
+  .wk-choose { position: relative; display: inline-flex; max-width: 100%; }
+  .wk-choose .wk-cell { color: transparent; background-color: transparent; }
+  .wk-choose .wk-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .wk-choose-v { position: absolute; inset-block: 0; inset-inline: var(--sp-2) var(--sp-5); display: flex; align-items: center; overflow: hidden; font-size: var(--fs-ui); color: var(--text); white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
   .wk-sh-sort, .wk-cal-tray .item-open { min-width: var(--hit); min-height: var(--hit); }
   /* An ellipsis needs a block, so a one-line name gets its tap height from its line instead of from flex */
   .wk-tl-title .wk-title { display: block; line-height: var(--hit); }
   .wk-tl { --tl-row: var(--hit); }
   /* The lanes are as tall as a finger, so a week keeps its shape */
-  .wk-cal-grid { --cal-lane: var(--hit); }
-  .wk-cal-more { height: var(--hit); }
-  .wk-cal-week { grid-template-rows: var(--sp-6) var(--cal-lane) var(--hit); }
+  .wk-cal-grid { --cal-head: calc(var(--hit) + var(--sp-2)); --cal-lane: calc(var(--hit) + var(--sp-1)); --cal-foot: var(--hit); }
+  .wk-cal-more, button.wk-cal-n { height: var(--hit); min-width: var(--hit); }
+  .wk-cal-grid .wk-cal-chip .item-open { position: static; display: block; line-height: var(--hit); }
+  .wk-cal-grid .wk-cal-chip .item-open::after { content: ""; position: absolute; inset: -1px; }
 }
