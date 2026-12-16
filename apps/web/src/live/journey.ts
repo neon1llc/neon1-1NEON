@@ -143,11 +143,10 @@ export const JOURNEY: Show = {
         await s.say("She writes down one project: what happens now, what she wants, and a real example");
         await s.go(`${await shop()}/projects`, "Projects");
         await s.click({ sel: "a, button", text: "New project" }, 700);
+        await s.click({ sel: "label.option", text: "Security readiness" }, 500);
         await s.type("#n", PROJECT.name);
         await s.type("#s", PROJECT.today);
-        await s.click({ sel: "label.np-lens", text: "NEON" }, 500);
         await s.click({ sel: "summary", text: "More about it" }, 600);
-        await s.click({ sel: "label.option", text: "Security readiness" }, 500);
         await s.type("#o", PROJECT.outcome);
         await s.think("The backup question is the best example.");
         await s.type("#x", PROJECT.example);

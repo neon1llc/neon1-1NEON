@@ -63,7 +63,7 @@ export const GUIDES: Record<PageKey, Guide> = {
     purpose: "Every project, as a list, a board by stage, or a timeline.",
     howto: ["Switch between List, Board, and Timeline.", "Search, filter by layer, or sort the list.", "On the Board, editors and admins hold a card or use its Move to menu. Moving past Decide without an approved option asks for a reason.", "Editors and admins start a New project, and archive or restore one from its row menu."],
     tour: [
-      { at: "new-project", title: "New project", text: "A name and how you like to see the work." },
+      { at: "new-project", title: "New project", text: "The kind of work, then a name." },
           { at: "project-list", title: "Your projects", text: "Each row shows the stage, health, and target date." },
       { at: "board-column", title: "Stages", text: "Columns run left to right, from the first call to care after handover." },
       { at: "board-card", title: "Projects", text: "Hold a card to move it to another stage, or open it to see the work." },
@@ -108,8 +108,8 @@ export const GUIDES: Record<PageKey, Guide> = {
   newproject: {
     title: "New project",
     purpose: "Start a project on one screen.",
-    howto: ["Only the name is required.", "Pick how you like to see the work: Page, Updates, Board, Timeline, or NEON. Anyone can switch later, and every project has an Overview.", "More about it holds the kind of work (Quick fix among them), what done looks like, an example, a target date, and measures.", "Ask for a quote or a proposal from inside the project."],
-    tour: [{ at: "wizard", title: "One screen", text: "A name and how you like to see the work. You can change everything later." }],
+    howto: ["Pick the kind of work first: Blank, or one of the services (Quick fix is one too). The kind sets the key and the starter items.", "Then a name, which is the only thing required, a sentence about it, and a target date if you have one.", "More about it holds what done looks like, an example, and measures.", "The project opens on Overview. Every project has every view, and the switch is on the project.", "Ask for a quote or a proposal from inside the project."],
+    tour: [{ at: "wizard", title: "One screen", text: "The kind of work, a name, a sentence, and a date. You can change everything later." }],
   },
   people: {
     title: "People",

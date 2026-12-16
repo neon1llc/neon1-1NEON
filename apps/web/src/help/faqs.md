@@ -85,7 +85,7 @@ Every project as a card in its stage. Hold a card to move it, or use its **Move 
 Under **Projects**, **Timeline** draws each project from start to target date, colored by layer. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
 
 ### How do I start a project?
-Choose **New project**, name it, and pick how you like to see the work. Add the rest now or later. [Watch it](/1NEON/live?play=start).
+Choose **New project**, pick the kind of work, and name it. Add the rest now or later. [Watch it](/1NEON/live?play=start).
 
 ### Is there a simpler way for a small job?
 Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**, and you sign once. When it's fixed, you accept that one step with your signature, and I send one invoice. Your organization still signs the service agreement once before its first approval.
