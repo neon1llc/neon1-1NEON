@@ -1113,7 +1113,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .wait-bar { display: inline-block; height: .75em; max-width: 100%; border-radius: var(--r-pill); background: var(--line); vertical-align: baseline; }
 .ptable.wait .ptr { pointer-events: none; }
 /* Words a cell needs only where its column name is hidden (.on-phone), and their short form under the name (.off-phone) */
-.on-phone { display: none; }
+:is(.on-phone, .ptr .on-phone) { display: none; }
 .stage-cell { display: inline-flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
 .stage-cell .badge { width: 20px; height: 20px; font-size: var(--fs-xs); }
 @media (max-width: 640px) {
@@ -1128,8 +1128,9 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .ptr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; font-size: var(--fs-sm); }
   /* The owner is on the project's Overview; the phone line keeps to lane, health, whose move, and target */
   .ptr-facts > .none, .ptr-facts > .owner-cell { display: none; }
-  .on-phone { display: inline; }
-  .off-phone { display: none; }
+  :is(.on-phone, .ptr .on-phone) { display: inline; }
+  .ptr .s.on-phone { display: block; }
+  :is(.off-phone, .ptr .off-phone) { display: none; }
   /* The filters are one line that scrolls inside itself; the edge that has more fades */
   .filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .filters::-webkit-scrollbar { display: none; }
@@ -1155,7 +1156,11 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   /* One line: face, name, access, and "..."; email, links, and last seen follow under the name */
   .ptable.people .ptr { grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: var(--sp-0); align-items: center; }
   .ptable.people .pp-who { display: contents; }
-  .ptable.people .pp-contact, .ptable.people .pp-id > .s { grid-column: 2 / -1; }
+  /* A status too wide for the name's column takes its own line under it */
+  .ptable.people .pp-name { display: contents; }
+  .ptable.people .pp-name > .t { grid-column: 2; grid-row: 1; }
+  .ptable.people .pp-name > .tag { grid-column: 2 / -1; justify-self: start; }
+  .ptable.people .pp-contact, .ptable.people .pp-id > .s { grid-column: 2 / -1; grid-row: auto; }
   .ptable.people .pp-contact { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
   .ptable.people .pp-role { grid-column: 3; grid-row: 1; }
   .ptable.people .ptr > .ptr-more { grid-column: 4; grid-row: 1; }
@@ -1993,6 +1998,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .change-box ul { margin: 0; padding-left: var(--sp-4); display: grid; gap: var(--sp-1); }
 @media (max-width: 480px) { .terms-list { grid-template-columns: 1fr; } .terms-list dd { margin-bottom: var(--sp-1); } }
 .purchase-meta { display: flex; gap: var(--sp-1) var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); font-size: var(--fs-sm); }
+.purchase-meta .tag { white-space: normal; }
 .accepted-note { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--ok); }
 
 
@@ -2053,7 +2059,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 @media (max-width: 560px) {
   /* On a phone each entry is two lines: the work with its hours at the right, then the date with the billing tag or Delete at the right */
   .hours-table thead { display: none; }
-  .hours-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "work hours" "date bill"; align-items: center; gap: var(--sp-0) var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+  .hours-table tr { display: grid; grid-template-columns: minmax(min-content, 1fr) auto auto; grid-template-areas: "work work hours" "date bill bill"; align-items: center; gap: var(--sp-0) var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
   .hours-table td { border: 0; padding: 0; height: auto; }
   .hours-table td:nth-child(1) { grid-area: date; color: var(--muted); }
   .hours-table td:nth-child(2) { grid-area: work; }
@@ -2357,14 +2363,14 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 /* The week: a line worked out in Eastern time, then a row a day with its hours on a 24-hour track */
 .when-line { margin: 0 0 var(--sp-3); font-weight: 600; color: var(--muted); }
 .when-line.on { color: var(--ok); }
-.week { list-style: none; margin: 0 0 var(--sp-3); padding: 0; }
-.week li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.week { list-style: none; display: grid; grid-template-columns: minmax(min-content, 1fr) auto minmax(0, 1fr); column-gap: var(--sp-3); margin: 0 0 var(--sp-3); padding: 0; }
+.week li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--sp-2) 0; }
 .week li + li { border-top: 1px solid var(--line); }
 .week li[aria-current] { font-weight: 600; }
 .wk-day small { margin-left: var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
 .wk-hours { font-size: var(--fs-sm); }
 /* On a phone the bold row says it; "today" stays for screen readers */
-@media (max-width: 640px) { .wk-day small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (max-width: 640px) { .wk-day { position: relative; } .wk-day small { position: absolute; inset-inline-start: 0; margin: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 .wk-track { position: relative; height: var(--sp-2); border-radius: var(--r-pill); background: var(--line); }
 .wk-track i { position: absolute; top: 0; bottom: 0; border-radius: var(--r-pill); background: var(--accent); }
 .stack-tight { display: grid; gap: var(--sp-2); justify-items: start; }
@@ -3805,7 +3811,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
 .im-said li { grid-template-columns: minmax(0, 1fr) auto; }
 /* Coming up: no phase badge, since a letter can't tell Needs from Normalize; the link says where it goes */
-.im-due li { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.im-due li { grid-template-columns: minmax(min-content, 1fr) fit-content(60%); align-items: start; }
 .im-due .im-title { grid-column: 1; min-width: 0; }
 .im-due .im-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--sp-1) var(--sp-2); grid-column: 2; grid-row: 1; min-width: 0; }
 .im-due .im-meta .im-why { flex-basis: 100%; text-align: end; white-space: normal; }
