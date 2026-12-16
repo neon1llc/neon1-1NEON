@@ -3049,7 +3049,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
    Cards are placed by transform (react-grid-layout's way), so making room is one CSS glide, never a jump */
 .hg { --row: 24px; position: relative; column-gap: var(--sp-4); }
 .hg[data-bp="narrow"] { column-gap: var(--sp-3); }
-.hg-wait { min-height: 60vh; }
+/* While Home's reads answer, each card waits in its box as a still card with its title (components/HomeWait.tsx) */
+.hg-wait .tile-body > .card { animation: none; }
 /* Cards glide only while arranging: on load and on return to Home, a saved layout is simply there */
 .tile { position: absolute; top: 0; left: 0; display: flex; }
 .hg.arranging { transition: height var(--t-base) var(--ease); }

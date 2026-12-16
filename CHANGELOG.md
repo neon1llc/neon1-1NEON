@@ -170,6 +170,7 @@
 ### Fixed
 - Work's days late count from the organization's day, the same day that decides what is overdue, so a board card, a sheet row, a list row, and the calendar agree in every time zone.
 - A proposal's revision line in Files starts with its number, not a stray dot.
+- Home no longer sits blank while it loads: each card it will show waits in its place as a still card with its title, in the box it takes once loaded (the boxes from the last visit in this browser, else the cards' preset sizes), so the cards swap in without moving.
 - Work's layout switch never runs past its bar: a narrow bar shows only the pressed layout's name, and one too narrow for it shows icons only, so a phone-width window with the side rail no longer scrolls sideways on Spreadsheet.
 - Home's calendar days on a touch screen: each day's 44px target takes half the gap on each side, so the seven days tile the row with no dead strip and no overlap.
 - Accessibility: the Board names its stages for screen readers again, an ungrouped Work list is no longer a second "Work" region, a status report's measures table scrolls by keyboard on a phone, a page's task boxes and the Board, Updates, Closeout record, and Open the page links are 24px targets (44px on touch), and a closeout row's date drops to its own line instead of widening the page.

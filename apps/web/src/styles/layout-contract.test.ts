@@ -329,3 +329,16 @@ describe("Work's layout switch", () => {
     expect(work).toMatch(/@container wk-bar \(max-width: 21rem\) \{\s*\.wk-layouts button span \{ position: absolute;[^}]*clip-path: inset\(50%\)/);
   });
 });
+
+describe("Home's wait", () => {
+  // Home's placeholders sit in the grid's own tile and body, so a card swaps in over its box; nothing in them moves
+  it("draws the wait as the grid itself, with no height of its own and nothing animated", () => {
+    expect(css).not.toMatch(/\.hg-wait\s*\{[^}]*min-height/);
+    expect(css).toContain(".hg-wait .tile-body > .card { animation: none; }");
+    const wait = readFileSync(join(__dirname, "../components/HomeWait.tsx"), "utf8");
+    expect(wait).toContain('className="hg hg-wait"');
+    expect(wait).toContain('className="tile"');
+    expect(wait).toContain('className="tile-body"');
+    expect(wait).not.toMatch(/\b(animation|transition|keyframes)\b/);
+  });
+});

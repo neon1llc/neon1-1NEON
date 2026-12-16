@@ -28,6 +28,7 @@ import type { CalendarMonth, Me, Workspace } from "../lib/types.ts";
 import { FaceForm, faceAskDismissed, setFaceAsk } from "../components/OrgFace.tsx";
 import { HomeGrid, type Counts, type Tile } from "../components/HomeGrid.tsx";
 import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx";
+import { HomeWait, keepBoxes, keptBoxes, measureBoxes, presetBoxes } from "../components/HomeWait.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
 import { compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -121,12 +122,14 @@ export function WorkspacePage() {
   // The grid's width decides its columns: 12 with room, 4 on a phone or a narrow window
   const wrap = useRef<HTMLDivElement>(null);
   const [bp, setBp] = useState<Breakpoint>("wide");
+  const [wrapW, setWrapW] = useState(0);
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
     // Set before the first paint, so a phone never shows the wide layout first
     setBp(el.clientWidth >= 720 || el.clientWidth === 0 ? "wide" : "narrow");
-    const ro = new ResizeObserver(([e]) => setBp((e?.contentRect.width ?? 0) >= 720 ? "wide" : "narrow"));
+    setWrapW(el.clientWidth);
+    const ro = new ResizeObserver(([e]) => { setBp((e?.contentRect.width ?? 0) >= 720 ? "wide" : "narrow"); setWrapW(el.clientWidth); });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -270,6 +273,15 @@ export function WorkspacePage() {
   // Counts show once every read behind them has answered, so no badge flashes a wrong number first
   // (answered either way: a read that failed shows its card's own empty or problem line, never an endless wait)
   const ready = !ws.isPending && !cal.isPending && !charts.isPending && (!(canWrite && !me.operator) || !asked.isPending) && (!(prospect && !me.operator) || !keep.isPending);
+  // Once Home settles, where each card sits is kept for this browser, so the next wait fills the same boxes
+  const titleOf = (id: string) => cards.find((x) => x.id === id)?.title ?? "";
+  useEffect(() => {
+    if (!ready || blocked || arranging || !wrapW) return;
+    const save = () => { const g = wrap.current?.querySelector<HTMLElement>(":scope > .hg:not(.hg-wait)"); if (g) keepBoxes(org.id, measureBoxes(g, bp, wrapW, titleOf)); };
+    const t = window.setTimeout(save, 800);
+    addEventListener("pagehide", save);
+    return () => { window.clearTimeout(t); removeEventListener("pagehide", save); };
+  });
   const rows: ViewRow[] = offered.map((x) => ({ id: x.id, title: x.title, group: x.group, shown: isShown(x), counts: x.counts ?? none, mirror: x.mirror }));
   // Tidy up: urgent cards first, then suggested, then the rest; cards holding urgent items lead their group
   const rank = (id: string) => { const x = offered.find((y) => y.id === id); return x ? RANK[x.group] * 2 - ((x.counts?.urgent ?? 0) > 0 ? 1 : 0) : 9; };
@@ -587,9 +599,10 @@ export function WorkspacePage() {
           <button type="button" className="btn btn-sm" onClick={() => setArranging(false)}>Done</button>
         </div>
       )}
-      <div ref={wrap} className="home">
-        {/* The grid waits for every read behind its cards, so it appears once, in place, and never reshuffles */}
-        {blocked ? <Problem error={ws.error} reads={[ws]} /> : !ready ? <div className="hg-wait" aria-busy="true" /> : (
+      <div ref={wrap} className="home" aria-busy={(!blocked && !ready) || undefined}>
+        {/* The grid waits for every read behind its cards, so it appears once, in place, and never reshuffles;
+            until then each card it will show waits in its box (components/HomeWait.tsx) */}
+        {blocked ? <Problem error={ws.error} reads={[ws]} /> : !ready ? (wrapW > 0 && <HomeWait boxes={keptBoxes(org.id, bp, wrapW) ?? presetBoxes(cells, titleOf, bp, wrapW, COLS[bp], gapPx)} />) : (
           <HomeGrid tiles={visible.map((x) => ({ ...x, sizes: x.sizes[bp], counts: ready ? x.counts : undefined, fit: !arranging && !layout[bp]?.some((c) => c.id === x.id), free: isFree(x) }))} cells={cells} bp={bp} arranging={arranging}
             onFit={(rows) => setFitH((f) => ({ ...f, ...Object.fromEntries(Object.entries(rows).map(([id, h]) => [`${bp}.${id}`, h])) }))}
             onChange={(next) => change((l) => ({ ...l, [bp]: next }))} onHide={(id) => setShown(id, false)} />
