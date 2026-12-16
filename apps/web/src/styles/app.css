@@ -3644,3 +3644,4 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 @media (max-width: 600px) {
   .rp.rp-wrap > .rp-acts { grid-column: 1 / -1; grid-row: auto; justify-self: end; margin-top: var(--sp-2); }
 }
+.rp-person.gone .av { filter: grayscale(1); }
