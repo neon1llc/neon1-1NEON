@@ -405,7 +405,9 @@ export function Dialog({ open, onClose, children, label, className, ownClose }: 
           first.focus();
         }
       }}
-      onClose={(e) => e.target === e.currentTarget && onClose()}
+      // Chrome closes a dialog by itself on a repeated Escape even after preventDefault: with `ownClose`, one the page still holds open is shown again
+      // before the page decides, so nothing typed in it is hidden or lost without the question
+      onClose={(e) => { if (e.target !== e.currentTarget) return; if (ownClose && open && ref.current && !ref.current.open) ref.current.showModal(); onClose(); }}
       // `ownClose`: the page decides whether Escape closes it (a panel with unsaved typing asks first), so the browser doesn't close it itself
       onCancel={(e) => { if (e.target !== e.currentTarget) return; if (ownClose) e.preventDefault(); onClose(); }}
       onClick={(e) => e.target === e.currentTarget && onClose()}

@@ -966,14 +966,15 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .fact-t { min-width: 0; overflow-wrap: anywhere; }
 .fact.is-empty .fact-t, .fact.is-empty select, .fact-none { color: var(--muted); }
 .fact select, .fact input[type="date"] { --sel-in: var(--sp-2); flex: 1; width: auto; min-width: 0; padding-inline: var(--sp-2); border-color: transparent; background-color: transparent; font: var(--fs-ui) var(--sans); }
-.fact select { padding-right: calc(var(--sel-in) * 2 + var(--arr-fs) * .95); }
+/* Room for the arrow, a step instead of the base formula */
+.fact select { padding-inline: var(--sp-2) var(--sp-6); }
 .fact select:hover, .fact input[type="date"]:hover { border-color: var(--field-line); }
 .fact input[type="date"] { cursor: pointer; }
 /* An empty date shows words, never today's date in pale digits; the segments come back while the field has focus */
 .fact-date.is-empty input { color: transparent; }
 .fact-date.is-empty input::-webkit-datetime-edit, .fact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .fact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
-.fact-none { position: absolute; inset: 0; display: flex; align-items: center; padding-inline: calc(var(--sp-2) + 1px); pointer-events: none; }
+.fact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); pointer-events: none; }
 .fact-v:has(input:focus) .fact-none { display: none; }
 /* Unsaved typing: Save and Discard hold to the panel's foot, edge to edge */
 .save-bar { position: sticky; bottom: 0; z-index: 2; display: flex; gap: var(--sp-2); margin: 0 calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5)); padding: var(--sp-3) var(--sp-5); background: var(--panel); border-top: 1px solid var(--line); }
@@ -1779,7 +1780,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .doc-back { min-width: 0; }
 .doc-back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
-@media (max-width: 480px) { .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } }
+@media (max-width: 480px) { .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } .doc-acts button.btn > svg:first-child { margin-inline-start: 0; } }
 /* A dispute's notice holds its one action, at the left under the words */
 .dispute-notice p { margin: 0; }
 .dispute-notice .actions { justify-content: flex-start; margin-top: var(--sp-2); }
@@ -3370,7 +3371,9 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
 .page-row { display: grid; grid-template-columns: var(--sp-5) minmax(0, 1fr); gap: var(--sp-0) var(--sp-2); align-items: center; width: 100%; text-align: left; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-ui); cursor: pointer; }
 .page-row:hover, .page-row:focus-visible { border-color: var(--accent); }
-.page-row > svg { grid-row: 1 / 3; color: var(--muted); }
+/* The icon sits on the title's line, as a mark that opens a row does */
+.page-row > svg { grid-row: 1; color: var(--muted); }
+.page-row .helper { grid-column: 2; }
 .page-row .helper { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-new { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .page-new input { flex: 1; min-width: 0; font-size: var(--fs-input); }
