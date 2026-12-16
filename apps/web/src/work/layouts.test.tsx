@@ -98,6 +98,15 @@ describe("the calendar grid", () => {
     expect(more.map(ids)).toEqual([[], [], ["next"], [], [], [], []]);
   });
 
+  it("keeps a finished span in a single free lane", () => {
+    const week = m.monthGrid(TODAY)[2]!;
+    const span = item("done", { status: "done", startDate: week[0], dueDate: week[5] });
+    const open = item("open", { startDate: week[2], dueDate: week[4] });
+    const { slots } = m.weekLanes([span, open], week, 2);
+    expect(slots).toHaveLength(2);
+    expect(slots[1]).toMatchObject({ from: 0, to: 5, lane: 1 });
+  });
+
   it("lays a week out in lanes: bars first across their days, chips after, and what finds no lane goes to its days' overflow", () => {
     const week = m.monthGrid("2026-12-15")[2]!;
     const bar = item("bar", { startDate: "2026-12-15", dueDate: "2026-12-17" });

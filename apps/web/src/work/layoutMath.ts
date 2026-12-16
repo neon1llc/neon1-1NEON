@@ -100,7 +100,9 @@ export function weekLanes(items: readonly Item[], week: readonly string[], lanes
   const more: Item[][] = week.map(() => []);
   for (const m of marks) {
     for (let from = m.from; from <= m.to;) {
-      const lane = taken.findIndex((row) => !row[from]);
+      // Prefer a continuous lane to splitting across two adjacent free stretches
+      const whole = taken.findIndex((row) => !row.slice(from, m.to + 1).some(Boolean));
+      const lane = whole >= 0 ? whole : taken.findIndex((row) => !row[from]);
       if (lane < 0) {
         if (isOpenWork(m.item)) more[from]!.push(m.item);
         from++;
