@@ -134,7 +134,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 
 
 /* --- Timeline --- */
-.wk-tl { display: grid; gap: var(--sp-3); min-width: 0; container: timeline / inline-size; --tl-title: clamp(calc(var(--sp-7) * 4), 32cqi, calc(var(--sp-7) * 9)); }
+.wk-tl { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); min-width: 0; container: timeline / inline-size; --tl-title: clamp(calc(var(--sp-7) * 4), 32cqi, calc(var(--sp-7) * 9)); }
 .wk-tl-tools, .wk-tl-key, .wk-tl-key li { display: flex; align-items: center; gap: var(--sp-2); }
 .wk-tl-tools { flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); }
 .wk-tl-key { list-style: none; margin: 0; padding: 0; gap: var(--sp-3); font-size: var(--fs-xs); color: var(--muted); }
@@ -144,6 +144,12 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-tl-key { gap: var(--sp-2); }
   .wk-tl-key li { gap: var(--sp-0); }
   .wk-tl-sample { width: var(--sp-4); }
+}
+/* Beside the mini rail the four samples share one line above their names */
+@container timeline (max-width: 18rem) {
+  .wk-tl-key { width: 100%; justify-content: space-between; gap: var(--sp-1); }
+  .wk-tl-key li { flex-direction: column; }
+  .wk-tl-scroll { --tl-title: min(48cqi, calc(var(--sp-7) * 3)); }
 }
 .wk-tl-scroll { overflow: auto; padding-block-end: var(--sp-5); /* the last row clears the horizontal scrollbar along the scroller's bottom edge, which takes the press (root cause of the iPhone WebKit 27px touch-target findings) */ max-width: 100%; max-height: calc(100dvh - var(--sp-7) * 3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); }
 .wk-tl-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
