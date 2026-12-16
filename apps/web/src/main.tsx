@@ -193,7 +193,7 @@ createRoot(document.getElementById("root")!).render(
       {/* Toasts and the are-you-sure dialog reach every page */}
       <ToastProvider>
         <AskProvider>
-          <NewDay><RouterProvider router={router} /></NewDay>
+          <NewDay onNewDay={() => void queries.invalidateQueries()}><RouterProvider router={router} /></NewDay>
         </AskProvider>
       </ToastProvider>
     </QueryClientProvider>

@@ -160,15 +160,15 @@ export const SEQUENCES = [
     id: `clock:${n}`, core: n === "midnight",
     // The tab is hidden, the clock moves on, and the tab is shown again
     async run(t) {
-      const words = () => t.page.evaluate(() => [...document.querySelectorAll(".np-since, .due-late, .day.today")].map((e) => e.textContent.trim() + e.getAttribute("aria-label")).join("|"));
-      const before = await words();
+      // Marks what is drawn now: a screen drawn again for the new date no longer carries the mark
+      await t.page.evaluate(() => document.querySelector("main")?.setAttribute("data-chaos", "old"));
       await t.page.evaluate((skew) => { self.__skew = skew; Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }, ms);
       await pause(300);
       await t.page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); dispatchEvent(new Event("focus")); });
       await pause(1500);
-      // The fixture's own dates are made from the clock at boot, so a page loaded after midnight has other data and cannot be the
-      // reference; what must hold is that a day-relative word ("for 13 days", today's cell) changes once the date has
-      if (n === "midnight" && before && before === await words()) t.note("stale-day", `after midnight the screen still says: ${before.slice(0, 80)}`);
+      // The preview's API makes its dates from the clock at boot, so neither its words nor a fresh load can be the reference; what must
+      // hold is that the screens are drawn again once the date has changed
+      if (n === "midnight" && await t.page.evaluate(() => !!document.querySelector("main[data-chaos=old]"))) t.note("stale-day", "after midnight the screen was not drawn again for the new date");
       return n === "midnight" ? { compare: false } : { skew: ms };
     },
   })),

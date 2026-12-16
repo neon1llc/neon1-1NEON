@@ -5,7 +5,8 @@
 
 import type { LucideIcon } from "lucide-react";
 import { CalendarDays, ChartGantt, Kanban, List, Table } from "lucide-react";
-import { lazy, useEffect, useState, type ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { ListLayout } from "./ListLayout.tsx";
 import type { LayoutId, WorkLayoutProps } from "./types.ts";
 
@@ -23,7 +24,7 @@ export interface Layout {
 /** A warmed layout renders synchronously. Keep the first mount stable if it loaded through Suspense */
 function deferred(load: () => Promise<ComponentType<WorkLayoutProps>>) {
   let ready: ComponentType<WorkLayoutProps> | undefined;
-  const Lazy = lazy(async () => ({ default: ready = await load() }));
+  const Lazy = lazyChunk(async () => ({ default: ready = await load() }));
   return {
     component(props: WorkLayoutProps) {
       const [Layout] = useState(() => ready ?? Lazy);

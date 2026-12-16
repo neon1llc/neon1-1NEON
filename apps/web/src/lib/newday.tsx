@@ -2,16 +2,30 @@
 // tomorrow" from the date it was drawn on, so a tab left open past midnight would keep yesterday's words until a reload.
 
 
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
 
 const today = () => new Date().toDateString();
 
+/** Starting over would drop what someone has typed, so the new day waits for an open window or a field in use */
+const writing = () =>
+  !!document.querySelector("dialog[open]")
+  || !!document.activeElement?.matches("input, textarea, select, [contenteditable]")
+  || [...document.querySelectorAll("textarea")].some((t) => t.value);
+
 /** A tab that comes back (or a minute that passes) on another date starts its screens over on the new one */
-export function NewDay({ children }: { children: ReactNode }) {
+export function NewDay({ children, onNewDay }: { children: ReactNode; onNewDay?: () => void }) {
   const [day, setDay] = useState(today);
+  const drawn = useRef(day);
   useEffect(() => {
-    const look = () => setDay(today());
+    const look = () => {
+      const now = today();
+      if (now === drawn.current || writing()) return;
+      drawn.current = now;
+      setDay(now);
+      // What the server worked out from the old date ("3d late") is read again with the new one
+      onNewDay?.();
+    };
     const back = () => { if (document.visibilityState === "visible") look(); };
     document.addEventListener("visibilitychange", back);
     addEventListener("focus", look);
@@ -19,6 +33,6 @@ export function NewDay({ children }: { children: ReactNode }) {
     // A page left in front all night never comes back, so it looks once a minute
     const tick = window.setInterval(look, 60_000);
     return () => { document.removeEventListener("visibilitychange", back); removeEventListener("focus", look); removeEventListener("pageshow", look); clearInterval(tick); };
-  }, []);
+  }, [onNewDay]);
   return <Fragment key={day}>{children}</Fragment>;
 }
