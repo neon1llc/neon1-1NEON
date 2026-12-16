@@ -42,10 +42,10 @@ describe("report a bug", () => {
     const t = mailer.sent[0]!.text;
     expect(t).toContain(j.ref);
     expect(t).not.toMatch(/Reference\s/);
-    expect(t).toMatch(/Where\s+Neo chat/);
+    expect(t.split("\n").slice(0, 2)).toEqual([expect.stringContaining(j.ref), "Neo chat"]);
     expect(t).toMatch(/Page\s+https:\/\/neon1.tech\/knowledge\//);
     expect(t).not.toContain("?q=x");
-    expect(t).toMatch(/Window\s+390x844/);
+    expect(t).toMatch(/Device\s+.*390x844/);
     expect(t).toContain("WHAT HAPPENED");
     expect(mailer.sent[0]!.subject).toMatch(/^Bug report BUG-\w{6}: Neo chat$/);
     expect(mailer.sent[0]).toMatchObject({ as: "bugs", to: "hello@neon1.tech" });

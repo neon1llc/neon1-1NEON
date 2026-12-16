@@ -84,6 +84,11 @@ Depth comes from two tokens, `--lift-1` for a resting card and `--lift-2` for th
 - **On a narrow phone** a control drops its words before it wraps, and its name stays for screen readers.
 
 
+## Email
+
+Every mail is one layout (`apps/api/src/lib/factmail.ts`), after Stripe's invoice mail, Linear's and GitHub's notifications, and Apple's security mail: the brand line, one headline in sans that says the whole news, one figure at most (an amount, a date, how far along, what changed, or a short list), what someone wrote before any facts, only the facts nothing above has said, one button, and one or two lines of small print where the reason and the settings link share a line. Nothing is said twice, and the time is left to the mail app except where it is the record: security notices, decisions, agreements, signatures, and neon1's own contact, bug, and feedback mail. A figure reads without color (the count is in words), and every color has a dark rule in `STYLES`. `scripts/mail-samples.ts` writes every mail for a look before it ships.
+
+
 ## Checks
 
 `layout/` measures every screen at zero tolerance, presses every control, and compares pictures on every push; `layout/README.md` says how. What it lets pass is in `layout/exceptions.mjs`, each with its reason.

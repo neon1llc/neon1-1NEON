@@ -107,7 +107,6 @@ describe("notice emails", () => {
     expect(m.subject).toBe("Task added: FLOW-1 · Harborline");
     expect(m.text).toContain("FLOW-1 · Harborline");
     expect(m.text).toContain('Alotta Pickles added task "Map the stock export"');
-    expect(m.html).toContain('href="https://x/p/FLOW-1"');
   });
 
   it("picks the sender by what the change is: Reach for neon1's important alerts, Trial for other free-account changes, 1NEON for a client's", async () => {
@@ -244,7 +243,7 @@ describe("every email", () => {
     expect(m.text).toMatch(/Where\s+Troy, NY/);
     expect(m.text).toMatch(/Link\s+https:\/\/kimdental\.example/);
     expect(m.text).toMatch(/Found neon1 via\s+LinkedIn/);
-    expect(m.text).toContain("Tomas Greer created a free account.");
+    expect(m.text).toContain("Tomas Greer created a free account\n");
     expect(m.text).not.toContain("signed up as");
   });
 

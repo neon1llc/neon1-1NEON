@@ -30,8 +30,8 @@ describe("feedback", () => {
     const t = mailer.sent[0]!.text;
     expect(t).toContain(j.ref);
     expect(t).not.toMatch(/Reference\s/);
-    expect(t).toMatch(/Kind\s+Concern/);
-    expect(t).toMatch(/About\s+1NEON/);
+    expect(t.split("\n")[1]).toBe(j.ref);
+    expect(mailer.sent[0]!.html).toContain("Concern about 1NEON");
     expect(t).toMatch(/Page\s+https:\/\/neon1.tech\/1NEON\//);
     expect(t).not.toContain("?x=1");
     expect(mailer.sent[0]!.subject).toMatch(/^Feedback FDB-\w{6}: Concern, 1NEON$/);

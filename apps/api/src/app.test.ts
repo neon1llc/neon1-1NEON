@@ -130,8 +130,7 @@ describe("email", () => {
     const out = message(event, new Date("2026-11-06T20:22:00Z"));
     expect(out.response.emailSubject).toBe("Your 1NEON sign-in code, sent 3:22 PM EST");
     expect(out.response.emailMessage).toMatch(/user-select:all">\{####\}<\/span>/);
-    expect(out.response.emailMessage).toContain("Your 1NEON sign-in code is {####}. Use it to sign in to 1NEON.");
-    expect(out.response.emailMessage).toContain("Nov 6, 2026, 3:22 PM EST (20:22 UTC)");
+    expect(out.response.emailMessage).toContain("Your 1NEON sign-in code is {####}. Works for a few minutes.");
     expect(out.response.emailMessage).toContain(" · sign-in code</span>");
     // The link finishes sign-in with the code in the fragment, never in a server-visible query
     expect(out.response.emailMessage).toContain('href="https://neon1.tech/1NEON/#code={####}"');
@@ -147,10 +146,10 @@ describe("email", () => {
     delete process.env.GATE_CLIENT_ID;
   });
 
-  it("shows the sign-in code's time in the person's own zone when 1NEON has one", () => {
+  it("words the sign-in code's subject time in the person's own zone when 1NEON has one", () => {
     const event = { triggerSource: "CustomMessage_Authentication", request: { codeParameter: "{####}", userAttributes: {} }, response: {} } as unknown as CustomMessageTriggerEvent;
     const out = message(event, new Date("2026-11-06T20:22:00Z"), "Europe/Berlin");
-    expect(out.response.emailMessage).toContain("Nov 6, 2026, 9:22 PM GMT+1 (20:22 UTC)");
+    expect(out.response.emailSubject).toBe("Your 1NEON sign-in code, sent 9:22 PM GMT+1");
   });
 
   it("leaves messages it doesn't brand to Cognito", () => {
