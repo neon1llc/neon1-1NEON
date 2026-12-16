@@ -54,43 +54,53 @@ export function Documents() {
   const projectName = (id?: string) => q.data?.projects.find((p) => p.id === id)?.key;
   // Counts only once the list has answered; a zero while it loads or fails would be a false claim
   const count = (n: number) => (q.data ? <span className="muted">{n}</span> : null);
+  // A kind of file that holds none isn't offered (the one in view stays, so it can be left); All is always there
+  const chips = ([
+    { key: "all", label: "All", n: docs.length },
+    { key: "org", label: "Organization", n: docs.filter((d) => !d.projectId).length },
+    { key: "project", label: "Projects", n: docs.filter((d) => d.projectId).length },
+    ...LAYERS.map((l) => ({ key: l, label: layerName(l), n: docs.filter((d) => d.projectId && d.layer === l).length })),
+  ] as { key: Layer | "all" | "org" | "project"; label: string; n: number }[]).filter((c) => !q.data || c.n > 0 || c.key === "all" || c.key === show);
+  // Proposals waiting on a decision come first (newest first within each group, as the API sends them)
+  const proposals = (q.data?.proposals ?? []).map((r) => {
+    const stale = !r.decided.length && r.status === "issued" && priceCheckDue(r, todayIn(org.timeZone));
+    return { r, stale, waits: !r.decided.length && r.status === "issued" && !stale };
+  }).sort((a, b) => Number(b.waits) - Number(a.waits));
   const shown = docs.filter((d) => show === "all" || (show === "org" ? !d.projectId : show === "project" ? !!d.projectId : d.projectId && d.layer === show));
   return (
     <>
       <h1 className="page-title">Files</h1>
       <p className="lead">Private to {atEnd(org.name)} Every file is checked for viruses before anyone can download it.</p>
-      {/* Where uploads go, as one sentence, then the drop area */}
-      <div className="file-target">
-        <span>File new uploads under</span>
-        <select aria-label="Project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-          <option value="">Organization level</option>
-          {/* Archived projects keep their files for browsing but take no new uploads (the API refuses
-              them too), so they're shown and disabled rather than offered (AUTH-P05) */}
-          {q.data?.projects.map((p) => <option key={p.id} value={p.id} disabled={p.archived}>{p.key} · {p.name}{p.archived ? " (archived)" : ""}</option>)}
-        </select>
-        {/* Organization level is the catch-all: no layer to pick. A project adds "in" and its layers */}
-        {projectId && <>
-          <span>in</span>
-          <select aria-label="Phase" value={layer} onChange={(e) => setLayer(e.target.value as Layer | "")}>
-            <option value="">Project level</option>
-            {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
+      {/* One strip: drop or choose, and where the files go ("into" the project, and its phase once one is chosen) */}
+      <DropZone target={{ layer: projectId && layer ? layer : undefined, projectId: projectId || undefined }} into={
+        <span className="drop-into">
+          <span>into</span>
+          <select aria-label="Project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+            <option value="">Organization level</option>
+            {/* Archived projects keep their files for browsing but take no new uploads (the API refuses
+                them too), so they're shown and disabled rather than offered (AUTH-P05) */}
+            {q.data?.projects.map((p) => <option key={p.id} value={p.id} disabled={p.archived}>{p.key} · {p.name}{p.archived ? " (archived)" : ""}</option>)}
           </select>
-        </>}
-      </div>
-      <DropZone target={{ layer: projectId && layer ? layer : undefined, projectId: projectId || undefined }}>
-        <span className="muted small">Files a project asks for can also be sent from its Needs tab.</span>
+          {/* Organization level is the catch-all: no layer to pick. A project adds "in" and its layers */}
+          {projectId && <>
+            <span>in</span>
+            <select aria-label="Phase" value={layer} onChange={(e) => setLayer(e.target.value as Layer | "")}>
+              <option value="">Project level</option>
+              {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
+            </select>
+          </>}
+        </span>
+      }>
+        Files a project asks for can also be sent from its Needs tab.
       </DropZone>
       {/* Filter by where a file is kept, then by phase in words (phase is quiet metadata: no letter badges outside the NEON view) */}
-      <div className="chips" role="group" aria-label="Show files from">
-        <button className={`chip${show === "all" ? " on" : ""}`} aria-pressed={show === "all"} onClick={() => setShow("all")}>All {count(docs.length)}</button>
-        <button className={`chip${show === "org" ? " on" : ""}`} aria-pressed={show === "org"} onClick={() => setShow("org")}>Organization {count(docs.filter((d) => !d.projectId).length)}</button>
-        <button className={`chip${show === "project" ? " on" : ""}`} aria-pressed={show === "project"} onClick={() => setShow("project")}>Projects {count(docs.filter((d) => d.projectId).length)}</button>
-        {LAYERS.map((l) => (
-          <button key={l} className={`chip${show === l ? " on" : ""}`} aria-pressed={show === l} onClick={() => setShow(l)}>
-            {layerName(l)} {count(docs.filter((d) => d.projectId && d.layer === l).length)}
-          </button>
-        ))}
-      </div>
+      {chips.length > 1 && (
+        <div className="chips" role="group" aria-label="Show files from">
+          {chips.map((c) => (
+            <button key={c.key} className={`chip${show === c.key ? " on" : ""}`} aria-pressed={show === c.key} onClick={() => setShow(c.key)}>{c.label} {count(c.n)}</button>
+          ))}
+        </div>
+      )}
       <Stale reads={[q]} />
       {/* Files still being checked say so, with a way to look again now */}
       {checking > 0 && (
@@ -100,12 +110,11 @@ export function Documents() {
         </p>
       )}
       {/* Proposals: each issued revision, what was decided on it, and the markups filed with it */}
-      {(q.data?.proposals?.length ?? 0) > 0 && (show === "all" || show === "needs") && (
+      {proposals.length > 0 && (show === "all" || show === "needs") && (
         <section className="kind-group" aria-labelledby="files-proposals">
-          <h2 className="section-h" id="files-proposals">Proposals <small>{q.data!.proposals!.length}</small></h2>
+          <h2 className="section-h" id="files-proposals">Proposals <small>{proposals.length}</small></h2>
           <div className="rows">
-            {q.data!.proposals!.map((r) => {
-              const stale = !r.decided.length && r.status === "issued" && priceCheckDue(r, todayIn(org.timeZone));
+            {proposals.map(({ r, stale }) => {
               const markups = docs.filter((d) => d.itemId === r.id);
               return (
                 <div className={`revision${r.status !== "issued" || stale ? " faded" : ""}`} key={r.id}>
@@ -113,12 +122,10 @@ export function Documents() {
                     {/* Pieces on a line are spaced by a gap, never by typed spaces */}
                     <div className="rev-line">
                     <Link to={`/o/${org.slug}/projects/${r.key}/proposal?r=${r.rev}`} {...NEW_TAB}><b>{r.title}</b></Link>
+                    {r.decided.length ? <span className="tag client">approved {r.decided.join(", ")}</span> : r.status === "superseded" ? <span className="tag">replaced by a later revision</span> : stale ? <span className="tag warn">prices may have changed</span> : <span className="tag">waiting on a decision</span>}
                     <span className="small muted">{dots(r.key, `issued ${new Date(r.issuedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}${r.issuerName ? ` by ${r.issuerName}` : ""}`)}</span>
                     </div>
-                    <div className="small rev-line">
-                      {r.decided.length ? <span className="tag client">approved {r.decided.join(", ")}</span> : r.status === "superseded" ? <span className="tag">replaced by a later revision</span> : stale ? <span className="tag warn">prices may have changed</span> : <span className="tag">waiting on a decision</span>}
-                      {r.note && <span className="muted">{r.note}</span>}
-                    </div>
+                    {r.note && <div className="small muted">{r.note}</div>}
                     {markups.length > 0 && <FileList docs={markups} empty="" />}
                   </div>
                 </div>

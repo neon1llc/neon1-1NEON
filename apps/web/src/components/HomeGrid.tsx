@@ -18,7 +18,8 @@ export interface Counts { urgent: number; suggested: number; general: number }
 /** One card as the grid shows it: its body takes the preset its size shows (homeGrid.ts viewFor) */
 // fit: the card hasn't been given a size, so it is as tall as its content, not stretched to whole grid rows
 // free: the size was dragged by hand to something no preset is, so it is kept exactly
-export interface Tile { id: string; title: string; sizes: Size[]; counts?: Counts; fit?: boolean; free?: boolean; body: (view: string) => ReactNode }
+// words: what its counts are called; long: its head is crowded (the calendar's), so the words wait for a wider card
+export interface Tile { id: string; title: string; sizes: Size[]; counts?: Counts; words?: Words; long?: boolean; fit?: boolean; free?: boolean; body: (view: string) => ReactNode }
 
 type Hold = { id: string; mode: "move" | "w" | "h" | "wh"; x0: number; y0: number; top0: number; origin: Cell; dx: number; dy: number; target: Cell; preset?: string; preview: Cell[] };
 
@@ -32,22 +33,22 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || do
 const scroller = () => (document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement));
 
 
+/** What each kind of count is called, urgent first. A pill reads its word where its card's head has room
+    (a container query on the tile, app.css) and always carries it for a screen reader */
+export type Words = [urgent: string, suggested: string, general: string];
+const WORDS: Words = ["urgent", "to do", "to know"];
+
 /** The counts as pills, only for kinds with something in them */
-export function CountPills({ counts, className = "" }: { counts?: Counts; className?: string }) {
+export function CountPills({ counts, words = WORDS, className = "" }: { counts?: Counts; words?: Words; className?: string }) {
   if (!counts || !(counts.urgent || counts.suggested || counts.general)) return null;
-  return (
-    <span className={`cpills ${className}`}>
-      {counts.urgent > 0 && <span className="cpill urgent" title={`${counts.urgent} urgent`}><span className="ink-c">{counts.urgent}</span></span>}
-      {counts.suggested > 0 && <span className="cpill suggested" title={`${counts.suggested} suggested`}><span className="ink-c">{counts.suggested}</span></span>}
-      {counts.general > 0 && <span className="cpill general" title={`${counts.general} to know`}><span className="ink-c">{counts.general}</span></span>}
-    </span>
-  );
+  const pill = (kind: "urgent" | "suggested" | "general", i: 0 | 1 | 2) => counts[kind] > 0 && <span className={`cpill ${kind}`}><span className="ink-c">{counts[kind]}<span className="cw"> {words[i]}</span></span></span>;
+  return <span className={`cpills ${className}`}>{pill("urgent", 0)}{pill("suggested", 1)}{pill("general", 2)}</span>;
 }
 
 
 /** A card's counts sit in its own header, after the title, on the title's line: found in the card the tile holds
     (the title wrapper that asks for it, else the card's heading) and drawn into it */
-function HeadCounts({ host, counts }: { host: RefObject<HTMLElement | null>; counts?: Counts }) {
+function HeadCounts({ host, counts, words, long }: { host: RefObject<HTMLElement | null>; counts?: Counts; words?: Words; long?: boolean }) {
   const [at, setAt] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     const body = host.current;
@@ -62,7 +63,7 @@ function HeadCounts({ host, counts }: { host: RefObject<HTMLElement | null>; cou
     watch.observe(body, { childList: true, subtree: true });
     return () => watch.disconnect();
   }, [host]);
-  return at ? createPortal(<CountPills counts={counts} className="head-counts" />, at) : null;
+  return at ? createPortal(<CountPills counts={counts} words={words} className={`head-counts${long ? " long" : ""}`} />, at) : null;
 }
 
 
@@ -301,7 +302,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
             aria-label={arranging ? `${t.title}. Hold to move, or use the arrow keys` : undefined}
             onPointerDown={(e) => press(e, t.id)} onKeyDown={(e) => key(e, t)} onContextMenu={(e) => arranging && e.preventDefault()}>
             <div className="tile-body" inert={arranging || undefined} ref={(el) => { bodies.current[t.id] = el; }}>{t.body(view)}</div>
-            <HeadCounts host={{ get current() { return bodies.current[t.id] ?? null; } }} counts={t.counts} />
+            <HeadCounts host={{ get current() { return bodies.current[t.id] ?? null; } }} counts={t.counts} words={t.words} long={t.long} />
             {arranging && (
               <>
                 {/* The card's own bar: closed to a gear; open, its preset sizes and hide */}

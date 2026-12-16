@@ -3,7 +3,10 @@
 // mail, phone, or calendar app. Writing in a project stays the best place for anything about that project.
 
 
+import { CalendarClock, FileText, Mail, MessageSquare, MessageSquareText, Phone, type LucideIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
+import { answering, hourWord, WEEK } from "../lib/hours.ts";
 import { OutLink } from "../components/OutLink.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { BOOK_A_CALL } from "../lib/prospect.ts";
@@ -23,6 +26,42 @@ export const CONTACT = {
 } as const;
 
 
+/** One way in: the whole row is the link, icon first, the detail at the right, the outbound mark last */
+function Way({ icon: Icon, name, detail, href, title, onPress }: { icon: LucideIcon; name: string; detail?: string; href?: string; title?: string; onPress?: () => void }) {
+  const body = <><Icon size={18} aria-hidden="true" className="way-ico" /><span className="way-n">{name}</span>{detail && <span className="way-d">{detail}</span>}</>;
+  return <li>{href ? <OutLink className="way" href={href} title={title}>{body}</OutLink> : <button type="button" className="way" onClick={onPress}>{body}</button>}</li>;
+}
+
+/** The week at a glance: seven days with their hours on a 24-hour track, today marked. The line above it comes from the same table */
+function WhenIAnswer() {
+  // Read again when the page is shown after sleeping, and each minute while it is open
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => { if (document.visibilityState === "visible") setNow(new Date()); };
+    const t = window.setInterval(tick, 60_000);
+    document.addEventListener("visibilitychange", tick);
+    addEventListener("pageshow", tick);
+    addEventListener("focus", tick);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", tick); removeEventListener("pageshow", tick); removeEventListener("focus", tick); };
+  }, []);
+  const a = answering(now);
+  return (
+    <>
+      <p className={`when-line${a.now ? " on" : ""}`} role="status">{a.line}</p>
+      <ul className="week">
+        {WEEK.map((w, i) => (
+          <li key={w.day} aria-current={i === a.today ? "date" : undefined}>
+            <span className="wk-day">{w.day}{i === a.today && <small>today</small>}</span>
+            <span className="wk-hours">{hourWord(w.from)} to {hourWord(w.until)}</span>
+            <span className="wk-track" aria-hidden="true"><i style={{ left: `${(w.from / 24) * 100}%`, width: `${((w.until - w.from) / 24) * 100}%` }} /></span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+
 /** The contact page: one row per way in, then when I answer */
 export function ContactPage() {
   useTopBar(<span>Contact</span>, []);
@@ -33,17 +72,19 @@ export function ContactPage() {
       <div className="cols2">
         <section className="card contact-ways">
           <h2 className="card-h">Ways to reach me</h2>
-          <dl className="facts">
-            <div><dt>Chat</dt><dd><button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message me here</button></dd></div>
-            <div><dt>Email</dt><dd><OutLink href={`mailto:${CONTACT.email}`}>{CONTACT.email}</OutLink></dd></div>
-            <div><dt>Call or text</dt><dd><OutLink href={`tel:${CONTACT.phone}`} title={CONTACT.phoneDigits}>{CONTACT.phoneLabel}</OutLink> <span className="muted small">{CONTACT.phoneDigits}</span></dd></div>
-            <div><dt>Write it out</dt><dd><OutLink href={SITE_CONTACT}>Send a message</OutLink></dd></div>
-            <div><dt>Talk it through</dt><dd><OutLink href={BOOK_A_CALL}>Book a 30-minute call</OutLink></dd></div>
-          </dl>
+          <ul className="ways">
+            <Way icon={MessageSquare} name="Chat" detail="Message me here" onPress={() => dispatchEvent(new Event("1neon:chat"))} />
+            <Way icon={Mail} name="Email" detail={CONTACT.email} href={`mailto:${CONTACT.email}`} />
+            <Way icon={Phone} name="Call" detail={CONTACT.phoneLabel} href={`tel:${CONTACT.phone}`} title={CONTACT.phoneDigits} />
+            <Way icon={MessageSquareText} name="Text" detail={CONTACT.phoneDigits} href={`sms:${CONTACT.phone}`} />
+            <Way icon={FileText} name="Write it out" detail="Send a message" href={SITE_CONTACT} />
+            <Way icon={CalendarClock} name="Talk it through" detail="Book a 30-minute call" href={BOOK_A_CALL} />
+          </ul>
         </section>
         <section className="card contact-ways">
           <h2 className="card-h">When I answer</h2>
-          <p style={{ margin: 0 }}>Monday to Thursday 6pm to 9pm, Friday 6pm to 8pm, and weekends 8am to 8pm, Eastern time, usually within a day.</p>
+          <WhenIAnswer />
+          <p className="muted small">Eastern time, usually within a day.</p>
           <p className="muted small">About a project? Write in the project itself. More answers in the <Link to="/faqs">FAQs</Link>.</p>
         </section>
       </div>

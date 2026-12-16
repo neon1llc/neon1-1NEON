@@ -196,11 +196,14 @@ function Suspensions() {
           {open.map((r) => (
             <section className="card prospect" key={r.id} aria-label={`${r.orgName}: ${r.byName}`}>
               <div className="prospect-head">
-                <h2>{r.scope === "org" ? r.orgName : `${r.userName} · ${r.orgName}`}</h2>
+                {/* The person and the date sit on the title's line */}
+                <div className="prospect-title">
+                  <h2>{r.scope === "org" ? r.orgName : `${r.userName} · ${r.orgName}`}</h2>
+                  <span className="small muted">{r.scope === "account" && r.byName === r.userName ? ago(r.at) : `${r.byName}, ${ago(r.at)}`}</span>
+                </div>
                 <span className="tag warn">{r.scope === "org" ? "organization" : "account"}</span>
               </div>
               <p className="recommission-why">{r.reason}</p>
-              <p className="small muted">{r.byName}, {ago(r.at)}</p>
               <div className="prospect-actions">
                 <button className="btn btn-primary btn-sm" onClick={() => go(lift(r), "Recommissioned")}>Recommission</button>
                 <button className="btn btn-ghost btn-sm" onClick={() => go(`/recommissions/${r.tenantId}/${r.id}/dismiss`, "Set aside")}>Set aside</button>

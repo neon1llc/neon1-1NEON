@@ -107,7 +107,11 @@ function ExportData() {
   return (
     <div className="card stack-tight" style={{ justifyItems: "stretch" }}>
       <h2 className="card-h" id="your-data">Your data</h2>
-      <p className="small">A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
+      <p className="small">Everything in {org.name}, in one zip file.</p>
+      <details className="n1-fold n1-more">
+        <summary>What's inside</summary>
+        <p className="small">A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
+      </details>
       <div className="actions">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run()}>{busy ? "Preparing…" : "Download everything"}</button>
         {said && <span className="small muted" role="status">{said}</span>}

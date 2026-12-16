@@ -261,7 +261,7 @@ a.org { text-decoration: none; }
 .suspend-bar { flex-wrap: wrap; row-gap: var(--sp-1); }
 .suspend-bar .linkish { color: inherit; font-weight: 700; }
 /* Potentials: a request's reason in full, and the suspended list's rows */
-.recommission-why { margin: var(--sp-2) 0; white-space: pre-wrap; }
+.recommission-why { white-space: pre-wrap; }
 /* The rows carry their own padding, so the card adds none (it doubled the inset) */
 .card.suspended-list { list-style: none; padding: 0; }
 /* Name, link, and tags on one line with a real gap, never a typed space */
@@ -411,7 +411,6 @@ a.row:hover { background: var(--accent-soft); }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--sp-2) var(--sp-3); font: var(--fs-sm) var(--mono); color: var(--muted); cursor: pointer; white-space: nowrap; }
 .tabs a.active, .tabs button.active { color: var(--accent); border-color: var(--accent); }
 .badge { font: 700 var(--fs-xs) var(--mono); width: 18px; height: 18px; border-radius: var(--sp-1); display: inline-grid; place-items: center; color: var(--badge-ink); }
-.badge.level { background: var(--line-strong); color: var(--text, inherit); }
 /* Item groups and rows inside a layer tab */
 .kind-group { margin-bottom: var(--sp-5); }
 .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
@@ -600,9 +599,23 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 /* Where uploads go, read as a sentence: "File new uploads under [Organization level]", or "[ACME-1] in [Needs]" once a project is chosen */
 .file-target { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--sp-3); color: var(--muted); font-size: var(--fs-ui); }
 .file-target select { min-height: var(--ctl-h); padding-top: var(--sp-1); padding-bottom: var(--sp-1); font-size: var(--fs-ui); }
-.drop { display: grid; gap: var(--sp-1); place-items: center; text-align: center; padding: var(--sp-5) var(--sp-4); border: 1.5px dashed var(--line-strong); border-radius: var(--r); cursor: pointer; margin-bottom: var(--sp-5); transition: border-color .2s, background .2s; }
-.drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-soft); }
-.drop b { font: 600 var(--fs-ui) var(--mono); color: var(--accent); }
+/* One strip to drop on or choose from, with where the files go at its right. On a touch screen it is an Upload button beside the select */
+.drop-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); padding: var(--sp-2) var(--sp-4); border: 1.5px dashed var(--line-strong); border-radius: var(--r); margin-bottom: var(--sp-3); transition: border-color var(--t-base), background var(--t-base); }
+.drop-strip.over, .drop-strip:has(.drop-pick:hover) { border-color: var(--accent); background: var(--accent-soft); }
+.drop-pick { flex: 1 1 auto; min-height: var(--ctl-h); padding: 0; border: 0; background: none; text-align: left; font: 600 var(--fs-ui) var(--mono); color: var(--accent); cursor: pointer; }
+.drop-pick:disabled { cursor: progress; }
+.drop-into { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; color: var(--muted); font-size: var(--fs-ui); }
+.drop-into select { width: auto; max-width: 100%; min-height: var(--ctl-h); padding-top: var(--sp-1); padding-bottom: var(--sp-1); font-size: var(--fs-ui); }
+.drop-note { margin: 0 0 var(--sp-3); }
+.on-touch { display: none; }
+@media (pointer: coarse) {
+  .on-fine { display: none; }
+  .on-touch { display: inline; }
+  .drop-strip { padding: 0; border: 0; background: none; }
+  .drop-pick { flex: none; padding: var(--sp-1) var(--ctl-px); border: 1px solid var(--accent); border-radius: var(--r-sm); font: 500 var(--fs-sm) var(--mono); }
+}
+/* A file's kind, from its name, in one width so the names start level (the rows' lead column) */
+.file-kind { display: inline-grid; place-items: center; width: calc(var(--sp-6) + var(--sp-2)); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--sp-1); color: var(--muted); font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; }
 .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 .chips .chip { display: inline-flex; align-items: center; gap: var(--sp-1); }
 /* Why a file failed its check, under its name */
@@ -611,7 +624,6 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 .files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 /* Actions: a fixed column for three closed buttons; one opening to its name grows leftward over the row
    (a solid fill, so it reads over the text) instead of narrowing the name, so nothing moves */
-.badge.level svg { display: block; }
 .file-ask { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-top: var(--sp-2); }
 
 /* Phones, upright or sideways: action buttons and the notes beside them sit centered at the end of a page */
@@ -764,8 +776,8 @@ dialog.palette .dlg { padding: 0; }
 .card-top > p { margin: var(--sp-1) 0 0; font-size: var(--fs-sm); color: var(--muted); }
 /* A list of rows right under the head starts on the head's rule, not a second one of its own, and the last row ends on the card's
    inset. Any list whose rows carry their own padding is named here once */
-.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child:has(+ :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist)) { margin-bottom: calc(-1 * var(--card-gap, 0px)); }
-.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) { border-top: 0; }
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child:has(+ :is(.factors, .rows, .feed, .updates, .todo, .todo-groups, .im-list, .plan-g-list, .checklist)) { margin-bottom: calc(-1 * var(--card-gap, 0px)); }
+.card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .todo-groups, .im-list, .plan-g-list, .checklist) { border-top: 0; }
 .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child + :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist) > :first-child { border-top: 0; }
 .card > :is(.factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist):last-child > :last-child { border-bottom: 0; padding-bottom: 0; }
 /* A linked part of a page (#security, #options) lands clear of the sticky top bar */
@@ -776,12 +788,37 @@ dialog.palette .dlg { padding: 0; }
 .todo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); }
 .todo li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
 .todo li:first-child { border-top: 0; }
+.todo-groups > .todo:first-child > li:first-child { padding-top: 0; }
 .todo-ico { color: var(--accent); }
 .todo-t { display: grid; gap: var(--sp-0); }
 .todo-t small { font-size: var(--fs-xs); color: var(--muted); }
 .todo-t small .small { font-size: inherit; }
-.todo-t small .mono { font: var(--fs-xs) var(--mono); margin-right: var(--sp-1); }
-@media (max-width: 520px) { .todo { grid-template-columns: auto minmax(0, 1fr); } .todo li .btn { grid-column: 2; justify-self: start; margin-top: var(--sp-2); } }
+.todo-t small { display: flex; align-items: baseline; gap: var(--sp-1); min-width: 0; }
+.todo-t small .mono { font: var(--fs-xs) var(--mono); flex: none; }
+/* The project's name gives way first, so the date and how late it is always show and a row stays two lines */
+.todo-pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-due { flex: none; white-space: nowrap; }
+/* Needs you under small heads by when (Linear's My issues, GitHub's inbox). A row is one link: its end is the verb when that says
+   more than Open, else the quiet arrow, and the link's layer covers the row so pressing anywhere opens it */
+.todo-when { margin: 0; padding: var(--sp-3) 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.todo-when.w-late { color: var(--red); }
+.todo-groups > .todo-when:not(:first-child) { padding-top: var(--sp-4); }
+.todo-groups > :last-child > :last-child { padding-bottom: 0; }
+.todo li { position: relative; }
+.todo-go { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); text-decoration: none; }
+.todo-go::after { content: ""; position: absolute; inset: 0; }
+.todo-go:focus-visible { outline: none; }
+.todo li:has(.todo-go:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
+.todo-arr { color: var(--muted); transition: color var(--t-hover); }
+.todo-go:hover .todo-arr { color: var(--accent); }
+.todo-go:hover .todo-verb { background: var(--accent-soft); }
+.todo-verb + .todo-arr { display: none; }
+/* A narrow card: no button under the text, the whole row is the press, the arrow at its right */
+@container tile (max-width: 30rem) {
+  .todo-verb { display: none; }
+  .todo-verb + .todo-arr { display: inline-block; }
+  .todo li { padding: var(--sp-3) 0; min-height: calc(var(--hit) + var(--sp-3)); }
+}
 .empty-line { display: flex; gap: var(--sp-2); align-items: center; color: var(--ok); margin: var(--sp-1) 0; }
 .btn.btn-sm { min-height: var(--ctl-h-sm); padding: var(--sp-1) var(--ctl-px-sm); font-size: var(--fs-sm); }
 button.link { border: 0; background: none; padding: 0; color: var(--accent); text-decoration-line: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); cursor: pointer; font: inherit; }
@@ -996,6 +1033,28 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .on-phone { display: inline; }
   .off-phone { display: none; }
   .filters input[type="search"] { flex: 1 0 100%; max-width: none; }
+}
+/* People is the Projects table with its own columns: person with title, email and links, seen, access, and the row's "..." */
+.ptable.people { grid-template-columns: minmax(0, 2fr) minmax(0, 2.2fr) minmax(0, .9fr) 8rem var(--ctl-h-sm); }
+.pp-who { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-items: center; min-width: 0; }
+.pp-id { display: contents; }
+.pp-who > .av { grid-column: 1; grid-row: 1; }
+.pp-name { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0) var(--sp-2); min-width: 0; }
+.pp-who > .s, .pp-id > .s { grid-column: 2; grid-row: 2; }
+.pp-name .t { overflow-wrap: anywhere; }
+.pp-contact { display: grid; min-width: 0; }
+.pp-contact .mono { overflow-wrap: anywhere; }
+.pp-role select { width: 100%; }
+.ptr.gone :is(.t, .s) { color: var(--muted); }
+.ptr.gone .av { filter: grayscale(1); }
+@media (max-width: 640px) {
+  /* One line: face, name, access, and "..."; email, links, and last seen follow under the name */
+  .ptable.people .ptr { grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: var(--sp-0); align-items: center; }
+  .ptable.people .pp-who { display: contents; }
+  .ptable.people .pp-contact, .ptable.people .pp-seen, .ptable.people .pp-id > .s { grid-column: 2 / -1; }
+  .ptable.people .pp-role { grid-column: 3; grid-row: 1; }
+  .ptable.people .ptr > .ptr-more { grid-column: 4; grid-row: 1; }
+  .ptable.people .pp-seen { color: var(--muted); }
 }
 /* Projects timeline: a legend, a dated grid, and one bar per project from start to target */
 .timeline { position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
@@ -2128,7 +2187,10 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 .prospect-note + .card { margin-top: var(--sp-4); }
 /* The operator's list: one card each, which stacks as it is on a phone */
 .signup-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-4); }
-.prospect { margin-bottom: var(--sp-3); display: grid; gap: var(--sp-2); }
+/* One rhythm for every card here: its parts a --card-gap apart, none with a margin of its own */
+.prospect { --card-gap: var(--sp-3); margin-bottom: var(--sp-3); display: grid; gap: var(--card-gap); }
+.prospect > * { margin: 0; }
+.prospect-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-3); min-width: 0; }
 .prospect-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
 .prospect-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
 .prospect-people { margin: 0; overflow-wrap: anywhere; }
@@ -2157,7 +2219,25 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 .facts { display: grid; gap: var(--sp-3); margin: 0; }
 .facts dt { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .facts dd { margin: var(--sp-0) 0 0; overflow-wrap: anywhere; }
-.contact-ways .facts { margin: 0 0 var(--sp-3); }
+/* Each way in is one row of one link (Primer's ActionList): icon, name, the detail at the right, hairlines between */
+.ways { list-style: none; margin: 0; padding: 0; }
+.ways li + li { border-top: 1px solid var(--line); }
+.way { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: var(--sp-2) 0; border: 0; background: none; color: var(--text); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.way .way-ico { color: var(--accent); }
+.way .way-n { font-weight: 600; }
+.way .way-d { min-width: 0; justify-self: end; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; text-align: right; }
+.way:is(:hover, :focus-visible) .way-n { color: var(--accent); }
+/* The week: a line worked out in Eastern time, then a row a day with its hours on a 24-hour track */
+.when-line { margin: 0 0 var(--sp-3); font-weight: 600; color: var(--muted); }
+.when-line.on { color: var(--ok); }
+.week { list-style: none; margin: 0 0 var(--sp-3); padding: 0; }
+.week li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.week li + li { border-top: 1px solid var(--line); }
+.week li[aria-current] { font-weight: 600; }
+.wk-day small { margin-left: var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+.wk-hours { font-size: var(--fs-sm); }
+.wk-track { position: relative; height: var(--sp-2); border-radius: var(--r-pill); background: var(--line); }
+.wk-track i { position: absolute; top: 0; bottom: 0; border-radius: var(--r-pill); background: var(--accent); }
 .stack-tight { display: grid; gap: var(--sp-2); justify-items: start; }
 .stack-tight > p { margin: 0; }
 .card.stack-tight { --card-gap: var(--sp-2); }
@@ -3055,6 +3135,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
    size at the end of the row, level with the greeting's last line, on every screen */
 .home-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-1); }
 .home-head .page-title { margin: 0; overflow-wrap: anywhere; }
+.home-sub { margin: var(--sp-0) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.home-sub i { font-style: normal; margin-inline: var(--sp-1); }
 .vm { position: relative; }
 .vm-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: 500 var(--fs-sm) var(--mono); cursor: pointer; }
 .vm-btn:hover, .vm-btn:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
@@ -3149,6 +3231,11 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* Ink centering: a short label in a box is trimmed to its cap height, so flex or grid centering puts the
    letters (not the font's line box, with its descender room) on the box's middle. Count pills sat 1px high */
 .ink-c { display: block; text-box: trim-both cap alphabetic; }
+/* The word a pill counts: read by a screen reader always, shown once the card's head has room (the calendar's
+   head is crowded, so its words wait for a wider card). Never a second line of head */
+.cw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@container tile (min-width: 22rem) { .head-counts:not(.long) .cw { position: static; width: auto; height: auto; overflow: visible; clip: auto; } }
+@container tile (min-width: 36rem) { .head-counts.long .cw { position: static; width: auto; height: auto; overflow: visible; clip: auto; } }
 .cpill.urgent { --k: var(--k-urgent); }
 .cpill.suggested { --k: var(--k-suggested); }
 .cpill.general { --k: var(--k-general); }
@@ -3728,33 +3815,14 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .rp > .rp-body > * { grid-column: 2; min-width: 0; justify-self: start; }
 .rp > .rp-body > :first-child { grid-row: 1; }
 .rp > .rp-body > * + * { margin-top: var(--sp-0); }
-/* Where anyone in the list has actions, every row keeps room for three, so access starts at one place all the way down */
-@media (min-width: 601px) { .rp-list:has(.act) > .rp-person > .rp-acts { display: flex; min-width: calc(3 * var(--ctl-h-sm) + 2 * var(--sp-2)); }
-  /* Level with the name and the access menu, however many lines follow */
-  .rp-person > .rp-acts { grid-row: 1; align-self: start; align-items: center; min-height: var(--ctl-h-sm); } }
 .rp > .rp-acts { display: flex; justify-content: flex-end; grid-column: 3; grid-row: 1 / span 4; }
 .rp .rp-t { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .rp .rp-s { font: var(--fs-xs) var(--mono); color: var(--muted); min-width: 0; }
 .file .rp-t { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 @media (pointer: coarse) { .file .rp-t.item-open { line-height: var(--hit); } }
-.rp-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
-/* A person: name and access on line one (access in a column of its own width, so it lines up from person to person), email and last seen on line two */
-.rp-person .rp-body > * { justify-self: stretch; }
-.rp-line1 { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; min-height: var(--ctl-h-sm); }
-@media (pointer: coarse) { .rp-line1 { min-height: var(--hit); } .rp-line3 a { display: inline-flex; align-items: center; min-height: var(--hit); } }
-.rp-role { width: calc(var(--sp-7) * 2); display: flex; align-items: center; justify-content: flex-start; }
-.rp-role select { width: 100%; }
-.rp-name, .rp-line2, .rp-line3 { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-2); align-items: center; }
-.rp-email { overflow-wrap: anywhere; }
-.rp-person.gone :is(.rp-t, .rp-s) { color: var(--muted); }
 /* A row with no actions has no trailing row */
 .rp > .rp-acts:not(:has(.act)) { display: none; }
 /* Files on a phone: the actions make a trailing row, the same padding below as the row has above */
 @media (max-width: 600px) {
   .rp.rp-wrap > .rp-acts { grid-column: 1 / -1; grid-row: auto; justify-self: end; margin-top: var(--sp-2); }
-  /* A person's actions sit under the access menu, so both end on the row's edge */
-  .rp.rp-person { grid-template-columns: auto minmax(0, 1fr); }
-  .rp.rp-person:has(.rp-line3) > .rp-acts { margin-top: 0; }
-  .rp-role { justify-content: flex-end; }
 }
-.rp-person.gone .av { filter: grayscale(1); }

@@ -3,7 +3,7 @@
 
 /** A link that leaves neon1, with a new tab only for web pages and the northeast arrow */
 export function OutLink({ href, title, className, children }: { href: string; title?: string; className?: string; children: React.ReactNode }) {
-  const opensApp = /^(mailto|tel):/i.test(href);
+  const opensApp = /^(mailto|tel|sms):/i.test(href);
   const arrow = <span className="out-arrow" aria-hidden="true" />;
   // The last word and the arrow wrap together, so the arrow never starts a line. A longer unbroken address may still break. One wrapper keeps the
   // space between the words where the link is a flex box, and a button stays whole

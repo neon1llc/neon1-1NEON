@@ -6,13 +6,12 @@ import type { AccessLevel } from "@1neon/domain";
 import { suspendText } from "@1neon/domain";
 import { OwnLinks } from "../components/OrgFace.tsx";
 import { AskDialog, useSuperAct } from "../components/Suspend.tsx";
-import { Act, Acts } from "../components/Act.tsx";
+import { RowMenu, type RowAction } from "../components/RowMenu.tsx";
 import { MemberActDialog, type MemberAct } from "../components/MemberActs.tsx";
-import { Ban, MailPlus, RotateCcw, ShieldCheck, UserCheck, UserX } from "lucide-react";
 import { useState } from "react";
 import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { ago, Avatar, useToast } from "../components/ui.tsx";
+import { ago, Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
@@ -45,6 +44,7 @@ export function People() {
   const members = useMembers(org.id);
   const refresh = useRefresh(org.id);
   const toast = useToast();
+  const ask = useAsk();
   useTopBar(<span>{org.name} · People</span>, [org.name]);
 
   // Change one member's access or status; the API keeps at least one admin
@@ -99,59 +99,57 @@ export function People() {
       <Stale reads={[members]} />
       {/* Until the list answers, no empty table */}
       {gate([members]) ?? (
-        /* One row per person: avatar; name and access on line one; email and when they were last seen on line two, under the name; actions at the end */
-        <ul className="rp-list" data-tour="people-list" aria-label="People">
+        /* One row per person, as a table like Projects: person with title; email and links; seen; access; and the row's "..." */
+        <div className="ptable people" role="table" aria-label="People" data-tour="people-list">
+          <div className="ptr head" role="row">
+            <span role="columnheader">Person</span><span role="columnheader">Email and links</span><span role="columnheader">Seen</span><span role="columnheader">Access</span><span role="columnheader"><span className="sr-only">Actions</span></span>
+          </div>
           {list.map((m) => {
             // Admins change others' access; nobody changes their own here, and neon1's access is neon1's to change
             const editable = canAdmin && m.userId !== me.user.id && (!m.neon1 || me.operator);
             const hasLinks = Boolean(m.linkedin || m.businessLinkedin || m.website);
+            // The row's actions, each opening its own dialog or asking first
+            const actions: RowAction[] = [
+              ...(canAdmin && m.status === "invited" ? [{ label: "Resend", run: () => void ask({ title: `Resend the invitation to ${m.email}?`, body: "They get the invitation email again.", yes: "Resend" }).then((yes) => { if (yes) void resend(m); }) }] : []),
+              ...(me.operator && !m.neon1 && m.status !== "deactivated" ? [m.suspended ? { label: "Recommission", run: () => setActing({ kind: "recommission", m }) } : { label: "Suspend", run: () => setActing({ kind: "suspend", m }) }] : []),
+              ...(!me.operator && m.suspended && (m.userId === me.user.id || access === "admin") ? [{ label: "Ask to recommission", run: () => setAsking(m) }] : []),
+              // Deactivate keeps the person's history; reactivate restores their access
+              ...(editable ? [m.status === "deactivated" ? { label: "Reactivate", run: () => setActing({ kind: "reactivate", m }) } : { label: m.status === "invited" ? "Cancel invitation" : "Deactivate", run: () => setActing({ kind: "deactivate", m }) }] : []),
+            ];
             return (
-              <li key={m.userId} id={`member-${m.userId}`} className={`rp rp-wrap rp-person${m.status === "deactivated" ? " gone" : ""}`}>
-                <span className="rp-lead"><Avatar id={m.userId} name={m.name || m.email} /></span>
-                <div className="rp-body">
-                  <div className="rp-line1">
-                    <span className="rp-name">
-                    <span className="rp-t">{m.name || <span className="muted">{m.status === "invited" ? "Name comes when they join" : "No name yet"}</span>}</span>
-                    {/* Who can't sign in, or only reads, is said beside the name */}
-                    {m.status === "invited" ? <span className="tag warn">invited {ago(m.invitedAt)}</span> : m.status === "deactivated" && <span className="tag">deactivated</span>}
-                    {/* A suspended account reads only. super suspends and lifts; the person, or an admin, asks for it back */}
-                    {m.suspended && <span className="tag warn" title={m.suspended.note || (m.userId === me.user.id || access === "admin" ? suspendText(m.suspended) : undefined)}>suspended</span>}
+              <div key={m.userId} id={`member-${m.userId}`} className={`ptr${m.status === "deactivated" ? " gone" : ""}`} role="row">
+                <span role="cell" className="pp-who">
+                  <Avatar id={m.userId} name={m.name || m.email} />
+                  <span className="pp-id">
+                    <span className="pp-name">
+                      <span className="t">{m.name || <span className="muted">{m.status === "invited" ? "Name comes when they join" : "No name yet"}</span>}</span>
+                      {/* Who can't sign in, or only reads, is said beside the name; a suspended account reads only (super lifts it, the person or an admin asks) */}
+                      {m.status === "invited" ? <span className="tag warn">invited {ago(m.invitedAt)}</span> : m.status === "deactivated" && <span className="tag">deactivated</span>}
+                      {m.suspended && <span className="tag warn" title={m.suspended.note || (m.userId === me.user.id || access === "admin" ? suspendText(m.suspended) : undefined)}>suspended</span>}
                     </span>
-                    <span className="rp-role">
-                      {editable && m.status !== "deactivated" ? (
-                        <select aria-label={`Access for ${m.email}`} value={m.access} onChange={(e) => void change(m, { access: e.target.value })} className="sel-sm">
-                          <option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option>
-                        </select>
-                      ) : m.neon1 ? <span className="tag client" title="super reaches every organization, and only super changes its access">super</span> : <span className="tag">{m.access}</span>}
-                    </span>
-                  </div>
-                  {m.title && <div className="rp-s rp-job">{m.title}</div>}
-                  <div className="rp-s rp-line2">
-                    <span className="mono rp-email">{m.email}</span>
-                    {m.status === "joined" && <span>seen {ago(m.lastSeenAt)}</span>}
-                    {/* Whether the invitation email actually went out */}
-                    {m.status === "invited" && m.invite && <span className={`invite-${m.invite.state}`}>{INVITE_STATE[m.invite.state]}</span>}
-                  </div>
-                  {hasLinks && <div className="rp-s rp-line3"><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></div>}
-                </div>
-                {/* The person's actions, each a two-press button that asks before acting */}
-                <span className="rp-acts">
-                  <Acts>
-                      {canAdmin && m.status === "invited" && <Act icon={MailPlus} label="Resend" confirm={{ title: `Resend the invitation to ${m.email}?`, body: "They get the invitation email again.", yes: "Resend" }} run={() => void resend(m)} />}
-                      {me.operator && !m.neon1 && m.status !== "deactivated" && (m.suspended
-                        ? <Act icon={ShieldCheck} label="Recommission" run={() => setActing({ kind: "recommission", m })} />
-                        : <Act icon={Ban} label="Suspend" tone="danger" run={() => setActing({ kind: "suspend", m })} />)}
-                      {!me.operator && m.suspended && (m.userId === me.user.id || access === "admin") && <Act icon={RotateCcw} label="Ask to recommission" run={() => setAsking(m)} />}
-                      {/* Deactivate keeps the person's history; reactivate restores their access */}
-                      {editable && (m.status === "deactivated"
-                        ? <Act icon={UserCheck} label="Reactivate" run={() => setActing({ kind: "reactivate", m })} />
-                        : <Act icon={UserX} label={m.status === "invited" ? "Cancel invitation" : "Deactivate"} tone="danger" run={() => setActing({ kind: "deactivate", m })} />)}
-                    </Acts>
+                    {m.title && <span className="s">{m.title}</span>}
+                  </span>
                 </span>
-              </li>
+                <span role="cell" className="pp-contact">
+                  <span className="s mono">{m.email}</span>
+                  {hasLinks && <span className="s"><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></span>}
+                </span>
+                {/* When they were last here; for someone invited, whether the email went out */}
+                <span role="cell" className="pp-seen small">
+                  {m.status === "joined" ? <span>{ago(m.lastSeenAt)}</span> : m.status === "invited" && m.invite ? <span className={`invite-${m.invite.state}`}>{INVITE_STATE[m.invite.state]}</span> : <span className="muted">–</span>}
+                </span>
+                <span role="cell" className="pp-role">
+                  {editable && m.status !== "deactivated" ? (
+                    <select aria-label={`Access for ${m.email}`} value={m.access} onChange={(e) => void change(m, { access: e.target.value })} className="sel-sm">
+                      <option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option>
+                    </select>
+                  ) : m.neon1 ? <span className="tag client" title="super reaches every organization, and only super changes its access">super</span> : <span className="tag">{m.access}</span>}
+                </span>
+                <span role="cell" className="ptr-more">{actions.length > 0 && <RowMenu label={`More for ${m.name || m.email}`} actions={actions} />}</span>
+              </div>
             );
           })}
-        </ul>
+        </div>
       )}
       <MemberActDialog kind={acting?.kind} m={acting?.m} org={org.name} admins={list.filter((x) => x.access === "admin" && x.status !== "deactivated").length} onClose={() => setActing(undefined)} go={doAct} />
       {asking && <AskDialog open onClose={() => setAsking(undefined)} tid={org.id} scope="account" userId={asking.userId} whose={asking.userId === me.user.id ? "your account" : `${asking.name || asking.email}'s account`} />}
