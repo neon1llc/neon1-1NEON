@@ -61,7 +61,7 @@ export function SheetLayout(p: WorkLayoutProps) {
     const state = p.editable && open;
     const plan = state && p.operator;
     const owner = i.assigneeId ? p.membersById.get(i.assigneeId) : undefined;
-    const late = isOverdue(i, p.today) ? daysLate(i.dueDate) : 0;
+    const late = isOverdue(i, p.today) ? daysLate(i.dueDate, false, p.today) : 0;
     switch (prop) {
       case "kind": return <span className="tag">{p.kindLabel(i.kind)}</span>;
       case "status": {

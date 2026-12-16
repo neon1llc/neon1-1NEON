@@ -105,7 +105,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
   // One item's chip or bar in a week, over its columns and in its lane
   const chip = (week: readonly string[], s: WeekSlot<Item>) => {
     const i = s.item;
-    const late = isOverdue(i, p.today) ? daysLate(i.dueDate) : 0;
+    const late = isOverdue(i, p.today) ? daysLate(i.dueDate, false, p.today) : 0;
     const words = s.bar ? `${i.title}, ${dateLabel(i.startDate)} to ${dateLabel(i.dueDate)}` : `${i.title}, due ${dateLabel(i.dueDate)}`;
     const state = i.status === "done" ? "done" : late || i.status === "blocked" ? "late" : i.status === "doing" ? "doing" : "open";
     return (
@@ -187,7 +187,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
                             <li key={i.id} className={`wk-cal-row${i.status === "done" ? " is-done" : ""}`}>
                               <button type="button" className="item-open" onClick={() => { setMore(undefined); p.onOpen(i); }}>{i.title}</button>
                               {i.startDate && i.startDate < day && <span className="small muted">from {dateLabel(i.startDate)}</span>}
-                              {isOverdue(i, p.today) && <span className="small due-late">{daysLate(i.dueDate)}d late</span>}
+                              {isOverdue(i, p.today) && <span className="small due-late">{daysLate(i.dueDate, false, p.today)}d late</span>}
                               {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
                             </li>
                           ))}
@@ -212,7 +212,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
                 <li key={i.id} className={`wk-cal-row${i.status === "done" ? " is-done" : ""}`}>
                   <button type="button" className="item-open" onClick={() => p.onOpen(i)}>{i.title}</button>
                   {i.startDate && i.startDate < day && <span className="small muted">from {dateLabel(i.startDate)}</span>}
-                  {isOverdue(i, p.today) && <span className="small due-late">{daysLate(i.dueDate)}d late</span>}
+                  {isOverdue(i, p.today) && <span className="small due-late">{daysLate(i.dueDate, false, p.today)}d late</span>}
                   {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
                 </li>
               ))}

@@ -225,10 +225,12 @@ export function stageAge(iso: string) {
 }
 
 
-/** Whole days an open project is past its target date; 0 when it isn't, or has none */
-export function daysLate(target: string | undefined, closed = false) {
+/** Whole days an open project is past its target date; 0 when it isn't, or has none. `today` (YYYY-MM-DD, the
+ * organization's own day) counts from that day, as the overdue checks do; without it, the device's day */
+export function daysLate(target: string | undefined, closed = false, today?: string) {
   if (!target || closed) return 0;
-  return Math.max(0, Math.round((new Date(new Date().toDateString()).getTime() - Date.parse(`${target}T00:00`)) / 86_400_000));
+  const from = today ? Date.parse(`${today}T00:00`) : new Date(new Date().toDateString()).getTime();
+  return Math.max(0, Math.round((from - Date.parse(`${target}T00:00`)) / 86_400_000));
 }
 
 /** A target date for lists: the date, and in red how far past it an open project is, in words not color alone */

@@ -52,7 +52,7 @@ export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p
   const shows = (k: Prop) => k !== skip && p.view.props.includes(k);
   const owner = item.assigneeId ? p.membersById.get(item.assigneeId) : undefined;
   // Late as lists say it (Target in ui.tsx): the date and the days past it, in red
-  const late = isOverdue(item, p.today) ? daysLate(item.dueDate) : 0;
+  const late = isOverdue(item, p.today) ? daysLate(item.dueDate, false, p.today) : 0;
   const why = waitsOn(item);
   const roll = p.rollups.get(item.id);
   const prio = priorityOf(item);

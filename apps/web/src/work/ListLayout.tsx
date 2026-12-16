@@ -60,7 +60,7 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
   const { view, rollups, today, labelsById, membersById, deliverablesById, partsById } = p;
   const shows = (k: (typeof view.props)[number]) => view.props.includes(k);
   const closed = isFinished(item.status);
-  const late = isOverdue(item, today) ? daysLate(item.dueDate) : 0;
+  const late = isOverdue(item, today) ? daysLate(item.dueDate, false, today) : 0;
   const Icon = ICONS[item.status as keyof typeof ICONS] ?? Circle;
   const owner = item.assigneeId ? membersById.get(item.assigneeId) : undefined;
   const labels = (item.labelIds ?? []).map((id) => labelsById.get(id)).filter((l) => l !== undefined);
