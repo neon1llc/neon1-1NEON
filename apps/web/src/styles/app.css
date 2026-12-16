@@ -1515,7 +1515,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .cal-head .section-h { margin: 0; }
 .cal-nav { display: flex; align-items: center; gap: var(--sp-1); }
 .cal-nav .icon-btn { width: 32px; height: 32px; }
-.cal-jump { --sel-in: var(--sp-2); width: auto; height: 32px; padding-block: 0; min-width: 112px; font: var(--fs-xs) var(--mono); border-radius: var(--r-pill); }
+.cal-title { display: flex; align-items: center; min-width: 0; }
+.cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: 32px; padding-block: 0; min-width: 112px; font: var(--fs-md) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
 .cal-late { margin: var(--sp-1) 0 0; }
 .strip.month { margin-top: var(--sp-3); }
 .strip.month .day { font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
@@ -1599,16 +1600,16 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* A stage section a link arrived at is marked for a moment */
 .stage-sec { scroll-margin-top: calc(var(--top-h) + var(--sp-4)); border-radius: var(--r-sm); transition: background .6s ease; }
 .stage-sec.is-target { background: var(--accent-soft); }
-/* A long name stays on one line and the list beside its dates scrolls sideways, with the dates held in place */
-.cal .agenda > *, .cal .ag-group, .cal .ag-group .fold-body { min-width: 0; } /* a grid item would otherwise widen to its longest line and push the card sideways */
-/* The fold body scrolls; the list inside is one grid as wide as its longest row, and each row is a subgrid of
-   it, so dates, titles, and kinds are columns that line up down the list */
-.cal .ag-group .fold-body { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
-.cal .ag-group ul { width: max-content; min-width: 100%; grid-template-columns: 64px max-content auto; }
-/* Lines keep to one line and the fold body above scrolls them together; a per-line scroller drew hairlines at each line's end on iPhone */
-.cal .ag-group li > :is(a, .t, .s, .linkish) { white-space: nowrap; }
-.cal .ag-group li > time { position: sticky; left: 0; z-index: 1; align-self: stretch; background: var(--panel); }
-@media (max-width: 520px) { .cal .ag-group ul { grid-template-columns: 64px max-content; } }
+/* Nothing in a Home card scrolls sideways. The date is a fixed column; the title and its meta wrap inside their own
+   columns (a grid item is allowed to shrink, and a long unbroken word breaks) */
+.cal .agenda > *, .cal .ag-group, .cal .ag-group .fold-body, .cal .ag-group ul, .cal .ag-group li { min-width: 0; }
+.cal .ag-group ul { grid-template-columns: 64px minmax(0, 1fr) fit-content(40%); }
+.cal .ag-group li > :is(a, .t, .s, .linkish) { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.cal .ag-group li > time { position: static; }
+@media (max-width: 520px) {
+  .cal .ag-group ul { grid-template-columns: 52px minmax(0, 1fr); }
+  .cal .ag-group li > .s { grid-column: 2; }
+}
 .cal-day-head { flex-wrap: wrap; }
 .cal-day-head .btn { white-space: nowrap; }
 
@@ -2819,7 +2820,12 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .site-link.site-end { min-width: 44px; }
   :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { min-height: 44px; }
   :root:root :is(.ag-group.fold, details.history) > summary { padding-block: var(--sp-3); min-height: 44px; box-sizing: border-box; }
-  .ag-group li a, .ag-group li button.linkish, .guide-links li > a, .guide-links li > button.linkish, .glance li > a { display: inline-flex; align-items: center; min-height: 44px; }
+  .guide-links li > a, .guide-links li > button.linkish, .glance li > a { display: inline-flex; align-items: center; min-height: 44px; }
+  /* A row is as tall as a touch target, with the padding above and below it, so the title sits against its meta */
+  .ag-group li { padding-block: var(--sp-3); }
+  /* The touch layer stays inside its row and its column, so a card never has a sideways scroll to reach it */
+  .ag-group li :is(a, .linkish) { position: relative; }
+  .ag-group li :is(a, .linkish)::after { content: ""; position: absolute; inset: calc((var(--sp-6) + var(--sp-3) - var(--sp-5)) / -2) 0; }
   .row-menu-btn, .icon-act { width: 44px; min-width: 44px; height: 44px; }
   .glance .g-meta a { display: flex; align-items: center; min-height: 44px; }
   /* A project's key and name run as one line of text (a flex link split them into columns and broke the key);
@@ -3006,7 +3012,10 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .cpill.general { --k: var(--k-general); }
 /* Something urgent hidden from view: the pill fills, so it reads before its number does */
 .cpill.urgent.part { background: var(--k); color: var(--panel); }
-.tile-counts { position: absolute; top: -11px; right: var(--sp-4); z-index: 2; cursor: default; }
+/* In a card's header, after the title and on its line (HomeGrid draws them there) */
+.head-counts { margin-inline-start: var(--sp-2); cursor: default; }
+.head-counts .cpill { height: var(--sp-5); min-width: var(--sp-5); } /* whole pixels, so the pill centres on the title's line to the pixel in every engine */
+:is(h1, h2, h3, [data-count-host]):has(> .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }
 
 /* Arrange mode: a hand to pick a card up; held, it lifts and closes the hand */
 .hg-bar { position: sticky; top: calc(var(--topbar, 64px) + var(--sp-2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); font: var(--fs-sm) var(--mono); color: var(--accent); }

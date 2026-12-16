@@ -104,14 +104,17 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
     <section id="coming-up" className="card coming cal" data-tour="coming-up" aria-busy={cal.isFetching}>
       {/* The month's name, and the ways to move: back, forward, Today, or straight to a month */}
       <div className="cal-head">
-        <h2 className="section-h" aria-live="polite">{monthName(shown)}</h2>
+        {/* The month is named once: the picker carries it in full, and the heading is for screen readers */}
+        <div className="cal-title" data-count-host>
+          <h2 className="sr-only" aria-live="polite">{monthName(shown)}</h2>
+          <select className="cal-jump" value={shown} onChange={(e) => go(e.target.value)} aria-label="Go to a month">
+            <option key="current-month-default" value={currentMonth}>{monthName(currentMonth)}</option>
+            {jumps.filter((m) => m !== currentMonth).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+          </select>
+        </div>
         <div className="cal-nav">
           {!thisMonth && <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(today.slice(0, 7))}>Today</button>}
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, -1))} aria-label={`Previous month, ${monthName(shiftMonth(shown, -1))}`} title="Previous month"><Arr mixed /></button>
-          <select className="cal-jump" value={shown} onChange={(e) => go(e.target.value)} aria-label="Go to a month">
-            <option key="current-month-default" value={currentMonth}>{monthName(currentMonth, "short")}</option>
-            {jumps.map((m) => <option key={m} value={m}>{monthName(m, "short")}</option>)}
-          </select>
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, 1))} aria-label={`Next month, ${monthName(shiftMonth(shown, 1))}`} title="Next month"><Arr dir="right" mixed /></button>
         </div>
       </div>
