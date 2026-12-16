@@ -159,7 +159,7 @@ export function LiveBar({ player }: { player: Player }) {
             {/* The chapter playing, which opens the list of them. Under it, only the player's own state
                 (paused, skipping ahead): the narration itself is the band under the controls */}
             <button className="live-now" onClick={openList} aria-expanded={list} aria-controls="live-list">
-              <span className="live-title">{v.idle || (v.skipping && player.focused) ? show.title : v.done ? `${show.title} · the end` : `${v.index + 1}/${player.sections.length} · ${v.title}`}</span>
+              <span className="live-title">{v.idle || (v.skipping && player.focused) ? show.title : v.done ? `${show.title} · the end` : <><span className="live-count">{v.index + 1}/{player.sections.length} · </span>{v.title}</>}</span>
               {v.note && !v.idle && !v.done && !v.skipping && <span className="live-note">{v.note}</span>}
               <Arr mixed className="live-caret" />
             </button>
@@ -209,7 +209,6 @@ export function LiveBar({ player }: { player: Player }) {
             {resumeAt !== undefined && <button className="live-btn" onClick={() => void player.start(0)}>Start from the beginning</button>}
             <a className="live-btn" href="/1NEON/demo/">Try it yourself instead</a>
           </div>
-          <p className="live-card-foot">Everything here is made up and stays in this browser. The bar above pauses, steps between chapters, and changes the speed. Space and the arrow keys do the same.</p>
         </Card>
       )}
 

@@ -793,7 +793,7 @@ export const FULL: Show = {
     heading: `Meet ${owner}`,
     text: [
       S.voice.intro,
-      `You'll watch ${owner} sign in with a code from an email, set up alerts, invite a teammate, start a project, compare ${live === 1 ? "the recommendation" : `${optionsWord} with their prices`}, sign for one, pay the deposit, follow the work${S.revision ? ", approve a change after a test fails" : ""}, check the result, take the handover, and pay the final invoice. A line under the controls says what's happening, and thoughts appear beside the cursor. Every name, number, and file is made up.`,
+      `You'll watch ${owner} sign in with a code from an email, set up alerts, invite a teammate, start a project, compare ${live === 1 ? "the recommendation" : `${optionsWord} with their prices`}, sign for one, pay the deposit, follow the work${S.revision ? ", approve a change after a test fails" : ""}, check the result, take the handover, and pay the final invoice.`,
     ],
   },
   end: "That's a whole project, start to finish.",

@@ -77,7 +77,7 @@ describe("identity", () => {
 });
 
 
-// Awake is everyone's theme until they choose otherwise
+// A sample person has the default look until they choose another
 describe("theme", () => {
   it("reads a stored legacy \"system\" theme as awake", async () => {
     const uid = (await repo.userIdForEmail("tomas@harborlineoutfitters.example"))!;
@@ -88,7 +88,7 @@ describe("theme", () => {
 
   it("keeps device matching once chosen, and refuses the old value", async () => {
     const me = await call("tomas@harborlineoutfitters.example", "GET", "/me");
-    expect(me.json.user.theme).toBe("awake");
+    expect(me.json.user.theme).toBe("providence");
     const saved = await call("tomas@harborlineoutfitters.example", "PATCH", "/me", { version: me.json.user.version, theme: "device" });
     expect(saved.json.theme).toBe("device");
     expect((await call("tomas@harborlineoutfitters.example", "GET", "/me")).json.user.theme).toBe("device");
