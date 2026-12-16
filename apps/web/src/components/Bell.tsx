@@ -4,17 +4,17 @@
 // reads that one only; "Mark all read" reads the rest. Choices for email and text live in the profile.
 
 
-import { BellIcon, CheckCheck } from "lucide-react";
+import { BellIcon, CheckCheck, Receipt } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { NOTIFY_GROUPS, type AuditEvent, type Layer, type Level } from "@1neon/domain";
+import { DEFAULT_TIME_ZONE, NOTIFY_GROUPS, todayIn, type AuditEvent, type Layer, type Level } from "@1neon/domain";
 import { api } from "../lib/api.ts";
 import { read } from "../lib/reads.ts";
 import { gate, Stale } from "./Reads.tsx";
 import { useMembers } from "../lib/hooks.ts";
-import { ago, layerSlug } from "./ui.tsx";
-import { useSession } from "./Shell.tsx";
+import { Avatar, dateLabel, layerSlug } from "./ui.tsx";
+import { useOrg, useSession } from "./Shell.tsx";
 import { Act } from "./Act.tsx";
 
 
@@ -41,6 +41,19 @@ interface Notes { unread: number; events: Note[] }
 const SHORT: Record<string, string> = { files: "Files", access: "People", decisions: "Decisions", billing: "Billing", workflow: "Stages", messages: "Messages", comments: "Comments", updates: "Updates" };
 const GROUP_LABEL = new Map(NOTIFY_GROUPS.map((g) => [g.id, SHORT[g.id] ?? g.label]));
 
+/** The day a moment falls on in the organization's time zone, as 2026-12-16 */
+const dayIn = (tz: string, iso: string) => todayIn(tz, new Date(iso));
+/** The notifications under one heading: Today, Yesterday, then the weekday within the week, else the date (GitHub's and Linear's inbox) */
+export function dayHeading(tz: string, day: string, now = new Date()) {
+  const today = todayIn(tz, now);
+  if (day === today) return "Today";
+  const days = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000);
+  if (days === 1) return "Yesterday";
+  return days < 7 ? new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "long", timeZone: "UTC" }) : dateLabel(day);
+}
+/** The clock time of a moment in the organization's time zone */
+const clock = (tz: string, iso: string) => new Date(iso).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: tz });
+
 
 /** The bell and its list for one organization; checks every 20 seconds and when the tab returns */
 export function Bell({ tid, slug }: { tid: string; slug: string }) {
@@ -49,6 +62,7 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   // The caller's own signed records come back too, marked as theirs
   const myId = useSession().user.id;
+  const tz = useOrg()?.org.timeZone ?? DEFAULT_TIME_ZONE;
   const q = useQuery({ queryKey: ["notes", tid], queryFn: () => read<Notes>(`/t/${tid}/notifications`, { unread: "number", events: "array" }), refetchInterval: 20_000 });
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -107,27 +121,47 @@ export function Bell({ tid, slug }: { tid: string; slug: string }) {
           {/* "Nothing yet" only when the list really answered empty; a failure says so instead */}
           <Stale reads={[q]} />
           {wait ?? (!q.data?.events.length && <p className="muted small bell-empty">Nothing yet. Others' changes appear here.</p>)}
-          {!wait && <ul>
-            {q.data?.events.map((e) => {
-              const href = hrefOf(slug, e.link);
-              const body = (
-                <>
-                  <span className="dot" aria-hidden="true" />
-                  <span className="what">
-                    <span className="sum">{e.unread && <span className="sr-only">Unread: </span>}{e.summary}</span>
-                    <span className="muted small">{e.actorId === "stripe" ? "The payment page" : e.actorId === myId ? "You, a copy for your records" : names.get(e.actorId) ?? "Someone"} · {ago(e.at)}<span className={`tag why${e.level === "critical" ? " imp" : ""}`} title="Why it reached you: you follow this kind of change under Notifications on your profile">{GROUP_LABEL.get(e.group) ?? "Update"}</span></span>
-                  </span>
-                </>
-              );
-              // Each one opens what it's about; with nowhere left to go, an unread one can still be marked read
+          {!wait && (() => {
+            // Newest first already, so a day's notes are one run
+            const days: { day: string; notes: Note[] }[] = [];
+            for (const e of q.data?.events ?? []) {
+              const day = dayIn(tz, e.at);
+              const last = days[days.length - 1];
+              if (last?.day === day) last.notes.push(e); else days.push({ day, notes: [e] });
+            }
+            return days.map(({ day, notes }) => {
+              const heading = dayHeading(tz, day);
+              const timed = heading === "Today" || heading === "Yesterday";
               return (
-                <li key={e.id} className={`lvl-${e.level}${e.unread ? " new" : ""}`}>
-                  {href ? <Link to={href} className="note" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
-                    : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note">{body}</span>}
-                </li>
+                <section key={day} aria-label={heading}>
+                  <h3 className="bell-day">{heading}</h3>
+                  <ul>
+                    {notes.map((e) => {
+                      const href = hrefOf(slug, e.link);
+                      const who = e.actorId === "stripe" ? "The payment page" : e.actorId === myId ? "You, a copy for your records" : names.get(e.actorId) ?? "Someone";
+                      const body = (
+                        <>
+                          {e.actorId === "stripe" ? <span className="bell-pay" aria-hidden="true"><Receipt size={14} /></span> : <Avatar id={e.actorId} name={who} size={24} />}
+                          <span className="what">
+                            <span className="sum">{e.unread && <span className="sr-only">Unread: </span>}{e.summary}</span>
+                            <span className="muted small">{who}{timed && ` · ${clock(tz, e.at)}`}<span className={`tag why${e.level === "critical" ? " imp" : ""}`} title="Why it reached you: you follow this kind of change under Notifications on your profile">{GROUP_LABEL.get(e.group) ?? "Update"}</span></span>
+                          </span>
+                          <span className="dot" aria-hidden="true" />
+                        </>
+                      );
+                      // Each one opens what it's about; with nowhere left to go, an unread one can still be marked read
+                      return (
+                        <li key={e.id} className={`lvl-${e.level}${e.unread ? " new" : ""}`}>
+                          {href ? <Link to={href} className="note" onClick={() => { readOne(e); setOpen(false); }} onAuxClick={() => readOne(e)}>{body}</Link>
+                            : e.unread ? <button type="button" className="note" onClick={() => readOne(e)}>{body}</button> : <span className="note">{body}</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
               );
-            })}
-          </ul>}
+            });
+          })()}
           <p className="bell-foot small"><Link to="/me#notifications" onClick={() => setOpen(false)}>Choose what reaches you</Link></p>
         </div>
       )}

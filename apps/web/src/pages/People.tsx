@@ -10,7 +10,7 @@ import { RowMenu, type RowAction } from "../components/RowMenu.tsx";
 import { MemberActDialog, type MemberAct } from "../components/MemberActs.tsx";
 import { useState } from "react";
 import { gate, Stale } from "../components/Reads.tsx";
-import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
+import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
@@ -45,7 +45,7 @@ export function People() {
   const refresh = useRefresh(org.id);
   const toast = useToast();
   const ask = useAsk();
-  useTopBar(<span>{org.name} · People</span>, [org.name]);
+  useTopBar(<Trail full={<>{org.name} · People</>} short={org.name} />, [org.name]);
 
   // Change one member's access or status; the API keeps at least one admin
   const change = async (m: MemberRow, patch: Record<string, unknown>) => {

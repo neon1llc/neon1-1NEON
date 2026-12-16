@@ -13,6 +13,8 @@ export interface RowAction {
   run: () => void;
   // Why it can't be taken now: the action stays listed, with the reason under it, and does nothing
   reason?: string;
+  // Red, for what can't be undone
+  danger?: boolean;
 }
 
 /** The dots button and its menu; `label` names the row for screen readers ("More for FLOW-1") */
@@ -41,7 +43,7 @@ export function RowMenu({ label, actions }: { label: string; actions: RowAction[
       {open && (
         <div className="row-menu-list" role="menu">
           {actions.map((a) => (
-            <button key={a.label} type="button" role="menuitem" aria-disabled={a.reason ? true : undefined} onClick={() => { if (a.reason) return; setOpen(false); a.run(); }}>{a.label}{a.reason && <small>{a.reason}</small>}</button>
+            <button key={a.label} type="button" role="menuitem" className={a.danger ? "danger" : undefined} aria-disabled={a.reason ? true : undefined} onClick={() => { if (a.reason) return; setOpen(false); a.run(); }}>{a.label}{a.reason && <small>{a.reason}</small>}</button>
           ))}
         </div>
       )}

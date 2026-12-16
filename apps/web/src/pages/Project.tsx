@@ -21,7 +21,7 @@ import { MarkupList } from "../components/Markup.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
-import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
+import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, Due, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
@@ -94,10 +94,7 @@ export function ProjectPage() {
   const nav = useNavigate();
   // Breadcrumb plus the avatars of anyone editing in this project
   useTopBar(
-    <span>
-      <Link to={`/o/${summary.slug}/projects`}>Projects</Link> / {key}
-      {detail.data && <Presence edits={detail.data.edits} />}
-    </span>,
+    <Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / {key}</>} up={{ label: "Projects", to: `/o/${summary.slug}/projects` }} extra={detail.data && <Presence edits={detail.data.edits} />} />,
     [key, summary.slug, detail.data?.edits.map((e) => e.userId + e.recordId).join()],
   );
   // The list first (it turns the key into an ID), then the project; a failure says so with Try again

@@ -9,7 +9,7 @@ import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
-import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
+import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
@@ -70,7 +70,7 @@ export function Projects() {
   useEffect(() => { if (asked) setView(asked); }, [asked]);
   // A phase link shows the list unless it asks for the Board, which then shows that phase's band
   useEffect(() => { if (askedLayer && view === "board" && asked !== "board") setView("list"); }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
-  useTopBar(<span>{org.name} · Projects</span>, [org.name]);
+  useTopBar(<Trail full={<>{org.name} · Projects</>} short={org.name} />, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
   // Who a row names: the viewer as "You", a member by name, and nobody for someone no longer here
   const me = useSession();

@@ -6,8 +6,8 @@
 import { BasisLine, itemRefusal, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
-import { RotateCcw, Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, DEMO, HttpError, clashed } from "../lib/api.ts";
 import { problem, useMembers, useProject, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { useOpenItem } from "../lib/itemRoute.ts";
@@ -24,7 +24,7 @@ import "../work/planning.css";
 import { gate } from "./Reads.tsx";
 import { useDeleteItem } from "./deleteItem.ts";
 import { useOrg, useSession } from "./Shell.tsx";
-import { ago, Avatar, ConflictDialog, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
+import { ago, Avatar, ConflictDialog, dateLabel, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
 import { Act } from "./Act.tsx";
 export { useDeleteItem };
 import { useWrite } from "./Write.tsx";
@@ -182,10 +182,48 @@ export function useMayEdit(item: Item) {
 }
 
 
+// The round mark a state carries in the Work list (work/ListLayout.tsx), so a status reads the same here; one with none reads as an open circle
+const STATE_ICONS = { backlog: CircleDashed, open: Circle, doing: CircleDot, blocked: CircleAlert, done: CircleCheck, cancelled: Ban } as const;
+
+/** One fact: its name in a fixed column, its value beside it. The control inside is the field itself, with no box at rest */
+function Fact({ label, mark, empty, children }: { label: string; mark?: ReactNode; empty?: boolean; children: ReactNode }) {
+  return (
+    <label className={`fact${empty ? " is-empty" : ""}`}>
+      <span className="fact-k">{label}</span>
+      <span className="fact-v">{mark}{children}</span>
+    </label>
+  );
+}
+
+/** A fact nobody here can change: plain text, no box */
+function FactText({ label, mark, empty, children }: { label: string; mark?: ReactNode; empty?: boolean; children: ReactNode }) {
+  return (
+    <div className={`fact${empty ? " is-empty" : ""}`}>
+      <span className="fact-k">{label}</span>
+      <span className="fact-v">{mark}<span className="fact-t">{children}</span></span>
+    </div>
+  );
+}
+
+/** A date as a fact. An empty one says "No date" over the same control: iPhone paints today's date in pale digits otherwise,
+ * which reads as a date someone set. Pressing it opens the picker */
+function DateFact({ label, value, max, editable, onChange }: { label: string; value: string; max?: string; editable: boolean; onChange: (v: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  if (!editable) return <FactText label={label} empty={!value}>{value ? dateLabel(value) : "No date"}</FactText>;
+  return (
+    <label className={`fact fact-date${value ? "" : " is-empty"}`}>
+      <span className="fact-k">{label}</span>
+      <span className="fact-v">
+        <input ref={input} type="date" value={value} max={max} onChange={(e) => onChange(e.target.value)} onClick={() => { try { input.current?.showPicker?.(); } catch { /* the browser has no picker to open, or one is open */ } }} />
+        {!value && <span className="fact-none" aria-hidden="true">No date</span>}
+      </span>
+    </label>
+  );
+}
 
 
 /**
- * The panel for one item; closes on Escape, a backdrop tap, or Close.
+ * The panel for one item; closes on Escape, a backdrop tap, or the X. Typed text that is not saved asks first.
  *
  * Editing works against the version the panel opened with (`base`), not whatever the 15-second
  * refresh last brought in. A clean draft follows newer versions; a dirty one is never replaced, the
@@ -202,6 +240,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const mayDelete = useMayDelete(item);
   const deleteItem = useDeleteItem(path);
   const toast = useToast();
+  const ask = useAsk();
   const refresh = useRefresh(org.id);
   const members = useMembers(org.id);
   const write = useWrite();
@@ -243,6 +282,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     }
   }, [open, dirty, item, base.version]);
   const newer = item.version > base.version ? item : undefined;
+  // Typed text that isn't saved is never dropped silently: closing (the X, Escape, the backdrop) asks first. Status, owner, and the
+  // other facts save as they change, so only typing counts. A close after a save, a delete, or an archive has nothing to lose
+  const leave = async () => !(canWrite && dirty) || ask({ title: "Discard your changes?", yes: "Discard", danger: true });
+  const requestClose = async () => { if (open && await leave()) onClose(); };
   const nameOf = (uid?: string) => members.data?.find((m) => m.userId === uid)?.name || "Someone";
   // Drop the local edit and continue from the newest record the panel knows of
   const takeTheirs = (theirs: Item) => {
@@ -333,7 +376,6 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       toast(problem(e));
     }
   });
-  const ask = useAsk();
   // Deleting a comment asks first, like every delete
   const deleteComment = async (id: string) => {
     if (!(await ask({ title: "Delete this comment?", body: "It's deleted for everyone on this project.", yes: "Delete", danger: true }))) return;
@@ -345,18 +387,26 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     }
   };
   const active = members.data?.filter((m) => m.status !== "deactivated") ?? [];
+  const owner = draft.assigneeId ? members.data?.find((m) => m.userId === draft.assigneeId) : undefined;
+  const editStatus = canWrite && base.status !== "approved";
+  const StateIcon = STATE_ICONS[draft.status as keyof typeof STATE_ICONS] ?? Circle;
+  const stateMark = <StateIcon className="fact-mark" data-state={draft.status} size={16} aria-hidden="true" />;
   return (
-    <Dialog open={open} onClose={onClose} label={`${label}: ${item.title}`} className="sheet item-panel">
+    <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
       <div className="panel-head">
         <p className="eyebrow">{label}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
         <div className="pl-head">
-          {/* Put finished work away, or bring it back: neon1's. A refusal shows its reason in the menu */}
-          {me.operator && planned && (() => {
+          {/* Put finished work away, or bring it back (neon1's), and delete. A refusal shows its reason in the menu */}
+          {(() => {
             const choice = archiveChoice(item);
-            return <RowMenu label="More" actions={[{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? archive.put(item).then((ok) => ok && onClose()) : archive.restore(item)) }]} />;
+            const actions = [
+              ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? archive.put(item).then((ok) => ok && onClose()) : archive.restore(item)) }] : []),
+              ...(mayDelete ? [{ label: "Delete", danger: true, run: () => void remove() }] : []),
+            ];
+            return actions.length ? <RowMenu label="More" actions={actions} /> : null;
           })()}
-          <button className="icon-act" onClick={onClose} aria-label="Close" autoFocus><X size={18} aria-hidden="true" /></button>
+          <button className="icon-act" onClick={() => void requestClose()} aria-label="Close" autoFocus><X size={18} aria-hidden="true" /></button>
         </div>
       </div>
       {/* Someone saved while this draft was dirty: the draft stays, and the person decides */}
@@ -371,24 +421,54 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       ) : <h2>{item.title}</h2>}
       {/* Made with "Make a to-do" in a page (components/PageItems.tsx): back to the words it came from */}
       {typeof item.fields.page === "string" && (
-        <p className="helper"><button type="button" className="linkish" onClick={() => { onClose(); write.open({ pid: item.projectId, id: String(item.fields.page) }); }}>Made from a page</button></p>
+        <p className="helper"><button type="button" className="linkish" onClick={() => void leave().then((ok) => { if (ok) { onClose(); write.open({ pid: item.projectId, id: String(item.fields.page) }); } })}>Made from a page</button></p>
       )}
-      {/* Status, owner, and due date in one compact grid */}
-      <div className="props">
-        <label>Status
-          <select value={draft.status} disabled={!canWrite || base.status === "approved"} onChange={(e) => setProp("status", e.target.value)}>
-            {[...new Set([draft.status, ...choices])].map((s) => <option key={s} value={s}>{statusWord(base.kind, s)}</option>)}
-          </select>
-        </label>
-        <label>Owner
-          <select value={draft.assigneeId} disabled={!canWrite} onChange={(e) => setProp("assigneeId", e.target.value)}>
-            <option value="">No one yet</option>
-            {active.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
-          </select>
-        </label>
-        <label>Due
-          <input type="date" value={draft.dueDate} disabled={!canWrite} onChange={(e) => setProp("dueDate", e.target.value)} />
-        </label>
+      {/* Status, owner, and due date as facts (Linear's issue page): the name on the left, the field on the right, no box until it is pointed at */}
+      <div className="facts">
+        {editStatus ? (
+          <Fact label="Status" mark={stateMark}>
+            <select value={draft.status} onChange={(e) => setProp("status", e.target.value)}>
+              {[...new Set([draft.status, ...choices])].map((s) => <option key={s} value={s}>{statusWord(base.kind, s)}</option>)}
+            </select>
+          </Fact>
+        ) : <FactText label="Status" mark={stateMark}>{statusWord(base.kind, draft.status)}</FactText>}
+        {canWrite ? (
+          <Fact label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>
+            <select value={draft.assigneeId} onChange={(e) => setProp("assigneeId", e.target.value)}>
+              <option value="">No one yet</option>
+              {active.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
+            </select>
+          </Fact>
+        ) : <FactText label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>{owner ? owner.name || owner.email : "No one yet"}</FactText>}
+        <DateFact label="Due" value={draft.dueDate} editable={canWrite} onChange={(v) => setProp("dueDate", v)} />
+        {planned && (
+          <>
+            {canWrite ? (
+              <Fact label="Priority" empty={draft.priority === "none"}>
+                <select value={draft.priority} onChange={(e) => setProp("priority", e.target.value)}>
+                  {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_WORDS[p]}</option>)}
+                </select>
+              </Fact>
+            ) : <FactText label="Priority" empty={draft.priority === "none"}>{PRIORITY_WORDS[draft.priority] ?? draft.priority}</FactText>}
+            <DateFact label="Start" value={draft.startDate} max={draft.dueDate || undefined} editable={canWrite} onChange={(v) => setProp("startDate", v)} />
+            {(me.operator || draft.partId) && (canWrite && me.operator ? (
+              <Fact label="Part" empty={!draft.partId}>
+                <select value={draft.partId} onChange={(e) => setProp("partId", e.target.value)}>
+                  <option value="">None</option>
+                  {(parts ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </Fact>
+            ) : <FactText label="Part" empty={!draft.partId}>{(parts ?? []).find((s) => s.id === draft.partId)?.name ?? "None"}</FactText>)}
+            {(me.operator || draft.deliverableId) && (canWrite && me.operator ? (
+              <Fact label="Deliverable" empty={!draft.deliverableId}>
+                <select value={draft.deliverableId} onChange={(e) => setProp("deliverableId", e.target.value)}>
+                  <option value="">None</option>
+                  {(deliverables ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </Fact>
+            ) : <FactText label="Deliverable" empty={!draft.deliverableId}>{(deliverables ?? []).find((d) => d.id === draft.deliverableId)?.name ?? "None"}</FactText>)}
+          </>
+        )}
       </div>
       {/* A request's decision, quietly; neon1 decides here as in the inbox */}
       {item.kind === "request" && (() => {
@@ -403,32 +483,6 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {/* Priority, dates, and where the work sits in the plan. Deliverable and part are neon1's to set */}
       {planned && (
         <>
-          <div className="props props-plan">
-            <label>Priority
-              <select value={draft.priority} disabled={!canWrite} onChange={(e) => setProp("priority", e.target.value)}>
-                {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_WORDS[p]}</option>)}
-              </select>
-            </label>
-            <label>Start
-              <input type="date" value={draft.startDate} max={draft.dueDate || undefined} disabled={!canWrite} onChange={(e) => setProp("startDate", e.target.value)} />
-            </label>
-            {(me.operator || draft.partId) && (
-              <label>Part
-                <select value={draft.partId} disabled={!canWrite || !me.operator} onChange={(e) => setProp("partId", e.target.value)}>
-                  <option value="">None</option>
-                  {(parts ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </label>
-            )}
-            {(me.operator || draft.deliverableId) && (
-              <label>Deliverable
-                <select value={draft.deliverableId} disabled={!canWrite || !me.operator} onChange={(e) => setProp("deliverableId", e.target.value)}>
-                  <option value="">None</option>
-                  {(deliverables ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </label>
-            )}
-          </div>
           {labels && <Labels tid={org.id} pid={pid} labels={labels} selected={draft.labelIds} onChange={(ids) => setNow({ labelIds: ids })} editable={canWrite} onManage={canWrite ? () => setManaging(true) : undefined} />}
           {projectItems && <BlockedLine item={item} items={projectItems} tid={org.id} pid={pid} />}
         </>
@@ -449,18 +503,11 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           <Relations item={item} items={projectItems} tid={org.id} pid={pid} editable={canWrite} onOpen={openItem} />
         </>
       )}
-      {(canWrite || mayDelete) && (
-        <div className="actions">
-          {canWrite && <button className="btn btn-primary" disabled={!dirty || !draft.title.trim() || saving || (base.kind === "metric" && Boolean(numberProblem(draft.f.baseline ?? "") || numberProblem(draft.f.target ?? "")))} onClick={() => void save(base.version)}>{saving ? "Saving…" : "Save"}</button>}
-          <button className="btn btn-ghost" onClick={onClose}>Close</button>
-          {mayDelete && <button className="btn btn-danger" style={{ marginLeft: "auto" }} onClick={() => void remove()}><Trash2 size={15} aria-hidden="true" /> Delete</button>}
-        </div>
-      )}
       {/* The conversation: newest at the bottom, like a chat */}
       <h3 className="section-h">Comments</h3>
-      {/* "No comments yet" only once the thread answered; a failure says so with Try again */}
+      {/* A failure says so with Try again; with no comments yet, only the box shows */}
       {gate([thread], { compact: true, what: "Loading comments…" })}
-      <ul className="comments">
+      {(thread.data?.comments.length ?? 0) > 0 && <ul className="comments">
         {thread.data?.comments.map((cm) => (
           <li key={cm.id}>
             <Avatar id={cm.authorId} name={cm.authorName} size={24} />
@@ -471,11 +518,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             {mayOn(cm.authorId, "delete", "read") && <Act icon={Trash2} label="Delete" tone="danger" title="Delete comment" run={() => void deleteComment(cm.id)} />}
           </li>
         ))}
-        {thread.data && thread.data.comments.length === 0 && <li className="muted small">No comments yet.</li>}
-      </ul>
+      </ul>}
       <form className="comment-box" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void comment(); }}>
         <textarea aria-label="Write a comment" placeholder="Write a comment" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={4000} />
-        <button className="btn btn-ghost btn-sm" disabled={!note.trim() || posting}>{posting ? "Sending…" : "Send"}</button>
+        <button className={`btn btn-sm ${note.trim() ? "btn-primary" : "btn-ghost"}`} disabled={!note.trim() || posting}>{posting ? "Sending…" : "Send"}</button>
       </form>
       {/* What happened to it and who did it, newest first, worded like Home's recent activity */}
       {(thread.data?.history.length ?? 0) > 0 && (
@@ -494,6 +540,13 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         onTakeTheirs={() => conflict && takeTheirs(conflict)}
         onClose={() => setConflict(undefined)}
       />
+      {/* Typed and not yet saved: the bar holds to the panel's foot, so Save is never scrolled away */}
+      {canWrite && dirty && (
+        <div className="save-bar">
+          <button className="btn btn-primary" disabled={!draft.title.trim() || saving || (base.kind === "metric" && Boolean(numberProblem(draft.f.baseline ?? "") || numberProblem(draft.f.target ?? "")))} onClick={() => void save(base.version)}>{saving ? "Saving…" : "Save"}</button>
+          <button className="btn btn-ghost" onClick={() => setDraft(draftOf(base))}>Discard</button>
+        </div>
+      )}
     </Dialog>
   );
 }

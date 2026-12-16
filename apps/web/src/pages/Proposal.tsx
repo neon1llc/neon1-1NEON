@@ -7,15 +7,15 @@
 
 import { PageIndex } from "../components/PageIndex.tsx";
 import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, hoursRange, hoursText, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
-import { FileText, Printer } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
-import { useOrg, useTopBar } from "../components/Shell.tsx";
+import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { downloadDocx, FICTIONAL, type Acceptance } from "../lib/docx.ts";
 import { problem, useMembers, useProject, useProjects } from "../lib/hooks.ts";
+import { DocTools } from "../components/ReportFrame.tsx";
 import { Wm } from "../components/Wordmark.tsx";
 
 // A long date, the way a letter writes it
@@ -64,7 +64,7 @@ export function ProposalPage() {
   const base = `/o/${summary.slug}/projects/${key}`;
   // A quick fix's one revision is its quote: the same frozen document, named for what it is
   const quick = isQuickFix(projects.data?.find((p) => p.key === key));
-  useTopBar(<span><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / {quick ? "Quote" : "Proposal"}</span>, [key, summary.slug, quick]);
+  useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / {quick ? "Quote" : "Proposal"}</>} up={{ label: key ?? "Project", to: base }} />, [key, summary.slug, quick]);
   const out = { to: base, label: "Back to the project" };
   const waitList = gate([projects], { out });
   if (waitList) return waitList;
@@ -146,14 +146,8 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
   return (
     <>
       {/* Only on screen: the way back, print or save, and Word */}
-      <div className="pp-tools">
-        <Link className="btn btn-ghost btn-sm" to={`${base}/needs#options`}>{quick ? "Back to the quote" : "Back to options"}</Link>
-        <span style={{ display: "flex", gap: "var(--sp-2)", flexWrap: "wrap" }}>
-          {/* A quick fix has no Word copy: the quote is read here, or printed */}
-          {rev && !quick && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void docx()}><FileText size={15} aria-hidden="true" /> Download Word</button>}
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => window.print()}><Printer size={15} aria-hidden="true" /> Print or save as PDF</button>
-        </span>
-      </div>
+      {/* A quick fix has no Word copy: the quote is read here, or printed */}
+      <DocTools label="Proposal actions" back={{ to: `${base}/needs#options`, label: quick ? "Back to the quote" : "Back to options" }} onWord={rev && !quick ? () => void docx() : undefined} />
       {/* Where this copy stands: a draft, an earlier revision, or one past its price check */}
       {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. I issue it as a numbered revision before an option can be approved.</p>}
       {older && <p className="pp-state" role="status">This is an earlier revision. <Link to={`${base}/proposal`}>Read the latest, r{latestRev}</Link>.</p>}

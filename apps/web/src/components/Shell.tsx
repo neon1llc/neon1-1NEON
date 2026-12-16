@@ -610,6 +610,19 @@ function NotMember() {
 
 // The top bar's content is set by the page in view
 const Crumbs = createContext<(c: ReactNode) => void>(() => undefined);
+/** The top bar's trail as data. A desktop shows the whole way (`full`); a phone shows only the way back: one link with the left arrow naming
+ * the parent (`up`), or, on a top-level page, the organization's name alone (`short`). The title on the page already names the page.
+ * `extra` (who else is here) shows at every width */
+export function Trail({ full, up, short, extra }: { full: ReactNode; up?: { label: string; to: string }; short?: string; extra?: ReactNode }) {
+  return (
+    <span className="trail">
+      <span className="trail-full">{full}</span>
+      {up ? <Link className="trail-up" to={up.to} aria-label={`Back to ${up.label}`}><Arr /><span className="trail-word">{up.label}</span></Link> : short && <span className="trail-short">{short}</span>}
+      {extra}
+    </span>
+  );
+}
+
 /** Pages set their breadcrumb trail and presence avatars in the top bar */
 export function useTopBar(node: ReactNode, deps: unknown[]) {
   const set = useContext(Crumbs);

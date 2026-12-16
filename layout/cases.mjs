@@ -90,6 +90,13 @@ export const CASES = [
     ["me-new-device", "/me", { fresh: true }],
     ["all-contact", "/all/contact"],
   ]),
+  // The shell's overlays, opened by pressing what opens them
+  ...each(["operator", "admin"], [
+    ["item-panel", P("TANK-1", "/work?layout=list"), { click: ".wk-title >> nth=2" }],
+    ["bell", `${O}/workspace`, { click: ".bell-btn" }],
+    ["palette", `${O}/workspace`, { click: ".search-btn", type: "lock" }],
+    ["palette-empty", `${O}/workspace`, { click: ".search-btn" }],
+  ]),
   ...each(["admin"], [
     ["proposal", P("SRC-1", "/proposal")],
     ["agreement", `${O}/agreement`],

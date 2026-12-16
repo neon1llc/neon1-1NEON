@@ -16,7 +16,7 @@ import { LinksCard, wantsLinks } from "../components/LinksCard.tsx";
 import { ComingUp } from "../components/ComingUp.tsx";
 import { Problem, Stale } from "../components/Reads.tsx";
 import { useHelp } from "../components/Help.tsx";
-import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
+import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { ago, Arr, Changes, dateLabel, daysLate, Due, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
 import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
@@ -113,7 +113,7 @@ export function WorkspacePage() {
   // The charts' numbers, the same read Neo uses
   const charts = useQuery({ queryKey: ["insights", org.id], queryFn: () => read<Charts>(`/t/${org.id}/insights`, { work: "object", decisions: "object", measures: "object", weeks: "array", byHealth: "object" }) });
   const keep = useQuery({ queryKey: ["keep", org.id], queryFn: () => read<Keep>(`/t/${org.id}/keep`, {}), enabled: prospect && !me.operator });
-  useTopBar(<span>{org.name}</span>, [org.name]);
+  useTopBar(<Trail full={<>{org.name}</>} short={org.name} />, [org.name]);
   const c = ws.data?.counts;
   const first = (me.user.name || "").split(" ")[0];
   // Home's "Where can I see your business?" ask, until it's answered or put away

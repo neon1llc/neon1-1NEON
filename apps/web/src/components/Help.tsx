@@ -229,11 +229,12 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
         <button type="button" className="icon-act sheet-close" onClick={() => setSheet(false)} aria-label="Close help"><X size={18} aria-hidden="true" /></button>
         <p className="eyebrow">Help · {g.title}</p>
         <h2>{g.purpose}</h2>
-        <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>
-        <div className="actions">
+        {/* What you can do leads: the tours sit right under what the page is for, then the list */}
+        <div className="actions help-tours">
           {g.tour.length > 0 && <button className="btn btn-primary" onClick={() => { setSheet(false); setTimeout(() => runTour(g.tour), 250); }}>Tour this page</button>}
           <button className="btn btn-ghost" onClick={welcomeTour}>Full tour</button>
         </div>
+        <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>
         <p className="small muted"><Link to="/faqs" onClick={() => setSheet(false)}>FAQs</Link> · <Link to={loc.pathname.startsWith("/all/") ? "/all/contact" : "/contact"} onClick={() => setSheet(false)}>Contact neon1</Link> · <Link to="/example" onClick={() => setSheet(false)}>Sample project</Link> · <a href="/1NEON/live">Walkthrough</a></p>
       </Dialog>
       {/* First sign-in: offer the tour, with remind-me and skip */}
@@ -247,10 +248,11 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
             {nameLeft && nameError && <p className="small field-error" id="welcome-name-error" role="status">{nameError}</p>}
           </div>
         )}
-        <div className="actions stack-sm">
+        {/* The tour first, full width; the two ways to put it off side by side under it, quiet */}
+        <div className="welcome-acts">
           <button className="btn btn-primary" onClick={() => (nameError ? setNameLeft(true) : welcomeTour())}>Start the tour</button>
-          <button className="btn btn-ghost" onClick={() => { setWelcome(false); void saveTour("later"); }}>Remind me next time</button>
-          <button className="btn btn-ghost" onClick={() => { setWelcome(false); void saveTour("done"); }}>Skip</button>
+          <button className="btn" onClick={() => { setWelcome(false); void saveTour("later"); }}>Remind me next time</button>
+          <button className="btn" onClick={() => { setWelcome(false); void saveTour("done"); }}>Skip</button>
         </div>
         <p className="small muted">You can replay it anytime from <b>?</b> at the top right, or from your profile.</p>
       </Dialog>

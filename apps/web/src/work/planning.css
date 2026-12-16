@@ -100,7 +100,3 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
   .pl-subadd input, .pl-mrow input { font-size: var(--fs-input); }
 }
 
-
-/* --- The panel's plan fields: two to a row, so a part or deliverable name keeps one line --- */
-.props-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.props-plan select { text-overflow: ellipsis; white-space: nowrap; }
