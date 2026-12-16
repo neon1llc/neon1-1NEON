@@ -319,3 +319,13 @@ describe("small print joins", () => {
     expect(src).toContain("{dots(r.key, `issued ");
   });
 });
+
+describe("Work's layout switch", () => {
+  const work = readFileSync(join(__dirname, "../work/work.css"), "utf8");
+  it("sizes its names by the bar, not the window, so it never runs past the bar with or without the rail", () => {
+    expect(work).toContain(".wk-bar { container: wk-bar / inline-size; }");
+    // Wider than the five names in mono (556px) and than the longest pressed one, Spreadsheet (332px on touch, under 21rem)
+    expect(work).toMatch(/@container wk-bar \(max-width: 36rem\) \{\s*\.wk-layouts button:not\(\[aria-pressed="true"\]\) span \{ position: absolute;/);
+    expect(work).toMatch(/@container wk-bar \(max-width: 21rem\) \{\s*\.wk-layouts button span \{ position: absolute;[^}]*clip-path: inset\(50%\)/);
+  });
+});
