@@ -472,12 +472,13 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
           <ul className="im-list im-due">
             {due.map((i) => (
                 <li key={i.id}>
-                  <span className="im-what">
-                    <Link to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
-                    {waitsOn(i) && <span className="small muted">Waiting on {waitsOn(i)}</span>}
+                  <Link className="im-title" to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
+                  {/* The title takes its row on a phone; the tag, the date, and the reason follow on one line */}
+                  <span className="im-meta">
+                    {i.status === "blocked" && <span className="tag warn">{statusWord(i.kind, i.status)}</span>}
+                    <Due date={i.dueDate} late={daysLate(i.dueDate, false, today)} />
+                    {waitsOn(i) && <span className="small muted im-why">Waiting on {waitsOn(i)}</span>}
                   </span>
-                  {i.status === "blocked" && <span className="tag warn">{statusWord(i.kind, i.status)}</span>}
-                  <Due date={i.dueDate} late={daysLate(i.dueDate, false, today)} />
                 </li>
             ))}
           </ul>
@@ -640,9 +641,13 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           <div className="fact-line">
             <span className="small muted">Target date</span>
             {canWrite ? (
-              <input className="fact-control" type="date" aria-label="Target date" value={p.targetDate ?? ""}
-                onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
-            ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
+              <span className={`fact-date${p.targetDate ? "" : " is-empty"}`}>
+                <input className="fact-control" type="date" aria-label="Target date" value={p.targetDate ?? ""}
+                  onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
+                {/* An empty date says so in words: iPhone paints today's date in pale digits, which reads as one someone set */}
+                {!p.targetDate && <span className="fact-none" aria-hidden="true">No date</span>}
+              </span>
+            ) : <span className={`small${p.targetDate ? "" : " muted"}`}>{p.targetDate ? dateLabel(p.targetDate) : "No date"}</span>}
           </div>
           {/* The workflow: this project's own choice, or the one its type or the organization's default gives it.
               The client's editors pick it while the project is in Needs; once work runs, only neon1 changes it */}

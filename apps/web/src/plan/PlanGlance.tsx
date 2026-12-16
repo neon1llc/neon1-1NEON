@@ -28,13 +28,15 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
       <ul className="plan-g-list">
         {part && (
           <li className="plan-g-item">
-            <span className="im-what"><b>{part.name}</b><span className="small muted">{timingWords(part, today)}</span><span className="small mono">{progressWords(part.progress)}</span></span>
+            <span className="plan-g-top"><b>{part.name}</b><span className="small mono">{progressWords(part.progress)}</span></span>
+            <span className="small muted">{timingWords(part, today)}</span>
             <Bar progress={part.progress} />
           </li>
         )}
         {next && due && (
           <li className="plan-g-item">
-            <span className="im-what"><b>{next.name}</b><span className={`small ${due.late ? "due-late" : "muted"}`}>{due.late > 0 ? lateWords(due.late) : due.text}</span><span className="small mono">{progressWords(next.progress)}</span></span>
+            <span className="plan-g-top"><b>{next.name}</b><span className="small mono">{progressWords(next.progress)}</span></span>
+            <span className={`small ${due.late ? "due-late" : "muted"}`}>{due.late > 0 ? lateWords(due.late) : due.text}</span>
             <Bar progress={next.progress} />
           </li>
         )}
