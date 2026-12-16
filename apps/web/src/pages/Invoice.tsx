@@ -10,7 +10,7 @@ import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
 import { InvoiceDispute } from "../components/Dispute.tsx";
 import { gate } from "../components/Reads.tsx";
-import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
+import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { FICTIONAL } from "../lib/docx.ts";
@@ -34,7 +34,7 @@ export function InvoicePage() {
   const me = useSession();
   const [pay, payPage] = usePay(`/t/${org.id}/projects/${pid}`);
   const base = `/o/${summary.slug}/projects/${key}`;
-  useTopBar(<span><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / Invoice</span>, [key, summary.slug]);
+  useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / Invoice</>} up={{ label: key ?? "Project", to: base }} />, [key, summary.slug]);
   const it = detail.data?.items.find((i) => i.id === iid && i.kind === "invoice");
   const f = it && InvoiceFields.parse(it.fields);
   const title = f?.number ?? "Invoice draft";

@@ -9,7 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { DropZone, FileList } from "../components/Files.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { useOrg, useTopBar } from "../components/Shell.tsx";
+import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { LAYERS, layerName } from "../components/ui.tsx";
 import { NEW_TAB } from "../lib/api.ts";
 import { dots } from "../lib/dots.ts";
@@ -29,7 +29,7 @@ interface DocsResponse {
 /** Upload with a project and layer chosen up front; browse by layer below */
 export function Documents() {
   const { org } = useOrg();
-  useTopBar(<span>{org.name} · Files</span>, [org.name]);
+  useTopBar(<Trail full={<>{org.name} · Files</>} short={org.name} />, [org.name]);
   // While any file is still being received or checked, ask again on a backoff (3s, growing to 30s) so a
   // file turns ready without a reload; it stops once every file has settled (AUTH-P02). The download
   // gate stays on the server: polling only shows the state it already decided

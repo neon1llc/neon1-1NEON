@@ -11,7 +11,7 @@ import { FileText, Printer } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
-import { useOrg, useTopBar } from "../components/Shell.tsx";
+import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { downloadDocx, FICTIONAL, type Acceptance } from "../lib/docx.ts";
@@ -64,7 +64,7 @@ export function ProposalPage() {
   const base = `/o/${summary.slug}/projects/${key}`;
   // A quick fix's one revision is its quote: the same frozen document, named for what it is
   const quick = isQuickFix(projects.data?.find((p) => p.key === key));
-  useTopBar(<span><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / {quick ? "Quote" : "Proposal"}</span>, [key, summary.slug, quick]);
+  useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / {quick ? "Quote" : "Proposal"}</>} up={{ label: key ?? "Project", to: base }} />, [key, summary.slug, quick]);
   const out = { to: base, label: "Back to the project" };
   const waitList = gate([projects], { out });
   if (waitList) return waitList;

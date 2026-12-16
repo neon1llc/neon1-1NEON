@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { FaceFacts, FaceForm } from "../components/OrgFace.tsx";
 import { SettingsWorkflows } from "./SettingsWorkflows.tsx";
-import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
+import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { NoteDialog, useSuperAct } from "../components/Suspend.tsx";
 import { ReportBug } from "../components/BugReport.tsx";
 import { Dialog, LAYERS, layerName, useAsk, useToast } from "../components/ui.tsx";
@@ -31,7 +31,7 @@ export function Settings() {
   const toast = useToast();
   // The place-and-link form, opened from the details card (any admin, prospects too)
   const [editFace, setEditFace] = useState(false);
-  useTopBar(<span>{org.name} · Settings</span>, [org.name]);
+  useTopBar(<Trail full={<>{org.name} · Settings</>} short={org.name} />, [org.name]);
   return (
     <>
       <h1 className="page-title">Settings</h1>

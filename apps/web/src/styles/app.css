@@ -253,6 +253,13 @@ a.org { text-decoration: none; }
 .crumb { font: var(--fs-sm) var(--mono); color: var(--muted); display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
 .crumb a { display: inline-flex; align-items: center; justify-content: center; min-width: var(--sp-5); min-height: var(--sp-5); color: var(--muted); text-decoration: none; }
 .crumb a:hover { color: var(--accent); }
+/* The trail (Shell.tsx Trail): the whole way on a desktop; on a phone only the way back, or the organization's name on a top-level page */
+.trail-up, .trail-short { display: none; }
+@media (max-width: 640px) {
+  .trail-full { display: none; }
+  .trail-short { display: inline; }
+  .trail-up { display: inline-flex; gap: var(--sp-1); }
+}
 .top .spacer { flex: 1; }
 .kbd { font: var(--fs-xs) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--sp-1); padding: 0 var(--sp-1); color: var(--muted); }
 /* The All clients banner, then page titles and section headings */
@@ -3619,7 +3626,8 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
   .neon-path.slim a, .neon-path.slim li:first-child a { padding-inline: var(--sp-2) var(--sp-1); }
   .neon-path.slim .np-name { font-size: var(--fs-xs); }
   .lens-bar a.on > svg { display: none; }
-  .top .crumb { visibility: hidden; } /* room for half a word at most; the menu has the same way back */
+  .top .crumb:not(:has(.trail-up)) { visibility: hidden; } /* room for half a word at most; the menu has the same way back */
+  .trail-short, .trail-word { display: none; } /* the back arrow keeps its 44px and its name for screen readers */
 }
 /* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
 .kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
