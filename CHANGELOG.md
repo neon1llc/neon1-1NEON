@@ -34,6 +34,7 @@
 - Workbench: a project can run as one shared page for notes, to-dos, and files, open until someone marks it done, instead of on NEON's stages. Switch either way from the Overview, or choose it when approving an option. It shows on the Board in Build, tagged Workbench.
 
 ### Changed
+- The menu opens in one timing: the drawer and its backdrop together, then each section's rule and its names in turn, with the icons still. Reduced motion shows it at once. Up, Down, Home, and End move between its rows, and Contact neon1 and your profile sit under a new Account name. The small round controls at the top and foot get a 44px tap area on touch. The admin menu moves the same way, and Escape returns focus to its button.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
 - Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
 - Trin always answers with the open project's summary in hand, and knows each project's stage.
