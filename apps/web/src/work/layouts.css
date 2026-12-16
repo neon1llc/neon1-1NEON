@@ -228,6 +228,11 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-tl-title { padding-inline: var(--sp-2); }
   .wk-sh-table th.wk-sh-title { min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
   .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: calc(var(--sp-3) + var(--sp-2)); }
+  /* The name gets the whole column, over two lines, and the dates are set from the item's panel */
+  .wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-2); }
+  .wk-tl-title .wk-dm { display: none; }
+  .wk-tl .wk-tl-title .wk-title { display: flex; align-items: center; min-height: var(--tl-row); line-height: normal; white-space: normal; overflow: visible; }
+  .wk-tl-title .wk-title > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: var(--sp-4); overflow-wrap: anywhere; }
 }
 
 

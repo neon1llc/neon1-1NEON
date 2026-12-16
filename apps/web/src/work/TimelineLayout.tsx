@@ -124,7 +124,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
     return (
       <div key={i.id} className={`wk-tl-row${nested.has(i.id) ? " is-child" : ""}`}>
         <div className="wk-tl-title">
-          <button type="button" className="item-open wk-title" title={words} onClick={() => p.onOpen(i)}>{i.title}</button>
+          <button type="button" className="item-open wk-title" title={words} onClick={() => p.onOpen(i)}><span>{i.title}</span></button>
           {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
         </div>
         <div className="wk-tl-track">
