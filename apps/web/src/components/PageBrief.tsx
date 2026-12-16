@@ -60,7 +60,7 @@ export function PageBrief({ project: p, base }: { project: Project; base: string
     <section className="card page-brief" aria-labelledby={`brief-${p.id}`}>
       <h2 className="card-h" id={`brief-${p.id}`}>{brief.head ?? "From the page"}</h2>
       {brief.lines.map((l, n) => <p key={n}>{l}</p>)}
-      <Link to={`${base}/page`}>Open the page</Link>
+      <Link className="tap-link" to={`${base}/page`}>Open the page</Link>
     </section>
   );
 }

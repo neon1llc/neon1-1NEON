@@ -159,6 +159,7 @@ export function Board({
   return (
     <>
     {/* One row of stages in workflow order; the phase a stage belongs to stays out of sight */}
+    <h2 className="sr">Stages</h2>
     <div className={`board${dragging ? " holding" : ""}`} role="list" aria-label="Stages">
             {groups.flatMap((g) => g.stages).map((s) => {
         const cards = byStage(s.id);

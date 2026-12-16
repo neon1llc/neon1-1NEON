@@ -67,7 +67,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
         {s.paused && <div><dt>Paused</dt><dd>Since {dateLabel(s.paused.at.slice(0, 10))}{s.paused.note ? `: ${s.paused.note}` : ""}</dd></div>}
         {s.ended && <div><dt>Ended</dt><dd>{dateLabel(s.ended.at.slice(0, 10))}: {s.ended.note}</dd></div>}
       </dl>
-      {(s.handover || s.ended) && <Link className="small" to={`/o/${org.slug}/projects/${project.key}/closeout`}>Closeout record</Link>}
+      {(s.handover || s.ended) && <Link className="small tap-link" to={`/o/${org.slug}/projects/${project.key}/closeout`}>Closeout record</Link>}
       </div>
       {op && !s.ended && !form && (
         <div className="actions">

@@ -462,7 +462,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
               );
             })}
           </ul>
-          {!isBench(p) && <Link className="small" to={`${base}/board`}>Board</Link>}
+          {!isBench(p) && <Link className="small tap-link" to={`${base}/board`}>Board</Link>}
         </section>
       )}
       {said.length > 0 && (
@@ -471,7 +471,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
           <ul className="im-list im-said">
             {said.map((u) => <li key={u.id}><span>{u.title}</span><span className="small muted">{ago(u.updatedAt)}</span></li>)}
           </ul>
-          <Link className="small" to={`${base}/updates`}>Updates</Link>
+          <Link className="small tap-link" to={`${base}/updates`}>Updates</Link>
         </section>
       )}
     </div>

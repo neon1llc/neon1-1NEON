@@ -3281,7 +3281,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-text a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .page-text ul[data-type="taskList"] { list-style: none; padding-left: var(--sp-1); }
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
-.page-text ul[data-type="taskList"] li > label { margin-top: var(--sp-1); }
+/* The box is a 24px target inside the editor, level with the first line */
+.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; }
+.page-text ul[data-type="taskList"] li > label > input { width: 24px; height: 24px; }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 /* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
@@ -3300,6 +3302,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-brief { margin: var(--sp-4) 0; display: grid; gap: var(--sp-1); }
 .page-brief .card-h { margin: 0; }
 .page-brief p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+/* A link standing on its own line under a list or card: a 24px target, 44px on touch */
+.tap-link { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) { .tap-link { min-height: 44px; } }
 .page-brief a { justify-self: start; margin-top: var(--sp-1); font-size: var(--fs-sm); }
 .page-mentions { position: absolute; z-index: 2; width: min(280px, 100%); max-height: 50vh; overflow-y: auto; margin: 0; padding: var(--sp-1); list-style: none; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); box-shadow: var(--shadow-pop); }
 .page-mentions.up { transform: translateY(-100%); }

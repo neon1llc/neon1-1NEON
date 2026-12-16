@@ -168,6 +168,10 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- Work's days late count from the organization's day, the same day that decides what is overdue, so a board card, a sheet row, a list row, and the calendar agree in every time zone.
+- A proposal's revision line in Files starts with its number, not a stray dot.
+- Home's calendar days on a touch screen: each day's 44px target takes half the gap on each side, so the seven days tile the row with no dead strip and no overlap.
+- Accessibility: the Board names its stages for screen readers again, an ungrouped Work list is no longer a second "Work" region, a status report's measures table scrolls by keyboard on a phone, a page's task boxes and the Board, Updates, Closeout record, and Open the page links are 24px targets (44px on touch), and a closeout row's date drops to its own line instead of widening the page.
 - A person's first line on People is one height whether it holds an access menu or a tag, so the gap to the details under it is the same on every row, and the links under a person reach 44px on a touch screen.
 - Home's calendar card no longer scrolls sideways on a phone or anywhere else: dates stay in their column and long titles wrap, with the same gap between a title and its kind on every row. A card's counts sit in its header beside the title instead of over its top edge, and the calendar shows its month once, in the picker.
 - Work and Plan, first review: touch targets reach 44px, icons sit centered in list rows, Back steps through layouts, the triage popover is spaced on the scale, Plan reads the same in every style, and phone tabs and timeline titles keep one line.

@@ -110,7 +110,7 @@ export function StatusReportPage() {
         </section>
         <section className="sr-section">
           <h2>Measures</h2>
-          {report.measures.length ? <table className="sr-measures"><thead><tr><th>Measure</th><th>Baseline</th><th>Latest</th><th>Target</th></tr></thead><tbody>{report.measures.map((measure) => <tr key={measure.title}><th scope="row">{measure.title}</th><td>{measure.baseline === undefined ? "—" : `${measure.baseline} ${measure.unit}`}</td><td>{measure.latest === undefined ? "—" : `${measure.latest} ${measure.unit}`}</td><td>{measure.target === undefined ? "—" : `${measure.target} ${measure.unit}`}</td></tr>)}</tbody></table> : <p className="sr-empty">No measures recorded.</p>}
+          {report.measures.length ? <table className="sr-measures" tabIndex={0} aria-label="Measures"><thead><tr><th>Measure</th><th>Baseline</th><th>Latest</th><th>Target</th></tr></thead><tbody>{report.measures.map((measure) => <tr key={measure.title}><th scope="row">{measure.title}</th><td>{measure.baseline === undefined ? "—" : `${measure.baseline} ${measure.unit}`}</td><td>{measure.latest === undefined ? "—" : `${measure.latest} ${measure.unit}`}</td><td>{measure.target === undefined ? "—" : `${measure.target} ${measure.unit}`}</td></tr>)}</tbody></table> : <p className="sr-empty">No measures recorded.</p>}
         </section>
         <section className="sr-section">
           <h2>Hours and approved price</h2>

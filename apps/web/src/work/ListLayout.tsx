@@ -123,7 +123,7 @@ export function ListLayout(p: WorkLayoutProps) {
       {p.groups.map((g) => {
         const shut = folded.has(g.key);
         return (
-          <section key={g.key} className="wk-group" aria-label={grouped ? g.label : "Work"}>
+          <section key={g.key} className="wk-group" aria-label={grouped ? g.label : undefined}>
             {grouped && (
               <h2 className="section-h wk-group-h">
                 <button type="button" aria-expanded={!shut} onClick={() => setFolded(new Set(shut ? [...folded].filter((k) => k !== g.key) : [...folded, g.key]))}>
