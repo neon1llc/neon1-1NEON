@@ -79,6 +79,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Dev only: Plain and Curtain now look different on a phone, not just in the labels (Plain fades the drawer in place; Curtain wipes it open; Draw still slides), the choice is kept in this browser and survives a sign-in redirect, the switch names the active option, and with Reduce Motion on each option keeps one short fade (Draw 120ms, Plain 80ms, Curtain 160ms) so they still differ.
 - The old Board and Timeline addresses, and a Board or Timeline you had chosen, open Work on that layout.
 - Phases read as words everywhere outside the NEON view.
 - A project's Needs leads with the decision in force, earlier ones under one fold.
