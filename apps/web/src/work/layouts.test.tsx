@@ -309,6 +309,8 @@ describe("what the layouts draw", () => {
     const html = renderToStaticMarkup(<BoardLayout {...props({}, WORK)} />);
     for (const w of ["Backlog", "To do", "In progress", "Blocked", "Done", "Cancelled"]) expect(html).toContain(`>${w} `);
     expect(html).toContain("Wire the portal");
+    expect(html).toContain('aria-label="Add to To do" aria-expanded="false"');
+    expect(html.match(/data-active="true"/g)).toHaveLength(2);
     expect(html).toContain("Bug");
     expect(html).toContain("High");
     expect(html).toContain("Portal");
