@@ -79,7 +79,6 @@
 - Search also finds work items by their details.
 
 ### Changed
-- Dev only: Plain and Curtain now look different on a phone, not just in the labels (Plain fades the drawer in place; Curtain wipes it open; Draw still slides), the choice is kept in this browser and survives a sign-in redirect, the switch names the active option, and with Reduce Motion on each option keeps one short fade (Draw 120ms, Plain 80ms, Curtain 160ms) so they still differ.
 - The old Board and Timeline addresses, and a Board or Timeline you had chosen, open Work on that layout.
 - Phases read as words everywhere outside the NEON view.
 - A project's Needs leads with the decision in force, earlier ones under one fold.
@@ -127,8 +126,7 @@
 - New project shows all five ways of working in one row on a wide screen. A project's Timeline sits in a centred column, and an invoice's dispute lines up with the invoice.
 - Your profile sits above the line at the foot of the menu, over report a bug and feedback.
 - Cards and panels stand off the page: a lighter surface and a soft two-step shadow in every look.
-- Dev only: the menu can open three ways, Draw (the default), Plain (one 180ms fade) or Curtain (a 280ms wipe), chosen with `?menu=plain|curtain|draw` or the small control over the menu footer. Production hosts always draw.
-- The menu opens in one timing: the drawer and its backdrop together, then each section's rule and its names in turn, with the icons still. Reduced motion shows it at once. Up, Down, Home, and End move between its rows, and Contact neon1 and your profile sit under a new Account name. The small round controls at the top and foot get a 44px tap area on touch. The admin menu moves the same way, and Escape returns focus to its button.
+- Up, Down, Home, and End move between the menu's rows, and Contact neon1 and your profile sit under a new Account name. The small round controls at the top and foot get a 44px tap area on touch. The admin menu does the same, and Escape returns focus to its button.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
 - Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
 - Trin always answers with the open project's summary in hand, and knows each project's stage.
