@@ -22,7 +22,7 @@ import { LabelsManager } from "./LabelsManager.tsx";
 import { WorkWait } from "./WorkWait.tsx";
 import { LAYOUTS, WarmLayouts } from "./layouts.tsx";
 import { PRIORITY_WORDS } from "./ListLayout.tsx";
-import { UnsavedBar, ViewTabs } from "./SavedViews.tsx";
+import { UnsavedBar, useStrip, ViewTabs } from "./SavedViews.tsx";
 import { TriageInbox } from "./Triage.tsx";
 import type { WorkLayoutProps } from "./types.ts";
 import { useWorkView } from "./useWorkView.ts";
@@ -125,6 +125,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
 
   const layout = LAYOUTS.find((l) => l.id === v.state.layout) ?? LAYOUTS[0]!;
   const Layout = layout.component;
+  const strip = useStrip<HTMLDivElement>(sp.get("inbox") ?? layout.id);
   const loading = membersLoading || labelsLoading || deliverablesLoading || partsLoading || viewsLoading;
   const wait = <WorkWait layout={layout.id} today={today} />;
   const props: WorkLayoutProps = {
@@ -149,7 +150,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
         display={<Display view={v.state} onChange={v.set} />}
         request={!operator && request}
         layouts={
-          <div className="switch wk-layouts" role="group" aria-label="Layout">
+          <div ref={strip} className="switch wk-layouts" role="group" aria-label="Layout">
             {LAYOUTS.map((l) => {
               const Icon = l.icon;
               return <button key={l.id} title={l.label} aria-label={l.label} type="button" aria-pressed={v.state.layout === l.id} onClick={() => v.set({ layout: l.id })}><Icon size={16} aria-hidden="true" /><span>{l.label}</span></button>;

@@ -44,13 +44,9 @@ function NameDialog({ title, start, yes, onDone, onClose, share }: { title: stri
 }
 
 
-/** The saved views of this project as tabs, after "All work". Each tab has a menu to rename or delete it. `triage` puts neon1's request inbox first in the strip, with the count waiting */
-export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { tid: string; views: SavedView[]; current?: string; onOpen: (v?: SavedView) => void; canChange: boolean; triage?: { count: number; on: boolean; open: () => void } }) {
-  const writes = useViewWrites(tid);
-  const toast = useToast();
-  const ask = useAsk();
-  const [renaming, setRenaming] = useState<SavedView>();
-  const strip = useRef<HTMLElement>(null);
+/** Keep the picked view or layout visible when its strip is narrower than the choices */
+export function useStrip<T extends HTMLElement>(selection?: string, views?: SavedView[]) {
+  const strip = useRef<T>(null);
   // Move only the strip. The menu opens outside it, clear of the scrolling edge
   useLayoutEffect(() => {
     const el = strip.current;
@@ -60,7 +56,7 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
       el.classList.toggle("after", el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
     };
     const reveal = () => {
-      const pick = el.querySelector<HTMLElement>(".wk-tab.on");
+      const pick = el.querySelector<HTMLElement>(".wk-tab.on, .wk-layouts > [aria-pressed=true]");
       if (pick && el.clientWidth) {
         const x = pick.getBoundingClientRect().left - el.getBoundingClientRect().left;
         if (x < 0 || x + pick.offsetWidth > el.clientWidth) el.scrollLeft += x + (pick.offsetWidth - el.clientWidth) / 2;
@@ -71,7 +67,18 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
     resize.observe(el);
     el.addEventListener("scroll", edges);
     return () => { resize.disconnect(); el.removeEventListener("scroll", edges); };
-  }, [current, triage?.on, views]);
+  }, [selection, views]);
+  return strip;
+}
+
+
+/** The saved views of this project as tabs, after "All work". Each tab has a menu to rename or delete it. `triage` puts neon1's request inbox first in the strip, with the count waiting */
+export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { tid: string; views: SavedView[]; current?: string; onOpen: (v?: SavedView) => void; canChange: boolean; triage?: { count: number; on: boolean; open: () => void } }) {
+  const writes = useViewWrites(tid);
+  const toast = useToast();
+  const ask = useAsk();
+  const [renaming, setRenaming] = useState<SavedView>();
+  const strip = useStrip<HTMLElement>(triage?.on ? "inbox" : current, views);
   if (!views.length && !triage) return null;
   const inbox = Boolean(triage?.on);
   return (

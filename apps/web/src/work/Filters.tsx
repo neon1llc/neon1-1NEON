@@ -6,7 +6,7 @@
 import { NONE, PRIORITY_ORDER, type ViewFilter } from "@1neon/domain";
 import { ListFilter, Search, X } from "lucide-react";
 import { flushSync } from "react-dom";
-import { useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Pop } from "./Pop.tsx";
 
 
@@ -72,10 +72,19 @@ export function Filters({ filter, onChange, options, operator, onManageLabels, l
   const [searching, setSearching] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const search = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
   const endSearch = () => {
-    flushSync(() => { setSearching(false); onChange({ text: undefined }); });
-    requestAnimationFrame(() => (search.current?.clientWidth ? search.current : field.current)?.focus());
+    returning.current = true;
+    setSearching(false);
+    onChange({ text: undefined });
   };
+  // The router can take more than a frame to clear the query. Wait for the button to be visible
+  useLayoutEffect(() => {
+    if (returning.current && !searching && !filter.text) {
+      returning.current = false;
+      (search.current?.clientWidth ? search.current : field.current)?.focus({ preventScroll: true });
+    }
+  }, [searching, filter.text]);
   // Which panel is open: the Add menu, or one filter's values
   const [open, setOpen] = useState<string>();
   const close = () => setOpen(undefined);
