@@ -840,7 +840,8 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .pcard { position: relative; }
 .pcard .name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 /* The card's "..." menu (Move to) sits at the end of its first line and takes no height of its own; it rides above the name's link layer */
-.pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc((1lh - var(--ctl-h-sm)) / 2); margin-inline-start: auto; }
+.pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc(-1 * var(--sp-2)); margin-inline-start: auto; }
+@media (pointer: coarse) { .pcard .k .row-menu { margin-block: calc(-1 * var(--sp-3)); } }
 .pcard .row-menu-list { right: 0; top: 100%; translate: none; margin-top: var(--sp-1); }
 .pcard .row-menu-btn { opacity: .65; }
 .pcard .move { position: relative; z-index: 1; display: inline-block; margin-top: var(--sp-2); }

@@ -245,7 +245,8 @@ export function Board({
               <h3><span className="nm">{s.name}</span></h3>
               <span className={`n${overLimit ? " over" : ""}`}>{cards.length}{s.wipLimit ? ` · limit ${s.wipLimit}` : ""}</span>
             </header>
-            {s.exit && <div className="exit">Done when: {s.exit}</div>}
+            {/* Always there, so every column has the same head rows to share */}
+            <div className="exit">{s.exit && `Done when: ${s.exit}`}</div>
             {/* Cards are held to move when the board is editable; the held one follows the pointer */}
             <div className="cards">
             {cards.map((p) => (
