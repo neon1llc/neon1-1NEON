@@ -7,7 +7,7 @@
 import { atEnd, findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import type { StatusReport } from "./statusReport.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
-import { bindNumbers, closeoutClosing, withUnit, daysFrom, distance, statusClosing, usd, waitingCount } from "./reportText.ts";
+import { bindNumbers, closeoutClosing, withUnit, daysFrom, distance, runIn, statusClosing, usd, waitingCount } from "./reportText.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -64,7 +64,7 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
   if (s.project.summary || s.requests.length || s.learned.length) bar("Discovery");
   if (s.project.summary) { sub("How it works today"); para(s.project.summary); }
   if (s.requests.length) { sub("What you asked for"); s.requests.forEach((r) => bullet(r.body ? `${r.title}. ${r.body}` : r.title)); }
-  if (s.learned.length) { sub("What we learned"); s.learned.forEach((q) => bullet(`${q.title} ${q.body}`)); }
+  if (s.learned.length) { sub("What we learned"); s.learned.forEach((q) => bullet(`${runIn(q.title)} ${q.body}`)); }
 
   if (s.project.outcome || s.measures.length || s.requirements.length) bar("Objectives");
   if (s.project.outcome) { sub("The result"); para(s.project.outcome); }

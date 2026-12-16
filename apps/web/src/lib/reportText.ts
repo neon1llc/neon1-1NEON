@@ -37,3 +37,6 @@ export const bindNumbers = (text: string) => text.replace(/(\S) (?=\d)/g, "$1\u0
 
 /** A value and its unit: "1 hour", "5 hours", "30 calls"; a plain plural unit loses its s when the value is exactly 1 */
 export const withUnit = (n: number | undefined, unit: string) => (n === undefined ? "\u2014" : `${n}${unit ? ` ${n === 1 && /^[a-z]{2,}s$/i.test(unit) ? unit.slice(0, -1) : unit}` : ""}`);
+
+/** A heading set in front of its answer on one line: it ends in a colon unless it already ends a sentence */
+export const runIn = (title: string) => (/[.:?!]$/.test(title.trim()) ? title.trim() : `${title.trim()}:`);

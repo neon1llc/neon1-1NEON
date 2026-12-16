@@ -10,6 +10,7 @@ import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
 import { Figures, longDate, Part, Points, Sheet, Sub } from "../components/Sheet.tsx";
+import { runIn } from "../lib/reportText.ts";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
@@ -191,7 +192,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           {s.learned.length > 0 && (
             <>
               <Sub>What we learned</Sub>
-              <Points>{s.learned.map((q, i) => <li key={i}><b>{q.title}</b> {q.body}</li>)}</Points>
+              <Points>{s.learned.map((q, i) => <li key={i}><b>{runIn(q.title)}</b> {q.body}</li>)}</Points>
             </>
           )}
         </Part>}

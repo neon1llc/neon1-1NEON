@@ -35,6 +35,8 @@ export interface Foot { kind: string; id?: string; title: string; date: string; 
 // The footer's type: the document's own fonts, which are in the page, so they are embedded in the PDF
 const MONO = `500 7.5pt "JetBrains Mono", ui-monospace, Menlo, monospace`;
 const BOX = "vertical-align: top; padding-top: 0.12in;";
+// The slogan's type is larger, so it starts 0.75pt higher to stand on the same line
+const MID = "vertical-align: top; padding-top: calc(0.12in - 0.75pt);";
 
 /** The page rule for a sheet's pages: Letter, the margins of the Knowledge Center's PDFs, and a footer in the bottom margin */
 function pageRule({ kind, id, title, date, note }: Foot) {
@@ -42,7 +44,7 @@ function pageRule({ kind, id, title, date, note }: Foot) {
   const name = title.length > 46 ? `${title.slice(0, 45)}…` : title;
   return `size: letter; margin: 0.65in 0.75in 0.85in;
     @bottom-left { content: ${cssText(left)} "\\A" ${cssText(name)}; white-space: pre; width: 33%; font: ${MONO}; color: #59625c; ${BOX} }
-    @bottom-center { content: "1 is glad to be of service."; white-space: nowrap; text-align: center; width: 34%; font: italic 600 8.5pt Figtree, "Segoe UI", system-ui, sans-serif; color: #246F38; ${BOX} }
+    @bottom-center { content: "1 is glad to be of service."; white-space: nowrap; text-align: center; width: 34%; font: italic 600 8.5pt Figtree, "Segoe UI", system-ui, sans-serif; color: #246F38; ${MID} }
     @bottom-right { content: ${cssText(date)} "\\A" counter(page) " / " counter(pages); white-space: pre; text-align: right; width: 33%; font: ${MONO}; color: #59625c; ${BOX} }`;
 }
 
@@ -87,12 +89,12 @@ export function Sheet({ kind, who, title, amount, line, sweep = false, foot, add
 }
 
 
-/** A row of figures on mist: a value over its label, for the few that have one */
+/** A row of figures on mist: a value over its label, then a note under the label for the few that have one, so the labels share a line */
 export function Figures({ items, label }: { items: { label: string; value: ReactNode; note?: ReactNode }[]; label?: string }) {
   if (!items.length) return null;
   return (
     <dl className="sh-figs" aria-label={label}>
-      {items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}{f.note && <small>{f.note}</small>}</dd></div>)}
+      {items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd>{f.note && <dd className="sh-fig-note">{f.note}</dd>}</div>)}
     </dl>
   );
 }
