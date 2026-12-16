@@ -421,6 +421,18 @@ describe("what the layouts draw", () => {
     expect(client).not.toContain("Dates for");
   });
 
+  it("names late work, uses measured progress, and marks finished and blocked milestones", async () => {
+    const { TimelineLayout } = await import("./TimelineLayout.tsx");
+    const html = renderToStaticMarkup(<TimelineLayout {...props({}, [...WORK,
+      item("x", { status: "done", dueDate: TODAY }), item("y", { status: "blocked", dueDate: TODAY }),
+    ])} />);
+    expect(html).toContain('class="wk-tl-bar is-doing is-late');
+    expect(html).toContain("--share:25%");
+    expect(html).toMatch(/title="Wire the portal, In progress, 1 of 4 done, [^"]*5d late"/);
+    for (const s of ["open", "done", "blocked"]) expect(html).toContain(`class="wk-tl-ms is-${s}`);
+    expect(html.match(/class="wk-tl-sample /g)).toHaveLength(4);
+  });
+
   it("registers the five layouts in order", async () => {
     const { LAYOUTS } = await import("./layouts.tsx");
     expect(LAYOUTS.map((l) => l.id)).toEqual(["list", "board", "sheet", "calendar", "timeline"]);

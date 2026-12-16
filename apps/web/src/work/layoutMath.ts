@@ -173,7 +173,10 @@ export function barSpan(i: Pick<Item, "startDate" | "dueDate">): { start: string
 export function timelineRange(items: readonly Pick<Item, "startDate" | "dueDate">[], today: string, zoom: Zoom, target?: string): { start: string; days: number } {
   const dates = [today, ...(target ? [target] : []), ...items.flatMap((i) => { const s = barSpan(i); return s ? [s.start, s.end] : []; })].sort();
   const pad = ZOOMS[zoom].pad;
-  const start = weekStart(addDays(dates[0]!, -Math.min(pad, 14)));
+  // Leave enough scale before today to place it a third of the way across even on a new project
+  const lead = addDays(today, -Math.ceil(ZOOMS[zoom].least / 3));
+  const earliest = addDays(dates[0]!, -Math.min(pad, 14));
+  const start = weekStart(earliest < lead ? earliest : lead);
   const end = addDays(dates.at(-1)!, pad);
   return { start, days: Math.min(MOST_DAYS, Math.max(ZOOMS[zoom].least, daysBetween(start, end) + 1)) };
 }
