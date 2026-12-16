@@ -690,7 +690,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {metrics.length === 0 && projectDocs.length === 0 ? (
           <section className="card project-empty-pair" aria-label="Measures and project files">
             <p className="small muted">No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</p>
-            <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="inline-upload" /></>}</p>
+            <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p>
           </section>
         ) : (
           <>
@@ -704,7 +704,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               {projectDocs.length ? <>
                 <FileList docs={docs.filter((d) => !d.layer)} />
                 {canWrite && <div className="actions file-acts"><UploadButton target={{ projectId: p.id }} label="Upload a project file" /></div>}
-              </> : <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="inline-upload" /></>}</p>}
+              </> : <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p>}
             </section>
           </>
         )}

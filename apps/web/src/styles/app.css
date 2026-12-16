@@ -3557,6 +3557,10 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 
 /* --- Overview: what's due next and what was last said, under the summary --- */
 .in-motion { display: grid; gap: var(--sp-4); margin-top: var(--sp-5); }
+/* The cards that follow Due dates and Summary keep the column's gap */
+.in-motion { margin-bottom: var(--sp-5); }
+.card + .decision { margin-top: var(--sp-5); }
+.decision .basis { margin-top: var(--sp-2); }
 .project-empty-pair { display: grid; gap: var(--sp-3); }
 .project-empty-pair p { margin: 0; }
 .inline-upload { display: inline-flex; min-height: var(--ctl-h-sm); vertical-align: middle; }
