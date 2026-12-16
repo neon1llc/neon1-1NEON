@@ -6,6 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { menuArrows } from "../lib/menukeys.ts";
+import { MenuMotionSwitch } from "./MenuMotionSwitch.tsx";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
@@ -1067,6 +1068,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="lbl"><Wm /></span>
           </a>
           {open && <MenuThemeControls theme={me.user.theme} kind="family" />}
+          {open && <MenuMotionSwitch />}
         </div>
       </aside>
       <div className="main" inert={behind}>
