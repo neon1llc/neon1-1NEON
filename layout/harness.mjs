@@ -143,5 +143,9 @@ export async function open(page, base, c) {
     await page.evaluate(() => localStorage.removeItem("layout.welcome"));
     await settle(page);
   }
+  // A state that needs a press (an open panel, the bell, the search box with letters in it)
+  if (c.click) { await page.locator(c.click).first().click({ timeout: 8000 }); await page.waitForTimeout(500); }
+  if (c.type) { await page.keyboard.type(c.type); await page.waitForTimeout(400); }
+  if (c.click || c.type) await settle(page);
   if (c.follow) { const href = await page.locator(c.follow).first().getAttribute("href"); await page.goto("about:blank"); await page.goto(`${base}/1NEON/${href.replace(/^[^#]*/, "")}`); await settle(page); }
 }
