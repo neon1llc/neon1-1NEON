@@ -3,15 +3,17 @@
 // its group's heading, what needs attention first), or every project on one board.
 
 
-import { type Health, isClosed, isOwnOrg, waitingOn } from "@1neon/domain";
+import { type Health, type Layer, isClosed, isOwnOrg, waitingOn } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { Board, PHASE_LANES, inPhases } from "../components/Board.tsx";
+import { ListWait } from "../components/ListWait.tsx";
+import { FilterBar } from "../components/FilterBar.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Empty, HEALTH_LABEL, inStageFor, layerFromSlug, layerName, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, LAYERS, layerFromSlug, layerName, layerSlug, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
 import { prefs } from "../lib/prefs.ts";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
@@ -40,6 +42,8 @@ export function AllWorkflow() {
   // Health filter, as on Projects: open projects with that health, kept in the address (?health=at_risk)
   const health = (["off_track", "at_risk", "on_track", "not_started"] as const).find((h) => h === params.get("health")) ?? "all";
   const setHealth = (h: Health | "all") => setParams((now) => { const next = new URLSearchParams(now); if (h === "all") next.delete("health"); else next.set("health", h); return next; }, { replace: true });
+  // The phase too, kept in the address (?layer=needs), so the filter that is on is always on screen
+  const setPhase = (v: string) => setParams((now) => { const next = new URLSearchParams(now); if (v === "all") next.delete("layer"); else next.set("layer", layerSlug(v as Layer)); return next; }, { replace: true });
   useTopBar(<span>All clients</span>, []);
   // Nothing renders from the data while the gate shows loading or a failure
   const wait = gate([all]);
@@ -64,20 +68,24 @@ export function AllWorkflow() {
         {/* The list names both phase and lane on every row, so only the board asks which to group by */}
         {view === "board" && <BoardBySwitch by={by} setBy={setBy} />}
       </div>
-      <div className="filters">
-        <select aria-label="Health" value={health} onChange={(e) => setHealth(e.target.value as Health | "all")}>
-          <option value="all">Any health</option>
+      <FilterBar>
+        <select aria-label="Phase" data-on={phaseFilter ? true : undefined} value={phaseFilter ?? "all"} onChange={(e) => setPhase(e.target.value)}>
+          <option value="all">Phase</option>
+          {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
+        </select>
+        <select aria-label="Health" data-on={health !== "all" || undefined} value={health} onChange={(e) => setHealth(e.target.value as Health | "all")}>
+          <option value="all">Health</option>
           {(["off_track", "at_risk", "on_track", "not_started"] as const).map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
-      </div>
+      </FilterBar>
       <Stale reads={[all]} />
-      {wait}
+      {wait && all.data === undefined && !all.isError && view === "list" ? <ListWait all heads={["Project", "Phase and lane", "Health", "Waiting on", "Target"]} /> : wait}
       {data && data.projects.length === 0 && <Empty text={health === "all" ? "No projects in any organization yet." : "No project matches."} />}
       {/* One board: the default stages, each card tagged with its client ID */}
       {data && view === "board" && (
         by === "phases"
-          ? <Board stages={PHASE_LANES} projects={inPhases(data.projects, (p) => data.stages.find((s) => s.id === p.stageId))} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} phaseFilter={phaseFilter} />
-          : <Board stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} note={own} phaseFilter={phaseFilter} />
+          ? <Board key="phases" place="all:phases" stages={PHASE_LANES} projects={inPhases(data.projects, (p) => data.stages.find((s) => s.id === p.stageId))} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} phaseFilter={phaseFilter} />
+          : <Board key="lanes" place="all:lanes" stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} note={own} phaseFilter={phaseFilter} />
       )}
       {/* The list: one group per client, one row per project; empty clients are skipped */}
       {data && view === "list" && (

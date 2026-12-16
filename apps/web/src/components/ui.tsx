@@ -241,14 +241,15 @@ export function Due({ date, late, className = "" }: { date?: string; late: numbe
 
 /** A project's target date for lists */
 export function Target({ date, closed }: { date?: string; closed: boolean }) {
-  return date ? <Due date={date} late={daysLate(date, closed)} /> : <span className="small muted none">–</span>;
+  // No date leaves the cell empty to the eye and says "None" to a screen reader
+  return date ? <Due date={date} late={daysLate(date, closed)} /> : <span className="sr">None</span>;
 }
 
 /** Whose move a project is, for lists. A phone hides the column names, so the cell says "Waiting on" itself there */
 export function WaitingOn({ who, paused, note }: { who?: string; paused?: boolean; note?: string }) {
   if (paused) return <span title={note}>Paused</span>;
   // "You" under the column name, "Waiting on you" where the words run on
-  return who ? <span title={note}><span className="on-phone">Waiting on {who === "You" ? "you" : who}</span><span className="off-phone">{who}</span></span> : <span className="muted">–</span>;
+  return who ? <span title={note}><span className="on-phone">Waiting on {who === "You" ? "you" : who}</span><span className="off-phone">{who}</span></span> : <span className="sr">None</span>;
 }
 
 // Worst first: off track, then at risk, not assessed, on track
