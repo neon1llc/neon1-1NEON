@@ -6,11 +6,14 @@
 // pans sideways, which is how a phone scrolls it.
 
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { Check, CircleAlert } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { isFinished, isOverdue, type Item } from "@1neon/domain";
-import { dateLabel } from "../components/ui.tsx";
+import { statusWord } from "../components/ItemPanel.tsx";
+import { dateLabel, daysLate } from "../components/ui.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
 import { ZOOMS, barKind, barSpan, daysBetween, dragDates, place, ticks, timelineRange, type Zoom } from "./layoutMath.ts";
+import { nestedIds } from "./viewState.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
 
@@ -24,7 +27,14 @@ const ZOOM_ORDER: Zoom[] = ["week", "month", "quarter"];
 
 
 /** A custom property on an element's style: the chart's geometry is days, turned into lengths by the stylesheet */
-const vars = (v: Record<string, number>) => v as unknown as CSSProperties;
+const vars = (v: Record<string, number | string>) => v as unknown as CSSProperties;
+
+
+// The same mark sits in the key, on a bar, and inside a milestone
+function StateMark({ status }: { status: string }) {
+  const Icon = status === "done" ? Check : status === "blocked" ? CircleAlert : undefined;
+  return Icon ? <Icon aria-hidden="true" size={14} /> : null;
+}
 
 
 /** Dated work on a scale of days, then the work with no dates */
@@ -41,6 +51,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
   const groups = useMemo(() => p.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.status !== "cancelled").map(o.of) })), [p.groups, o]);
   const all = useMemo(() => [...new Map(groups.flatMap((g) => g.items).map((i) => [i.id, i])).values()], [groups]);
   const range = timelineRange(all, p.today, zoom, p.project.targetDate);
+  const nested = useMemo(() => new Set(groups.flatMap((g) => [...nestedIds(g.items.filter((i) => barKind(i) !== "none"))])), [groups]);
   const none = all.filter((i) => barKind(i) === "none" && !isFinished(i.status));
   const grouped = p.view.group !== "none";
   const marks = [
@@ -48,12 +59,21 @@ export function TimelineLayout(p: WorkLayoutProps) {
     ...(p.project.targetDate ? [{ label: "Target date", date: p.project.targetDate, at: daysBetween(range.start, p.project.targetDate), kind: "target" }] : []),
   ].filter((m) => m.at >= 0 && m.at < range.days);
 
-  // Bring today into view when the chart opens or the scale changes
-  useEffect(() => {
+  // Use the visible track alone. The pinned title takes no part in the distance to today
+  const hasDates = all.some((i) => barKind(i) !== "none");
+  useLayoutEffect(() => {
     const el = scroll.current;
-    const today = marks.find((m) => m.kind === "today");
-    if (el && today) el.scrollLeft = Math.max(0, (today.at / range.days) * el.scrollWidth - el.clientWidth / 3);
-  }, [zoom]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!el) return;
+    const resize = new ResizeObserver(() => {
+      const today = el.querySelector<HTMLElement>(".wk-tl-mark.is-today");
+      const title = el.querySelector<HTMLElement>(".wk-tl-corner");
+      if (!today || !title || !el.clientWidth) return;
+      el.scrollLeft = today.offsetLeft - title.offsetWidth - (el.clientWidth - title.offsetWidth) / 3;
+      resize.disconnect();
+    });
+    resize.observe(el);
+    return () => resize.disconnect();
+  }, [zoom, hasDates]);
 
   // Change an item's dates, shown at once
   const set = (item: Item, body: Record<string, unknown> | undefined) => {
@@ -95,23 +115,26 @@ export function TimelineLayout(p: WorkLayoutProps) {
     const span = barSpan(shown);
     const at = span && place(span, range);
     const kind = barKind(shown);
-    const late = isOverdue(i, p.today);
-    const state = `${i.status === "done" ? " is-done" : ""}${late ? " is-late" : ""}`;
-    const words = kind === "bar" ? `${i.title}, ${dateLabel(shown.startDate)} to ${dateLabel(shown.dueDate ?? shown.startDate)}` : `${i.title}, due ${dateLabel(i.dueDate)}`;
+    const late = isOverdue(shown, p.today) ? daysLate(shown.dueDate, false, p.today) : 0;
+    const state = ["doing", "done", "blocked"].includes(i.status) ? i.status : "open";
+    const roll = i.status === "doing" ? p.rollups.get(i.id) : undefined;
+    const progress = roll?.percent === undefined ? "" : `, ${roll.done} of ${roll.total} done`;
+    const dates = kind === "bar" ? `${dateLabel(shown.startDate)} to ${dateLabel(shown.dueDate ?? shown.startDate)}` : `due ${dateLabel(shown.dueDate)}`;
+    const words = `${i.title}, ${statusWord(i.kind, i.status)}${progress}, ${dates}${late ? `, ${late}d late` : ""}`;
     return (
-      <div key={i.id} className="wk-tl-row">
+      <div key={i.id} className={`wk-tl-row${nested.has(i.id) ? " is-child" : ""}`}>
         <div className="wk-tl-title">
-          <button type="button" className="item-open wk-title" title={i.title} onClick={() => p.onOpen(i)}>{i.title}</button>
+          <button type="button" className="item-open wk-title" title={words} onClick={() => p.onOpen(i)}><span>{i.title}</span></button>
           {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
         </div>
         <div className="wk-tl-track">
-          {at && kind === "bar" && (
-            <button type="button" className={`wk-tl-bar${state}${live ? " can-drag" : ""}${drag?.id === i.id ? " is-held" : ""}`} style={vars({ "--at": at.at, "--n": at.days })} aria-label={words} onPointerDown={down} onPointerMove={move(i)} onPointerUp={up(i)} onPointerCancel={() => setDrag(undefined)} onClick={open(i)}>
-              {live && <><span className="wk-tl-edge wk-tl-edge-start" data-edge="start" aria-hidden="true" /><span className="wk-tl-edge wk-tl-edge-end" data-edge="end" aria-hidden="true" /></>}
+          {at && (
+            <button type="button" className={`wk-tl-${kind === "bar" ? "bar" : "ms"} is-${state}${late ? " is-late" : ""}${live ? " can-drag" : ""}${drag?.id === i.id ? " is-held" : ""}`}
+              style={vars({ "--at": at.at, "--n": at.days, "--share": roll?.percent === undefined ? "var(--sp-2)" : `${roll.percent}%` })}
+              aria-label={words} title={words} onPointerDown={down} onPointerMove={move(i)} onPointerUp={up(i)} onPointerCancel={() => setDrag(undefined)} onClick={open(i)}>
+              <StateMark status={state} />
+              {live && kind === "bar" && <><span className="wk-tl-edge wk-tl-edge-start" data-edge="start" aria-hidden="true" /><span className="wk-tl-edge wk-tl-edge-end" data-edge="end" aria-hidden="true" /></>}
             </button>
-          )}
-          {at && kind === "milestone" && (
-            <button type="button" className={`wk-tl-ms${state}${live ? " can-drag" : ""}${drag?.id === i.id ? " is-held" : ""}`} style={vars({ "--at": at.at })} aria-label={words} onPointerDown={down} onPointerMove={move(i)} onPointerUp={up(i)} onPointerCancel={() => setDrag(undefined)} onClick={open(i)} />
           )}
         </div>
       </div>
@@ -124,8 +147,15 @@ export function TimelineLayout(p: WorkLayoutProps) {
     <section className="wk-tl" aria-label="Timeline">
       {dated.length > 0 && (
         <>
-          <div className="switch wk-tl-zoom" role="group" aria-label="Zoom">
-            {ZOOM_ORDER.map((z) => <button key={z} type="button" aria-pressed={zoom === z} onClick={() => setZoom(z)}>{ZOOMS[z].label}</button>)}
+          <div className="wk-tl-tools">
+            <div className="switch" role="group" aria-label="Zoom">
+              {ZOOM_ORDER.map((z) => <button key={z} type="button" aria-pressed={zoom === z} onClick={() => setZoom(z)}>{ZOOMS[z].label}</button>)}
+            </div>
+            <ul className="wk-tl-key" aria-label="States">
+              {["open", "doing", "done", "blocked"].map((s) => (
+                <li key={s}><span className={`wk-tl-sample is-${s}`} aria-hidden="true"><StateMark status={s} /></span>{statusWord("task", s)}</li>
+              ))}
+            </ul>
           </div>
           <div className="wk-tl-scroll" ref={scroll} role="region" aria-label="Timeline chart" tabIndex={0}>
             <div className="wk-tl-chart" data-zoom={zoom} style={vars({ "--days": range.days })}>

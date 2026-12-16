@@ -87,14 +87,24 @@ describe("the calendar grid", () => {
     expect(m.spanPart(a, "2026-12-16")).toBe("only");
   });
 
-  it("with chips first, a bar is drawn only where nothing else needs its days", () => {
+  it("gives open work the lanes and resumes a span after a crowded day", () => {
     const week = m.monthGrid("2026-12-15")[2]!;
-    const bar = item("bar", { startDate: "2026-12-15", dueDate: "2026-12-17" });
-    const lone = item("lone", { startDate: "2026-12-18", dueDate: "2026-12-19" });
-    const chip = item("chip", { dueDate: "2026-12-16" });
-    const { slots, more } = m.weekLanes([bar, lone, chip], week, 1, true);
-    expect(slots.map((s) => s.item.id).sort()).toEqual(["chip", "lone"]);
-    expect(more.map((d) => d.map((i) => i.id))).toEqual([[], ["bar"], ["bar"], ["bar"], [], [], []]);
+    const done = item("done", { startDate: week[0], dueDate: week[6], status: "done" });
+    const bar = item("bar", { startDate: week[0], dueDate: week[2] });
+    const next = item("next", { startDate: week[2], dueDate: week[4] });
+    const chip = item("chip", { dueDate: week[5] });
+    const { slots, more } = m.weekLanes([done, bar, next, chip], week, 1);
+    expect(slots.map((s) => [s.item.id, s.from, s.to])).toEqual([["bar", 0, 2], ["next", 3, 4], ["chip", 5, 5], ["done", 6, 6]]);
+    expect(more.map(ids)).toEqual([[], [], ["next"], [], [], [], []]);
+  });
+
+  it("keeps a finished span in a single free lane", () => {
+    const week = m.monthGrid(TODAY)[2]!;
+    const span = item("done", { status: "done", startDate: week[0], dueDate: week[5] });
+    const open = item("open", { startDate: week[2], dueDate: week[4] });
+    const { slots } = m.weekLanes([span, open], week, 2);
+    expect(slots).toHaveLength(2);
+    expect(slots[1]).toMatchObject({ from: 0, to: 5, lane: 1 });
   });
 
   it("lays a week out in lanes: bars first across their days, chips after, and what finds no lane goes to its days' overflow", () => {
@@ -285,7 +295,7 @@ describe("spreadsheet order", () => {
 function props(over: Partial<WorkLayoutProps> = {}, items: Item[] = []): WorkLayoutProps {
   const groups = [{ key: "all", label: "", items }];
   return {
-    project: { id: "p", targetDate: "2027-01-10" } as WorkLayoutProps["project"], items, groups,
+    project: { id: "p", targetDate: "2027-01-10" } as WorkLayoutProps["project"], items, groups, fold: { open: false, toggle: () => {} },
     labelsById: new Map([["bug", { id: "bug", name: "Bug", color: "red" }]]) as unknown as WorkLayoutProps["labelsById"],
     membersById: new Map([["u1", { userId: "u1", name: "Una Lee", email: "u@x.co" }]]) as unknown as WorkLayoutProps["membersById"],
     deliverablesById: new Map([["d1", { id: "d1", name: "Portal" }]]) as unknown as WorkLayoutProps["deliverablesById"],
@@ -309,6 +319,8 @@ describe("what the layouts draw", () => {
     const html = renderToStaticMarkup(<BoardLayout {...props({}, WORK)} />);
     for (const w of ["Backlog", "To do", "In progress", "Blocked", "Done", "Cancelled"]) expect(html).toContain(`>${w} `);
     expect(html).toContain("Wire the portal");
+    expect(html).toContain('aria-label="Add to To do" aria-expanded="false"');
+    expect(html.match(/data-active="true"/g)).toHaveLength(2);
     expect(html).toContain("Bug");
     expect(html).toContain("High");
     expect(html).toContain("Portal");
@@ -390,15 +402,37 @@ describe("what the layouts draw", () => {
     expect(client).not.toContain('draggable="true"');
   });
 
-  it("draws one lane a day and says how many items a crowded day has", async () => {
+  it("opens the phone's list on today: the past folds into Earlier, except days with open late work", async () => {
+    const { CalendarLayout } = await import("./CalendarLayout.tsx");
+    const rows = [
+      item("old", { title: "Old done", status: "done", dueDate: "2026-12-04" }),
+      item("late", { title: "Late open", dueDate: "2026-12-08" }),
+      item("now", { title: "Due today", dueDate: TODAY }),
+      item("next", { title: "Due later", dueDate: "2026-12-20" }),
+    ];
+    const days = m.agendaDays(rows, "2026-12-01", TODAY);
+    expect(days.days).toEqual(["2026-12-08", "2026-12-15", "2026-12-20"]);
+    expect(days.earlier).toEqual({ days: ["2026-12-04"], count: 1 });
+    // Other months show every day
+    expect(m.agendaDays(rows, "2026-11-01", TODAY).earlier.count).toBe(0);
+    expect(m.agendaDays([item("n", { dueDate: "2027-01-03" })], "2027-01-01", TODAY).days).toEqual(["2027-01-03"]);
+    const html = renderToStaticMarkup(<CalendarLayout {...props({}, rows)} />);
+    expect(html).toContain("Earlier <small");
+    expect(html).toContain('aria-expanded="false"');
+    // The folded day's work stays out of the list until the fold opens; the late day stays
+    expect(html.slice(html.indexOf('class="wk-cal-agenda"'))).not.toContain("Old done");
+    expect(html.slice(html.indexOf('class="wk-cal-agenda"'))).toContain("Late open");
+  });
+
+  it("draws three lanes and names only the open items that did not fit", async () => {
     const { CalendarLayout } = await import("./CalendarLayout.tsx");
     const crowd = ["w", "x", "y", "z", "v"].map((id) => item(id, { dueDate: "2026-12-16" }));
     const html = renderToStaticMarkup(<CalendarLayout {...props({}, crowd)} />);
-    // One chip for the day, and the count that opens the rest
-    expect(html).toContain("5 items");
-    expect(html.match(/class="wk-cal-chip /g)).toHaveLength(1);
-    // A day with one item says nothing more
-    expect(renderToStaticMarkup(<CalendarLayout {...props({}, crowd.slice(0, 1))} />)).not.toContain("items<");
+    expect(html).toContain('aria-label="2 more on December 16"');
+    expect(html).toContain(">+2</button>");
+    expect(html.match(/class="wk-cal-chip /g)).toHaveLength(3);
+    expect(renderToStaticMarkup(<CalendarLayout {...props({}, crowd.slice(0, 3))} />)).not.toContain("more on");
+    expect(m.weekLanes(crowd, m.monthGrid(TODAY)[2]!, 2).more[2]).toHaveLength(3);
   });
 
   it("shows the timeline with bars, a milestone, today and the target, and the work with no dates", async () => {
@@ -416,6 +450,28 @@ describe("what the layouts draw", () => {
     const client = renderToStaticMarkup(<TimelineLayout {...props({ operator: false }, WORK)} />);
     expect(client).not.toContain("wk-tl-edge");
     expect(client).not.toContain("Dates for");
+  });
+
+  it("names late work, uses measured progress, and marks finished and blocked milestones", async () => {
+    const { TimelineLayout } = await import("./TimelineLayout.tsx");
+    const html = renderToStaticMarkup(<TimelineLayout {...props({}, [...WORK,
+      item("x", { status: "done", dueDate: TODAY }), item("y", { status: "blocked", dueDate: TODAY }),
+    ])} />);
+    expect(html).toContain('class="wk-tl-bar is-doing is-late');
+    expect(html).toContain("--share:25%");
+    expect(html).toMatch(/title="Wire the portal, In progress, 1 of 4 done, [^"]*5d late"/);
+    for (const s of ["open", "done", "blocked"]) expect(html).toContain(`class="wk-tl-ms is-${s}`);
+    expect(html.match(/class="wk-tl-sample /g)).toHaveLength(4);
+  });
+
+  it("waits in each layout's own tracks without exposing controls", async () => {
+    const { WorkWait } = await import("./WorkWait.tsx");
+    for (const [layout, shape] of [["list", "rows"], ["sheet", "sh"], ["board", "bd"], ["calendar", "cal-week"], ["timeline", "tl"]] as const) {
+      const html = renderToStaticMarkup(<WorkWait layout={layout} today={TODAY} />);
+      expect(html).toContain('aria-busy="true"');
+      expect(html).toContain(`wk-${shape}`);
+      expect(html).not.toMatch(/<button|<input/);
+    }
   });
 
   it("registers the five layouts in order", async () => {

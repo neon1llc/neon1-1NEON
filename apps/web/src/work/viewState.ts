@@ -3,7 +3,7 @@
 // the address round-trip and the grouping are tested directly.
 
 
-import { ItemKind, PRIORITY_ORDER, Priority, TriageState, ViewGroup, runView, type Item, type SavedView, type ViewFilter, type ViewSort } from "@1neon/domain";
+import { ItemKind, PRIORITY_ORDER, Priority, TriageState, ViewGroup, isFinished, runView, type Item, type SavedView, type ViewFilter, type ViewSort } from "@1neon/domain";
 import { PROPS, type LayoutId, type Prop, type WorkGroup, type WorkViewState } from "./types.ts";
 
 
@@ -91,7 +91,7 @@ export function writeView(v: WorkViewState, savedId?: string): URLSearchParams {
 export function canon(v: Pick<WorkViewState, "filter" | "group" | "sort">): string {
   const f = v.filter;
   const arr = <T extends string>(a?: readonly T[]) => (a?.length ? [...a].sort() : undefined);
-  const sort = v.sort.length ? v.sort : [{ field: "rank", dir: "asc" }];
+  const sort = v.sort;
   return JSON.stringify({
     kinds: arr(f.kinds), statuses: arr(f.statuses), priorities: arr(f.priorities), labelIds: arr(f.labelIds), assigneeId: f.assigneeId,
     deliverableId: f.deliverableId || undefined, partId: f.partId || undefined, triage: arr(f.triage), dueBefore: f.dueBefore, dueAfter: f.dueAfter,
@@ -147,8 +147,29 @@ export function groupLabel(group: WorkViewState["group"], key: string, n: Names)
 }
 
 
+/** Only the default rows fold. A closed child still belongs beside its visible open parent */
+export function splitRows(v: WorkViewState, rows: Item[], settling?: ReadonlySet<string>): WorkGroup[] | undefined {
+  if ((v.layout !== "list" && v.layout !== "sheet") || v.group !== "none" || v.sort.length || v.filter.statuses?.length) return;
+  const open = new Set(rows.filter((i) => !isFinished(i.status) || settling?.has(i.id)).map((i) => i.id));
+  const children = new Map<string, Item[]>();
+  const done: Item[] = [];
+  for (const i of rows) {
+    if (open.has(i.id)) continue;
+    if (i.parentId && open.has(i.parentId)) {
+      const siblings = children.get(i.parentId) ?? [];
+      siblings.push(i);
+      children.set(i.parentId, siblings);
+    } else done.push(i);
+  }
+  const main = rows.flatMap((i) => open.has(i.id) ? [i, ...children.get(i.id) ?? []] : []);
+  const groups: WorkGroup[] = [{ key: "all", label: "", items: main }];
+  if (done.length) groups.push({ key: "finished", label: "Done", items: done });
+  return groups;
+}
+
+
 /** The items the view keeps, in order, and the sections they fall into. `lanes` adds the empty To do to Done sections a status list offers for adding */
-export function runWork(v: WorkViewState, items: readonly Item[], today: string, n: Names, lanes = false): { items: Item[]; groups: WorkGroup[] } {
+export function runWork(v: WorkViewState, items: readonly Item[], today: string, n: Names, lanes = false, settling?: ReadonlySet<string>): { items: Item[]; groups: WorkGroup[] } {
   // Without sub-items, an item under another one in this project shows only under its parent
   const ids = new Set(items.map((i) => i.id));
   const shown = v.subItems ? items : items.filter((i) => !i.parentId || !ids.has(i.parentId));
@@ -167,7 +188,7 @@ export function runWork(v: WorkViewState, items: readonly Item[], today: string,
     groups = [...ran].sort((a, b) => Number(last.has(a.key)) - Number(last.has(b.key)));
   }
   const flat = v.group === "none" ? ran[0]?.items ?? [] : [...new Map(ran.flatMap((g) => g.items).map((i) => [i.id, i])).values()];
-  return { items: flat, groups: groups.map((g) => ({ ...g, label: groupLabel(v.group, g.key, n) })) };
+  return { items: flat, groups: splitRows(v, flat, settling) ?? groups.map((g) => ({ ...g, label: groupLabel(v.group, g.key, n) })) };
 }
 
 
@@ -184,4 +205,16 @@ export function addIn(group: WorkViewState["group"], key: string): Record<string
     case "parent": return { parentId: key };
     default: return {};
   }
+}
+
+
+/** The ids of rows that sit one step in: a sub-item whose parent is the row above it, or a sibling already in under that parent */
+export function nestedIds(rows: readonly Pick<Item, "id" | "parentId">[]): Set<string> {
+  const nested = new Set<string>();
+  rows.forEach((r, at) => {
+    const above = rows[at - 1];
+    if (!r.parentId || !above) return;
+    if (above.id === r.parentId || (nested.has(above.id) && above.parentId === r.parentId)) nested.add(r.id);
+  });
+  return nested;
 }

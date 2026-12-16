@@ -41,6 +41,9 @@ const SHARED = [
 
 /** Screens where one reader is enough: the layout is the same for everyone who reaches it */
 const ONCE = [
+  ["work-search", P("TANK-1", "/work?layout=list&q=cabinet")],
+  ["work-done", P("TANK-1", "/work?layout=list&status=done")],
+  ["work-ordered", P("TANK-1", "/work?layout=sheet&order=title")],
   ["work-sheet", P("TANK-1", "/work?layout=sheet")],
   ["work-calendar", P("TANK-1", "/work?layout=calendar")],
   ["work-timeline", P("TANK-1", "/work?layout=timeline")],
@@ -50,6 +53,7 @@ const ONCE = [
   ["work-list-long", P("PWR-1", "/work?layout=list")],
   ["work-board-long", P("PWR-1", "/work?layout=board")],
   ["work-calendar-long", P("PWR-1", "/work?layout=calendar")],
+  ["work-target-timeline", P("APOC-1", "/work?layout=timeline")],
   ["work-timeline-long", P("PWR-1", "/work?layout=timeline")],
   ["work-empty", P("ROOF-1", "/work?layout=list")],
   ["plan-long", P("PWR-1", "/plan")],
