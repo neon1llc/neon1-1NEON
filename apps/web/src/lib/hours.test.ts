@@ -15,7 +15,7 @@ describe("answering", () => {
     expect(at("2026-12-16T20:00:00Z")).toBe("Next: today, 6pm");
   });
   it("names the next day once today's hours are over, and ends on the hour", () => {
-    expect(at("2026-12-17T01:00:00Z")).toBe("Next: Thursday, 6pm"); // Wednesday 8pm
+    expect(at("2026-12-17T02:30:00Z")).toBe("Next: Thursday, 6pm"); // Wednesday 9:30pm
     expect(at("2026-12-17T02:00:00Z")).toBe("Next: Thursday, 6pm"); // Wednesday 9pm exactly: over
     expect(at("2026-12-19T01:00:00Z")).toBe("Next: Saturday, 8am"); // Friday 8pm exactly: over
   });
