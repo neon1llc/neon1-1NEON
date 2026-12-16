@@ -72,6 +72,7 @@
 ### Fixed
 - Save to Files keeps one file per page. Pressing it twice, or two people at once, changes the same file; each save updates it in place under the page's name (rename the page and the file follows). In Files the file carries a Page tag, reads as a formatted page with its checklist boxes, and has Edit in Pages; the page shows Saved to Files and its time, linking to the file. If the page is deleted the file stays as an ordinary one. A trailing empty list line is left out of the file, and small print under a row no longer shows a stray dot.
 - Home's calendar card no longer scrolls sideways: the date is a fixed column, and titles and their details wrap beside it with one gap between them. A card's counts sit in its header on the title's line, and the calendar names its month once, in the picker.
+- In an open dropdown list, the rule under a choice now follows the one picked (it sat under the first choice, so "Needs" was underlined while "Execute" was selected), each row is 44px tall on a phone, and a choice's text lines up with the text in the closed box.
 - On a phone, a project's people show their names, an item's title takes the whole row with its date, status, and owner under it, and each person on People is one block with nothing off the edge.
 - Home's calendar lists no longer draw a hairline beside each line.
 - A sentence that ends with an organization's name keeps one period ("Private to MATRIS, Inc.").

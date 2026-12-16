@@ -264,3 +264,18 @@ describe("the end of a portal page", () => {
     expect(css).not.toMatch(/\.content \{ padding-bottom: calc\(84px/);
   });
 });
+
+describe("the open dropdown list", () => {
+  it("marks only the chosen row (accent text, bold, a rule under it), never the first choice", () => {
+    expect(css).not.toMatch(/option:first-child/);
+    expect(css).toMatch(/select option:checked \{ color: var\(--accent\); font-weight: 600; background-image: linear-gradient\(var\(--accent\), var\(--accent\)\);/);
+    expect(css).toMatch(/\.signin select option:checked \{[^}]*background-image: linear-gradient/);
+    expect(css).toMatch(/\.signin\.awake select option:checked \{[^}]*background-image: linear-gradient/);
+  });
+  it("insets a row so its text lines up with the closed field's text", () => {
+    expect(css).toMatch(/select option \{ --opt-in: calc\(var\(--sp-3\) - var\(--sp-1\)\); padding: var\(--sp-2\) var\(--opt-in\);/);
+  });
+  it("gives each row of the list a 44px hit area on touch", () => {
+    expect(css).toMatch(/@media \(pointer: coarse\) \{ select option \{ min-height: 44px;/);
+  });
+});

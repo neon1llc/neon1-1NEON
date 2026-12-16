@@ -2147,19 +2147,19 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   select[data-dir="up"]::picker(select) { position-area: block-start span-inline-end; margin: 0 0 var(--sp-1); }
   select[data-dir="up"]:open::picker-icon { rotate: 90deg; }
   select[data-dir="up"]:open::picker(select) { animation-name: unroll-up; }
-  select option { padding: var(--sp-2) var(--sp-3); border-radius: var(--sp-1); min-height: 0; }
+  /* The row's inset plus the list's border and padding equals the field's border and padding, so a choice's text sits exactly under the text it replaces */
+  select option { --opt-in: calc(var(--sp-3) - var(--sp-1)); padding: var(--sp-2) var(--opt-in); border-radius: var(--sp-1); min-height: 0; }
   select option::checkmark { display: none; }
-  select option:checked { color: var(--accent); font-weight: 600; }
+  /* The chosen row carries the mark: accent text, bold, and a rule in the brand colour under it, the weight of the arrow and the focus border. Only the checked row, so the first choice isn't marked when another is picked; hover sets only background-color so it never wipes the line */
+  select option:checked { color: var(--accent); font-weight: 600; background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 2 * var(--opt-in)) 1.5px; background-position: var(--opt-in) 100%; }
   select option:is(:hover, :focus-visible) { background-color: var(--accent-soft); outline: none; }
-  /* The first choice (the placeholder, whatever its value) carries a rule under it in the brand colour, the weight of the arrow and the focus border; hover sets only background-color so it never wipes the line */
-  select option:first-child { background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 24px) 1.5px; background-position: 12px 100%; margin-bottom: var(--sp-1); padding-bottom: var(--sp-2); }
+  @media (pointer: coarse) { select option { min-height: 44px; display: flex; align-items: center; } }
   select.unpicked selectedcontent, select.unpicked > button { color: inherit; }
   /* The dark sign-in screen: the neon arrow, a dark list */
   .signin select::picker-icon { background: var(--neon, #00FF41); }
   .signin ::picker(select) { background: #0D0208; color: var(--m-ink, #EDF1ED); border-color: rgba(0, 255, 65, .3); }
   .signin select option:is(:hover, :focus-visible) { background-color: rgba(0, 255, 65, .12); }
-  .signin select option:checked { color: #00FF41; }
-  .signin select option:first-child { background-image: linear-gradient(var(--neon, #00FF41), var(--neon, #00FF41)); }
+  .signin select option:checked { color: #00FF41; background-image: linear-gradient(var(--neon, #00FF41), var(--neon, #00FF41)); }
   /* The board card's small stage menu keeps its compact size */
   .pcard .move select::picker-icon { font-size: var(--arr-fs-sm, var(--fs-md)); }
 }
@@ -2319,8 +2319,7 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
   .signin.awake select::picker-icon { background: var(--accent); }
   .signin.awake ::picker(select) { background: var(--panel); color: var(--text); border-color: var(--line-strong); box-shadow: var(--shadow-pop); }
   .signin.awake select option:is(:hover, :focus-visible) { background-color: var(--accent-soft); }
-  .signin.awake select option:first-child { background-image: linear-gradient(var(--accent), var(--accent)); }
-  .signin.awake select option:checked { color: var(--accent); }
+  .signin.awake select option:checked { color: var(--accent); background-image: linear-gradient(var(--accent), var(--accent)); }
 }
 /* The required asterisk is the theme's green, light or dark (it was red in awake) */
 .signin.awake { --req-color: var(--accent); }
