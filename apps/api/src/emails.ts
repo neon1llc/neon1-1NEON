@@ -4,7 +4,7 @@
 
 
 import { atEnd, describesLabel, foundLabel } from "@1neon/domain";
-import { factMail, gist, subjectOf, type Fact } from "./lib/factmail.ts";
+import { factMail, gist, subjectOf, type Block, type ChangeRow, type Fact, type Figure } from "./lib/factmail.ts";
 import { sentAt, type SenderKind } from "./mail.ts";
 
 // Replies to mail sent from a no-reply address go to neon1's inbox
@@ -13,22 +13,16 @@ const when = (at: Date, zone?: string) => sentAt(at, zone).replace(/^Sent /, "")
 
 
 /** The invite email: plain text plus the HTML version */
-export function inviteEmail(opts: { orgName: string; inviter: string; url: string; at?: Date; zone?: string }) {
-  const at = opts.at ?? new Date();
+export function inviteEmail(opts: { orgName: string; inviter: string; url: string }) {
   const mail = factMail({
     kicker: "invitation",
-    title: `Join ${opts.orgName}`,
-    sub: "on 1NEON",
+    title: `Join ${opts.orgName} on 1NEON`,
     preheader: `${opts.inviter} invited you to ${atEnd(opts.orgName)}`,
-    intro: [`${opts.inviter} invited you to ${opts.orgName} on 1NEON, where your projects with neon1 stay in one place.`],
-    facts: [
-      { k: "Invited by", v: opts.inviter },
-      { k: "Sign in", v: "With a code sent to this email address" },
-      { k: "Sent", v: when(at, opts.zone) },
-    ],
+    intro: [`${opts.inviter} invited you. Your projects, decisions, files, and invoices with neon1 are all there.`],
+    facts: [{ k: "Sign in", v: "With a code sent to this address" }],
     action: { label: "Accept the invitation", url: opts.url },
-    why: `${opts.inviter} invited this address. Ignore this email if you weren't expecting it. Nothing happens until someone signs in.`,
-    reply: "Reply to this email to ask me a question, or message me in the chat once you're in.",
+    why: "Not expecting this? Ignore it. Nothing happens until you sign in.",
+    more: ["Reply to this email to ask a question."],
   });
   return { subject: subjectOf("Invitation", `${opts.orgName}, from ${opts.inviter}`, 90), ...mail, as: "portal" as SenderKind, replyTo: HELLO };
 }
@@ -38,60 +32,56 @@ export function inviteEmail(opts: { orgName: string; inviter: string; url: strin
  * {####} placeholder; the browser demo passes a real one */
 export function signInCodeEmail(opts: { code: string; portal: string; at?: Date; zone?: string; gate?: boolean }) {
   // Mail apps that offer to copy a code (Gmail's "Code requested") look for a plain sentence naming the
-  // code; the preheader and the first line both say it that way. Cognito fills in the code in the body
+  // code; the preheader and the plain text both say it that way. Cognito fills in the code in the body
   // only, so the subject carries the time it was sent: mail apps then don't stack every code into one
   // conversation, where an old one is easy to grab
   const sent = when(opts.at ?? new Date(), opts.zone).match(/\d{1,2}:\d{2}\s[AP]M\s[^\s(]+/)?.[0];
   // The private dev site's gate signs in through the same pool; its email says so, and `portal` is where its link lands
   const to = opts.gate ? "neon1 dev" : "1NEON";
-  return codeEmail({ kind: "sign-in code", title: "Your sign-in code", says: `Your ${to} sign-in code is`, lead: `Use it to sign in to ${to}.`, to, subject: `Your ${to} sign-in code, sent ${sent}`, code: opts.code, portal: opts.portal, at: opts.at, zone: opts.zone, action: "Sign in with this code" });
+  return codeEmail({ kind: "sign-in code", title: "Your sign-in code", says: `Your ${to} sign-in code is`, subject: `Your ${to} sign-in code, sent ${sent}`, code: opts.code, portal: opts.portal, action: "Sign in with this code" });
 }
 
 
-/** One code email, for each kind of code Cognito sends. `portal` is the sign-in page */
-export function codeEmail(o: { kind: string; title: string; says: string; lead: string; subject: string; code: string; portal: string; at?: Date; zone?: string; action?: string; to?: string }) {
-  const at = o.at ?? new Date();
+/** One code email, for each kind of code Cognito sends. `portal` is the sign-in page. The HTML is only the code, how
+ * long it lasts, and the button: the sentence code readers look for rides in the preheader and the plain text. Cognito
+ * refuses a message over 20,000 characters, so this one stays lean (a test holds it under 18,000) */
+export function codeEmail(o: { kind: string; title: string; says: string; lead?: string; subject: string; code: string; portal: string; action?: string; to?: string }) {
   const signIn = o.action !== undefined;
   const mail = factMail({
     kicker: o.kind,
     title: o.title,
-    preheader: `${o.says} ${o.code}. It works for a few minutes.`,
-    intro: [`${o.says} ${o.code}. ${o.lead}`],
+    preheader: `${o.says} ${o.code}. Works for a few minutes.`,
+    textIntro: [`${o.says} ${o.code}.`, ...(o.lead ? [o.lead] : [])],
     code: o.code,
-    facts: [
-      { k: "Works for", v: "A few minutes" },
-      { k: "Sent", v: when(at, o.zone) },
-    ],
+    codeNote: "Works for a few minutes.",
+    facts: [],
     // The code also comes as a link that finishes sign-in; it rides in the fragment, which browsers
     // never send to a server, and only works where sign-in started
     action: signIn ? { label: o.action!, url: `${o.portal}#code=${o.code}` } : { label: "Open 1NEON", url: o.portal },
-    why: signIn
-      ? `Someone asked to sign in to ${o.to ?? "1NEON"} with this email address. The link works in the browser where you asked for the code. The code works anywhere for a few minutes.`
-      : "Someone asked for this code for your 1NEON account.",
-    settings: { text: "If it wasn't you, ignore this email. The code expires on its own." },
+    why: signIn ? "The button works in the browser where you asked for the code. The code works anywhere." : "Wasn't you? Ignore this email.",
+    ...(signIn ? { more: ["Wasn't you? Ignore this email."] } : {}),
   });
   return { subject: o.subject, ...mail, as: "security" as SenderKind };
 }
 
 
 /** Notice that a sign-in method was added or removed or replaced, with where to check; it goes out even when the
- * person did it. */
+ * person did it. The time stays: for a security notice it is the record */
 function securityEmail(opts: { url: string; what: string; how: "added" | "removed" | "replaced"; email?: string; at?: Date; zone?: string; effect: string }) {
   const at = opts.at ?? new Date();
   const mail = factMail({
     kicker: "security notice",
     title: `${opts.what} was ${opts.how}`,
-    sub: "on your 1NEON account",
+    sub: `${{ added: "to", removed: "from", replaced: "on" }[opts.how]} your 1NEON account`,
     preheader: `${opts.what} was just ${opts.how} on your account.`,
     intro: [opts.effect],
     facts: [
-      { k: "Sign-in method", v: opts.what },
       ...(opts.email ? [{ k: "Account", v: opts.email }] : []),
-      { k: "Sent", v: when(at, opts.zone) },
+      { k: "When", v: when(at, opts.zone) },
     ],
-    todo: "If this wasn't you, reply to this email now.",
+    ask: { lead: "Wasn't you?", text: "Reply to this email now." },
     action: { label: "Open your profile", url: opts.url },
-    why: "Every change to how you sign in to 1NEON is emailed to you, even one you made yourself.",
+    why: "Every sign-in change is emailed to you, even your own.",
   });
   return { subject: subjectOf(`${opts.what} was ${opts.how}`, "your 1NEON account", 90), ...mail, as: "security" as SenderKind, replyTo: HELLO };
 }
@@ -141,22 +131,6 @@ export function noticeLabel(action: string): string {
   return `${kind[0]!.toUpperCase()}${kind.slice(1)} ${{ created: "added", updated: "changed", deleted: "removed" }[m[2] as "created"]}`;
 }
 
-/** What to do about an event, said once and only where there is something to do */
-const TODO: Record<string, string> = {
-  "request.assessment": "Reply to this email to answer them, or open their account.",
-  "request.call": "Reply to this email to answer them, or open their account.",
-  "prospect.signedup": "Nothing yet. Their first project and any request arrive as separate emails.",
-  "invoice.issued": "Open the invoice, then pay it or ask a question.",
-  "project.handed_over": "Review the work, then record your acceptance or say what doesn't work as agreed.",
-  "project.waiting": "Open the project to see what's needed.",
-  "invoice.disputed": "Answer the dispute on the invoice.",
-  "payment.failed": "Open the invoice and try another way to pay.",
-  "proposal.issued": "Open it to read it or ask a question.",
-  "option.quoted": "Open it, then decide or ask a question.",
-  "proposal.refresh_asked": "Update the proposal and issue it again.",
-  "comment.created": "Open the item and reply.",
-};
-
 // First words of a summary that need the actor in front of them ("Added task" becomes "Tomas added task")
 const ACTOR_VERBS = new Set(["added", "removed", "created", "uploaded", "moved", "asked", "changed", "approved", "quoted", "issued", "drafted", "voided", "invited", "updated", "deleted", "renamed"]);
 
@@ -186,6 +160,8 @@ export interface NoticeOpts {
   operator?: boolean; // the reader is neon1 itself
   quick?: boolean; // a quick fix, whose client reads "quote" where a project says "proposal"
   changes?: string[]; // each change an edit made, in words ("health At risk → On track")
+  quote?: string; // what someone wrote, for a comment
+  itemTitle?: string; // what a comment is on
   details?: Fact[]; // what neon1 knows of a free account (kind, place, link, how they found neon1), for neon1's alerts
   settingsUrl?: string; // the profile page where notifications are chosen
   at?: Date;
@@ -201,47 +177,126 @@ export function noticeSender(o: Pick<NoticeOpts, "trial" | "operator" | "importa
 }
 
 
+// Events whose time is the record, so their mail keeps a When row: decisions, agreements, and signatures
+const RECORDED = new Set(["decision.approved", "decision.changed", "agreement.signed", "agreement.choices", "change.agreed", "purchase.agreed", "handoff.accepted"]);
+
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DATE = /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? (\d{1,2}), (\d{4})\b/;
+// "Dec 4, 2026" and "December 4, 2026" both read as the long form
+const longDate = (m: RegExpExecArray) => `${MONTH_NAMES.find((n) => n.startsWith(m[1]!.slice(0, 3)))} ${m[2]}, ${m[3]}`;
+
+/** What an invoice or payment notice says, read from the stored summary the billing routes write
+ * ("FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026"); undefined when any part is missing, so the
+ * notice falls back to its general form */
+export function invoiceFacts(action: string, summary: string): { number: string; amount: string; due?: string; bank?: boolean } | undefined {
+  const number = /\bINV-[A-Z0-9]+(?:-[A-Z0-9]+)*\b/.exec(summary)?.[0];
+  const moneys = [...summary.matchAll(/\$\d[\d,]*\.\d{2}\b/g)].map((m) => m[0]);
+  const d = DATE.exec(summary);
+  const due = d ? longDate(d) : undefined;
+  if (!number || !moneys.length) return undefined;
+  if (action === "invoice.issued" || action === "invoice.reminded") return due ? { number, amount: moneys[0]!, due } : undefined;
+  if (action === "payment.failed") return { number, amount: moneys.at(-1)!, bank: /bank payment/i.test(summary) };
+  if (action === "payment.received") return { number, amount: moneys[0]! };
+  return undefined;
+}
+
+/** The first `n` characters of what someone wrote, cut at a word with an ellipsis, for the quote in a mail */
+export function quoteOf(text: string, n = 600): string {
+  const t = text.trim();
+  return t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, "")}…`;
+}
+
+/** "health At risk → On track" as a row: the words before the first value are the key. A change that has no before
+ * and after ("archived", "added Sam as editor") shows whole as one row */
+export function parseChange(change: string): ChangeRow {
+  const whole = { text: `${change[0]?.toUpperCase() ?? ""}${change.slice(1)}` };
+  const arrow = change.indexOf(" → ");
+  if (arrow < 0) return whole;
+  const words = change.slice(0, arrow).split(" ");
+  const bare = (v: string) => v.replace(/^"(.*)"$/s, "$1");
+  // The key is the lowercase words at the start; the first capitalized, quoted, or numeric word, or a word such as
+  // "none", starts the old value
+  let i = 0;
+  while (i < words.length && /^[a-z]+$/.test(words[i]!) && !/^(none|yes|no|blank|set)$/.test(words[i]!)) i++;
+  const from = bare(words.slice(i).join(" ")), to = bare(change.slice(arrow + 3));
+  if (i === 0 || !from || !to) return whole;
+  return { k: `${words[0]![0]!.toUpperCase()}${words.slice(0, i).join(" ").slice(1)}`, from, to };
+}
+
+
 /**
  * A notification by email: what happened, who did it, where, and what to do. The sender says what part of 1NEON it is
  * from ("1NEON Reach" for an important action in a free account, to neon1 only; "1NEON Trial" for the rest of a free
  * account's changes; "neon1 Alerts" for neon1's own copy of a client's changes; "1NEON Billing" for invoices and
- * payments; "1NEON" for the rest of a client's). The subject is the kind of event and where, never the whole story
+ * payments; "1NEON" for the rest of a client's). The subject is the kind of event and where, never the whole story.
+ * The headline is the sentence; the project and organization sit under it; a figure carries the one thing worth seeing
+ * (an amount, what changed), and a comment's own words come before anything else
  */
 export function noticeEmail(o: NoticeOpts) {
   const at = o.at ?? new Date();
   const as = noticeSender(o);
   const label = o.quick ? noticeLabel(o.action).replace("Proposal", "Quote") : noticeLabel(o.action);
   const signup = o.action === "prospect.signedup";
-  const sentence = signup ? `${o.by} created a free account.` : noticeSentence(o.by, o.summary);
+  const sentence = signup ? `${o.by} created a free account` : noticeSentence(o.by, o.summary).replace(/\.$/, "");
   // neon1 sees the account's reference; a member sees the project, then the organization
-  const where = [o.projectKey, o.operator && o.ref ? `${o.orgName} (${o.ref})` : o.orgName].filter(Boolean).join(" · ");
-  const todo = o.quick ? TODO[o.action]?.replace("proposal", "quote") : TODO[o.action];
-  const who = o.byEmail && o.by !== "You" ? `${o.by} <${o.byEmail}>` : o.by;
-  const org = o.orgName;
+  const org = o.operator && o.ref ? `${o.orgName} (${o.ref})` : o.orgName;
+  const where = [o.projectKey, org].filter(Boolean).join(" · ");
   const why =
     as === "reach" ? "You're super in 1NEON, and this is an important action in a free account."
     : as === "alerts" ? "You're super in 1NEON, and this is a change in a client organization."
-    : o.trial ? `You're a member of ${org}'s free account on 1NEON.`
-    : `You're a member of ${org} on 1NEON.`;
+    : o.trial ? `You're a member of ${o.orgName}'s free account on 1NEON.`
+    : `You're a member of ${o.orgName} on 1NEON.`;
+  const open = { label: o.button ?? "Open in 1NEON", url: o.url };
+  const money = invoiceFacts(o.action, o.summary);
+  let title = sentence, sub: string | undefined = where, intro: string[] = [];
+  let figure: Figure | undefined, blocks: Block[] | undefined, action = open;
+  const facts: Fact[] = [];
+  if (money && o.action === "payment.failed") {
+    title = `The payment for ${money.number} failed`;
+    figure = { kind: "amount", value: money.amount, note: "Still owed", tone: "warn" };
+    if (money.bank) intro = ["The bank payment didn't go through."];
+    action = { label: "Pay another way", url: o.url };
+  } else if (money && o.action === "payment.received") {
+    title = "Payment received";
+    figure = { kind: "amount", value: money.amount, note: `For ${money.number}` };
+    action = { label: o.button ?? "See the invoice", url: o.url };
+  } else if (money) {
+    title = `Invoice ${money.number}`;
+    const late = o.action === "invoice.reminded";
+    figure = { kind: "amount", value: money.amount, note: `${late ? "Was due" : "Due"} ${money.due}`, ...(late ? { tone: "warn" as const } : {}) };
+    action = { label: "See the invoice", url: o.url };
+  } else if (o.action === "comment.created") {
+    const item = o.itemTitle ?? /commented on "(.*)"$/s.exec(o.summary)?.[1];
+    title = `${o.by} commented`;
+    sub = [item, o.projectKey, ...(o.operator ? [org] : [])].filter(Boolean).join(" · ") || undefined;
+    if (o.quote) blocks = [["", quoteOf(o.quote)]];
+    action = { label: "Reply in 1NEON", url: o.url };
+  } else if (o.changes?.length) {
+    figure = { kind: "changes", rows: o.changes.map(parseChange) };
+    // The headline already names the project, so it isn't said twice under it
+    if (o.action === "project.updated" && o.projectKey) { title = `${o.by} updated ${o.projectKey}`; sub = org; }
+  }
+  // A sentence too long for a headline moves under it, and the headline says the kind of event
+  if (!money && o.action !== "comment.created" && !(o.action === "project.updated" && o.changes?.length) && title.length > 90) {
+    intro = [/[.!?]$/.test(sentence) ? sentence : `${sentence}.`];
+    title = label;
+  }
+  // What neon1 knows of a free account goes into its alerts as facts, with the address to answer
+  if (o.details?.length) facts.push(...(o.byEmail && o.by !== "You" ? [{ k: "Email", v: o.byEmail }] : []), ...o.details);
+  if (RECORDED.has(o.action)) facts.push({ k: "When", v: when(at, o.zone) });
   const mail = factMail({
-    kicker: { reach: "free account alert", trial: "free account update", alerts: "client alert", billing: "billing", portal: "update", requests: "update", bugs: "update", feedback: "update", security: "update" }[as],
-    title: label,
-    sub: o.orgName,
+    kicker: label.toLowerCase(),
+    title,
+    sub,
     preheader: gist(sentence, 110),
-    intro: [sentence],
-    facts: [
-      { k: "Who", v: who },
-      ...(o.operator && o.ref ? [{ k: "Organization", v: `${o.orgName} (${o.ref}${o.trial ? ", free account" : ""})` }] : []),
-      ...(o.projectKey ? [{ k: "Project", v: o.projectKey, href: o.projectUrl, mono: true }] : []),
-      ...(o.details ?? []),
-      { k: "When", v: when(at, o.zone) },
-    ],
-    blocks: o.changes?.length ? [["What changed", o.changes.join("\n")]] : undefined,
-    todo,
-    action: { label: o.button ?? "Open in 1NEON", url: o.url },
+    intro,
+    figure,
+    blocks,
+    facts,
+    action,
     why,
-    settings: { text: "Choose your emails in your 1NEON profile, under Notifications.", url: o.settingsUrl, label: "Notification settings" },
-    reply: as === "reach" ? "Reply to this email to answer them directly." : undefined,
+    settingsUrl: o.settingsUrl,
+    ...(as === "reach" ? { more: ["Reply to this email to answer them directly."] } : {}),
   });
   return { subject: subjectOf(label, where, 90), text: mail.text, html: mail.html, as, replyTo: as === "reach" && o.byEmail && o.by !== "You" ? o.byEmail : undefined };
 }
@@ -251,7 +306,7 @@ export function noticeEmail(o: NoticeOpts) {
 export function prospectFacts(t: { place?: string; link?: string; prospect?: { kind?: string; kindOther?: string; found?: string; foundOther?: string } }): Fact[] {
   const p = t.prospect;
   return [
-    ...(p?.kind ? [{ k: "Describes", v: describesLabel(p) }] : []),
+    ...(p?.kind ? [{ k: "Does", v: describesLabel(p) }] : []),
     ...(t.place ? [{ k: "Where", v: t.place }] : []),
     ...(t.link ? [{ k: "Link", v: t.link, href: /^https?:\/\//i.test(t.link) ? t.link : undefined }] : []),
     ...(p?.found ? [{ k: "Found neon1 via", v: foundLabel(p) }] : []),
@@ -261,26 +316,24 @@ export function prospectFacts(t: { place?: string; link?: string; prospect?: { k
 
 /** The email to neon1 when someone asks for an assessment or a call from inside 1NEON; the reply goes to them */
 export function requestEmail(o: { kind: "assessment" | "call"; what: string; updated?: boolean; note: string; who?: string; email: string; org: string; ref?: string; free: boolean; place?: string; link?: string; projects?: string; url: string; at: Date }) {
-  const title = o.kind === "assessment" ? (o.updated ? "Assessment request updated" : "Assessment requested") : "Call requested";
   const name = o.who || o.email;
+  const org = `${o.org}${o.ref ? ` (${o.ref})` : ""}`;
+  const title = `${name} ${o.updated ? "changed their request for" : "asked for"} ${o.what}`;
   const mail = factMail({
     kicker: o.free ? "free account alert" : "client alert",
     title,
-    sub: o.org,
+    sub: org,
     preheader: `${name} asked for ${o.what}${o.note ? `: ${gist(o.note, 80)}` : ""}`,
-    intro: [o.updated ? `${name} changed their request for ${o.what}. This is the full request now.` : `${name} asked neon1 for ${o.what}.`],
+    blocks: o.note ? [["", o.note]] : [],
     facts: [
-      { k: "Who", v: o.who ? `${o.who} <${o.email}>` : o.email },
-      { k: "Organization", v: `${o.org}${o.ref ? ` (${o.ref}${o.free ? ", free account" : ""})` : ""}` },
+      { k: "Email", v: o.email },
       ...(o.place ? [{ k: "Where", v: o.place }] : []),
       ...(o.link ? [{ k: "Link", v: o.link, href: /^https?:\/\//i.test(o.link) ? o.link : undefined }] : []),
       ...(o.projects ? [{ k: "Projects", v: o.projects }] : []),
-      { k: "Sent", v: when(o.at) },
     ],
-    blocks: o.note ? [["Their note", o.note]] : [],
-    todo: "Reply to this email to answer them, or open their account.",
     action: { label: "Open the account", url: o.url },
     why: `You're super in 1NEON, and someone in ${o.free ? "a free account" : "a client organization"} asked for the next step.`,
+    more: ["Reply to this email to answer them."],
   });
-  return { subject: subjectOf(title, `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
+  return { subject: subjectOf(o.kind === "assessment" ? (o.updated ? "Assessment request updated" : "Assessment requested") : "Call requested", `${o.org}${o.ref ? ` (${o.ref})` : ""}`), ...mail, as: (o.free ? "reach" : "alerts") as SenderKind, replyTo: o.email };
 }
