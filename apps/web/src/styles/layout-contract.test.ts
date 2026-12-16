@@ -59,6 +59,9 @@ describe("Home's calendar card", () => {
     expect(css).not.toMatch(/\.cal \.ag-group[^{]*\{[^}]*overflow-x: auto/);
     expect(css).not.toMatch(/\.cal \.ag-group ul \{ width: max-content/);
   });
+  it("keeps one gap from a title to its details on a phone, even when a date wraps", () => {
+    expect(css).toMatch(/@media \(max-width: 520px\) \{[^@]*\.cal \.ag-group li > time \{ margin-bottom: -1lh; \}/);
+  });
   it("gets its touch size from the row's padding, so the touch layer stays inside its column", () => {
     expect(css).toContain(".ag-group li { padding-block: var(--sp-3); }");
     expect(css).toMatch(/\.ag-group li :is\(a, \.linkish\)::after \{ content: ""; position: absolute; inset: [^;]* 0; \}/);

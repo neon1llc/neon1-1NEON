@@ -1609,6 +1609,9 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 @media (max-width: 520px) {
   .cal .ag-group ul { grid-template-columns: 52px minmax(0, 1fr); }
   .cal .ag-group li > .s { grid-column: 2; }
+  /* A date that wraps (a range) keeps its first line on the title's baseline and adds nothing to the row: its second line
+     hangs in the date column, so the details sit one gap under the title on every row */
+  .cal .ag-group li > time { margin-bottom: -1lh; }
 }
 .cal-day-head { flex-wrap: wrap; }
 .cal-day-head .btn { white-space: nowrap; }
@@ -2827,6 +2830,12 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .ag-group li :is(a, .linkish) { position: relative; }
   .ag-group li :is(a, .linkish)::after { content: ""; position: absolute; inset: calc((var(--sp-6) + var(--sp-3) - var(--sp-5)) / -2) 0; }
   .row-menu-btn, .icon-act { width: 44px; min-width: 44px; height: 44px; }
+  /* The shell's own links keep their look and reach 44px through a clear layer centered on them: the layer is at least 44px each way and never narrower than the link (a skip link takes the height when it shows) */
+  .skip:focus { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+  .top .crumb { min-height: 44px; }
+  .top-brand { margin-right: 0; }
+  .top-brand, .crumb a { position: relative; }
+  .top-brand::after, .crumb a::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
   .glance .g-meta a { display: flex; align-items: center; min-height: 44px; }
   /* A project's key and name run as one line of text (a flex link split them into columns and broke the key);
      the padding makes a single line 44px tall */
