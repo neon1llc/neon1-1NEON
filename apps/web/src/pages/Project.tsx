@@ -38,6 +38,8 @@ import { Act } from "../components/Act.tsx";
 
 
 // Plan loads when its view opens
+const WorkView = lazy(() => import("../work/WorkView.tsx").then((m) => ({ default: m.WorkView })));
+const UpdatesLens = lazy(() => import("../components/Updates.tsx").then((m) => ({ default: m.UpdatesLens })));
 const PlanLens = lazy(() => import("../plan/PlanLens.tsx").then((m) => ({ default: m.PlanLens })));
 
 
@@ -584,10 +586,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
     <div className="two">
       {/* Main column: the decision banner, readiness, and the summary and outcome */}
       <section>
-        {decision && <DecisionCard d={decision} names={names} />}
+        {!editing && <PlanGlance project={p} base={base} />}
+        {!editing && <InMotion project={p} items={items} base={base} />}
         {/* Editors can change the summary and outcome in place */}
-        {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
-        {!editing && !isBench(p) && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
         {/* Editors change the basics in place, under the same questions the new-project form asked */}
         {editing ? (
           <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) void save(editBase, { name: draft.name.trim(), summary: draft.summary, outcome: draft.outcome, targetDate: draft.targetDate || null }); }}>
@@ -627,7 +628,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           <div className="fact-line">
             <span className="small muted">Health</span>
             {canWrite ? (
-              <select aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })}>
+              <select className="fact-control" aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })}>
                 <option value="on_track">On track</option><option value="at_risk">At risk</option><option value="off_track">Off track</option><option value="not_started">Not assessed</option>
               </select>
             ) : <Health value={p.health} />}
@@ -642,7 +643,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           <div className="fact-line">
             <span className="small muted">Target date</span>
             {canWrite ? (
-              <input type="date" aria-label="Target date" value={p.targetDate ?? ""}
+              <input className="fact-control" type="date" aria-label="Target date" value={p.targetDate ?? ""}
                 onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
@@ -652,7 +653,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div className="fact-line">
               <span className="small muted">Workflow</span>
               {canWrite && !p.archived && (me.operator || !running) ? (
-                <select aria-label="Workflow" value={p.flow ?? ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
+                <select className="fact-control" aria-label="Workflow" value={p.flow ?? ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
                   <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
                   {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
@@ -686,16 +687,27 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           )}
         </section>
         {/* Measures and the project's own files sit in this column, so the two columns end near each other */}
-        <section className={metrics.length ? undefined : "card"}>
-          <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
-          {metrics.length === 0 ? <p className="small muted">No measures yet. Add them under Observe.</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
-        </section>
-        {/* Files for the project as a whole, not filed under one layer */}
-        <section className="card">
-          <h2 className="card-h">Project files <small>{docs.filter((d) => !d.layer && fileState(d) !== "receiving").length}</small></h2>
-          <FileList docs={docs.filter((d) => !d.layer)} empty="No project files yet." />
-          {canWrite && <div className="actions file-acts"><UploadButton target={{ projectId: p.id }} label="Upload a project file" /></div>}
-        </section>
+        {metrics.length === 0 && projectDocs.length === 0 ? (
+          <section className="card project-empty-pair" aria-label="Measures and project files">
+            <p className="small muted">No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</p>
+            <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="inline-upload" /></>}</p>
+          </section>
+        ) : (
+          <>
+            <section className={metrics.length ? undefined : "card"}>
+              <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
+              {metrics.length === 0 ? <p className="small muted">No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
+            </section>
+            {/* Files for the project as a whole, not filed under one layer */}
+            <section className="card">
+              <h2 className="card-h">Project files <small>{projectDocs.length}</small></h2>
+              {projectDocs.length ? <>
+                <FileList docs={docs.filter((d) => !d.layer)} />
+                {canWrite && <div className="actions file-acts"><UploadButton target={{ projectId: p.id }} label="Upload a project file" /></div>}
+              </> : <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="inline-upload" /></>}</p>}
+            </section>
+          </>
+        )}
         {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
         {canWrite && (
           <div className="actions project-acts">
@@ -909,6 +921,14 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     refresh();
     return ok;
   };
+  // Keep a newly finished row in place through its short settle, unless motion is off
+  const toggle = async (item: Item) => {
+    const finishing = item.status !== "done";
+    if (finishing && !lessMotion()) setSettling((now) => new Set(now).add(item.id));
+    const saved = await patch(item, { status: finishing ? "done" : "open" });
+    if (!saved || !finishing || lessMotion()) setSettling((now) => { const next = new Set(now); next.delete(item.id); return next; });
+  };
+  const settled = (id: string) => setSettling((now) => { const next = new Set(now); next.delete(id); return next; });
 
   // A phase the project has moved past: its empty groups fold away, except Requests, which stay open to anyone
   const lanes = stagesFor(org, project);
@@ -970,14 +990,6 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
       </section>
     );
   };
-  // Keep a newly finished row in place through its short settle, unless motion is off
-  const toggle = async (item: Item) => {
-    const finishing = item.status !== "done";
-    if (finishing && !lessMotion()) setSettling((now) => new Set(now).add(item.id));
-    const saved = await patch(item, { status: finishing ? "done" : "open" });
-    if (!saved || !finishing || lessMotion()) setSettling((now) => { const next = new Set(now); next.delete(item.id); return next; });
-  };
-  const settled = (id: string) => setSettling((now) => { const next = new Set(now); next.delete(id); return next; });
 
   // The groups in reading order, options apart: they compare side by side across the page
   const shown = KINDS_IN(layer).filter((k) => !folded.includes(k));

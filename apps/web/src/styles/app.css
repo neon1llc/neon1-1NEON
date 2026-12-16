@@ -303,6 +303,9 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 .fact-line { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
 .fact-line > :is(select, input) { width: auto; min-width: 0; text-overflow: ellipsis; }
 .fact-line > :first-child { flex: none; }
+.project-status .fact-control { border-color: transparent; background-color: transparent; text-align: end; }
+.project-status .fact-control:is(:active, :focus) { border-color: var(--accent); background-color: var(--panel); }
+@media (pointer: coarse) { .project-status .fact-control { min-height: var(--hit); } }
 .card.stack-tight { grid-template-columns: minmax(0, 1fr); }
 .two > * { display: flow-root; min-width: 0; }
 .two > aside { display: grid; gap: var(--sp-5); align-content: start; }
@@ -3434,6 +3437,16 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .lens-page { margin-top: var(--sp-3); max-width: 760px; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 @media (max-width: 640px) { .lens-page { padding: var(--sp-3); } }
 .lens-page .page-bar { top: var(--chrome-top, 0); }
+.project-wait { display: grid; gap: var(--sp-3); align-content: start; min-height: calc(var(--sp-7) * 4); margin-top: var(--sp-3); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: color-mix(in srgb, var(--line) 20%, var(--panel)); }
+.wait-line { display: block; width: 72%; height: var(--sp-2); border-radius: var(--r-sm); background: var(--line); }
+.wait-wide { width: 92%; }
+.wait-mid { width: 48%; height: var(--sp-3); }
+.wait-short { width: 36%; }
+.wait-gap { height: var(--sp-5); }
+.wait-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); min-height: calc(var(--sp-7) * 2); }
+.wait-cards span, .wait-rows span { display: block; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
+.wait-rows { display: grid; gap: var(--sp-2); min-height: calc(var(--sp-7) * 2); }
+@media (max-width: 640px) { .project-wait { min-height: calc(var(--sp-7) * 3); padding: var(--sp-3); } .wait-cards { grid-template-columns: 1fr; } }
 .lens-board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-3); overflow-x: auto; padding-bottom: var(--sp-2); min-width: 0; max-width: 100%; position: relative; }
 @media (max-width: 760px) { .lens-board { grid-template-columns: repeat(4, 82%); } }
 .lens-col { display: grid; gap: var(--sp-2); align-content: start; padding: var(--sp-3); border-radius: var(--r); background: var(--accent-soft); min-height: 120px; }
@@ -3583,7 +3596,11 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 }
 /* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
 .kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
-.kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line); border-radius: 50%; color: var(--accent-fg, var(--bg)); }
+.kickoff .im-list li > a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-2); min-height: var(--hit); color: inherit; text-decoration: none; }
+.kickoff .im-list li > a:hover { color: var(--accent); }
+.kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); }
+.kick-mark.done { border-color: var(--ok); color: var(--ok); }
+.kickoff .settled { color: var(--muted); }
 /* Care hours: used against included, per plan */
 .care-plan { display: grid; gap: var(--sp-1); }
 .care-plan p { margin: 0; }
