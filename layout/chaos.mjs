@@ -76,6 +76,7 @@ async function trial(browser, win, c, seq, start, keep) {
     if (got.snap.over) found.push({ kind: "sideways", detail: got.snap.over });
     for (const a of got.snap.aria) found.push({ kind: "aria", detail: a });
 
+    if (end.compare === false) return found;
     // The same end state, loaded straight
     const size = end.viewport ?? win.size;
     const fwin = { ...win, size, opts: { ...win.opts, viewport: size } };

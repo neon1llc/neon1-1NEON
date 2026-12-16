@@ -32,7 +32,7 @@
   }
 
   /** Finite animations still running: the page has not settled (or one never ends) */
-  const running = () => document.getAnimations().filter((a) => timed(a) && !infinite(a) && a.playState === "running").map((a) => a.animationName ?? a.transitionProperty ?? "anim");
+  const running = () => document.getAnimations().filter((a) => timed(a) && !infinite(a) && a.playState === "running").map((a) => `${a.animationName ?? a.transitionProperty ?? "anim"} on ${(a.effect?.target?.tagName ?? "").toLowerCase()}.${String(a.effect?.target?.className ?? "").split(" ").slice(0, 2).join(".")} (${Math.round(a.effect?.getComputedTiming().duration ?? 0)}ms)`);
 
   // What holds the page: a lock that is still on with nothing open is a page nobody can use
   function locks() {
