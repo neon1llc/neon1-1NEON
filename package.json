@@ -23,6 +23,7 @@
     "layout": "node layout/check.mjs",
     "layout:press": "node layout/press.mjs",
     "layout:pictures": "node layout/pictures.mjs",
+    "layout:chaos": "node layout/chaos.mjs",
     "walkthroughs": "node scripts/walkthroughs.mjs",
     "bump": "node scripts/bump.mjs"
   },

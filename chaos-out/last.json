@@ -1,0 +1,11 @@
+{
+ "real": [
+  {
+   "kind": "never-ends",
+   "detail": "still animating after two seconds: background-color, border-bottom-color, border-left-color, border-right-color, border-top-color",
+   "shots": "/Users/pradeeptathineni/code/business/neon1/_handoff/2026-12-16-polish/1neon/lanes/chaos/chaos-out/desk-operator-home-size_rotate-menu-open",
+   "name": "desk operator-home size:rotate-menu-open"
+  }
+ ],
+ "noise": []
+}
