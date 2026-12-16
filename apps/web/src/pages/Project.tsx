@@ -498,6 +498,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   // Past Needs, the work is running on its lanes
   const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
   const metrics = items.filter((i) => i.kind === "metric");
+  const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
   const update = items.filter((i) => i.kind === "update").at(-1);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
 
@@ -592,13 +593,14 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </>
         )}
         {!editing && <PageBrief project={p} base={base} />}
+        {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
+        {!editing && !isBench(p) && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
+        {!editing && decision && <DecisionCard d={decision} names={names} />}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
-        {!editing && <PlanGlance project={p} base={base} />}
-        {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project files, and archiving */}
       <aside>
-        <div className="card stack-tight">
+        <div className="card stack-tight project-status">
           <h2 className="card-h">Status</h2>
           <div className="fact-line">
             <span className="small muted">Health</span>
