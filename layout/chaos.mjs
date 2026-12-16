@@ -20,7 +20,7 @@ import { kit, SEQUENCES, Skip } from "./chaos/sequences.mjs";
 const { values: args } = parseArgs({ options: { screens: { type: "string" }, only: { type: "string" }, seq: { type: "string" }, look: { type: "string" }, core: { type: "boolean" }, "no-repeat": { type: "boolean" }, out: { type: "string" }, list: { type: "boolean" } } });
 const here = (f) => fileURLToPath(new URL(f, import.meta.url));
 
-/** The windows: a desktop in each engine, an iPhone, and Chrome on a phone, each at the size the brief names */
+/** The windows: a desktop in each engine (1440x900), an iPhone, and Chrome on a phone (both 390x844) */
 const phone = { width: 390, height: 844 }, desk = { width: 1440, height: 900 };
 const WINDOWS = {
   desk: { id: "desk", engine: chromium, size: desk, opts: { viewport: desk } },
@@ -28,7 +28,7 @@ const WINDOWS = {
   phone: { id: "phone", engine: chromium, size: phone, touch: true, opts: { viewport: phone, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } },
   iphone: { id: "iphone", engine: webkit, size: phone, touch: true, opts: { ...devices["iPhone 13"], viewport: phone } },
 };
-// The screens the brief names, as the operator and a client admin, and a long list and an empty one
+// Every screen of the portal, as the operator and as a client admin, with one long list and one empty one
 const SCREENS = /^(operator|admin)-(home|projects|projects-board|projects-timeline|overview|work-(list|board|sheet|calendar|timeline|list-long|empty)|plan|updates|neon|files|people|settings|me|new-project)$|^operator-all-projects$|^nobody-sign-in$/;
 const CORE_SCREENS = /^(operator-home|operator-work-list|admin-me)$/;
 
@@ -62,7 +62,7 @@ async function trial(browser, win, c, seq, start, keep) {
   const found = [];
   try {
     await page.addInitScript({ path: SNAP }); await page.addInitScript({ path: FAULT });
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(6000); page.setDefaultNavigationTimeout(25000);
     const t = kit(page, site.base, c, win, start);
     if (seq.pre) await seq.pre(t);
     await open(page, site.base, c);
@@ -82,7 +82,7 @@ async function trial(browser, win, c, seq, start, keep) {
     const fresh = await person(browser, fwin, end.look ?? start, c.as, { skew: end.skew, scheme: end.scheme, bare: end.bare });
     try {
       await fresh.addInitScript({ path: SNAP }); await fresh.addInitScript({ path: FAULT });
-      fresh.setDefaultTimeout(6000);
+      fresh.setDefaultTimeout(6000); fresh.setDefaultNavigationTimeout(25000);
       if (end.init) await fresh.addInitScript(end.init);
       if (end.block) await fresh.context().route(end.block, (r) => r.abort());
       await open(fresh, site.base, { ...c, path: end.path ?? c.path });

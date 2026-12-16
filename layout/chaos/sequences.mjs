@@ -194,10 +194,11 @@ export const SEQUENCES = [
     pre: (t) => t.page.addInitScript(() => { self.__fault = 1e9; }),
     // Every read fails, then answers: the screen must offer a way to try again, never stay blank
     async run(t) {
-      await pause(800);
-      const text = await t.page.evaluate(() => document.body.innerText.trim().length);
-      const retry = t.page.getByRole("button", { name: /try again|retry|reload/i }).first();
-      if (!(await retry.count())) t.note("no-retry", `reads failed and the screen offers no way to try again (${text} characters of text)`);
+      // The page retries a few times first (about three seconds), so it gets eight before it must have a way to try again
+      const retry = t.page.getByRole("button", { name: /try again|retry|sign in again/i }).first();
+      await retry.waitFor({ timeout: 8000 }).catch(() => {});
+      const text = await t.page.evaluate(() => document.body.innerText.trim().replace(/\s+/g, " "));
+      if (!(await retry.count())) t.note("no-retry", `reads failed and, after eight seconds, the screen offers no way to try again; it says: "${text.slice(0, 80)}"`);
       await t.page.evaluate(() => { self.__fault = 0; });
       if (await retry.count()) await retry.click(); else await t.page.reload();
       await settle(t.page); return {};

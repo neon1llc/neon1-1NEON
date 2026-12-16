@@ -27,7 +27,8 @@ export function compare(got, want) {
   for (const at of new Set([...Object.keys(got.els), ...Object.keys(want.els)])) {
     const a = got.els[at], b = want.els[at];
     if (!a || !b) { only.push({ at, side: a ? "after the path only" : "fresh load only", cls: (a ?? b).cls, text: (a ?? b).text }); continue; }
-    for (const p of Object.keys(PROPS)) if (!PROPS[p](a[p], b[p])) els.push({ at, cls: a.cls, prop: p, got: a[p], want: b[p] });
+    // A person's color comes from their id, and this harness makes ids from the clock at boot, so a moved clock moves it
+    for (const p of Object.keys(PROPS)) if (!(p === "bg" && /(^| )av( |$)/.test(a.cls)) && !PROPS[p](a[p], b[p])) els.push({ at, cls: a.cls, prop: p, got: a[p], want: b[p] });
   }
   return { page, els, only };
 }
