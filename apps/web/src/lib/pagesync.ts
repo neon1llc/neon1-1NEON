@@ -39,6 +39,9 @@ export interface PageMeta {
   updatedAt: string;
   updatedBy: string;
   version: number;
+  // The page's saved copy in Files, once there is one; lists only say whether there is
+  file?: { id: string; name: string; savedAt: string; state: string };
+  saved?: boolean;
 }
 
 

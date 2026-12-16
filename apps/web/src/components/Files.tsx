@@ -2,16 +2,20 @@
 // camera or files, a browser's file picker, or a drop onto the page.
 
 
+import { dots } from "../lib/dots.ts";
 import { fileLimitsLine } from "../lib/prospect.ts";
-import { Building2, Download, Folder, FolderInput, RotateCw, Trash2, X } from "lucide-react";
+import { Building2, Download, Folder, FolderInput, PenLine, RotateCw, Trash2, X } from "lucide-react";
 import { fileState, PROSPECT_ACCEPT, proposalRef, revisions, VIEWABLE, type DocumentRecord, type FileState, type Item, type Layer } from "@1neon/domain";
 import { proposalRefOf } from "../lib/docx.ts";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useLocation } from "react-router";
 import { api, HttpError, openable, send } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { useOrg, useSession } from "./Shell.tsx";
 import { ago, Dialog, LayerBadge, LAYERS, layerName, useAsk, useToast } from "./ui.tsx";
 import { Act, Acts } from "./Act.tsx";
+import { Markdown } from "./Markdown.tsx";
+import { useWrite } from "./write-context.ts";
 
 
 // Where an upload is filed: nothing is organization level, a project alone is project level, and a layer
@@ -20,6 +24,8 @@ export interface FileTarget {
   layer?: Layer;
   projectId?: string;
   itemId?: string;
+  // Saved from this page: the page's file is made once, then updated in place
+  pageId?: string;
 }
 
 
@@ -241,7 +247,6 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
   const ask = useAsk();
   // Ready files, plus ones still checking or that failed, so nobody wonders where an upload went
   const list = docs.filter((d) => fileState(d) !== "receiving");
-  if (!list.length) return <p className="muted small">{empty}</p>;
   const q = (d: DocumentRecord) => (d.projectId ? `?p=${d.projectId}` : "");
   // Downloads wait for the malware scan; a pending scan says so instead of failing quietly
   const download = async (d: DocumentRecord) => {
@@ -265,6 +270,21 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
     } catch (e) {
       tab?.close();
       toast(problem(e));
+    }
+  };
+  // A Markdown file reads here, rendered, instead of as raw text in a tab
+  const write = useWrite();
+  const [reading, setReading] = useState<{ doc: DocumentRecord; text?: string; error?: string }>();
+  const isMd = (d: DocumentRecord) => d.contentType === "text/markdown" || /\.md$/i.test(d.name);
+  const read = async (d: DocumentRecord) => {
+    setReading({ doc: d });
+    try {
+      const { url } = await api<{ url: string }>(`/t/${org.id}/docs/${d.id}/download${q(d)}`);
+      const r = await fetch(await openable(url));
+      if (!r.ok) throw new Error("the file didn't open");
+      setReading({ doc: d, text: await r.text() });
+    } catch (e) {
+      setReading({ doc: d, error: e instanceof HttpError ? problem(e) : (e as Error).message });
     }
   };
   // Where a file is filed, set from its menu: organization level, a project, or a layer of one
@@ -295,6 +315,10 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
     }
     refresh();
   };
+  // Opened by a link from its page (#doc-<id>): scroll the file into view once the list shows it
+  const hash = useLocation().hash;
+  useEffect(() => { if (hash.startsWith("#doc-")) document.getElementById(hash.slice(1))?.scrollIntoView({ block: "center" }); }, [hash, list.length]);
+  if (!list.length) return <p className="muted small">{empty}</p>;
   return (
     <div className="files">
       {/* Move: pick the level (organization, or a project), then for a project its layer or the project as a whole */}
@@ -318,6 +342,17 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           <button className="btn btn-ghost" onClick={() => setMoveDoc(undefined)} autoFocus>Cancel</button>
         </div>
       </Dialog>
+      <Dialog open={Boolean(reading)} onClose={() => setReading(undefined)} label={reading ? reading.doc.name : "File"} className="ask">
+        <h2>{reading?.doc.name}</h2>
+        <div className="reader">
+          {reading?.error ? <p className="warn-text" role="alert">{reading.error}</p> : reading?.text === undefined ? <p className="helper" role="status">Opening…</p> : <Markdown source={reading.text} />}
+        </div>
+        <div className="actions">
+          {reading?.doc.pageId && <button className="btn btn-primary" onClick={() => { const d = reading.doc; setReading(undefined); write.open({ pid: d.projectId, id: d.pageId! }); }}>Edit in Pages</button>}
+          {reading && <button className="btn btn-ghost" onClick={() => void download(reading.doc)}>Download</button>}
+          <button className="btn btn-ghost" onClick={() => setReading(undefined)} autoFocus>Close</button>
+        </div>
+      </Dialog>
       <div className="files-head" aria-hidden="true"><span>File</span><span>Actions</span></div>
       {list.map((d) => (
         <div className="file" key={d.id} id={`doc-${d.id}`}>
@@ -326,13 +361,14 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           {d.projectId && d.layer ? <LayerBadge layer={d.layer} /> : <span className="badge level" aria-hidden="true" title={d.projectId ? "Project level" : "Organization level"}>{d.projectId ? <Folder size={12} /> : <Building2 size={12} />}</span>}
           <div className="meta">
             {/* A ready file's name opens it, like other titles; others are plain text until they're ready */}
-            {fileState(d) === "ready" ? <button type="button" className="t item-open" onClick={() => void view(d)} title={VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t">{d.name}</span>}
-            <span className="s">{[placement(d, projectName), size(d.size), ago(d.createdAt), STATE_NOTE[fileState(d)], d.scan === "skipped" && fileState(d) === "ready" ? "not scanned (test site)" : ""].filter(Boolean).join(" · ")}</span>
+            {fileState(d) === "ready" ? <button type="button" className="t item-open" onClick={() => void (isMd(d) ? read(d) : view(d))} title={isMd(d) ? "Read it here" : VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t">{d.name}</span>}
+            <span className="s">{d.pageId && <span className="badge page-tag" title="Saved from a page">Page</span>}{dots(placement(d, projectName), size(d.size), ago(d.createdAt), STATE_NOTE[fileState(d)], d.scan === "skipped" && fileState(d) === "ready" && "not scanned (test site)")}</span>
             {(d.state === "failed" || d.state === "rejected") && <span className="s warn-text">Not available: {fileProblem(d)}</span>}
           </div>
           {/* Round action buttons: the first press shows the name, the second acts. Move and Delete then ask */}
-          <span className="acts">
+          <span className="acts" style={{ "--acts": d.pageId ? 4 : 3 } as CSSProperties}>
             <Acts>
+              {d.pageId && <Act icon={PenLine} label="Edit in Pages" title={`Edit ${d.name} in Pages`} run={() => write.open({ pid: d.projectId, id: d.pageId! })} />}
               <Act icon={Download} label={fileState(d) === "checking" ? "Checking…" : "Download"} title={`Download ${d.name}`} disabled={fileState(d) !== "ready"} run={() => void download(d)} />
               {fileState(d) === "ready" && (d.updatedBy === me.user.id || canWrite) && <Act icon={FolderInput} label="Move" title={`Move ${d.name}`} run={() => openMove(d)} />}
               {(d.updatedBy === me.user.id || canAdmin) && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${d.name}`} run={() => void remove(d)} />}

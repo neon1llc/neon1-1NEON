@@ -71,6 +71,9 @@ describe("MATRIS fixture", () => {
     // Sirus reads but can't post, and his request to come back is waiting for super
     expect((await call(as("sirus"), "POST", `${base}/chat`, { body: "hello" })).status).toBeGreaterThanOrEqual(400);
     expect(JSON.stringify((await call(OPS[1]!, "GET", "/suspensions")).json)).toContain("Sirus Hill");
+    // A page saved to Files is one file the page and Files both show
+    const pf = ((await call(OPS[1]!, "GET", `${base}/docs`)).json as { docs: { name: string; pageId?: string }[] }).docs.find((d) => d.pageId);
+    expect(pf?.name).toBe("Field crew onboarding guide.md");
     // Only the ready files carry bytes to upload
     expect(m.files.length).toBeGreaterThanOrEqual(5);
   });

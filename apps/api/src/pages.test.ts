@@ -15,6 +15,7 @@ import { Repo } from "./store/repo.ts";
 const OP = "pradeep@neon1.tech";
 const DANA = "tomas@harborlineoutfitters.example";
 let repo: Repo;
+let storage: MemoryStorage;
 let app: ReturnType<typeof createApp>;
 let s: Awaited<ReturnType<typeof seed>>;
 let base: string;
@@ -24,7 +25,8 @@ let base: string;
 beforeEach(async () => {
   repo = new Repo(new MemoryTable());
   s = await seed(repo, OP);
-  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage() });
+  storage = new MemoryStorage();
+  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage });
   const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
   base = `/t/${s.acme.id}/projects/${p.id}/pages`;
 });
@@ -109,5 +111,48 @@ describe("pages", () => {
 
   it("refuses unreadable changes", async () => {
     expect((await call("POST", `${base}/main/sync`, { update: b64(new Uint8Array([9, 9, 9, 9])) })).status).toBe(400);
+  });
+
+  it("a page's file in Files is made once, updated in place, renamed with the page, and made again after it is deleted", async () => {
+    const pageId = (await call("POST", `/t/${s.acme.id}/pages`, { title: "Store visit checklist" })).json.id;
+    const path = `/t/${s.acme.id}/pages/${pageId}`;
+    const save = (name: string, n: number) => call("POST", `/t/${s.acme.id}/docs`, { name, contentType: "text/markdown", size: n, pageId });
+    // Two saves at once make one file
+    const [a, b] = await Promise.all([save("Store visit checklist.md", 10), save("Store visit checklist.md", 10)]);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(a.json.doc.id).toBe(b.json.doc.id);
+    const docs = (await repo.listDocs(s.acme.id, undefined)).filter((x) => x.pageId === pageId);
+    expect(docs).toHaveLength(1);
+    const id = docs[0]!.id;
+    const arrive = async (r: { json: { doc: { key: string; id: string } } }, n: number) => {
+      storage.files.set(r.json.doc.key, { type: "text/markdown", bytes: new Uint8Array(n) });
+      return call("POST", `/t/${s.acme.id}/docs/${id}/done`);
+    };
+    const last = (await repo.listDocs(s.acme.id, undefined)).find((x) => x.id === id)!;
+    storage.files.set(last.key, { type: "text/markdown", bytes: new Uint8Array(10) });
+    expect((await call("POST", `/t/${s.acme.id}/docs/${id}/done`)).json.state).toBe("ready");
+    const firstKey = (await repo.listDocs(s.acme.id, undefined)).find((x) => x.id === id)!.key;
+    // The page shows its file, and the list marks it saved
+    expect((await call("GET", path)).json.file).toMatchObject({ id, name: "Store visit checklist.md" });
+    // Saving again updates the same record with a new key until the new copy is ready; the old copy goes when it is
+    const again = await save("Store visit checklist.md", 22);
+    expect(again.json.doc.id).toBe(id);
+    expect(again.json.updated).toBe(true);
+    expect(storage.files.has(firstKey)).toBe(true);
+    expect((await arrive(again, 22)).json.state).toBe("ready");
+    expect(storage.files.has(firstKey)).toBe(false);
+    expect((await repo.listDocs(s.acme.id, undefined)).filter((x) => x.pageId === pageId)).toHaveLength(1);
+    // Renaming the page renames its file
+    await call("PATCH", path, { title: "Store visit checklist v2" });
+    expect((await repo.listDocs(s.acme.id, undefined)).find((x) => x.id === id)!.name).toBe("Store visit checklist v2.md");
+    // Deleting the file makes the next save a new one; deleting the page keeps the file as an ordinary file
+    expect((await call("DELETE", `/t/${s.acme.id}/docs/${id}`)).status).toBe(200);
+    const fresh = await save("Store visit checklist v2.md", 5);
+    expect(fresh.status).toBe(201);
+    expect(fresh.json.updated).toBe(false);
+    await call("DELETE", path);
+    const kept = (await repo.listDocs(s.acme.id, undefined)).filter((x) => x.name.startsWith("Store visit checklist"));
+    expect(kept).toHaveLength(1);
+    expect(kept[0]!.pageId).toBeUndefined();
   });
 });

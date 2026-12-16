@@ -87,11 +87,18 @@ export function pageRoutes(app: App, k: Kit) {
     }
   }
 
+  /** The page's saved copy in Files, if there is one: what the page and the Files row show each other */
+  const fileOf = async (tid: string, pid: string | undefined, pgid: string) => {
+    const f = (await repo.listDocs(tid, pid)).find((x) => x.pageId === pgid);
+    return f ? { id: f.id, name: f.name, savedAt: f.updatedAt, state: f.state ?? (f.uploaded ? "ready" : "receiving") } : undefined;
+  };
+
   // The scope's pages, newest first, without their content
   for (const path of at()) app.get(path, async (c) => {
     need(c, "read");
-    const list = await repo.listPages(c.get("tenant").id, await scopeOf(c));
-    return c.json(list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map(meta));
+    const tid = c.get("tenant").id, pid = await scopeOf(c);
+    const [list, docs] = await Promise.all([repo.listPages(tid, pid), repo.listDocs(tid, pid)]);
+    return c.json(list.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((x) => ({ ...meta(x), saved: docs.some((d) => d.pageId === x.id) })));
   });
 
   // A new page
@@ -110,7 +117,7 @@ export function pageRoutes(app: App, k: Kit) {
   for (const path of at("/:pgid")) app.get(path, async (c) => {
     need(c, "read");
     const x = await pageOf(c, await scopeOf(c));
-    return c.json({ ...meta(x), state: x.state, text: x.text, here: here(x, actorId(c)) });
+    return c.json({ ...meta(x), state: x.state, text: x.text, here: here(x, actorId(c)), file: await fileOf(x.tenantId, x.projectId, x.id) });
   });
 
   // Merge this browser's changes and return what it hasn't seen. Readers sync too (to see changes and
@@ -165,7 +172,10 @@ export function pageRoutes(app: App, k: Kit) {
     const x = await pageOf(c, await scopeOf(c));
     const { title } = await body(c, z.object({ title: Title }));
     const next = { ...x, title, version: x.version + 1, updatedAt: now(), updatedBy: actorId(c) };
-    await repo.table.write([repo.pageOp(next, { version: x.version })]);
+    // The page's file in Files keeps the page's name, so the two never drift apart
+    const f = (await repo.listDocs(x.tenantId, x.projectId)).find((d) => d.pageId === x.id);
+    const name = `${title.replace(/[^\w .-]+/g, "").trim() || "Page"}.md`;
+    await repo.table.write([repo.pageOp(next, { version: x.version }), ...(f && f.name !== name ? [repo.docOp({ ...f, name, version: f.version + 1, updatedAt: now() }, { version: f.version })] : [])]);
     return c.json(meta(next));
   });
 
@@ -176,8 +186,11 @@ export function pageRoutes(app: App, k: Kit) {
     if (x.id === MAIN_PAGE) fail(409, "kept", "The project's page stays with the project.");
     need(c, x.updatedBy === actorId(c) ? "write" : "delete");
     const u = who(c).user;
+    // Its file in Files stays, as an ordinary file: nothing is deleted with the page
+    const f = (await repo.listDocs(x.tenantId, x.projectId)).find((d) => d.pageId === x.id);
     await repo.table.write([
       { delete: { PK: `T#${x.tenantId}#P#${x.projectId ?? "_"}`, SK: `PAGE#${x.id}` }, guard: { version: x.version } },
+      ...(f ? [repo.docOp({ ...f, pageId: undefined, version: f.version + 1, updatedAt: now() }, { version: f.version })] : []),
       repo.auditOp({ tenantId: x.tenantId, actorId: u.id, action: "page.deleted", target: x.id, summary: `${u.name || u.email} deleted the page "${x.title}"` }),
     ]);
     return c.json({ ok: true });

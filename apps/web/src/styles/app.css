@@ -554,7 +554,7 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 .files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 /* Actions: a fixed column for three closed buttons; one opening to its name grows leftward over the row
    (a solid fill, so it reads over the text) instead of narrowing the name, so nothing moves */
-.file .acts { position: relative; width: calc(3 * 34px + 2 * var(--sp-2)); height: 34px; }
+.file .acts { position: relative; width: calc(var(--acts, 3) * 34px + (var(--acts, 3) - 1) * var(--sp-2)); height: 34px; }
 .file .acts .act-row { position: absolute; right: 0; top: 0; flex-wrap: nowrap; justify-content: flex-end; }
 .file .acts .act.open { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .file .acts .act.danger.open { background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
@@ -3132,8 +3132,9 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-row .helper { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-new { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .page-new input { flex: 1; min-width: 0; font-size: var(--fs-input); }
-.page-doc { display: grid; gap: var(--sp-2); align-content: start; }
-.doc-head { display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
+.page-doc { display: grid; gap: var(--sp-2); align-content: start; position: relative; }
+.doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; }
+.doc-head .doc-saved { flex-basis: 100%; margin: 0; }
 /* Scoped to a page's own head: unscoped, it squeezed every page title beside its controls (Projects) */
 .doc-head .page-title { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-xl); font-weight: 600; border: 0; background: none; color: var(--text); padding: var(--sp-1); border-radius: var(--r-sm); }
 .doc-head input.page-title:hover, .doc-head input.page-title:focus { background: var(--accent-soft); outline: none; }
@@ -3259,3 +3260,13 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 
 /* The shortest tab name still gives a 24px target */
 .n1chat-tab { min-width: 24px; }
+
+/* A checklist read in Files or the reader: boxes kept, not editable */
+.tasks, ul:has(> li.task) { list-style: none; padding-left: var(--sp-1); }
+li.task { display: flex; gap: var(--sp-2); align-items: center; }
+li.task > input { margin: 0; flex: none; }
+li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line-through; }
+/* A page's file in Files: the tag, and its reader */
+.file .s .page-tag { width: auto; height: auto; padding: 0 var(--sp-1); margin-right: var(--sp-1); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.reader { max-height: 60vh; overflow: auto; margin: var(--sp-3) 0; overflow-wrap: anywhere; }
+.reader > * + * { margin-top: var(--sp-2); }

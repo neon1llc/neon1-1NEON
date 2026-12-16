@@ -136,6 +136,9 @@ neon1's 1 to 5 rating of each option, where more dots is always better. **Cost**
 ### How do I send a file?
 Use **Upload** next to a file I asked for, or upload in **Files**. Files filed at **Organization level** belong to your whole organization. Choose a project to file under it, in one of its layers or at **Project level** for the project as a whole. [Watch it](/1NEON/live?play=listen).
 
+### What does Save to Files do with a page?
+It keeps one file for the page, named for it. Save again and the same file is updated; rename the page and the file follows. In **Files** it has a **Page** tag, opens to read with its checklist boxes, and **Edit in Pages** goes back to the page. The page shows **Saved to Files** and when. If you delete the page, the file stays as an ordinary file.
+
 ### Can I move a file later?
 Yes. Choose **Move** on a file and pick Organization level, a project, or a layer. Only where it's listed changes.
 

@@ -54,7 +54,7 @@ const cells = (row: string) => row.trim().replace(/^\||\|$/g, "").split("|").map
 /** One block of a document, before rendering */
 export type Block =
   | { kind: "heading"; level: 1 | 2 | 3; text: string; at: number }
-  | { kind: "list"; ordered: boolean; items: string[]; at: number }
+  | { kind: "list"; ordered: boolean; items: string[]; checks?: (boolean | undefined)[]; at: number }
   | { kind: "table"; head: string[]; rows: string[][]; at: number }
   | { kind: "para"; lines: string[]; at: number };
 
@@ -89,8 +89,15 @@ export function parseBlocks(source: string): Block[] {
     if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
       const at = i;
       const items: string[] = [];
-      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i]!)) items.push(lines[i++]!.replace(/^\s*([-*]|\d+\.)\s+/, ""));
-      blocks.push({ kind: "list", ordered: /^\s*\d+\./.test(line), items, at });
+      // "- [ ] " and "- [x] " lines are checklist items: the box is kept apart from the words
+      const checks: (boolean | undefined)[] = [];
+      while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i]!)) {
+        const text = lines[i++]!.replace(/^\s*([-*]|\d+\.)\s+/, "");
+        const box = /^\[([ xX])\](?:\s+|$)/.exec(text);
+        checks.push(box ? box[1] !== " " : undefined);
+        items.push(box ? text.slice(box[0].length) : text);
+      }
+      blocks.push({ kind: "list", ordered: /^\s*\d+\./.test(line), items, ...(checks.some((c) => c !== undefined) ? { checks } : {}), at });
       continue;
     }
     // Tables: a header row, a separator row, then body rows
@@ -124,8 +131,14 @@ export function Markdown({ source, mark }: { source: string; mark?: RegExp }) {
           return <Tag key={i} className={b.level === 1 ? "page-title" : "section-h"}>{inline(b.text, i, mark)}</Tag>;
         }
         if (b.kind === "list") {
-          const items = b.items.map((t, j) => <li key={j}>{inline(t, i * 100 + j, mark)}</li>);
-          return b.ordered ? <ol key={`l${i}`}>{items}</ol> : <ul key={`l${i}`}>{items}</ul>;
+          // A checklist keeps its boxes, read-only here (a page's own editor is where they change)
+          const items = b.items.map((t, j) => {
+            const done = b.checks?.[j];
+            return done === undefined
+              ? <li key={j}>{inline(t, i * 100 + j, mark)}</li>
+              : <li key={j} className="task" data-checked={done}><input type="checkbox" checked={done} disabled aria-label={done ? "Done" : "Not done"} /><span>{inline(t, i * 100 + j, mark)}</span></li>;
+          });
+          return b.ordered ? <ol key={`l${i}`}>{items}</ol> : <ul key={`l${i}`} className={b.checks ? "tasks" : undefined}>{items}</ul>;
         }
         if (b.kind === "table") {
           return (

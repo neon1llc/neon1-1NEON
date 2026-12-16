@@ -71,6 +71,7 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | Files | Organization, project, and layer level; answers a file request; a receipt | Files, SRC-1, KEY-1, SENT-1, MORPH-1 |
 | | Needs approval; rejected by the scan; failed size check; scan that never finished | KEY-1, MORPH-1, Files |
 | Pages | Organization page; project pages with headings, lists, and checklists | Files, NOTE-1, MOUSE-1, SRC-1 |
+| | A page saved to Files: one file, tagged Page, read as a page with checklist boxes, Edit in Pages; a page not saved | NOTE-1 (Files, Page view), Files (handbook) |
 | Calendar | Leave, office closure, meeting on a project, monthly care, weekly repeat with an end | Calendar, Coming up |
 | Chat | Team conversation, edited message with history, private thread with super | Chat |
 | | Links flagged, offensive message reported, automatic pause | Chat (Sirus) |

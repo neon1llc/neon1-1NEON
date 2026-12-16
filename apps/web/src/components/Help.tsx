@@ -123,7 +123,7 @@ export const GUIDES: Record<PageKey, Guide> = {
   files: {
     title: "Files",
     purpose: "Every file shared in this organization.",
-    howto: ["Choose where to file before you upload: the organization, a project, or one of its layers.", "Up to 100 MB each.", "To write instead, open Pages with the pen at the top. A page can be saved here as a copy.", "Move refiles a file. Whoever uploaded it, or an admin, can delete it.", "To mark up a proposal, upload your edited Word copy here."],
+    howto: ["Choose where to file before you upload: the organization, a project, or one of its layers.", "Up to 100 MB each.", "To write instead, open Pages with the pen at the top. Save to Files keeps one file per page here and updates it each time you save. A file tagged Page opens to read; Edit in Pages goes back to the page.", "Move refiles a file. Whoever uploaded it, or an admin, can delete it.", "To mark up a proposal, upload your edited Word copy here."],
     tour: [{ at: "upload", title: "Upload", text: "Drop a file here, or choose one." }],
   },
   settings: {

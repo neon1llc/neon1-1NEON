@@ -303,6 +303,8 @@ export const CreateDocInput = z.object({
   layer: Layer.optional(),
   projectId: id.optional(),
   itemId: id.optional(),
+  // Saved from this page: the page's file is made once and then updated in place
+  pageId: id.optional(),
 });
 
 // Move a file between levels. Both fields are the new placement as a whole: null clears one
