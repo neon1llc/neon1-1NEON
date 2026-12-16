@@ -81,8 +81,8 @@ async function inviteColleague(s: Stage) {
 async function sendAgain(s: Stage) {
   await s.wait(500);
   await s.click({ sel: "button", text: "Send invitation" }, 1200);
-  await s.waitFor({ sel: ".rp-person", text: COLLEAGUE }, 8000);
-  await s.hover({ sel: ".rp-person", text: COLLEAGUE }, 900);
+  await s.waitFor({ sel: ".ptable.people .ptr", text: COLLEAGUE }, 8000);
+  await s.hover({ sel: ".ptable.people .ptr", text: COLLEAGUE }, 900);
 }
 
 // The confirm dialog, once it's open

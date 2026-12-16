@@ -345,7 +345,7 @@ export const STORY: Section[] = [
       await s.think("Editor, so they can add things but not manage people.");
       await s.choose("#acc", "editor");
       await s.click({ sel: "button", text: "Send invitation" }, 1400);
-      await s.hover({ sel: ".card, li, tr", text: COLLEAGUE }, 900);
+      await s.hover({ sel: ".ptable.people .ptr", text: COLLEAGUE }, 900);
     },
   },
   {
@@ -358,9 +358,9 @@ export const STORY: Section[] = [
       await s.click({ sel: "a, button", text: "New project" }, 700);
       await s.say("One screen: the kind of work, a name, a sentence, and a date");
       await s.think(S.voice.wrongTemplate);
-      await s.hover({ sel: "label.option", text: S.template.wrong }, 400);
+      await s.hover({ sel: "label.np-kind", text: S.template.wrong }, 400);
       await s.think(`${S.template.label}. That's the closest fit.`);
-      await s.click({ sel: "label.option", text: S.template.label }, 500);
+      await s.click({ sel: "label.np-kind", text: S.template.label }, 500);
       await s.type("#n", S.project.name);
       await s.think(S.voice.nowThink);
       await s.type("#s", S.project.today);
