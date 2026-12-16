@@ -426,7 +426,7 @@
       const pad = px(css(card).paddingBottom);
       if (!pad) continue;
       // A row list starts on the head's rule, its own padding standing for the card's; anything else starts one padding below it
-      const list = next.matches(".factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist, .leads");
+      const list = next.matches(".factors, .rows, .feed, .updates, .todo, .im-list, .plan-g-list, .checklist, .leads, .pipe");
       const gap = rect(next).top - rect(head).bottom, want = list ? 0 : pad;
       if (card.scrollTop && css(head).position === "sticky") continue; // the card is scrolled under its head
       if (Math.abs(gap - want) > INK) note("card-rhythm", next, `${r2(gap)}px under its card's head, where it is ${r2(want)}px`);
