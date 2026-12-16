@@ -746,17 +746,6 @@ dialog.palette .dlg { padding: 0; }
 /* A result's title keeps one line; what it is and where follows, quieter */
 .palette .pal-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette [cmdk-item] > .small { flex: none; }
-/* Tour popovers in the portal's look */
-.driver-popover.n1-tour { padding: var(--sp-4); background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); max-width: 300px; }
-.driver-popover.n1-tour .driver-popover-title { font: 600 var(--fs-md) var(--mono); color: var(--accent); }
-.driver-popover.n1-tour .driver-popover-footer { margin-top: var(--sp-3); }
-.driver-popover.n1-tour .driver-popover-close-btn { font-size: var(--fs-md); }
-.driver-popover.n1-tour .driver-popover-description { margin-top: var(--sp-1); font-size: var(--fs-ui); line-height: 1.45; color: var(--text); }
-.driver-popover.n1-tour .driver-popover-progress-text { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.driver-popover.n1-tour .driver-popover-footer button { font: var(--fs-sm) var(--mono); text-shadow: none; border-radius: var(--r-pill); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); }
-.driver-popover.n1-tour .driver-popover-footer .driver-popover-next-btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.driver-popover.n1-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--panel); }
-.driver-popover.n1-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--panel); }
 /* A row: the place's icon, the title with the letters typed in bold, then its kind and key at the right edge */
 .palette .pal-i { flex: none; display: inline-grid; place-items: center; width: var(--sp-5); color: var(--muted); }
 .palette .pal-t { flex: 1 1 auto; }
@@ -769,6 +758,17 @@ dialog.palette .dlg { padding: 0; }
   dialog.palette .dlg, .palette [cmdk-root] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .palette [cmdk-list] { flex: 1; max-height: none; }
 }
+/* Tour popovers in the portal's look */
+.driver-popover.n1-tour { padding: var(--sp-4); background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); max-width: 300px; }
+.driver-popover.n1-tour .driver-popover-title { font: 600 var(--fs-md) var(--mono); color: var(--accent); }
+.driver-popover.n1-tour .driver-popover-footer { margin-top: var(--sp-3); }
+.driver-popover.n1-tour .driver-popover-close-btn { font-size: var(--fs-md); }
+.driver-popover.n1-tour .driver-popover-description { margin-top: var(--sp-1); font-size: var(--fs-ui); line-height: 1.45; color: var(--text); }
+.driver-popover.n1-tour .driver-popover-progress-text { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.driver-popover.n1-tour .driver-popover-footer button { font: var(--fs-sm) var(--mono); text-shadow: none; border-radius: var(--r-pill); padding: var(--sp-1) var(--sp-3); border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); }
+.driver-popover.n1-tour .driver-popover-footer .driver-popover-next-btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.driver-popover.n1-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--panel); }
+.driver-popover.n1-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--panel); }
 .driver-popover.n1-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--panel); }
 .driver-popover.n1-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--panel); }
 .driver-popover.n1-tour .driver-popover-close-btn { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; }
@@ -1635,6 +1635,12 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .bell-list button.note { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
 .bell-list button.note:hover, .bell-list button.note:focus-visible { background: var(--accent-soft); }
 .bell-foot { margin: 0; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); }
+/* The foot holds to the box's bottom, so the profile link never scrolls away; a day's heading is the menu's small section label */
+.bell-list .bell-foot { position: sticky; bottom: 0; background: var(--panel); }
+.bell-day { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+.bell-pay { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
+/* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
+@media (max-width: 640px) { body:has(.bell-list) :is(.n1chat-launch, .n1neo-launch) { visibility: hidden; } }
 .bell-list .tag.why { margin-left: var(--sp-1); font-size: var(--fs-xs); padding: 0 var(--sp-1); }
 /* Read by screen readers, not drawn */
 .sr-only { position: absolute; inset-inline-start: 0; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -1658,12 +1664,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 }
 .cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--fs-md) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
 .strip.month { margin-top: var(--sp-3); }
-/* The foot holds to the box's bottom, so the profile link never scrolls away; a day's heading is the menu's small section label */
-.bell-list .bell-foot { position: sticky; bottom: 0; background: var(--panel); }
-.bell-day { margin: 0; padding: var(--sp-2) var(--sp-3) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
-.bell-pay { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--accent); }
-/* An open list on a phone covers the last rows where Neo's round button sits, so the button steps aside until it closes */
-@media (max-width: 640px) { body:has(.bell-list) :is(.n1chat-launch, .n1neo-launch) { visibility: hidden; } }
 .strip.month .day { font: inherit; color: inherit; cursor: pointer; min-height: 48px; }
 .strip.month .day:hover { border-color: var(--line-strong); }
 .strip.month .day:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
@@ -1772,10 +1772,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .proposal h2, .proposal h3 { font-family: inherit; }
 .proposal a { color: var(--pp-green); }
 .pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; max-width: 860px; margin: 0 auto var(--sp-3); }
-.pp-note { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: var(--fs-sm); }
-.pp-head { display: flex; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-4); }
-.pp-mark { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--pp-green); }
-.pp-mark svg { width: 46px; height: 46px; flex: none; }
 /* The one toolbar over every document (components/ReportFrame.tsx DocTools): back on the left, Word and Print or PDF on the right, on one line.
    It keeps `pp-tools` so the print rules still hide it */
 .doc-tools { align-items: center; flex-wrap: nowrap; }
@@ -1787,6 +1783,10 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* A dispute's notice holds its one action, at the left under the words */
 .dispute-notice p { margin: 0; }
 .dispute-notice .actions { justify-content: flex-start; margin-top: var(--sp-2); }
+.pp-note { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: var(--fs-sm); }
+.pp-head { display: flex; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-4); }
+.pp-mark { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--pp-green); }
+.pp-mark svg { width: 46px; height: 46px; flex: none; }
 .pp-mark div { display: grid; color: var(--pp-ink); font-size: var(--fs-xs); }
 .pp-mark b { color: var(--pp-green); font-size: var(--fs-xl); line-height: 1.1; }
 .pp-title { display: grid; text-align: right; color: var(--pp-green); font-size: var(--fs-sm); }
@@ -3368,8 +3368,9 @@ dialog.write-sheet.full { max-width: 100%; border-radius: 0; }
 dialog.write-sheet .panel-head > span { display: inline-flex; gap: var(--sp-1); }
 dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
-.page-row { display: grid; gap: var(--sp-0); width: 100%; text-align: left; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-ui); cursor: pointer; }
+.page-row { display: grid; grid-template-columns: var(--sp-5) minmax(0, 1fr); gap: var(--sp-0) var(--sp-2); align-items: center; width: 100%; text-align: left; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-ui); cursor: pointer; }
 .page-row:hover, .page-row:focus-visible { border-color: var(--accent); }
+.page-row > svg { grid-row: 1 / 3; color: var(--muted); }
 .page-row .helper { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-new { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
 .page-new input { flex: 1; min-width: 0; font-size: var(--fs-input); }
