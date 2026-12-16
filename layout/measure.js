@@ -456,6 +456,20 @@
   function overflow() {
     const wide = document.documentElement;
     if (wide.scrollWidth > wide.clientWidth) note("page-scrolls-sideways", document.body, `${wide.scrollWidth}px of content in ${wide.clientWidth}px`);
+    // A part of a wrapping row may not stick out of it sideways (cards and grids pull their heads out on purpose, so they are not
+    // held to this). The window-edge test above misses a part that is past its
+    // column's edge but still inside the window (a switch 100% wide with a margin, 8px into the gutter)
+    for (const host of all()) {
+      const hs = css(host);
+      if (!/flex/.test(hs.display) || hs.flexWrap === "nowrap" || /auto|scroll|hidden|clip/.test(hs.overflowX) || !visible(host)) continue;
+      const h = rect(host), left = h.left + px(hs.borderLeftWidth) + px(hs.paddingLeft), right = h.right - px(hs.borderRightWidth) - px(hs.paddingRight);
+      for (const c of host.children) {
+        const cs = css(c);
+        if (/absolute|fixed/.test(cs.position) || !visible(c) || (c.closest("[aria-hidden=true]"))) continue;
+        const r = rect(c);
+        if (r.right > right + 0.5 || r.left < left - 0.5) note("past-its-row", c, `${r2(Math.max(r.right - right, left - r.left))}px outside the ${name(host)} that holds it`);
+      }
+    }
     const runs = [];
     for (const el of all()) {
       if (!visible(el)) continue;
