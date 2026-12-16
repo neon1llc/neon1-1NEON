@@ -6,13 +6,14 @@
 
 
 import { ArrowDown, ArrowUp } from "lucide-react";
-import { Fragment } from "react";
+import { Fragment, useMemo } from "react";
 import { PRIORITY_ORDER, WORK_STATUSES, isFinished, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { Avatar, daysLate, Due } from "../components/ui.tsx";
 import { LabelChips, useOptimistic } from "./cards.tsx";
 import { DoneFold, keepRowFocus } from "./DoneFold.tsx";
+import { nestedIds } from "./viewState.ts";
 import { triageLine } from "./Triage.tsx";
 import { SORT_FIELD, nextSort, setDue } from "./layoutMath.ts";
 import { PROP_WORDS, type Prop, type WorkLayoutProps } from "./types.ts";
@@ -35,6 +36,8 @@ export function SheetLayout(p: WorkLayoutProps) {
   const grouped = view.group !== "none";
   const first = view.sort[0];
   const cols = view.props.length + 1;
+  // A sub-item under the row above it sits one step in, so it reads as that item's child
+  const nested = useMemo(() => new Set(p.groups.flatMap((g) => [...nestedIds(g.items)])), [p.groups]);
 
   // Choices for the cells that pick from the project
   const people = [["", "Unassigned"], ...[...p.membersById.values()].map((m) => [m.userId, m.name || m.email] as const)] as const;
@@ -116,7 +119,7 @@ export function SheetLayout(p: WorkLayoutProps) {
               {(grouped || g.key !== "finished" || p.fold.open) && g.items.map((src) => {
                 const i = o.of(src);
                 return (
-                  <tr key={i.id} ref={keepRowFocus} className={`wk-sh-row${isFinished(i.status) ? " is-done" : ""}`} data-state={i.status}>
+                  <tr key={i.id} ref={keepRowFocus} className={`wk-sh-row${isFinished(i.status) ? " is-done" : ""}${nested.has(i.id) ? " is-child" : ""}`} data-state={i.status}>
                     <th scope="row" className="wk-sh-title"><button type="button" className="item-open wk-title" onClick={() => p.onOpen(src)}>{i.title}</button>{triageLine(i, p.items, p.today) && <span className="tag pl-decision">{triageLine(i, p.items, p.today)}</span>}</th>
                     {view.props.map((k) => <td key={k} data-prop={k}>{cell(src, k)}</td>)}
                   </tr>

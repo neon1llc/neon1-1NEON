@@ -206,3 +206,15 @@ export function addIn(group: WorkViewState["group"], key: string): Record<string
     default: return {};
   }
 }
+
+
+/** The ids of rows that sit one step in: a sub-item whose parent is the row above it, or a sibling already in under that parent */
+export function nestedIds(rows: readonly Pick<Item, "id" | "parentId">[]): Set<string> {
+  const nested = new Set<string>();
+  rows.forEach((r, at) => {
+    const above = rows[at - 1];
+    if (!r.parentId || !above) return;
+    if (above.id === r.parentId || (nested.has(above.id) && above.parentId === r.parentId)) nested.add(r.id);
+  });
+  return nested;
+}

@@ -122,6 +122,12 @@ describe("running the view", () => {
     }
   });
 
+  it("sets a sub-item one step in only under its visible parent or a sibling already in", () => {
+    const rows = [item("p"), item("k1", { parentId: "p" }), item("k2", { parentId: "p" }), item("x"), item("k3", { parentId: "p" }), item("orphan", { parentId: "gone" })];
+    expect([...v.nestedIds(rows)]).toEqual(["k1", "k2"]);
+    expect([...v.nestedIds(rows.slice(1))]).toEqual([]);
+  });
+
   it("respects grouping, explicit order, status filters, and other layouts", () => {
     for (const q of ["order=rank", "status=done", "layout=board", "layout=timeline"]) {
       expect(run(q).groups.map((g) => g.key)).toEqual(["all"]);

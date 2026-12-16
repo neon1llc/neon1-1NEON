@@ -13,6 +13,7 @@ import { statusWord } from "../components/ItemPanel.tsx";
 import { dateLabel, daysLate } from "../components/ui.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
 import { ZOOMS, barKind, barSpan, daysBetween, dragDates, place, ticks, timelineRange, type Zoom } from "./layoutMath.ts";
+import { nestedIds } from "./viewState.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
 
@@ -50,6 +51,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
   const groups = useMemo(() => p.groups.map((g) => ({ ...g, items: g.items.filter((i) => i.status !== "cancelled").map(o.of) })), [p.groups, o]);
   const all = useMemo(() => [...new Map(groups.flatMap((g) => g.items).map((i) => [i.id, i])).values()], [groups]);
   const range = timelineRange(all, p.today, zoom, p.project.targetDate);
+  const nested = useMemo(() => new Set(groups.flatMap((g) => [...nestedIds(g.items.filter((i) => barKind(i) !== "none"))])), [groups]);
   const none = all.filter((i) => barKind(i) === "none" && !isFinished(i.status));
   const grouped = p.view.group !== "none";
   const marks = [
@@ -120,7 +122,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
     const dates = kind === "bar" ? `${dateLabel(shown.startDate)} to ${dateLabel(shown.dueDate ?? shown.startDate)}` : `due ${dateLabel(shown.dueDate)}`;
     const words = `${i.title}, ${statusWord(i.kind, i.status)}${progress}, ${dates}${late ? `, ${late}d late` : ""}`;
     return (
-      <div key={i.id} className="wk-tl-row">
+      <div key={i.id} className={`wk-tl-row${nested.has(i.id) ? " is-child" : ""}`}>
         <div className="wk-tl-title">
           <button type="button" className="item-open wk-title" title={words} onClick={() => p.onOpen(i)}>{i.title}</button>
           {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}

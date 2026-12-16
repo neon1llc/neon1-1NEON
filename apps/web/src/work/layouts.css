@@ -53,6 +53,9 @@
 .wk-sh-table thead th.wk-sh-title { z-index: 4; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-sh-title .wk-title { overflow-wrap: anywhere; text-align: start; }
 .wk-sh-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
+/* A sub-item under the row above it sits one step in, in the title column and the timeline's name column */
+.wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: calc(var(--sp-3) + var(--sp-4)); }
+.wk-tl-row.is-child .wk-tl-title { padding-inline-start: calc(var(--sp-3) + var(--sp-4)); }
 .wk-sh-row:hover > * { background: var(--accent-soft); }
 .wk-sh-sort { all: unset; display: inline-flex; align-items: center; gap: var(--sp-1); cursor: pointer; border-radius: var(--sp-1); min-height: var(--sp-5); color: inherit; }
 .wk-sh-sort:hover, th[aria-sort="ascending"] .wk-sh-sort, th[aria-sort="descending"] .wk-sh-sort { color: var(--accent); }
@@ -224,6 +227,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-tl { --tl-title: calc(var(--sp-7) * 3); }
   .wk-tl-title { padding-inline: var(--sp-2); }
   .wk-sh-table th.wk-sh-title { min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
+  .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: calc(var(--sp-3) + var(--sp-2)); }
 }
 
 

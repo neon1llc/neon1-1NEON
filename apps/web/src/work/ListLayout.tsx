@@ -17,7 +17,7 @@ import { LABEL_COLOR } from "./Labels.tsx";
 import { useArchive } from "./Archive.tsx";
 import { triageLine } from "./Triage.tsx";
 import { DoneFold, keepRowFocus } from "./DoneFold.tsx";
-import { addIn } from "./viewState.ts";
+import { addIn, nestedIds } from "./viewState.ts";
 
 
 // The icon for each state; a status with none of its own reads as an open circle
@@ -39,7 +39,7 @@ function Unarchive({ item, pid }: { item: Item; pid: string }) {
 
 
 /** One item as a row */
-function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
+function Row({ item, p, child }: { item: Item; p: WorkLayoutProps; child: boolean }) {
   const { view, rollups, today, labelsById, membersById, deliverablesById, partsById } = p;
   const shows = (k: (typeof view.props)[number]) => view.props.includes(k);
   const closed = isFinished(item.status);
@@ -56,7 +56,7 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
   const decision = triageLine(item, p.items, today);
   const toggle = p.editable && !item.archivedAt && settableStatus(item.kind, "done") && settableStatus(item.kind, "open") && isPlannableStatus(item.status) && !stateRefusal(item);
   return (
-    <li ref={keepRowFocus} className={`wk-row${closed ? " is-done" : ""}${item.archivedAt ? " is-archived" : ""}`} data-state={item.status}>
+    <li ref={keepRowFocus} className={`wk-row${closed ? " is-done" : ""}${child ? " is-child" : ""}${item.archivedAt ? " is-archived" : ""}`} data-state={item.status}>
       {shows("status") && (toggle
         ? <button type="button" className="wk-state" aria-label={item.status === "done" ? `Reopen ${item.title}` : `Mark done: ${item.title}`} onClick={() => void p.patch(item, { status: item.status === "done" ? "open" : "done" })}><Icon size={16} aria-hidden="true" /></button>
         : <span className="wk-state" title={statusWord(item.kind, item.status)}><Icon size={16} aria-hidden="true" /><span className="sr">{statusWord(item.kind, item.status)}</span></span>)}
@@ -106,6 +106,7 @@ export function ListLayout(p: WorkLayoutProps) {
       {p.groups.map((g) => {
         const finished = !grouped && g.key === "finished";
         const shut = finished ? !p.fold.open : folded.has(g.key);
+        const nested = nestedIds(g.items);
         if (!finished && !mayAdd && !grouped && !g.items.length) return null;
         return (
           <section key={g.key} className="wk-group" aria-label={grouped ? g.label : undefined}>
@@ -120,7 +121,7 @@ export function ListLayout(p: WorkLayoutProps) {
             {!shut && (
               <>
                 {mayAdd && !finished && <QuickAdd label={grouped ? `Add to ${g.label}` : "Add a task"} onAdd={(title) => p.add(title, addIn(p.view.group, g.key))} />}
-                {g.items.length > 0 && <ul className="wk-rows">{g.items.map((i) => <Row key={i.id} item={i} p={p} />)}</ul>}
+                {g.items.length > 0 && <ul className="wk-rows">{g.items.map((i) => <Row key={i.id} item={i} p={p} child={nested.has(i.id)} />)}</ul>}
               </>
             )}
           </section>

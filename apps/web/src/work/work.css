@@ -149,6 +149,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk-row { --wk-hit: var(--sp-5); }
 .wk-row .wk-title { box-sizing: border-box; line-height: var(--sp-5); padding-block: calc((var(--wk-hit) - var(--sp-5)) / 2); }
 .wk-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
+.wk-row.is-child { padding-inline-start: var(--sp-5); }
 .wk-labels { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .wk-label { display: inline-flex; align-items: center; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: var(--r-pill); padding: 0 var(--sp-2); }
 /* One size of tag on every row and card, with or without a color; a long one ends in an ellipsis */
@@ -211,6 +212,8 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
   .wk-c-deliv, .wk-c-part { flex: 0 1 auto; }
   .wk-c-deliv:not(:empty) ~ .wk-c-part { display: none; }
   .wk-c-prog, .wk-c-due { text-align: start; }
+  /* A sub-item sits one step in from its parent */
+  .wk-row.is-child { padding-inline-start: var(--sp-3); }
 }
 
 
