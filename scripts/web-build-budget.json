@@ -4,7 +4,7 @@
     "access": 1340,
     "Agreement": 5474,
     "AllWorkflow": 1851,
-    "Billing": 28698,
+    "Billing": 46714,
     "Board": 5427,
     "check": 158,
     "contact": 8719,
@@ -15,13 +15,10 @@
     "Faqs": 28171,
     "index": 1297787,
     "Invoice": 12535,
-    "ItemPanel": 18737,
     "jszip.min": 97147,
     "Legal": 33794,
-    "Lenses": 8773,
     "lifecycle": 2937,
     "LiveBar": 11999,
-    "Markdown": 2905,
     "Me": 19564,
     "NewProject": 6324,
     "OrgFace": 4748,
@@ -31,7 +28,7 @@
     "player": 23838,
     "plural": 83,
     "printer": 353,
-    "Project": 117578,
+    "Project": 131070,
     "Projects": 12099,
     "Proposal": 17150,
     "Prospects": 9611,
@@ -46,6 +43,10 @@
     "yjs": 86311,
     "pencil": 310,
     "play": 224,
-    "kanban": 219
+    "kanban": 219,
+    "measures": 1412
+  },
+  "notes": {
+    "2026-12-15": "27b8e2b dropped New project's import of Lenses.tsx. That page had been the one thing keeping ItemPanel, Lenses and Markdown (with lib/measures) as shared chunks of their own, so Rollup now places the same code inside Billing (ItemPanel, +17,976) and Project (Lenses, +8,314), and a 1,412-byte measures chunk appears. The ItemPanel, Lenses and Markdown baselines are removed. The total stays inside its cap. Forcing them back with manualChunks drags the editor and its dependencies into those chunks, so the baseline follows Rollup."
   }
 }
