@@ -310,6 +310,9 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 .fact-line { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
 .fact-line > :is(select, input) { width: auto; min-width: 0; text-overflow: ellipsis; }
 .fact-line > :first-child { flex: none; }
+.project-status .fact-control { border-color: transparent; background-color: transparent; text-align: end; }
+.project-status .fact-control:is(:active, :focus) { border-color: var(--accent); background-color: var(--panel); }
+@media (pointer: coarse) { .project-status .fact-control { min-height: var(--hit); } }
 .card.stack-tight { grid-template-columns: minmax(0, 1fr); }
 .two > * { display: flow-root; min-width: 0; }
 .two > aside { display: grid; gap: var(--sp-5); align-content: start; }
@@ -954,6 +957,10 @@ details.faq p { margin: 0 0 var(--sp-3); }
 .item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
 .item .body.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .item-meta { display: inline-flex; gap: var(--sp-2); align-items: center; }
+.item-delete { visibility: hidden; }
+.item:is(:hover, :focus-within) .item-delete { visibility: visible; }
+.item.settling { opacity: .7; translate: 0 var(--sp-1); transition: opacity var(--t-base) var(--ease), translate var(--t-base) var(--ease); }
+@media (pointer: coarse) { .item-delete { display: none; } }
 /* An item's facts (date, status, owner) flow with Delete on a wide screen. On a phone they sit under the title, which takes the row beside Delete */
 .item-facts { display: contents; }
 @media (max-width: 520px) {
@@ -3587,6 +3594,16 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .lens-page { margin-top: var(--sp-3); max-width: 760px; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 @media (max-width: 640px) { .lens-page { padding: var(--sp-3); } }
 .lens-page .page-bar { top: var(--chrome-top, 0); }
+.project-wait { display: grid; gap: var(--sp-3); align-content: start; min-height: calc(var(--sp-7) * 4); margin-top: var(--sp-3); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: color-mix(in srgb, var(--line) 20%, var(--panel)); }
+.wait-line { display: block; width: 72%; height: var(--sp-2); border-radius: var(--r-sm); background: var(--line); }
+.wait-wide { width: 92%; }
+.wait-mid { width: 48%; height: var(--sp-3); }
+.wait-short { width: 36%; }
+.wait-gap { height: var(--sp-5); }
+.wait-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); min-height: calc(var(--sp-7) * 2); }
+.wait-cards span, .wait-rows span { display: block; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
+.wait-rows { display: grid; gap: var(--sp-2); min-height: calc(var(--sp-7) * 2); }
+@media (max-width: 640px) { .project-wait { min-height: calc(var(--sp-7) * 3); padding: var(--sp-3); } .wait-cards { grid-template-columns: 1fr; } }
 .lens-board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-3); overflow-x: auto; padding-bottom: var(--sp-2); min-width: 0; max-width: 100%; position: relative; }
 @media (max-width: 760px) { .lens-board { grid-template-columns: repeat(4, 82%); } }
 .lens-col { display: grid; gap: var(--sp-2); align-content: start; padding: var(--sp-3); border-radius: var(--r); background: var(--accent-soft); min-height: 120px; }
@@ -3697,6 +3714,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 
 /* --- Overview: what's due next and what was last said, under the summary --- */
 .in-motion { display: grid; gap: var(--sp-4); margin-top: var(--sp-5); }
+.project-empty-pair { display: grid; gap: var(--sp-3); }
+.project-empty-pair p { margin: 0; }
+.inline-upload { display: inline-flex; min-height: var(--ctl-h-sm); vertical-align: middle; }
 .im-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .im-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
@@ -3734,7 +3754,11 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 }
 /* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
 .kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
-.kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line); border-radius: 50%; color: var(--accent-fg, var(--bg)); }
+.kickoff .im-list li > a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-2); min-height: var(--hit); color: inherit; text-decoration: none; }
+.kickoff .im-list li > a:hover { color: var(--accent); }
+.kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); }
+.kick-mark.done { border-color: var(--ok); color: var(--ok); }
+.kickoff .settled { color: var(--muted); }
 /* Care hours: used against included, per plan */
 .care-plan { display: grid; gap: var(--sp-1); }
 .care-plan p { margin: 0; }
@@ -3765,10 +3789,17 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .item-meta { justify-content: flex-end; justify-self: end; }
 .kind-group.headed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
 .kind-group.headed > .section-h { margin: 0; min-height: var(--ctl-h-sm); }
+.kind-group .section-h .kind-progress { display: inline-block; width: var(--sp-6); margin: 0 0 0 var(--sp-2); vertical-align: middle; }
 /* Its Add and starter chips are the line's own items, so Add always sits by the name and chips wrap after it */
 .kind-group.headed > .add-row, .kind-group.headed > .add-row > .starters { display: contents; }
 .kind-group.headed > :not(.section-h, .add-row) { flex: 1 0 100%; }
 .kind-group.headed > :is(.item-list, .scores):empty { display: none; }
+.done-items { flex: 1 0 100%; }
+.done-items > summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h-sm); font-size: var(--fs-sm); color: var(--muted); cursor: pointer; }
+.done-items > summary h3 { margin: 0; font: inherit; }
+.done-items .fold-body { padding-top: var(--sp-1); }
+@media (prefers-reduced-motion: reduce) { .item.settling { transition: none; } }
+:root[data-motion="off"] .item.settling { transition: none; }
 
 /* Boards by workflow: each workflow in use is its own board under its name; the Phases / Lanes switch sits
    with the page's other switch */

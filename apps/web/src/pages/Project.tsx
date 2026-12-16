@@ -9,10 +9,9 @@ import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMo
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
-import { WorkView } from "../work/WorkView.tsx";
 import { PlanGlance } from "../plan/PlanGlance.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
-import { UpdatesLens } from "../components/Updates.tsx";
+import { ProjectWait } from "../components/ProjectWait.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
 import { NeonPath, phaseAt } from "../components/NeonPath.tsx";
 import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete, waitsOn } from "../components/ItemPanel.tsx";
@@ -32,12 +31,15 @@ import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/E
 import { ContractStates } from "../components/Contract.tsx";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } from "../lib/hooks.ts";
+import { partitionProjectItems } from "../lib/projectRows.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
 import { Act } from "../components/Act.tsx";
 
 
 // Plan loads when its view opens
+const WorkView = lazy(() => import("../work/WorkView.tsx").then((m) => ({ default: m.WorkView })));
+const UpdatesLens = lazy(() => import("../components/Updates.tsx").then((m) => ({ default: m.UpdatesLens })));
 const PlanLens = lazy(() => import("../plan/PlanLens.tsx").then((m) => ({ default: m.PlanLens })));
 
 
@@ -90,8 +92,31 @@ export function ProjectPage() {
   // The key resolves to an ID through the project list
   const pid = projects.data?.find((p) => p.key === key)?.id;
   const detail = useProject(org.id, pid);
+  const loadedViews = useRef(false);
   const base = `/o/${summary.slug}/projects/${key}`;
   const nav = useNavigate();
+  // Warm the other lenses after the first project view settles, before someone switches to them
+  useEffect(() => {
+    if (!detail.data || loadedViews.current) return;
+    loadedViews.current = true;
+    let timer: number | undefined;
+    let idle: number | undefined;
+    const preload = () => {
+      void Promise.all([
+        import("../components/PageEditor.tsx"),
+        import("../components/Updates.tsx"),
+        import("../work/WorkView.tsx"),
+        import("../plan/PlanLens.tsx"),
+      ]);
+    };
+    const requestIdle = (window as Window & { requestIdleCallback?: Window["requestIdleCallback"] }).requestIdleCallback;
+    if (requestIdle) idle = requestIdle.call(window, preload, { timeout: 2000 });
+    else timer = window.setTimeout(preload, 1);
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [detail.data]);
   // Breadcrumb plus the avatars of anyone editing in this project
   useTopBar(
     <Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / {key}</>} up={{ label: "Projects", to: `/o/${summary.slug}/projects` }} extra={detail.data && <Presence edits={detail.data.edits} />} />,
@@ -168,9 +193,9 @@ export function ProjectPage() {
       {(lens === "overview" || lens === "steps") && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
-      {lens === "updates" && <UpdatesLens project={p} base={base} />}
-      {lens === "work" && <WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} />}
-      {lens === "plan" && <Suspense fallback={<p className="helper" role="status">Opening…</p>}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
+      {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
+      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
+      {lens === "plan" && <Suspense fallback={<ProjectWait kind="plan" />}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
       <div className="slide-stage">
@@ -456,7 +481,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
                 </li>
             ))}
           </ul>
-          {!isBench(p) && <Link className="small tap-link" to={`${base}/board`}>Board</Link>}
+          <Link className="small tap-link" to={`${base}/work`}>All work</Link>
         </section>
       )}
       {said.length > 0 && (
@@ -494,6 +519,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   // Past Needs, the work is running on its lanes
   const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
   const metrics = items.filter((i) => i.kind === "metric");
+  const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
   const update = items.filter((i) => i.kind === "update").at(-1);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
 
@@ -557,10 +583,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
     <div className="two">
       {/* Main column: the decision banner, readiness, and the summary and outcome */}
       <section>
-        {decision && <DecisionCard d={decision} names={names} />}
+        {!editing && <PlanGlance project={p} base={base} />}
+        {!editing && <InMotion project={p} items={items} base={base} />}
         {/* Editors can change the summary and outcome in place */}
-        {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
-        {!editing && !isBench(p) && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
         {/* Editors change the basics in place, under the same questions the new-project form asked */}
         {editing ? (
           <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) void save(editBase, { name: draft.name.trim(), summary: draft.summary, outcome: draft.outcome, targetDate: draft.targetDate || null }); }}>
@@ -588,18 +613,19 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </>
         )}
         {!editing && <PageBrief project={p} base={base} />}
+        {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
+        {!editing && !isBench(p) && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
+        {!editing && decision && <DecisionCard d={decision} names={names} />}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
-        {!editing && <PlanGlance project={p} base={base} />}
-        {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
       {/* Side column: health, dates, latest update, flags, people, measures, project files, and archiving */}
       <aside>
-        <div className="card stack-tight">
+        <div className="card stack-tight project-status">
           <h2 className="card-h">Status</h2>
           <div className="fact-line">
             <span className="small muted">Health</span>
             {canWrite ? (
-              <select aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })}>
+              <select className="fact-control" aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })}>
                 <option value="on_track">On track</option><option value="at_risk">At risk</option><option value="off_track">Off track</option><option value="not_started">Not assessed</option>
               </select>
             ) : <Health value={p.health} />}
@@ -614,7 +640,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           <div className="fact-line">
             <span className="small muted">Target date</span>
             {canWrite ? (
-              <input type="date" aria-label="Target date" value={p.targetDate ?? ""}
+              <input className="fact-control" type="date" aria-label="Target date" value={p.targetDate ?? ""}
                 onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
@@ -624,7 +650,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div className="fact-line">
               <span className="small muted">Workflow</span>
               {canWrite && !p.archived && (me.operator || !running) ? (
-                <select aria-label="Workflow" value={p.flow ?? ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
+                <select className="fact-control" aria-label="Workflow" value={p.flow ?? ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
                   <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
                   {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
@@ -658,16 +684,27 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           )}
         </section>
         {/* Measures and the project's own files sit in this column, so the two columns end near each other */}
-        <section className={metrics.length ? undefined : "card"}>
-          <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
-          {metrics.length === 0 ? <p className="small muted">No measures yet. Add them under Observe.</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
-        </section>
-        {/* Files for the project as a whole, not filed under one layer */}
-        <section className="card">
-          <h2 className="card-h">Project files <small>{docs.filter((d) => !d.layer && fileState(d) !== "receiving").length}</small></h2>
-          <FileList docs={docs.filter((d) => !d.layer)} empty="No project files yet." />
-          {canWrite && <div className="actions file-acts"><UploadButton target={{ projectId: p.id }} label="Upload a project file" /></div>}
-        </section>
+        {metrics.length === 0 && projectDocs.length === 0 ? (
+          <section className="card project-empty-pair" aria-label="Measures and project files">
+            <p className="small muted">No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</p>
+            <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="inline-upload" /></>}</p>
+          </section>
+        ) : (
+          <>
+            <section className={metrics.length ? undefined : "card"}>
+              <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
+              {metrics.length === 0 ? <p className="small muted">No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
+            </section>
+            {/* Files for the project as a whole, not filed under one layer */}
+            <section className="card">
+              <h2 className="card-h">Project files <small>{projectDocs.length}</small></h2>
+              {projectDocs.length ? <>
+                <FileList docs={docs.filter((d) => !d.layer)} />
+                {canWrite && <div className="actions file-acts"><UploadButton target={{ projectId: p.id }} label="Upload a project file" /></div>}
+              </> : <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="inline-upload" /></>}</p>}
+            </section>
+          </>
+        )}
         {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
         {canWrite && (
           <div className="actions project-acts">
@@ -862,6 +899,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
+  const [settling, setSettling] = useState<Set<string>>(() => new Set());
   // Every item call goes through this project's API path
   const path = `/t/${org.id}/projects/${project.id}`;
   const decisions = items.filter((i) => i.kind === "decision");
@@ -880,6 +918,14 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     refresh();
     return ok;
   };
+  // Keep a newly finished row in place through its short settle, unless motion is off
+  const toggle = async (item: Item) => {
+    const finishing = item.status !== "done";
+    if (finishing && !lessMotion()) setSettling((now) => new Set(now).add(item.id));
+    const saved = await patch(item, { status: finishing ? "done" : "open" });
+    if (!saved || !finishing || lessMotion()) setSettling((now) => { const next = new Set(now); next.delete(item.id); return next; });
+  };
+  const settled = (id: string) => setSettling((now) => { const next = new Set(now); next.delete(id); return next; });
 
   // A phase the project has moved past: its empty groups fold away, except Requests, which stay open to anyone
   const lanes = stagesFor(org, project);
@@ -887,6 +933,9 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
   const folded = finished ? KINDS_IN(layer).filter((k) => k !== "request" && !items.some((i) => i.kind === k)) : [];
   const group = (kind: ItemKind) => {
     const list = items.filter((i) => i.kind === kind);
+    const { open: openItems, done: doneItems } = partitionProjectItems(list, settling);
+    const countable = list.filter((i) => i.status !== "cancelled");
+    const doneCount = countable.filter((i) => i.status === "done").length;
     // Viewers see only groups with content, plus Requests, which they may add to
     if (!list.length && !canWrite && kind !== "request") return null;
     // A quick fix keeps its few groups; any other appears once something is in it
@@ -897,7 +946,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     return (
       <section className="kind-group headed" key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : kind === "change" ? "changes" : kind === "purchase" ? "purchases" : undefined}>
         {/* Checkable groups show done of total, like the tabs; options and records show how many */}
-        <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${list.filter((i) => i.status === "done").length}/${list.filter((i) => i.status !== "cancelled").length}` : list.length}</small></h2>
+        <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${doneCount}/${countable.length}` : list.length}</small>{CHECKABLE.has(kind) && countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
         {/* Anyone may add a request; options come from neon1; everything else from editors */}
         {/* A quick fix has one quote, written in its own form, so it has no Add option */}
         {kind !== "update" && (kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
@@ -914,8 +963,9 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
             } : undefined} />
           ))}</div> : null
         ) : (
-          <div className="item-list">{list.map((i) => (
-            <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void patch(i, { status: i.status === "done" ? "open" : "done" }) : undefined}
+          <>
+          <div className="item-list">{openItems.map((i) => (
+            <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} settling={settling.has(i.id)} onSettled={() => settled(i.id)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined}
               extra={kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
                 : kind === "discovery" && !i.body.trim() && canWrite ? <Answer question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" })} />
                 : kind === "handoff" ? <Accept item={i} path={path} project={project} />
@@ -925,6 +975,11 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
                 : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
                 : undefined} />
           ))}</div>
+        {doneItems.length > 0 && <details className="ag-group fold done-items" open={openItems.length === 0}>
+            <summary><h3>{doneItems.length} done</h3><Arr mixed /></summary>
+            <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} />)}</div>
+          </details>}
+          </>
         )}
         {/* Once every handover step is done, the decision maker accepts them all with one signature */}
         {kind === "handoff" && <AcceptHandover steps={list} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
@@ -1000,7 +1055,7 @@ function FileAsk({ item, docs }: { item: Item; docs: DocumentRecord[] }) {
 
 
 /** One item in a list: check it off, or tap it to open its panel with details and comments */
-function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; path: string; marker?: EditMarker; onToggle?: () => void; locked?: boolean; extra?: ReactNode }) {
+function ItemRow({ item, path, marker, onToggle, locked, extra, settling = false, onSettled }: { item: Item; path: string; marker?: EditMarker; onToggle?: () => void; locked?: boolean; extra?: ReactNode; settling?: boolean; onSettled?: () => void }) {
   const { org } = useOrg();
   const me = useSession();
   const members = useMembers(org.id);
@@ -1010,7 +1065,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
   const owner = members.data?.find((m) => m.userId === item.assigneeId);
   const label = KIND_LABEL[item.kind][0];
   return (
-    <div className="item" id={`item-${item.id}`}>
+    <div className={`item${settling && isFinished(item.status) ? " settling" : ""}`} id={`item-${item.id}`} onTransitionEnd={(e) => { if (e.target === e.currentTarget && e.propertyName === "opacity") onSettled?.(); }}>
       {/* A checkbox for checkable kinds, an empty cell otherwise */}
       {/* A step accepted with a signature stays ticked: the box shows it and no longer changes */}
       {locked ? <label className="item-check"><input type="checkbox" checked disabled aria-label={`Done and accepted: ${item.title}`} /></label> : onToggle ? <label className="item-check"><input type="checkbox" checked={item.status === "done"} onChange={onToggle} aria-label={`Done: ${item.title}`} /></label> : <span style={{ width: 18 }} />}
@@ -2007,5 +2062,5 @@ function DeleteItem({ item, path, label }: { item: Item; path: string; label: st
   const may = useMayDelete(item);
   const remove = useDeleteItem(path);
   if (!may) return null;
-  return <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${item.title}`} run={() => void remove(item, label)} />;
+  return <span className="item-delete"><Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${item.title}`} run={() => void remove(item, label)} /></span>;
 }
