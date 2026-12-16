@@ -127,6 +127,7 @@
 .sr-list li {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
   gap: 0 var(--sp-3);
 }
@@ -148,6 +149,7 @@
 
 .sr-update p:first-child {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-3);
 }
@@ -181,6 +183,7 @@
 
 .sr-foot {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: var(--sp-3);
   margin-top: var(--sp-5);

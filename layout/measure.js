@@ -369,6 +369,23 @@
       }
     }
   }
+
+  // Single lines of words beside each other share a baseline or a middle. A row that sets no alignment starts each at its own
+  // top, so one taller neighbor, such as a link grown for a fingertip, leaves its words lower than the rest
+  function words() {
+    for (const row of all()) {
+      const s = css(row);
+      if (!/flex/.test(s.display) || s.flexDirection.startsWith("column") || !/normal|stretch/.test(s.alignItems) || !visible(row)) continue;
+      const kids = [...row.children].filter((k) => visible(k) && !floats(k) && !filled(k) && css(k).alignSelf === "auto");
+      const lines = kids.map((k) => textInk(k)).map((ink) => (ink.length && ink.every((t) => t.lines === 1 && Math.abs(t.bottom - ink[0].bottom) <= INK_Y) ? ink[0] : undefined));
+      for (let i = 0; i + 1 < kids.length; i++) {
+        const a = lines[i], b = lines[i + 1];
+        if (!a || !b || rect(kids[i + 1]).top > rect(kids[i]).bottom - 1 || b.left < a.right) continue;
+        const base = b.bottom - a.bottom, mid = (b.top + b.bottom - a.top - a.bottom) / 2;
+        if (Math.min(Math.abs(base), Math.abs(mid)) > INK_Y + EXACT) note("words-off-line", kids[i + 1], `${r2(Math.abs(base))}px ${base > 0 ? "below" : "above"} the line of "${label(kids[i])}"`);
+      }
+    }
+  }
   const css1lh = (el) => { const s = css(el); return px(s.lineHeight) || px(s.fontSize) * 1.2; };
 
   // A small drawn mark (a mask) with a fraction of a pixel in its size draws larger in one place than in another
@@ -522,10 +539,13 @@
   /* --- Touch --- */
 
   // A 44px box on each control: its own, or the invisible layer around it
+  // A link that is all its line holds is a button to a fingertip, not a link inside a sentence
+  const alone = (el) => { let p = el.parentElement; while (p && css(p).display === "inline") p = p.parentElement; return !!p && p.innerText.trim() === el.innerText.trim(); };
+
   function touch() {
     for (const el of all("button, a[href], select, summary, input:not([type=hidden]), textarea, [role=button], [role=tab], [role=menuitem], [role=switch]")) {
       if (!visible(el) || el.disabled || css(el).pointerEvents === "none") continue;
-      if ((el.matches("a") && css(el).display === "inline") || (el.matches(".linkish") && ownText(el.parentElement))) continue; // a link inside a sentence keeps the line's height (WCAG 2.5.8)
+      if ((el.matches("a") && css(el).display === "inline" && !alone(el)) || (el.matches(".linkish") && ownText(el.parentElement))) continue; // a link inside a sentence keeps the line's height (WCAG 2.5.8)
       if (rect(el).bottom < 0) continue; // the skip link waits above the page until it has focus
       const own = el.matches("input") && el.closest("label") ? el.closest("label") : el;
       const r = rect(own);
@@ -567,6 +587,7 @@
       rows();
       heads();
       marks();
+      words();
       columns();
       overflow();
       if (touchScreen) touch();

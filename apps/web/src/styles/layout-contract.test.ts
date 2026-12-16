@@ -75,7 +75,7 @@ describe("Home's calendar card", () => {
   it("draws a card's counts into its header on the title's line, not over its corner", () => {
     expect(css).not.toContain(".tile-counts");
     expect(css).toMatch(/\.head-counts \{ margin-inline-start: var\(--sp-2\);/);
-    expect(css).toContain(":is(h1, h2, h3, [data-count-host]):has(> .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }");
+    expect(css).toContain(":is(h1, h2, h3, [data-count-host]):has(> .head-counts-at > .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }");
     const grid = readFileSync(join(__dirname, "../components/HomeGrid.tsx"), "utf8");
     expect(grid).toContain("head-counts");
     expect(grid).not.toContain("tile-counts");

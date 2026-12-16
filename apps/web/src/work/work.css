@@ -58,7 +58,8 @@
   .wk-layouts button:not([aria-pressed="true"]) > svg:first-child { margin: 0; }
 }
 @media (max-width: 959px) {
-  .wk-bar { flex-direction: column; align-items: stretch; }
+  .wk-bar, .wk-bar:has(.wk-request .card) { flex-flow: column; align-items: stretch; }
+  .wk-request:has(.card) { flex-basis: auto; }
   .wk-layouts button:focus-visible { outline-offset: calc(-1 * var(--sp-0)); }
   .wk-line { gap: 0; --ctl-h: var(--hit); }
   .wk-line .wk-layouts { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; gap: 0; }
@@ -238,6 +239,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
   .wk-state { width: var(--hit); min-height: var(--hit); margin-inline-start: calc(-1 * var(--sp-3)); }
   .wk-row { column-gap: 0; }
   .wk-state svg { justify-self: end; margin-inline-end: var(--sp-2); }
+  button.wk-state:hover { background: none; } /* a tap leaves hover on, and the mark isn't centered in this wider target */
   /* The row carries the indent, so a child's mark sits centered in its own target */
   .wk-row.is-child .wk-state svg { justify-self: center; margin-inline-end: 0; }
   .wk-add, .wk-q, .wk-pill-b, .wk-tab > button, button.wk-tab { min-height: var(--hit); }

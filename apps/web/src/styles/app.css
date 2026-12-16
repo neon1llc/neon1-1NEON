@@ -310,12 +310,12 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 .fact-line { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); }
 .fact-line > :is(select, input) { width: auto; min-width: 0; text-overflow: ellipsis; }
 .fact-line > :first-child { flex: none; }
-.project-status .fact-control { border-color: transparent; background-color: transparent; text-align: end; }
+.project-status .fact-control { margin-inline-end: calc(-1 * var(--sp-3) - 1px); border-color: transparent; background-color: transparent; text-align: end; } /* no box at rest, so its words end where the other facts end */
 .project-status .fact-date { position: relative; display: flex; min-width: 0; }
 .project-status .fact-date.is-empty input { color: transparent; }
 .project-status .fact-date.is-empty input::-webkit-datetime-edit, .project-status .fact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
 .project-status .fact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
-.project-status .fact-none { position: absolute; inset: 0 var(--sp-2) 0 0; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font: var(--fs-ui) var(--sans); pointer-events: none; }
+.project-status .fact-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font: var(--fs-ui) var(--sans); pointer-events: none; }
 .project-status .fact-date:has(input:focus) .fact-none { display: none; }
 /* The picker's own icon gives way to the words; a press there still opens it */
 .project-status .fact-date:has(.fact-none):not(:focus-within) input::-webkit-calendar-picker-indicator { opacity: 0; }
@@ -911,6 +911,7 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 
 /* --- Board: a whole card opens the project; the move control is a small pill --- */
 .pcard { position: relative; }
+.pcard .name { min-height: 24px; align-content: center; } /* still a full target with the card's menu open beside it */
 .pcard .name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 /* The card's "..." menu (Move to) sits at the end of its first line and takes no height of its own; it rides above the name's link layer */
 .pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc(-1 * var(--sp-2)); margin-inline-start: auto; }
@@ -1785,8 +1786,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .cal-title { display: flex; align-items: center; min-width: 0; }
 /* On a phone the counts take the line under the month and its arrows */
 @media (max-width: 520px) {
-  .cal-head > .cal-title:has(> .head-counts) { display: contents; }
-  .cal-title > .head-counts { order: 1; flex: 1 0 100%; margin: 0; }
+  .cal-head > .cal-title:has(> .head-counts-at > .head-counts) { display: contents; }
+  .cal-title > .head-counts-at > .head-counts { order: 1; flex: 1 0 100%; margin: 0; }
 }
 .cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--fs-md) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
 .strip.month { margin-top: var(--sp-3); }
@@ -2071,8 +2072,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
   .hours-table td:nth-child(2) { grid-area: work; }
   .hours-table td:nth-child(3) { grid-area: hours; }
   .hours-table td:last-child { grid-area: bill; text-align: right; }
-  /* Delete sits beside both lines, clear of the hours */
-  .hours-table tr:has(td:last-child button) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "work hours bill" "date date bill"; }
+  .hours-table .act-slot { margin-block: 0; } /* its own line, so it stays clear of the hours above */
 }
 /* An invoice row: number, type, and state on one line, amounts and payments under it */
 .invoice-head { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
@@ -3325,6 +3325,11 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .act-l > span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font: 500 var(--fs-xs) var(--mono); }
 .act.open .act-l { max-width: calc(var(--sp-7) * 4); margin-inline: calc((var(--act-h) - 17px) / 2 + var(--sp-0)) var(--sp-1); }
 @media (pointer: coarse) { .act-slot { --act-h: var(--hit); } }
+@media (pointer: coarse) {
+  /* A short link alone on its line looks the same and takes a full fingertip */
+  :is(.card-h, .needs > .small, .bell-foot, .faq-link) > a:only-child { position: relative; display: inline-block; }
+  :is(.card-h, .needs > .small, .bell-foot, .faq-link) > a:only-child::after { content: ""; position: absolute; inset: calc((100% - var(--hit)) / 2) min(0px, (100% - var(--hit)) / 2); }
+}
 
 /* The grid: 12 columns (4 on a phone), rows of 24px, and the gap between cards, read by HomeGrid.tsx.
    Cards are placed by transform (react-grid-layout's way), so making room is one CSS glide, never a jump */
@@ -3384,7 +3389,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* In a card's header, after the title and on its line (HomeGrid draws them there) */
 .head-counts { margin-inline-start: var(--sp-2); cursor: default; }
 .head-counts .cpill { height: var(--sp-5); min-width: var(--sp-5); } /* whole pixels, so the pill centres on the title's line to the pixel in every engine */
-:is(h1, h2, h3, [data-count-host]):has(> .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }
+:is(h1, h2, h3, [data-count-host]):has(> .head-counts-at > .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }
+.head-counts-at { display: contents; }
 
 /* Arrange mode: a hand to pick a card up; held, it lifts and closes the hand */
 .hg-bar { position: sticky; top: calc(var(--topbar, 64px) + var(--sp-2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); font: var(--fs-sm) var(--mono); color: var(--accent); }
@@ -3813,6 +3819,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .decision .basis { margin-top: var(--sp-2); }
 .project-empty-pair { display: grid; gap: var(--sp-3); }
 .project-empty-pair p { margin: 0; }
+p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .inline-upload { display: inline-flex; min-height: var(--ctl-h-sm); vertical-align: middle; }
 .im-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .im-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }

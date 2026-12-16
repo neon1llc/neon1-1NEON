@@ -49,21 +49,23 @@ export function CountPills({ counts, words = WORDS, className = "" }: { counts?:
 /** A card's counts sit in its own header, after the title, on the title's line: found in the card the tile holds
     (the title wrapper that asks for it, else the card's heading) and drawn into it */
 function HeadCounts({ host, counts, words, long }: { host: RefObject<HTMLElement | null>; counts?: Counts; words?: Words; long?: boolean }) {
-  const [at, setAt] = useState<HTMLElement | null>(null);
+  // A place of their own inside the heading: React owns the heading's words, and changing them would take the counts with them
+  const [at] = useState(() => { const el = document.createElement("span"); el.className = "head-counts-at"; return el; });
   useLayoutEffect(() => {
     const body = host.current;
     if (!body) return;
     const find = () => {
       const head = body.querySelector<HTMLElement>(":scope > .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child");
       const to = head?.matches("[data-count-host]") ? head : head?.querySelector<HTMLElement>("[data-count-host]") ?? (head?.matches("h1, h2, h3") ? head : head?.querySelector<HTMLElement>("h1, h2, h3")) ?? head ?? null;
-      setAt((was) => (was === to ? was : to));
+      if (!to) at.remove();
+      else if (at.parentNode !== to) to.append(at);
     };
     find();
     const watch = new MutationObserver(find);
     watch.observe(body, { childList: true, subtree: true });
-    return () => watch.disconnect();
-  }, [host]);
-  return at ? createPortal(<CountPills counts={counts} words={words} className={`head-counts${long ? " long" : ""}`} />, at) : null;
+    return () => { watch.disconnect(); at.remove(); };
+  }, [host, at]);
+  return createPortal(<CountPills counts={counts} words={words} className={`head-counts${long ? " long" : ""}`} />, at);
 }
 
 
