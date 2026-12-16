@@ -65,7 +65,7 @@ export async function liveSeed(repo: Repo, mailer: MemoryMailer): Promise<LiveSe
   await member(client, owner, "admin", !invite);
   // The invitation, waiting in her inbox, written by the same template real invites use
   if (invite) {
-    const mail = inviteEmail({ orgName: client.name, inviter: pradeep.name, url: `${location.origin}/1NEON/live/?email=${encodeURIComponent(OWNER)}`, at: new Date(Date.now() - 4 * 60_000) });
+    const mail = inviteEmail({ orgName: client.name, inviter: pradeep.name, url: `${location.origin}/1NEON/live/?email=${encodeURIComponent(OWNER)}` });
     await mailer.send(OWNER, mail.subject, mail.text, mail.html);
   }
   // Asking Trin needs work to ask about: the project mid-build, with something late, something blocked, and something nobody owns
