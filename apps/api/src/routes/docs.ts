@@ -2,7 +2,7 @@
 // scanned before download, and the in-memory file links local dev uses instead of S3.
 
 
-import { CreateDocInput, DocumentRecord, MoveDocInput, fileState, newId, revisions, VIEWABLE, type FileProblem } from "@1neon/domain";
+import { actionOn, CreateDocInput, DocumentRecord, MoveDocInput, fileState, newId, revisions, VIEWABLE, type FileProblem } from "@1neon/domain";
 import { ConflictError } from "../store/types.ts";
 import type { Context } from "hono";
 import { settleFile, unwatchOp, watchOp } from "../files.ts";
@@ -171,8 +171,7 @@ export function docRoutes(app: App, k: Kit) {
   // uploader and editors may move it; a file answering a "file needed" item stays with its project
   app.patch("/t/:tid/docs/:did", async (c) => {
     const x = await doc(c);
-    if (x.updatedBy !== actorId(c)) need(c, "write");
-    else need(c, "comment");
+    need(c, actionOn(actorId(c), x.updatedBy, "write"));
     const to = await body(c, MoveDocInput);
     if (fileState(x) !== "ready") fail(409, "not_ready", "Wait until the file has been checked before moving it.");
     const projectId = to.projectId ?? undefined;
@@ -199,8 +198,7 @@ export function docRoutes(app: App, k: Kit) {
   // Remove a file: the person who uploaded it, or an admin
   app.delete("/t/:tid/docs/:did", async (c) => {
     const x = await doc(c);
-    if (x.updatedBy !== actorId(c)) need(c, "delete");
-    else need(c, "comment");
+    need(c, actionOn(actorId(c), x.updatedBy, "delete"));
     await d.storage.remove(x.key);
     // One transaction: the record, its sweep watch, and the audit event
     await repo.table.write([{ delete: keys.doc(x.tenantId, x.projectId, x.id) }, unwatchOp(x), repo.auditOp({ tenantId: x.tenantId, actorId: actorId(c), action: "doc.deleted", target: x.id, summary: `Removed "${x.name}"` })]);

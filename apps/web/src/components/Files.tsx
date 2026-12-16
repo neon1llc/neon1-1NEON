@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 import { api, HttpError, openable, send } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
-import { useOrg, useSession } from "./Shell.tsx";
+import { useOrg } from "./Shell.tsx";
 import { ago, Dialog, LAYERS, layerName, useAsk, useToast } from "./ui.tsx";
 import { Act, Acts } from "./Act.tsx";
 import { Markdown } from "./Markdown.tsx";
@@ -240,8 +240,7 @@ const size = (n: number) => (n < 1024 ? `${n} B` : n < 1024 ** 2 ? `${(n / 1024)
 /** Files as rows: the name opens it (in a tab when the browser can show it, otherwise it downloads),
  * then where it's filed, when, and Download; the uploader and admins may delete, after a check */
 export function FileList({ docs, projectName, empty = "No files yet." }: { docs: DocumentRecord[]; projectName?: (id?: string) => string | undefined; empty?: string }) {
-  const { org, canAdmin, canWrite } = useOrg();
-  const me = useSession();
+  const { org, mayOn } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const ask = useAsk();
@@ -369,8 +368,8 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
             <Acts>
               {d.pageId && <Act icon={PenLine} label="Edit in Pages" title={`Edit ${d.name} in Pages`} run={() => write.open({ pid: d.projectId, id: d.pageId! })} />}
               <Act icon={Download} label={fileState(d) === "checking" ? "Checking…" : "Download"} title={`Download ${d.name}`} disabled={fileState(d) !== "ready"} run={() => void download(d)} />
-              {fileState(d) === "ready" && (d.updatedBy === me.user.id || canWrite) && <Act icon={FolderInput} label="Move" title={`Move ${d.name}`} run={() => openMove(d)} />}
-              {(d.updatedBy === me.user.id || canAdmin) && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${d.name}`} run={() => void remove(d)} />}
+              {fileState(d) === "ready" && mayOn(d.updatedBy, "write") && <Act icon={FolderInput} label="Move" title={`Move ${d.name}`} run={() => openMove(d)} />}
+              {mayOn(d.updatedBy, "delete") && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${d.name}`} run={() => void remove(d)} />}
             </Acts>
           </span>
         </div>

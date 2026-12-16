@@ -2,7 +2,7 @@
 // add (with its audit event in the same transaction), and remove.
 
 
-import { newId } from "@1neon/domain";
+import { actionOn, newId } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -40,7 +40,7 @@ export function commentRoutes(app: App, k: Kit) {
     const list = await repo.listComments(p.tenantId, p.id, c.req.param("iid")!);
     const cm = list.find((x) => x.id === c.req.param("cid"));
     if (!cm) fail(404, "not_found", "That comment no longer exists.");
-    if (cm.authorId !== actorId(c)) need(c, "delete");
+    need(c, actionOn(actorId(c), cm.authorId, "delete", "read"));
     await repo.deleteComment(cm);
     return c.json({ ok: true });
   });

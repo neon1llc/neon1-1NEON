@@ -7,7 +7,7 @@
 
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { Fragment } from "react";
-import { PRIORITY_ORDER, WORK_STATUSES, isOverdue, priorityOf, settableStatus, type Item } from "@1neon/domain";
+import { PRIORITY_ORDER, WORK_STATUSES, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { Avatar, dateLabel, daysLate } from "../components/ui.tsx";
@@ -67,7 +67,7 @@ export function SheetLayout(p: WorkLayoutProps) {
       case "status": {
         // A status the kind can't take (a purchase's) is read, not edited
         const choices = WORK_STATUSES.filter((s) => settableStatus(i.kind, s)).map((s) => [s, statusWord(i.kind, s)] as const);
-        return state && choices.some(([s]) => s === i.status)
+        return state && !stateRefusal(i) && choices.some(([s]) => s === i.status)
           ? <Choose label={`State of ${i.title}`} value={i.status} options={choices} onPick={(v) => edit({ status: v })} />
           : statusWord(i.kind, i.status);
       }

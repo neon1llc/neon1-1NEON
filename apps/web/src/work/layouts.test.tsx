@@ -348,6 +348,30 @@ describe("what the layouts draw", () => {
     expect(client).not.toContain("Priority of Wire the portal");
   });
 
+  it("offers a client editor a state only where the API would take it: not on an accepted step, a record, or neon1's option", async () => {
+    const { SheetLayout } = await import("./SheetLayout.tsx");
+    const { ListLayout } = await import("./ListLayout.tsx");
+    const mixed = [
+      item("t", { title: "Plain task", kind: "task", status: "open" }),
+      item("h", { title: "Signed step", kind: "handoff", status: "done", fields: { accepted: { name: "F T-D", at: "2026-12-10T00:00:00.000Z" } } }),
+      item("o", { title: "Open step", kind: "handoff", status: "open" }),
+      item("p", { title: "Offered option", kind: "option", status: "proposed" }),
+      item("x", { title: "Decision made", kind: "decision", status: "approved" }),
+    ];
+    for (const html of [
+      renderToStaticMarkup(<SheetLayout {...props({ operator: false, view: blankView("sheet") }, mixed)} />),
+      renderToStaticMarkup(<ListLayout {...props({ operator: false, view: blankView("list") }, mixed)} />),
+    ]) {
+      expect(html).toMatch(/State of Plain task|Mark done: Plain task/);
+      expect(html).toMatch(/State of Open step|Mark done: Open step/);
+      for (const dead of ["Signed step", "Offered option", "Decision made"]) {
+        expect(html).not.toContain(`State of ${dead}`);
+        expect(html).not.toContain(`Mark done: ${dead}`);
+        expect(html).not.toContain(`Reopen ${dead}`);
+      }
+    }
+  });
+
   it("shows the calendar's month, its items on their days, and the tray of work with no date", async () => {
     const { CalendarLayout } = await import("./CalendarLayout.tsx");
     const html = renderToStaticMarkup(<CalendarLayout {...props({}, WORK)} />);

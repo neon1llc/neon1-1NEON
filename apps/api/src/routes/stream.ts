@@ -7,7 +7,7 @@
 // timeline of comments and events.
 
 
-import { can, newId, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
+import { actionOn, can, newId, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -86,7 +86,7 @@ export function streamRoutes(app: App, k: Kit) {
     const p = await project(c);
     const cm = (await repo.listComments(p.tenantId, p.id, THREAD)).find((x) => x.id === c.req.param("cid"));
     if (!cm) fail(404, "not_found", "That message no longer exists.");
-    if (cm.authorId !== who(c).user.id) need(c, "delete");
+    need(c, actionOn(who(c).user.id, cm.authorId, "delete", "read"));
     await repo.deleteComment(cm);
     return c.json({ ok: true });
   });

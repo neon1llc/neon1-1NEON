@@ -7,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { menuArrows } from "../lib/menukeys.ts";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
-import { menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
+import { type Action, actionOn, allowed, isOwnOrg, mayNameDecider, menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
 import { passkeyAssertion } from "../lib/passkey.ts";
@@ -522,6 +522,12 @@ interface OrgCtxValue extends OrgResponse {
   summary: OrgSummary;
   canWrite: boolean;
   canAdmin: boolean;
+  /** The one permission check, the API's own table (packages/domain access.ts): may I do this here? */
+  may: (action: Action) => boolean;
+  /** May I name or change a project's decision maker? (an admin of the client; neon1 only in its own organization) */
+  mayName: boolean;
+  /** May I do `others` to a record someone else made, or `own` to my own? (files, pages, comments) */
+  mayOn: (ownerId: string | undefined, others: Action, own?: Action) => boolean;
   // A new account's own person: the API refuses what's hidden for them (packages/domain/src/prospect.ts)
   prospect: boolean;
 }
@@ -552,7 +558,9 @@ export function OrgLayout() {
   // A suspended person reads only (the API refuses the rest), so nothing offers a change
   const s = org.data.suspension;
   const held = Boolean(s) && !me.operator;
-  const value: OrgCtxValue = { ...org.data, summary, canWrite: access !== "viewer" && !held, canAdmin: access === "admin" && !held, prospect: limitedProspect(org.data.org, me.operator) };
+  const subject = { userId: me.user.id, operator: me.operator, access, held };
+  const may = (action: Action) => allowed(subject, action);
+  const value: OrgCtxValue = { ...org.data, summary, may, mayName: mayNameDecider(subject, isOwnOrg(summary.slug)), mayOn: (ownerId, others, own) => may(actionOn(me.user.id, ownerId, others, own)), canWrite: may("write"), canAdmin: may("manage_people"), prospect: limitedProspect(org.data.org, me.operator) };
   return (
     <OrgCtx.Provider value={value}>
       <Frame org={summary} reads={[org]} banner={s && <SuspendBar tid={summary.id} name={summary.name} s={s} operator={me.operator} admin={access === "admin"} me={me.user.id} />}>
@@ -635,7 +643,7 @@ function Frame({ org, all, reads, banner, children }: { org?: OrgSummary; all?: 
   return (
     <HelpProvider me={me}>
       {/* Pages from anywhere in an organization: the pen goes in the top bar */}
-      <WriteProvider org={inOrg ? { id: inOrg.summary.id, name: inOrg.summary.name, canWrite: inOrg.canWrite } : undefined}>
+      <WriteProvider org={inOrg ? { id: inOrg.summary.id, name: inOrg.summary.name, canWrite: inOrg.canWrite, mayOn: inOrg.mayOn } : undefined}>
         {(pen) => <FrameBody org={org} all={all} reads={reads} banner={banner} pen={pen}>{children}</FrameBody>}
       </WriteProvider>
     </HelpProvider>

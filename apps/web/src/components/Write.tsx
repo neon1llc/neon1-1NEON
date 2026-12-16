@@ -8,6 +8,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FilePlus2, FileUp, PenLine, Trash2, X } from "lucide-react";
+import type { Action } from "@1neon/domain";
 import type { JSONContent } from "@tiptap/react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -90,7 +91,7 @@ function NewPage({ tid, pid, onMade }: { tid: string; pid?: string; onMade: (x: 
 
 
 /** The open page: its name (editable), who's here, and download, save to Files, delete */
-function OpenPage({ tid, at, canWrite, onBack, toFiles }: { tid: string; at: Open; canWrite: boolean; onBack: () => void; toFiles: (docId: string) => void }) {
+function OpenPage({ tid, at, canWrite, mayOn, onBack, toFiles }: { tid: string; at: Open; canWrite: boolean; mayOn: (ownerId: string | undefined, others: Action, own?: Action) => boolean; onBack: () => void; toFiles: (docId: string) => void }) {
   const path = `${pagesPath(tid, at.pid)}/${at.id}`;
   const qc = useQueryClient();
   const toast = useToast();
@@ -168,7 +169,7 @@ function OpenPage({ tid, at, canWrite, onBack, toFiles }: { tid: string; at: Ope
               : <h2 className="page-title">{name || "Page"}</h2>}
             <button type="button" className="icon-act" onClick={() => void download()} disabled={!editor} aria-label="Download as Markdown" title="Download as Markdown"><Download size={16} aria-hidden="true" /></button>
             {canWrite && <button type="button" className="icon-act" onClick={() => void save()} disabled={!editor || busy} aria-busy={busy} aria-label={busy ? "Saving to Files" : file ? "Update the file in Files" : "Save to Files"} title={file ? "Update the file in Files" : "Save to Files"}><FileUp size={16} aria-hidden="true" /></button>}
-            {canWrite && at.id !== "main" && <button type="button" className="icon-act del" onClick={() => void remove(name)} aria-label="Delete page" title="Delete page"><Trash2 size={16} aria-hidden="true" /></button>}
+            {canWrite && at.id !== "main" && mayOn(meta?.updatedBy, "delete", "write") && <button type="button" className="icon-act del" onClick={() => void remove(name)} aria-label="Delete page" title="Delete page"><Trash2 size={16} aria-hidden="true" /></button>}
             {busy && <p className="helper doc-saved" role="status">Saving to Files…</p>}
             {!busy && file && <p className="helper doc-saved"><button type="button" className="linkish" onClick={() => toFiles(file.id)}>Saved to Files</button>{` · ${ago(file.at)}`}</p>}
           </div>
@@ -185,6 +186,7 @@ export interface WriteOrg {
   id: string;
   name: string;
   canWrite: boolean;
+  mayOn: (ownerId: string | undefined, others: Action, own?: Action) => boolean;
 }
 
 
@@ -226,7 +228,7 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
             </span>
           </div>
           {at ? (
-            <OpenPage tid={org.id} at={at} canWrite={org.canWrite} onBack={list} toFiles={(id) => { setShown(false); list(); navigate({ pathname: `${/^\/o\/[^/]+/.exec(loc.pathname)?.[0] ?? ""}/documents`, hash: `#doc-${id}` }); }} />
+            <OpenPage tid={org.id} at={at} canWrite={org.canWrite} mayOn={org.mayOn} onBack={list} toFiles={(id) => { setShown(false); list(); navigate({ pathname: `${/^\/o\/[^/]+/.exec(loc.pathname)?.[0] ?? ""}/documents`, hash: `#doc-${id}` }); }} />
           ) : (
             <>
               {project && (

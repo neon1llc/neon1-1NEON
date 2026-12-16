@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step } from "@1neon/domain";
+import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env } from "../lib/http.ts";
@@ -40,8 +40,13 @@ export function itemRoutes(app: App, k: Kit) {
   }
 
   /** Logged hours change only in neon1's hands, and only until an issued invoice bills them */
+  /** Role and kind rules for changing or removing an item: one table, shared with the controls (itemRefusal) */
+  function refuse(c: Context<Env>, item: Item, change: "edit" | "delete") {
+    const r = itemRefusal(item, who(c).actor.operator, change);
+    if (r) fail(r.status, r.code, r.message);
+  }
+
   async function timeOpen(c: Context<Env>, p: Project, item: Item) {
-    if (!who(c).actor.operator) fail(403, "neon1_only", "Hours are logged by neon1.");
     const on = item.fields.invoiceId ? await repo.getItem(p.tenantId, p.id, String(item.fields.invoiceId)) : undefined;
     if (on && on.status !== "void") fail(400, "immutable", `These hours are on ${String(on.fields.number ?? "an issued invoice")} and stay as billed. Correct them with a credit.`);
   }
@@ -128,10 +133,7 @@ export function itemRoutes(app: App, k: Kit) {
     const p = await project(c);
     const item = await repo.getItem(p.tenantId, p.id, c.req.param("iid"));
     if (!item) fail(404, "not_found", "That item no longer exists.");
-    if (item.kind === "decision") fail(400, "immutable", "Decisions can't be edited. Approve a new option to change the decision.");
-    if (item.kind === "proposal") fail(400, "immutable", "An issued revision is a record and stays as issued. Issue the next revision instead.");
-    if (item.kind === "invoice" || item.kind === "payment") fail(400, "immutable", "Invoices and payments change only through Billing.");
-    if (item.kind === "option" && !who(c).actor.operator) fail(403, "neon1_only", "Options are proposed by neon1. Comment on the option to ask for a change.");
+    refuse(c, item, "edit");
     if (item.kind === "time") await timeOpen(c, p, item);
     // Archived work is put away: restore it first (routes/work.ts)
     if (item.archivedAt) fail(409, "archived", "This item is archived. Restore it to make changes.");
@@ -146,7 +148,8 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.status !== undefined && input.status !== item.status) {
       if (item.status === "approved") fail(400, "immutable", "This option is approved. Propose a new option to change course.");
       // A signed acceptance is a record: the step it accepted stays done
-      if (item.kind === "handoff" && item.fields.accepted) fail(400, "immutable", "This step was accepted and signed, so it stays done. Add a new step if something needs doing again.");
+      const locked = stateRefusal(item);
+      if (locked) fail(locked.status, locked.code, locked.message);
       if (!settableStatus(item.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     }
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
@@ -202,13 +205,7 @@ export function itemRoutes(app: App, k: Kit) {
     const p = await project(c);
     const item = await repo.getItem(p.tenantId, p.id, c.req.param("iid"));
     if (!item) fail(404, "not_found", "That item no longer exists.");
-    if (item.kind === "decision") fail(400, "immutable", "Decisions are kept as a permanent record.");
-    if (item.kind === "proposal") fail(400, "immutable", "Issued revisions are kept as a permanent record.");
-    // Payments and issued invoices are records; only neon1's own unissued draft may go
-    if (item.kind === "payment" || (item.kind === "invoice" && item.status !== "draft")) fail(400, "immutable", "Issued invoices and payments are kept as a permanent record. Void it with a reason, or issue a credit.");
-    if (item.kind === "invoice" && !who(c).actor.operator) fail(403, "neon1_only", "Invoices are drafted by neon1.");
-    if (item.status === "approved") fail(400, "immutable", "An approved option is part of a decision's record and stays.");
-    if (item.kind === "option" && !who(c).actor.operator) fail(403, "neon1_only", "Options are proposed by neon1. Comment on the option to ask for a change.");
+    refuse(c, item, "delete");
     if (item.kind === "time") await timeOpen(c, p, item);
     const version = Number(c.req.query("version"));
     if (!Number.isInteger(version)) fail(400, "invalid", "Send the version you last saw.");

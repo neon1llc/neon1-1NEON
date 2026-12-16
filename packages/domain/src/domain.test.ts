@@ -4,7 +4,7 @@
 
 import { changedSince, findProposalRef, optionLetter, proposalFileName } from "./proposal.ts";
 import { describe, expect, it } from "vitest";
-import { can, canApprove, canNameDecider, deciderIds, type Action } from "./access.ts";
+import { actionOn, allowed, can, canApprove, canNameDecider, deciderIds, itemRefusal, stateRefusal, type Action, type Subject } from "./access.ts";
 import { initialRanks, rankBetween } from "./rank.ts";
 import { formatClientId, newId, slugify } from "./ids.ts";
 import { betterWhen, metricProgress, MetricFields, themeOf, User } from "./model.ts";
@@ -52,6 +52,73 @@ describe("can()", () => {
       expect(can(operator, a, undefined, "all")).toEqual({ ok: false, reason: "read_only_view" });
     }
     expect(can(strong, "read", "admin", "all")).toEqual({ ok: false, reason: "forbidden" });
+  });
+});
+
+
+// What the web app shows is decided by the same table as what the API allows
+describe("allowed() and the refusals the controls share with the routes", () => {
+  const felicity: Subject = { userId: "f", operator: false, access: "editor" };
+  const admin: Subject = { ...felicity, access: "admin" };
+  const all: Action[] = ["read", "comment", "write", "approve", "delete", "manage_people", "manage_settings", "manage_orgs"];
+
+  it("matches can() for every level, treating the session as confirmed", () => {
+    for (const access of [undefined, "viewer", "editor", "admin"] as const) {
+      for (const a of all.filter((x) => x !== "manage_orgs")) {
+        expect(allowed({ ...felicity, access }, a), `${access} ${a}`).toBe(can({ ...member, userId: "f", strongSession: true }, a, access).ok);
+      }
+    }
+    expect(allowed(felicity, "delete")).toBe(false);
+    expect(allowed(admin, "delete")).toBe(true);
+    expect(allowed({ ...felicity, operator: true, access: "admin" }, "manage_orgs")).toBe(true);
+  });
+
+  it("lets a held (suspended) person read only, but never holds the operator", () => {
+    expect(all.filter((a) => allowed({ ...felicity, held: true }, a))).toEqual(["read"]);
+    expect(allowed({ ...felicity, operator: true, access: "admin", held: true }, "write")).toBe(true);
+  });
+
+  it("asks more of a change to someone else's record than to one's own", () => {
+    expect(actionOn("f", "f", "delete")).toBe("comment");
+    expect(actionOn("f", "g", "delete")).toBe("delete");
+    expect(actionOn("f", "f", "delete", "write")).toBe("write");
+    // A client editor deletes her own file but not a colleague's; an admin deletes either
+    expect(allowed(felicity, actionOn("f", "f", "delete"))).toBe(true);
+    expect(allowed(felicity, actionOn("f", "g", "delete"))).toBe(false);
+    expect(allowed(admin, actionOn("f", "g", "delete"))).toBe(true);
+    // Moving someone else's file only needs write
+    expect(allowed(felicity, actionOn("f", "g", "write"))).toBe(true);
+    // A viewer may not touch a page of her own
+    expect(allowed({ ...felicity, access: "viewer" }, actionOn("f", "f", "delete", "write"))).toBe(false);
+  });
+
+  it("refuses a client what only neon1 or the record may change, in the API's words", () => {
+    const record = (kind: string, status = "open") => ({ kind, status });
+    for (const kind of ["decision", "proposal"]) {
+      expect(itemRefusal(record(kind), false, "edit")?.code).toBe("immutable");
+      expect(itemRefusal(record(kind), true, "delete")?.code).toBe("immutable");
+    }
+    expect(itemRefusal(record("invoice", "sent"), true, "edit")?.code).toBe("immutable");
+    expect(itemRefusal(record("invoice", "draft"), false, "delete")).toMatchObject({ status: 403, code: "neon1_only" });
+    expect(itemRefusal(record("invoice", "draft"), true, "delete")).toBeUndefined();
+    expect(itemRefusal(record("invoice", "sent"), true, "delete")?.code).toBe("immutable");
+    expect(itemRefusal(record("payment", "done"), true, "delete")?.code).toBe("immutable");
+    expect(itemRefusal(record("option", "approved"), true, "delete")?.code).toBe("immutable");
+    expect(itemRefusal(record("option", "draft"), false, "edit")).toMatchObject({ status: 403, code: "neon1_only" });
+    expect(itemRefusal(record("option", "draft"), true, "edit")).toBeUndefined();
+    expect(itemRefusal(record("time", "done"), false, "delete")).toMatchObject({ code: "neon1_only" });
+    expect(itemRefusal(record("time", "done"), true, "edit")).toBeUndefined();
+    // Ordinary work is never refused by role
+    for (const kind of ["task", "finding", "handoff", "request", "purchase", "change", "metric"]) {
+      expect(itemRefusal(record(kind), false, "edit"), kind).toBeUndefined();
+      expect(itemRefusal(record(kind), false, "delete"), kind).toBeUndefined();
+    }
+  });
+
+  it("keeps an accepted step done", () => {
+    expect(stateRefusal({ kind: "handoff", fields: { accepted: { at: "x" } } })?.code).toBe("immutable");
+    expect(stateRefusal({ kind: "handoff", fields: {} })).toBeUndefined();
+    expect(stateRefusal({ kind: "task", fields: { accepted: true } })).toBeUndefined();
   });
 });
 

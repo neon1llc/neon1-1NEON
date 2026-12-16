@@ -9,7 +9,7 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { Arr, Avatar, dateLabel, daysLate } from "../components/ui.tsx";
 import { useOrg } from "../components/Shell.tsx";
 import { statusWord } from "../components/ItemPanel.tsx";
-import { isFinished, isOverdue, priorityOf, settableStatus, type Item } from "@1neon/domain";
+import { isFinished, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
 import type { WorkLayoutProps } from "./types.ts";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { LABEL_COLOR } from "./Labels.tsx";
@@ -71,7 +71,7 @@ function Row({ item, p }: { item: Item; p: WorkLayoutProps }) {
   // Done and to do toggle on the icon, for anyone who may change work
   // A request's decision, as the person who asked reads it
   const decision = triageLine(item, p.items, today);
-  const toggle = p.editable && !item.archivedAt && settableStatus(item.kind, "done") && settableStatus(item.kind, "open") && isPlannableStatus(item.status);
+  const toggle = p.editable && !item.archivedAt && settableStatus(item.kind, "done") && settableStatus(item.kind, "open") && isPlannableStatus(item.status) && !stateRefusal(item);
   return (
     <li className={`wk-row${closed ? " is-done" : ""}${item.archivedAt ? " is-archived" : ""}`} data-state={item.status}>
       {shows("status") && (toggle

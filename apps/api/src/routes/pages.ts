@@ -6,7 +6,7 @@
 // /t/:tid/projects/:pid/pages.
 
 
-import { MAIN_PAGE, newId, type Page } from "@1neon/domain";
+import { actionOn, MAIN_PAGE, newId, type Page } from "@1neon/domain";
 import type { Context } from "hono";
 import * as Y from "yjs";
 import { z } from "zod";
@@ -184,7 +184,7 @@ export function pageRoutes(app: App, k: Kit) {
   for (const path of at("/:pgid")) app.delete(path, async (c) => {
     const x = await pageOf(c, await scopeOf(c));
     if (x.id === MAIN_PAGE) fail(409, "kept", "The project's page stays with the project.");
-    need(c, x.updatedBy === actorId(c) ? "write" : "delete");
+    need(c, actionOn(actorId(c), x.updatedBy, "delete", "write"));
     const u = who(c).user;
     // Its file in Files stays, as an ordinary file: nothing is deleted with the page
     const f = (await repo.listDocs(x.tenantId, x.projectId)).find((d) => d.pageId === x.id);

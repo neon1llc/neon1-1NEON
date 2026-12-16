@@ -112,3 +112,71 @@ export function canNameDecider(actor: Actor, access: AccessLevel | undefined, ow
 export function deciderIds(people: readonly { userId: string; role: string }[]): string[] {
   return [...new Set(people.filter((p) => p.role === "decision_maker").map((p) => p.userId))].sort();
 }
+
+
+/**
+ * What the web app knows about the person looking: enough to decide which controls to show. It never
+ * knows session assurance, so strong sign-in is asked for when the action is tried (the step-up
+ * prompt), not by hiding the control. The API's `need` and the web's `allowed` share `can`, so a
+ * control is shown exactly when the server would not refuse it for the role
+ */
+export interface Subject {
+  userId: string;
+  operator: boolean;
+  access: AccessLevel | undefined;
+  /** Suspended people read only (neon1's operator is never held) */
+  held?: boolean;
+}
+
+/** May this person do `action` here, ignoring whether their session is confirmed yet? */
+export function allowed(s: Subject, action: Action): boolean {
+  if (s.held && !s.operator && action !== "read") return false;
+  return can({ userId: s.userId, operator: s.operator, strongSession: true }, action, s.access).ok;
+}
+
+/**
+ * The action a change to someone else's record needs. People may always change their own things
+ * (`own`, comment level unless a route says write); changing another person's needs `others`
+ */
+export const actionOn = (userId: string, ownerId: string | undefined, others: Action, own: Action = "comment"): Action =>
+  ownerId === userId ? own : others;
+
+/** A refusal for an item that role alone decides, in the words the API answers with */
+export interface ItemRefusal { status: 400 | 403; code: "immutable" | "neon1_only"; message: string }
+
+/**
+ * Kinds clients cannot change or remove, whatever their access: records (decisions, revisions,
+ * invoices, payments) and neon1's own (options, hours). Undefined means role does not refuse it
+ * (the version, archive, and state rules are separate). Shared by the item routes and the
+ * controls that call them, so the panel never offers a Delete or Save the API will refuse
+ */
+export function itemRefusal(item: { kind: string; status: string }, operator: boolean, change: "edit" | "delete"): ItemRefusal | undefined {
+  const record = (message: string): ItemRefusal => ({ status: 400, code: "immutable", message });
+  const neon1Only = (message: string): ItemRefusal => ({ status: 403, code: "neon1_only", message });
+  if (item.kind === "decision") return record(change === "edit" ? "Decisions can't be edited. Approve a new option to change the decision." : "Decisions are kept as a permanent record.");
+  if (item.kind === "proposal") return record(change === "edit" ? "An issued revision is a record and stays as issued. Issue the next revision instead." : "Issued revisions are kept as a permanent record.");
+  if (change === "edit") {
+    if (item.kind === "invoice" || item.kind === "payment") return record("Invoices and payments change only through Billing.");
+  } else {
+    // Payments and issued invoices are records; only neon1's own unissued draft may go
+    if (item.kind === "payment" || (item.kind === "invoice" && item.status !== "draft")) return record("Issued invoices and payments are kept as a permanent record. Void it with a reason, or issue a credit.");
+    if (item.kind === "invoice" && !operator) return neon1Only("Invoices are drafted by neon1.");
+    if (item.status === "approved") return record("An approved option is part of a decision's record and stays.");
+  }
+  if (item.kind === "option" && !operator) return neon1Only("Options are proposed by neon1. Comment on the option to ask for a change.");
+  if (item.kind === "time" && !operator) return neon1Only("Hours are logged by neon1.");
+  return undefined;
+}
+
+/** A signed acceptance is a record: the step it accepted stays done, so its state is not offered for change */
+export function stateRefusal(item: { kind: string; fields: Record<string, unknown> }): ItemRefusal | undefined {
+  return item.kind === "handoff" && item.fields.accepted
+    ? { status: 400, code: "immutable", message: "This step was accepted and signed, so it stays done. Add a new step if something needs doing again." }
+    : undefined;
+}
+
+/** May this person name or change a project's decision maker? The controls' view of canNameDecider (confirmation comes on save) */
+export function mayNameDecider(s: Subject, ownOrg = false): boolean {
+  const d = canNameDecider({ userId: s.userId, operator: s.operator, strongSession: true }, s.access, ownOrg);
+  return d.ok && !(s.held && !s.operator);
+}

@@ -168,6 +168,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- A client editor no longer sees controls the server would refuse: Delete on a page a colleague last wrote, Delete or Save on records and neon1's own items (revisions, invoices, payments, hours), and a state change on a step that was accepted and signed. One shared permission check, the API's own, now decides what the portal shows (Files, Pages, comments, People, and the work list, sheet, and item panel), so the two cannot drift.
 - Work's days late count from the organization's day, the same day that decides what is overdue, so a board card, a sheet row, a list row, and the calendar agree in every time zone.
 - A proposal's revision line in Files starts with its number, not a stray dot.
 - Home no longer sits blank while it loads: each card it will show waits in its place as a still card with its title, in the box it takes once loaded (the boxes from the last visit in this browser, else the cards' preset sizes), so the cards swap in without moving.

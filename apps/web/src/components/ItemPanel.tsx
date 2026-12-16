@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { BasisLine, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
+import { BasisLine, itemRefusal, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw, Trash2, X } from "lucide-react";
@@ -166,12 +166,19 @@ export function changesFrom(draft: Draft, from: Item): Record<string, unknown> {
 }
 
 
-/** Who may delete an item: writers, except that options are neon1's, and decisions and approved
- * options are a permanent record (the API enforces the same) */
+/** Who may delete an item: writers, minus what the API refuses by kind (itemRefusal: records, options,
+ * invoices, payments, hours) */
 export function useMayDelete(item: Item) {
   const { canWrite } = useOrg();
   const me = useSession();
-  return canWrite && item.kind !== "decision" && item.status !== "approved" && (item.kind !== "option" || me.operator);
+  return canWrite && !itemRefusal(item, me.operator, "delete");
+}
+
+/** Who may change an item's fields or state: writers, minus what the API refuses by kind, and put-away work */
+export function useMayEdit(item: Item) {
+  const { canWrite } = useOrg();
+  const me = useSession();
+  return canWrite && !itemRefusal(item, me.operator, "edit") && item.status !== "approved" && !item.archivedAt;
 }
 
 
@@ -186,12 +193,12 @@ export function useMayDelete(item: Item) {
  * yours-or-theirs choice instead of silently writing over the other person's change
  */
 export function ItemPanel({ item, label, path, open, onClose }: { item: Item; label: string; path: string; open: boolean; onClose: () => void }) {
-  const { org, canWrite: writer, canAdmin } = useOrg();
+  const { org, mayOn } = useOrg();
   const me = useSession();
   // Options are neon1's proposals: the client reads, comments on, and approves them, but doesn't edit
   // them. An approved option is part of its decision's record, so nobody edits it
   // Put-away work reads only, until neon1 restores it
-  const canWrite = writer && (item.kind !== "option" || me.operator) && item.status !== "approved" && !item.archivedAt;
+  const canWrite = useMayEdit(item);
   const mayDelete = useMayDelete(item);
   const deleteItem = useDeleteItem(path);
   const toast = useToast();
@@ -461,7 +468,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
               <b>{cm.authorName}</b> <time className="muted small">{ago(cm.at)}</time>
               <p className="pre">{cm.body}</p>
             </div>
-            {(cm.authorId === me.user.id || canAdmin) && <button className="icon-act" onClick={() => void deleteComment(cm.id)} aria-label="Delete comment" title="Delete"><Trash2 size={14} aria-hidden="true" /></button>}
+            {mayOn(cm.authorId, "delete", "read") && <button className="icon-act" onClick={() => void deleteComment(cm.id)} aria-label="Delete comment" title="Delete"><Trash2 size={14} aria-hidden="true" /></button>}
           </li>
         ))}
         {thread.data && thread.data.comments.length === 0 && <li className="muted small">No comments yet.</li>}

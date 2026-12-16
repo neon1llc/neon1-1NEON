@@ -479,7 +479,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
 }
 
 function Overview({ project: p, items, docs, base }: { project: Project; items: Item[]; docs: DocumentRecord[]; base: string }) {
-  const { org, canWrite, access, prospect } = useOrg();
+  const { org, canWrite, access, prospect, mayName } = useOrg();
   const me = useSession();
   const members = useMembers(org.id);
   const toast = useToast();
@@ -645,7 +645,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         <CareHours items={items} today={todayIn(org.timeZone)} />
         {/* Project roles, with a fallback for people who left the organization */}
         <h2 className="section-h" id="people">People {canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</h2>
-        {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{(me.operator ? isOwnOrg(org.slug) : access === "admin") ? ", or name a decision maker under People" : ""}.</p>}
+        {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
         {p.people.length === 0 ? <p className="muted small">No one on this project yet.</p> : (
           <div className="rows rows-people">
             {p.people.map((x) => (
@@ -719,7 +719,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
   // Owner policy: only a client admin names or changes the decision maker (the API also asks them to
   // confirm it's them); everyone else edits the other roles around it. In neon1's own organization
   // neon1 is the client, so its operators name the decision maker there too
-  const mayName = me.operator ? isOwnOrg(org.slug) : access === "admin";
+  const { mayName } = useOrg();
   const members = useMembers(org.id);
   const [base, setBase] = useState({ people, version });
   const [draft, setDraft] = useState(people);

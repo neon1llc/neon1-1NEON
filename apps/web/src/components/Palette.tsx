@@ -4,7 +4,7 @@
 // their organization shows them (Linear's and GitHub's command palettes: results grouped by type).
 
 
-import { type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
+import { allowed, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -98,8 +98,9 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   // The caller's access here; neon1's operator can do everything
   const access = me.orgs.find((o) => o.id === org?.id)?.access ?? org?.access;
   // A new account can't invite people, so the palette doesn't offer it
-  const canAdmin = me.operator || (access === "admin" && !prospect);
-  const canWrite = me.operator || access === "admin" || access === "editor";
+  const subject = { userId: me.user.id, operator: me.operator, access: me.operator ? "admin" as const : access };
+  const canAdmin = allowed(subject, "manage_people") && !prospect;
+  const canWrite = allowed(subject, "write");
   return (
     <Dialog open={open} onClose={() => setOpen(false)} label="Search" className="palette">
       <Command label="Search 1NEON" loop>

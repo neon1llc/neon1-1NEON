@@ -15,7 +15,7 @@ import { api } from "../lib/api.ts";
 import { problem, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { gate } from "./Reads.tsx";
-import { useOrg, useSession } from "./Shell.tsx";
+import { useOrg } from "./Shell.tsx";
 import { ago, Avatar, Health, HEALTH_LABEL, layerSlug, useAsk, useToast } from "./ui.tsx";
 
 
@@ -31,8 +31,7 @@ const withoutName = (summary: string, by: string) => (by && summary.startsWith(`
 
 
 export function UpdatesLens({ project: p, base }: { project: Project; base: string }) {
-  const { org, canAdmin, canWrite } = useOrg();
-  const me = useSession();
+  const { org, canWrite, mayOn } = useOrg();
   const toast = useToast();
   const ask = useAsk();
   const path = `/t/${org.id}/projects/${p.id}/stream`;
@@ -124,7 +123,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
                 {e.type === "update" && <p className="s-title">{e.title}</p>}
                 {e.body && <p className="pre">{e.body}</p>}
               </div>
-              {e.type === "message" && (e.authorId === me.user.id || canAdmin) && <button className="icon-act" onClick={() => void remove(e.id)} aria-label="Delete message" title="Delete"><Trash2 size={14} aria-hidden="true" /></button>}
+              {e.type === "message" && mayOn(e.authorId, "delete") && <button className="icon-act" onClick={() => void remove(e.id)} aria-label="Delete message" title="Delete"><Trash2 size={14} aria-hidden="true" /></button>}
             </li>
           );
         })}
