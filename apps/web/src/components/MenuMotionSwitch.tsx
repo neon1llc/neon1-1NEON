@@ -7,6 +7,7 @@ export function MenuMotionSwitch() {
   if (!menuSwitchShown()) return null;
   return (
     <div className="menu-motion-switch" role="group" aria-label="Menu motion (dev only)">
+      <span className="menu-motion-name" aria-live="polite">motion: {now}</span>
       {MENU_STYLES.map((s) => (
         <button key={s} type="button" aria-pressed={now === s} onClick={() => { setMenuStyle(s as MenuStyle); setNow(s); }}>{s}</button>
       ))}

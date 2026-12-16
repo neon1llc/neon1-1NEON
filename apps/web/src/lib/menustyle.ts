@@ -1,5 +1,5 @@
 // apps/web/src/lib/menustyle.ts - Dev only: try the menu's other ways of opening (Plain, Curtain) beside the default, Draw.
-// ?menu=plain|curtain|draw sets it for the tab (sessionStorage). Only dev hosts and local builds honour it;
+// ?menu=plain|curtain|draw sets it and is kept in this browser (localStorage and sessionStorage), so a sign-in redirect or a new tab keeps it. Only dev hosts and local builds honour it;
 // on any other host the choice is ignored and cleared, so production always draws.
 
 export const MENU_STYLES = ["draw", "plain", "curtain"] as const;
@@ -24,13 +24,13 @@ const allowedHere = () => menuSwitchAllowed(location.hostname, import.meta.env.D
 export function setMenuStyle(style: MenuStyle): void {
   const root = document.documentElement;
   if (style === "draw") root.removeAttribute("data-menu"); else root.setAttribute("data-menu", style);
-  try { sessionStorage.setItem(KEY, style); } catch { /* storage off: the choice lasts until reload */ }
+  for (const store of [() => localStorage, () => sessionStorage]) try { store().setItem(KEY, style); } catch { /* storage off: the choice lasts until reload */ }
 }
 
 export function applyMenuStyle(): void {
-  if (!allowedHere()) { document.documentElement.removeAttribute("data-menu"); try { sessionStorage.removeItem(KEY); } catch { /* none */ } return; }
+  if (!allowedHere()) { document.documentElement.removeAttribute("data-menu"); for (const store of [() => localStorage, () => sessionStorage]) try { store().removeItem(KEY); } catch { /* none */ } return; }
   let stored: string | null = null;
-  try { stored = sessionStorage.getItem(KEY); } catch { /* none */ }
+  for (const store of [() => localStorage, () => sessionStorage]) try { stored ??= store().getItem(KEY); } catch { /* none */ }
   setMenuStyle(chooseMenuStyle(true, location.search, stored));
 }
 
