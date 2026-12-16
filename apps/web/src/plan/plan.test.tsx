@@ -59,8 +59,9 @@ describe("Deliverables", () => {
   it("gives neon1 Add, Edit, and Delete, and a client none", () => {
     const neon1 = html(<D.Deliverables rows={DELIVERABLES} editable {...dProps} />);
     expect(neon1).toContain("Add deliverable");
-    expect(neon1).toContain('aria-label="Edit Customer portal"');
-    expect(neon1).toContain('aria-label="Delete Customer portal"');
+    expect(neon1).toContain('aria-label="More for Customer portal"');
+    expect(neon1).not.toContain('aria-label="Edit Customer portal"');
+    expect(neon1).not.toContain('aria-label="Delete Customer portal"');
     const client = html(<D.Deliverables rows={DELIVERABLES} editable={false} {...dProps} />);
     expect(client).not.toContain("Add deliverable");
     expect(client).not.toContain("<button");
@@ -92,9 +93,9 @@ describe("Parts", () => {
   it("gives neon1 Add work on a part still to run, and a client no controls", () => {
     const neon1 = html(<P.Parts rows={PARTS} editable {...pProps} />);
     expect(neon1).toContain("Add part");
-    expect(neon1).toContain('aria-label="Add work to Build"');
-    expect(neon1).toContain('aria-label="Add work to Test"');
-    expect(neon1).not.toContain('aria-label="Add work to Plan"');
+    expect(neon1).toContain('aria-label="More for Build"');
+    expect(neon1).toContain('aria-label="More for Test"');
+    expect(neon1).toContain('aria-label="More for Plan"');
     const client = html(<P.Parts rows={PARTS} editable={false} {...pProps} />);
     expect(client).not.toContain("<button");
   });

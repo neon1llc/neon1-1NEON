@@ -4,9 +4,10 @@
 // burndown chart: an item doesn't record the day it joined a part, so a chart of done against total would only guess.
 
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import type { Item } from "@1neon/domain";
-import { Act, Acts } from "../components/Act.tsx";
+import { RowMenu } from "../components/RowMenu.tsx";
+import { useAsk } from "../components/ui.tsx";
 import type { PartRow } from "../lib/work.ts";
 import { Bar, Fold } from "./bits.tsx";
 import { orderParts, partNumber, progressWords, rangeWords, timingWords } from "./planLogic.ts";
@@ -27,14 +28,18 @@ export interface PartsProps {
 
 /** Edit, Delete, and Add work for one part, for neon1 */
 function PartActs({ part, items, onEdit, onRemove, onAddWork, addWork = true }: { part: PartRow; items: Item[]; onEdit: PartsProps["onEdit"]; onRemove: PartsProps["onRemove"]; onAddWork: PartsProps["onAddWork"]; addWork?: boolean }) {
+  const ask = useAsk();
   const n = items.filter((i) => i.partId === part.id).length;
+  const remove = async () => {
+    if (!(await ask({ title: `Delete ${part.name}?`, body: n ? `Its ${n} ${n === 1 ? "item leaves" : "items leave"} it and stay${n === 1 ? "s" : ""} in the project.` : "Nothing is in it.", yes: "Delete", danger: true }))) return;
+    onRemove(part);
+  };
   return (
-    <Acts>
-      {addWork && <Act icon={Plus} label="Add work" title={`Add work to ${part.name}`} run={() => onAddWork(part)} />}
-      <Act icon={Pencil} label="Edit" title={`Edit ${part.name}`} run={() => onEdit(part)} />
-      <Act icon={Trash2} tone="danger" label="Delete" title={`Delete ${part.name}`} run={() => onRemove(part)}
-        confirm={{ title: `Delete ${part.name}?`, body: n ? `Its ${n} ${n === 1 ? "item leaves" : "items leave"} it and stay${n === 1 ? "s" : ""} in the project.` : "Nothing is in it." }} />
-    </Acts>
+    <RowMenu label={`More for ${part.name}`} actions={[
+      ...(addWork ? [{ label: "Add work", run: () => onAddWork(part) }] : []),
+      { label: "Edit", run: () => onEdit(part) },
+      { label: "Delete", run: () => void remove() },
+    ]} />
   );
 }
 

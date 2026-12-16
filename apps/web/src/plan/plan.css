@@ -28,7 +28,7 @@
 .plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
 .plan-head > div { min-width: 0; }
 .plan-head :is(h3, h4) { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
-.plan-head .act-row { flex: none; }
+.plan-head .row-menu { flex: none; }
 .plan-sum-line { margin: 0; }
 .plan-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-0) var(--sp-3); margin: 0; }
 .plan-meta .due-late { font-weight: 600; }
