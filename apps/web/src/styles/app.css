@@ -894,6 +894,10 @@ details.faq p { margin: 0 0 var(--sp-3); }
 .item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
 .item .body.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .item-meta { display: inline-flex; gap: var(--sp-2); align-items: center; }
+.item-delete { visibility: hidden; }
+.item:is(:hover, :focus-within) .item-delete { visibility: visible; }
+.item.settling { opacity: .7; translate: 0 var(--sp-1); transition: opacity var(--t-base) var(--ease), translate var(--t-base) var(--ease); }
+@media (pointer: coarse) { .item-delete { display: none; } }
 /* An item's facts (date, status, owner) flow with Delete on a wide screen. On a phone they sit under the title, which takes the row beside Delete */
 .item-facts { display: contents; }
 @media (max-width: 520px) {
@@ -3607,10 +3611,17 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .item-meta { justify-content: flex-end; justify-self: end; }
 .kind-group.headed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
 .kind-group.headed > .section-h { margin: 0; min-height: var(--ctl-h-sm); }
+.kind-group .section-h .kind-progress { display: inline-block; width: var(--sp-6); margin: 0 0 0 var(--sp-2); vertical-align: middle; }
 /* Its Add and starter chips are the line's own items, so Add always sits by the name and chips wrap after it */
 .kind-group.headed > .add-row, .kind-group.headed > .add-row > .starters { display: contents; }
 .kind-group.headed > :not(.section-h, .add-row) { flex: 1 0 100%; }
 .kind-group.headed > :is(.item-list, .scores):empty { display: none; }
+.done-items { flex: 1 0 100%; }
+.done-items > summary { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h-sm); font-size: var(--fs-sm); color: var(--muted); cursor: pointer; }
+.done-items > summary h3 { margin: 0; font: inherit; }
+.done-items .fold-body { padding-top: var(--sp-1); }
+@media (prefers-reduced-motion: reduce) { .item.settling { transition: none; } }
+:root[data-motion="off"] .item.settling { transition: none; }
 
 /* Boards by workflow: each workflow in use is its own board under its name; the Phases / Lanes switch sits
    with the page's other switch */
