@@ -140,6 +140,7 @@ jobs:
           - { name: "press iPhone, operator", run: "npm run layout:press -- --screens iphone --only '^operator'" }
           - { name: "press iPhone, clients", run: "npm run layout:press -- --screens iphone --only '^(?!operator)'" }
           - { name: pictures, run: "npm run layout:pictures" }
+          - { name: chaos, run: "npm run layout:chaos -- --core" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,6 +161,14 @@ jobs:
         with:
           name: layout-pictures
           path: layout-pictures
+          if-no-files-found: ignore
+          retention-days: 14
+      # The chaos test's pictures of a path and of a fresh load, for each difference it found
+      - if: failure() && matrix.name == 'chaos'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: layout-chaos
+          path: layout/chaos-out
           if-no-files-found: ignore
           retention-days: 14
 

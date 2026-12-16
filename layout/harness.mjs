@@ -54,10 +54,12 @@ export async function serve() {
 
 
 // Runs before any page script: one clock, fixed random sequences, one look, one person
-function fix([now, user, style, mode]) {
+function fix([now, user, style, mode, once, skew]) {
   const Real = Date, from = Real.now();
+  // The chaos test moves the clock by setting self.__skew (a tab left open for two hours)
+  self.__skew = skew || 0;
   // It moves by the minute: an id carries the moment it was made, and a person's color comes from their id
-  const at = () => now + Math.floor((Real.now() - from) / 60_000) * 60_000;
+  const at = () => now + self.__skew + Math.floor((Real.now() - from) / 60_000) * 60_000;
   // eslint-disable-next-line no-global-assign
   Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(at()); } static now() { return at(); } };
   const sequence = (seed) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
@@ -67,10 +69,13 @@ function fix([now, user, style, mode]) {
   Crypto.prototype.getRandomValues = function (a) { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = Math.floor(next() * 256); return a; };
   Crypto.prototype.randomUUID = function () { const h = Array.from({ length: 32 }, () => Math.floor(next() * 16).toString(16)); h[12] = "4"; h[16] = "a"; const s = h.join(""); return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`; };
   try {
-    localStorage.setItem("1neon.previewUser.layout", user);
-    localStorage.setItem("neon1.style", style);
-    localStorage.setItem("neon1.mode", mode);
-    localStorage.setItem("neon1.theme.shared", "1");
+    // The chaos test keeps what a person saved across a reload: the choices are written only the first time
+    // ("bare" is a device that has never chosen a look: the account's own theme and the device's setting decide)
+    if (!once || !localStorage.getItem("chaos.seeded")) {
+      localStorage.setItem("1neon.previewUser.layout", user);
+      if (once !== "bare") { localStorage.setItem("neon1.style", style); localStorage.setItem("neon1.mode", mode); localStorage.setItem("neon1.theme.shared", "1"); }
+      if (once) localStorage.setItem("chaos.seeded", "1");
+    }
     // The welcome window offers itself a moment after the first screen, so it stays away except where it is the case
     if (localStorage.getItem("layout.welcome")) sessionStorage.removeItem("1neon.tour-offered");
     else sessionStorage.setItem("1neon.tour-offered", "1");
@@ -97,14 +102,17 @@ async function pinWindow(ctx, { touch = false, opts: { viewport } }) {
   }, [touch, YES, NO]);
 }
 
-/** A browser context as one person, in one window and look */
-export async function person(browser, screen, look, who) {
+/** A browser context as one person, in one window and look. `screen` is a name in SCREENS or a window of its own.
+ * `live` is for the chaos test: motion on, real media queries, and what a person saved stays saved across a reload */
+export async function person(browser, screen, look, who, live = null) {
   const [style, mode] = look.split("-");
-  const ctx = await browser.newContext({ ...SCREENS[screen].opts, colorScheme: mode, reducedMotion: "reduce", locale: "en-US", timezoneId: "America/New_York" });
-  await ctx.addInitScript(fix, [NOW, PEOPLE[who], style, mode]);
+  const spec = typeof screen === "string" ? SCREENS[screen] : screen;
+  const ctx = await browser.newContext({ ...spec.opts, colorScheme: live?.scheme ?? mode, reducedMotion: live ? "no-preference" : "reduce", locale: "en-US", timezoneId: "America/New_York" });
+  await ctx.addInitScript(fix, [NOW, PEOPLE[who], style, mode, live ? (live.bare ? "bare" : true) : false, live?.skew ?? 0]);
   // The preview's own banner is not part of the portal
   await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".demo-bar { display: none !important; } body { --demo-h: 0px !important; }"; document.head.append(s); }));
-  await pinWindow(ctx, SCREENS[screen]);
+  if (live) await ctx.route((u) => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), (r) => r.abort());
+  else await pinWindow(ctx, spec);
   const page = await ctx.newPage();
   page.problems = [];
   page.on("pageerror", (e) => page.problems.push(`page error: ${e.message}`));
