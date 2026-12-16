@@ -56,6 +56,8 @@
 /* A sub-item under the row above it sits one step in, in the title column and the timeline's name column */
 .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: calc(var(--sp-3) + var(--sp-4)); }
 .wk-tl-row.is-child .wk-tl-title { padding-inline-start: calc(var(--sp-3) + var(--sp-4)); }
+/* The kind chip is a block in its cell, so the cell centers it like the text beside it */
+.wk .wk-sh-table td[data-prop="kind"] > .tag { display: block; width: fit-content; }
 .wk-sh-row:hover > * { background: var(--accent-soft); }
 .wk-sh-sort { all: unset; display: inline-flex; align-items: center; gap: var(--sp-1); cursor: pointer; border-radius: var(--sp-1); min-height: var(--sp-5); color: inherit; }
 .wk-sh-sort:hover, th[aria-sort="ascending"] .wk-sh-sort, th[aria-sort="descending"] .wk-sh-sort { color: var(--accent); }
@@ -72,6 +74,8 @@
   .wk-sh-row:hover select.wk-cell, .wk-sh-row td:focus-within select.wk-cell { --arr-color: var(--accent); }
 }
 .wk-cell:hover, .wk-cell:focus-visible { border-color: var(--field-line); background-color: var(--panel); }
+.wk-choose { display: contents; }
+.wk-choose-v { display: none; }
 .wk-person, .wk-due { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .wk-sh-table td[data-prop="labels"] { white-space: normal; min-width: calc(var(--sp-7) * 3); }
 
@@ -246,6 +250,11 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-tl-bar::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit)); height: var(--hit); translate: -50% -50%; }
   .wk-tl-ms { --ms-hit: var(--hit); }
   .wk-dm-form input[type="date"], .wk-cell { font-size: var(--fs-input); }
+  /* The value is text at the row's size; the select over it only takes the touch, so the two sizes agree and nothing zooms */
+  .wk-choose { position: relative; display: inline-flex; max-width: 100%; }
+  .wk-choose .wk-cell { color: transparent; background-color: transparent; }
+  .wk-choose .wk-cell:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+  .wk-choose-v { position: absolute; inset-block: 0; inset-inline: var(--sp-2) var(--sp-5); display: flex; align-items: center; overflow: hidden; font-size: var(--fs-ui); color: var(--text); white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
   .wk-sh-sort, .wk-cal-tray .item-open { min-width: var(--hit); min-height: var(--hit); }
   /* An ellipsis needs a block, so a one-line name gets its tap height from its line instead of from flex */
   .wk-tl-title .wk-title { display: block; line-height: var(--hit); }

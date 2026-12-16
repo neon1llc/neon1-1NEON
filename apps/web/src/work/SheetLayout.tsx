@@ -19,12 +19,15 @@ import { SORT_FIELD, nextSort, setDue } from "./layoutMath.ts";
 import { PROP_WORDS, type Prop, type WorkLayoutProps } from "./types.ts";
 
 
-/** A cell's own select. An empty value is the choice that clears the field */
+/** A cell's own select. An empty value is the choice that clears the field. On a touch screen the value shows as text at the row's size and the select (16px, so iPhone doesn't zoom) lies over it, clear */
 function Choose({ label, value, options, onPick }: { label: string; value: string; options: readonly (readonly [string, string])[]; onPick: (v: string) => void }) {
   return (
-    <select className="wk-cell" aria-label={label} value={value} onChange={(e) => onPick(e.target.value)}>
-      {options.map(([v, words]) => <option key={v} value={v}>{words}</option>)}
-    </select>
+    <span className="wk-choose">
+      <select className="wk-cell" aria-label={label} value={value} onChange={(e) => onPick(e.target.value)}>
+        {options.map(([v, words]) => <option key={v} value={v}>{words}</option>)}
+      </select>
+      <span className="wk-choose-v" aria-hidden="true">{options.find(([v]) => v === value)?.[1]}</span>
+    </span>
   );
 }
 
