@@ -54,3 +54,25 @@
   .side :is(.sign-out, .menu-theme-switch)::after { content: ""; position: absolute; inset: -9px -8px; }
 }
 .side .head-acts .menu-theme-switch::after { inset: -9px -8px -9px 0; } /* beside the sign-out control, its tap area starts at its own edge */
+
+/* Dev only (lib/menustyle.ts): two other ways to open, picked by html[data-menu]. Draw, above, is the default.
+   Plain: the drawer and all labels fade as one, 180ms, no stagger, no drawn rules.
+   Curtain: the drawer wipes open over 280ms and the labels are uncovered with it; icons never move. */
+@keyframes menu-wipe { from { clip-path: inset(0 100% 0 0); } }
+html[data-menu="plain"] { --menu-t: 180ms; --menu-t-out: 180ms; --menu-step: 0ms; --menu-shift: 0px; }
+html[data-menu="curtain"] { --menu-t: 280ms; --menu-t-out: 220ms; --menu-step: 0ms; --menu-shift: 0px; }
+html[data-menu] .side.open .nav > li.sep > .lbl.gl::before, html[data-menu] .side.open .nav > li.sep > .lbl.gl::after, html[data-menu] .side.open .out-group > .gline::before { animation: none; }
+html[data-menu="plain"] .side .nav > li.sep > .lbl.gl .gt { transition-duration: var(--menu-t-row); }
+html[data-menu="curtain"] .side .nav > li.sep > .lbl.gl .gt { transition-duration: 0s; }
+html[data-menu="plain"] .side.open :is(.nav a, .nav button, .out-group .nav a) .lbl, html[data-menu="plain"] .side.open .menu-footer .site-end .lbl { animation-name: menu-fade; }
+html[data-menu="curtain"] .side.open :is(.nav a, .nav button, .out-group .nav a) .lbl, html[data-menu="curtain"] .side.open .menu-footer .site-end .lbl { animation: menu-wipe var(--menu-t) var(--ease) backwards; }
+html[data-menu="curtain"] .side.open .menu-footer { animation-duration: var(--menu-t); }
+@media (prefers-reduced-motion: reduce) {
+  html[data-menu] .side.open :is(.lbl, .menu-footer) { animation: none; }
+}
+/* The switch sits over the footer's top edge and takes no room of its own, so the menu's measurements do not change */
+.menu-footer { position: relative; }
+.menu-motion-switch { position: absolute; right: var(--sp-2); top: calc(-1 * var(--sp-5)); display: flex; gap: var(--sp-1); font-size: var(--fs-xs, .75rem); }
+.menu-motion-switch button { all: unset; cursor: pointer; padding: 0 var(--sp-2); border: 1px solid var(--frame-line, currentColor); border-radius: 999px; min-height: var(--sp-5); display: inline-flex; align-items: center; color: inherit; }
+.menu-motion-switch button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px currentColor; font-weight: 700; }
+.menu-motion-switch button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }

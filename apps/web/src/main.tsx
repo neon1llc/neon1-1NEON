@@ -23,6 +23,7 @@ import { offline } from "./lib/reads.ts";
 import "./styles/app.css";
 import "./styles/sentinel.css";
 import "./styles/menu-motion.css";
+import { applyMenuStyle } from "./lib/menustyle.ts";
 import { keyboardSemantics } from "./lib/keys.ts";
 import { startInkCenter } from "./lib/inkcenter.ts";
 
@@ -38,6 +39,7 @@ document.addEventListener("touchstart", () => {}, { passive: true });
 quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
+applyMenuStyle();
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
 

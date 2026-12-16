@@ -126,6 +126,7 @@
 - New project shows all five ways of working in one row on a wide screen. A project's Timeline sits in a centred column, and an invoice's dispute lines up with the invoice.
 - Your profile sits above the line at the foot of the menu, over report a bug and feedback.
 - Cards and panels stand off the page: a lighter surface and a soft two-step shadow in every look.
+- Dev only: the menu can open three ways, Draw (the default), Plain (one 180ms fade) or Curtain (a 280ms wipe), chosen with `?menu=plain|curtain|draw` or the small control over the menu footer. Production hosts always draw.
 - The menu opens in one timing: the drawer and its backdrop together, then each section's rule and its names in turn, with the icons still. Reduced motion shows it at once. Up, Down, Home, and End move between its rows, and Contact neon1 and your profile sit under a new Account name. The small round controls at the top and foot get a 44px tap area on touch. The admin menu moves the same way, and Escape returns focus to its button.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
 - Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
