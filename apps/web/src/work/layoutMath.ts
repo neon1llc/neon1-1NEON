@@ -3,7 +3,7 @@
 // a drop changes. No React here, so each is tested directly.
 
 
-import { PRIORITY_ORDER, WORK_STATUSES, isOpenWork, priorityOf, settableStatus, type Item, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { PRIORITY_ORDER, WORK_STATUSES, isOpenWork, isOverdue, priorityOf, settableStatus, type Item, type ViewGroup, type ViewSort } from "@1neon/domain";
 
 
 // --- Dates ----------------------------------------------------------------------
@@ -22,6 +22,19 @@ export const addDays = (iso: string, n: number) => isoOf(dayNum(iso) + n);
 
 /** Days from `a` to `b`; negative when `b` is earlier */
 export const daysBetween = (a: string, b: string) => dayNum(b) - dayNum(a);
+
+/** The phone calendar's days for a month. In the current month the past folds into `earlier`, except days that hold open late work, which stay as ordinary heads. Other months show every day */
+export function agendaDays(items: readonly Item[], month: string, today: string): { days: string[]; earlier: { days: string[]; count: number } } {
+  const all = [...new Set(items.filter((i) => i.dueDate!.startsWith(month.slice(0, 7))).map((i) => i.dueDate!))].sort();
+  if (month.slice(0, 7) !== today.slice(0, 7)) return { days: all, earlier: { days: [], count: 0 } };
+  const late = new Set(items.filter((i) => isOverdue(i, today)).map((i) => i.dueDate!));
+  const folded = all.filter((d) => d < today && !late.has(d));
+  return {
+    days: all.filter((d) => !folded.includes(d)),
+    earlier: { days: folded, count: items.filter((i) => folded.includes(i.dueDate!)).length },
+  };
+}
+
 
 /** The first of the month an ISO day is in */
 export const monthStart = (iso: string) => `${iso.slice(0, 7)}-01`;

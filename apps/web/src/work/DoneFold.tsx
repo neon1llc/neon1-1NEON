@@ -34,11 +34,11 @@ export function useDoneFold(items: readonly Item[]) {
 }
 
 
-/** Keep the count on the trigger even while its rows are hidden */
-export function DoneFold({ count, fold }: { count: number; fold: WorkLayoutProps["fold"] }) {
+/** Keep the count on the trigger even while its rows are hidden. The phone calendar's Earlier uses the same fold */
+export function DoneFold({ count, fold, label = "Done" }: { count: number; fold: WorkLayoutProps["fold"]; label?: string }) {
   return (
     <button type="button" className="wk-finished" aria-expanded={fold.open} onClick={fold.toggle}>
-      <Arr dir={fold.open ? "down" : "left"} mixed />Done <small aria-live="polite">{count}</small>
+      <Arr dir={fold.open ? "down" : "left"} mixed />{label} <small aria-live="polite">{count}</small>
     </button>
   );
 }

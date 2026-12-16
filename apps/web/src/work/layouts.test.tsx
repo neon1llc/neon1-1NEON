@@ -402,6 +402,28 @@ describe("what the layouts draw", () => {
     expect(client).not.toContain('draggable="true"');
   });
 
+  it("opens the phone's list on today: the past folds into Earlier, except days with open late work", async () => {
+    const { CalendarLayout } = await import("./CalendarLayout.tsx");
+    const rows = [
+      item("old", { title: "Old done", status: "done", dueDate: "2026-12-04" }),
+      item("late", { title: "Late open", dueDate: "2026-12-08" }),
+      item("now", { title: "Due today", dueDate: TODAY }),
+      item("next", { title: "Due later", dueDate: "2026-12-20" }),
+    ];
+    const days = m.agendaDays(rows, "2026-12-01", TODAY);
+    expect(days.days).toEqual(["2026-12-08", "2026-12-15", "2026-12-20"]);
+    expect(days.earlier).toEqual({ days: ["2026-12-04"], count: 1 });
+    // Other months show every day
+    expect(m.agendaDays(rows, "2026-11-01", TODAY).earlier.count).toBe(0);
+    expect(m.agendaDays([item("n", { dueDate: "2027-01-03" })], "2027-01-01", TODAY).days).toEqual(["2027-01-03"]);
+    const html = renderToStaticMarkup(<CalendarLayout {...props({}, rows)} />);
+    expect(html).toContain("Earlier <small");
+    expect(html).toContain('aria-expanded="false"');
+    // The folded day's work stays out of the list until the fold opens; the late day stays
+    expect(html.slice(html.indexOf('class="wk-cal-agenda"'))).not.toContain("Old done");
+    expect(html.slice(html.indexOf('class="wk-cal-agenda"'))).toContain("Late open");
+  });
+
   it("draws three lanes and names only the open items that did not fit", async () => {
     const { CalendarLayout } = await import("./CalendarLayout.tsx");
     const crowd = ["w", "x", "y", "z", "v"].map((id) => item(id, { dueDate: "2026-12-16" }));

@@ -13,7 +13,8 @@ import { isFinished, isOpenWork, isOverdue, type Item } from "@1neon/domain";
 import { dateLabel, daysLate, Dialog } from "../components/ui.tsx";
 import { useLaneCount } from "./WorkWait.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
-import { addDays, addMonths, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, weekLanes, type WeekSlot } from "./layoutMath.ts";
+import { addDays, addMonths, agendaDays, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, weekLanes, type WeekSlot } from "./layoutMath.ts";
+import { DoneFold } from "./DoneFold.tsx";
 import type { WorkLayoutProps } from "./types.ts";
 
 
@@ -51,6 +52,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
   const [anchor, setAnchor] = useState(monthStart(p.today));
   const [more, setMore] = useState<string>();
   const [over, setOver] = useState<string>();
+  const [earlierOpen, setEarlierOpen] = useState(false);
   const o = useOptimistic(p.items);
   // A chip moved from the keyboard gets its focus back where it lands
   const back = useRef<{ id: string; until: number } | undefined>(undefined);
@@ -134,7 +136,19 @@ export function CalendarLayout(p: WorkLayoutProps) {
   // The days of the visible month that have something due, for the phone's list
   const inMonth = dated.filter((i) => i.dueDate!.startsWith(anchor.slice(0, 7)));
   const here = more ? itemsOn(dated, more).sort((a, b) => Number(isOpenWork(b)) - Number(isOpenWork(a))) : [];
-  const agenda = [...new Set(inMonth.map((i) => i.dueDate!))].sort();
+  const { days: agenda, earlier } = agendaDays(dated, anchor, p.today);
+
+  // One day of the phone's list
+  const agendaDay = (day: string) => (
+    <section key={day} className={`wk-cal-ag${day === p.today ? " is-today" : ""}`} aria-label={longDay(day)}>
+      <h3 className="section-h">{longDay(day)}{day === p.today && <> <small>Today</small></>}</h3>
+      <ul>
+        {inMonth.filter((i) => i.dueDate === day).map((i) => (
+          <DayRow key={i.id} item={i} day={day} today={p.today} onOpen={() => p.onOpen(i)} onSet={live ? (body) => set(i, body) : undefined} />
+        ))}
+      </ul>
+    </section>
+  );
 
   return (
     <section className="wk-cal" aria-label="Calendar">
@@ -204,17 +218,14 @@ export function CalendarLayout(p: WorkLayoutProps) {
       </Dialog>
 
       <div className="wk-cal-agenda">
-        {agenda.length === 0 && <p className="helper wk-empty">Nothing due this month.</p>}
-        {agenda.map((day) => (
-          <section key={day} className={`wk-cal-ag${day === p.today ? " is-today" : ""}`} aria-label={longDay(day)}>
-            <h3 className="section-h">{longDay(day)}{day === p.today && <> <small>Today</small></>}</h3>
-            <ul>
-              {inMonth.filter((i) => i.dueDate === day).map((i) => (
-                <DayRow key={i.id} item={i} day={day} today={p.today} onOpen={() => p.onOpen(i)} onSet={live ? (body) => set(i, body) : undefined} />
-              ))}
-            </ul>
-          </section>
-        ))}
+        {agenda.length === 0 && !earlier.count && <p className="helper wk-empty">Nothing due this month.</p>}
+        {earlier.count > 0 && (
+          <>
+            <h3 className="section-h wk-group-h"><DoneFold label="Earlier" count={earlier.count} fold={{ open: earlierOpen, toggle: () => setEarlierOpen(!earlierOpen) }} /></h3>
+            {earlierOpen && earlier.days.map((day) => agendaDay(day))}
+          </>
+        )}
+        {agenda.map((day) => agendaDay(day))}
       </div>
 
       {tray.length > 0 && (
