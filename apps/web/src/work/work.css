@@ -213,7 +213,7 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
   .wk-c-deliv:not(:empty) ~ .wk-c-part { display: none; }
   .wk-c-prog, .wk-c-due { text-align: start; }
   /* A sub-item sits one step in from its parent */
-  .wk-row.is-child { padding-inline-start: var(--sp-3); }
+  .wk-row.is-child { padding-inline-start: var(--sp-4); }
 }
 
 
@@ -238,6 +238,8 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
   .wk-state { width: var(--hit); min-height: var(--hit); margin-inline-start: calc(-1 * var(--sp-3)); }
   .wk-row { column-gap: 0; }
   .wk-state svg { justify-self: end; margin-inline-end: var(--sp-2); }
+  /* The row carries the indent, so a child's mark sits centered in its own target */
+  .wk-row.is-child .wk-state svg { justify-self: center; margin-inline-end: 0; }
   .wk-add, .wk-q, .wk-pill-b, .wk-tab > button, button.wk-tab { min-height: var(--hit); }
   .wk-pill-x { width: var(--hit); height: var(--hit); }
   .wk-opt, .wk-menu button, .wk-share { min-height: var(--hit); }
