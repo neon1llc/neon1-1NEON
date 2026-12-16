@@ -9,10 +9,9 @@ import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMo
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
-import { WorkView } from "../work/WorkView.tsx";
 import { PlanGlance } from "../plan/PlanGlance.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
-import { UpdatesLens } from "../components/Updates.tsx";
+import { ProjectWait } from "../components/ProjectWait.tsx";
 import { useItemRoute } from "../lib/itemRoute.ts";
 import { NeonPath, phaseAt } from "../components/NeonPath.tsx";
 import { ItemPanel, STATUS_WORDS, statusWord, useDeleteItem, useMayDelete, waitsOn } from "../components/ItemPanel.tsx";
@@ -91,8 +90,31 @@ export function ProjectPage() {
   // The key resolves to an ID through the project list
   const pid = projects.data?.find((p) => p.key === key)?.id;
   const detail = useProject(org.id, pid);
+  const loadedViews = useRef(false);
   const base = `/o/${summary.slug}/projects/${key}`;
   const nav = useNavigate();
+  // Warm the other lenses after the first project view settles, before someone switches to them
+  useEffect(() => {
+    if (!detail.data || loadedViews.current) return;
+    loadedViews.current = true;
+    let timer: number | undefined;
+    let idle: number | undefined;
+    const preload = () => {
+      void Promise.all([
+        import("../components/PageEditor.tsx"),
+        import("../components/Updates.tsx"),
+        import("../work/WorkView.tsx"),
+        import("../plan/PlanLens.tsx"),
+      ]);
+    };
+    const requestIdle = (window as Window & { requestIdleCallback?: Window["requestIdleCallback"] }).requestIdleCallback;
+    if (requestIdle) idle = requestIdle.call(window, preload, { timeout: 2000 });
+    else timer = window.setTimeout(preload, 1);
+    return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [detail.data]);
   // Breadcrumb plus the avatars of anyone editing in this project
   useTopBar(
     <span>
@@ -172,9 +194,9 @@ export function ProjectPage() {
       {(lens === "overview" || lens === "steps") && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
-      {lens === "updates" && <UpdatesLens project={p} base={base} />}
-      {lens === "work" && <WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} />}
-      {lens === "plan" && <Suspense fallback={<p className="helper" role="status">Opening…</p>}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
+      {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
+      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
+      {lens === "plan" && <Suspense fallback={<ProjectWait kind="plan" />}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
       <div className="slide-stage">
@@ -460,7 +482,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
                 </li>
             ))}
           </ul>
-          {!isBench(p) && <Link className="small tap-link" to={`${base}/board`}>Board</Link>}
+          <Link className="small tap-link" to={`${base}/work`}>All work</Link>
         </section>
       )}
       {said.length > 0 && (

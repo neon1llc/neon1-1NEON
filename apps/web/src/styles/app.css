@@ -3544,6 +3544,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 
 /* --- Overview: what's due next and what was last said, under the summary --- */
 .in-motion { display: grid; gap: var(--sp-4); margin-top: var(--sp-5); }
+.project-empty-pair { display: grid; gap: var(--sp-3); }
+.project-empty-pair p { margin: 0; }
+.inline-upload { display: inline-flex; min-height: var(--ctl-h-sm); vertical-align: middle; }
 .im-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .im-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
