@@ -156,8 +156,7 @@ const invite: Show = {
         // Step through the whole tour, with a thought at the stops that matter most to her
         const lines: Record<string, string> = {
           Home: "Home first. Good.",
-          Board: "The board shows every project's stage.",
-          "N E O N": "Needs, Execute, Observe, Normalize. Got it.",
+          Projects: "Every project, and the four phases it moves through. Got it.",
           Menu: "Every page is in the menu, then.",
           Search: "And search, for anything.",
         };

@@ -4,7 +4,7 @@
 // notification bell. Three made-up engagements share these chapters, and each brings its own friction.
 
 
-import { openTab } from "./tabs.ts";
+import { openDone, openTab } from "./tabs.ts";
 import { demoPaymentEvent } from "../components/Billing.tsx";
 import { liveEngine } from "../lib/api.ts";
 import { CARE, fileText, sum } from "../lib/scenarios.ts";
@@ -447,6 +447,7 @@ export const STORY: Section[] = [
       await dropFile(s, { sel: ".file-ask button", text: "Upload" }, S.fileAsk.name, S.fileAsk.text, { layer: "needs", itemId: (items) => items.find((i) => i.kind === "file_request")?.id });
       await s.say("What he learned goes into the project, where she can correct it");
       await s.think(S.voice.listenWrote);
+      await openDone(s, S.learned[1]![0]);
       await s.hover({ sel: ".item", text: S.learned[1]![0] }, 1100);
       await s.say("And the limits are said before any option is written");
       await s.think(S.voice.listenLimit);
@@ -607,6 +608,7 @@ export const STORY: Section[] = [
         await s.wait(700);
       }
       await s.others(finishWork, 1200, "Pradeep finished four tasks and added files");
+      await openDone(s, S.tasks[3]);
       await s.hover({ sel: ".item", text: S.tasks[3] }, 900);
       if (await s.has("#hours .hours-table")) {
         await s.say("Each logged hour is listed beside the estimate she approved");

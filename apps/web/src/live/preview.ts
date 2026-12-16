@@ -4,7 +4,7 @@
 // away in the controls' menu. Which engagement it follows is the scenario in play (scenario.ts).
 
 
-import { openTab } from "./tabs.ts";
+import { openDone, openTab } from "./tabs.ts";
 import { liveEngine } from "../lib/api.ts";
 import { opening } from "./opening.ts";
 import type { Show } from "./player.ts";
@@ -122,6 +122,7 @@ export const PREVIEW: Show = {
           if (S.revision) await failedDryRun();
         }, 700, "Pradeep finished four tasks");
         await openTab(s, "Execute", 900);
+        await openDone(s, S.tasks[3]);
         await s.hover({ sel: ".item", text: S.tasks[3] }, 900);
         await s.hover("#hours .hours-table", 1300);
       },

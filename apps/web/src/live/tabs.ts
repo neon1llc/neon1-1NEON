@@ -11,3 +11,9 @@ export async function openTab(s: Stage, name: string, ms = 1000) {
   if (name === "Overview") return void (await s.click('.lens-bar a[href$="/overview"]', ms));
   await s.click({ sel: "nav.neon-path a", text: name }, ms);
 }
+
+/** Show a finished item: it sits in its group's "N done" fold, so a visitor opens the fold first */
+export async function openDone(s: Stage, title: string, ms = 700) {
+  if (await s.has({ sel: ".item", text: title })) return;
+  await s.click(() => [...document.querySelectorAll<HTMLElement>("details.done-items:not([open])")].find((d) => d.textContent?.includes(title))?.querySelector("summary"), ms);
+}
