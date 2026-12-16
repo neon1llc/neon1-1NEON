@@ -3,8 +3,9 @@
 
 
 import { dots } from "../lib/dots.ts";
+import { fileKind } from "../lib/fileKind.ts";
 import { fileLimitsLine } from "../lib/prospect.ts";
-import { Building2, Download, Folder, FolderInput, PenLine, RotateCw, Trash2, X } from "lucide-react";
+import { Download, FolderInput, PenLine, RotateCw, Trash2, X } from "lucide-react";
 import { fileState, PROSPECT_ACCEPT, proposalRef, revisions, VIEWABLE, type DocumentRecord, type FileState, type Item, type Layer } from "@1neon/domain";
 import { proposalRefOf } from "../lib/docx.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -187,8 +188,9 @@ export function UploadButton({ target, label = "Upload files", className = "btn 
 }
 
 
-/** A drop area for desktop browsers that also opens the picker when tapped */
-export function DropZone({ target, children }: { target: FileTarget; children?: ReactNode }) {
+/** One strip to drop files on or choose from: "Drop files here, or choose", and at its right where they go (`into`,
+ * the target's selects). On a touch screen the strip is a button, Upload, beside them */
+export function DropZone({ target, into, children }: { target: FileTarget; into?: ReactNode; children?: ReactNode }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const up = useUpload(target);
@@ -199,24 +201,20 @@ export function DropZone({ target, children }: { target: FileTarget; children?: 
     <>
     <div
       data-tour="upload"
-      className={`drop${over ? " over" : ""}`}
-      role="button"
-      tabIndex={0}
+      className={`drop-strip${over ? " over" : ""}`}
       aria-busy={busy}
-      onClick={() => input.current?.click()}
-      // Space activates without scrolling the page, as on a native button (AP-10)
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!busy) input.current?.click(); } }}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); void run([...e.dataTransfer.files]); }}
     >
-      <b>{busy ? "Uploading…" : matchMedia("(pointer: fine)").matches ? "Drop files here, or click to choose" : "Tap to choose files"}</b>
-      {children}
-      {/* A free account's room, where the files go in: the numbers the API refuses at */}
-      {prospect && <span className="muted small">{fileLimitsLine()}</span>}
+      <button type="button" className="drop-pick" disabled={busy} onClick={() => input.current?.click()}>
+        {busy ? "Uploading…" : <><span className="on-fine">Drop files here, or choose</span><span className="on-touch">Upload</span></>}
+      </button>
+      {into}
       <input ref={input} type="file" multiple hidden accept={prospect ? PROSPECT_ACCEPT : undefined} onChange={(e) => { void run([...(e.target.files ?? [])]); e.target.value = ""; }} />
     </div>
-    {/* Outside the drop area, so its Cancel and Retry aren't buttons inside a button */}
+    {/* A free account's room, where the files go in: the numbers the API refuses at */}
+    {(children || prospect) && <p className="small muted drop-note">{children}{prospect && <> {fileLimitsLine()}</>}</p>}
     <UploadStatus {...up} />
     </>
   );
@@ -355,8 +353,8 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
       <div className="files-head" aria-hidden="true"><span>File</span><span>Actions</span></div>
       {list.map((d) => (
         <div className="file rp rp-wrap" key={d.id} id={`doc-${d.id}`}>
-          {/* Where it's filed, at a glance: a project or the organization. The words under the name say which, and the phase */}
-          <span className="rp-lead badge level" aria-hidden="true" title={d.projectId ? (d.layer ? `Project, ${layerName(d.layer)}` : "Project") : "Organization"}>{d.projectId ? <Folder size={12} /> : <Building2 size={12} />}</span>
+          {/* The kind of file, from its name, in one width so the names line up; the words under the name say where it is filed */}
+          <span className="rp-lead file-kind" aria-hidden="true">{fileKind(d.name)}</span>
           <div className="rp-body meta">
             {/* A ready file's name opens it, like other titles; others are plain text until they're ready */}
             {fileState(d) === "ready" ? <button type="button" className="t rp-t item-open" onClick={() => void (isMd(d) ? read(d) : view(d))} title={isMd(d) ? "Read it here" : VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t rp-t">{d.name}</span>}
