@@ -117,6 +117,61 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # Every screen as every kind of person, measured: spacing, alignment, overlaps, touch targets. Every control pressed, and
+  # the main screens compared with their baseline pictures. layout/README.md says how to read a failure
+  layout-part:
+    name: layout (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --init --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        # The two looks differ in type, so in every measurement; light and dark differ only in color
+        include:
+          - { name: desktop, run: "npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop,short" }
+          - { name: desktop Safari, run: "npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop-webkit" }
+          - { name: iPhone, run: "npm run layout -- --folds --looks sentinel-dark,matrix-light --screens iphone" }
+          - { name: Android, run: "npm run layout -- --folds --looks sentinel-dark,matrix-light --screens phone" }
+          - { name: "press desktop, operator", run: "npm run layout:press -- --screens desktop --only '^operator'" }
+          - { name: "press desktop, clients", run: "npm run layout:press -- --screens desktop --only '^(?!operator)'" }
+          - { name: "press iPhone, operator", run: "npm run layout:press -- --screens iphone --only '^operator'" }
+          - { name: "press iPhone, clients", run: "npm run layout:press -- --screens iphone --only '^(?!operator)'" }
+          - { name: pictures, run: "npm run layout:pictures" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run layout:build
+      # Browsers in the image need a home folder the job's user owns
+      - run: ${{ matrix.run }}
+        env:
+          HOME: /root
+      # The pictures that changed, each beside the baseline that would replace the old one
+      - if: failure() && matrix.name == 'pictures'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: layout-pictures
+          path: layout-pictures
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # One result for the parts
+  layout:
+    name: ci-layout
+    needs: layout-part
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.layout-part.result }}" = success
+
   # Whether these exact inputs already passed the walkthroughs in CI (scripts/walkthroughs-proof.mjs): a release commit that
   # only moves the changelog, the API, the docs or the release number is the dev commit that passed, so it needn't play them
   # again. Any other difference, an error, or a changed live site runs the whole suite

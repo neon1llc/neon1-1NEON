@@ -1,0 +1,147 @@
+// layout/harness.mjs - Serves the built portal on fixture data and opens one screen of it the same way every time.
+// The build is the branch preview (VITE_PREVIEW=layout): the real API and the MATRIS fixture run in the browser, so a
+// check needs no backend. Shared site files come from layout/site, a pinned copy (layout/site/PIN).
+
+
+import { createServer } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium, devices, webkit } from "playwright";
+import { PEOPLE } from "./cases.mjs";
+
+
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+export const APP = process.env.LAYOUT_APP || join(ROOT, "apps/web/dist-layout/1NEON");
+const SITE = process.env.LAYOUT_SITE || join(ROOT, "layout/site");
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".woff2": "font/woff2", ".webp": "image/webp" };
+
+// Every screen is drawn at one moment, so "2 days late" and the calendar's month never move
+const NOW = Date.parse("2026-12-16T15:00:00Z");
+
+/** Engines and windows: wide and short desktops, an iPhone, and Chrome on a phone */
+export const SCREENS = {
+  desktop: { engine: chromium, opts: { viewport: { width: 1440, height: 900 } } },
+  "desktop-webkit": { engine: webkit, opts: { viewport: { width: 1280, height: 800 } } },
+  short: { engine: chromium, opts: { viewport: { width: 900, height: 548 } } },
+  iphone: { engine: webkit, opts: { ...devices["iPhone 13"] }, touch: true },
+  phone: { engine: chromium, opts: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, touch: true },
+};
+export const LOOKS = ["sentinel-light", "sentinel-dark", "matrix-light", "matrix-dark"];
+
+// Chrome on Linux rounds a font's height to whole pixels, so its text can sit half a pixel further from true than on a Mac
+export const ROUNDING = process.platform === "linux" ? 0.5 : 0;
+
+// A page of the same site that runs no portal
+export const PLAIN = "/shared/neon1.css";
+
+
+/** Serve the build under /1NEON/ and the pinned site files at the root */
+export async function serve() {
+  const isFile = async (p) => { try { return (await stat(p)).isFile(); } catch { return false; } };
+  await stat(join(APP, "index.html")).catch(() => { throw new Error(`no build at ${APP}: run npm run layout:build`); });
+  const server = createServer(async (req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url, "http://local").pathname));
+    const file = path.startsWith("/1NEON") ? join(APP, path.slice(6)) : join(SITE, path);
+    const found = (await isFile(file)) ? file : path.startsWith("/1NEON") && !extname(path) ? join(APP, "index.html") : undefined;
+    if (!found) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "content-type": TYPES[extname(found)] ?? "application/octet-stream", "cache-control": "max-age=600" });
+    res.end(await readFile(found));
+  });
+  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  return { base: `http://127.0.0.1:${server.address().port}`, close: () => server.close() };
+}
+
+
+// Runs before any page script: one clock, fixed random sequences, one look, one person
+function fix([now, user, style, mode]) {
+  const Real = Date, from = Real.now();
+  // It moves by the minute: an id carries the moment it was made, and a person's color comes from their id
+  const at = () => now + Math.floor((Real.now() - from) / 60_000) * 60_000;
+  // eslint-disable-next-line no-global-assign
+  Date = class extends Real { constructor(...a) { if (a.length) super(...a); else super(at()); } static now() { return at(); } };
+  const sequence = (seed) => () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  Math.random = sequence(7);
+  // Ids draw from their own, so nothing else that asks for a number changes them
+  const next = sequence(11);
+  Crypto.prototype.getRandomValues = function (a) { const b = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); for (let i = 0; i < b.length; i++) b[i] = Math.floor(next() * 256); return a; };
+  Crypto.prototype.randomUUID = function () { const h = Array.from({ length: 32 }, () => Math.floor(next() * 16).toString(16)); h[12] = "4"; h[16] = "a"; const s = h.join(""); return `${s.slice(0, 8)}-${s.slice(8, 12)}-${s.slice(12, 16)}-${s.slice(16, 20)}-${s.slice(20)}`; };
+  try {
+    localStorage.setItem("1neon.previewUser.layout", user);
+    localStorage.setItem("neon1.style", style);
+    localStorage.setItem("neon1.mode", mode);
+    localStorage.setItem("neon1.theme.shared", "1");
+    // The welcome window offers itself a moment after the first screen, so it stays away except where it is the case
+    if (localStorage.getItem("layout.welcome")) sessionStorage.removeItem("1neon.tour-offered");
+    else sessionStorage.setItem("1neon.tour-offered", "1");
+  } catch { /* about:blank has no storage */ }
+}
+
+// Safari's engine learns its window's size, and whether it has a mouse, only after a page starts to load. On a slow machine
+// the page begins as another window, and some of its text keeps that size. A window here never changes, so the answers are
+// written into the styles before the browser reads them: a desktop has a mouse, a phone has a finger, and both know their width
+const YES = "(min-width: 0px)", NO = "(max-width: 0px)";
+async function pinWindow(ctx, { touch = false, opts: { viewport } }) {
+  const pin = (css) => css.replace(/@media[^{]*/g, (query) => query
+    .replace(/\((any-)?(hover: ?hover|pointer: ?fine)\)/g, touch ? NO : YES)
+    .replace(/\((any-)?(hover: ?none|pointer: ?coarse)\)/g, touch ? YES : NO)
+    .replace(/\((min|max)-width: ?([\d.]+)px\)/g, (_, side, at) => ((side === "min" ? viewport.width >= at : viewport.width <= at) ? YES : NO)));
+  await ctx.route(/\.css(\?|$)/, async (route) => {
+    if (!route.request().url().startsWith("http://127.0.0.1")) return route.abort();
+    const res = await route.fetch({ maxRetries: 3 });
+    await route.fulfill({ response: res, body: pin(await res.text()) });
+  });
+  await ctx.addInitScript(([finger, yes, no]) => {
+    const ask = window.matchMedia.bind(window);
+    window.matchMedia = (q) => ask(q.replace(/\((any-)?(hover: ?hover|pointer: ?fine)\)/g, finger ? no : yes).replace(/\((any-)?(hover: ?none|pointer: ?coarse)\)/g, finger ? yes : no));
+  }, [touch, YES, NO]);
+}
+
+/** A browser context as one person, in one window and look */
+export async function person(browser, screen, look, who) {
+  const [style, mode] = look.split("-");
+  const ctx = await browser.newContext({ ...SCREENS[screen].opts, colorScheme: mode, reducedMotion: "reduce", locale: "en-US", timezoneId: "America/New_York" });
+  await ctx.addInitScript(fix, [NOW, PEOPLE[who], style, mode]);
+  // The preview's own banner is not part of the portal
+  await ctx.addInitScript(() => addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".demo-bar { display: none !important; } body { --demo-h: 0px !important; }"; document.head.append(s); }));
+  await pinWindow(ctx, SCREENS[screen]);
+  const page = await ctx.newPage();
+  page.problems = [];
+  page.on("pageerror", (e) => page.problems.push(`page error: ${e.message}`));
+  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) page.problems.push(`console: ${m.text().slice(0, 200)}`); });
+  return page;
+}
+
+/** Wait until the screen has its data, fonts, and final size */
+export async function settle(page) {
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  await page.evaluate(() => document.fonts.ready);
+  // Two equal readings of the page's text and height in a row
+  await page.evaluate(async () => {
+    let was = "";
+    for (let i = 0; i < 40; i++) {
+      const now = `${document.body.innerText.length} ${document.documentElement.scrollHeight} ${document.body.scrollHeight} ${document.querySelectorAll("[aria-busy=true]").length}`;
+      if (now === was && !document.querySelector("[aria-busy=true]")) return;
+      was = now;
+      await new Promise((r) => setTimeout(r, 120));
+    }
+  });
+}
+
+/** Open one case */
+export async function open(page, base, c) {
+  page.problems.length = 0;
+  // A fresh document each time: the preview keeps its address in the fragment
+  if (c.welcome) { await page.goto(base + PLAIN); await page.evaluate(() => localStorage.setItem("layout.welcome", "1")); }
+  // Nothing remembered, as on a new device: no organization is open yet
+  if (c.fresh) { await page.goto(base + PLAIN); await page.evaluate(() => localStorage.clear()); }
+  await page.goto("about:blank");
+  await page.goto(`${base}/1NEON/#${c.path}`);
+  await settle(page);
+  if (c.welcome) {
+    await page.locator("dialog[open]").waitFor();
+    await page.evaluate(() => localStorage.removeItem("layout.welcome"));
+    await settle(page);
+  }
+  if (c.follow) { const href = await page.locator(c.follow).first().getAttribute("href"); await page.goto("about:blank"); await page.goto(`${base}/1NEON/${href.replace(/^[^#]*/, "")}`); await settle(page); }
+}

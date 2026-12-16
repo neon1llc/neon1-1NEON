@@ -1,0 +1,118 @@
+// layout/cases.mjs - The screens the layout and visual checks open: each route, as the people who see it, on the MATRIS fixture.
+// Add a case here with every new screen or state; docs/matris.md says what each record shows.
+
+
+// People in apps/api/src/fixtures/matris.ts and seed.ts, by what they may do; MATRIS people are aliases of the preview's operator
+export const PEOPLE = {
+  operator: "pradeep@neon1.tech",
+  admin: "pradeep+ndojj@neon1.tech",
+  arranged: "pradeep+jhittemi@neon1.tech",
+  editor: "pradeep+fthise-dojj@neon1.tech",
+  viewer: "pradeep+icalderon@neon1.tech",
+  suspended: "pradeep+shill@neon1.tech",
+  prospect: "noor@calderbuildingsupply.example",
+  nobody: "",
+};
+
+const O = "/o/matris";
+const P = (key, rest = "") => `${O}/projects/${key}${rest}`;
+// One address opened as several people gives one case per person
+const each = (as, list) => as.flatMap((who) => list.map(([name, path, more]) => ({ name: `${who}-${name}`, as: who, path, ...more })));
+
+
+/** Screens that show someone something different by who they are */
+const SHARED = [
+  ["home", `${O}/workspace`],
+  ["projects", `${O}/projects`],
+  ["projects-board", `${O}/projects?view=board`],
+  ["projects-timeline", `${O}/projects?view=timeline`],
+  ["overview", P("TANK-1", "/overview")],
+  ["overview-overdue", P("SRC-1", "/overview")],
+  ["work-list", P("TANK-1", "/work?layout=list")],
+  ["work-board", P("TANK-1", "/work?layout=board")],
+  ["plan", P("TANK-1", "/plan")],
+  ["updates", P("MORPH-1", "/updates")],
+  ["neon", P("MORPH-1", "/execute")],
+  ["files", `${O}/documents`],
+  ["people", `${O}/people`],
+  ["settings", `${O}/settings`],
+  ["me", "/me"],
+];
+
+/** Screens where one reader is enough: the layout is the same for everyone who reaches it */
+const ONCE = [
+  ["work-sheet", P("TANK-1", "/work?layout=sheet")],
+  ["work-calendar", P("TANK-1", "/work?layout=calendar")],
+  ["work-timeline", P("TANK-1", "/work?layout=timeline")],
+  ["work-filtered", P("TANK-1", "/work?layout=list&priority=high,urgent")],
+  ["work-archived", P("TANK-1", "/work?layout=list&archived=include")],
+  ["work-inbox", P("TANK-1", "/work?inbox=1")],
+  ["work-list-long", P("PWR-1", "/work?layout=list")],
+  ["work-board-long", P("PWR-1", "/work?layout=board")],
+  ["work-calendar-long", P("PWR-1", "/work?layout=calendar")],
+  ["work-timeline-long", P("PWR-1", "/work?layout=timeline")],
+  ["work-empty", P("ROOF-1", "/work?layout=list")],
+  ["plan-long", P("PWR-1", "/plan")],
+  ["plan-empty", P("ROOF-1", "/plan")],
+  ["page", P("NOTE-1", "/page")],
+  ["page-done", P("MOUSE-1", "/page")],
+  ["needs", P("SRC-1", "/needs")],
+  ["needs-outline", P("KEY-1", "/needs")],
+  ["observe", P("SENT-1", "/observe")],
+  ["normalize", P("LINK-1", "/normalize")],
+  ["normalize-care", P("ORA-1", "/normalize")],
+  ["overview-request", P("NEB-1", "/overview")],
+  ["overview-paused", P("CYPH-1", "/overview")],
+  ["overview-closed", P("ZION-1", "/overview")],
+  ["overview-quote", P("DOZER-1", "/overview")],
+  ["proposal", P("SRC-1", "/proposal")],
+  ["proposal-approved", P("MORPH-1", "/proposal")],
+  ["closeout", P("ZION-1", "/closeout")],
+  ["status-report", P("MORPH-1", "/status-report")],
+  ["welcome", `${O}/workspace`, { welcome: true }],
+  ["invoice", P("MORPH-1", "/execute"), { follow: 'a[href*="/invoices/"]' }],
+  ["agreement", `${O}/agreement`],
+  ["new-project", `${O}/projects/new`],
+];
+
+export const CASES = [
+  ...each(["operator", "admin", "editor", "viewer"], SHARED),
+  ...each(["operator"], ONCE),
+  ...each(["operator"], [
+    ["all-projects", "/all/workflow"],
+    ["all-projects-board", "/all/workflow?view=board"],
+    ["prospects", "/all/prospects"],
+    ["all-me", "/all/me"],
+    ["me-new-device", "/me", { fresh: true }],
+    ["all-contact", "/all/contact"],
+  ]),
+  ...each(["admin"], [
+    ["proposal", P("SRC-1", "/proposal")],
+    ["agreement", `${O}/agreement`],
+    ["new-project", `${O}/projects/new`],
+    ["contact", "/contact"],
+    ["quote", P("DOZER-1", "/overview")],
+    ["not-found", "/nowhere"],
+  ]),
+  ...each(["arranged"], [["home", `${O}/workspace`]]),
+  ...each(["suspended"], [["home", `${O}/workspace`]]),
+  ...each(["prospect"], [
+    ["home", "/o/calder-building-supply-3f9a1c/workspace"],
+    ["overview", "/o/calder-building-supply-3f9a1c/projects/NEED-1/overview"],
+    ["settings", "/o/calder-building-supply-3f9a1c/settings"],
+    ["people", "/o/calder-building-supply-3f9a1c/people"],
+  ]),
+  ...each(["nobody"], [
+    ["sign-in", "/"],
+    ["sign-up", "/?signup=1"],
+    ["example", "/example"],
+    ["faqs", "/faqs"],
+    ["privacy", "/privacy"],
+    ["terms", "/terms"],
+    ["agreement", "/agreement"],
+  ]),
+];
+
+
+/** The screens pictures.mjs compares: every operator screen, and what another person sees that an operator does not */
+export const PICTURED = CASES.map((c) => c.name).filter((n) => /^(operator-|prospect-|suspended-|arranged-|nobody-sign)/.test(n) || ["editor-home", "editor-overview", "editor-neon", "viewer-home", "admin-quote"].includes(n));

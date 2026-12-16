@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# layout/sync-site.sh - Copy the shared site files the portal loads (styles, scripts, fonts) from a neon1-site checkout into
+# layout/site, so a check never depends on the live site. Run it after the site's shared files change.
+# Usage: layout/sync-site.sh <path to neon1-site> [ref, default origin/dev]
+
+
+set -euo pipefail
+
+site=${1:?usage: layout/sync-site.sh <path to neon1-site> [ref]}
+ref=${2:-origin/dev}
+out="$(cd "$(dirname "$0")" && pwd)/site"
+public=src/app/public
+files=(
+  shared/neon1.css shared/doc.css shared/not-found.css shared/not-found.js shared/chat.css shared/chat.js
+  shared/rain.js shared/motion.js shared/page-index.js
+  shared/mail/neon1-mark.png shared/mail/neon1-mark-mid.png shared/mail/neon1-mark-v6-mid.png
+  fonts/figtree-latin-wght-normal.woff2 fonts/figtree-latin-wght-italic.woff2 fonts/OFL-Figtree.txt
+  fonts/jetbrains-mono-latin-wght-normal.woff2 fonts/OFL-JetBrainsMono.txt
+)
+
+# Replace the copy whole, so a file the site dropped does not linger
+rm -rf "$out"
+for f in "${files[@]}"; do
+  mkdir -p "$out/$(dirname "$f")"
+  git -C "$site" show "$ref:$public/$f" > "$out/$f"
+done
+git -C "$site" rev-parse "$ref" > "$out/PIN"
+echo "layout/site is neon1-site $(cat "$out/PIN")"

@@ -4,6 +4,7 @@
 # Dependencies and build output
 node_modules
 dist/
+dist-layout/
 
 # Local Terraform state, plans, and the placeholder zips Terraform writes
 .terraform/
@@ -12,6 +13,9 @@ infra/**/.placeholder-*.zip
 
 # Screenshots the walkthrough check leaves when a run fails
 walkthrough-failure-*.png
+
+# Pictures that differ from their baselines, left by npm run layout:pictures
+layout-pictures/
 
 # Secrets and OS clutter
 .env*

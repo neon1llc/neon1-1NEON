@@ -1,0 +1,57 @@
+// layout/exceptions.mjs - What the layout check lets pass, each with the reason it is right as it is.
+
+
+/** Computed values that come from something other than a spacing step on purpose */
+export const OFF_TOKEN = [
+  // neon1.tech's shared stylesheet (shared/neon1.css) owns these and the site draws them the same way
+  { selector: ".n1-logo, .n1-logo *", props: ["border-radius", "font-size"] },
+  { selector: ".signin .panel", props: ["border-radius"] },
+  { selector: ".legal, .legal *", props: ["padding-top", "padding-bottom", "margin-top", "margin-bottom", "row-gap", "column-gap"] },
+  { selector: ".pi-name", props: ["border-radius"] },
+  // The page starts under the fixed site bar, whose height is not a step
+  { selector: ".pub-page, main.signin", props: ["padding-top"] },
+  // The page starts beside the mini rail, at the rail's own width
+  { selector: ".shell.mini > .main", props: ["padding-left"] },
+  // An event starts where the words of the updates around it start: their avatar, then a gap
+  { selector: ".stream .s-event", props: ["padding-left"] },
+  // Tucks the last row's hairline under the card's clipped edge, whichever column the row lands in
+  { selector: ".tile :is(.updates, .feed, .glance ul, .todo)", props: ["margin-bottom"] },
+  // Runs past the screen's bottom edge on an iPhone, whose browsers draw the page under their toolbar
+  { selector: ".side, .tabbar", props: ["padding-bottom"] },
+  // Brings a one-line title to the height of a fingertip
+  { selector: ".wk-title", props: ["padding-top", "padding-bottom"] },
+  // A date that wraps adds no height to its row: one line, taken back
+  { selector: ".ag-group time", props: ["margin-bottom"] },
+  // Half of what its first line leaves around it, so a tick or a face sits on that line's middle
+  { selector: ".ready-steps .tick, .ready-path .tick, .stream .av, .bell-list .dot, .item-check > input", props: ["margin-top"] },
+  // The first line stands level with the fingertip-tall button at its end, however many lines follow
+  { selector: ".s-words", props: ["padding-top", "padding-bottom"] },
+  // Takes its line's height, whatever the height of the button in it
+  { selector: ".act-slot", props: ["margin-top", "margin-bottom"] },
+  // The open menu keeps every icon and name where the rail had it, measured from the rail's own width
+  { selector: ".side-head .head-acts", props: ["row-gap", "column-gap"] },
+  { selector: ".side .org", props: ["padding-left", "padding-right"] },
+  // The walkthrough bar's own height, measured, keeps the page and its cards clear of it
+  { selector: "#root, .live-card-back", props: ["padding-top", "padding-bottom"] },
+  // Pushed to the foot of a card that is as tall as its neighbour, and of a menu that is as tall as the screen
+  { selector: ".option-acts, .side .out-group", props: ["margin-top"] },
+];
+
+/** Findings that are the design: the rule, part of the address, and why */
+export const EXCEPTIONS = [
+  { rule: "grid-hole", at: "div#session", why: "Sign out is one row and the last card, so it keeps its own height beside Help" },
+  { rule: "center-vertical", at: "button.day", why: "A calendar day keeps its number at the top, with marks under it" },
+  { rule: "center-horizontal", at: "button.day", why: "The number is centered; a lone 1 or 4 has more room on one side of its own drawing" },
+  { rule: "touch-target", at: "button.day", detail: /^(3\d|4[0-3])(\.\d+)?x(4[4-9]|[5-9]\d)/, why: "Seven days share a phone's width, so each is as wide as that leaves and 44px tall" },
+  { rule: "touch-target", at: "button.page-item-open", why: "It is a link inside a sentence and keeps the line's height (WCAG 2.5.8)" },
+  { rule: "touch-target", at: "div.legal", why: "neon1.tech's footer small print, spaced so no two targets meet (WCAG 2.5.8)" },
+  { rule: "touch-target", at: "a.n1-logo", why: "neon1.tech's own site bar" },
+  { rule: "center-vertical", at: "button.page-item-open", why: "A page's item link sits on its sentence's baseline" },
+  { rule: "stack-gap", at: "main.signin", why: "The panel centers in the room above the footer, so what is left over is not a gap" },
+];
+
+
+/** Controls that rightly change nothing seen: parts of an address, named with the reason */
+export const QUIET = [
+  ".wk-cal-today", // the calendar is already on this month
+];

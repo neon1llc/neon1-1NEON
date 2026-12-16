@@ -1,0 +1,12 @@
+/* shared/not-found.css - The not-found page neon1.tech serves for unknown paths: the rain behind a
+ * glitching 404 and a way home. The page itself is a few lines generated at the edge. */
+
+/* Dark page, the rain behind, the message centered in a glass pane */
+html, body { height: 100%; margin: 0; }
+body { background: var(--void); color: #d6f5dc; font: var(--fs-base)/1.6 var(--sans); display: grid; place-items: center; }
+/* Clear glass over the rain, like the landing's panes; the lens behind it does the work */
+.nf { position: relative; z-index: 2; text-align: center; margin: var(--sp-4); }
+.nf h1 { margin: 0; font: 700 clamp(56px, 14vw, 96px)/1 var(--mono); color: var(--neon); text-shadow: 0 0 8px rgb(var(--neon-rgb) / .65), 0 0 20px rgb(var(--neon-rgb) / .35); }
+.nf p { margin: var(--sp-3) 0 var(--sp-5); font: var(--fs-ui) var(--mono); color: #84a98c; }
+.nf a { display: inline-block; font: 500 var(--fs-sm) var(--mono); color: var(--neon); border: 1px solid var(--neon); border-radius: 8px; padding: var(--sp-2) var(--sp-4); text-decoration: none; }
+.nf a:hover { background: rgb(var(--neon-rgb) / .08); }

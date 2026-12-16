@@ -144,6 +144,8 @@ async function auditAxe(page, meta, state) {
     const selector = node.target.join(" ").slice(0, 500);
     // A control under the fixed bottom bar before any scroll reads as too small; it counts only if it still does at mid-screen
     if (item.id === "target-size" && node.failureSummary?.includes("obscured") && !(await failsAtMidScreen(page, selector))) continue;
+    // An open menu covers what is under it until it closes
+    if (item.id === "target-size" && state === "row-menu-open" && node.failureSummary?.includes("obscured")) continue;
     const stableSelector = selector.replace(/#item-[A-Za-z0-9_-]+/g, "#item-*");
     const key = `${item.id}|${stableSelector}`;
     const context = { route: meta.route, role: meta.role, theme: meta.theme, viewport: meta.viewport, state };

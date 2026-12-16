@@ -19,6 +19,10 @@
     "test": "npm run test --workspaces --if-present",
     "check": "npm run typecheck && npm run test && npm run build",
     "a11y": "node a11y/portal.mjs",
+    "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
+    "layout": "node layout/check.mjs",
+    "layout:press": "node layout/press.mjs",
+    "layout:pictures": "node layout/pictures.mjs",
     "walkthroughs": "node scripts/walkthroughs.mjs",
     "bump": "node scripts/bump.mjs"
   },
