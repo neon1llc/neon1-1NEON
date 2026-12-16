@@ -340,5 +340,8 @@ describe("Home's wait", () => {
     expect(wait).toContain('className="tile"');
     expect(wait).toContain('className="tile-body"');
     expect(wait).not.toMatch(/\b(animation|transition|keyframes)\b/);
+    expect(wait).toContain("const first = cells.filter((c) => c.y === 0);");
+    expect(wait).toMatch(/TYPICAL: Record<"wide" \| "tablet" \| "phone"/);
+    expect(wait).toMatch(/wide: \{[^}]+\},\s*tablet: \{[^}]+\},\s*phone: \{/);
   });
 });

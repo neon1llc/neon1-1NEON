@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { HomeWait, keepBoxes, keptBoxes, presetBoxes, type Boxes } from "./HomeWait.tsx";
+import { HomeWait, firstRowBoxes, keepBoxes, keptBoxes, typicalHeight, type Boxes } from "./HomeWait.tsx";
 
 const boxes: Boxes = { bp: "wide", width: 1280, height: 926, tiles: [
   { id: "needs", title: "Needs you", x: 0, y: 0, w: 631.5, h: 599 },
@@ -31,9 +31,56 @@ describe("HomeWait", () => {
     expect(keptBoxes("org1", "wide", 1280, s)).toBeUndefined();
   });
 
-  it("falls back to the presets, placed the way the grid places cells", () => {
-    const b = presetBoxes([{ id: "needs", x: 0, y: 0, w: 6, h: 10 }, { id: "coming", x: 6, y: 0, w: 6, h: 18 }], (id) => id, "wide", 1280, 12, 16);
-    expect(b.tiles[1]).toEqual({ id: "coming", title: "coming", x: 648, y: 0, w: 632, h: 704 });
+  it("shows only the first row at its preset columns and typical heights", () => {
+    const b = firstRowBoxes([
+      { id: "needs", x: 2, y: 0, w: 3, h: 10 },
+      { id: "coming", x: 7, y: 0, w: 5, h: 18 },
+      { id: "updates", x: 0, y: 4, w: 6, h: 4 },
+    ], (id) => id, "wide", 1280, 12, 16);
+
+    expect(b.tiles).toEqual([
+      { id: "needs", title: "needs", x: 216, y: 0, w: 308, h: 187 },
+      { id: "coming", title: "coming", x: 756, y: 0, w: 524, h: 558 },
+    ]);
+    // The first-row coming preset reaches row 18, so its grid room is 704px.
     expect(b.height).toBe(704);
+  });
+
+  it("levels first-row mates within 80 pixels to the tallest typical height", () => {
+    const b = firstRowBoxes([
+      { id: "next", x: 0, y: 0, w: 4, h: 12 },
+      { id: "coming", x: 4, y: 0, w: 4, h: 12 },
+      { id: "health", x: 8, y: 0, w: 4, h: 12 },
+    ], (id) => id, "narrow", 768, 12, 16);
+
+    // Coming (544px) and next (466px) are 78px apart; health is 360px shorter.
+    expect(b.tiles.map(({ id, h }) => [id, h])).toEqual([
+      ["next", 544], ["coming", 544], ["health", 184],
+    ]);
+  });
+
+  it("uses the cell height for an unknown id", () => {
+    const b = firstRowBoxes([{ id: "unknown", x: 1, y: 0, w: 2, h: 5 }], (id) => id, "narrow", 400, 4, 16);
+
+    expect(b.tiles[0]).toEqual({ id: "unknown", title: "unknown", x: 104, y: 0, w: 192, h: 184 });
+    expect(b.height).toBe(184);
+  });
+
+  it("reserves enough height for every preset row", () => {
+    const b = firstRowBoxes([
+      { id: "needs", x: 0, y: 0, w: 6, h: 10 },
+      { id: "coming", x: 6, y: 0, w: 6, h: 18 },
+      { id: "guide", x: 0, y: 10, w: 6, h: 8 },
+    ], (id) => id, "wide", 1280, 12, 16);
+
+    // The last preset ends at row 18: 18 * (24 + 16) - 16 = 704px.
+    expect(b.height).toBe(704);
+    expect(b.tiles).toHaveLength(2);
+  });
+
+  it("chooses typical heights by breakpoint and the narrow width boundary", () => {
+    expect(typicalHeight("needs", "wide", 390)).toBe(187);
+    expect(typicalHeight("needs", "narrow", 599)).toBe(228);
+    expect(typicalHeight("needs", "narrow", 600)).toBe(192);
   });
 });

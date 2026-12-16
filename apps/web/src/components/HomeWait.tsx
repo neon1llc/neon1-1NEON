@@ -1,10 +1,11 @@
 // apps/web/src/components/HomeWait.tsx - What Home shows while its reads answer: each card it will show, as the
 // pending card used elsewhere (the card and its title, aria-busy, nothing else; Coming up's own wait), in the
 // box the card takes once loaded. The boxes come from the last time Home settled in this browser at this width,
-// kept in localStorage per organization; with none kept, from the cards' preset sizes. Nothing moves or shimmers.
+// kept in localStorage per organization; with none kept, the first row of cards at their typical heights. Nothing
+// moves or shimmers.
 
 
-import type { Breakpoint, Cell } from "../lib/homeGrid.ts";
+import { levelRow, type Breakpoint, type Cell } from "../lib/homeGrid.ts";
 
 
 export interface Box { id: string; title: string; x: number; y: number; w: number; h: number }
@@ -40,11 +41,26 @@ export function measureBoxes(grid: HTMLElement, bp: Breakpoint, width: number, t
   return { bp, width, height: r1(g.height), tiles };
 }
 
-/** Boxes from the cards' preset cells, the way the grid places them (rows of 24px, columns across the width) */
-export function presetBoxes(cells: Cell[], title: (id: string) => string, bp: Breakpoint, width: number, cols: number, gap: number, row = 24): Boxes {
+// Each card's typical settled height in pixels, the median over the MATRIS client editor, client admin and operator
+// and a free account (2026-12-16, Chromium and WebKit agree) at 1440 (wide), 768 (narrow, tablet) and 390 (narrow, phone)
+const TYPICAL: Record<"wide" | "tablet" | "phone", Record<string, number>> = {
+  wide: { needs: 187, next: 440, coming: 558, updates: 161, health: 188, delivery: 188, links: 160, keep: 177, guide: 413 },
+  tablet: { needs: 192, next: 466, coming: 544, updates: 175, health: 184, delivery: 184, links: 173, keep: 189, guide: 388 },
+  phone: { needs: 228, next: 460, coming: 672, updates: 199, health: 159, delivery: 231, links: 185, keep: 201, guide: 508 },
+};
+export const typicalHeight = (id: string, bp: Breakpoint, width: number): number | undefined => TYPICAL[bp === "wide" ? "wide" : width < 600 ? "phone" : "tablet"][id];
+
+/** With nothing kept: only the first row of cards, each at its preset column and width and its typical height.
+ * A card's top is certain only in the first row (below it, the cards above decide where it starts, and their
+ * content varies from a few lines to a full card), so later rows wait unseen rather than jump when they load */
+export function firstRowBoxes(cells: Cell[], title: (id: string) => string, bp: Breakpoint, width: number, cols: number, gap: number, row = 24): Boxes {
   const colW = (width - gap * (cols - 1)) / cols, sx = colW + gap, sy = row + gap;
-  const tiles = cells.map((c) => ({ id: c.id, title: title(c.id), x: c.x * sx, y: c.y * sy, w: c.w * sx - gap, h: c.h * sy - gap }));
-  return { bp, width, height: tiles.length ? Math.max(...tiles.map((t) => t.y + t.h)) : 0, tiles };
+  const first = cells.filter((c) => c.y === 0);
+  const heights = levelRow(first.map((c) => ({ id: c.id, h: typicalHeight(c.id, bp, width) ?? c.h * sy - gap })), sy * 2);
+  const tiles = first.map((c) => ({ id: c.id, title: title(c.id), x: c.x * sx, y: 0, w: c.w * sx - gap, h: heights.get(c.id)! }));
+  // The grid keeps the room all its cards' presets take, so the page under it doesn't move when the rest arrive
+  const room = cells.length ? Math.max(...cells.map((c) => (c.y + c.h) * sy - gap)) : 0;
+  return { bp, width, height: Math.max(room, ...tiles.map((t) => t.h)), tiles };
 }
 
 /** The pending grid: one pending card per box, in the grid's own tile and body, so each sits where its card will */

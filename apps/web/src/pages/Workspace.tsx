@@ -28,7 +28,7 @@ import type { CalendarMonth, Me, Workspace } from "../lib/types.ts";
 import { FaceForm, faceAskDismissed, setFaceAsk } from "../components/OrgFace.tsx";
 import { HomeGrid, type Counts, type Tile } from "../components/HomeGrid.tsx";
 import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx";
-import { HomeWait, keepBoxes, keptBoxes, measureBoxes, presetBoxes } from "../components/HomeWait.tsx";
+import { HomeWait, keepBoxes, keptBoxes, measureBoxes, firstRowBoxes } from "../components/HomeWait.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
 import { compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -181,13 +181,15 @@ export function WorkspacePage() {
   };
 
   // Every card this person could have here, in default reading order
+  // Until a card's read answers, its likely answer stands (Next step and the account card shown, Get started only
+  // before the tour), so the wait shows the cards that will come
   const cards: Card[] = [
     { id: "needs", title: "Needs you", group: "todo", when: true, counts: cnt(pressing, Math.max(0, n - pressing)),
       sizes: { wide: [sz("M", 6, 7), sz("S", 3, 4), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("M", 4, 9), sz("S", 2, 5), sz("L", 4, 14)] }, body: (v) => needsYou(v) },
-    { id: "next", title: "Next step", group: "todo", when: canWrite && !me.operator && (prospect || nextList.length > 0 || Boolean(asked.data?.assessment)),
+    { id: "next", title: "Next step", group: "todo", when: canWrite && !me.operator && (prospect || asked.isPending || nextList.length > 0 || Boolean(asked.data?.assessment)),
       counts: cnt(0, nextList.length ? outlineTips : 1, asked.data?.assessment ? 1 : 0),
       sizes: { wide: [sz("L", 6, 11), sz("M", 6, 8), sz("W", 12, 8)], narrow: [sz("M", 4, 13), sz("L", 4, 18)] }, body: () => <NextStep orgId={org.id} slug={summary.slug} prospect={prospect} /> },
-    { id: "keep", title: "Your account", group: "todo", when: prospect && !me.operator && Boolean(k?.free && !k.held && k.deleteOn),
+    { id: "keep", title: "Your account", group: "todo", when: prospect && !me.operator && (keep.isPending || Boolean(k?.free && !k.held && k.deleteOn)),
       counts: daysLeft !== undefined && daysLeft <= 7 ? cnt(1) : cnt(0, 0, 1),
       sizes: { wide: [sz("M", 6, 5), sz("T", 4, 7), sz("W", 12, 3)], narrow: [sz("M", 4, 6), sz("T", 4, 8)] }, body: () => <KeepCard orgId={org.id} slug={summary.slug} canKeep={canWrite} /> },
     { id: "late", title: "Overdue and blocked", group: "todo", when: true, off: true, mirror: true,
@@ -201,7 +203,7 @@ export function WorkspacePage() {
     { id: "links", title: "Add your links", group: "todo", when: !me.user.linkedin && !me.user.businessLinkedin && !me.user.website, counts: cnt(0, 1),
       shown: wantsLinks(me), toggle: flag("linksCard"),
       sizes: { wide: [sz("M", 6, 3), sz("S", 3, 4)], narrow: [sz("M", 4, 4), sz("S", 2, 6)] }, body: () => <LinksCard me={me} /> },
-    { id: "setup", title: "Get started", group: "todo", when: settingUp, counts: cnt(0, setupLeft),
+    { id: "setup", title: "Get started", group: "todo", when: ws.data ? settingUp : me.user.tour !== "done", counts: cnt(0, setupLeft),
       sizes: { wide: [sz("M", 6, 5), sz("T", 4, 6), sz("W", 12, 3)], narrow: [sz("M", 4, 7)] }, body: () => getStarted() },
     { id: "guide", title: "Get to know 1NEON", group: "shortcuts", when: !me.operator, counts: none,
       // On for a new account until hidden; for everyone else, off until turned on
@@ -602,7 +604,7 @@ export function WorkspacePage() {
       <div ref={wrap} className="home" aria-busy={(!blocked && !ready) || undefined}>
         {/* The grid waits for every read behind its cards, so it appears once, in place, and never reshuffles;
             until then each card it will show waits in its box (components/HomeWait.tsx) */}
-        {blocked ? <Problem error={ws.error} reads={[ws]} /> : !ready ? (wrapW > 0 && <HomeWait boxes={keptBoxes(org.id, bp, wrapW) ?? presetBoxes(cells, titleOf, bp, wrapW, COLS[bp], gapPx)} />) : (
+        {blocked ? <Problem error={ws.error} reads={[ws]} /> : !ready ? (wrapW > 0 && <HomeWait boxes={keptBoxes(org.id, bp, wrapW) ?? firstRowBoxes(cells, titleOf, bp, wrapW, COLS[bp], gapPx)} />) : (
           <HomeGrid tiles={visible.map((x) => ({ ...x, sizes: x.sizes[bp], counts: ready ? x.counts : undefined, fit: !arranging && !layout[bp]?.some((c) => c.id === x.id), free: isFree(x) }))} cells={cells} bp={bp} arranging={arranging}
             onFit={(rows) => setFitH((f) => ({ ...f, ...Object.fromEntries(Object.entries(rows).map(([id, h]) => [`${bp}.${id}`, h])) }))}
             onChange={(next) => change((l) => ({ ...l, [bp]: next }))} onHide={(id) => setShown(id, false)} />
