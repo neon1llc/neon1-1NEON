@@ -2,13 +2,13 @@
 // message to neon1, with the sender as Reply-To. It mails only neon1's own inbox, never the address a
 // visitor types, so it can't be used to send mail to anyone else. A hidden field catches simple bots,
 // and counters cap messages per sender each hour and in total each day. The counters expire after a day.
-import { DEFAULT_TIME_ZONE, FOUND_KEYS, foundLabel, formatWhen, isTimeZone, messageProblem, MIN_TEXT } from "@1neon/domain";
+import { DEFAULT_TIME_ZONE, FOUND_KEYS, foundLabel, messageProblem, MIN_TEXT } from "@1neon/domain";
 import { emailProblem, failFields, nameProblem, textProblem, type FieldProblems } from "../lib/vet.ts";
 import { z } from "zod";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
-import { contactMail, contactSubject } from "../lib/contactmail.ts";
+import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 
 
@@ -106,7 +106,7 @@ export function contactRoutes(app: App, k: Kit) {
       name: m.name, email: m.email, company: m.company, about: topic, today: m.today, better: m.better, timing: m.timing,
       found: m.found ? foundLabel(m) : "",
       // Their clock when they sent it, from their browser's zone, so a reply can pick a sensible hour
-      localTime: isTimeZone(m.timeZone) ? `${formatWhen(now, m.timeZone)}, ${m.timeZone}` : "",
+      localTime: localTimeOf(now, m.timeZone),
       at: now,
       zone: DEFAULT_TIME_ZONE, // goes to neon1, so the sent time reads in neon1's zone
     });

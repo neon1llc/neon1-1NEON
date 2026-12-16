@@ -11,7 +11,7 @@
 
 import { messageMail } from "./lib/messagemail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
+import { longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
@@ -352,6 +352,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         zone: u.timeZone, important: groupOf(e.action).level === "critical", operator, quick,
         // What neon1 knows of a free account goes into its alerts as facts, not into the sentence
         details: operator && tenant && isProspect(tenant) ? prospectFacts(tenant) : undefined, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications`, at: Number.isNaN(Date.parse(e.at)) ? undefined : new Date(e.at), changes: e.details,
+        ...(e.action === "prospect.kept" && tenant?.prospect?.keptUntil ? { until: longDay(tenant.prospect.keptUntil) } : {}),
         ...(comment ? { itemTitle: comment.title, quote: comment.hidden && !operator ? undefined : comment.quote } : {}),
       });
       targets.push({ key: u.id, channel: "email", send: (signal) => d.mailer.send(u.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as) });

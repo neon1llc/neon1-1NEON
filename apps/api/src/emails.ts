@@ -160,6 +160,7 @@ export interface NoticeOpts {
   operator?: boolean; // the reader is neon1 itself
   quick?: boolean; // a quick fix, whose client reads "quote" where a project says "proposal"
   changes?: string[]; // each change an edit made, in words ("health At risk → On track")
+  until?: string; // the day a kept free account now closes, written out ("January 18, 2027")
   quote?: string; // what someone wrote, for a comment
   itemTitle?: string; // what a comment is on
   details?: Fact[]; // what neon1 knows of a free account (kind, place, link, how they found neon1), for neon1's alerts
@@ -271,13 +272,23 @@ export function noticeEmail(o: NoticeOpts) {
     sub = [item, o.projectKey, ...(o.operator ? [org] : [])].filter(Boolean).join(" · ") || undefined;
     if (o.quote) blocks = [["", quoteOf(o.quote)]];
     action = { label: "Reply in 1NEON", url: o.url };
+  } else if (o.action === "prospect.kept" && o.until) {
+    // The new closing date is the news, so it is the figure; the organization is already in the sentence
+    title = sentence.replace(/, until .*$/, "");
+    sub = undefined;
+    figure = { kind: "date", value: o.until, note: "The new closing date" };
+  } else if (o.action === "project.created") {
+    // "Created KD-1 Billing sheet": the key moves under the headline, so it is said once
+    const made = /^(?:.*? )?created ([A-Z][A-Z0-9]*-\d+) (.+)$/i.exec(sentence);
+    if (made) { title = `${o.by} created ${made[2]}`; sub = [made[1], org].join(" · "); }
   } else if (o.changes?.length) {
     figure = { kind: "changes", rows: o.changes.map(parseChange) };
     // The headline already names the project, so it isn't said twice under it
     if (o.action === "project.updated" && o.projectKey) { title = `${o.by} updated ${o.projectKey}`; sub = org; }
   }
-  // A sentence too long for a headline moves under it, and the headline says the kind of event
-  if (!money && o.action !== "comment.created" && !(o.action === "project.updated" && o.changes?.length) && title.length > 90) {
+  // A sentence too long for a headline moves under it, and the headline says the kind of event. A file's name is the
+  // news, so it stays in the headline and wraps there
+  if (!money && o.action !== "comment.created" && !o.action.startsWith("doc.") && !(o.action === "project.updated" && o.changes?.length) && title.length > 90) {
     intro = [/[.!?]$/.test(sentence) ? sentence : `${sentence}.`];
     title = label;
   }

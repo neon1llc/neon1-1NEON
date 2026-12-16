@@ -43,18 +43,20 @@ export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: s
 }
 
 
-/** To neon1: a message was flagged, reported, or a person was muted automatically */
+/** To neon1: a message was flagged, reported, or a person was muted automatically. The cause is the headline */
 export function chatFlagMail(o: { name: string; org: string; free: boolean; reason: string; body?: string; url: string; at: Date; zone?: string }) {
+  const [, kind, detail] = /^(Flagged|Reported by|Muted automatically)(?:: | |\b)(.*)$/s.exec(o.reason) ?? [];
+  const title = kind === "Flagged" ? `${o.name}'s message was flagged` : kind === "Reported by" ? `${o.name}'s message was reported` : kind === "Muted automatically" ? `${o.name} was muted automatically` : o.reason;
+  const fact = kind === "Flagged" ? { k: "Flagged for", v: detail! } : kind === "Reported by" ? { k: "Reported by", v: detail! } : kind ? { k: "Reason", v: detail!.replace(/^for /, "For ") } : undefined;
   return {
     subject: subjectOf("Chat flagged", `${o.name} (${o.org})`),
     ...factMail({
       kicker: "chat moderation",
-      title: o.reason,
+      title,
       sub: `${o.org}${o.free ? " · free account" : ""}`,
-      intro: [`From ${o.name}.`],
       preheader: `${o.name}: ${o.reason}`,
-      ...(o.body ? { blocks: [["Message", o.body] as [string, string]] } : {}),
-      facts: [],
+      ...(o.body ? { blocks: [["", o.body] as [string, string]] } : {}),
+      facts: fact?.v ? [fact] : [],
       action: { label: "Open the chat", url: o.url },
       why: "Chat flags messages with an obscenity or a link from a free account, takes reports from members, and mutes anyone who keeps being refused. Open the chat to mute or ban.",
     }),

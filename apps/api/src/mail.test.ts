@@ -94,7 +94,8 @@ describe("notice emails", () => {
     expect(m.subject).toBe("File uploaded: Pradeep Test (NP-0002)");
     expect(m.text).toContain('Alotta Pickles uploaded "plan.pdf"');
     // The sentence is the headline; the organization with its reference sits under it
-    expect(m.html).toContain("<bdi>Alotta Pickles uploaded &#34;plan.pdf&#34;</bdi>");
+    expect(m.html).toContain('dir="ltr"');
+    expect(m.html).toContain("Alotta Pickles uploaded &#34;plan.pdf&#34;");
     expect(m.text.split("\n").slice(0, 2)).toEqual(['Alotta Pickles uploaded "plan.pdf"', "Pradeep Test (NP-0002)"]);
     expect(m.text).not.toMatch(/^(Who|Organization|Project|When)\s/m);
     expect(m.html).not.toMatch(/something (important )?changed/);
@@ -352,13 +353,71 @@ describe("the mail layout's parts", () => {
     expect(list.text).toContain("Added: Nightly <i>sync</i>");
   });
 
-  it("shows a quote's total as the portal words it, and leaves it out when the option has no numbers", async () => {
+  it("leads a quote with its money: one priced option is the figure, several keep the list with a price on each row, and an option without numbers shows none", async () => {
     const { optionsEmail } = await import("./routes/reminders.ts");
-    const mk = (fields?: object) => optionsEmail({ org: "H", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: [{ id: "a", title: "Nightly sync", version: 1, ...(fields ? { fields } : {}) }] as never, named: true, quick: true, url: "https://x", settingsUrl: "https://x/me" });
-    expect(mk({ pricing: "fixed", cost: "$1,700 fixed" }).text).toMatch(/Total\s+\$1,700 fixed/);
-    expect(mk({ pricing: "estimate", rateCents: 15000, hoursLow: 20, hoursHigh: 24 }).text).toMatch(/Total\s+\$3,000 to \$3,600 estimate/);
-    expect(mk({ cost: "depends on seats" }).text).not.toContain("Total");
-    expect(mk().text).not.toContain("Total");
+    const mk = (...fields: (object | undefined)[]) => optionsEmail({ org: "H", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: fields.map((f, i) => ({ id: `o${i}`, title: `Option ${i}`, version: 1, ...(f ? { fields: f } : {}) })) as never, named: true, quick: true, url: "https://x", settingsUrl: "https://x/me" });
+    const fixed = mk({ pricing: "fixed", cost: "$1,700 fixed" });
+    expect(fixed.text).toContain("$1,700, fixed, for Option 0");
+    expect(fixed.html).toContain("font:700 34px/1.15");
+    expect(fixed.text).not.toContain("Total");
+    expect(mk({ pricing: "estimate", rateCents: 15000, hoursLow: 20, hoursHigh: 24 }).text).toContain("$3,000 to $3,600, estimate, for Option 0");
+    const several = mk({ pricing: "fixed", cost: "$1,700 fixed" }, { pricing: "estimate", rateCents: 15000, hoursLow: 20, hoursHigh: 24 });
+    expect(several.text).toContain("Option 0. $1,700 fixed");
+    expect(several.text).toContain("Option 1. $3,000 to $3,600 estimate");
+    expect(mk({ cost: "depends on seats" }).text).not.toContain("$");
+    expect(mk().text).not.toContain("$");
     expect(mk().subject).toBe("Quote to review: FLOW-1");
+  });
+
+  it("never breaks a project key at its hyphen in the headline, the line under it, or the small print, and leaves the plain text alone", async () => {
+    const { factMail } = await import("./lib/factmail.ts");
+    const m = factMail({ kicker: "k", title: "Dana Kim created KD-1", sub: "KD-1 · Kim Dental", preheader: "p", facts: [], why: "You're on FLOW-12 in 1NEON." });
+    const keys = m.html.match(/<span style="white-space:nowrap">[A-Z]+-\d+<\/span>/g) ?? [];
+    expect(keys).toEqual(expect.arrayContaining(['<span style="white-space:nowrap">KD-1</span>', '<span style="white-space:nowrap">FLOW-12</span>']));
+    expect(keys.length).toBe(3);
+    expect(m.text).toContain("Dana Kim created KD-1");
+    expect(m.text).not.toContain("nowrap");
+  });
+
+  it("sets the headline left to right, so a right-to-left name reads in order, and keeps what someone wrote on auto", async () => {
+    const { messageMail } = await import("./lib/messagemail.ts");
+    const m = messageMail({ by: "ليلى حسن", org: "H", projectKey: "FLOW-1", projectName: "Stock", body: "مرحبا", url: "https://x" });
+    expect(m.html).toMatch(/<h1 [^>]*dir="ltr"[^>]*>ليلى حسن wrote/);
+    expect(m.html).not.toMatch(/<h1[^>]*><bdi>/);
+    expect(m.html).toContain('class="quote ink" dir="auto"');
+  });
+
+  it("shows the sender's local time as a plain time and place, and only when it differs from the Sent time", async () => {
+    const { localTimeOf } = await import("./lib/contactmail.ts");
+    const at = new Date("2026-11-19T22:45:00Z");
+    expect(localTimeOf(at, "America/Los_Angeles")).toBe("2:45 PM in Los Angeles");
+    expect(localTimeOf(at, "America/Argentina/Buenos_Aires")).toBe("7:45 PM in Buenos Aires");
+    expect(localTimeOf(at, "Asia/Tokyo")).toBe("Nov 20, 7:45 AM in Tokyo");
+    // The same clock as neon1's, or a zone that is not one: nothing to add
+    expect(localTimeOf(at, "America/Toronto")).toBe("");
+    expect(localTimeOf(at, "America/New_York")).toBe("");
+    expect(localTimeOf(at, "Mars/Olympus")).toBe("");
+    expect(localTimeOf(at, undefined)).toBe("");
+  });
+
+  it("puts a kept account's new closing date up as the figure, a new project's key under the headline, and a file's name in the headline", async () => {
+    const { noticeEmail } = await import("./emails.ts");
+    const base = { orgName: "Kim Dental", trial: true, ref: "NP-0002", by: "Dana Kim", url: "https://x", important: false };
+    const kept = noticeEmail({ ...base, action: "prospect.kept", summary: "Kim Dental was kept 30 more days, until January 18, 2027", until: "January 18, 2027" });
+    expect(kept.text.split("\n").slice(0, 3)).toEqual(["Kim Dental was kept 30 more days", "-".repeat(60), "January 18, 2027, the new closing date"]);
+    const made = noticeEmail({ ...base, action: "project.created", summary: "Created KD-1 Billing sheet to system", projectKey: "KD-1" });
+    expect(made.text.split("\n").slice(0, 2)).toEqual(["Dana Kim created Billing sheet to system", "KD-1 · Kim Dental"]);
+    const file = noticeEmail({ ...base, action: "doc.uploaded", summary: `Uploaded "${"x".repeat(100)}.csv"` });
+    expect(file.text.split("\n")[0]).toContain("Dana Kim uploaded");
+    expect(file.html).not.toContain('class="ink" style="margin:0 0 16px');
+  });
+
+  it("names the cause of a chat flag in the headline", async () => {
+    const { chatFlagMail } = await import("./lib/chatmail.ts");
+    const f = (reason: string) => chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason, body: "hi", url: "https://x", at: new Date() });
+    expect(f("Reported by Tomas Greer").text.split("\n")[0]).toBe("Dana Kim's message was reported");
+    expect(f("Flagged: obscenity, link").text.split("\n")[0]).toBe("Dana Kim's message was flagged");
+    expect(f("Muted automatically for 24 hours: three refused messages").text.split("\n")[0]).toBe("Dana Kim was muted automatically");
+    expect(f("Reported by Tomas Greer").html).not.toContain("From Dana Kim");
   });
 });

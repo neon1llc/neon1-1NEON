@@ -63,8 +63,8 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
     intro: ["A few words on what's missing sharpen the assessment and our call."],
     figure: one
       ? { kind: "progress", done: one.have, of: parts, note: `${one.have} of ${parts} parts written` }
-      : { kind: "list", rows: shown.map((x) => ({ tag: `${x.have} of ${parts}`, v: `${x.p.key} ${x.p.name}`, href: `${base}/${x.p.key}` })) },
-    blocks: one ? [["Next", tip(one)]] : shown.map((x): [string, string] => [x.p.key, tip(x)]),
+      : { kind: "list", rows: shown.map((x) => ({ tag: `${x.have} of ${parts}`, v: `${x.p.key} ${x.p.name}`, href: `${base}/${x.p.key}`, note: tip(x) })) },
+    ...(one ? { blocks: [["Next", tip(one)] as [string, string]] } : {}),
     facts: [],
     action: { label: one ? `Open ${one.p.key}` : "Open your projects", url: one ? `${base}/${one.p.key}` : base },
     why: `You're a member of ${t.name}${free ? "'s free account" : ""} on 1NEON, and an outline there isn't finished yet.`,

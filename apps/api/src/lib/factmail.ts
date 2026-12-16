@@ -20,8 +20,8 @@ export interface Fact { k: string; v: string; mono?: boolean; small?: boolean; h
 
 /** One change: the thing, what it was, what it is now. A row with only `text` is a change that has no before and after */
 export interface ChangeRow { k?: string; from?: string; to?: string; text?: string }
-/** One row of a list: an optional small tag, then the words; `struck` crosses out what was removed */
-export interface ListRow { tag?: string; v: string; href?: string; mono?: boolean; struck?: boolean }
+/** One row of a list: an optional small tag, then the words, then an optional quiet note under them; `struck` crosses out what was removed */
+export interface ListRow { tag?: string; v: string; href?: string; mono?: boolean; struck?: boolean; note?: string }
 
 /** The one thing worth seeing in a mail, at most one */
 type Big = { value: string; note?: string; tone?: "warn" };
@@ -74,8 +74,12 @@ export const subjectOf = (what: string, who: string, n = 80) => gist(`${what}: $
 // Each class has its light look inline; the style block below changes it for dark mode and narrow screens
 // A long name with no spaces must wrap inside the card, not widen it
 const WRAP = "word-break:break-word;overflow-wrap:anywhere";
-// dir="auto" on what someone wrote and bdi on the title let right-to-left text read correctly; facts stay left to right
+// dir="auto" on what someone wrote and bdi on the sub let right-to-left text read correctly; the title is left to right, so
+// a right-to-left name inside an English sentence reads in order; facts stay left to right
 const label = (color = MUTED) => `font:600 12px/1.4 ${SANS};letter-spacing:.04em;text-transform:uppercase;color:${color}`;
+// A key such as FLOW-1 never breaks at its hyphen: escaped text with each key in a no-wrap span (HTML only)
+const KEY = /\b[A-Z][A-Z0-9]*-\d+\b/g;
+const rich = (s: string) => esc(s).replace(KEY, (k) => `<span style="white-space:nowrap">${k}</span>`);
 // A key such as FLOW-1 is a code, so it keeps the code face
 const isKey = (s: string) => /^[A-Z][A-Z0-9]*-\d+$/.test(s);
 
@@ -143,7 +147,8 @@ const list = (f: Extract<Figure, { kind: "list" }>, join = false) => {
   const rows = f.rows.map((r) => {
     const words = `${r.href ? `<a class="lk" href="${esc(r.href)}" style="color:${BRAND};text-decoration:underline">${esc(r.v)}</a>` : esc(r.v)}`;
     const tag = r.tag ? `<span class="pill muted" style="display:inline-block;border:1px solid ${LINE};border-radius:999px;padding:1px 9px;font:${r.mono ? `600 12px ${MONO}` : `600 12px ${SANS}`};color:${MUTED};white-space:nowrap">${esc(r.tag)}</span>` : "";
-    return `<tr>${tags ? `<td class="tg rule" width="1" style="width:1%;padding:11px 14px 11px 0;border-bottom:1px solid ${LINE};vertical-align:top;white-space:nowrap">${tag}</td>` : ""}<td class="${r.struck ? "muted" : "ink"} rule" style="padding:10px 0;border-bottom:1px solid ${LINE};font:16px/1.45 ${SANS};color:${r.struck ? MUTED : INK};vertical-align:top;${r.struck ? "text-decoration:line-through;" : ""}${WRAP}">${words}</td></tr>`;
+    const under = r.note ? `<div class="muted" style="margin-top:2px;font:15px/1.45 ${SANS};color:${MUTED};text-wrap:pretty;${WRAP}">${esc(r.note)}</div>` : "";
+    return `<tr>${tags ? `<td class="tg rule" width="1" style="width:1%;padding:11px 14px 11px 0;border-bottom:1px solid ${LINE};vertical-align:top;white-space:nowrap">${tag}</td>` : ""}<td class="${r.struck ? "muted" : "ink"} rule" style="padding:10px 0;border-bottom:1px solid ${LINE};font:16px/1.45 ${SANS};color:${r.struck ? MUTED : INK};vertical-align:top;${r.struck ? "text-decoration:line-through;" : ""}${WRAP}">${words}${under}</td></tr>`;
   }).join("");
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="rule" style="${join ? JOINED : RULED}">${rows}</table>`;
 };
@@ -155,7 +160,7 @@ const figureText = (f: Figure): string[] => {
   if (f.kind === "amount" || f.kind === "date") return [`${f.value}${f.note ? `, ${f.note[0]!.toLowerCase()}${f.note.slice(1)}` : ""}`];
   if (f.kind === "progress") return [f.note];
   if (f.kind === "changes") return f.rows.map((r) => (r.to === undefined || r.from === undefined ? r.text ?? r.to ?? "" : `${r.k}: ${r.from} → ${r.to}`));
-  return f.rows.map((r) => `${r.tag ? `${r.tag}: ` : ""}${r.v}${r.struck ? " (removed)" : ""}${r.href ? ` ${r.href}` : ""}`);
+  return f.rows.map((r) => `${r.tag ? `${r.tag}: ` : ""}${r.v}${r.struck ? " (removed)" : ""}${r.note ? `. ${r.note}` : ""}${r.href ? ` ${r.href}` : ""}`);
 };
 
 // Dark mode and the narrow-phone rows. The logo is HTML boxes so it recolors with the text: a mail app that force-inverts colors
@@ -256,7 +261,7 @@ export function shell(m: Pick<FactMail, "kicker" | "title" | "sub" | "preheader"
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="page" style="background:${PAPER}"><tr><td align="center" style="padding:20px 10px 24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:600px;background:#fff;border:1px solid ${LINE};border-radius:12px"><tr><td class="pad" style="padding:22px 24px 20px;text-align:left">
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="vertical-align:middle">${markHtml()}</td><td class="brand" style="vertical-align:middle;padding-left:8px;font-family:${MONO};color:${BRAND}">${wordmark(m.kicker)}</td></tr></table>
-<h1 class="ink" style="margin:0 0 ${m.intro?.length || !m.sub ? 14 : 18}px;font:700 22px/1.3 ${SANS};color:${INK};text-wrap:balance;${WRAP}"><bdi>${esc(m.title)}</bdi>${m.sub ? ` <span class="muted" style="display:block;font:400 15px/1.4 ${SANS};color:${MUTED};margin-top:4px;${WRAP}"><bdi>${esc(m.sub)}</bdi></span>` : ""}</h1>
+<h1 class="ink" dir="ltr" style="margin:0 0 ${m.intro?.length || !m.sub ? 14 : 18}px;font:700 22px/1.3 ${SANS};color:${INK};text-wrap:balance;${WRAP}">${rich(m.title)}${m.sub ? ` <span class="muted" style="display:block;font:400 15px/1.4 ${SANS};color:${MUTED};margin-top:4px;${WRAP}"><bdi>${rich(m.sub)}</bdi></span>` : ""}</h1>
 ${intro}${inner}
 ${footer}
 </td></tr></table></td></tr></table></body></html>`;
@@ -264,7 +269,7 @@ ${footer}
 
 /** A line of small print as HTML */
 const smallHtml = (l: SmallLine) =>
-  typeof l === "string" ? esc(l) : l.map((p) => (typeof p === "string" ? esc(p) : `<a class="lk" href="${esc(p.url)}" style="color:${BRAND};text-decoration:underline;white-space:nowrap">${esc(p.label)}</a>`)).join("");
+  typeof l === "string" ? rich(l) : l.map((p) => (typeof p === "string" ? rich(p) : `<a class="lk" href="${esc(p.url)}" style="color:${BRAND};text-decoration:underline;white-space:nowrap">${esc(p.label)}</a>`)).join("");
 /** The same line as plain text, with each link's address after its words */
 const smallText = (l: SmallLine) => (typeof l === "string" ? l : l.map((p) => (typeof p === "string" ? p : `${p.label} (${p.url})`)).join(""));
 

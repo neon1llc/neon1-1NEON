@@ -3,13 +3,13 @@
 // decisions in one message, at most one an hour. neon1 is told with the second reminder, to follow up.
 
 import {
-  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOwnOrg, isProspect, money, priceLine, priceOf, projectDecisions, signatureDecision, todayIn, undisputedOn, wants,
+  InvoiceFields, REMIND_BUSINESS_DAYS, askedToDecide, businessDaysBetween, dateIn, invoiceState, isOwnOrg, isProspect, dollars, money, priceLine, priceOf, projectDecisions, signatureDecision, todayIn, undisputedOn, wants,
   type ClientDecision, type ProposalFields, type Tenant,
   longDay,
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { alertNeon1 } from "../lib/alert.ts";
-import { factMail, subjectOf, type ListRow } from "../lib/factmail.ts";
+import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
 
 const ROW = "REMIND#decisions";
@@ -65,8 +65,17 @@ export function optionsEmail(o: { org: string; projectKey: string; proposal: str
   const rows: ListRow[] = o.quick
     ? o.after.map((x) => ({ v: x.title }))
     : [...added.map((x) => ({ tag: "Added", v: x.title })), ...edited.map((x) => ({ tag: "Edited", v: x.title })), ...removed.map((x) => ({ tag: "Removed", v: x.title, struck: true }))];
-  // A quote's price, worded as the portal words it; an option without numbers has none to show
-  const price = o.quick ? o.after.map((x) => (x.fields ? priceOf(x.fields) : undefined)).find((p) => p) : undefined;
+  // A quote leads with the money. One priced option is the figure; several keep the list with each price on its row.
+  // The price is worded as the portal words it, and an option without numbers has none to show
+  const priced = o.quick ? o.after.map((x) => ({ x, price: x.fields ? priceOf(x.fields) : undefined })) : [];
+  const only = priced.length === 1 ? priced[0]!.price : undefined;
+  let figure: Figure | undefined;
+  if (o.quick && only) {
+    const range = only.kind === "fixed" ? dollars(only.totalCents) : only.lowCents === only.highCents ? dollars(only.highCents) : `${dollars(only.lowCents)} to ${dollars(only.highCents)}`;
+    figure = { kind: "amount", value: range, note: `${only.kind === "fixed" ? "Fixed" : "Estimate"}, for ${priced[0]!.x.title}` };
+  } else if (rows.length) {
+    figure = { kind: "list", rows: o.quick ? priced.map(({ x, price }) => ({ v: x.title, ...(price ? { note: priceLine(price) } : {}) })) : rows };
+  }
   const intro = [...(rows.length ? [] : [`${summary}.`]), ...(o.named ? [] : [NAME_ONE])];
   const mail = factMail({
     kicker: "decision",
@@ -74,8 +83,8 @@ export function optionsEmail(o: { org: string; projectKey: string; proposal: str
     sub: `${o.projectKey} · ${o.org}`,
     preheader: `${o.projectKey}: ${summary}.`,
     intro,
-    figure: rows.length ? { kind: "list", rows } : undefined,
-    facts: [{ k: o.quick ? "Quote" : "Proposal", v: o.proposal.replace(/^(Proposal|Quote) /, "") }, ...(price ? [{ k: "Total", v: priceLine(price) }] : [])],
+    figure,
+    facts: [{ k: o.quick ? "Quote" : "Proposal", v: o.proposal.replace(/^(Proposal|Quote) /, "") }],
     action: { label: o.quick ? "Review the quote" : "Review the options", url: o.url },
     why: o.named ? `You're a decision maker for ${o.projectKey} on 1NEON.` : `You're an admin of ${o.org} on 1NEON.`,
     settingsUrl: o.settingsUrl,

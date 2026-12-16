@@ -8,7 +8,7 @@ import { SesMailer } from "../services.ts";
 import type { Attachment } from "../lib/mime.ts";
 import { neon1Only } from "../dev-guard.ts";
 import { bugMail, bugSubject } from "../lib/bugmail.ts";
-import { contactMail, contactSubject } from "../lib/contactmail.ts";
+import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { feedbackMail, feedbackSubject } from "../lib/feedbackmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
 import { messageMail } from "../lib/messagemail.ts";
@@ -32,7 +32,7 @@ export function samples(): Sample[] {
   const add = (name: string, as: SenderKind, m: { subject: string; text: string; html: string; replyTo?: string }, attachments?: Attachment[]) => out.push({ name, as, ...m, attachments });
 
   // neon1 Reach, Bugs, Feedback: the site's forms
-  const contact = { name: "Dana Kim", email: "dana@example.com", company: "Kim Dental", about: "Workflow automation, Security readiness and awareness", today: "Orders land in a shared sheet and someone retypes them into the billing system every Friday.", better: "One place for orders that the billing system reads.", timing: "This quarter", found: "LinkedIn", localTime: "Nov 19, 2026, 5:45 PM EST (22:45 UTC), America/New_York", at, zone: "America/New_York" };
+  const contact = { name: "Dana Kim", email: "dana@example.com", company: "Kim Dental", about: "Workflow automation, Security readiness and awareness", today: "Orders land in a shared sheet and someone retypes them into the billing system every Friday.", better: "One place for orders that the billing system reads.", timing: "This quarter", found: "LinkedIn", localTime: localTimeOf(at, "America/Los_Angeles"), at, zone: "America/New_York" };
   add("neon1-reach-contact", "requests", { subject: contactSubject(contact), ...contactMail(contact), replyTo: contact.email });
   const bug = { ref: "BUG-2KNJ49", where: "Neo chat", what: "The chat box stays open after I press Escape on my phone, and the page behind it scrolls.", email: "tomas@example.com", page: "https://neon1.tech/knowledge/", theme: "Sentinel, light", browser: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 Version/17.5 Mobile/15E148 Safari/604.1", viewport: "390x844", at: at.toISOString() };
   const shots = [{ name: "screenshot-1.png", type: "image/png", size: PNG.length, cid: "shot1@neon1" }];
@@ -52,7 +52,7 @@ export function samples(): Sample[] {
   // 1NEON Trial: other changes in a free account, and its check-ins
   add("1neon-trial-signin", "trial", noticeEmail({ ...free, action: "member.signedin", summary: "Dana Kim signed in", important: false, details }));
   add("1neon-trial-project", "trial", noticeEmail({ ...free, action: "project.created", summary: "Created KD-1 Billing sheet to system", projectKey: "KD-1", projectUrl: "https://dev.neon1.tech/1NEON/o/kim-dental/projects/KD-1", important: true, operator: false }));
-  add("1neon-trial-kept", "trial", noticeEmail({ ...free, action: "prospect.kept", summary: "Kim Dental was kept 30 more days, until January 18, 2027", important: false, operator: false }));
+  add("1neon-trial-kept", "trial", noticeEmail({ ...free, action: "prospect.kept", summary: "Kim Dental was kept 30 more days, until January 18, 2027", until: "January 18, 2027", important: false, operator: false }));
   add("1neon-trial-file", "trial", noticeEmail({ ...free, action: "doc.uploaded", summary: 'KD-1: Uploaded "orders-export.csv"', projectKey: "KD-1", projectUrl: "https://dev.neon1.tech/1NEON/o/kim-dental/projects/KD-1", important: true, operator: false }));
   const kim = { name: "Kim Dental" } as Tenant;
   add("1neon-trial-checkin", "trial", quietEmail(kim, "https://dev.neon1.tech/1NEON/", "nudge", "December 9, 2026", "https://dev.neon1.tech/1NEON/?signup=1"));
@@ -89,6 +89,8 @@ export function samples(): Sample[] {
   const after = [{ id: "a", title: "Weekly export", version: 2 }, { id: "b", title: "Nightly sync", version: 1 }] as never;
   const priced = [{ id: "b", title: "Nightly sync", version: 1, fields: { pricing: "fixed", cost: "$1,700 fixed" } }] as never;
   add("1neon-options-issued", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Proposal 0041-r2", before, after, named: true, quick: false, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
+  const pricedTwo = [{ id: "b", title: "Nightly sync", version: 1, fields: { pricing: "fixed", cost: "$1,700 fixed" } }, { id: "c", title: "Weekly export", version: 1, fields: { pricing: "estimate", rateCents: 15000, hoursLow: 20, hoursHigh: 24 } }] as never;
+  add("1neon-quote-two", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: pricedTwo, named: true, quick: true, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
   add("1neon-quote-ready", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: priced, named: true, quick: true, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
   const tipsOrg = { name: "Harborline Outfitters", slug: "harborline" } as Tenant;
   const unfinished = [{ p: { key: "FLOW-1", name: "Stock export" }, have: 4, missing: ["today", "measure"], last: at.toISOString() }] as never;
@@ -96,7 +98,7 @@ export function samples(): Sample[] {
   add("1neon-inactivity-reminder", "portal", { ...dormantEmail(tipsOrg, "December 16, 2026", "https://dev.neon1.tech/1NEON/o/harborline"), replyTo: "hello@neon1.tech" });
   add("1neon-chat-alert", "reach", chatAlertMail({ name: "Dana Kim", email: "dana@example.com", org: "Kim Dental", free: true, body: "Could we review the intake steps?", replyable: true, unread: 2, url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
   add("1neon-chat-reply", "portal", chatReplyMail({ body: "I can review the intake steps with you.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
-  add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "A message was reported", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
+  add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "Reported by Tomas Greer", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
   add("1neon-project-message", "portal", messageMail({ by: "Tomas Greer", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "The sample file is ready to review.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
   // Longer, odder, and more crowded cases: a decision list, three outlines, a long comment, a long name, right to left
   const needs = [{ title: "Approve the stock export", projectKey: "FLOW-1" }, { title: "Choose the label printer", projectKey: "FLOW-2" }, { title: "Sign the service agreement", projectKey: undefined }] as never[];
@@ -110,8 +112,10 @@ export function samples(): Sample[] {
   const long200 = "The export works for the weekly run, but the nightly one drops the last row when the file has more than 500 lines, and the billing sheet then shows a total that is off by one order. Could you check it before Friday?";
   add("1neon-client-comment-long", "portal", noticeEmail({ ...client, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false, itemTitle: "Stock export format", quote: long200 }));
   const longOrg = "Harborline Outfitters and Marine Supply Cooperative of the Northern Atlantic Coast, Limited";
+  add("1neon-client-file", "portal", noticeEmail({ ...client, action: "doc.uploaded", summary: 'FLOW-1: Uploaded "stock-export.csv"', ...project, important: true }));
   add("1neon-client-long-org", "portal", noticeEmail({ ...client, orgName: longOrg, action: "doc.uploaded", summary: 'FLOW-1: Uploaded "stock-export-nightly-sync-with-the-billing-system-2026-11-19-final-v3.csv"', ...project, important: true }));
   add("1neon-project-message-rtl", "portal", messageMail({ by: "ليلى حسن", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "ملف العينة جاهز للمراجعة. هل يمكنكم تأكيد التنسيق قبل يوم الجمعة؟", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
+  add("1neon-chat-flag-auto", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "Muted automatically for 24 hours: three refused messages", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at }));
   add("1neon-client-agreement", "portal", noticeEmail({ ...client, action: "agreement.signed", by: "Tomas Greer", summary: "Tomas Greer signed neon1's service agreement, edition 2.4, for Harborline Outfitters, confirming their authority to sign. Billing contact: Dana Kim", important: true }));
   return out;
 }
