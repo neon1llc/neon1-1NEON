@@ -110,7 +110,7 @@ describe("theme", () => {
 
 // Branded email: the mark once, subtle links, a copyable code, and a sign-off Gmail won't collapse
 describe("email", () => {
-  it("sends the invite with the mark, the portal link, and a timed sign-off", async () => {
+  it("sends the invite with the mark and the portal link", async () => {
     await call("priya@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/members/invite`, { people: [{ email: "x@y.example" }] });
     const mail = mailer.sent.at(-1)!;
     expect(mail.html.match(/neon1-mark-v6-mid\.png/g)).toHaveLength(1);
@@ -119,9 +119,10 @@ describe("email", () => {
     expect(mail.subject).toBe("Invitation: Harborline Outfitters, from Priya Raman");
     expect(mail.as).toBe("portal");
     expect(mail.replyTo).toBe("hello@neon1.tech");
-    expect(mail.html).toMatch(/>Sent<\/td><td[^>]*>.+ E[SD]T \(\d\d:\d\d UTC(, [A-Z][a-z]{2} \d+)?\)</);
-    expect(mail.text).toContain("stay in one place");
-    expect(mail.text).toContain("Why you got this:");
+    // The mail app shows when it came, so the mail carries no time row
+    expect(mail.html).not.toMatch(/>Sent<\/td>/);
+    expect(mail.text).toContain("Your projects, decisions, files, and invoices with neon1 are all there.");
+    expect(mail.text).toContain("Not expecting this? Ignore it.");
   });
 
   it("puts the sign-in code in one selectable piece with the send time in the subject", () => {

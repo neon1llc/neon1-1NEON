@@ -55,29 +55,31 @@ export function samples(): Sample[] {
   add("1neon-trial-kept", "trial", noticeEmail({ ...free, action: "prospect.kept", summary: "Kim Dental was kept 30 more days, until January 18, 2027", important: false, operator: false }));
   add("1neon-trial-file", "trial", noticeEmail({ ...free, action: "doc.uploaded", summary: 'KD-1: Uploaded "orders-export.csv"', projectKey: "KD-1", projectUrl: "https://dev.neon1.tech/1NEON/o/kim-dental/projects/KD-1", important: true, operator: false }));
   const kim = { name: "Kim Dental" } as Tenant;
-  add("1neon-trial-checkin", "trial", quietEmail(kim, "https://dev.neon1.tech/1NEON/", "nudge", "December 9, 2026", "https://dev.neon1.tech/1NEON/?signup=1", at));
-  add("1neon-trial-closing", "trial", quietEmail(kim, "https://dev.neon1.tech/1NEON/", "final", "December 9, 2026", "https://dev.neon1.tech/1NEON/?signup=1", at));
+  add("1neon-trial-checkin", "trial", quietEmail(kim, "https://dev.neon1.tech/1NEON/", "nudge", "December 9, 2026", "https://dev.neon1.tech/1NEON/?signup=1"));
+  add("1neon-trial-closing", "trial", quietEmail(kim, "https://dev.neon1.tech/1NEON/", "final", "December 9, 2026", "https://dev.neon1.tech/1NEON/?signup=1"));
 
   // 1NEON: client changes, to the people in the organization
   const project = { projectKey: "FLOW-1", projectUrl: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1" };
   const client = { orgName: "Harborline Outfitters", trial: false, ref: "C-0004", by: "Tomas Greer", byEmail: "tomas@example.com", at, url: portal, zone: "America/New_York", operator: false, settingsUrl: "https://dev.neon1.tech/1NEON/me" };
-  add("1neon-client-comment", "portal", noticeEmail({ ...client, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false }));
+  add("1neon-client-comment", "portal", noticeEmail({ ...client, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false, itemTitle: "Stock export format", quote: "Can the sample file carry the SKU in its first column? The billing sheet matches on it, and without it someone has to retype every row on Friday." }));
   add("1neon-client-update", "portal", noticeEmail({ ...client, action: "project.updated", summary: "FLOW-1: updated the project", ...project, important: false, changes: ["health At risk → On track", "next step Review the export → Send the sample file"] }));
   add("1neon-client-decision", "portal", noticeEmail({ ...client, by: "You", action: "decision.approved", summary: 'FLOW-1: approved A1 "Nightly stock sync" (version 2), signed by Tomas Greer', ...project, important: true }));
 
   // 1NEON Billing: invoices and payments
-  add("1neon-billing-invoice", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "invoice.issued", summary: "FLOW-1: issued INV-0007 for $1,200.00, due Dec 4, 2026", ...project, important: true, button: "See the invoice" }));
+  add("1neon-billing-invoice", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "invoice.issued", summary: "FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026", ...project, important: true, button: "See the invoice" }));
+  add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. Pay it from the invoice, or tell me which part you dispute", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-payment", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.failed", summary: "FLOW-1: the bank payment of $1,200.00 on INV-0007 didn't go through. $1,200.00 is still owed", ...project, important: true, button: "See the invoice" }));
+  add("1neon-billing-received", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.received", summary: "FLOW-1: $1,200.00 received on INV-0007, paid in full", ...project, important: true, button: "See the invoice" }));
 
   // neon1 Alerts: neon1's own copy of a client's changes
-  add("neon1-alerts-client", "alerts", noticeEmail({ ...client, operator: true, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false }));
+  add("neon1-alerts-client", "alerts", noticeEmail({ ...client, operator: true, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false, itemTitle: "Stock export format", quote: "Can the sample file carry the SKU in its first column?" }));
 
   // 1NEON: invitations
-  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "Pradeep Tathineni", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com", at }));
+  add("1neon-invite", "portal", inviteEmail({ orgName: "Harborline Outfitters", inviter: "Pradeep Tathineni", url: "https://dev.neon1.tech/1NEON/?email=dana%40example.com" }));
 
   // 1NEON Security: codes and sign-in method changes
   add("1neon-security-signin-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/1NEON/", at }));
-  add("1neon-security-email-code", "security", codeEmail({ kind: "email confirmation", title: "Confirm your email", says: "Your 1NEON confirmation code is", lead: "Enter it in 1NEON to confirm this address.", subject: "Confirm your email for 1NEON", code: "305918", portal: "https://dev.neon1.tech/1NEON/", at }));
+  add("1neon-security-email-code", "security", codeEmail({ kind: "email confirmation", title: "Confirm your email", says: "Your 1NEON confirmation code is", lead: "Enter it in 1NEON to confirm this address.", subject: "Confirm your email for 1NEON", code: "305918", portal: "https://dev.neon1.tech/1NEON/" }));
   add("1neon-security-passkey", "security", passkeyEmail({ url: "https://dev.neon1.tech/1NEON/me", email: "tomas@example.com", at }));
   add("1neon-security-factor-removed", "security", factorRemovedEmail({ url: "https://dev.neon1.tech/1NEON/me", what: "Your authenticator app", how: "removed", email: "tomas@example.com", at }));
 
@@ -85,8 +87,9 @@ export function samples(): Sample[] {
   add("1neon-decision-reminder", "portal", decisionEmail({ name: "Harborline Outfitters", slug: "harborline" } as Tenant, [{ title: "Approve the stock export", projectKey: "FLOW-1" } as never], true, "https://dev.neon1.tech/1NEON/", false));
   const before = [{ id: "a", title: "Weekly export", version: 1 }] as never;
   const after = [{ id: "a", title: "Weekly export", version: 2 }, { id: "b", title: "Nightly sync", version: 1 }] as never;
+  const priced = [{ id: "b", title: "Nightly sync", version: 1, fields: { pricing: "fixed", cost: "$1,700 fixed" } }] as never;
   add("1neon-options-issued", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Proposal 0041-r2", before, after, named: true, quick: false, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
-  add("1neon-quote-ready", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after, named: true, quick: true, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
+  add("1neon-quote-ready", "portal", optionsEmail({ org: "Harborline Outfitters", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: priced, named: true, quick: true, url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1", settingsUrl: "https://dev.neon1.tech/1NEON/me" }));
   const tipsOrg = { name: "Harborline Outfitters", slug: "harborline" } as Tenant;
   const unfinished = [{ p: { key: "FLOW-1", name: "Stock export" }, have: 4, missing: ["today", "measure"], last: at.toISOString() }] as never;
   add("1neon-outline-tip", "portal", outlineEmail(tipsOrg, unfinished, 1, "https://dev.neon1.tech/1NEON/"));
@@ -94,7 +97,22 @@ export function samples(): Sample[] {
   add("1neon-chat-alert", "reach", chatAlertMail({ name: "Dana Kim", email: "dana@example.com", org: "Kim Dental", free: true, body: "Could we review the intake steps?", replyable: true, unread: 2, url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
   add("1neon-chat-reply", "portal", chatReplyMail({ body: "I can review the intake steps with you.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
   add("1neon-chat-flag", "reach", chatFlagMail({ name: "Dana Kim", org: "Kim Dental", free: true, reason: "A message was reported", body: "Please review this link.", url: "https://dev.neon1.tech/1NEON/o/kim-dental/chat", at, zone: "America/New_York" }));
-  add("1neon-project-message", "portal", messageMail({ by: "Tomas Greer", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "The sample file is ready to review.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", at, zone: "America/New_York" }));
+  add("1neon-project-message", "portal", messageMail({ by: "Tomas Greer", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "The sample file is ready to review.", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
+  // Longer, odder, and more crowded cases: a decision list, three outlines, a long comment, a long name, right to left
+  const needs = [{ title: "Approve the stock export", projectKey: "FLOW-1" }, { title: "Choose the label printer", projectKey: "FLOW-2" }, { title: "Sign the service agreement", projectKey: undefined }] as never[];
+  add("1neon-decision-needed-three", "portal", decisionEmail({ name: "Harborline Outfitters", slug: "harborline" } as Tenant, needs, false, "https://dev.neon1.tech/1NEON/", false));
+  const three = [
+    { p: { key: "FLOW-1", name: "Stock export" }, have: 4, missing: ["today", "measure"], last: at.toISOString() },
+    { p: { key: "FLOW-2", name: "Label printing" }, have: 2, missing: ["today", "measure"], last: at.toISOString() },
+    { p: { key: "FLOW-3", name: "Returns desk" }, have: 5, missing: ["measure"], last: at.toISOString() },
+  ] as never;
+  add("1neon-outline-tips-three", "portal", outlineEmail(tipsOrg, three, 1, "https://dev.neon1.tech/1NEON/"));
+  const long200 = "The export works for the weekly run, but the nightly one drops the last row when the file has more than 500 lines, and the billing sheet then shows a total that is off by one order. Could you check it before Friday?";
+  add("1neon-client-comment-long", "portal", noticeEmail({ ...client, action: "comment.created", summary: 'FLOW-1: Tomas Greer commented on "Stock export format"', ...project, important: false, itemTitle: "Stock export format", quote: long200 }));
+  const longOrg = "Harborline Outfitters and Marine Supply Cooperative of the Northern Atlantic Coast, Limited";
+  add("1neon-client-long-org", "portal", noticeEmail({ ...client, orgName: longOrg, action: "doc.uploaded", summary: 'FLOW-1: Uploaded "stock-export-nightly-sync-with-the-billing-system-2026-11-19-final-v3.csv"', ...project, important: true }));
+  add("1neon-project-message-rtl", "portal", messageMail({ by: "ليلى حسن", org: "Harborline Outfitters", projectKey: "FLOW-1", projectName: "Stock export", body: "ملف العينة جاهز للمراجعة. هل يمكنكم تأكيد التنسيق قبل يوم الجمعة؟", url: "https://dev.neon1.tech/1NEON/o/harborline/projects/FLOW-1/updates", replyTo: "chat.thread.signature@reply.neon1.tech", settingsUrl: "https://dev.neon1.tech/1NEON/me#notifications" }));
+  add("1neon-client-agreement", "portal", noticeEmail({ ...client, action: "agreement.signed", by: "Tomas Greer", summary: "Tomas Greer signed neon1's service agreement, edition 2.4, for Harborline Outfitters, confirming their authority to sign. Billing contact: Dana Kim", important: true }));
   return out;
 }
 
