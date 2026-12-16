@@ -793,7 +793,7 @@ dialog.palette .dlg { padding: 0; }
 .todo-t { display: grid; gap: var(--sp-0); }
 .todo-t small { font-size: var(--fs-xs); color: var(--muted); }
 .todo-t small .small { font-size: inherit; }
-.todo-t small { display: flex; gap: var(--sp-1); min-width: 0; }
+.todo-t small { display: flex; align-items: baseline; gap: var(--sp-1); min-width: 0; }
 .todo-t small .mono { font: var(--fs-xs) var(--mono); flex: none; }
 /* The project's name gives way first, so the date and how late it is always show and a row stays two lines */
 .todo-pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
