@@ -206,7 +206,10 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
   .wk-c-prio { order: -1; }
   .wk-c { width: auto; }
   .wk-c:empty { display: none; }
-  .wk-c-deliv, .wk-c-part { flex-shrink: 1; }
+  /* Date, priority, and progress never shorten. One name follows, the deliverable else the part, and only it gives way */
+  .wk-c-prog, .wk-c-due, .wk-c-prio { flex: none; overflow: visible; text-overflow: clip; }
+  .wk-c-deliv, .wk-c-part { flex: 0 1 auto; }
+  .wk-c-deliv:not(:empty) ~ .wk-c-part { display: none; }
   .wk-c-prog, .wk-c-due { text-align: start; }
 }
 
