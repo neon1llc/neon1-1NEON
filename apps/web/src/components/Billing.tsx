@@ -10,7 +10,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
 import { api, DEMO, HttpError, NEW_TAB, send } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
-import { useDeleteItem } from "./ItemPanel.tsx";
+import { useDeleteItem } from "./deleteItem.ts";
 import { useOrg, useSession } from "./Shell.tsx";
 import { Dialog, Money, dateLabel, useToast } from "./ui.tsx";
 

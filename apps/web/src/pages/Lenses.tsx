@@ -11,12 +11,16 @@
 
 import type { Project } from "@1neon/domain";
 import { FileText, LayoutDashboard, Layers, ListChecks, MessagesSquare, Milestone } from "lucide-react";
+import { lazy, Suspense } from "react";
 import { NavLink } from "react-router";
-import { PageEditor } from "../components/PageEditor.tsx";
 import { pagesPath } from "../components/Write.tsx";
 import { useOrg } from "../components/Shell.tsx";
 import { lensName, type Lens } from "../lib/lensName.ts";
 import { prefs } from "../lib/prefs.ts";
+
+
+// The editor (TipTap, Yjs) loads only when the Page view opens, so Overview, Work, and Plan stay light
+const PageEditor = lazy(() => import("../components/PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
 
 
 /** The lenses, in the order the switch shows them. Updates is the project's conversation and what changed.
@@ -74,7 +78,9 @@ export function PageLens({ project: p }: { project: Project }) {
   const { org, canWrite } = useOrg();
   return (
     <section className="lens-page" aria-label="Project page">
-      <PageEditor path={`${pagesPath(org.id, p.id)}/main`} canEdit={canWrite && !p.archived} project={{ id: p.id, page: "main", archived: p.archived }} placeholder="Write anything about this project: what you need, notes from a call, ideas, links. Everyone on it sees your words as you type." />
+      <Suspense fallback={<p className="helper" role="status">Opening…</p>}>
+        <PageEditor path={`${pagesPath(org.id, p.id)}/main`} canEdit={canWrite && !p.archived} project={{ id: p.id, page: "main", archived: p.archived }} placeholder="Write anything about this project: what you need, notes from a call, ideas, links. Everyone on it sees your words as you type." />
+      </Suspense>
     </section>
   );
 }

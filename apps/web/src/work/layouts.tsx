@@ -5,12 +5,8 @@
 
 import type { LucideIcon } from "lucide-react";
 import { CalendarDays, ChartGantt, Kanban, List, Table } from "lucide-react";
-import type { ComponentType } from "react";
-import { BoardLayout } from "./BoardLayout.tsx";
-import { CalendarLayout } from "./CalendarLayout.tsx";
+import { lazy, type ComponentType } from "react";
 import { ListLayout } from "./ListLayout.tsx";
-import { SheetLayout } from "./SheetLayout.tsx";
-import { TimelineLayout } from "./TimelineLayout.tsx";
 import type { LayoutId, WorkLayoutProps } from "./types.ts";
 
 
@@ -21,6 +17,13 @@ export interface Layout {
   icon: LucideIcon;
   component: ComponentType<WorkLayoutProps>;
 }
+
+
+// List draws at once; the other four load the first time someone switches to them (WorkView wraps them in Suspense)
+const BoardLayout = lazy(() => import("./BoardLayout.tsx").then((m) => ({ default: m.BoardLayout })));
+const SheetLayout = lazy(() => import("./SheetLayout.tsx").then((m) => ({ default: m.SheetLayout })));
+const CalendarLayout = lazy(() => import("./CalendarLayout.tsx").then((m) => ({ default: m.CalendarLayout })));
+const TimelineLayout = lazy(() => import("./TimelineLayout.tsx").then((m) => ({ default: m.TimelineLayout })));
 
 
 /** Every layout that exists. List first: it is where a project opens until someone chooses another */

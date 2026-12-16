@@ -6,7 +6,7 @@
 
 
 import { RECORD_KINDS, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
-import { useMemo, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { ItemPanel, STATUS_WORDS, statusWord } from "../components/ItemPanel.tsx";
 import { useOrg, useSession } from "../components/Shell.tsx";
@@ -152,7 +152,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       </div>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator} onManageLabels={editable ? () => setManaging(true) : undefined} />
       {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
-      <Layout {...props} />
+      <Suspense fallback={<p className="helper" role="status">Opening…</p>}><Layout {...props} /></Suspense>
       </>}
       {openItem && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}
       {editable && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={p.id} labels={labels ?? []} items={items} />}

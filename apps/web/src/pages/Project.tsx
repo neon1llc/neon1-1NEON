@@ -5,12 +5,11 @@
 import { atEnd, ChangeFields, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
 import { WorkView } from "../work/WorkView.tsx";
-import { PlanLens } from "../plan/PlanLens.tsx";
 import { PlanGlance } from "../plan/PlanGlance.tsx";
 import { PageBrief, usePageBrief } from "../components/PageBrief.tsx";
 import { UpdatesLens } from "../components/Updates.tsx";
@@ -36,6 +35,10 @@ import { problem, useMembers, useProject, useProjects, useRefresh, useSubmit } f
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
 import { Act } from "../components/Act.tsx";
+
+
+// Plan loads when its view opens
+const PlanLens = lazy(() => import("../plan/PlanLens.tsx").then((m) => ({ default: m.PlanLens })));
 
 
 // Singular and plural labels for each kind of item
@@ -170,7 +173,7 @@ export function ProjectPage() {
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <UpdatesLens project={p} base={base} />}
       {lens === "work" && <WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} />}
-      {lens === "plan" && <PlanLens project={p} items={items} kindLabel={kindLabel} />}
+      {lens === "plan" && <Suspense fallback={<p className="helper" role="status">Opening…</p>}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
       <div className="slide-stage">
