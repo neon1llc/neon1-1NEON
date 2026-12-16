@@ -4,6 +4,7 @@
 // demo and the live playback.
 
 
+import { ScrollX } from "../components/ScrollX.tsx";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "react-router";
 import { EXAMPLE_TITLE, OUTLINE_CARRIES, OUTLINE_PARTS, readinessOf, type Layer, type OutlinePart } from "@1neon/domain";
@@ -112,13 +113,13 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
 /** A table the work produced, drawn in the portal's own table style */
 function PieceTable({ t }: { t: Table }) {
   return (
-    <div className="piece-scroll" tabIndex={0}>
+    <ScrollX label="Table" className="piece-scroll">
       <table className="piece-table">
         <thead><tr>{t.head.map((h, j) => <th key={h} className={t.rows.every((r) => typeof r[j] === "number") ? "num" : undefined}>{h}</th>)}</tr></thead>
         <tbody>{t.rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} className={typeof c === "number" ? "num" : undefined}>{c}</td>)}</tr>)}</tbody>
       </table>
       {t.foot && <p className="small muted">{t.foot}</p>}
-    </div>
+    </ScrollX>
   );
 }
 

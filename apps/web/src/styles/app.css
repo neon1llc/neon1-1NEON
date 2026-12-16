@@ -579,23 +579,14 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 .drop b { font: 600 var(--fs-ui) var(--mono); color: var(--accent); }
 .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 .chips .chip { display: inline-flex; align-items: center; gap: var(--sp-1); }
-.file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-1); border-bottom: 1px solid var(--line); }
-.file .meta { display: grid; min-width: 0; }
-.file .t { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.file .s { font: var(--fs-xs) var(--mono); color: var(--muted); }
 /* Why a file failed its check, under its name */
 .file .s.warn-text { color: var(--red); white-space: normal; }
 /* File and Actions headings over the rows, on the same columns */
 .files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 /* Actions: a fixed column for three closed buttons; one opening to its name grows leftward over the row
    (a solid fill, so it reads over the text) instead of narrowing the name, so nothing moves */
-.file .acts { position: relative; width: calc(var(--acts, 3) * 34px + (var(--acts, 3) - 1) * var(--sp-2)); height: 34px; }
-.file .acts .act-row { position: absolute; right: 0; top: 0; flex-wrap: nowrap; justify-content: flex-end; }
-.file .acts .act.open { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-.file .acts .act.danger.open { background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
 .badge.level svg { display: block; }
 .file-ask { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-top: var(--sp-2); }
-@media (max-width: 600px) { .file { grid-template-columns: auto minmax(0, 1fr); } .file .acts { grid-column: 1 / -1; justify-self: end; } }
 
 /* Phones, upright or sideways: action buttons and the notes beside them sit centered at the end of a page */
 @media (max-width: 900px) {
@@ -717,9 +708,6 @@ table.people .p-acts { width: calc(3 * 34px + 2 * var(--sp-2)); min-width: calc(
   table.people td.p-acts:empty { display: none; }
   table.people td:nth-child(4) .cell-line { flex-wrap: wrap; row-gap: var(--sp-1); }
 }
-@media (min-width: 721px) { table.people td.p-acts .act-row { position: absolute; right: var(--sp-3); top: 50%; translate: 0 -50%; justify-content: flex-end; } }
-table.people td.p-acts .act.open { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-table.people td.p-acts .act.danger.open { background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
 .eyebrow { font: var(--fs-xs) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin: 0 0 var(--sp-1); }
 .howto { margin: var(--sp-3) 0 var(--sp-4); padding-left: var(--sp-4); display: grid; gap: var(--sp-2); }
 /* Help sheet: from the right on wide screens, from the bottom on phones */
@@ -1295,7 +1283,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .example-picker a:hover { border-color: var(--accent); }
 /* A piece of the work itself: its kind, a note, and the table, scrolling inside the card on a phone */
 .piece-kind { margin: var(--sp-1) 0 var(--sp-1); }
-.piece-scroll { overflow-x: auto; margin-top: var(--sp-2); }
+.piece-scroll { margin-top: var(--sp-2); }
 .piece-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); min-width: 520px; }
 .piece-table th { text-align: left; font: var(--fs-xs) var(--mono); color: var(--muted); font-weight: 400; padding: var(--sp-1) var(--sp-3) var(--sp-1) 0; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
 .piece-table td { padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
@@ -1344,8 +1332,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { .bell-btn.breathing { animation: none; background: var(--accent-soft); } }
 /* The profile's notification choices: one row per kind for email; texts in their own block below */
 .notify { display: grid; gap: var(--sp-2); }
-.notify-table-scroll { max-width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-inline: contain; }
-.notify-table-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .notify-table { width: 100%; border-collapse: collapse; }
 .notify-table th, .notify-table td { padding: var(--sp-2) var(--sp-1); border-top: 1px solid var(--line); text-align: left; vertical-align: middle; font-weight: 400; }
 .notify-table thead th { border-top: 0; font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
@@ -2919,6 +2905,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   background: linear-gradient(to right, var(--scroll-bg) 30%, transparent) left center / 24px 100% no-repeat local, linear-gradient(to left, var(--scroll-bg) 30%, transparent) right center / 24px 100% no-repeat local,
     linear-gradient(to right, var(--line-strong), transparent) left center / 6px 100% no-repeat scroll, linear-gradient(to left, var(--line-strong), transparent) right center / 6px 100% no-repeat scroll; }
 .scroll-x::-webkit-scrollbar { display: none; }
+/* A table or other block in it wraps its own text, and the region shows a focus ring when the keyboard reaches it */
+.scroll-x-block { white-space: normal; max-width: 100%; }
+.scroll-x:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 /* A pill sizes to its label and centers it, whatever height it is given */
 .chip { display: inline-flex; align-items: center; justify-content: center; }
 .talk-flag { font-weight: 600; color: var(--amber, var(--muted)); }
@@ -3028,15 +3017,17 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* The action button (components/Act.tsx): a round icon that opens sideways to its name on the first press and acts
    on the second. Danger actions (suspend, deactivate) take red once open. --act-h is its one size */
 .vm-acts, .act-row { display: inline-flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
-.act { --act-h: 34px; display: inline-flex; align-items: center; justify-content: center; height: var(--act-h); min-width: var(--act-h); padding: 0 var(--sp-2); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; }
+.act-slot { --act-h: 34px; position: relative; display: inline-block; flex: none; width: var(--act-h); height: var(--act-h); }
+.act { display: inline-flex; position: absolute; inset-block-start: 0; inset-inline-end: 0; align-items: center; justify-content: flex-end; height: var(--act-h); min-width: var(--act-h); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; flex: none; box-sizing: border-box; }
 .act:hover, .act:focus-visible { color: var(--accent); border-color: var(--accent); }
-.act.open { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-.act.danger.open { color: var(--red); border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); }
+.act.open { z-index: 3; color: var(--accent); border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); box-shadow: var(--shadow-pop); }
+.act.danger.open { color: var(--red); border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, var(--panel)); }
 .act:disabled { opacity: .45; cursor: not-allowed; }
-.act-l { display: grid; grid-template-columns: 0fr; transition: grid-template-columns var(--t-base) var(--ease), margin var(--t-base) var(--ease); }
-.act-l > span { min-width: 0; overflow: hidden; white-space: nowrap; font: 500 var(--fs-xs) var(--mono); }
-.act.open .act-l { grid-template-columns: 1fr; margin-right: var(--sp-1); }
-@media (pointer: coarse) { .act { --act-h: 44px; padding: 0 var(--sp-3); } }
+.act svg { flex: none; margin-inline-end: calc((var(--act-h) - 17px) / 2); }
+.act-l { display: block; max-width: 0; overflow: hidden; transition: max-width var(--t-base) var(--ease), margin var(--t-base) var(--ease); }
+.act-l > span { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font: 500 var(--fs-xs) var(--mono); }
+.act.open .act-l { max-width: calc(var(--sp-7) * 2); margin-inline: var(--sp-3) var(--sp-1); }
+@media (pointer: coarse) { .act-slot { --act-h: 44px; } }
 
 /* The grid: 12 columns (4 on a phone), rows of 24px, and the gap between cards, read by HomeGrid.tsx.
    Cards are placed by transform (react-grid-layout's way), so making room is one CSS glide, never a jump */
@@ -3621,3 +3612,35 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .file .s .page-tag { width: auto; height: auto; padding: 0 var(--sp-1); margin-right: var(--sp-1); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .reader { max-height: 60vh; overflow: auto; margin: var(--sp-3) 0; overflow-wrap: anywhere; }
 .reader > * + * { margin-top: var(--sp-2); }
+
+
+/* --- One row pattern: every list with row separators (Files, People, ...) ---
+   The lead (icon or avatar) sits on line one with the title; the meta lines sit under the title on its left edge
+   with one title-to-meta gap; the actions end the row (on a phone a row with a long list of them may take a trailing
+   row of their own). The row's padding is the same above and below, so a control never touches a separator.
+   The body's lines are the row grid's own, so the lead centers on line one whatever the lines below hold */
+.rp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
+.rp > .rp-lead { grid-column: 1; grid-row: 1; display: grid; place-items: center; }
+.rp > .rp-body { display: contents; }
+.rp > .rp-body > * { grid-column: 2; min-width: 0; justify-self: start; }
+.rp > .rp-body > :first-child { grid-row: 1; }
+.rp > .rp-body > * + * { margin-top: var(--sp-0); }
+.rp > .rp-acts { display: flex; justify-content: flex-end; grid-column: 3; grid-row: 1 / span 4; }
+.rp .rp-t { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.rp .rp-s { font: var(--fs-xs) var(--mono); color: var(--muted); min-width: 0; }
+.file .rp-t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.rp-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+/* A person: name and access on line one (access in a column of its own width, so it lines up from person to person), email and last seen on line two */
+.rp-person .rp-body > * { justify-self: stretch; }
+.rp-line1 { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; }
+.rp-role { width: calc(var(--sp-7) * 2); display: flex; align-items: center; justify-content: flex-start; }
+.rp-role select { width: 100%; }
+.rp-line2, .rp-line3 { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-2); align-items: center; }
+.rp-email { overflow-wrap: anywhere; }
+.rp-person.gone :is(.rp-t, .rp-s) { color: var(--muted); }
+/* A row with no actions has no trailing row */
+.rp > .rp-acts:not(:has(.act)) { display: none; }
+/* Files on a phone: the actions make a trailing row, the same padding below as the row has above */
+@media (max-width: 600px) {
+  .rp.rp-wrap > .rp-acts { grid-column: 1 / -1; grid-row: auto; justify-self: end; margin-top: var(--sp-2); }
+}

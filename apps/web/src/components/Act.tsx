@@ -36,6 +36,8 @@ export function Act({ icon: Icon, label, run, tone, disabled, title, className, 
     return () => { removeEventListener(ARM, other); document.removeEventListener("pointerdown", away, true); document.removeEventListener("keydown", esc); };
   }, [armed, id]);
   return (
+    // The slot keeps the circle's footprint: the open label grows leftward over its neighbors (lifted by a shadow), so nothing beside it moves
+    <span className="act-slot">
     <button ref={ref} type="button" className={`act${armed ? " open" : ""}${tone ? ` ${tone}` : ""}${className ? ` ${className}` : ""}`} disabled={disabled}
       // A longer title (the record it acts on) is also what a screen reader hears
       aria-label={armed ? `${title ?? label}: press again` : title ?? label} title={title ?? label}
@@ -53,6 +55,7 @@ export function Act({ icon: Icon, label, run, tone, disabled, title, className, 
       }}>
       <span className="act-l"><span>{label}</span></span><Icon size={15} aria-hidden="true" />
     </button>
+    </span>
   );
 }
 

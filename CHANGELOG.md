@@ -5,6 +5,10 @@
 ## Unreleased
 
 ### Added
+- One row pattern for lists with row separators (Files, People): the icon or avatar sits beside the title, details sit under it on its left edge with one gap, and actions end the row or take a row of their own on a phone, with the same padding above and below so nothing touches a separator.
+- People on a phone: avatar; name and access on one line; job title, email and last seen under the name; links on a line of their own; actions at the end. The access menu and the super tag line up from person to person.
+- Round action buttons keep one size and grow leftward over their neighbors when pressed, lifted by a shadow, so nothing beside them moves. Escape, a press elsewhere, or doing the action puts the name away.
+- Wide tables (notification choices, a work example's table, tables in a page) scroll sideways with a shadow on the side that has more, which goes away at that edge, and the keyboard scrolls them.
 - Work items take a priority (urgent, high, medium, low, or none, the default), a start date beside the due date that can't come after it, and labels. A project's labels have a name, a color from the portal's own, and an optional parent label. Items made before this read as priority none with no labels.
 - Sub-items: an item can sit under another, down five levels, and a parent shows how many of its sub-items are done. Cancelled ones aren't counted, and an item can't be put under itself or anything beneath it. neon1 can record estimated and logged hours on each item, and they add up through its parents to a proposal option.
 - Relations between items: blocks, blocked by, relates to, and duplicate of. Each pair is stored once and reads from both items.

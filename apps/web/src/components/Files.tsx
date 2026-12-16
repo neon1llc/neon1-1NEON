@@ -7,7 +7,7 @@ import { fileLimitsLine } from "../lib/prospect.ts";
 import { Building2, Download, Folder, FolderInput, PenLine, RotateCw, Trash2, X } from "lucide-react";
 import { fileState, PROSPECT_ACCEPT, proposalRef, revisions, VIEWABLE, type DocumentRecord, type FileState, type Item, type Layer } from "@1neon/domain";
 import { proposalRefOf } from "../lib/docx.ts";
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { api, HttpError, openable, send } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { useOrg, useSession } from "./Shell.tsx";
@@ -351,17 +351,17 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
       </Dialog>
       <div className="files-head" aria-hidden="true"><span>File</span><span>Actions</span></div>
       {list.map((d) => (
-        <div className="file" key={d.id} id={`doc-${d.id}`}>
+        <div className="file rp rp-wrap" key={d.id} id={`doc-${d.id}`}>
           {/* Where it's filed, at a glance: a project or the organization. The words under the name say which, and the phase */}
-          <span className="badge level" aria-hidden="true" title={d.projectId ? (d.layer ? `Project, ${layerName(d.layer)}` : "Project") : "Organization"}>{d.projectId ? <Folder size={12} /> : <Building2 size={12} />}</span>
-          <div className="meta">
+          <span className="rp-lead badge level" aria-hidden="true" title={d.projectId ? (d.layer ? `Project, ${layerName(d.layer)}` : "Project") : "Organization"}>{d.projectId ? <Folder size={12} /> : <Building2 size={12} />}</span>
+          <div className="rp-body meta">
             {/* A ready file's name opens it, like other titles; others are plain text until they're ready */}
-            {fileState(d) === "ready" ? <button type="button" className="t item-open" onClick={() => void (isMd(d) ? read(d) : view(d))} title={isMd(d) ? "Read it here" : VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t">{d.name}</span>}
-            <span className="s">{d.pageId && <span className="badge page-tag" title="Saved from a page">Page</span>}{dots(placement(d, projectName), size(d.size), ago(d.createdAt), STATE_NOTE[fileState(d)], d.scan === "skipped" && fileState(d) === "ready" && "not scanned (test site)")}</span>
-            {(d.state === "failed" || d.state === "rejected") && <span className="s warn-text">Not available: {fileProblem(d)}</span>}
+            {fileState(d) === "ready" ? <button type="button" className="t rp-t item-open" onClick={() => void (isMd(d) ? read(d) : view(d))} title={isMd(d) ? "Read it here" : VIEWABLE.has(d.contentType) ? "Open in a new tab" : "Download"}>{d.name}</button> : <span className="t rp-t">{d.name}</span>}
+            <span className="s rp-s">{d.pageId && <span className="badge page-tag" title="Saved from a page">Page</span>}{dots(placement(d, projectName), size(d.size), ago(d.createdAt), STATE_NOTE[fileState(d)], d.scan === "skipped" && fileState(d) === "ready" && "not scanned (test site)")}</span>
+            {(d.state === "failed" || d.state === "rejected") && <span className="s rp-s warn-text">Not available: {fileProblem(d)}</span>}
           </div>
           {/* Round action buttons: the first press shows the name, the second acts. Move and Delete then ask */}
-          <span className="acts" style={{ "--acts": d.pageId ? 4 : 3 } as CSSProperties}>
+          <span className="acts rp-acts">
             <Acts>
               {d.pageId && <Act icon={PenLine} label="Edit in Pages" title={`Edit ${d.name} in Pages`} run={() => write.open({ pid: d.projectId, id: d.pageId! })} />}
               <Act icon={Download} label={fileState(d) === "checking" ? "Checking…" : "Download"} title={`Download ${d.name}`} disabled={fileState(d) !== "ready"} run={() => void download(d)} />

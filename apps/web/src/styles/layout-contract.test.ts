@@ -212,3 +212,23 @@ describe("the end of a portal page", () => {
     expect(css).not.toMatch(/\.content \{ padding-bottom: calc\(84px/);
   });
 });
+
+describe("the one row pattern", () => {
+  it("puts a row's lead on line one and its details under the title, with equal padding above and below", () => {
+    expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) var\(--sp-1\);/);
+    expect(css).toContain(".rp > .rp-body { display: contents; }");
+    expect(css).toContain(".rp > .rp-acts:not(:has(.act)) { display: none; }");
+    for (const file of ["../components/Files.tsx", "../pages/People.tsx"]) expect(readFileSync(join(__dirname, file), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
+  });
+  it("keeps a round action's footprint fixed and grows its name leftward over its neighbors", () => {
+    expect(css).toMatch(/\.act-slot \{[^}]*width: var\(--act-h\); height: var\(--act-h\);/);
+    expect(css).toMatch(/\.act \{[^}]*position: absolute; inset-block-start: 0; inset-inline-end: 0;/);
+    expect(css).toMatch(/\.act\.open \{[^}]*box-shadow: var\(--shadow-pop\)/);
+    expect(css).toContain("@media (pointer: coarse) { .act-slot { --act-h: 44px; } }");
+    expect(css).toMatch(/prefers-reduced-motion: reduce\)[^\n]*\.act-l/);
+  });
+  it("scrolls a wide table sideways with the shared edge shadow", () => {
+    expect(css).toContain(".scroll-x-block { white-space: normal; max-width: 100%; }");
+    expect(readFileSync(join(__dirname, "../components/ScrollX.tsx"), "utf8")).toContain('role="region"');
+  });
+});

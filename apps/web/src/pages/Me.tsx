@@ -3,6 +3,7 @@
 // then two-step verification, the tutorial, and signing out (each takes effect right away).
 
 
+import { ScrollX } from "../components/ScrollX.tsx";
 import type { User } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
 import type { SmsState } from "../lib/types.ts";
@@ -336,7 +337,7 @@ export function MePage() {
         {/* Each notification kind keeps its email and text choices together */}
         <div className="card small notify" id="notifications">
           <header className="card-top"><h2 className="card-h">Notifications</h2><p>Everything shows under the bell. Choose what also reaches you by email or text. Important ones email you by default.</p></header>
-          <div className="notify-table-scroll" role="region" aria-label="Notification delivery preferences" tabIndex={0}>
+          <ScrollX label="Notification delivery preferences">
             <table className="notify-table">
               <thead><tr><th scope="col">When</th><th scope="col">Email</th><th scope="col">Text</th></tr></thead>
               <tbody>
@@ -354,7 +355,7 @@ export function MePage() {
                 })}
               </tbody>
             </table>
-          </div>
+          </ScrollX>
           {!noTexts && <div role="group" aria-labelledby="texts-title" className="notify-texts" id="texts">
             <h3 className="notify-texts-title" id="texts-title">Text messages</h3>
             {/* Consent is distinct from proving the number; the setup message asks for an explicit YES reply */}

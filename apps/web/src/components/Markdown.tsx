@@ -3,6 +3,7 @@
 // strings, so nothing is injected.
 
 
+import { ScrollX } from "./ScrollX.tsx";
 import { ownSite } from "../lib/site.ts";
 import { OutLink } from "./OutLink.tsx";
 import { Fragment, type ReactNode } from "react";
@@ -142,12 +143,12 @@ export function Markdown({ source, mark }: { source: string; mark?: RegExp }) {
         }
         if (b.kind === "table") {
           return (
-            <div key={`t${i}`} tabIndex={0} style={{ overflowX: "auto", position: "relative" }}>
+            <ScrollX key={`t${i}`} label="Table">
               <table className="people">
                 <thead><tr>{b.head.map((c, j) => <th key={j}>{inline(c, j, mark)}</th>)}</tr></thead>
                 <tbody>{b.rows.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j}>{inline(c, ri * 100 + j, mark)}</td>)}</tr>)}</tbody>
               </table>
-            </div>
+            </ScrollX>
           );
         }
         return <p key={`p${i}`}>{b.lines.map((p, j) => <Fragment key={j}>{j > 0 && <br />}{inline(p, i * 10 + j, mark)}</Fragment>)}</p>;

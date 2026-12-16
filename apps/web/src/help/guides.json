@@ -242,7 +242,8 @@
    "howto": [
     "Admins invite by email, resend an invitation, change access, and deactivate or reactivate people.",
     "Inviting and access changes ask you to confirm it's you.",
-    "A suspended account reads only. Its owner, or an admin, can ask to recommission it."
+    "A suspended account reads only. Its owner, or an admin, can ask to recommission it.",
+    "Each person is one row: name and access on the first line, email and when they were last seen under the name, and their actions at the end. Press a round action once to see its name, again to do it; Escape or a press elsewhere puts it away."
    ],
    "tour": [
     {
