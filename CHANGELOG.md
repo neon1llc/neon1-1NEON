@@ -79,6 +79,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Help and Neo's portal guide are rebuilt from neon1-corpus `content-clean` (3d1ce03). The FAQ drops 24 answers the ? page help already gives (94 questions to 70), page help adds a few lines (a proposal's number and revision prompt, where Workbench is chosen, files shared across the organization), and the Knowledge Center cuts reach Neo. The guide is 116,695 of its 120,000 characters.
 - The old Board and Timeline addresses, and a Board or Timeline you had chosen, open Work on that layout.
 - Phases read as words everywhere outside the NEON view.
 - A project's Needs leads with the decision in force, earlier ones under one fold.

@@ -16,9 +16,6 @@ When sign-up is open, choose **Create an account** on the sign-in screen. Otherw
 ### I didn't get the sign-in code.
 Check spam or promotions, wait a minute, then choose **Send a new code**. A code works for a few minutes, in the browser that asked. [Watch it](/1NEON/live?play=invite).
 
-### Is there a tour?
-Yes, at your first sign-in. Replay it from **?** or your profile. [Watch it](/1NEON/live?play=invite).
-
 ### What do I do first in a new account?
 Outline up to three projects, then ask for an assessment under **Next step** on Home. **Get to know 1NEON** links to a sample project, a walkthrough, the demo, and these FAQs. [Watch it](/1NEON/live?play=free).
 
@@ -37,16 +34,10 @@ No. The assessment and the call are separate ways in. **Next step** has **Book a
 ### Will I get emails about my outline?
 In a new account, yes: while an outline is unfinished and nothing is waiting for me, tips arrive about 3 and 7 days after your last change, then no more. Turn them off under **Outline tips** in your profile's **Notifications**. Clients don't get them unless they turn them on.
 
-### How do I hide or bring back Get to know 1NEON?
-On Home, open **View** and switch it under Shortcuts. Your profile also brings it back, under Help.
-
 ## Projects and the four phases
 
 ### What are Needs, Execute, Observe, and Normalize?
 The four phases of every project. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** makes it the normal way you work: handover, training, and care. [Watch it](/1NEON/live).
-
-### What is the NEON path?
-The row of four phases at the top of every project: Needs, Execute, Observe, Normalize. The lit one is where the project stands, with its lane and how long it has been there. Tap a phase to open its work.
 
 ### What are Overview, Page, Updates, Work, Plan, and NEON?
 Six ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Work lists its items, with a Board and a Timeline one tap away. Plan shows what's being delivered and in which parts, with progress. NEON opens each phase's work. Everyone sees the same work, and your pick is remembered.
@@ -59,33 +50,11 @@ Open an item. Labels group work, and one can sit under another. Relations say wh
 
 ### What happens to a request?
 neon1 accepts it, snoozes it to a day, marks it a duplicate, or declines it with a reason. You see the answer on the request.
-
-### Can notes in a page become tasks?
-Yes. In a project's **Page**, select the words or put the cursor on the line, then press **Make a to-do**. The task shows in Work, its chip in the page shows its current status, and the task links back to the page.
-
-### How do I link an item in a page?
-Type **#** in a project's **Page** and pick one of the project's items. The link shows the item's status and opens it. **Add call notes** starts a call's notes with today's date and lines for who was there, what was decided, and the actions.
-
 ### What can search find?
 Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more.
 
-### What is a risk?
-Something that could stop the agreed result. Add one under **Execute** with how likely it is, how bad it would be, and what's being done about it. Its date is the next review, and it stays open until it's dealt with.
-
 ### Where is a status report?
 On a project's **Overview**, under Status. It's one page you can print or download as Word: where the project stands, what was done, what's next, and what's needed from you.
-
-### What is Kickoff?
-A short list on a project's **Overview** once an option is approved: what's still to settle before the work is under way, such as a target date or the first milestone. Each line opens the place to settle it, and the list goes away when all are settled.
-
-### How is a change to the agreed time or cost approved?
-A change under **Execute** that moves the time or cost asks the decision maker for their initials, then **Approve with initials**. Until then it can't be marked done. Editing its time or cost asks for approval again.
-
-### Where do I see care hours?
-On the project's **Overview** and beside the care plan under **Normalize**: the hours used this month against the hours the plan includes.
-
-### What is the closeout record?
-One page for a project that has been handed over or ended: what was agreed, approved changes, what was accepted and by whom, results against their targets, files, anything still open, and care from here. Open it from **Delivery and review**, then print it or download it as Word.
 
 ### What should I do first on a project?
 Read **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](/1NEON/live?play=propose).
@@ -105,9 +74,6 @@ What a project of one type starts with in a workflow: what each lane asks before
 ### What if we rename, reorder, or remove lanes?
 Projects follow the new names and order. A hidden lane still shows while a project is in it, and a project in a removed lane moves to the nearest lane in the same phase. The lane you mark as Decide still asks for an approved option, and Closed still ends a project.
 
-### What do Phases and Lanes do on the board?
-**Lanes** shows each workflow's own columns, one board per workflow in use. **Phases** puts every project under Needs, Execute, Observe, or Normalize, whatever its workflow.
-
 ### How do I tell you what I need?
 On the **Needs** tab, tap **Add request** and finish a sentence with a few taps. Only the first choice is required. **Define another need** adds more. [Watch it](/1NEON/live?play=needs).
 
@@ -117,35 +83,17 @@ No. Each section shows an example and one-tap suggestions, and a short answer is
 ### How do I know when something changes?
 The bell glows. Tap it to see what changed and who changed it. Important changes also email you, and you choose which under **Notifications** in your profile. [Watch it](/1NEON/live?play=listen).
 
-### How do I comment or change an item?
-Tap its title to open its status, owner, due date, details, and comments, which your whole organization sees. Status, owner, and due date save as you change them. Title and details save with **Save**. [Watch it](/1NEON/live?play=build).
-
 ### How do I check something off?
 Tick the box beside it. A choice between options counts once one is approved, and a measure at its target. Status updates, decisions, and uploaded files don't count, but a **File needed** does, ticked when you send it. [Watch it](/1NEON/live?play=handover).
 
 ### How do I delete something?
 Use the trash button or **Delete** in its panel, and confirm. Approved options and decisions can't be deleted, since they record what was agreed. Files can be deleted by their uploader and admins.
 
-### What does the board show?
-Every project as a card, under its phase with **Phases** or in its lane with **Lanes**. In Lanes, hold a card to move it, or use its **Move to** menu. Move a closed project back the same way, or choose **Reopen** on it. [Watch it](/1NEON/live?play=build).
-
 ### What does the timeline show?
 Under **Projects**, **Timeline** draws each project from start to target date. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
 
-### How do I start a project?
-Choose **New project**, pick the kind of work, and name it. Add the rest now or later. [Watch it](/1NEON/live?play=start).
-
 ### Is there a simpler way for a small job?
 Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**, and you sign once. When it's fixed, you accept that one step with your signature, and I send one invoice. Your organization still signs the service agreement once before its first approval.
-
-### What is a Workbench?
-A way to run a project as one shared page for notes, to-dos, and files, instead of on NEON's phases. It stays open until someone chooses **Mark done** under **Next step**. Editors switch either way on the project's **Overview** with **Run as a Workbench** or **Run on NEON's phases**, and the decision maker can choose it when approving an option. Every item, file, and record stays.
-
-### What is the calendar on Home?
-Due dates, milestones, project targets, and your organization's events, a month at a time. Choose a day to see them. Editors add leave, closures, meetings, or care plan dates, one-off or repeating. [Watch it](/1NEON/live?play=calendar).
-
-### Where are the charts?
-On Home, under Visuals in View: finished per week, project health, and delivery (open and overdue work, on-time finishes, days to a decision, measures at target), beside projects at a glance and by phase. Hover a number for how it's counted. [Watch it](/1NEON/live?play=observe).
 
 ## Proposals, decisions, and signing
 
@@ -154,9 +102,6 @@ My options are issued together as a numbered proposal, such as 0039-r1, each opt
 
 ### How do I approve an option?
 On **Needs**, compare the options and choose **Approve this option**. Add any conditions, type your full name, and tick the box. Your typed name is your signature. The approval records the option's terms as shown (ID, description, price and whether it's fixed or an estimate, hours, rate, timeline, outside costs, and purchases) with your name and the time. To ask for a change, comment on the option or send a marked-up proposal. [Watch it](/1NEON/live?play=decide).
-
-### Can I download the proposal?
-Yes. **Read the proposal**, under the options, puts everything on one page. **Print or save as PDF** keeps a copy, and **Download Word** gives one to mark up. Each page carries the number, such as 0039-r1. Approving in 1NEON counts the same as signing on paper. [Watch it](/1NEON/live?play=decide).
 
 ### How do I suggest changes to a proposal?
 Comment on an option, or mark up the Word download and upload it to **Files**. When 1NEON asks "Is this a revision of Proposal 0039-r1?", choose **Yes**. neon1 answers with the next revision. [Watch it](/1NEON/live?play=decide).
@@ -184,14 +129,8 @@ neon1's 1 to 5 rating of each option, where more dots is always better. **Cost**
 
 ## Files
 
-### How do I send a file?
-Use **Upload** next to a file I asked for, or upload in **Files**. Files filed at **Organization level** belong to your whole organization. Choose a project to file under it, in one of its phases or at **Project level** for the project as a whole. [Watch it](/1NEON/live?play=listen).
-
 ### What does Save to Files do with a page?
 It keeps one file for the page, named for it. Save again and the same file is updated; rename the page and the file follows. In **Files** it has a **Page** tag, opens to read with its checklist boxes, and **Edit in Pages** goes back to the page. The page shows **Saved to Files** and when. If you delete the page, the file stays as an ordinary file.
-
-### Can I move a file later?
-Yes. Choose **Move** on a file and pick Organization level, a project, or a phase. Only where it's listed changes.
 
 ### Are files safe?
 Every file is virus-checked before anyone can download it and stays private to your organization.
@@ -203,9 +142,6 @@ A free account holds up to 10 files, 10 MB each and 50 MB in all. A client accou
 
 ### What can viewers, editors, and admins do?
 Viewers read and comment. Editors also add and change work. Admins also invite people and change access and settings. [Watch it](/1NEON/live?play=team).
-
-### How do I invite someone?
-Admins choose **Invite people** on **People**, and the person gets an email link. If it didn't go out or got lost, choose **Resend**. [Watch it](/1NEON/live?play=team).
 
 ### Can 1NEON text me?
 Once texts are on. Add your mobile number on your profile, agree to texts, save, and type the code 1NEON texts you. Texts say only that something new is waiting, with a link, and never name your organization, projects, or files. Reply STOP to turn them off. [Watch it](/1NEON/live?play=texts).
@@ -223,10 +159,6 @@ A sign-in with your face, fingerprint, or device PIN instead of a code. It's phi
 
 ### How do I change my name or the look?
 Open your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. The theme and dark mode switches are at the bottom of the menu. [Watch it](/1NEON/live?play=profile).
-
-### How do I sign out?
-Open the menu, tap the sign-out icon at the top, then tap **Sign out**. Or choose **Sign out** on your profile.
-
 ### I lost my phone or my authenticator app.
 You can still sign in with an emailed code. The second step is only for admin actions. If you have another method, confirm with it, then remove the lost one and add a new one. If you've lost every method, email [hello@neon1.tech](mailto:hello@neon1.tech) from your account's address. Email alone isn't enough, since a stolen mailbox is what the second step guards against, so I confirm who you are by calling a number already on record (never one from the email), plus another admin's written OK if your organization has one. Then I remove the lost methods, record it, and email you. Only admin actions wait meanwhile. There's no self-service reset.
 
@@ -253,14 +185,8 @@ The high end is the most you pay for the approved work. Hours past it are listed
 ### Where are invoices and payments?
 In **Invoices**, under Execute, with what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).
 
-### How do I pay an invoice?
-Choose **Pay**. Stripe's hosted page opens for bank transfer (ACH, preferred) or card, and 1NEON never sees your details. A card shows as paid within a minute. A bank transfer shows as started that day and paid once it clears, usually in a few business days. Check, Zelle, or wire work too, with the invoice number in the memo, and neon1 records them on arrival. [Watch it](/1NEON/live?play=pay).
-
 ### What if my bank payment doesn't go through?
 No money moved. The invoice reopens with the failed payment listed, and 1NEON tells you and neon1 that day. Choose **Pay again** or another way to pay. Nothing is added to what you owe.
-
-### Do I get a receipt?
-The invoice is your receipt. Once paid it reads **Paid in full**, with each payment's date, amount, and method, and prints or saves as a PDF. Billing contacts are also emailed when a payment arrives.
 
 ### Is there a fee for paying by card, or for paying late?
 No. The total is what you pay, however you pay, with no card surcharge, late fee, or interest. A late invoice shows as overdue, and you get a reminder the business day after it's due. Once an undisputed amount is more than 7 days overdue, neon1 may pause the affected work after at least 2 business days' written notice to pay.
