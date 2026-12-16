@@ -4,6 +4,7 @@
 // Knowledge Center's Field Guide (neon1-site docs/design/documents.md): screen and paper are the same sheet.
 
 
+import { bindNumbers, withUnit } from "../lib/reportText.ts";
 import { FileText, Printer } from "lucide-react";
 import type { ReactNode } from "react";
 import logo from "../assets/neon1-logo-v6-horizontal.svg?raw";
@@ -41,9 +42,9 @@ function pageRule({ kind, id, title, date, note }: Foot) {
   const left = `${kind}${id ? ` ${id}` : ""}${note ? ` · ${note}` : ""}`;
   const name = title.length > 46 ? `${title.slice(0, 45)}…` : title;
   return `size: letter; margin: 0.65in 0.75in 0.85in;
-    @bottom-left { content: ${cssText(left)} "\\A" ${cssText(name)}; white-space: pre; width: 40%; font: ${MONO}; color: #59625c; ${BOX} }
-    @bottom-center { content: "1 is glad to be of service."; font: italic 600 8.5pt Figtree, "Segoe UI", system-ui, sans-serif; color: #246F38; ${BOX} }
-    @bottom-right { content: ${cssText(date)} "\\A" counter(page) " / " counter(pages); white-space: pre; text-align: right; width: 30%; font: ${MONO}; color: #59625c; ${BOX} }`;
+    @bottom-left { content: ${cssText(left)} "\\A" ${cssText(name)}; white-space: pre; width: 33%; font: ${MONO}; color: #59625c; ${BOX} }
+    @bottom-center { content: "1 is glad to be of service."; white-space: nowrap; text-align: center; width: 34%; font: italic 600 8.5pt Figtree, "Segoe UI", system-ui, sans-serif; color: #246F38; ${BOX} }
+    @bottom-right { content: ${cssText(date)} "\\A" counter(page) " / " counter(pages); white-space: pre; text-align: right; width: 33%; font: ${MONO}; color: #59625c; ${BOX} }`;
 }
 
 
@@ -66,7 +67,7 @@ export function Sheet({ kind, who, title, amount, line, sweep = false, foot, add
         <div className="sh-titles">
           <p className="sh-for">{who}</p>
           <div className="sh-title-row">
-            <h1 id="sheet-h1">{title}</h1>
+            <h1 id="sheet-h1">{bindNumbers(title)}</h1>
             {amount}
           </div>
           {line && <div className="sh-line">{line.map((parts, i) => <p key={i}>{parts.filter(Boolean).map((x, j) => <span key={j}>{x}</span>)}</p>)}</div>}
@@ -125,7 +126,7 @@ export const Panel = ({ children }: { children: ReactNode }) => <div className="
 
 
 /** A measure's number with its unit, or a dash */
-const figure = (n: number | undefined, unit: string) => n === undefined ? "—" : `${n}${unit ? ` ${unit}` : ""}`;
+const figure = withUnit;
 
 /**
  * Measures as an open table: where each started, where it is, its target, and a pair of bars drawn to one scale when the two values

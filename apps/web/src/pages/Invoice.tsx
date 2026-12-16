@@ -123,7 +123,7 @@ export function InvoicePage() {
             {f.taxCents > 0 && <tr><td data-label="Description">Sales tax</td><td className="sh-num" /><td className="sh-num" /><td className="sh-num" data-label="Amount">{money(f.taxCents)}</td></tr>}
           </tbody>
           <tfoot>
-            <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>
+            {(credits.length > 0 || payments.length > 0 || clearing.length > 0 || f.type === "credit" || it.status === "draft") && <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>}
             {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td className="sh-num">{money(invoiceTotal(c))}</td></tr>)}
             {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td className="sh-num">-{money(p.amountCents)}</td></tr>)}
             {f.type !== "credit" && it.status !== "draft" && <tr className="sh-strong"><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td className="sh-num">{money(left)}</td></tr>}

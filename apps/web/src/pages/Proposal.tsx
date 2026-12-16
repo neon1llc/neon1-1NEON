@@ -180,7 +180,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
         ].filter((f) => f.value)} />
         {rev?.note && <p className="sh-note"><b>What changed in r{rev.rev}:</b> {rev.note}</p>}
 
-        <Part title="Discovery">
+        {(s.project.summary || s.requests.length > 0 || s.learned.length > 0) && <Part title="Discovery">
           {s.project.summary && <><Sub>How it works today</Sub><p>{s.project.summary}</p></>}
           {s.requests.length > 0 && (
             <>
@@ -194,9 +194,9 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
               <Points>{s.learned.map((q, i) => <li key={i}><b>{q.title}</b> {q.body}</li>)}</Points>
             </>
           )}
-        </Part>
+        </Part>}
 
-        <Part title="Objectives">
+        {(s.project.outcome || s.measures.length > 0 || s.requirements.length > 0) && <Part title="Objectives">
           {s.project.outcome && <><Sub>The result</Sub><p>{s.project.outcome}</p></>}
           {s.measures.length > 0 && (
             <>
@@ -210,7 +210,7 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
               <Points>{s.requirements.map((r, i) => <li key={i}>{r.title} <span className="sh-muted">({r.priority === "must" ? "must have" : r.priority === "could" ? "nice to have" : "should have"})</span></li>)}</Points>
             </>
           )}
-        </Part>
+        </Part>}
 
         {s.constraints.length > 0 && (
           <Part title="Constraints and assumptions">
@@ -327,18 +327,16 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
               <p>I, <span className="sh-blank" /> (print name), choose option {codes} for {atEnd(s.orgName)}</p>
               <ul className="sh-boxes" aria-label="Options">{s.options.map((o) => <li key={o.id}>{o.code}</li>)}</ul>
               <div className="sh-sign-blocks">
-                <div className="sh-sign">
-                  <p className="sh-party">Client</p>
-                  <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Name</span></div>
-                  <div className="sh-f tall"><span className="sh-f-fill" /><span className="sh-f-label">Signature</span></div>
-                  <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Date</span></div>
-                </div>
-                <div className="sh-sign">
-                  <p className="sh-party">neon1 LLC</p>
-                  <div className="sh-f"><span className="sh-f-fill">Pradeep Tathineni</span><span className="sh-f-label">Name</span></div>
-                  <div className="sh-f tall"><span className="sh-f-fill" /><span className="sh-f-label">Signature</span></div>
-                  <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Date</span></div>
-                </div>
+                {[["Client", ""], ["neon1 LLC", "Pradeep Tathineni"]].map(([party, name]) => (
+                  <div className="sh-sign" key={party}>
+                    <p className="sh-party">{party}</p>
+                    <div className="sh-f"><span className="sh-f-fill">{name}</span><span className="sh-f-label">Name</span></div>
+                    <div className="sh-f-row">
+                      <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Signature</span></div>
+                      <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Date</span></div>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

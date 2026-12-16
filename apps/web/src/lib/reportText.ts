@@ -31,3 +31,9 @@ export function closeoutClosing(record: Closeout) {
 
 /** A dollar amount in whole cents, as "$1,234.50" */
 export const usd = (cents: number) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
+
+/** A number stays with the word before it ("part 2:" never breaks between them) */
+export const bindNumbers = (text: string) => text.replace(/(\S) (?=\d)/g, "$1\u00a0");
+
+/** A value and its unit: "1 hour", "5 hours", "30 calls"; a plain plural unit loses its s when the value is exactly 1 */
+export const withUnit = (n: number | undefined, unit: string) => (n === undefined ? "\u2014" : `${n}${unit ? ` ${n === 1 && /^[a-z]{2,}s$/i.test(unit) ? unit.slice(0, -1) : unit}` : ""}`);

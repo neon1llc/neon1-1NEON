@@ -7,7 +7,7 @@
 import { atEnd, findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import type { StatusReport } from "./statusReport.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
-import { closeoutClosing, daysFrom, distance, statusClosing, usd, waitingCount } from "./reportText.ts";
+import { bindNumbers, closeoutClosing, withUnit, daysFrom, distance, statusClosing, usd, waitingCount } from "./reportText.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -61,12 +61,12 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
     ["Contact", s.preparedFor?.email ?? "—", "Wanted by", s.project.targetDate ? longDate(s.project.targetDate) : "—"],
   ]);
 
-  bar("Discovery");
+  if (s.project.summary || s.requests.length || s.learned.length) bar("Discovery");
   if (s.project.summary) { sub("How it works today"); para(s.project.summary); }
   if (s.requests.length) { sub("What you asked for"); s.requests.forEach((r) => bullet(r.body ? `${r.title}. ${r.body}` : r.title)); }
   if (s.learned.length) { sub("What we learned"); s.learned.forEach((q) => bullet(`${q.title} ${q.body}`)); }
 
-  bar("Objectives");
+  if (s.project.outcome || s.measures.length || s.requirements.length) bar("Objectives");
   if (s.project.outcome) { sub("The result"); para(s.project.outcome); }
   if (s.measures.length) { sub("How we'll know it worked"); s.measures.forEach((m) => bullet(m)); }
   if (s.requirements.length) { sub("Requirements"); s.requirements.forEach((r) => bullet(`${r.title} (${r.priority === "must" ? "must have" : r.priority === "could" ? "nice to have" : "should have"})`)); }
@@ -147,7 +147,7 @@ async function wordKit() {
   const kit = {
     d,
     run,
-    title: (text: string) => new Paragraph({ heading: HeadingLevel.TITLE, spacing: { after: 100 }, children: [run(text, { bold: true, size: 52, color: INK })] }),
+    title: (text: string) => new Paragraph({ heading: HeadingLevel.TITLE, spacing: { after: 100 }, children: [run(bindNumbers(text), { bold: true, size: 52, color: INK })] }),
     /** A small green label in the mono: the kind, who it is for */
     label: (text: string) => new Paragraph({ spacing: { after: 60 }, children: [run(text, { color: GREEN, size: 16, font: MONO })] }),
     /** The muted line under the title */
@@ -271,7 +271,7 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
 
 /** A number and its written unit, or an em dash when no value exists */
 function value(amount: number | undefined, unit: string) {
-  return amount === undefined ? "—" : `${amount}${unit ? ` ${unit}` : ""}`;
+  return withUnit(amount, unit);
 }
 
 

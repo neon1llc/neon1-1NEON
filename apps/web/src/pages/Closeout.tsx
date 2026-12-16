@@ -57,7 +57,7 @@ export function CloseoutPage() {
       >
         <Figures label="Where the project stands" items={[
           { label: "Handed over", value: record.handover ? shortDate(record.handover.at) : "Not yet" },
-          { label: "Accepted", value: `${record.accepted.length} of ${steps}`, note: "handover steps" },
+          ...(steps > 0 ? [{ label: "Accepted", value: `${record.accepted.length} of ${steps}`, note: "handover steps" }] : []),
           ...(record.ended ? [{ label: "Ended", value: shortDate(record.ended.at) }] : []),
           ...(price ? [{ label: "Final price", value: price, note: budget && budget.loggedHours ? `${budget.loggedHours} ${budget.loggedHours === 1 ? "hour" : "hours"} logged` : undefined }] : []),
         ]} />
