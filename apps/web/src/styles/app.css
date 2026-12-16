@@ -729,7 +729,7 @@ dialog.palette .dlg { padding: 0; }
 .palette [cmdk-input] { width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: var(--sp-4) var(--sp-4); font-size: var(--fs-md); background: transparent; outline: none; }
 .palette [cmdk-list] { max-height: min(60vh, 420px); overflow: auto; padding: var(--sp-2); }
 .palette [cmdk-group-heading] { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding: var(--sp-2) var(--sp-2) var(--sp-1); }
-.palette [cmdk-item] { padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer; display: flex; gap: var(--sp-2); align-items: baseline; }
+.palette [cmdk-item] { padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer; display: flex; gap: var(--sp-2); align-items: center; }
 .palette [cmdk-item][data-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .palette :is([cmdk-empty], [cmdk-loading]) { padding: var(--sp-4); color: var(--muted); }
 /* A result's title keeps one line; what it is and where follows, quieter */
@@ -746,6 +746,18 @@ dialog.palette .dlg { padding: 0; }
 .driver-popover.n1-tour .driver-popover-footer .driver-popover-next-btn { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .driver-popover.n1-tour .driver-popover-arrow-side-left.driver-popover-arrow { border-left-color: var(--panel); }
 .driver-popover.n1-tour .driver-popover-arrow-side-right.driver-popover-arrow { border-right-color: var(--panel); }
+/* A row: the place's icon, the title with the letters typed in bold, then its kind and key at the right edge */
+.palette .pal-i { flex: none; display: inline-grid; place-items: center; width: var(--sp-5); color: var(--muted); }
+.palette .pal-t { flex: 1 1 auto; }
+.palette .pal-m { margin-inline-start: auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.palette mark { background: none; color: inherit; font-weight: 700; }
+.palette [cmdk-item][data-selected="true"] .pal-i { color: inherit; }
+/* On a phone the palette is nearly the whole window, above the keyboard when it is up (--vvh), so no result hides under it */
+@media (max-width: 640px) {
+  dialog.palette { margin: var(--sp-2) auto 0; width: calc(100% - var(--sp-4)); height: calc(var(--vvh, 100dvh) - var(--chrome-top) - var(--sp-4)); max-height: none; }
+  dialog.palette .dlg, .palette [cmdk-root] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .palette [cmdk-list] { flex: 1; max-height: none; }
+}
 .driver-popover.n1-tour .driver-popover-arrow-side-top.driver-popover-arrow { border-top-color: var(--panel); }
 .driver-popover.n1-tour .driver-popover-arrow-side-bottom.driver-popover-arrow { border-bottom-color: var(--panel); }
 .driver-popover.n1-tour .driver-popover-close-btn { border: 0; background: none; color: var(--muted); width: 32px; height: 32px; }
