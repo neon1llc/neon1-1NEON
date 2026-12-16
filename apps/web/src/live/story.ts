@@ -4,7 +4,7 @@
 // notification bell. Three made-up engagements share these chapters, and each brings its own friction.
 
 
-import { openTab } from "./tabs.ts";
+import { openDone, openTab } from "./tabs.ts";
 import { demoPaymentEvent } from "../components/Billing.tsx";
 import { liveEngine } from "../lib/api.ts";
 import { CARE, fileText, sum } from "../lib/scenarios.ts";
@@ -345,7 +345,7 @@ export const STORY: Section[] = [
       await s.think("Editor, so they can add things but not manage people.");
       await s.choose("#acc", "editor");
       await s.click({ sel: "button", text: "Send invitation" }, 1400);
-      await s.hover({ sel: ".card, li, tr", text: COLLEAGUE }, 900);
+      await s.hover({ sel: ".ptable.people .ptr", text: COLLEAGUE }, 900);
     },
   },
   {
@@ -358,9 +358,9 @@ export const STORY: Section[] = [
       await s.click({ sel: "a, button", text: "New project" }, 700);
       await s.say("One screen: the kind of work, a name, a sentence, and a date");
       await s.think(S.voice.wrongTemplate);
-      await s.hover({ sel: "label.option", text: S.template.wrong }, 400);
+      await s.hover({ sel: "label.np-kind", text: S.template.wrong }, 400);
       await s.think(`${S.template.label}. That's the closest fit.`);
-      await s.click({ sel: "label.option", text: S.template.label }, 500);
+      await s.click({ sel: "label.np-kind", text: S.template.label }, 500);
       await s.type("#n", S.project.name);
       await s.think(S.voice.nowThink);
       await s.type("#s", S.project.today);
@@ -447,6 +447,7 @@ export const STORY: Section[] = [
       await dropFile(s, { sel: ".file-ask button", text: "Upload" }, S.fileAsk.name, S.fileAsk.text, { layer: "needs", itemId: (items) => items.find((i) => i.kind === "file_request")?.id });
       await s.say("What he learned goes into the project, where she can correct it");
       await s.think(S.voice.listenWrote);
+      await openDone(s, S.learned[1]![0]);
       await s.hover({ sel: ".item", text: S.learned[1]![0] }, 1100);
       await s.say("And the limits are said before any option is written");
       await s.think(S.voice.listenLimit);
@@ -607,6 +608,7 @@ export const STORY: Section[] = [
         await s.wait(700);
       }
       await s.others(finishWork, 1200, "Pradeep finished four tasks and added files");
+      await openDone(s, S.tasks[3]);
       await s.hover({ sel: ".item", text: S.tasks[3] }, 900);
       if (await s.has("#hours .hours-table")) {
         await s.say("Each logged hour is listed beside the estimate she approved");
@@ -627,7 +629,7 @@ export const STORY: Section[] = [
       await openTab(s, "Overview", 1000);
       await s.say("His update says what went wrong, including that it was his assumption");
       await s.think("He says the dry run flagged too much because he assumed the wrong thing.");
-      await s.hover({ sel: ".card, article, section", text: S.updates.fail.title }, 1600);
+      await s.hover({ sel: ".in-motion li", text: S.updates.fail.title }, 1600);
       await s.say("The fix is outside what she approved, so it comes as revised terms, not a surprise invoice");
       await openTab(s, "Needs", 1000);
       await s.think(`Ten more hours, and nothing else changes. ${MONEY.firstHours} becomes ${MONEY.hours}.`);
@@ -663,8 +665,8 @@ export const STORY: Section[] = [
         await uploadFiles("observe");
       }, 900, "Pradeep posted the test results and recorded the numbers");
       await openTab(s, "Overview", 1000);
-      if (!S.revision && (await s.has({ sel: ".card, article, section", text: S.updates.fail.title }))) await s.hover({ sel: ".card, article, section", text: S.updates.fail.title }, 1500);
-      await s.hover({ sel: ".card, article, section", text: S.updates.pass.title }, 1500);
+      if (!S.revision && (await s.has({ sel: ".in-motion li", text: S.updates.fail.title }))) await s.hover({ sel: ".in-motion li", text: S.updates.fail.title }, 1500);
+      await s.hover({ sel: ".in-motion li", text: S.updates.pass.title }, 1500);
       await openTab(s, "Observe", 1000);
       await s.say("Each measure shows its baseline, its target, and where it is now");
       await s.think(S.voice.numbersThink);
