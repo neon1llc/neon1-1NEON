@@ -77,7 +77,7 @@ describe("Home's calendar card", () => {
     expect(css).toMatch(/\.head-counts \{ margin-inline-start: var\(--sp-2\);/);
     expect(css).toContain(":is(h1, h2, h3, [data-count-host]):has(> .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }");
     const grid = readFileSync(join(__dirname, "../components/HomeGrid.tsx"), "utf8");
-    expect(grid).toContain('className="head-counts"');
+    expect(grid).toContain("head-counts");
     expect(grid).not.toContain("tile-counts");
   });
 });
@@ -271,11 +271,11 @@ describe("the one row pattern", () => {
     expect(css).toMatch(/\.rp \{ display: grid; grid-template-columns: auto minmax\(0, 1fr\) auto;[^}]*padding: var\(--sp-3\) var\(--sp-1\);/);
     expect(css).toContain(".rp > .rp-body { display: contents; }");
     expect(css).toContain(".rp > .rp-acts:not(:has(.act)) { display: none; }");
-    for (const file of ["../components/Files.tsx", "../pages/People.tsx"]) expect(readFileSync(join(__dirname, file), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
+    expect(readFileSync(join(__dirname, "../components/Files.tsx"), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
   });
-  it("gives a person's first line one height whether it holds an access menu or a tag, so the title-to-details gap is one gap", () => {
-    expect(css).toMatch(/\.rp-line1 \{[^}]*min-height: var\(--ctl-h-sm\); \}/);
-    expect(css).toContain("@media (pointer: coarse) { .rp-line1 { min-height: var(--hit); }");
+  it("sets People as the Projects table, with its own columns and one line a person on a phone", () => {
+    expect(css).toContain(".ptable.people { grid-template-columns:");
+    expect(readFileSync(join(__dirname, "../pages/People.tsx"), "utf8")).toContain('className="ptable people"');
   });
   it("keeps a round action's footprint fixed and grows its name leftward over its neighbors", () => {
     expect(css).toMatch(/\.act-slot \{[^}]*width: var\(--act-h\); height: var\(--act-h\);/);

@@ -17,7 +17,7 @@ import { ComingUp } from "../components/ComingUp.tsx";
 import { Problem, Stale } from "../components/Reads.tsx";
 import { useHelp } from "../components/Help.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { ago, Changes, dateLabel, daysLate, Due, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
+import { ago, Arr, Changes, dateLabel, daysLate, Due, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
 import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
 import { api } from "../lib/api.ts";
@@ -31,7 +31,8 @@ import { HomeViews, type Group, type ViewRow } from "../components/HomeViews.tsx
 import { HomeWait, keepBoxes, keptBoxes, measureBoxes, firstRowBoxes } from "../components/HomeWait.tsx";
 import { useHomeLayout } from "../lib/homeLayout.ts";
 import { compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { dayName, dueSummary, groupNeeds } from "../lib/needs.ts";
 import { Act } from "../components/Act.tsx";
 
 
@@ -170,6 +171,7 @@ export function WorkspacePage() {
   const calOverdue = (cal.data?.overdue?.length ?? 0) + (cal.data?.entries ?? []).filter((e) => e.overdue && !e.done).length;
   const calCounts = cnt(calOverdue, week.filter((e) => e.source === "work" && e.mine).length, week.filter((e) => e.source !== "work").length);
   const waiting = ws.data?.waiting ?? [];
+  const due = bp === "narrow" || shown < n ? { late: 0, week: 0 } : dueSummary(waiting, today);
   const lateBy = (w: (typeof waiting)[number]) => daysLate(w.dueDate, false, today);
   const pressing = waiting.filter((w) => w.overdue || w.failed || lateBy(w) > 0).length;
   const outlineTips = nextList.filter((p) => (p.outline?.missing.length ?? 0) > 0).length;
@@ -192,18 +194,18 @@ export function WorkspacePage() {
   // Until a card's read answers, its likely answer stands (Next step and the account card shown, Get started only
   // before the tour), so the wait shows the cards that will come
   const cards: Card[] = [
-    { id: "needs", title: "Needs you", group: "todo", when: true, counts: cnt(pressing, Math.max(0, n - pressing)),
-      sizes: { wide: [sz("M", 6, 7), sz("S", 3, 4), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("M", 4, 9), sz("S", 2, 5), sz("L", 4, 14)] }, body: (v) => needsYou(v) },
+    { id: "needs", title: "Needs you", group: "todo", when: true, words: ["late", "waiting", ""], counts: cnt(pressing, Math.max(0, n - pressing)),
+      sizes: { wide: [sz("M", 6, 7), sz("S", 3, 4), sz("L", 6, 14), sz("W", 12, 7)], narrow: [sz("M", 4, 9), sz("S", 2, 5), sz("L", 4, 14)] }, body: (v) => needsYou(v) },
     { id: "next", title: "Next step", group: "todo", when: canWrite && !me.operator && (prospect || asked.isPending || nextList.length > 0 || Boolean(asked.data?.assessment)),
-      counts: cnt(0, nextList.length ? outlineTips : 1, asked.data?.assessment ? 1 : 0),
+      words: ["", "to do", "to read"], counts: cnt(0, nextList.length ? outlineTips : 1, asked.data?.assessment ? 1 : 0),
       sizes: { wide: [sz("L", 6, 11), sz("M", 6, 8), sz("W", 12, 8)], narrow: [sz("M", 4, 13), sz("L", 4, 18)] }, body: () => <NextStep orgId={org.id} slug={summary.slug} prospect={prospect} /> },
     { id: "keep", title: "Your account", group: "todo", when: prospect && !me.operator && (keep.isPending || Boolean(k?.free && !k.held && k.deleteOn)),
       counts: daysLeft !== undefined && daysLeft <= 7 ? cnt(1) : cnt(0, 0, 1),
       sizes: { wide: [sz("M", 6, 5), sz("T", 4, 7), sz("W", 12, 3)], narrow: [sz("M", 4, 6), sz("T", 4, 8)] }, body: () => <KeepCard orgId={org.id} slug={summary.slug} canKeep={canWrite} /> },
     { id: "late", title: "Overdue and blocked", group: "todo", when: true, off: true, mirror: true,
-      counts: cnt(late.reduce((t, g) => t + g.overdue, 0), late.reduce((t, g) => t + g.blocked, 0)),
+      words: ["overdue", "blocked", ""], counts: cnt(late.reduce((t, g) => t + g.overdue, 0), late.reduce((t, g) => t + g.blocked, 0)),
       sizes: { wide: [sz("S", 3, 4), sz("M", 6, 5), sz("T", 4, 8), sz("W", 12, 5)], narrow: [sz("S", 2, 5), sz("M", 4, 6), sz("T", 4, 9)] }, body: (v) => overdue(v) },
-    { id: "coming", title: "Coming up", group: "movement", when: true, counts: calCounts,
+    { id: "coming", title: "Coming up", group: "movement", when: true, words: ["overdue", "yours", "to know"], long: true, counts: calCounts,
       sizes: { wide: [sz("L", 6, 13), sz("W", 12, 13)], narrow: [sz("L", 4, 18)] }, body: () => <ComingUp tid={org.id} base={base} /> },
     { id: "updates", title: "Project updates", group: "movement", when: true, counts: cnt(0, 0, ws.data?.updates?.length ?? 0),
       sizes: { wide: [sz("M", 6, 7), sz("T", 4, 9), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 13)] }, body: (v) => projectUpdates(v) },
@@ -213,13 +215,13 @@ export function WorkspacePage() {
     { id: "links", title: "Add your links", group: "todo", when: !me.user.linkedin && !me.user.businessLinkedin && !me.user.website, counts: cnt(0, 1),
       shown: wantsLinks(me), toggle: flag("linksCard"),
       sizes: { wide: [sz("M", 6, 3), sz("S", 3, 4)], narrow: [sz("M", 4, 4), sz("S", 2, 6)] }, body: () => <LinksCard me={me} /> },
-    { id: "setup", title: "Get started", group: "todo", when: ws.data ? settingUp : me.user.tour !== "done", counts: cnt(0, setupLeft),
+    { id: "setup", title: "Get started", group: "todo", when: ws.data ? settingUp : me.user.tour !== "done", words: ["", "left", ""], counts: cnt(0, setupLeft),
       sizes: { wide: [sz("M", 6, 5), sz("T", 4, 6), sz("W", 12, 3)], narrow: [sz("M", 4, 7)] }, body: () => getStarted() },
     { id: "guide", title: "Get to know 1NEON", group: "shortcuts", when: !me.operator, counts: none,
       // On for a new account until hidden; for everyone else, off until turned on
       shown: prospect ? me.user.guide !== "hidden" : me.user.guide === "shown", toggle: flag("guide"),
       sizes: { wide: [sz("M", 6, 8), sz("T", 4, 10), sz("W", 12, 5)], narrow: [sz("M", 4, 11)] }, body: () => <GuideCard me={me} prospect={prospect} /> },
-    { id: "glance", title: "Projects at a glance", group: "visuals", when: true, off: true, mirror: true, counts: cnt(health("off_track"), health("at_risk")),
+    { id: "glance", title: "Projects at a glance", group: "visuals", when: true, off: true, mirror: true, words: ["off track", "at risk", ""], counts: cnt(health("off_track"), health("at_risk")),
       sizes: { wide: [sz("M", 6, 7), sz("T", 4, 8), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 14)] }, body: (v) => atGlance(v) },
     { id: "layers", title: "Projects by phase", group: "visuals", when: true, off: true, counts: none,
       sizes: { wide: [sz("S", 3, 4), sz("M", 6, 4), sz("B", 12, 3)], narrow: [sz("S", 2, 5), sz("M", 4, 4)] }, body: (v) => byLayer(v) },
@@ -227,15 +229,15 @@ export function WorkspacePage() {
       sizes: { wide: [sz("B", 12, 2), sz("M", 6, 4), sz("S", 3, 6)], narrow: [sz("M", 4, 6), sz("S", 2, 8)] }, body: (v) => numbers(v) },
     { id: "quick", title: "Quick links", group: "shortcuts", when: true, off: true, counts: none,
       sizes: { wide: [sz("S", 3, 6), sz("M", 6, 5), sz("B", 12, 2), sz("L", 6, 9)], narrow: [sz("S", 2, 8), sz("M", 4, 7), sz("L", 4, 12)] }, body: (v) => quickLinks(v) },
-    { id: "away", title: "Away this week", group: "movement", when: true, off: true, counts: cnt(0, 0, ws.data?.away?.length ?? 0),
+    { id: "away", title: "Away this week", group: "movement", when: true, off: true, words: ["", "", "away"], counts: cnt(0, 0, ws.data?.away?.length ?? 0),
       sizes: { wide: [sz("S", 3, 4), sz("M", 6, 4)], narrow: [sz("S", 2, 5), sz("M", 4, 5)] }, body: () => awayWeek() },
-    { id: "activity", title: "Activity log", group: "movement", when: true, off: true, counts: cnt(0, 0, recentActs),
+    { id: "activity", title: "Activity log", group: "movement", when: true, off: true, words: ["", "", "today"], counts: cnt(0, 0, recentActs),
       sizes: { wide: [sz("M", 6, 8), sz("T", 4, 12), sz("L", 6, 12), sz("W", 12, 8)], narrow: [sz("M", 4, 10), sz("T", 4, 12), sz("L", 4, 15)] }, body: (v) => recent(v) },
     { id: "pace", title: "Finished per week", group: "visuals", when: true, off: true, counts: none,
       sizes: { wide: [sz("M", 6, 6), sz("W", 12, 6)], narrow: [sz("L", 4, 8)] }, body: () => pace() },
-    { id: "health", title: "Project health", group: "visuals", when: true, off: true, mirror: true, counts: cnt(health("off_track"), health("at_risk")),
+    { id: "health", title: "Project health", group: "visuals", when: true, off: true, mirror: true, words: ["off track", "at risk", ""], counts: cnt(health("off_track"), health("at_risk")),
       sizes: { wide: [sz("M", 6, 4), sz("S", 3, 5)], narrow: [sz("M", 4, 5)] }, body: () => healthBar() },
-    { id: "delivery", title: "Delivery", group: "visuals", when: true, off: true, mirror: true, counts: cnt(charts.data?.work.overdue ?? 0),
+    { id: "delivery", title: "Delivery", group: "visuals", when: true, off: true, mirror: true, words: ["overdue", "", ""], counts: cnt(charts.data?.work.overdue ?? 0),
       sizes: { wide: [sz("M", 6, 4), sz("B", 12, 2)], narrow: [sz("M", 4, 6)] }, body: (v) => delivery(v) },
   ];
   const offered = cards.filter((x) => x.when);
@@ -299,6 +301,9 @@ export function WorkspacePage() {
   function needsYou(view: string): ReactNode {
     // Small shows the count and the most pressing item; larger sizes list them, in two columns across the page
     const small = view === "S";
+    // Under small heads by when, only those that hold something; a lone "No date" needs no head
+    const groups = groupNeeds(waiting, today);
+    const heads = !(groups.length === 1 && groups[0]!.when === "none");
     return (
       <section className={`card needs v-${view}`} data-tour="needs-you" aria-busy={ws.isPending}>
         <h2 className="section-h">Needs you{ws.data && shown < n && !small && <small>showing {shown} of {n}</small>}</h2>
@@ -306,26 +311,39 @@ export function WorkspacePage() {
         {small && n > 0 ? (
           <p className="big-count"><b>{n}</b> {n === 1 ? "item waits" : "items wait"} on you{ws.data?.waiting[0] && <small>{ws.data.waiting[0].title}</small>}</p>
         ) : (
-          <ul className="todo">
-            {ws.data?.waiting.map((w) => {
-              const a = ACTION[w.action] ?? ACTION.do;
-              const layer = KIND_LAYER[w.kind as ItemKind] ?? "needs";
-              // A choice opens the options side by side; anything else opens the item itself
-              const to = w.action === "choose" ? `${base}/projects/${w.projectKey}/needs#options`
-                : w.action === "pay" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
-                : w.action === "issue" ? `${base}/projects/${w.projectKey}/execute#billing`
-                : w.action === "accept" ? `${base}/projects/${w.projectKey}/normalize`
-                : w.action === "approve" ? `${base}/projects/${w.projectKey}/${layerSlug(layer)}#${w.kind === "change" ? "changes" : "purchases"}`
-                : `${base}/projects/${w.projectKey}/${layerSlug(layer)}#item-${w.itemId}`;
-              return (
-                <li key={w.itemId}>
-                  <a.icon size={18} aria-hidden="true" className="todo-ico" />
-                  <span className="todo-t">{w.action === "choose" ? `Choose one of ${w.count} options` : w.title}<small><span className="mono">{w.projectKey}</span> {w.projectName}{w.dueDate && !w.overdue && !w.failed && <> · due <Due date={w.dueDate} late={lateBy(w)} /></>}</small></span>
-                  <Link className="btn btn-ghost btn-sm" to={to}>{a.label}</Link>
-                </li>
-              );
-            })}
-          </ul>
+          <div className="todo-groups">
+            {groups.map((g) => (
+              <Fragment key={g.when}>
+                {heads && <h3 className={`todo-when w-${g.when}`}>{g.label}</h3>}
+                <ul className="todo">
+                  {g.rows.map((w) => {
+                    const a = ACTION[w.action] ?? ACTION.do;
+                    const layer = KIND_LAYER[w.kind as ItemKind] ?? "needs";
+                    // A choice opens the options side by side; anything else opens the item itself
+                    const to = w.action === "choose" ? `${base}/projects/${w.projectKey}/needs#options`
+                      : w.action === "pay" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
+                      : w.action === "issue" ? `${base}/projects/${w.projectKey}/execute#billing`
+                      : w.action === "accept" ? `${base}/projects/${w.projectKey}/normalize`
+                      : w.action === "approve" ? `${base}/projects/${w.projectKey}/${layerSlug(layer)}#${w.kind === "change" ? "changes" : "purchases"}`
+                      : `${base}/projects/${w.projectKey}/${layerSlug(layer)}#item-${w.itemId}`;
+                    const title = w.action === "choose" ? `Choose one of ${w.count} options` : w.title;
+                    // A button names the verb only when it says more than Open; the row itself is the press target
+                    const verb = a.label !== "Open";
+                    return (
+                      <li key={w.itemId}>
+                        <a.icon size={18} aria-hidden="true" className="todo-ico" />
+                        <span className="todo-t">{title}<small><span className="mono">{w.projectKey}</span><span className="todo-pn" title={w.projectName}>{w.projectName}</span>{w.dueDate && !w.overdue && !w.failed && <span className="todo-due">· due <Due date={w.dueDate} late={lateBy(w)} /></span>}</small></span>
+                        <Link className="todo-go" to={to} aria-label={`${a.label}: ${title}`}>
+                          {verb && <span className="todo-verb btn btn-ghost btn-sm" aria-hidden="true">{a.label}</span>}
+                          <Arr dir="right" className="todo-arr" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Fragment>
+            ))}
+          </div>
         )}
         {/* A preview says so and leads to the rest; the full list leads back */}
         {shown < n && !showAll && <p className="small"><Link to="?needs=all">View all {n}</Link></p>}
@@ -596,7 +614,11 @@ export function WorkspacePage() {
     <>
       {/* The greeting wraps in its own column; the View menu holds the end of the row, level with the greeting's last line */}
       <div className="home-head">
-        <h1 className="page-title">{first ? `Hi, ${first}` : "Home"}</h1>
+        <div className="home-hi">
+          <h1 className="page-title">{first ? `Hi, ${first}` : "Home"}</h1>
+          {/* The day, and what is due when the list is whole; a phone's first card already says the numbers */}
+          <p className="home-sub">{dayName(today)}{due.late > 0 && <> <i aria-hidden="true">\</i> <span className="due-late">{due.late} late</span></>}{due.week > 0 && <> <i aria-hidden="true">\</i> {due.week} due this week</>}</p>
+        </div>
         <HomeViews rows={rows} ready={ready} arranging={arranging} onToggle={(id) => { const r = rows.find((x) => x.id === id); if (r) setShown(id, !r.shown); }}
           onArrange={() => setArranging(!arranging)} onReset={() => change(() => ({ hidden: [], shown: [] }))}
           onTidy={() => change((l) => ({ ...l, [bp]: tidy(cells, rank, COLS[bp]) }))} />

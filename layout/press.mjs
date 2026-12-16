@@ -37,7 +37,7 @@ function controls() {
       const href = el.getAttribute("href") ?? "";
       // One of a list of like rows stands for them all: numbers, names, and ids are left out of its name
       const kind = `${steps(el)} ${el.closest("li, tr, article, .item") ? "" : words(el).replace(/\d+/g, "#")}`;
-      return { i, kind, label: words(el).slice(0, 60), at: steps(el), href, out: /^(https?:|mailto:|tel:)/.test(href) || el.target === "_blank", picked: el.matches("[aria-pressed=true], [aria-current], [aria-selected=true], input[type=radio]:checked") || (el.matches("a.brand") && el.href === location.href) };
+      return { i, kind, label: words(el).slice(0, 60), at: steps(el), href, out: /^(https?:|mailto:|tel:|sms:)/.test(href) || el.target === "_blank", picked: el.matches("[aria-pressed=true], [aria-current], [aria-selected=true], input[type=radio]:checked") || (el.matches("a.brand") && el.href === location.href) };
     });
 }
 
