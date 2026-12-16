@@ -2877,7 +2877,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .strip.month .day, .strip.month.sparse .day { min-height: 44px; }
   /* A day's hit area also takes half the gap on each side, so the seven days tile the row with no dead strip and never overlap */
   .strip.month .day:not(.blank) { position: relative; }
-  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2 - 1px); }
+  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2); }
   .site-link.site-end { min-width: 44px; }
   :root:root :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { min-height: 44px; }
   :root:root :is(.ag-group.fold, details.history) > summary { padding-block: var(--sp-3); min-height: 44px; box-sizing: border-box; }

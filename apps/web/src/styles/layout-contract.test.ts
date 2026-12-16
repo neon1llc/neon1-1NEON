@@ -308,6 +308,14 @@ describe("Home's calendar days on touch", () => {
   it("are 44px tall on a coarse pointer and take half the gap each side, while a sparse month stays 24px for a mouse", () => {
     expect(css).toContain(".strip.month.sparse .day { min-height: 24px;");
     expect(css).toContain("  .strip.month .day, .strip.month.sparse .day { min-height: 44px; }");
-    expect(css).toContain('  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2 - 1px); }');
+    expect(css).toContain('  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2); }');
+  });
+});
+
+describe("small print joins", () => {
+  it("starts a proposal revision's line in Files with its key, not a dot, since the gap already separates it from the title", () => {
+    const src = readFileSync(join(__dirname, "../pages/Documents.tsx"), "utf8");
+    expect(src).not.toMatch(/>· \{r\.key\}/);
+    expect(src).toContain("{dots(r.key, `issued ");
   });
 });

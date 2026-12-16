@@ -12,6 +12,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
 import { LAYERS, layerName } from "../components/ui.tsx";
 import { NEW_TAB } from "../lib/api.ts";
+import { dots } from "../lib/dots.ts";
 import { read } from "../lib/reads.ts";
 import { Act } from "../components/Act.tsx";
 
@@ -112,7 +113,7 @@ export function Documents() {
                     {/* Pieces on a line are spaced by a gap, never by typed spaces */}
                     <div className="rev-line">
                     <Link to={`/o/${org.slug}/projects/${r.key}/proposal?r=${r.rev}`} {...NEW_TAB}><b>{r.title}</b></Link>
-                    <span className="small muted">· {r.key} · issued {new Date(r.issuedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{r.issuerName ? ` by ${r.issuerName}` : ""}</span>
+                    <span className="small muted">{dots(r.key, `issued ${new Date(r.issuedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}${r.issuerName ? ` by ${r.issuerName}` : ""}`)}</span>
                     </div>
                     <div className="small rev-line">
                       {r.decided.length ? <span className="tag client">approved {r.decided.join(", ")}</span> : r.status === "superseded" ? <span className="tag">replaced by a later revision</span> : stale ? <span className="tag warn">prices may have changed</span> : <span className="tag">waiting on a decision</span>}
