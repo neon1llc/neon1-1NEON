@@ -5,7 +5,8 @@
 
 import type { LucideIcon } from "lucide-react";
 import { CalendarDays, ChartGantt, Kanban, List, Table } from "lucide-react";
-import { lazy, type ComponentType } from "react";
+import type { ComponentType } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { ListLayout } from "./ListLayout.tsx";
 import type { LayoutId, WorkLayoutProps } from "./types.ts";
 
@@ -20,10 +21,10 @@ export interface Layout {
 
 
 // List draws at once; the other four load the first time someone switches to them (WorkView wraps them in Suspense)
-const BoardLayout = lazy(() => import("./BoardLayout.tsx").then((m) => ({ default: m.BoardLayout })));
-const SheetLayout = lazy(() => import("./SheetLayout.tsx").then((m) => ({ default: m.SheetLayout })));
-const CalendarLayout = lazy(() => import("./CalendarLayout.tsx").then((m) => ({ default: m.CalendarLayout })));
-const TimelineLayout = lazy(() => import("./TimelineLayout.tsx").then((m) => ({ default: m.TimelineLayout })));
+const BoardLayout = lazyChunk(() => import("./BoardLayout.tsx").then((m) => ({ default: m.BoardLayout })));
+const SheetLayout = lazyChunk(() => import("./SheetLayout.tsx").then((m) => ({ default: m.SheetLayout })));
+const CalendarLayout = lazyChunk(() => import("./CalendarLayout.tsx").then((m) => ({ default: m.CalendarLayout })));
+const TimelineLayout = lazyChunk(() => import("./TimelineLayout.tsx").then((m) => ({ default: m.TimelineLayout })));
 
 
 /** Every layout that exists. List first: it is where a project opens until someone chooses another */

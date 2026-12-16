@@ -7,6 +7,7 @@ import { useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { RotateCw } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useRouteError } from "react-router";
+import { chunkFailed } from "../lib/lazychunk.ts";
 import { failureOf, hidesData, offline } from "../lib/reads.ts";
 import { ago } from "./ui.tsx";
 import { Act } from "./Act.tsx";
@@ -127,6 +128,8 @@ export function RouteError({ inFrame }: { inFrame?: boolean }) {
   // Try again drops the page's cached reads (a bad record would only throw again), keeping the session
   // so the app doesn't flash back to loading; navigating to the same address clears the router's error
   const again = () => {
+    // A screen's code that did not download is kept as failed until the page loads again
+    if (chunkFailed(error)) { location.reload(); return; }
     void qc.resetQueries({ predicate: (q) => q.queryKey[0] !== "me" });
     void nav(loc.pathname + loc.search + loc.hash, { replace: true });
   };
