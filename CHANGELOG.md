@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- A chaos test in CI. It reaches each screen the way people do (a theme saved and changed, a reload, Back, a resized or turned window, midnight, a lost connection, late styles), then loads it fresh and compares every visible element. Any difference fails the run (`npm run layout:chaos`).
 - Layout checks in CI: every screen is measured as every kind of person, in five windows and all four looks, every control is pressed, and the main screens are compared with baseline pictures. Spacing, alignment, overlap, a dead control, or an unplanned change in look fails the run (`layout/README.md`).
 - One row pattern for lists with row separators (Files, People): the icon or avatar sits beside the title, details sit under it on its left edge with one gap, and actions end the row or take a row of their own on a phone, with the same padding above and below so nothing touches a separator.
 - People on a phone: avatar; name and access on one line; job title, email and last seen under the name; links on a line of their own; actions at the end. The access menu and the super tag line up from person to person.
@@ -80,6 +81,20 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Home's Needs you groups what waits on you by Late, This week, Later, and No date, and each row says whose project it is and when it's due.
+- A project's Overview reads in the order people ask: next step, plan with progress bars, due dates, summary, the approved option, then kickoff. Status reads as facts and shows a field only when pressed.
+- Work: views, search, filters, and Display share one line. Finished work folds under Done. Sub-items sit one step in under their parent in the list, spreadsheet, and timeline. The calendar shows how many more items a day holds, and the timeline says what its colors mean.
+- Work on a phone: the board opens on the first column with work, the calendar opens on today with past days under Earlier, timeline names take two lines, and a row always shows its date, priority, and progress.
+- Projects: filters take one line that scrolls sideways on a phone and are tinted when on. On the board, Move to is in each card's `...` menu and every column's first card starts level. The timeline shows whole project names and keeps the month in view.
+- New project: the kinds of project sit beside the form on a wide screen and in two columns on a phone, and changing the kind keeps what you typed.
+- Deliverables, parts, messages, people, and files on a phone keep their actions in one `...` menu.
+- People is a table with email, last seen, and access in columns, and three lines a person on a phone.
+- Contact lists every way to reach neon1 as one set of rows and draws the week's hours, with the next time I answer first.
+- An item's panel reads as facts, name left and value right. Notifications group by day, and Help starts with the tours.
+- Search opens with what you looked at last and things to do, marks the words that match, and Enter opens the first result.
+- Proposal, invoice, closeout record, status report, and agreement share one toolbar: back on the left, Word and Print or PDF on the right.
+- On a phone, the top bar shows the way back by name. On a desktop it shows the whole way.
+- While a screen loads, its outline holds still in the shape of what's coming.
 - One pattern for each job across the portal: two control heights (44px on touch), one segmented switch for views, one layout for card heads, one close button, one look for quiet, main, and destructive actions, and one gap from a card's head to its content.
 - Add sits beside its section's name in every phase, whether or not the section holds anything yet. Tags in Work are one size, People's buttons stand level with the name, and Home cards that start level end level.
 - A late date says how late in the same words everywhere, such as "Dec 13 · 3d late", and Home's Needs you gives each item its due date. A project's Overview lists them under Due dates.
@@ -181,6 +196,11 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- A tab left open past midnight draws its dates again on the new day.
+- A screen whose data can't load says so and offers Try again, and a long wait says it's still loading.
+- A person's color no longer changes from day to day.
+- A theme change finishes on a phone instead of leaving borders animating.
+- Escape no longer closes an item's panel over words you haven't saved.
 - A client editor no longer sees controls the server would refuse: Delete on a page a colleague last wrote, Delete or Save on records and neon1's own items (revisions, invoices, payments, hours), and a state change on a step that was accepted and signed. One shared permission check, the API's own, now decides what the portal shows (Files, Pages, comments, People, and the work list, sheet, and item panel), so the two cannot drift.
 - Ticks, faces, unread dots, and round buttons sit on the middle of their title's line everywhere. A project's Summary and Measures are cards like the rest of its Overview, with Summary edited from its head.
 - Closed windows no longer draw a thin line on a project's Overview, and Safari no longer draws one beside the notification choices.
