@@ -7,6 +7,9 @@ import { type Health, isClosed, isOwnOrg, ownerOf, type Layer, type Project, sta
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
+import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
+import { ListWait } from "../components/ListWait.tsx";
+import { FilterBar } from "../components/FilterBar.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
@@ -62,6 +65,8 @@ export function Projects() {
   const health: Health | "all" = HEALTHS.find((h) => h === params.get("health")) ?? "all";
   // One filter changed, the rest of the address kept; replacing the entry, so Back leaves the page as before
   const filter = (k: "layer" | "health", v: string | undefined) => setParams((now) => { const next = new URLSearchParams(now); if (v) next.set(k, v); else next.delete(k); next.delete("view"); return next; }, { replace: true });
+  // Whether the board groups cards under phases or lanes; the page head holds the switch, the board reads it
+  const [by, setBy] = useState(() => readBoardBy());
   const [sort, setSort] = useState<Sort>(() => read(`${VIEW_KEY}.sort`, "stage") as Sort);
   // ?view=board (the old Board address lands here) wins over the remembered view
   const [view, setView] = useState<View>(() => (VIEWS.find((v) => v === params.get("view")) ?? read(VIEW_KEY, "list")) as View);
@@ -144,32 +149,32 @@ export function Projects() {
           <button type="button" aria-pressed={view === "board"} onClick={() => pick("board")} data-tour="nav-board">Board</button>
           <button type="button" aria-pressed={view === "timeline"} onClick={() => pick("timeline")}>Timeline</button>
         </div>
+        {/* The board's columns: its own switch beside the views, once there is a board to switch */}
+        {view === "board" && (projects.data ?? []).some((p) => !p.archived) && <BoardBySwitch by={by} setBy={setBy} />}
         {canWrite && <Link className="btn btn-primary" data-tour="new-project" to={`/o/${summary.slug}/projects/new`}>New project</Link>}
       </div>
       {/* The board is every live project by stage, with its own moves */}
-      {view === "board" ? <div className="slide-stage"><Workflow embedded /></div> : <>
-      {/* Search, layer filter, sort, and archived */}
-      <div className="filters">
-        <input type="search" aria-label="Search projects" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Phase" value={layer} onChange={(e) => pickLayer(e.target.value as Layer | "all")}>
-          <option value="all">All phases</option>
+      {view === "board" ? <div className="slide-stage"><Workflow embedded by={by} setBy={setBy} /></div> : <>
+      {/* Search, phase, health, sort, and archived: one line, each filter that is on tinted and reading its value */}
+      <FilterBar search={{ label: "Search projects", value: q, set: setQ }}>
+        <select aria-label="Phase" data-on={layer !== "all" || undefined} value={layer} onChange={(e) => pickLayer(e.target.value as Layer | "all")}>
+          <option value="all">Phase</option>
           {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
         </select>
-        <select aria-label="Health" value={health} onChange={(e) => filter("health", e.target.value === "all" ? undefined : e.target.value)}>
-          <option value="all">Any health</option>
+        <select aria-label="Health" data-on={health !== "all" || undefined} value={health} onChange={(e) => filter("health", e.target.value === "all" ? undefined : e.target.value)}>
+          <option value="all">Health</option>
           {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
         {view === "list" && (
-          <select aria-label="Sort by" value={sort} onChange={(e) => order(e.target.value as Sort)}>
+          <select aria-label="Sort by" data-on={sort !== "stage" || undefined} value={sort} onChange={(e) => order(e.target.value as Sort)}>
             {(Object.keys(SORTS) as Sort[]).map((s) => <option key={s} value={s}>Sort: {SORTS[s]}</option>)}
           </select>
         )}
-        <label className="small check">
-          <input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Archived
-        </label>
-      </div>
+        <button type="button" className={`chip${archived ? " on" : ""}`} aria-pressed={archived} onClick={() => setArchived(!archived)}>Archived</button>
+      </FilterBar>
       <Stale reads={[projects]} />
-      {wait}
+      {/* Loading the list view shows its head and pale rows; the timeline, and a failure, keep the plain gate */}
+      {wait && projects.data === undefined && !projects.isError && view === "list" ? <ListWait heads={["Project", "Lane", "Health", "Waiting on", "Owner", "Target"]} /> : wait}
       {!wait && list.length === 0 && (
         <Empty text={q || layer !== "all" || health !== "all" ? "No project matches." : "No projects yet."} action={canWrite && !q && layer === "all" && health === "all" && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
       )}
@@ -195,7 +200,7 @@ export function Projects() {
                   <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!closed && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
                   <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} /></span>
                   <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} /></span>
-                  <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="muted">–</span>}</span>
+                  <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="sr">None</span>}</span>
                   <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} /></span>
                 </span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>

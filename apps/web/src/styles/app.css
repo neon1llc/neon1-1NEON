@@ -349,11 +349,19 @@ a.row:hover { background: var(--accent-soft); }
 
 /* Board */
 /* Columns scroll sideways; drop targets and over-limit counts are highlighted */
-.board { position: relative; display: flex; gap: var(--sp-3); overflow-x: auto; padding-bottom: var(--sp-3); align-items: flex-start; }
-.board .col { flex: 1 1 210px; min-width: 200px; }
+/* One row of columns that share their head rows (subgrid), so a "Done when" that wraps to two or three lines pushes every
+   column's first card down with it and the cards begin on one line. Without subgrid the heads size on their own. */
+.board { --board-col: minmax(calc(var(--sp-7) * 4.25), 1fr); position: relative; display: grid; grid-auto-flow: column; grid-template-rows: auto auto 1fr; gap: var(--sp-3); overflow-x: auto; padding-bottom: var(--sp-3); align-items: stretch; }
+.board .col { grid-row: 1 / span 3; min-width: 0; }
+@supports (grid-template-rows: subgrid) {
+  .board .col:not(.empty) { display: grid; grid-template-rows: subgrid; row-gap: 0; }
+  .board .col > header { grid-row: 1; }
+  .board .col > .exit { grid-row: 2; }
+  .board .col > .cards { grid-row: 3; }
+}
 /* An empty stage folds to a slim strip with its name running down it, so the whole process fits on
    screen and the columns with work get the room; it still takes a dropped card */
-.board .col.empty { flex: 0 0 48px; min-width: 0; padding: var(--sp-2) var(--sp-1); }
+.board .col.empty { padding: var(--sp-2) var(--sp-1); }
 /* Down the strip, evenly spaced: layer badge, count, then the name reading bottom to top (like a book
    spine). The heading's box is dissolved so its badge and name sit in the same column as the count;
    once the stage has cards, the count goes back to the top-right corner */
@@ -637,7 +645,7 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 }
 
 /* Plain labels in forms and dialogs */
-form label:not(.card):not(.chip):not(.field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog label:not(.agree-opt) { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+form label:not(.card):not(.chip):not(.field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt):not(.np-kind), dialog label:not(.agree-opt) { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
@@ -831,6 +839,10 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* --- Board: a whole card opens the project; the move control is a small pill --- */
 .pcard { position: relative; }
 .pcard .name::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+/* The card's "..." menu (Move to) sits at the end of its first line and takes no height of its own; it rides above the name's link layer */
+.pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc((1lh - var(--ctl-h-sm)) / 2); margin-inline-start: auto; }
+.pcard .row-menu-list { right: 0; top: 100%; translate: none; margin-top: var(--sp-1); }
+.pcard .row-menu-btn { opacity: .65; }
 .pcard .move { position: relative; z-index: 1; display: inline-block; margin-top: var(--sp-2); }
 .pcard .move select { --sel-in: var(--sp-2); min-height: var(--ctl-h-sm); padding-block: var(--sp-0); font: var(--fs-xs) var(--mono); border-radius: var(--r-pill); color: var(--muted); background-color: transparent; }
 /* On a phone the board is one surface the finger pans freely, any direction at once, like a map: it scrolls both
@@ -838,7 +850,7 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    viewport, so all of it is reachable. At its top or bottom edge the same swipe moves the page */
 @media (max-width: 640px) {
   .board, .lens-board { overflow: auto; overscroll-behavior: auto; scroll-snap-type: none; max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); }
-  .board .col { flex-basis: 82vw; }
+  .board { --board-col: 82vw; }
 }
 
 /* --- FAQs --- */
@@ -957,8 +969,17 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .filters .chips { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 .filters .chip { display: inline-flex; gap: var(--sp-1); align-items: center; }
 .filters .chip .badge { width: 20px; height: 20px; font-size: var(--fs-xs); }
-.filters .check { display: inline-flex; gap: var(--sp-1); align-items: center; }
-.filters .check input { width: 16px; min-height: 0; }
+/* A filter that is on is tinted, and its face reads the value picked, so a short list says why */
+.filters :is(select[data-on], .chip.on) { color: var(--accent); border-color: var(--accent); background-color: var(--accent-soft); font-weight: 600; }
+/* The field search opens on a phone covers the line, level with it; the cross is inside its end */
+.filter-bar { position: relative; margin: var(--sp-3) 0 var(--sp-4); }
+.filter-bar > .filters { margin: 0; }
+.filter-field { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; background: var(--bg); animation: fade-in var(--t-fast) var(--ease); }
+.filter-field input { padding-inline-end: calc(var(--hit) + var(--sp-1)); }
+.filter-field .icon-act { position: absolute; inset-inline-end: 0; }
+.chip.filter-search { padding: 0; width: var(--ctl-h); }
+@media (prefers-reduced-motion: reduce) { .filter-field { animation: none; } }
+:root[data-motion="off"] .filter-field { animation: none; }
 /* No clipping: a row's menu opens over its neighbors; the end rows round their own corners instead */
 .ptable { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .9fr) minmax(0, .9fr) minmax(0, .8fr) 32px; column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .ptr:first-child { border-radius: var(--r) var(--r) 0 0; }
@@ -977,6 +998,9 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .ptr.head { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
 .ptr .s { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .ptr .t { display: block; font-weight: 500; }
+/* The list while it loads: the same rows, still and pale (ListWait.tsx) */
+.wait-bar { display: inline-block; height: .75em; max-width: 100%; border-radius: var(--r-pill); background: var(--line); vertical-align: baseline; }
+.ptable.wait .ptr { pointer-events: none; }
 /* Words a cell needs only where its column name is hidden (.on-phone), and their short form under the name (.off-phone) */
 .on-phone { display: none; }
 .stage-cell { display: inline-flex; gap: var(--sp-1); align-items: center; flex-wrap: wrap; }
@@ -995,10 +1019,17 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .ptr-facts > .none, .ptr-facts > .owner-cell { display: none; }
   .on-phone { display: inline; }
   .off-phone { display: none; }
-  .filters input[type="search"] { flex: 1 0 100%; max-width: none; }
+  /* The filters are one line that scrolls inside itself; the edge that has more fades */
+  .filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .filters::-webkit-scrollbar { display: none; }
+  .filters > * { flex: none; }
+  .filters.more-r { mask-image: linear-gradient(to right, #000 calc(100% - var(--sp-6)), transparent); }
+  .filters.more-l { mask-image: linear-gradient(to left, #000 calc(100% - var(--sp-6)), transparent); }
+  .filters.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 var(--sp-6) calc(100% - var(--sp-6)), transparent); }
 }
 /* Projects timeline: a legend, a dated grid, and one bar per project from start to target */
-.timeline { position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
+/* The name column grows with the page, from 144px to 384px, so most names show whole and the track keeps the rest */
+.timeline { --tl-name: clamp(calc(var(--sp-7) * 3), 30%, calc(var(--sp-7) * 8)); position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
 .tl-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: var(--sp-0) 0 var(--sp-2); }
 .tl-legend span { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .tl-key { display: inline-block; width: 18px; height: 8px; border-radius: var(--r-pill); }
@@ -1006,7 +1037,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .tl-key.diamond { width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg); background: var(--text); }
 .tl-key.late { background: repeating-linear-gradient(135deg, var(--red) 0 3px, transparent 3px 6px); }
 .tl-key.now { width: 2px; height: 14px; border-radius: 0; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); }
-.tl-row { position: relative; display: grid; grid-template-columns: minmax(150px, 240px) minmax(360px, 1fr) 32px; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
+.tl-row { position: relative; display: grid; grid-template-columns: var(--tl-name) minmax(360px, 1fr) 32px; gap: var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); color: inherit; text-decoration: none; }
 /* The project's link stretches over the whole row, bars included; the menu sits above it */
 .tl-link { color: inherit; text-decoration: none; }
 .tl-link::after { content: ""; position: absolute; inset: 0; z-index: 3; }
@@ -1026,7 +1057,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .tl-month { position: absolute; top: 4px; transform: translateX(-50%); font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
 .tl-month.today { top: -12px; color: var(--accent); font-weight: 700; }
 /* Today is a dashed line drawn as a background: WebKit draws a dashed border this thin as a single dot */
-.tl-now { position: absolute; top: -10px; bottom: -10px; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); z-index: 2; }
+.tl-now { position: absolute; top: -10px; bottom: -10px; width: 2px; margin-left: -1px; background: repeating-linear-gradient(to bottom, var(--accent) 0 4px, transparent 4px 7px); z-index: 0; } /* under the bars, so a date inside one is never crossed by it */
 .tl-bar { position: absolute; top: 5px; height: 16px; border-radius: var(--r-pill); display: flex; align-items: center; container-type: inline-size; z-index: 1; }
 .tl-bar { background: var(--l2); }
 .tl-bar.open { background-image: linear-gradient(90deg, transparent 60%, var(--panel)); }
@@ -1041,6 +1072,9 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 /* Phones: each project's name sits above its bar, which takes the full width; every other date shows */
 @media (max-width: 640px) {
   .tl-row { grid-template-columns: minmax(0, 1fr) 36px; gap: var(--sp-1); }
+  /* The month line holds under the top bar while the rows pass beneath it (a sticky row needs a box that does not scroll itself) */
+  .timeline { overflow-x: clip; }
+  .tl-row.head { position: sticky; top: calc(var(--top-h) + var(--demo-h, 0px)); z-index: 4; background: var(--panel); border-bottom: 1px solid var(--line); }
   .tl-row .tl-track { grid-column: 1 / -1; grid-row: 2; }
   .tl-more { grid-column: 2; grid-row: 1; }
   .tl-row.head > span:first-child { display: none; }
@@ -1186,7 +1220,6 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 .filters > *, .filters .chips > * { align-self: center; }
 .filters input[type="search"], .filters select, .filters .chip { min-height: var(--ctl-h); }
 .filters .chip { padding: 0 var(--sp-3); }
-.filters .check { min-height: var(--ctl-h); }
 
 /* Neo: bottom left on the public screens (sign-in, FAQs, legal), exactly as on neon1.tech; bottom right once inside the portal */
 body:not(:has(.shell:not(.example))) .n1chat-launch.n1chat-right, body:not(:has(.shell:not(.example))) .n1chat.n1chat-right { left: 16px; right: auto; }
@@ -2902,7 +2935,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 @media (pointer: coarse) {
   .btn, .btn.btn-sm { min-height: var(--hit); }
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea, .stage textarea, textarea.title-line { min-height: var(--hit); }
-  .filters input[type="search"], .filters select, .filters .chip, .filters .check { min-height: var(--hit); }
+  .filters input[type="search"], .filters select, .filters .chip { min-height: var(--hit); }
+  .chip.filter-search { width: var(--hit); }
   .props label.check { min-height: var(--hit); }
   .theme-sw { position: relative; }
   .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
@@ -3021,12 +3055,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* A dispute and its answer sit in the document's own column */
 .dispute { max-width: 860px; margin: 0 auto var(--sp-3); }
 @media print { .dispute { display: none; } }
-/* New project gallery: the form widens to the page on the template step so cards fill the desktop */
+/* The form widens to the page */
 .form.wide { max-width: none; }
-.tpl-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
-.option.tpl { cursor: pointer; padding: var(--pad-card, var(--sp-4)); gap: var(--sp-1); }
-.option.tpl h4 { margin: var(--sp-1) 0 0; }
-.tpl-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
 /* Involvement: four steps, each filled one stronger than the last */
 .effort { display: inline-flex; gap: var(--sp-0); }
 .effort i { width: 12px; height: 12px; border-radius: var(--sp-0); border: 1px solid var(--line-strong); }
@@ -3281,8 +3311,36 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .np-q { border: 0; padding: 0; margin: 0 0 var(--sp-5); min-width: 0; }
 .np-q legend { padding: 0; margin-bottom: var(--sp-3); font: 600 var(--fs-md) var(--sans); color: var(--text); }
 .ways { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
-.tpl-row h4 { margin: 0; }
-.kinds-grid .option.tpl { gap: var(--sp-1); }
+/* New project (NewProject.tsx): on a phone the kinds are two columns of short tiles over the form, the picked kind's line under them;
+   from 960px the kinds are one compact list and the form is held in view beside it, as Linear's create dialog does */
+.form.np { max-width: none; }
+.np-kind-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+.np-kind { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: var(--hit); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); cursor: pointer; transition: border-color var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease); }
+.np-kind:hover { border-color: var(--accent); }
+.np-kind:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.np-kind.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.np-kind-name { flex: 1 1 auto; font: var(--fs-sm) var(--sans); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
+.np-kind.on .np-kind-name { font-weight: 600; color: var(--accent); }
+.np-kind-line, .np-kind-check { display: none; }
+.np-kind.on .np-kind-check { display: inline-flex; order: -1; color: var(--accent); }
+.np-kind-note { margin: var(--sp-2) 0 0; min-height: calc(var(--sp-5) * 2); }
+.np-fields { display: grid; gap: var(--sp-4); }
+@media (min-width: 960px) {
+  .form.np { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); align-items: start; column-gap: var(--sp-6); }
+  .np-kinds { margin: 0; }
+  .np-kind-list { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+  .np-kind { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--sp-5); grid-template-areas: "name tag check" "line tag check"; column-gap: var(--sp-3); row-gap: 0; align-items: center; padding: var(--sp-3) var(--sp-4); border-width: 1px 0 0; border-radius: 0; background: none; box-shadow: none; }
+  .np-kind:first-child { border-top-width: 0; }
+  .np-kind:hover { background: var(--accent-soft); }
+  .np-kind.on { background: var(--accent-soft); box-shadow: inset var(--sp-0) 0 0 var(--accent); }
+  .np-kind-name { grid-area: name; }
+  .np-kind > .tag { grid-area: tag; }
+  .np-kind-line { display: block; grid-area: line; }
+  .np-kind-check { display: inline-flex; grid-area: check; justify-self: end; visibility: hidden; color: var(--accent); }
+  .np-kind.on .np-kind-check { visibility: visible; order: 0; }
+  .np-kind-note { display: none; }
+  .np-fields { position: sticky; top: calc(var(--top-h) + var(--sp-4)); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-1); }
+}
 .run-as { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3); display: grid; gap: var(--sp-1); }
 .run-as legend { padding: 0 var(--sp-1); }
 
@@ -3461,7 +3519,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .np-more > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
 .np-more-body { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
 @media (pointer: coarse) { .np-more > summary { display: flex; align-items: center; min-height: var(--hit); } }
-.board-hint { margin: 0 0 var(--sp-3); }
 
 /* The menu's frame, the same in every state and through the slide (Pradeep, 2026-11-30):
    - the mark keeps one place, open, collapsed, and while the drawer closes (it stepped 2.5px left while closing)
@@ -3616,7 +3673,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
    with the page's other switch */
 .flow-board + .flow-board { margin-top: var(--sp-5); }
 .flow-name { margin: 0 0 var(--sp-2); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.page-head .switch + .switch { margin-inline-start: var(--sp-2); }
 .switch:has(+ .flow-board) { margin-bottom: var(--sp-3); }
 
 /* Settings, Workflows: one folded section (name, then the default in a quiet line); inside, the scheme (which

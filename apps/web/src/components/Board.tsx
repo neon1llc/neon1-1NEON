@@ -1,11 +1,13 @@
 // apps/web/src/components/Board.tsx - The workflow board: one column per stage, projects as cards,
 // ordered by rank. A card is picked up by holding it, as on Home (half a second, mouse or finger), and the
-// slot it will land in shows as a solid outline; a "Move to" menu serves keyboards and screen readers.
+// slot it will land in shows as a solid outline; the card's "..." menu (Move to), as on the Work board, and Alt with the
+// left and right arrows serve keyboards and screen readers.
 
 
 import { BUILT_IN_WORKFLOWS, CORE, isBench, isClosed, placeIn, type Layer, type Project, type Stage } from "@1neon/domain";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { RowMenu } from "./RowMenu.tsx";
 import { byRank } from "../lib/hooks.ts";
 import { daysSince, LAYERS, Standing, stageAge } from "./ui.tsx";
 
@@ -41,6 +43,9 @@ export const PHASE_LANES: Stage[] = BUILT_IN_WORKFLOWS.find((w) => w.id === CORE
 export const inPhases = <P extends Project>(projects: P[], laneOf: (p: P) => Stage | undefined): P[] => projects.map((p) => ({ ...p, stageId: placeIn(PHASE_LANES, laneOf(p)).id }));
 
 
+// Each board's scroll place, by its name, for this visit to the portal
+const PLACE = new Map<string, { x: number; y: number }>();
+
 /** The board. Without `onMove` it's read only (viewers and the All clients view) */
 export function Board({
   stages,
@@ -50,6 +55,7 @@ export function Board({
   orgName,
   note,
   phaseFilter,
+  place,
 }: {
   stages: Stage[];
   projects: Project[];
@@ -59,6 +65,8 @@ export function Board({
   /** One quiet line under a card's name, such as what the client calls its lane */
   note?: (p: Project) => string | undefined;
   phaseFilter?: Layer;
+  /** Names this board's place in the page, to keep where it was scrolled to */
+  place: string;
 }) {
   // The card held, how far it has moved, and the slot under the pointer (column, index, height)
   const [dragging, setDragging] = useState<string>();
@@ -73,6 +81,61 @@ export function Board({
   const byStage = (sid: string) => projects.filter((p) => p.stageId === sid).sort(byRank);
   // Hidden stages drop off the board, except while projects are still in them, so no project goes missing
   const groups = groupBoardStages(stages, projects, phaseFilter);
+  const shown = groups.flatMap((g) => g.stages);
+  const board = useRef<HTMLDivElement>(null);
+  // Where the board was left, kept for this page while the portal stays open, so Back returns to the same place
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!el) return;
+    const kept = PLACE.get(place);
+    if (kept) { el.scrollLeft = kept.x; el.scrollTop = kept.y; }
+    // A phone shows a column and a bit of the next: open on the first column that has cards, not on empty strips
+    else if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.querySelector<HTMLElement>(".col:not(.empty)")?.offsetLeft ?? 0;
+    const keep = () => PLACE.set(place, { x: el.scrollLeft, y: el.scrollTop });
+    el.addEventListener("scrollend", keep);
+    el.addEventListener("scroll", keep, { passive: true });
+    return () => { el.removeEventListener("scrollend", keep); el.removeEventListener("scroll", keep); };
+  }, [place]);
+
+  // A card moved from the keyboard or its menu lands in another column and is drawn again there, so it takes its focus back
+  const back = useRef<{ id: string; until: number } | undefined>(undefined);
+  useEffect(() => {
+    const b = back.current;
+    if (!b) return;
+    if (Date.now() > b.until) { back.current = undefined; return; }
+    if (document.activeElement && document.activeElement !== document.body) return;
+    document.querySelector<HTMLElement>(`.pcard[data-id="${b.id}"] a.name`)?.focus();
+  }, [projects]);
+  // The same moves as dragging. Up and down reorder within the column (AP-06); another stage takes the card at its end
+  const shiftTo = (p: Project, from: string, to: string) => {
+    if (!onMove) return;
+    back.current = { id: p.id, until: Date.now() + 2000 };
+    if (to === "__up" || to === "__down") {
+      const rest = byStage(from).filter((x) => x.id !== p.id);
+      const idx = byStage(from).findIndex((x) => x.id === p.id) + (to === "__up" ? -1 : 1);
+      onMove({ project: p, stageId: from, after: rest[idx - 1]?.rank, before: rest[idx]?.rank });
+      return;
+    }
+    onMove({ project: p, stageId: to, after: byStage(to).filter((x) => x.id !== p.id).at(-1)?.rank });
+  };
+  // The lanes a card may go to: every shown one but its own
+  const lanes = stages.filter((x) => !x.hidden);
+  const menuFor = (p: Project, s: Stage, cards: Project[]) => {
+    const at = cards.findIndex((x) => x.id === p.id);
+    return [
+      ...(at > 0 ? [{ label: `Up one in ${s.name}`, run: () => shiftTo(p, s.id, "__up") }] : []),
+      ...(at < cards.length - 1 ? [{ label: `Down one in ${s.name}`, run: () => shiftTo(p, s.id, "__down") }] : []),
+      ...lanes.filter((x) => x.id !== s.id).map((x) => ({ label: `Move to ${x.name}`, run: () => shiftTo(p, s.id, x.id) })),
+    ];
+  };
+  // Alt with the left or right arrow moves the focused card to the nearest shown lane that way
+  const nudge = (e: React.KeyboardEvent, p: Project, s: Stage) => {
+    if (!onMove || !e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+    const order = groups.flatMap((g) => g.stages);
+    const to = order[order.findIndex((x) => x.id === s.id) + (e.key === "ArrowLeft" ? -1 : 1)];
+    e.preventDefault();
+    if (to) shiftTo(p, s.id, to.id);
+  };
 
   // Drop at `idx` among the column's other cards; a drop onto the card's own place is ignored
   const drop = (id: string, stageId: string, idx: number) => {
@@ -93,7 +156,7 @@ export function Board({
   };
 
   const press = (e: React.PointerEvent, id: string) => {
-    if (!onMove || e.button !== 0 || (e.target as HTMLElement).closest(".move")) return;
+    if (!onMove || e.button !== 0 || (e.target as HTMLElement).closest(".row-menu")) return;
     const card = e.currentTarget as HTMLElement;
     const p = { id, x: e.clientX, y: e.clientY, timer: 0 };
     p.timer = window.setTimeout(() => {
@@ -160,8 +223,8 @@ export function Board({
     <>
     {/* One row of stages in workflow order; the phase a stage belongs to stays out of sight */}
     <h2 className="sr">Stages</h2>
-    <div className={`board${dragging ? " holding" : ""}`} role="list" aria-label="Stages">
-            {groups.flatMap((g) => g.stages).map((s) => {
+    <div ref={board} className={`board${dragging ? " holding" : ""}`} role="list" aria-label="Stages" style={{ gridTemplateColumns: shown.map((s) => (byStage(s.id).length ? "var(--board-col)" : "var(--sp-7)")).join(" ") }}>
+            {shown.map((s) => {
         const cards = byStage(s.id);
         // Work-in-progress limits are advice: the count turns amber, nothing is blocked
         const overLimit = s.wipLimit !== undefined && cards.length > s.wipLimit;
@@ -184,6 +247,7 @@ export function Board({
             </header>
             {s.exit && <div className="exit">Done when: {s.exit}</div>}
             {/* Cards are held to move when the board is editable; the held one follows the pointer */}
+            <div className="cards">
             {cards.map((p) => (
               <div key={p.id} className="pcard-at">
               {p.id !== dragging && ghost(s.id, rest.indexOf(p))}
@@ -194,6 +258,7 @@ export function Board({
                 style={dragging === p.id ? { transform: `translate(${shift.x}px, ${shift.y}px)` } : undefined}
                 onPointerDown={(e) => press(e, p.id)}
                 onContextMenu={(e) => { if (onMove) e.preventDefault(); }}
+                onKeyDown={(e) => nudge(e, p, s)}
                 onClickCapture={(e) => { if (Date.now() - justDropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
               >
                 {/* Project key, its organization on All clients, name, then where it stands: health and days in
@@ -202,6 +267,7 @@ export function Board({
                   <span>{p.key}</span>
                   {orgName?.(p) && <span className="tag client">{orgName(p)}</span>}
                   {isBench(p) && <span className="tag">Workbench</span>}
+                  {onMove && <RowMenu label={`More for ${p.key}`} actions={menuFor(p, s, cards)} />}
                 </div>
                 <Link className="name" to={hrefFor(p)}>{p.name}</Link>
                 {note?.(p) && <div className="note">{note(p)}</div>}
@@ -210,40 +276,12 @@ export function Board({
                   <Standing health={p.health} closed={isClosed(stages, s.id)} since={p.stageEnteredAt} />
                   {!isClosed(stages, s.id) && <span title={`Time in ${s.name}`}>{stageAge(p.stageEnteredAt)}{daysSince(p.stageEnteredAt) > 0 && " in lane"}</span>}
                 </div>
-                {/* Keyboard, tap, and screen-reader path: the same moves as dragging. Up and down reorder within
-                    the column (AP-06); another stage moves the card to the end of that column */}
-                {onMove && (
-                  <label className="move">
-                    <span className="sr">Move {p.key} to</span>
-                    <select
-                      value=""
-                      onChange={(e) => {
-                        const to = e.target.value;
-                        if (!to) return;
-                        const at = cards.findIndex((x) => x.id === p.id);
-                        if (to === "__up" || to === "__down") {
-                          // Up: between the two cards above; down: between the two below
-                          const rest = cards.filter((x) => x.id !== p.id);
-                          const idx = to === "__up" ? at - 1 : at + 1;
-                          onMove({ project: p, stageId: s.id, after: rest[idx - 1]?.rank, before: rest[idx]?.rank });
-                          return;
-                        }
-                        const list = byStage(to).filter((x) => x.id !== p.id);
-                        onMove({ project: p, stageId: to, after: list.at(-1)?.rank });
-                      }}
-                    >
-                      <option value="">Move to…</option>
-                      {cards.findIndex((x) => x.id === p.id) > 0 && <option value="__up">Up one in {s.name}</option>}
-                      {cards.findIndex((x) => x.id === p.id) < cards.length - 1 && <option value="__down">Down one in {s.name}</option>}
-                      {stages.filter((x) => !x.hidden && x.id !== s.id).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                    </select>
-                  </label>
-                )}
               </article>
               </div>
             ))}
             {ghost(s.id, rest.length)}
             {cards.length === 0 && slot?.stageId !== s.id && <p className="muted small none" style={{ padding: "var(--sp-1)" }}>No projects here.</p>}
+            </div>
           </div>
         );
             })}

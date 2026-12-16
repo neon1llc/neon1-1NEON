@@ -5,7 +5,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { flowOf, stagesFor } from "@1neon/domain";
-import { Board, PHASE_LANES, inPhases, type MoveRequest } from "../components/Board.tsx";
+import { Board, PHASE_LANES, inPhases, type BoardBy, type MoveRequest } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, useTopBar } from "../components/Shell.tsx";
@@ -15,7 +15,7 @@ import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 
 
 // The organization's board; editors can move cards. Inside Projects it leaves the title to that page
-export function Workflow({ embedded = false }: { embedded?: boolean }) {
+export function Workflow({ embedded = false, by: asked, setBy: setAsked }: { embedded?: boolean; by?: BoardBy; setBy?: (b: BoardBy) => void }) {
   const { org, summary, canWrite } = useOrg();
   const projects = useProjects(org.id);
   const [params] = useSearchParams();
@@ -53,15 +53,14 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
   const live = (projects.data ?? []).filter((p) => !p.archived);
   const wait = gate([projects]);
   // Under their NEON phases, or in each workflow's own lanes (one board per workflow in use, in Settings' order)
-  const [by, setBy] = useState(() => readBoardBy());
+  const [own, setOwn] = useState(() => readBoardBy());
+  const by = asked ?? own, setBy = setAsked ?? setOwn;
   const flows = [...new Map(live.map((p) => { const w = flowOf(org, p); return [w.id, w] as const; })).values()];
   const href = (p: { key: string }) => `/o/${summary.slug}/projects/${p.key}`;
   return (
     <>
       {!embedded && <h1 className="page-title">Board</h1>}
-      {/* Said only where cards move: an editor's Lanes board */}
-      {canWrite && by === "lanes" && <p className={embedded ? "helper board-hint" : "lead"}>Hold a card to move it, or use its Move to menu.</p>}
-      {live.length > 0 && <BoardBySwitch by={by} setBy={setBy} />}
+      {!setAsked && live.length > 0 && <BoardBySwitch by={by} setBy={setBy} />}
       <Stale reads={[projects]} />
       {/* Read-only board for viewers: no onMove */}
       {wait ?? (live.length === 0 ? (
@@ -69,11 +68,11 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
       ) : (
         by === "phases" ? (
           // Each card says its own lane; cards move in Lanes, where a move names a real lane
-          <Board stages={PHASE_LANES} projects={inPhases(live, (p) => stagesFor(org, p).find((s) => s.id === p.stageId))} hrefFor={href} orgName={(p) => { const own = live.find((x) => x.id === p.id); const lane = own && stagesFor(org, own).find((s) => s.id === own.stageId)?.name; return lane === PHASE_LANES.find((s) => s.id === p.stageId)?.name ? undefined : lane; }} phaseFilter={phaseFilter} />
+          <Board place={`${org.id}:phases`} stages={PHASE_LANES} projects={inPhases(live, (p) => stagesFor(org, p).find((s) => s.id === p.stageId))} hrefFor={href} orgName={(p) => { const own = live.find((x) => x.id === p.id); const lane = own && stagesFor(org, own).find((s) => s.id === own.stageId)?.name; return lane === PHASE_LANES.find((s) => s.id === p.stageId)?.name ? undefined : lane; }} phaseFilter={phaseFilter} />
         ) : flows.map((w) => (
           <section key={w.id} className="flow-board" aria-label={`${w.name} workflow`}>
             {flows.length > 1 && <h2 className="flow-name">{w.name}</h2>}
-            <Board stages={w.stages} projects={live.filter((p) => flowOf(org, p).id === w.id)} hrefFor={href} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
+            <Board place={`${org.id}:${w.id}`} stages={w.stages} projects={live.filter((p) => flowOf(org, p).id === w.id)} hrefFor={href} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
           </section>
         ))
       ))}
