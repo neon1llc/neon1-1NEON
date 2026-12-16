@@ -42,8 +42,8 @@ describe("HomeWait", () => {
       { id: "needs", title: "needs", x: 216, y: 0, w: 308, h: 187 },
       { id: "coming", title: "coming", x: 756, y: 0, w: 524, h: 558 },
     ]);
-    // The first-row coming preset reaches row 18, so its grid room is 704px.
-    expect(b.height).toBe(704);
+    // With no fold given, the grid is as tall as its tallest first-row card
+    expect(b.height).toBe(558);
   });
 
   it("levels first-row mates within 80 pixels to the tallest typical height", () => {
@@ -66,16 +66,13 @@ describe("HomeWait", () => {
     expect(b.height).toBe(184);
   });
 
-  it("reserves enough height for every preset row", () => {
-    const b = firstRowBoxes([
-      { id: "needs", x: 0, y: 0, w: 6, h: 10 },
-      { id: "coming", x: 6, y: 0, w: 6, h: 18 },
-      { id: "guide", x: 0, y: 10, w: 6, h: 8 },
-    ], (id) => id, "wide", 1280, 12, 16);
-
-    // The last preset ends at row 18: 18 * (24 + 16) - 16 = 704px.
-    expect(b.height).toBe(704);
-    expect(b.tiles).toHaveLength(2);
+  it("reaches the fold, so Neo's room under the page waits out of sight", () => {
+    const cells = [{ id: "needs", x: 0, y: 0, w: 6, h: 10 }, { id: "coming", x: 6, y: 0, w: 6, h: 18 }, { id: "guide", x: 0, y: 10, w: 6, h: 8 }];
+    // A grid top 140px down an 844px screen: 704px to the fold, taller than the first row (558px)
+    expect(firstRowBoxes(cells, (id) => id, "wide", 1280, 12, 16, 24, 704).height).toBe(704);
+    // A first row taller than the fold keeps its own height
+    expect(firstRowBoxes(cells, (id) => id, "wide", 1280, 12, 16, 24, 300).height).toBe(558);
+    expect(firstRowBoxes(cells, (id) => id, "wide", 1280, 12, 16, 24, 704).tiles).toHaveLength(2);
   });
 
   it("chooses typical heights by breakpoint and the narrow width boundary", () => {

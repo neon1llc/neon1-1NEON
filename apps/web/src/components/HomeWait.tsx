@@ -53,14 +53,15 @@ export const typicalHeight = (id: string, bp: Breakpoint, width: number): number
 /** With nothing kept: only the first row of cards, each at its preset column and width and its typical height.
  * A card's top is certain only in the first row (below it, the cards above decide where it starts, and their
  * content varies from a few lines to a full card), so later rows wait unseen rather than jump when they load */
-export function firstRowBoxes(cells: Cell[], title: (id: string) => string, bp: Breakpoint, width: number, cols: number, gap: number, row = 24): Boxes {
+export function firstRowBoxes(cells: Cell[], title: (id: string) => string, bp: Breakpoint, width: number, cols: number, gap: number, row = 24, fold = 0): Boxes {
   const colW = (width - gap * (cols - 1)) / cols, sx = colW + gap, sy = row + gap;
   const first = cells.filter((c) => c.y === 0);
   const heights = levelRow(first.map((c) => ({ id: c.id, h: typicalHeight(c.id, bp, width) ?? c.h * sy - gap })), sy * 2);
   const tiles = first.map((c) => ({ id: c.id, title: title(c.id), x: c.x * sx, y: 0, w: c.w * sx - gap, h: heights.get(c.id)! }));
-  // The grid keeps the room all its cards' presets take, so the page under it doesn't move when the rest arrive
-  const room = cells.length ? Math.max(...cells.map((c) => (c.y + c.h) * sy - gap)) : 0;
-  return { bp, width, height: Math.max(room, ...tiles.map((t) => t.h)), tiles };
+  // The grid reaches at least the fold (the screen's bottom, `fold` pixels below the grid's top), so the room under
+  // the page for Neo's button waits just out of sight: the cards that arrive push it further down, or bring it up
+  // only as far as a short Home ends, never across the screen
+  return { bp, width, height: Math.max(fold, ...tiles.map((t) => t.h)), tiles };
 }
 
 /** The pending grid: one pending card per box, in the grid's own tile and body, so each sits where its card will */

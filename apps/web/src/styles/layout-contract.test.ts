@@ -341,6 +341,10 @@ describe("Home's wait", () => {
     expect(wait).toContain('className="tile-body"');
     expect(wait).not.toMatch(/\b(animation|transition|keyframes)\b/);
     expect(wait).toContain("const first = cells.filter((c) => c.y === 0);");
+    // Neo's room under the page (the .content::after spacer) waits below the fold while a page or Home loads, so it
+    // never crosses the screen when the content draws (it was the layout shift on the operator's Home)
+    expect(css).toContain('.shell:not(.example) .page-in:is(:empty, :has(> [aria-busy="true"]:only-child)) { min-height: 100dvh; }');
+    expect(wait).toContain("height: Math.max(fold, ...tiles.map((t) => t.h))");
     expect(wait).toMatch(/TYPICAL: Record<"wide" \| "tablet" \| "phone"/);
     expect(wait).toMatch(/wide: \{[^}]+\},\s*tablet: \{[^}]+\},\s*phone: \{/);
   });

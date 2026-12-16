@@ -172,6 +172,7 @@
 - Work's days late count from the organization's day, the same day that decides what is overdue, so a board card, a sheet row, a list row, and the calendar agree in every time zone.
 - A proposal's revision line in Files starts with its number, not a stray dot.
 - Home no longer sits blank while it loads: each card it will show waits in its place as a still card with its title, in the box it takes once loaded (the boxes from the last visit in this browser, else the cards' preset sizes), so the cards swap in without moving.
+- A page that is still loading holds the screen, and Home's first wait reaches the bottom of the screen, so the room under the page for Neo's button no longer jumps down the screen when the page draws (the layout shift on the operator's Home).
 - Home's first visit in a browser waits with only its first row of cards, at their columns and typical heights, instead of every card at its preset size, so no card jumps hundreds of pixels when Home loads; a later visit still waits with every card in its last box.
 - Work's layout switch never runs past its bar: a narrow bar shows only the pressed layout's name, and one too narrow for it shows icons only, so a phone-width window with the side rail no longer scrolls sideways on Spreadsheet.
 - Home's calendar days on a touch screen: each day's 44px target takes half the gap on each side, so the seven days tile the row with no dead strip and no overlap.

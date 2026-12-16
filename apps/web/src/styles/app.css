@@ -2946,6 +2946,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
    padding stays on the scale */
 .shell:not(.example) .content { --neo-clear: calc(var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom))) + var(--neo-size) + var(--neo-gap)); padding-bottom: 0; }
 .shell:not(.example) .content::after { content: ""; display: block; height: var(--neo-clear); }
+/* While a page waits (nothing drawn yet, or only its loading line), it holds the screen, so that room starts below the
+   fold and doesn't jump down past the content when the page draws */
+.shell:not(.example) .page-in:is(:empty, :has(> [aria-busy="true"]:only-child)) { min-height: 100dvh; }
 /* The last thing on a page keeps no space of its own under it, so the gap above the button stays that one gap */
 .shell:not(.example) .content :is(.page-in > :last-child, .page-in > :last-child > :last-child, .page-in > :last-child > :last-child > :last-child) { margin-bottom: 0; }
 

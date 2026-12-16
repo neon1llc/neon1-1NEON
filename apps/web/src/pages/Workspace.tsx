@@ -123,12 +123,18 @@ export function WorkspacePage() {
   const wrap = useRef<HTMLDivElement>(null);
   const [bp, setBp] = useState<Breakpoint>("wide");
   const [wrapW, setWrapW] = useState(0);
+  // How far the grid's top is above the screen's bottom when Home opens, for the wait's height (HomeWait.tsx)
+  const [fold, setFold] = useState(0);
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
     // Set before the first paint, so a phone never shows the wide layout first
     setBp(el.clientWidth >= 720 || el.clientWidth === 0 ? "wide" : "narrow");
     setWrapW(el.clientWidth);
+    // (by layout offsets, since the page's entrance rise moves the box a few pixels while it plays)
+    let top = 0;
+    for (let n: HTMLElement | null = el; n; n = n.offsetParent as HTMLElement | null) top += n.offsetTop;
+    setFold(Math.max(0, (window.visualViewport?.height ?? window.innerHeight) - top));
     const ro = new ResizeObserver(([e]) => { setBp((e?.contentRect.width ?? 0) >= 720 ? "wide" : "narrow"); setWrapW(el.clientWidth); });
     ro.observe(el);
     return () => ro.disconnect();
@@ -604,7 +610,7 @@ export function WorkspacePage() {
       <div ref={wrap} className="home" aria-busy={(!blocked && !ready) || undefined}>
         {/* The grid waits for every read behind its cards, so it appears once, in place, and never reshuffles;
             until then each card it will show waits in its box (components/HomeWait.tsx) */}
-        {blocked ? <Problem error={ws.error} reads={[ws]} /> : !ready ? (wrapW > 0 && <HomeWait boxes={keptBoxes(org.id, bp, wrapW) ?? firstRowBoxes(cells, titleOf, bp, wrapW, COLS[bp], gapPx)} />) : (
+        {blocked ? <Problem error={ws.error} reads={[ws]} /> : !ready ? (wrapW > 0 && <HomeWait boxes={keptBoxes(org.id, bp, wrapW) ?? firstRowBoxes(cells, titleOf, bp, wrapW, COLS[bp], gapPx, 24, fold)} />) : (
           <HomeGrid tiles={visible.map((x) => ({ ...x, sizes: x.sizes[bp], counts: ready ? x.counts : undefined, fit: !arranging && !layout[bp]?.some((c) => c.id === x.id), free: isFree(x) }))} cells={cells} bp={bp} arranging={arranging}
             onFit={(rows) => setFitH((f) => ({ ...f, ...Object.fromEntries(Object.entries(rows).map(([id, h]) => [`${bp}.${id}`, h])) }))}
             onChange={(next) => change((l) => ({ ...l, [bp]: next }))} onHide={(id) => setShown(id, false)} />
