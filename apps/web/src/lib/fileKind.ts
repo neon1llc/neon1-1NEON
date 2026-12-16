@@ -3,7 +3,7 @@
 
 const KINDS: Record<string, string> = {
   pdf: "PDF", zip: "ZIP", tar: "ZIP", gz: "ZIP", "7z": "ZIP", txt: "TXT", md: "MD", sql: "SQL",
-  xls: "XLS", xlsx: "XLS", csv: "XLS", doc: "DOC", docx: "DOC", ppt: "PPT", pptx: "PPT", json: "JSON",
+  xls: "XLS", xlsx: "XLS", xlsm: "XLS", csv: "XLS", doc: "DOC", docx: "DOC", ppt: "PPT", pptx: "PPT", json: "JSON",
   jpg: "IMG", jpeg: "IMG", png: "IMG", gif: "IMG", webp: "IMG", heic: "IMG", svg: "IMG",
 };
 

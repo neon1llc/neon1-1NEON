@@ -615,7 +615,7 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
   .drop-pick { flex: none; padding: var(--sp-1) var(--ctl-px); border: 1px solid var(--accent); border-radius: var(--r-sm); font: 500 var(--fs-sm) var(--mono); }
 }
 /* A file's kind, from its name, in one width so the names start level (the rows' lead column) */
-.file-kind { display: inline-grid; place-items: center; width: calc(var(--sp-6) + var(--sp-2)); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--sp-1); color: var(--muted); font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; }
+.file-kind { display: inline-grid; place-items: center; width: var(--sp-7); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--sp-1); color: var(--muted); font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; }
 .chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
 .chips .chip { display: inline-flex; align-items: center; gap: var(--sp-1); }
 /* Why a file failed its check, under its name */
@@ -1051,10 +1051,10 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   /* One line: face, name, access, and "..."; email, links, and last seen follow under the name */
   .ptable.people .ptr { grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: var(--sp-0); align-items: center; }
   .ptable.people .pp-who { display: contents; }
-  .ptable.people .pp-contact, .ptable.people .pp-seen, .ptable.people .pp-id > .s { grid-column: 2 / -1; }
+  .ptable.people .pp-contact, .ptable.people .pp-id > .s { grid-column: 2 / -1; }
+  .ptable.people .pp-contact { display: flex; flex-wrap: wrap; column-gap: var(--sp-3); }
   .ptable.people .pp-role { grid-column: 3; grid-row: 1; }
   .ptable.people .ptr > .ptr-more { grid-column: 4; grid-row: 1; }
-  .ptable.people .pp-seen { color: var(--muted); }
 }
 /* Projects timeline: a legend, a dated grid, and one bar per project from start to target */
 .timeline { position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
@@ -2036,6 +2036,7 @@ html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 
 .row-menu-list { position: absolute; right: calc(100% + 4px); top: 50%; translate: 0 -50%; z-index: 20; display: grid; min-width: 180px; padding: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); }
 .row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--sp-1); background: none; color: var(--text); font: var(--fs-ui) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
 .row-menu-list button:hover, .row-menu-list button:focus-visible { background: var(--accent-soft); outline: none; }
+.row-menu-list button.danger { color: var(--red); }
 
 
 /* --- Form rhythm (2026-11-13) ---
@@ -2236,6 +2237,8 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 .week li[aria-current] { font-weight: 600; }
 .wk-day small { margin-left: var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
 .wk-hours { font-size: var(--fs-sm); }
+/* On a phone the bold row says it; "today" stays for screen readers */
+@media (max-width: 640px) { .wk-day small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 .wk-track { position: relative; height: var(--sp-2); border-radius: var(--r-pill); background: var(--line); }
 .wk-track i { position: absolute; top: 0; bottom: 0; border-radius: var(--r-pill); background: var(--accent); }
 .stack-tight { display: grid; gap: var(--sp-2); justify-items: start; }
@@ -3822,7 +3825,9 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 @media (pointer: coarse) { .file .rp-t.item-open { line-height: var(--hit); } }
 /* A row with no actions has no trailing row */
 .rp > .rp-acts:not(:has(.act)) { display: none; }
-/* Files on a phone: the actions make a trailing row, the same padding below as the row has above */
+/* Files on a phone: the actions are one "..." menu at the row's right, so a row stays about two lines */
+.rp-more { display: none; }
 @media (max-width: 600px) {
-  .rp.rp-wrap > .rp-acts { grid-column: 1 / -1; grid-row: auto; justify-self: end; margin-top: var(--sp-2); }
+  .rp.rp-wrap > .rp-acts { display: none; }
+  .rp.rp-wrap > .rp-more { display: flex; grid-column: 3; grid-row: 1 / span 4; align-self: center; }
 }

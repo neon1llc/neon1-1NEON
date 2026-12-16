@@ -13,6 +13,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
+import { dots } from "../lib/dots.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
 
@@ -108,6 +109,7 @@ export function People() {
             // Admins change others' access; nobody changes their own here, and neon1's access is neon1's to change
             const editable = canAdmin && m.userId !== me.user.id && (!m.neon1 || me.operator);
             const hasLinks = Boolean(m.linkedin || m.businessLinkedin || m.website);
+            const sub = dots(m.title, m.status === "joined" ? `seen ${ago(m.lastSeenAt)}` : m.status === "invited" && m.invite ? INVITE_STATE[m.invite.state] : "");
             // The row's actions, each opening its own dialog or asking first
             const actions: RowAction[] = [
               ...(canAdmin && m.status === "invited" ? [{ label: "Resend", run: () => void ask({ title: `Resend the invitation to ${m.email}?`, body: "They get the invitation email again.", yes: "Resend" }).then((yes) => { if (yes) void resend(m); }) }] : []),
@@ -127,7 +129,9 @@ export function People() {
                       {m.status === "invited" ? <span className="tag warn">invited {ago(m.invitedAt)}</span> : m.status === "deactivated" && <span className="tag">deactivated</span>}
                       {m.suspended && <span className="tag warn" title={m.suspended.note || (m.userId === me.user.id || access === "admin" ? suspendText(m.suspended) : undefined)}>suspended</span>}
                     </span>
-                    {m.title && <span className="s">{m.title}</span>}
+                    {m.title && <span className="s off-phone">{m.title}</span>}
+                    {/* A phone says title and last seen on one line */}
+                    {sub && <span className="s on-phone">{sub}</span>}
                   </span>
                 </span>
                 <span role="cell" className="pp-contact">
@@ -135,7 +139,7 @@ export function People() {
                   {hasLinks && <span className="s"><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></span>}
                 </span>
                 {/* When they were last here; for someone invited, whether the email went out */}
-                <span role="cell" className="pp-seen small">
+                <span role="cell" className="pp-seen small off-phone">
                   {m.status === "joined" ? <span>{ago(m.lastSeenAt)}</span> : m.status === "invited" && m.invite ? <span className={`invite-${m.invite.state}`}>{INVITE_STATE[m.invite.state]}</span> : <span className="muted">–</span>}
                 </span>
                 <span role="cell" className="pp-role">

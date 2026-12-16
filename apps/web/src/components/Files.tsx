@@ -15,6 +15,7 @@ import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 import { useOrg } from "./Shell.tsx";
 import { ago, Dialog, LAYERS, layerName, useAsk, useToast } from "./ui.tsx";
 import { Act, Acts } from "./Act.tsx";
+import { RowMenu } from "./RowMenu.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { useWrite } from "./write-context.ts";
 
@@ -362,6 +363,15 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
             {(d.state === "failed" || d.state === "rejected") && <span className="s rp-s warn-text">Not available: {fileProblem(d)}</span>}
           </div>
           {/* Round action buttons: the first press shows the name, the second acts. Move and Delete then ask */}
+          {/* On a phone the same actions are one "..." menu at the row's right, as in Drive and Dropbox */}
+          <span className="rp-more">
+            <RowMenu label={`More for ${d.name}`} actions={[
+              ...(d.pageId ? [{ label: "Edit in Pages", run: () => write.open({ pid: d.projectId, id: d.pageId! }) }] : []),
+              ...(fileState(d) === "ready" ? [{ label: "Download", run: () => void download(d) }] : []),
+              ...(fileState(d) === "ready" && mayOn(d.updatedBy, "write") ? [{ label: "Move", run: () => openMove(d) }] : []),
+              ...(mayOn(d.updatedBy, "delete") ? [{ label: "Delete", danger: true, run: () => void remove(d) }] : []),
+            ]} />
+          </span>
           <span className="acts rp-acts">
             <Acts>
               {d.pageId && <Act icon={PenLine} label="Edit in Pages" title={`Edit ${d.name} in Pages`} run={() => write.open({ pid: d.projectId, id: d.pageId! })} />}
