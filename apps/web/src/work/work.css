@@ -173,6 +173,24 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 .wk-empty { margin: var(--sp-4) 0; }
 
 
+/* Pending layouts use their own rows, columns, and calendar tracks */
+.wk-wait { pointer-events: none; }
+.wk-wait i { display: block; width: 60%; height: var(--sp-3); border-radius: var(--r-sm); background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.wk-wait .wk-row { align-items: center; min-height: calc(var(--sp-5) + 2 * var(--sp-2)); grid-template-columns: var(--sp-5) 1fr 25%; }
+.wk-wait .wk-row i:first-child { width: var(--sp-4); height: var(--sp-4); border-radius: 50%; }
+.wk-wait .wk-row i:last-child { justify-self: end; }
+.wk-wait .wk-tl { gap: 0; }
+.wk-wait .wk-tl .wk-row { min-height: var(--tl-row); }
+.wk-wait .wk-sh .wk-row { min-height: calc(var(--ctl-h-sm) + var(--sp-2)); }
+.wk-wait .wk-card i { margin-block: var(--sp-1); }
+.wk-wait .wk-card i:last-child { width: 35%; }
+.wk-wait .wk-cal-bar { min-height: var(--ctl-h); }
+.wk-wait .wk-cal-bar i { width: calc(var(--sp-7) * 3); }
+.wk-wait .wk-cal-day i { width: var(--sp-4); margin: var(--sp-1); }
+.wk-wait .wk-cal-row { min-height: var(--hit); }
+@media (pointer: coarse) { .wk-wait .wk-rows .wk-row { min-height: calc(var(--hit) + var(--sp-5) + var(--sp-3)); } }
+
+
 /* --- Narrow: a row takes two lines, the title over its details (empty columns drop out), and nothing scrolls sideways --- */
 @media (max-width: 960px) {
   .wk-row { grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--sp-2); padding-block: var(--sp-1) var(--sp-2); }

@@ -19,7 +19,8 @@ import { useDoneFold } from "./DoneFold.tsx";
 import { Display } from "./Display.tsx";
 import { Filters, type FilterOptions } from "./Filters.tsx";
 import { LabelsManager } from "./LabelsManager.tsx";
-import { LAYOUTS } from "./layouts.tsx";
+import { WorkWait } from "./WorkWait.tsx";
+import { LAYOUTS, WarmLayouts } from "./layouts.tsx";
 import { PRIORITY_WORDS } from "./ListLayout.tsx";
 import { UnsavedBar, ViewTabs } from "./SavedViews.tsx";
 import { TriageInbox } from "./Triage.tsx";
@@ -61,11 +62,11 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const path = `/t/${org.id}/projects/${p.id}`;
 
   // What the view's keys stand for
-  const members = useMembers(org.id).data;
-  const labels = useLabels(org.id, p.id).data;
-  const deliverables = useDeliverables(org.id, p.id).data;
-  const parts = useParts(org.id, p.id).data;
-  const views = useViews(org.id, true).data;
+  const { data: members, isLoading: membersLoading } = useMembers(org.id);
+  const { data: labels, isLoading: labelsLoading } = useLabels(org.id, p.id);
+  const { data: deliverables, isLoading: deliverablesLoading } = useDeliverables(org.id, p.id);
+  const { data: parts, isLoading: partsLoading } = useParts(org.id, p.id);
+  const { data: views, isLoading: viewsLoading } = useViews(org.id, true);
   const work = useMemo(() => items.filter(WORK), [items]);
   const maps = useMemo(() => ({
     members: new Map((members ?? []).map((m) => [m.userId, m])),
@@ -124,6 +125,8 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
 
   const layout = LAYOUTS.find((l) => l.id === v.state.layout) ?? LAYOUTS[0]!;
   const Layout = layout.component;
+  const loading = membersLoading || labelsLoading || deliverablesLoading || partsLoading || viewsLoading;
+  const wait = <WorkWait layout={layout.id} today={today} />;
   const props: WorkLayoutProps = {
     project: p, items: v.items, groups: v.groups, fold,
     labelsById: maps.labels, membersById: maps.members, deliverablesById: maps.deliverables, partsById: maps.parts,
@@ -155,7 +158,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
         }
       />
       {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
-      <Suspense fallback={<p className="helper" role="status">Opening…</p>}><Layout {...props} /></Suspense>
+      {loading ? wait : <Suspense fallback={wait}><Layout {...props} /><WarmLayouts /></Suspense>}
       </>}
       {openItem && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}
       {editable && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={p.id} labels={labels ?? []} items={items} />}

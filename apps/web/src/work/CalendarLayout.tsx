@@ -11,23 +11,11 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { isFinished, isOpenWork, isOverdue, type Item } from "@1neon/domain";
 import { dateLabel, daysLate, Dialog } from "../components/ui.tsx";
+import { useLaneCount } from "./WorkWait.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
 import { addDays, addMonths, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, weekLanes, type WeekSlot } from "./layoutMath.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
-
-// The same lane count places the chips and sizes the grid as the window changes height
-const short = () => matchMedia("(max-height: 640px)");
-export function useLaneCount() {
-  const [lanes, setLanes] = useState(() => typeof matchMedia === "function" && short().matches ? 2 : 3);
-  useEffect(() => {
-    const media = short();
-    const update = () => setLanes(media.matches ? 2 : 3);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-  return lanes;
-}
 
 // What a dragged item carries: which item, and the day it was picked up from
 const CARRY = "application/x-1neon-day";

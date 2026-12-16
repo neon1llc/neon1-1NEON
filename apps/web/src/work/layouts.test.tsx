@@ -433,6 +433,16 @@ describe("what the layouts draw", () => {
     expect(html.match(/class="wk-tl-sample /g)).toHaveLength(4);
   });
 
+  it("waits in each layout's own tracks without exposing controls", async () => {
+    const { WorkWait } = await import("./WorkWait.tsx");
+    for (const [layout, shape] of [["list", "rows"], ["sheet", "sh"], ["board", "bd"], ["calendar", "cal-week"], ["timeline", "tl"]] as const) {
+      const html = renderToStaticMarkup(<WorkWait layout={layout} today={TODAY} />);
+      expect(html).toContain('aria-busy="true"');
+      expect(html).toContain(`wk-${shape}`);
+      expect(html).not.toMatch(/<button|<input/);
+    }
+  });
+
   it("registers the five layouts in order", async () => {
     const { LAYOUTS } = await import("./layouts.tsx");
     expect(LAYOUTS.map((l) => l.id)).toEqual(["list", "board", "sheet", "calendar", "timeline"]);
