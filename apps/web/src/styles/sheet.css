@@ -1,0 +1,249 @@
+/* apps/web/src/styles/sheet.css - The sheet neon1's documents are drawn on (components/Sheet.tsx): the proposal, quote, invoice, status
+   report, and closeout record. It follows the Field Guide in neon1-site docs/design/documents.md, and knowledge/print.css for paper:
+   a white page in ink, one green (#246F38) for labels, figures, bullets, and table heads, heavy ink heads with no rule, a pale mist
+   behind what a reader acts on, open tables, and the mark's own curves as the only pictures. Screen and paper are one sheet: on paper
+   the same names are redefined in points, as print.css does. Every selector starts with .sheet so the portal's looks cannot reach it:
+   in all four (Sentinel and Matrix, light and dark) the sheet stays paper-white with dark ink. */
+
+.sheet {
+  --sh-green: #246F38;
+  --sh-ink: #1b1f1c;
+  --sh-muted: #59625c;
+  --sh-rule: #cfd7d1;
+  --sh-strong: #9fb0a4;
+  --sh-mist: #e8efe9;
+  --sh-alarm: #9b1c1c;
+  --sh-warn: #6e4b00;
+  /* The title's step, which the shared scale does not have: 40px on a wide screen, smaller on a phone; 30pt on paper */
+  --fs-4xl: clamp(1.875rem, 7vw, 2.5rem);
+  /* Reading text and table text, one step apiece, as print.css sets them */
+  --sh-text: var(--fs-md);
+  --sh-cell: var(--fs-ui);
+  container-type: inline-size;
+  max-width: 860px;
+  margin: 0 auto var(--sp-6);
+  padding: var(--sp-7) var(--sp-7) var(--sp-6);
+  color: var(--sh-ink);
+  background: #fff;
+  color-scheme: light;
+  border: 1px solid var(--sh-rule);
+  border-radius: var(--r-sm);
+  font: var(--sh-text)/1.5 var(--sans);
+  font-variant-numeric: lining-nums;
+  text-shadow: none;
+  filter: none;
+}
+
+.sheet :is(h1, h2, h3, p, ul, dl, dd, table, figure) { text-shadow: none; }
+.sheet a { color: var(--sh-green); text-decoration: underline; text-decoration-color: var(--sh-strong); text-underline-offset: 2px; }
+.sheet p { margin: 0 0 var(--sp-2); }
+.sheet strong, .sheet b { color: var(--sh-ink); font-weight: 700; }
+
+/* A copy that is not the one in force (an earlier revision, a price past its check) is grayed, still readable */
+.sheet.pp-faded { filter: grayscale(1); }
+
+/* On a phone the sheet is the full width of the screen, with no border */
+@media (max-width: 640px) {
+  .sheet { max-width: none; margin: 0 calc(-1 * var(--gut, var(--sp-3))) var(--sp-5); padding: var(--sp-5) var(--sp-4); border-width: 1px 0; border-radius: 0; }
+}
+
+
+
+/* ---- Letterhead: the logo and the kind on one line, then who it is for, the title, and one muted line ---- */
+.sheet .sh-head { position: relative; margin: 0 0 var(--sp-5); }
+.sheet .sh-top { display: flex; justify-content: space-between; align-items: center; margin: 0 0 var(--sp-6); }
+.sheet .sh-logo { color: var(--sh-green); line-height: 0; }
+.sheet .sh-logo svg { display: block; width: auto; height: 32px; }
+.sheet .sh-kind { margin: 0; color: var(--sh-green); font: 500 var(--fs-sm) var(--mono); }
+.sheet .sh-titles { position: relative; z-index: 1; max-width: 38rem; }
+.sheet .sh-for { margin: 0 0 var(--sp-1); color: var(--sh-green); font: 500 var(--fs-sm) var(--mono); }
+.sheet .sh-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-5); }
+.sheet h1 { margin: 0; color: var(--sh-ink); font: 800 var(--fs-4xl)/1.06 var(--sans); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.sheet .sh-line { margin: var(--sp-3) 0 0; color: var(--sh-muted); font-size: var(--fs-ui); line-height: 1.5; }
+.sheet .sh-line p { margin: 0; }
+.sheet .sh-line p + p { margin-top: var(--sp-0); }
+.sheet .sh-line span + span::before { content: " · "; }
+.sheet .sh-sweep { position: absolute; right: 0; top: 52px; width: auto; height: 99px; color: var(--sh-green); opacity: .85; }
+@container (max-width: 34rem) { .sheet .sh-sweep { display: none; } }
+
+/* An invoice's amount beside its title, at the title's size, with its date under it in the mono */
+.sheet .sh-amount { display: grid; gap: var(--sp-0); margin: 0; font: 800 var(--fs-4xl)/1.06 var(--sans); letter-spacing: -.02em; color: var(--sh-green); font-variant-numeric: tabular-nums lining-nums; }
+.sheet .sh-amount small { color: var(--sh-muted); font: 500 var(--fs-sm) var(--mono); letter-spacing: 0; }
+.sheet .sh-amount.late { color: var(--sh-alarm); }
+.sheet .sh-amount.late small { color: var(--sh-alarm); }
+.sheet .sh-amount.void { color: var(--sh-muted); }
+
+
+/* ---- Figures on mist: a value over its label ---- */
+.sheet .sh-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5em), 1fr)); gap: var(--sp-3) var(--sp-5); margin: 0 0 var(--sp-5); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); font-variant-numeric: tabular-nums lining-nums; break-inside: avoid; }
+.sheet .sh-figs > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--sp-0); min-width: 0; }
+.sheet .sh-figs dt { color: var(--sh-muted); font-size: var(--fs-sm); line-height: 1.35; }
+.sheet .sh-figs dd { display: grid; margin: 0; color: var(--sh-green); font: 800 var(--fs-xl)/1.15 var(--sans); letter-spacing: -.01em; overflow-wrap: anywhere; }
+.sheet .sh-figs dd small { margin-top: var(--sp-0); color: var(--sh-muted); font: 500 var(--fs-xs)/1.35 var(--sans); letter-spacing: 0; }
+.sheet .sh-figs.alarm dd { color: var(--sh-alarm); }
+
+
+/* ---- Parts: heavy ink heads, no rule; subheads in ink ---- */
+.sheet .sh-h2 { margin: var(--sp-5) 0 var(--sp-2); color: var(--sh-ink); font: 800 var(--fs-xl)/1.25 var(--sans); letter-spacing: -.005em; break-after: avoid; }
+.sheet .sh-part:first-of-type .sh-h2 { margin-top: var(--sp-4); }
+.sheet .sh-sub { margin: var(--sp-3) 0 var(--sp-1); color: var(--sh-ink); font: 700 var(--fs-lg)/1.3 var(--sans); break-after: avoid; }
+.sheet .sh-label { margin: 0 0 var(--sp-1); color: var(--sh-green); font: 500 var(--fs-xs) var(--mono); break-after: avoid; }
+.sheet .sh-note { color: var(--sh-muted); font-size: var(--fs-sm); line-height: 1.45; }
+.sheet .sh-muted { color: var(--sh-muted); }
+.sheet p:has(+ ul), .sheet p:has(+ table) { break-after: avoid; }
+
+/* Bill to and From, two short columns; how to pay, three labeled lines */
+.sheet .sh-parties { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: var(--sp-3) var(--sp-5); margin: 0 0 var(--sp-4); break-inside: avoid; }
+.sheet .sh-parties p:not(.sh-label) { margin: 0; }
+.sheet .sh-pay { margin: 0 0 var(--sp-2); }
+.sheet .sh-pay > div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--sp-3); padding: var(--sp-1) 0; border-bottom: 1px solid var(--sh-rule); break-inside: avoid; }
+.sheet .sh-pay dt { color: var(--sh-green); font: 500 var(--fs-sm) var(--mono); padding-top: .15em; }
+.sheet .sh-pay dd { margin: 0; }
+@container (max-width: 34rem) { .sheet .sh-pay > div { grid-template-columns: 1fr; gap: 0; } }
+.sheet .sh-nowrap { white-space: nowrap; }
+
+/* A point is marked by one stroke of the mark: a quarter circle that turns down into a line */
+.sheet .sh-list { margin: 0 0 var(--sp-2); padding: 0; list-style: none; }
+.sheet .sh-list > li { position: relative; margin: 0 0 var(--sp-1); padding-left: var(--sp-5); break-inside: avoid; }
+.sheet .sh-list > li::before { content: ""; position: absolute; left: 1px; top: .42em; width: .52em; height: .66em; border: solid var(--sh-green); border-width: .14em .14em 0 0; border-radius: 0 100% 0 0; }
+
+
+/* ---- Tables: open. A green rule under small green column names in sentence case, hairlines between rows, no vertical rules or fills,
+   rows that never split, and numbers right-aligned in tabular figures ---- */
+.sheet .sh-table { width: 100%; margin: var(--sp-1) 0 var(--sp-3); border-collapse: collapse; font-size: var(--sh-cell); line-height: 1.4; font-variant-numeric: tabular-nums lining-nums; }
+.sheet .sh-table thead { display: table-header-group; }
+.sheet .sh-table th { padding: var(--sp-1) var(--sp-2) var(--sp-1); border-bottom: 1.5px solid var(--sh-green); color: var(--sh-green); font: 700 var(--fs-ui)/1.3 var(--sans); text-align: left; text-transform: none; letter-spacing: 0; vertical-align: bottom; }
+.sheet .sh-table td, .sheet .sh-table tbody th, .sheet .sh-table tfoot th { padding: var(--sp-1) var(--sp-2); border-bottom: 1px solid var(--sh-rule); vertical-align: top; }
+.sheet .sh-table tbody th, .sheet .sh-table tfoot th { color: var(--sh-ink); font-weight: 400; }
+.sheet .sh-table tr { break-inside: avoid; }
+.sheet .sh-table :is(th, td):first-child { padding-left: 0; }
+.sheet .sh-table :is(th, td):last-child { padding-right: 0; }
+.sheet .sh-table .sh-num { text-align: right; white-space: nowrap; }
+.sheet .sh-table tbody tr.sh-total td, .sheet .sh-table tbody tr.sh-total th { border-top: 1.5px solid var(--sh-ink); border-bottom: 0; font-weight: 700; }
+.sheet .sh-table tfoot th { text-align: right; }
+.sheet .sh-table tfoot tr.sh-strong :is(th, td) { border-bottom: 0; border-top: 1.5px solid var(--sh-ink); color: var(--sh-ink); font-weight: 700; }
+.sheet .sh-table tfoot tr.sh-quiet :is(th, td) { color: var(--sh-muted); font-style: italic; }
+.sheet .sh-table.narrow { max-width: 36rem; }
+.sheet .sh-table td > p:last-child { margin-bottom: 0; }
+
+/* Four columns or more become a card for each row on a narrow sheet, so nothing scrolls sideways */
+@container (max-width: 34rem) {
+  .sheet .sh-table.cards, .sheet .sh-table.cards :is(tbody, tfoot, tr, td, th) { display: block; }
+  .sheet .sh-table.cards tfoot tr { display: flex; justify-content: space-between; gap: var(--sp-4); padding: 0; }
+  .sheet .sh-table.cards tfoot :is(th, td) { padding: var(--sp-1) 0; border: 0; text-align: left; }
+  .sheet .sh-table.cards tfoot td::before { content: none; }
+  .sheet .sh-table.cards tfoot tr.sh-strong { border-top: 1.5px solid var(--sh-ink); }
+  .sheet .sh-table.cards tfoot tr.sh-strong :is(th, td) { border-top: 0; }
+  .sheet .sh-table.cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sheet .sh-table.cards tr { padding: var(--sp-2) 0; border-bottom: 1px solid var(--sh-rule); }
+  .sheet .sh-table.cards td { display: flex; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-0) 0; border: 0; text-align: right; }
+  .sheet .sh-table.cards td::before { content: attr(data-label); flex: none; color: var(--sh-muted); font-weight: 600; text-align: left; }
+  .sheet .sh-table.cards td:first-child { display: block; padding-bottom: var(--sp-1); color: var(--sh-ink); font-weight: 700; text-align: left; }
+  .sheet .sh-table.cards td:first-child::before, .sheet .sh-table.cards td[data-label=""]::before { content: none; }
+  .sheet .sh-table.cards td.sh-pair-cell { display: block; }
+  .sheet .sh-table.cards td.sh-pair-cell::before { display: block; margin-bottom: var(--sp-1); }
+}
+
+
+/* ---- Options: the decision, so the weight. The one recommended sits on mist with a filled tag; the others on white with a hairline ---- */
+.sheet .sh-option { margin: 0 0 var(--sp-4); padding: var(--sp-4) var(--sp-4) var(--sp-3); border: 1px solid var(--sh-rule); border-radius: var(--r-sm); break-inside: avoid; }
+.sheet .sh-option.rec { border-color: transparent; background: var(--sh-mist); }
+.sheet .sh-option-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-3); margin: 0 0 var(--sp-2); break-after: avoid; }
+.sheet .sh-code { color: var(--sh-green); font: 500 var(--fs-sm) var(--mono); white-space: nowrap; }
+.sheet .sh-option h3 { margin: 0; color: var(--sh-ink); font: 700 var(--fs-xl)/1.25 var(--sans); }
+.sheet .sh-tag { padding: 0 var(--sp-2); border-radius: var(--r-sm); background: var(--sh-green); color: #fff; font: 600 var(--fs-xs)/1.7 var(--mono); white-space: nowrap; }
+.sheet .sh-ofigs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5em), 1fr)); gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-3); font-variant-numeric: tabular-nums lining-nums; }
+.sheet .sh-ofigs > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: var(--sp-0); padding-top: var(--sp-1); border-top: 2px solid var(--sh-green); min-width: 0; }
+.sheet .sh-ofigs dt { color: var(--sh-muted); font-size: var(--fs-sm); line-height: 1.35; }
+.sheet .sh-ofigs dd { margin: 0; color: var(--sh-green); font: 800 var(--fs-lg)/1.2 var(--sans); overflow-wrap: anywhere; }
+.sheet .sh-option .sh-table { max-width: 36rem; }
+.sheet .sh-option .sh-sub:first-child { margin-top: 0; }
+.sheet .sh-block > :last-child, .sheet .sh-option > :last-child { margin-bottom: 0; }
+
+
+/* ---- Agreement: the Knowledge Center's signature blocks. Two columns, a real rule for each, a small label under it ---- */
+.sheet .sh-agree { margin: var(--sp-4) 0 var(--sp-3); break-inside: avoid; }
+.sheet .sh-agree > p { margin-bottom: var(--sp-3); }
+.sheet .sh-blank { display: inline-block; min-width: 9em; height: 1.05em; border-bottom: 1px solid var(--sh-ink); vertical-align: -.2em; }
+.sheet .sh-boxes { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
+.sheet .sh-boxes li { display: flex; align-items: center; gap: var(--sp-2); margin: 0; font: 500 var(--fs-sm) var(--mono); color: var(--sh-green); }
+.sheet .sh-boxes li::before { content: ""; flex: none; width: 1em; height: 1em; border: 1.5px solid var(--sh-green); border-radius: var(--r-sm); background: #fff; }
+.sheet .sh-sign-blocks { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-6); margin: var(--sp-3) 0 0; }
+@container (max-width: 34rem) { .sheet .sh-sign-blocks { grid-template-columns: 1fr; } }
+.sheet .sh-sign { display: flex; flex-direction: column; gap: var(--sp-4); }
+.sheet .sh-party { margin: 0; padding-bottom: var(--sp-1); border-bottom: 1.5px solid var(--sh-green); color: var(--sh-ink); font-weight: 800; }
+.sheet .sh-f { margin: 0; }
+.sheet .sh-f-fill { display: flex; align-items: flex-end; min-height: var(--sp-6); padding-bottom: var(--sp-0); border-bottom: 1px solid var(--sh-ink); font-size: var(--sh-cell); }
+.sheet .sh-f.tall .sh-f-fill { min-height: var(--sp-7); }
+.sheet .sh-f-label { display: block; margin-top: var(--sp-0); color: var(--sh-muted); font: 500 var(--fs-xs) var(--mono); }
+
+/* Who approved what, and when: on mist, the last thing on the page */
+.sheet .sh-accepted { margin: var(--sp-4) 0 var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-3); border-radius: var(--r-sm); background: var(--sh-mist); break-inside: avoid; }
+.sheet .sh-accepted > :last-child { margin-bottom: 0; }
+.sheet .sh-accepted code { padding: 0 var(--sp-0); border-radius: var(--r-sm); background: #fff; font: var(--fs-sm) var(--mono); }
+.sheet .sh-accepted .sign-name { font: italic var(--fs-xl)/1.2 Georgia, "Times New Roman", serif; }
+.sheet .sh-fict { margin: 0 0 var(--sp-4); padding: var(--sp-1) var(--sp-3); border: 1px solid #b07800; background: #fff8e6; color: var(--sh-warn); font-size: var(--fs-sm); break-inside: avoid; }
+
+
+/* ---- Needs, work lists, and the report's small parts ---- */
+.sheet .sh-rows { margin: 0 0 var(--sp-2); padding: 0; list-style: none; }
+.sheet .sh-rows > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-4); margin: 0; padding: var(--sp-1) 0; border-bottom: 1px solid var(--sh-rule); break-inside: avoid; }
+.sheet .sh-rows > li > span { min-width: 0; overflow-wrap: anywhere; }
+.sheet .sh-rows > li > small { margin-left: auto; color: var(--sh-muted); font-size: var(--fs-sm); text-align: right; }
+.sheet .sh-need { margin: 0 0 var(--sp-3); break-inside: avoid; }
+.sheet .sh-need > .sh-sub { margin-top: 0; }
+.sheet .sh-update { break-inside: avoid; }
+.sheet .sh-update > p:first-child { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--sp-3); margin-bottom: var(--sp-1); }
+.sheet .sh-update > p:first-child span { color: var(--sh-muted); font-size: var(--fs-sm); }
+.sheet .sh-closing { margin: var(--sp-4) 0 0; color: var(--sh-muted); }
+
+.sheet .sh-panel { margin: 0 0 var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-2); border-radius: var(--r-sm); background: var(--sh-mist); }
+.sheet .sh-panel > :last-child { margin-bottom: 0; }
+.sheet .sh-panel .sh-rows > li { border-bottom-color: color-mix(in srgb, var(--sh-green) 22%, transparent); }
+.sheet .sh-panel .sh-rows > li:last-child { border-bottom: 0; }
+
+/* A measure's started and now, drawn to one scale beside the words: started muted over now in green, and the target as a tick */
+.sheet .sh-pair { position: relative; display: grid; gap: var(--sp-0); min-width: 7em; }
+.sheet .sh-pair i { display: block; height: .55em; border-radius: 0 var(--sp-0) var(--sp-0) 0; }
+.sheet .sh-pair .was { background: color-mix(in srgb, var(--sh-muted) 45%, transparent); }
+.sheet .sh-pair .now { background: var(--sh-green); }
+.sheet .sh-pair .goal { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 1.5px solid var(--sh-ink); }
+.sheet .sh-table th.sh-pair-head { white-space: nowrap; }
+.sheet .sh-table th.sh-pair-head span { color: var(--sh-muted); font-weight: 600; }
+.sheet .sh-table td.sh-pair-cell { vertical-align: middle; width: 26%; }
+.sheet .sh-hit { color: var(--sh-green); font-weight: 700; }
+
+/* Hours logged against the high end, as one bar with its words */
+.sheet .sh-meter { margin: 0 0 var(--sp-2); break-inside: avoid; }
+.sheet .sh-meter-bar { height: .7em; border-radius: var(--r-sm); background: var(--sh-mist); overflow: hidden; }
+.sheet .sh-meter-bar i { display: block; height: 100%; background: var(--sh-green); }
+.sheet .sh-meter p { margin: var(--sp-1) 0 0; }
+
+/* The end of the sheet: one quiet line */
+.sheet .sh-end { margin: var(--sp-5) 0 0; padding-top: var(--sp-2); border-top: 1px solid var(--sh-rule); color: var(--sh-muted); font-size: var(--fs-xs); line-height: 1.45; break-inside: avoid; }
+.sheet .sh-end p { margin: 0; }
+.sheet .sh-end p + p { margin-top: var(--sp-1); }
+
+
+/* ---- On paper: the same names in points, as knowledge/print.css sets them; no sheet edge; the footer comes from the page rule ---- */
+@media print {
+  .sheet {
+    --fs-xs: 7.5pt; --fs-sm: 8pt; --fs-ui: 9pt; --fs-md: 9.5pt; --fs-base: 10.5pt; --fs-lg: 11.5pt; --fs-xl: 13pt; --fs-2xl: 17pt; --fs-4xl: 30pt;
+    --sp-0: 1.5pt; --sp-1: 3pt; --sp-2: 6pt; --sp-3: 9pt; --sp-4: 12pt; --sp-5: 18pt; --sp-6: 24pt; --sp-7: 36pt;
+    --sh-text: var(--fs-base);
+    --sh-cell: var(--fs-md);
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    orphans: 3;
+    widows: 3;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .sheet.pp-faded { filter: none; }
+  .sheet .sh-sweep { display: block; top: 40pt; height: 74pt; }
+  .sheet a { color: inherit; text-decoration: none; }
+  .sheet .sh-titles { max-width: 5.1in; }
+}

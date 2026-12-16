@@ -1,26 +1,21 @@
-// apps/web/src/pages/Proposal.tsx - /o/:slug/projects/:key/proposal: the project's proposal as one
-// document, laid out like neon1's documents (a letterhead, green section heads over a hairline, arrow
-// bullets, a cost table, and an agreement block), ready to read, print, save as a PDF, or download as
-// Word. It shows an issued revision exactly as it was frozen (?r=2 for an earlier one), or the live
-// draft (?draft=1) built from the project's records the same way Issue freezes them.
+// apps/web/src/pages/Proposal.tsx - /o/:slug/projects/:key/proposal: the project's proposal (a quick fix's quote) as one document on
+// neon1's sheet: the figures a decision turns on first, the options with their weight, then costs, who does what, and the agreement,
+// ready to read, print, save as a PDF, or download as Word. It shows an issued revision exactly as it was frozen (?r=2 for an earlier
+// one), or the live draft (?draft=1) built from the project's records the same way Issue freezes them.
 
 
 import { PageIndex } from "../components/PageIndex.tsx";
-import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, hoursRange, hoursText, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
-import { useEffect, type ReactNode } from "react";
+import { atEnd, isQuickFix, buildSnapshot, currentDecision, DecisionFields, dollars, hoursRange, hoursText, paymentPlan, priceCheckDue, priceMeaning, priceOf, proposalRef, revisions, todayIn, type Item, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
+import { useEffect } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
+import { Figures, longDate, Part, Points, Sheet, Sub } from "../components/Sheet.tsx";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
+import { DocTools } from "../components/DocTools.tsx";
 import { Empty, useToast } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { downloadDocx, FICTIONAL, type Acceptance } from "../lib/docx.ts";
-import { cssText, usePageRule } from "../lib/pagerule.ts";
 import { problem, useMembers, useProject, useProjects } from "../lib/hooks.ts";
-import { DocTools } from "../components/ReportFrame.tsx";
-import { Wm } from "../components/Wordmark.tsx";
-
-// A long date, the way a letter writes it
-const longDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: iso.length === 10 ? "UTC" : undefined });
 
 
 /** An option's details as written: paragraphs, "- " lists, and short "Label:" lines as subheads */
@@ -33,24 +28,15 @@ function Body({ text }: { text: string }) {
         const head = /^[^-].{0,40}:$/.test(lines[0]!) ? lines.shift()! : undefined;
         const list = lines.length > 0 && lines.every((l) => l.startsWith("- "));
         return (
-          <div key={i} className="pp-block">
-            {head && <p className="pp-sub">{head.slice(0, -1)}</p>}
-            {list ? <ul className="pp-list">{lines.map((l, j) => <li key={j}>{l.slice(2)}</li>)}</ul> : lines.length > 0 && <p>{lines.join(" ")}</p>}
+          <div key={i} className="sh-block">
+            {head && <Sub>{head.slice(0, -1)}</Sub>}
+            {list ? <Points>{lines.map((l, j) => <li key={j}>{l.slice(2)}</li>)}</Points> : lines.length > 0 && <p>{lines.join(" ")}</p>}
           </div>
         );
       })}
     </>
   );
 }
-
-
-/** A section head as neon1's documents draw it: green words over a green hairline */
-const Section = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="pp-section">
-    <h2 className="pp-bar">{title}</h2>
-    {children}
-  </section>
-);
 
 
 /** The proposal for one project, from its key: an issued revision, or the draft */
@@ -105,6 +91,40 @@ function acceptanceOf(d: Item): Acceptance | undefined {
 }
 
 
+// "2 weeks", "3 to 4 weeks", "a month": a timeline's size in days, when it is written as a number of days, weeks, or months
+const UNIT: Record<string, number> = { day: 1, week: 7, month: 30 };
+function span(text: string) {
+  const m = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–)\s*(\d+(?:\.\d+)?))?\s*(day|week|month)s?/i.exec(text);
+  if (!m) return undefined;
+  const unit = m[3]!.toLowerCase();
+  return { lo: Number(m[1]) * UNIT[unit]!, hi: Number(m[2] ?? m[1]) * UNIT[unit]!, n: [Number(m[1]), Number(m[2] ?? m[1])], unit, text };
+}
+
+/** The price across the options, the lowest to the highest, or the one price; undefined when none is written */
+function priceFigure(options: ProposalSnapshot["options"]) {
+  const priced = options.map((o) => priceOf(o.fields));
+  if (priced.length && priced.every(Boolean)) {
+    const lows = priced.map((p) => (p!.kind === "fixed" ? p!.totalCents : p!.lowCents));
+    const highs = priced.map((p) => (p!.kind === "fixed" ? p!.totalCents : p!.highCents));
+    const lo = Math.min(...lows), hi = Math.max(...highs);
+    return lo === hi ? dollars(lo) : `${dollars(lo)} to ${dollars(hi)}`;
+  }
+  const words = [...new Set(options.map((o) => o.fields.cost).filter(Boolean))];
+  return words.length && words.length <= 2 ? words.join(" or ") : undefined;
+}
+
+/** The time to finish across the options, the shortest to the longest, or the one timeline */
+function timeFigure(options: ProposalSnapshot["options"]) {
+  const lines = [...new Set(options.map((o) => o.fields.timeline).filter(Boolean))];
+  if (lines.length <= 1) return lines[0];
+  const spans = lines.map((l) => span(l));
+  if (!spans.every(Boolean)) return undefined;
+  const short = spans.reduce((a, b) => (b!.lo < a!.lo ? b : a))!, long = spans.reduce((a, b) => (b!.hi > a!.hi ? b : a))!;
+  if (short === long) return short.text;
+  return short.unit === long.unit ? `${short.n[0]} to ${long.n[1]} ${long.unit}s` : `${short.text} to ${long.text}`;
+}
+
+
 /** The document itself, from a frozen snapshot (or the draft's); it reads top to bottom like the page */
 function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slug, base, quick = false }: { snapshot: ProposalSnapshot; rev?: ProposalFields; latestRev?: number; decided: Item[]; inForce?: string; timeZone?: string; slug: string; base: string; quick?: boolean }) {
   const toast = useToast();
@@ -118,9 +138,6 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
     document.title = `${title} · ${s.orgName} · 1NEON`;
     return () => { document.title = was; };
   }, [title, s.orgName]);
-  // On paper, the ID (and the Demo's fictional label) prints in every page's bottom margin, with the page number
-  const foot = `${ref ? `${word} ${ref}` : `${word} draft, not issued`}${DEMO ? " · Fictional sample, not an offer" : ""}`;
-  usePageRule(`size: letter; margin: 14mm; @bottom-left { content: ${cssText(foot)}; font: 9px sans-serif; color: #55655b; } @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 9px sans-serif; color: #55655b; }`);
   const stale = rev && !decided.length && priceCheckDue(rev, todayIn(timeZone));
   const older = rev && latestRev && rev.rev < latestRev;
   const accepted = decided.find((d) => d.id === inForce) ?? decided.at(-1);
@@ -132,6 +149,8 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
       toast(problem(e));
     }
   };
+  const prepared = s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName;
+  const codes = s.options.map((o) => o.code).join(" / ");
   return (
     <>
       {/* Only on screen: the way back, print or save, and Word */}
@@ -141,188 +160,190 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
       {!rev && <p className="pp-state" role="status">Draft, not issued. It shows the project as it is now. I issue it as a numbered revision before an option can be approved.</p>}
       {older && <p className="pp-state" role="status">This is an earlier revision. <Link to={`${base}/proposal`}>Read the latest, r{latestRev}</Link>.</p>}
       {stale && <p className="pp-state warn" role="status">Prices may have changed since {longDate(rev!.issuedAt)}. Ask neon1 to refresh this proposal before choosing an option.</p>}
-    <PageIndex key={rev ? rev.issuedAt : "draft"} within="article.proposal" />
-    <article className={`proposal${stale || older ? " pp-faded" : ""}`} aria-labelledby="pp-h1">
-      {/* The fictional label, on screen and fixed to every printed page */}
-      {DEMO && <p className="pp-note">{FICTIONAL}</p>}
+      <PageIndex key={rev ? rev.issuedAt : "draft"} within="article.proposal" />
+      <Sheet
+        className={`proposal${stale || older ? " pp-faded" : ""}`}
+        kind={word} who={`For ${s.orgName}`} title={s.project.name} sweep
+        line={[[s.project.key, ref ? `ID ${ref}` : "Draft, not issued", rev && `Issued ${longDate(rev.issuedAt)}`], [`Prepared for ${prepared}, by Pradeep Tathineni`]]}
+        foot={{ kind: word, id: ref, title: s.project.name, date: rev ? longDate(rev.issuedAt) : "Draft, not issued", note: DEMO ? "Fictional sample, not an offer" : undefined }}
+        end={<p>Prepared by neon1 LLC · Your tech: Pradeep Tathineni, pradeep@neon1.tech</p>}
+      >
+        {/* The fictional label, on screen and in every printed page's footer */}
+        {DEMO && <p className="sh-fict">{FICTIONAL}</p>}
 
-      {/* Letterhead: the mark and wordmark left, the title block right in green */}
-      <header className="pp-head">
-        <div className="pp-mark">
-          <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" aria-hidden="true">
-            <path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30" />
-            <path d="M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30" />
-          </svg>
-          <div>
-            <b><Wm sans /></b>
-            <span>418 Broadway, Ste R, Albany, NY 12207</span>
-            <span>hello@neon1.tech · +1 424-326-3661</span>
-          </div>
-        </div>
-        <div className="pp-title">
-          <b>{s.orgName}</b>
-          <h1 id="pp-h1">{s.project.name}</h1>
-          <span>{quick ? "Quick fix (Quote)" : "Business Modernization Design (Proposal)"}</span>
-          <span>{rev ? `Issued ${longDate(rev.issuedAt)}` : "Draft, not issued"}</span>
-          <span>ID: {ref ?? "assigned when issued"}</span>
-        </div>
-      </header>
+        {/* The figures a decision turns on, those that have a value */}
+        <Figures label="At a glance" items={[
+          { label: "Price", value: priceFigure(s.options) },
+          { label: "Time to finish", value: timeFigure(s.options) },
+          { label: "Wanted by", value: s.project.targetDate && longDate(s.project.targetDate) },
+          { label: "Prices good until", value: rev && longDate(rev.checkBy) },
+        ].filter((f) => f.value)} />
+        {rev?.note && <p className="sh-note"><b>What changed in r{rev.rev}:</b> {rev.note}</p>}
 
-      {/* The facts, in one table; stacks on a phone */}
-      <table className="pp-facts">
-        <tbody>
-          <tr><th>Prepared for</th><td>{s.preparedFor ? `${s.preparedFor.name}${s.preparedFor.title ? `, ${s.preparedFor.title}` : ""}` : s.orgName}</td><th>Prepared by</th><td>Pradeep Tathineni, neon1</td></tr>
-          <tr><th>Organization</th><td>{s.orgName}</td><th>Prices checked</th><td>{rev ? `${longDate(rev.issuedAt)}. Recheck after ${longDate(rev.checkBy)}` : "when issued"}</td></tr>
-          <tr><th>Contact</th><td>{s.preparedFor?.email ?? "—"}</td><th>Wanted by</th><td>{s.project.targetDate ? longDate(s.project.targetDate) : "—"}</td></tr>
-        </tbody>
-      </table>
-      {rev?.note && <p className="pp-small"><b>What changed in r{rev.rev}:</b> {rev.note}</p>}
+        <Part title="Discovery">
+          {s.project.summary && <><Sub>How it works today</Sub><p>{s.project.summary}</p></>}
+          {s.requests.length > 0 && (
+            <>
+              <Sub>What you asked for</Sub>
+              <Points>{s.requests.map((r, i) => <li key={i}>{r.title}{r.body ? `. ${r.body}` : ""}</li>)}</Points>
+            </>
+          )}
+          {s.learned.length > 0 && (
+            <>
+              <Sub>What we learned</Sub>
+              <Points>{s.learned.map((q, i) => <li key={i}><b>{q.title}</b> {q.body}</li>)}</Points>
+            </>
+          )}
+        </Part>
 
-      <Section title="Discovery">
-        {s.project.summary && <><p className="pp-sub">How it works today</p><p>{s.project.summary}</p></>}
-        {s.requests.length > 0 && (
-          <>
-            <p className="pp-sub">What you asked for</p>
-            <ul className="pp-list">{s.requests.map((r, i) => <li key={i}>{r.title}{r.body ? `. ${r.body}` : ""}</li>)}</ul>
-          </>
+        <Part title="Objectives">
+          {s.project.outcome && <><Sub>The result</Sub><p>{s.project.outcome}</p></>}
+          {s.measures.length > 0 && (
+            <>
+              <Sub>How we'll know it worked</Sub>
+              <Points>{s.measures.map((m, i) => <li key={i}>{m}</li>)}</Points>
+            </>
+          )}
+          {s.requirements.length > 0 && (
+            <>
+              <Sub>Requirements</Sub>
+              <Points>{s.requirements.map((r, i) => <li key={i}>{r.title} <span className="sh-muted">({r.priority === "must" ? "must have" : r.priority === "could" ? "nice to have" : "should have"})</span></li>)}</Points>
+            </>
+          )}
+        </Part>
+
+        {s.constraints.length > 0 && (
+          <Part title="Constraints and assumptions">
+            <Points>{s.constraints.map((c, i) => <li key={i}>{c.title}{c.body ? `. ${c.body}` : ""}</li>)}</Points>
+          </Part>
         )}
-        {s.learned.length > 0 && (
-          <>
-            <p className="pp-sub">What we learned</p>
-            <ul className="pp-list">{s.learned.map((q, i) => <li key={i}><b>{q.title}</b> {q.body}</li>)}</ul>
-          </>
-        )}
-      </Section>
 
-      <Section title="Objectives">
-        {s.project.outcome && <><p className="pp-sub">The result</p><p>{s.project.outcome}</p></>}
-        {s.measures.length > 0 && (
-          <>
-            <p className="pp-sub">How we'll know it worked</p>
-            <ul className="pp-list">{s.measures.map((m, i) => <li key={i}>{m}</li>)}</ul>
-          </>
-        )}
-        {s.requirements.length > 0 && (
-          <>
-            <p className="pp-sub">Requirements</p>
-            <ul className="pp-list">{s.requirements.map((r, i) => <li key={i}>{r.title} <span className="pp-muted">({r.priority === "must" ? "must have" : r.priority === "could" ? "nice to have" : "should have"})</span></li>)}</ul>
-          </>
-        )}
-      </Section>
-
-      {s.constraints.length > 0 && (
-        <Section title="Constraints and assumptions">
-          <ul className="pp-list">{s.constraints.map((c, i) => <li key={i}>{c.title}{c.body ? `. ${c.body}` : ""}</li>)}</ul>
-        </Section>
-      )}
-
-      <Section title="Options">
-        {s.options.map((o) => {
-          const f = o.fields;
-          const price = priceOf(f);
-          const basis = f.basis ?? [];
-          return (
-            <div key={o.id} className="pp-option">
-              <h3><span className="pp-code">{o.code}</span> {o.title}{f.recommended && <span className="pp-tag">recommended</span>}</h3>
-              <Body text={o.body} />
-              {f.result && <p><b>Target result:</b> {f.result}</p>}
-              <p className="pp-terms">
-                {f.hours && <span><b>neon1's time:</b> {f.hours}</span>}
-                {f.timeline && <span><b>Timeline:</b> {f.timeline}</span>}
-                {f.cost && <span><b>Price:</b> {f.cost}</span>}
-                {f.outsideCosts && <span><b>Paid directly by you:</b> {f.outsideCosts}</span>}
-                {f.ifEndedEarly && <span><b>If it ends early:</b> {f.ifEndedEarly}</span>}
-              </p>
-              {f.why && <p><b>{f.recommended ? "Why I recommend it" : "When to pick it"}:</b> {f.why}</p>}
-              {/* The price, opened up: what kind it is, the work behind the hours, and when it's paid */}
-              {price && (
-                <div className="pp-basis">
-                  <p className="pp-sub">How the price adds up</p>
-                  <p>{priceMeaning(price, !DEMO)}</p>
-                  {basis.length > 0 && (
-                    <table className="pp-hours">
-                      <thead><tr><th>Work</th><th>Expected</th></tr></thead>
-                      <tbody>
-                        {basis.map((b, i) => <tr key={i}><td>{b.work}</td><td>{hoursText(b.hours)}</td></tr>)}
-                        <tr className="total"><td>Total{price.kind === "estimate" && price.hoursLow !== price.hoursHigh ? `, within a range of ${hoursRange(price)}` : ""}</td><td>{hoursText(basis.reduce((n, b) => n + b.hours, 0))}</td></tr>
-                      </tbody>
-                    </table>
-                  )}
-                  <p><b>When you pay:</b> {paymentPlan(price).join("; ")}.</p>
+        <Part title="Options">
+          {s.options.map((o) => {
+            const f = o.fields;
+            const price = priceOf(f);
+            const basis = f.basis ?? [];
+            return (
+              <div key={o.id} className={`sh-option${f.recommended ? " rec" : ""}`}>
+                <div className="sh-option-head">
+                  <span className="sh-code">{o.code}</span>
+                  <h3>{o.title}</h3>
+                  {f.recommended && <span className="sh-tag">recommended</span>}
                 </div>
-              )}
-              {f.purchases.length > 0 && (
-                <>
-                  <p className="pp-sub">Expected purchases</p>
-                  <ul className="pp-list">{f.purchases.map((x, i) => <li key={i}>{x.name}{x.estimate ? `, ${x.estimate}` : ""}{x.example ? ` (${x.example})` : ""}. {x.buyer === "neon1" ? "neon1 buys it, paid back at cost with the receipt." : "You buy it."}{x.why ? ` ${x.why}.` : ""}</li>)}</ul>
-                </>
-              )}
+                <dl className="sh-ofigs">
+                  {f.cost && <div><dt>Price</dt><dd>{f.cost}</dd></div>}
+                  {f.timeline && <div><dt>Time to finish</dt><dd>{f.timeline}</dd></div>}
+                  {f.hours && <div><dt>neon1's time</dt><dd>{f.hours}</dd></div>}
+                </dl>
+                <Body text={o.body} />
+                {f.why && <p><b>{f.recommended ? "Why I recommend it" : "When to pick it"}:</b> {f.why}</p>}
+                {f.result && <p><b>Target result:</b> {f.result}</p>}
+                {f.outsideCosts && <p><b>Paid directly by you:</b> {f.outsideCosts}</p>}
+                {f.ifEndedEarly && <p><b>If it ends early:</b> {f.ifEndedEarly}</p>}
+                {/* The price, opened up: what kind it is, the work behind the hours, and when it's paid */}
+                {price && (
+                  <>
+                    <Sub>How the price adds up</Sub>
+                    <p>{priceMeaning(price, !DEMO)}</p>
+                    {basis.length > 0 && (
+                      <table className="sh-table narrow">
+                        <thead><tr><th>Work</th><th className="sh-num">Expected</th></tr></thead>
+                        <tbody>
+                          {basis.map((b, i) => <tr key={i}><td>{b.work}</td><td className="sh-num">{hoursText(b.hours)}</td></tr>)}
+                          <tr className="sh-total"><td>Total{price.kind === "estimate" && price.hoursLow !== price.hoursHigh ? `, within a range of ${hoursRange(price)}` : ""}</td><td className="sh-num">{hoursText(basis.reduce((n, b) => n + b.hours, 0))}</td></tr>
+                        </tbody>
+                      </table>
+                    )}
+                    <p><b>When you pay:</b> {paymentPlan(price).join("; ")}.</p>
+                  </>
+                )}
+                {f.purchases.length > 0 && (
+                  <>
+                    <Sub>Expected purchases</Sub>
+                    <Points>{f.purchases.map((x, i) => <li key={i}>{x.name}{x.estimate ? `, ${x.estimate}` : ""}{x.example ? ` (${x.example})` : ""}. {x.buyer === "neon1" ? "neon1 buys it, paid back at cost with the receipt." : "You buy it."}{x.why ? ` ${x.why}.` : ""}</li>)}</Points>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        </Part>
+
+        <Part title="Costs">
+          <table className="sh-table cards">
+            <thead><tr><th>Option</th><th>neon1's time</th><th>Timeline</th><th className="sh-num">Price</th><th>Paid directly by you</th></tr></thead>
+            <tbody>
+              {s.options.map((o) => (
+                <tr key={o.id}>
+                  <td data-label="Option"><span className="sh-code">{o.code}</span> {o.title}{o.fields.recommended && <> <span className="sh-tag">recommended</span></>}</td>
+                  <td data-label="neon1's time">{o.fields.hours || "—"}</td>
+                  <td data-label="Timeline">{o.fields.timeline || "—"}</td>
+                  <td className="sh-num" data-label="Price">{o.fields.cost || "—"}</td>
+                  <td data-label="Paid directly by you">{o.fields.outsideCosts || "None"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="sh-note">Prices are for the work described. A fixed price is the whole price for that work. An estimate is billed for the hours worked{DEMO ? "" : ", at the rate shown"}, and never above its high end unless you approve a change first. Accounts and subscriptions are in your name and billed to you directly, so nothing is marked up and nothing is lost if we stop working together. Items to buy are bought by you, unless you agree with your initials that neon1 buys them, paid back at cost with the receipt.</p>
+        </Part>
+
+        {/* Shared and individual responsibilities, in the "You will / I will" pairs of neon1's proposals */}
+        <Part title="What each of us will do">
+          <table className="sh-table halves">
+            <thead><tr><th>You will</th><th>I will</th></tr></thead>
+            <tbody>
+              <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when I'm working, what I'll do, and answer your questions within one business day.</td></tr>
+              <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
+              {s.files.length > 0 && <tr><td>Send what I asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
+              <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>
+              <tr><td>Buy what the chosen option lists, in your name, and keep the receipts with the project.</td><td>Leave a runbook and every login in your name, and fix defects found in the first 30 days at no charge.</td></tr>
+            </tbody>
+          </table>
+          <p className="sh-note">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, I'll pause the timeline, tell you the same day, and give you a new date.</p>
+        </Part>
+
+        <Part title="Comments and agreement">
+          <Points>
+            <li>{rev ? <>Prices were checked on {longDate(rev.issuedAt)}. After {longDate(rev.checkBy)}, ask neon1 to refresh them before choosing. Refreshing issues the next revision.</> : "Prices are checked when this proposal is issued, and rechecked after 30 days."}</li>
+            <li>Choosing an option, by signing below or approving it in 1NEON, accepts that option's scope and price, and what each of us will do. It isn't a bill. Work begins under our service agreement, signed once before any paid work.</li>
+            <li>Neither of us adds work or cost without a written change, which becomes the next revision of this proposal.</li>
+            <li>For questions or changes, reply in 1NEON, upload a marked-up copy of this document, write to hello@neon1.tech, or call +1 424-326-3661.</li>
+          </Points>
+          <p className="sh-note">Your trust and your privacy mean everything to me.</p>
+          {decided.length ? decided.map((d) => {
+            const a = acceptanceOf(d);
+            if (!a) return null;
+            return (
+              <div className="sh-accepted" key={d.id}>
+                <Sub>Accepted in 1NEON{d.id !== inForce ? " (later replaced)" : ""}</Sub>
+                <p><b>{a.name}</b>{a.email ? ` (${a.email})` : ""} approved <b>{a.code}</b> ({a.title}) on {longDate(a.at)}.</p>
+                {a.initials && <p>Initialed <b>{a.initials}</b>: neon1 buys the items marked for it, paid back at cost with the receipt.</p>}
+                {a.conditions && <p><b>Conditions:</b> {a.conditions}</p>}
+                {a.signature && <p>Signed electronically as <span className="sign-name">{a.signature.typedName}</span>. Fingerprint of the signed terms: <code>{a.signature.hash.slice(0, 16)}</code>.</p>}
+                <p className="sh-note">1NEON keeps this revision and the approved terms exactly as shown, with who approved and when. Neither can be edited afterwards.</p>
+              </div>
+            );
+          }) : (
+            <div className="sh-agree">
+              <p>I, <span className="sh-blank" /> (print name), choose option {codes} for {atEnd(s.orgName)}</p>
+              <ul className="sh-boxes" aria-label="Options">{s.options.map((o) => <li key={o.id}>{o.code}</li>)}</ul>
+              <div className="sh-sign-blocks">
+                <div className="sh-sign">
+                  <p className="sh-party">Client</p>
+                  <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Name</span></div>
+                  <div className="sh-f tall"><span className="sh-f-fill" /><span className="sh-f-label">Signature</span></div>
+                  <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Date</span></div>
+                </div>
+                <div className="sh-sign">
+                  <p className="sh-party">neon1 LLC</p>
+                  <div className="sh-f"><span className="sh-f-fill">Pradeep Tathineni</span><span className="sh-f-label">Name</span></div>
+                  <div className="sh-f tall"><span className="sh-f-fill" /><span className="sh-f-label">Signature</span></div>
+                  <div className="sh-f"><span className="sh-f-fill" /><span className="sh-f-label">Date</span></div>
+                </div>
+              </div>
             </div>
-          );
-        })}
-      </Section>
-
-      <Section title="Costs">
-        <table className="pp-costs">
-          <thead><tr><th>Option</th><th>neon1's time</th><th>Timeline</th><th>Price</th><th>Paid directly by you</th></tr></thead>
-          <tbody>
-            {s.options.map((o) => <tr key={o.id}><td><span className="pp-code">{o.code}</span> {o.title}</td><td>{o.fields.hours || "—"}</td><td>{o.fields.timeline || "—"}</td><td>{o.fields.cost || "—"}</td><td>{o.fields.outsideCosts || "None"}</td></tr>)}
-          </tbody>
-        </table>
-        <p className="pp-small">Prices are for the work described. A fixed price is the whole price for that work. An estimate is billed for the hours worked{DEMO ? "" : ", at the rate shown"}, and never above its high end unless you approve a change first. Accounts and subscriptions are in your name and billed to you directly, so nothing is marked up and nothing is lost if we stop working together. Items to buy are bought by you, unless you agree with your initials that neon1 buys them, paid back at cost with the receipt.</p>
-      </Section>
-
-      {/* Shared and individual responsibilities, in the "You will / I will" pairs of neon1's proposals */}
-      <Section title="What each of us will do">
-        <table className="pp-duties">
-          <thead><tr><th>You will</th><th>I will</th></tr></thead>
-          <tbody>
-            <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when I'm working, what I'll do, and answer your questions within one business day.</td></tr>
-            <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
-            {s.files.length > 0 && <tr><td>Send what I asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
-            <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>
-            <tr><td>Buy what the chosen option lists, in your name, and keep the receipts with the project.</td><td>Leave a runbook and every login in your name, and fix defects found in the first 30 days at no charge.</td></tr>
-          </tbody>
-        </table>
-        <p className="pp-small">If something outside either of our control holds the work up, such as a vendor, a delivery, or an approval from a landlord, I'll pause the timeline, tell you the same day, and give you a new date.</p>
-      </Section>
-
-      <Section title="Comments and agreement">
-        <ul className="pp-list">
-          <li>{rev ? <>Prices were checked on {longDate(rev.issuedAt)}. After {longDate(rev.checkBy)}, ask neon1 to refresh them before choosing. Refreshing issues the next revision.</> : "Prices are checked when this proposal is issued, and rechecked after 30 days."}</li>
-          <li>Choosing an option, by signing below or approving it in 1NEON, accepts that option's scope and price, and what each of us will do. It isn't a bill. Work begins under our service agreement, signed once before any paid work.</li>
-          <li>Neither of us adds work or cost without a written change, which becomes the next revision of this proposal.</li>
-          <li>For questions or changes, reply in 1NEON, upload a marked-up copy of this document, write to hello@neon1.tech, or call +1 424-326-3661.</li>
-        </ul>
-        {decided.length ? decided.map((d) => {
-          const a = acceptanceOf(d);
-          if (!a) return null;
-          return (
-            <div className="pp-accepted" key={d.id}>
-              <p className="pp-sub">Accepted in 1NEON{d.id !== inForce ? " (later replaced)" : ""}</p>
-              <p><b>{a.name}</b>{a.email ? ` (${a.email})` : ""} approved <b>{a.code}</b> ({a.title}) on {longDate(a.at)}.</p>
-              {a.initials && <p>Initialed <b>{a.initials}</b>: neon1 buys the items marked for it, paid back at cost with the receipt.</p>}
-              {a.conditions && <p><b>Conditions:</b> {a.conditions}</p>}
-              {a.signature && <p>Signed electronically as <span className="sign-name">{a.signature.typedName}</span>. Fingerprint of the signed terms: <code>{a.signature.hash.slice(0, 16)}</code>.</p>}
-              <p className="pp-small">1NEON keeps this revision and the approved terms exactly as shown, with who approved and when. Neither can be edited afterwards.</p>
-            </div>
-          );
-        }) : (
-          <div className="pp-sign">
-            <p>I, ____________________________ (print name), choose option {s.options.map((o) => o.code).join(" / ")} for {atEnd(s.orgName)}</p>
-            <p>Signature ____________________________ Date ______________</p>
-            <p>For neon1 LLC: Pradeep Tathineni &nbsp; Signature ____________________________ Date ______________</p>
-          </div>
-        )}
-        <p className="pp-small">Your trust and your privacy mean everything to me.</p>
-      </Section>
-
-      <footer className="pp-foot">
-        <span>1 is glad to be of service.</span>
-        <span>Prepared by neon1 LLC · Your tech: Pradeep Tathineni, pradeep@neon1.tech</span>
-      </footer>
-    </article>
-
+          )}
+        </Part>
+      </Sheet>
     </>
   );
 }

@@ -5,6 +5,7 @@ Four checks open the portal on the MATRIS fixture, in a real browser, with a fix
 | Command | What it does | Fails on |
 |---|---|---|
 | `npm run layout` | Measures 117 screens in five windows (two desktop Chromes, desktop Safari, an iPhone, an Android phone) and four looks | Spacing off the scale, parts off center or out of line, uneven insets, card heads off their card's edge, columns that stagger, overlaps, cut text, sideways scrolling, touch targets under 44px, page errors |
+| `npm run layout:print` | Prints one of each document kind to PDF | A blank page, gray paper, frame left on the page, or a font not embedded |
 | `npm run layout:press` | Presses every kind of control from a fresh screen, then measures what opened | A control that does nothing, is covered, or raises an error, and anything above in what it opens |
 | `npm run layout:chaos` | Reaches a state by a path (a switch of look, a reload, a double press, Back, a rotation, a late clock or font, a failed read) and again by a fresh load, then compares every visible element | Any box, color, opacity, size, or element that differs between the two; a page left locked, focus lost after a panel closes, an aria state that disagrees with the page, sideways scrolling, an animation that never ends, page errors |
 | `npm run layout:pictures` | Compares the main screens with the pictures in `baselines/` | Any visible change: color, weight, a part that moved or went missing |

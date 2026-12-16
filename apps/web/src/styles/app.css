@@ -1892,17 +1892,11 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .cal-day-head { flex-wrap: wrap; }
 .cal-day-head .btn { white-space: nowrap; }
 
-/* --- Proposal (pages/Proposal.tsx): a paper page in neon1's letter look, in either theme --- */
-.proposal { --pp-green: #246F38; --pp-glow: var(--pp-green); --pp-ink: #16201a; --pp-muted: #55655b; --pp-line: #cfdcd2;
-  max-width: 860px; margin: 0 auto var(--sp-6); padding: var(--sp-6) var(--sp-6) var(--sp-5); background: #fff; color: var(--pp-ink);
-  border: 1px solid var(--line); border-radius: var(--r-sm, 8px); font-size: var(--fs-ui); line-height: 1.5; font-family: var(--sans, inherit); }
-.proposal h2, .proposal h3 { font-family: inherit; }
-.proposal a { color: var(--pp-green); }
+/* --- The sheet's tools and notes (pages/Proposal.tsx, pages/Invoice.tsx): the sheet itself is styles/sheet.css --- */
 .pp-tools { display: flex; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; max-width: 860px; margin: 0 auto var(--sp-3); }
-/* The one toolbar over every document (components/ReportFrame.tsx DocTools): back on the left, Word and Print or PDF on the right, on one line.
+/* The one toolbar over every document (components/DocTools.tsx): back on the left, Word and Print or PDF on the right, on one line.
    It keeps `pp-tools` so the print rules still hide it */
 .doc-tools { align-items: center; flex-wrap: nowrap; }
-.doc-tools-narrow { max-width: 72ch; margin: var(--sp-4) auto 0; padding: 0 var(--sp-4); }
 .doc-back { min-width: 0; }
 .doc-back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
@@ -1911,68 +1905,10 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .dispute-notice p { margin: 0; }
 .dispute-notice .actions { justify-content: flex-start; margin-top: var(--sp-2); }
 .pp-note { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: var(--fs-sm); }
-.pp-head { display: flex; justify-content: space-between; gap: var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-4); }
-.pp-mark { display: flex; gap: var(--sp-2); align-items: flex-start; color: var(--pp-green); }
-.pp-mark svg { width: 46px; height: 46px; flex: none; }
-.pp-mark div { display: grid; color: var(--pp-ink); font-size: var(--fs-xs); }
-.pp-mark b { color: var(--pp-green); font-size: var(--fs-xl); line-height: 1.1; }
-.pp-title { display: grid; text-align: right; color: var(--pp-green); font-size: var(--fs-sm); }
-.pp-title b { font-size: var(--fs-xl); line-height: 1.2; }
-.pp-title span:nth-child(2) { font-size: var(--fs-md); font-weight: 600; }
-.pp-facts, .pp-costs, .pp-duties { width: 100%; border-collapse: collapse; margin: 0 0 var(--sp-4); font-size: var(--fs-sm); }
-/* Tables follow neon1's document tables (neon1.tech docs/design/documents.md): a green rule under small green column
-   names, hairlines between rows, no vertical rules or fills. The facts table is a label column over the same hairlines */
-.pp-facts th, .pp-facts td, .pp-costs th, .pp-costs td, .pp-duties th, .pp-duties td { border: 0; border-bottom: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
-.pp-costs thead th, .pp-duties thead th { border-bottom: 1.5px solid var(--pp-green); color: var(--pp-green); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; }
-.pp-facts th { padding-left: 0; color: var(--pp-green); font-weight: 600; }
-.pp-facts { border-top: 1.5px solid var(--pp-green); }
-.pp-facts th { width: 18%; white-space: nowrap; }
-.pp-duties td { width: 50%; }
-.pp-section { margin: 0 0 var(--sp-3); break-inside: auto; }
-.pp-bar { margin: var(--sp-5) 0 var(--sp-2); padding: 0 0 var(--sp-1); border-bottom: 1.5px solid var(--pp-glow); color: var(--pp-green); font-size: var(--fs-xl); line-height: 1.25; font-weight: 700; break-after: avoid; } /* neon1's document section head: green over a green hairline, as the Knowledge Center's pages and PDFs */
-.pp-sub { margin: var(--sp-2) 0 var(--sp-1); font-weight: 700; color: var(--pp-green); }
-.proposal p { margin: 0 0 var(--sp-2); }
-.pp-list { list-style: none; margin: 0 0 var(--sp-2); padding: 0; }
-.pp-list li { position: relative; padding-left: var(--sp-5); margin: 0 0 var(--sp-1); }
-.pp-list li::before { content: "⇒"; position: absolute; left: 0; color: var(--pp-green); font-weight: 700; }
-.pp-option { margin: 0 0 var(--sp-3); padding: 0 0 var(--sp-2); border-bottom: 1px solid var(--pp-line); break-inside: avoid; }
-.pp-option:last-child { border-bottom: 0; }
-.pp-option h3 { margin: var(--sp-1) 0 var(--sp-1); font-size: var(--fs-md); font-weight: 700; color: var(--pp-ink); }
-.pp-tag { margin-left: var(--sp-2); padding: 0 var(--sp-2); border: 1px solid var(--pp-green); border-radius: var(--r-pill); color: var(--pp-green); font-size: var(--fs-xs); font-weight: 600; vertical-align: middle; }
-.pp-terms { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-sm); }
-/* The work behind an option's hours, as a narrow table */
-.pp-basis { margin: var(--sp-2) 0 var(--sp-3); break-inside: avoid; }
-.pp-hours { width: 100%; max-width: 560px; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); }
-.pp-hours th, .pp-hours td { border: 0; border-bottom: 1px solid var(--pp-line); padding: var(--sp-1) var(--sp-2); text-align: left; vertical-align: top; }
-.pp-hours thead th { border-bottom: 1.5px solid var(--pp-green); color: var(--pp-green); font-size: var(--fs-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; vertical-align: bottom; }
-.pp-hours td:last-child, .pp-hours th:last-child { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.pp-hours .total td { border-top: 1.5px solid var(--pp-ink); border-bottom: 0; }
-.pp-hours .total td { font-weight: 700; }
-.inv-hours { max-width: none; }
-.inv-hours td:first-child { white-space: nowrap; }
-.pp-muted, .pp-small { color: var(--pp-muted); }
-.pp-small { font-size: var(--fs-xs); }
-.pp-accepted, .pp-sign { margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--pp-line); }
-.pp-sign p { margin: var(--sp-2) 0; }
-.pp-foot { display: grid; justify-items: center; gap: var(--sp-0); margin-top: var(--sp-4); padding-top: var(--sp-2); border-top: 1px solid var(--pp-line); color: var(--pp-muted); font-size: var(--fs-xs); }
-.pp-foot span:first-child { color: var(--pp-green); font-style: italic; font-size: var(--fs-sm); }
-.pp-title h1 { margin: 0; font-size: var(--fs-md); font-weight: 600; color: var(--pp-green); font-family: inherit; }
-.pp-code { font-family: var(--mono, ui-monospace, monospace); font-size: var(--fs-xs); color: var(--pp-muted); font-weight: 500; white-space: nowrap; }
 /* Where a copy stands: a draft, an earlier revision, or one past its price check (grayed, still readable) */
 .pp-state { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); background: var(--frame); color: var(--text); font-size: var(--fs-sm); }
 .pp-state.warn { border-left-color: var(--amber); }
-.proposal.pp-faded { filter: grayscale(1); }
-@media (max-width: 640px) {
-  .proposal { padding: var(--sp-4) var(--sp-4); font-size: var(--fs-ui); }
-  .pp-title { text-align: left; }
-  .pp-costs { display: block; overflow-x: auto; }
-}
-/* On a phone the facts stack: each label above its value */
-@media (max-width: 480px) {
-  .pp-facts, .pp-facts tbody, .pp-facts tr { display: block; }
-  .pp-facts tr { display: grid; grid-template-columns: 1fr; }
-  .pp-facts th { width: auto; border-bottom: 0; }
-}
+
 /* Printing: the portal's frame (bar, menu, tabs, chat, banners, toasts) stays off the paper, and the page's own content prints on white.
    A document page prints its sheet; any other page prints what it shows in main. Never hide everything and show one thing: that blanked
    every page but the proposal. The one @page rule is built where a document is drawn (lib/pagerule.ts) */
@@ -1981,7 +1917,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
   html, body, #root, .shell, .shell .main, .shell.mini .main, .content, .page-in { display: block; width: auto; height: auto; min-height: 0; margin: 0; padding: 0; overflow: visible; background: transparent; box-shadow: none; transform: none; }
   html, body { background: #fff; }
   .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .rainctl, .readonly-bar, .pp-tools, .sr-tools, .pp-state, .dispute, .toc-side { display: none; }
-  .pp-note { max-width: none; margin: 0 0 var(--sp-2); border-left: 3px solid #b26b00; background: none; }
+  .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
 }
 
@@ -2078,11 +2014,6 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .invoice-head { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
 .invoice-head .title { font-weight: 600; }
 .invoice-row.is-void .title { text-decoration: line-through; color: var(--muted); }
-/* The printed invoice's totals sit right under the lines */
-.inv-lines :is(td, thead th):nth-child(n + 2), .inv-lines tfoot td { text-align: right; white-space: nowrap; }
-.inv-lines tfoot th { text-align: right; font-weight: 500; }
-/* A bank transfer on its way sits under the balance, muted: shown, but not yet counted */
-.inv-lines tfoot tr.inv-clearing th, .inv-lines tfoot tr.inv-clearing td { color: var(--muted); font-style: italic; }
 /* The demo's stand-in payment page, and the row where a visitor plays the bank */
 /* --- The demo's stand-in payment page (Billing.tsx DemoCheckout) ---
    Laid out as a hosted checkout: the amount on a quiet panel at the left, the form at the right; one
@@ -3033,16 +2964,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .search-btn { width: var(--hit); }
   .top { gap: var(--sp-2); }
   .top-brand { margin-right: calc(-1 * var(--sp-3)); }
-}
-
-/* A phone-width invoice fits its card: the hours scroll like the lines do, cells are tighter, and a date may wrap */
-@media (max-width: 640px) {
-  .pp-hours { display: block; overflow-x: auto; }
-  .inv-hours td:first-child { white-space: normal; }
-}
-@media (max-width: 400px) {
-  .proposal { padding: var(--sp-4) var(--sp-3); }
-  .pp-costs th, .pp-costs td, .pp-hours th, .pp-hours td { padding: var(--sp-1) var(--sp-1); }
 }
 
 /* Home's calendar with nothing dated keeps its month but not the height of a busy one; a day is still a 24px target (WCAG 2.5.8) */

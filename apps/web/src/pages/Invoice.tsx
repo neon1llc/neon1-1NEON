@@ -1,5 +1,5 @@
 // apps/web/src/pages/Invoice.tsx - /o/:slug/projects/:key/invoices/:iid: one invoice on neon1's
-// letterhead, ready to read, print, or save as a PDF. An issued invoice shows exactly what was issued
+// sheet, ready to read, print, or save as a PDF. An issued invoice shows exactly what was issued
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
@@ -9,17 +9,15 @@ import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
 import { InvoiceDispute } from "../components/Dispute.tsx";
 import { gate } from "../components/Reads.tsx";
+import { longDate, Part, Sheet } from "../components/Sheet.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
+import { DocTools } from "../components/DocTools.tsx";
 import { Empty } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { FICTIONAL } from "../lib/docx.ts";
 import { useProject, useProjects } from "../lib/hooks.ts";
-import { DocTools } from "../components/ReportFrame.tsx";
-import { Wm } from "../components/Wordmark.tsx";
 
 
-// A long date, the way a letter writes it
-const longDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: iso.length === 10 ? "UTC" : undefined });
 const METHOD: Record<PaymentMethod, string> = { ach: "Bank transfer (ACH)", card: "Card", check: "Check", zelle: "Zelle", wire: "Wire", other: "Other" };
 const TYPE: Record<string, string> = { deposit: "Deposit", progress: "Progress", final: "Final", reimbursement: "Purchases at cost", retainer: "Care plan", credit: "Credit" };
 
@@ -73,6 +71,13 @@ export function InvoicePage() {
     .filter((i) => i.kind === "time" && (mine(i) || (forHours && before.has(String(i.fields.invoiceId)))))
     .sort((a, b) => String(a.fields.date).localeCompare(String(b.fields.date)) || a.createdAt.localeCompare(b.createdAt));
   const carried = hours.some((h) => !mine(h));
+  // The amount due and its date lead, at the title's size. Paid says so, with the day; overdue says so in words; void is plain
+  const lastPaid = payments.map((p) => p.receivedAt).sort().at(-1);
+  const amount = state === "void" ? <p className="sh-amount void">Void</p>
+    : f.type === "credit" ? <p className="sh-amount">{money(total)}<small>Credit{reduces ? `, reduces ${String(reduces.fields.number)}` : ""}</small></p>
+    : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
+    : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
+    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{money(left)}<small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small></p>;
   return (
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
@@ -86,88 +91,72 @@ export function InvoicePage() {
       {it.status === "draft" && <p className="pp-state" role="status">Draft, only neon1 sees it. Issuing numbers it and shows it to the client.</p>}
       {state === "void" && <p className="pp-state warn" role="status">Void{f.voided ? `: ${f.voided.reason}` : ""}. Nothing is owed on it.</p>}
       <InvoiceDispute invoice={it} items={items} project={detail.data!.project} path={`/t/${org.id}/projects/${pid}`} />
-      <article className={`proposal invoice${state === "void" ? " pp-faded" : ""}`} aria-labelledby="inv-h1">
-        {DEMO && <p className="pp-note">{FICTIONAL.replace("proposal", "invoice").replace("Not an offer", "Not a bill")}</p>}
-        {/* Letterhead: neon1 left, the invoice's number and dates right */}
-        <header className="pp-head">
-          <div className="pp-mark">
-            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="3.6" strokeLinecap="round" aria-hidden="true">
-              <path d="M6 6a24 24 0 0 1 24 24v30M6 12a18 18 0 0 1 18 18v30M6 18a12 12 0 0 1 12 12v30M6 24a6 6 0 0 1 6 6v30" />
-              <path d="M34 6a24 24 0 0 1 24 24v30M34 12a18 18 0 0 1 18 18v30M34 18a12 12 0 0 1 12 12v30M34 24a6 6 0 0 1 6 6v30" />
-            </svg>
-            <div>
-              <b><Wm sans /></b>
-              <span>418 Broadway, Ste R, Albany, NY 12207</span>
-              <span>hello@neon1.tech · +1 424-326-3661</span>
-            </div>
-          </div>
-          <div className="pp-title">
-            <b>{f.billTo?.org ?? org.name}</b>
-            <h1 id="inv-h1">{f.type === "credit" ? "Credit" : "Invoice"} {f.number ?? "(draft)"}</h1>
-            <span>{TYPE[f.type]} · {detail.data!.project.key} {detail.data!.project.name}</span>
-            {f.issuedAt && <span>Issued {longDate(f.issuedAt)}</span>}
-            {/* What is owed and by when sits with the title, as on Stripe's and most invoices; the lines below show how */}
-            {f.dueDate && f.type !== "credit" && (it.status === "issued" && left > 0
-              ? <span><b>{money(left)} due {longDate(f.dueDate)}</b></span>
-              : <span>Due {longDate(f.dueDate)}</span>)}
-          </div>
-        </header>
+      <Sheet
+        className={`proposal invoice${state === "void" ? " pp-faded" : ""}`}
+        kind={f.type === "credit" ? "Credit" : "Invoice"} who={`For ${f.billTo?.org ?? org.name}`}
+        title={`${f.type === "credit" ? "Credit" : "Invoice"} ${f.number ?? "(draft)"}`}
+        amount={amount}
+        line={[[TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" ? undefined : f.termsDays ? `Due in ${f.termsDays} days` : "Due on receipt"]]}
+        foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample, not a bill" : undefined }}
+        address={false}
+      >
+        {DEMO && <p className="sh-fict">{FICTIONAL.replace("proposal", "invoice").replace("Not an offer", "Not a bill")}</p>}
 
-        <table className="pp-facts">
-          <tbody>
-            <tr><th>Bill to</th><td>{f.billTo ? `${f.billTo.name ? `${f.billTo.name}, ` : ""}${f.billTo.org}` : org.name}</td><th>From</th><td>neon1 LLC</td></tr>
-            <tr><th>Email</th><td>{f.billTo?.email ?? "—"}</td><th>Terms</th><td>{f.type === "credit" ? "—" : f.termsDays ? `Due in ${f.termsDays} days` : "Due on receipt"}</td></tr>
-          </tbody>
-        </table>
-        {reduces && <p className="pp-small">This credit reduces {String(reduces.fields.number)}.</p>}
+        {/* Who it is to and from: a bill needs neon1's address at the top */}
+        <div className="sh-parties">
+          <div>
+            <p className="sh-label">Bill to</p>
+            <p>{f.billTo ? <>{f.billTo.name && <>{f.billTo.name}<br /></>}{f.billTo.org}{f.billTo.email && <><br />{f.billTo.email}</>}</> : org.name}</p>
+          </div>
+          <div>
+            <p className="sh-label">From</p>
+            <p>neon1 LLC<br />418 Broadway, Ste R, Albany, NY 12207<br />hello@neon1.tech · +1 424-326-3661</p>
+          </div>
+        </div>
+        {reduces && <p className="sh-note">This credit reduces {String(reduces.fields.number)}.</p>}
 
         {/* The lines, then the total, what has come in, and what is left */}
-        <table className="pp-costs inv-lines">
-          <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Amount</th></tr></thead>
+        <table className="sh-table cards">
+          <thead><tr><th>Description</th><th className="sh-num">Qty</th><th className="sh-num">Unit</th><th className="sh-num">Amount</th></tr></thead>
           <tbody>
-            {f.lines.map((l, i) => <tr key={i}><td>{l.text}</td><td>{l.qty}</td><td>{money(l.unitCents)}</td><td>{lineAmount(l)}</td></tr>)}
-            {f.taxCents > 0 && <tr><td>Sales tax</td><td /><td /><td>{money(f.taxCents)}</td></tr>}
+            {f.lines.map((l, i) => <tr key={i}><td data-label="Description">{l.text}</td><td className="sh-num" data-label="Qty">{l.qty}</td><td className="sh-num" data-label="Unit">{money(l.unitCents)}</td><td className="sh-num" data-label="Amount">{lineAmount(l)}</td></tr>)}
+            {f.taxCents > 0 && <tr><td data-label="Description">Sales tax</td><td className="sh-num" /><td className="sh-num" /><td className="sh-num" data-label="Amount">{money(f.taxCents)}</td></tr>}
           </tbody>
           <tfoot>
-            <tr><th colSpan={3}>Total</th><td><b>{money(total)}</b></td></tr>
-            {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td>{money(invoiceTotal(c))}</td></tr>)}
-            {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td>-{money(p.amountCents)}</td></tr>)}
-            {f.type !== "credit" && it.status !== "draft" && <tr><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td><b>{money(left)}</b></td></tr>}
-            {clearing.map((p, i) => <tr key={`w${i}`} className="inv-clearing"><th colSpan={3}>Bank transfer (ACH) started {longDate(p.receivedAt)}, clearing</th><td>{money(p.amountCents)}</td></tr>)}
+            <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>
+            {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td className="sh-num">{money(invoiceTotal(c))}</td></tr>)}
+            {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td className="sh-num">-{money(p.amountCents)}</td></tr>)}
+            {f.type !== "credit" && it.status !== "draft" && <tr className="sh-strong"><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td className="sh-num">{money(left)}</td></tr>}
+            {clearing.map((p, i) => <tr key={`w${i}`} className="sh-quiet"><th colSpan={3}>Bank transfer (ACH) started {longDate(p.receivedAt)}, clearing</th><td className="sh-num">{money(p.amountCents)}</td></tr>)}
           </tfoot>
         </table>
         {f.note && <p>{f.note}</p>}
 
         {/* An invoice for hours lists each one, so the quantity above can be checked line by line */}
         {hours.length > 0 && (
-          <section className="pp-section">
-            <h2 className="pp-bar">{carried ? "Hours through this invoice" : "Hours on this invoice"}</h2>
-            <table className="pp-hours inv-hours">
-              <thead><tr><th>Date</th><th>Work done</th><th>Hours</th></tr></thead>
+          <Part title={carried ? "Hours through this invoice" : "Hours on this invoice"}>
+            <table className="sh-table">
+              <thead><tr><th>Date</th><th>Work done</th><th className="sh-num">Hours</th></tr></thead>
               <tbody>
-                {hours.map((h) => <tr key={h.id}><td>{longDate(String(h.fields.date))}</td><td>{h.title}{!mine(h) && <small> (listed on {before.get(String(h.fields.invoiceId))})</small>}</td><td>{Number(Number(h.fields.hours).toFixed(2))}</td></tr>)}
-                <tr className="total"><td colSpan={2}>Total</td><td>{hoursText(hours.reduce((n, h) => n + Number(h.fields.hours || 0), 0))}</td></tr>
+                {hours.map((h) => <tr key={h.id}><td className="sh-nowrap">{longDate(String(h.fields.date))}</td><td>{h.title}{!mine(h) && <small> (listed on {before.get(String(h.fields.invoiceId))})</small>}</td><td className="sh-num">{Number(Number(h.fields.hours).toFixed(2))}</td></tr>)}
+                <tr className="sh-total"><td colSpan={2}>Total</td><td className="sh-num">{hoursText(hours.reduce((n, h) => n + Number(h.fields.hours || 0), 0))}</td></tr>
               </tbody>
             </table>
-          </section>
+          </Part>
         )}
 
         {f.type !== "credit" && payable > 0 && (
-          <section className="pp-section">
-            <h2 className="pp-bar">How to pay</h2>
-            <ul className="pp-list">
-              <li>Online in 1NEON: open this invoice or the project's invoices and choose <b>Pay</b>. A bank transfer (ACH) is preferred, and cards are accepted too.</li>
-              <li>By check to neon1 LLC, 418 Broadway, Ste R, Albany, NY 12207, with {f.number} in the memo.</li>
-              <li>By Zelle or wire: ask at hello@neon1.tech for the details, and put {f.number} in the note.</li>
-            </ul>
-          </section>
+          <Part title="How to pay">
+            <dl className="sh-pay">
+              <div><dt>Online</dt><dd>Open this invoice or the project's invoices in 1NEON and choose <b>Pay</b>. A bank transfer (ACH) is preferred, and cards are accepted too.</dd></div>
+              <div><dt>Check</dt><dd>To neon1 LLC, 418 Broadway, Ste R, Albany, NY 12207.</dd></div>
+              <div><dt>Zelle or wire</dt><dd>Ask at hello@neon1.tech for the details.</dd></div>
+            </dl>
+            <p className="sh-note">Put {f.number} in the memo or the note.</p>
+          </Part>
         )}
-        <p className="pp-small">Under neon1's service agreement. Purchases are billed at cost, as the receipt shows, with no markup.{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
-        <footer className="pp-foot">
-          <span>1 is glad to be of service.</span>
-          <span>neon1 LLC · Pradeep Tathineni, pradeep@neon1.tech</span>
-        </footer>
-      </article>
+        <p className="sh-note">Under neon1's service agreement. Purchases are billed at cost, as the receipt shows, with no markup.{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
+      </Sheet>
     </>
   );
 }

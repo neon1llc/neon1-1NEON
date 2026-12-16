@@ -1,35 +1,19 @@
-// apps/web/src/pages/StatusReport.tsx - A client-readable status report with print and Word output.
+// apps/web/src/pages/StatusReport.tsx - A client-readable status report with print and Word output. Someone who was not in the room reads
+// it in ten seconds: the standing in a row of figures, what is needed from them, then what moved. A part with nothing to say is left
+// out, and one closing line names the empty ones together.
 
 import { todayIn, stagesFor } from "@1neon/domain";
+import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
+import { Figures, longDate, MeasureTable, Panel, Part, Points, Rows, Sheet, shortDate, Sub } from "../components/Sheet.tsx";
+import { DocTools } from "../components/DocTools.tsx";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty } from "../components/ui.tsx";
-import { downloadStatusReportDocx } from "../lib/docx.ts";
+import { budgetLine, downloadStatusReportDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
+import { daysFrom, distance, statusClosing, waitingCount } from "../lib/reportText.ts";
 import { statusReport } from "../lib/statusReport.ts";
-import { longDate, ReportFrame } from "../components/ReportFrame.tsx";
-import "../styles/status-report.css";
-
-
-/** A short date used beside work and measures */
-const dateLabel = (iso?: string) => iso ? new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : undefined;
-
-/** One report list, with an empty line where there is nothing to show */
-function WorkList({ rows, empty }: { rows: { title: string; dueDate?: string; owner?: string }[]; empty: string }) {
-  return rows.length ? (
-    <ul className="sr-list">{rows.map((row, index) => <li key={`${row.title}-${index}`}>
-      <span>{row.title}</span>
-      {(row.dueDate || row.owner) && <small>{[dateLabel(row.dueDate), row.owner].filter(Boolean).join(" · ")}</small>}
-    </li>)}</ul>
-  ) : <p className="sr-empty">{empty}</p>;
-}
-
-/** One heading and short list for a kind of client action */
-function NeedList({ title, rows }: { title: string; rows: string[] }) {
-  if (!rows.length) return null;
-  return <div className="sr-need"><h3>{title}</h3><ul>{rows.map((row, index) => <li key={`${row}-${index}`}>{row}</li>)}</ul></div>;
-}
 
 
 /** One project's printable status, from the same read endpoints as its project page */
@@ -43,81 +27,84 @@ export function StatusReportPage() {
   const today = todayIn(org.timeZone);
   const base = `/o/${summary.slug}/projects/${key}`;
   useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / Status report</>} up={{ label: key ?? "Project", to: base }} />, [key, summary.slug]);
+  // The browser tab and a saved PDF are named for the report
+  useEffect(() => {
+    const was = document.title;
+    document.title = `${key} status report · ${org.name} · 1NEON`;
+    return () => { document.title = was; };
+  }, [key, org.name]);
   const out = { to: base, label: "Back to the project" };
   const waiting = gate([projects, detail, members], { out });
   if (waiting) return waiting;
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
   const report = statusReport(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today);
+  const { needs, project } = report;
   const download = () => void downloadStatusReportDocx(report, org.name);
-  const clientNeeds = [
-    ...report.needs.options.map((title) => `Choose an option: ${title}`),
-    ...report.needs.files.map((title) => `Send: ${title}`),
-    ...report.needs.signoffs,
-    ...report.needs.changes,
-    ...report.needs.purchases.map((title) => `Initial approval: ${title}`),
-    ...report.needs.invoices.map((invoice) => `${invoice.title}: ${invoice.amount}, due ${dateLabel(invoice.dueDate)} (${invoice.state})`),
-    ...(report.needs.waitingOnYou ? [`${report.needs.waitingOnYou}`] : []),
-  ];
+  const count = waitingCount(needs);
+  const target = project.targetDate;
+  const work = (rows: { title: string; dueDate?: string; owner?: string }[]) => <Rows rows={rows.map((r) => ({ text: r.title, meta: [shortDate(r.dueDate), r.owner].filter(Boolean).join(" · ") }))} />;
+  const price = report.budget;
   return (
-    <ReportFrame label="Status report actions" back={base} org={org.name} title="Project status" lines={[`${report.project.key} · ${report.project.name}`, longDate(today)]} onDownload={download}>
-        <section className="sr-overview" aria-label="Project standing">
-          <div><span>Phase</span><b>{report.project.phase}</b></div>
-          <div><span>Lane</span><b>{report.project.stage} · {report.project.daysInStage} {report.project.daysInStage === 1 ? "day" : "days"}</b></div>
-          <div><span>Health</span><b>{report.health.value}</b><small>{report.health.assessedBy}{report.health.assessedAt ? ` · ${dateLabel(report.health.assessedAt)}` : ""}</small></div>
-          {report.project.targetDate && <div><span>Target date</span><b>{dateLabel(report.project.targetDate)}</b></div>}
-        </section>
-        {report.project.summary && <p className="sr-summary">{report.project.summary}</p>}
-        {report.project.outcome && <p className="sr-outcome"><b>Done when:</b> {report.project.outcome}</p>}
-        <section className="sr-section">
-          <h2>Latest update</h2>
-          {report.latestUpdate ? <div className="sr-update"><p><b>{report.latestUpdate.title}</b><span>{dateLabel(report.latestUpdate.at)}</span></p>{report.latestUpdate.body && <p>{report.latestUpdate.body}</p>}</div> : <p className="sr-empty">No status update yet.</p>}
-        </section>
-        <section className="sr-section">
-          <h2>Done since {report.latestUpdate ? "the last update" : "the last 7 days"}</h2>
-          <WorkList rows={report.done} empty="No work completed in this period." />
-        </section>
-        <section className="sr-section">
-          <h2>Next up</h2>
-          <WorkList rows={report.next} empty="No open work is scheduled." />
-        </section>
-        <section className="sr-section">
-          <h2>Needed from you</h2>
-          {report.needs.waitingOnYou && <p>{report.needs.waitingOnYou}</p>}
-          {report.needs.invoices.length > 0 && <div className="sr-need"><h3>Invoices due</h3><ul>{report.needs.invoices.map((invoice) => <li key={invoice.title}>{invoice.title}: {invoice.amount}, due {dateLabel(invoice.dueDate)} ({invoice.state})</li>)}</ul></div>}
-          <NeedList title="Decisions" rows={report.needs.options.map((title) => `Choose an option: ${title}`)} />
-          <NeedList title="Files" rows={report.needs.files.map((title) => `Send: ${title}`)} />
-          <NeedList title="Sign-offs" rows={report.needs.signoffs} />
-          <NeedList title="Changes" rows={report.needs.changes.map((title) => `Approve the change: ${title}`)} />
-          <NeedList title="Purchases" rows={report.needs.purchases.map((title) => `Initial approval: ${title}`)} />
-          {!clientNeeds.length && <p className="sr-empty">Nothing is waiting on you.</p>}
-        </section>
-        <section className="sr-section">
-          <h2>Blocked work</h2>
-          <WorkList rows={report.blocked} empty="No work is blocked." />
-        </section>
-        <section className="sr-section">
-          <h2>Open changes</h2>
-          <WorkList rows={report.changes} empty="No changes are awaiting work." />
-        </section>
-        <section className="sr-section">
-          <h2>Risks</h2>
-          {report.risks.length ? (
-            <ul className="sr-list">{report.risks.map((risk, index) => <li key={`${risk.title}-${index}`}>
-              <span><b>{risk.rating}:</b> {risk.title}. {risk.mitigation}</span>
-              {(risk.dueDate || risk.owner) && <small>{[dateLabel(risk.dueDate), risk.owner].filter(Boolean).join(" · ")}</small>}
-            </li>)}</ul>
-          ) : <p className="sr-empty">No open risks.</p>}
-        </section>
-        <section className="sr-section">
-          <h2>Measures</h2>
-          {report.measures.length ? <table className="sr-measures" tabIndex={0} aria-label="Measures"><thead><tr><th>Measure</th><th>Baseline</th><th>Latest</th><th>Target</th></tr></thead><tbody>{report.measures.map((measure) => <tr key={measure.title}><th scope="row">{measure.title}</th><td>{measure.baseline === undefined ? "—" : `${measure.baseline} ${measure.unit}`}</td><td>{measure.latest === undefined ? "—" : `${measure.latest} ${measure.unit}`}</td><td>{measure.target === undefined ? "—" : `${measure.target} ${measure.unit}`}</td></tr>)}</tbody></table> : <p className="sr-empty">No measures recorded.</p>}
-        </section>
-        <section className="sr-section">
-          <h2>Hours and approved price</h2>
-          {report.budget?.kind === "estimate" ? <p>{report.budget.loggedHours} hours logged of {report.budget.highHours}; {report.budget.lowHours} to {report.budget.highHours} hours approved. Earned {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.earnedCents / 100)} of {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.highCents / 100)} high end.</p>
-            : report.budget?.kind === "fixed" ? <p>{report.budget.loggedHours} hours logged. Approved price {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.totalCents / 100)}; {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.invoicedCents / 100)} invoiced and {new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(report.budget.paidCents / 100)} paid.</p>
-              : <p className="sr-empty">No approved price recorded.</p>}
-        </section>
-    </ReportFrame>
+    <>
+      <DocTools label="Status report actions" back={{ to: base, label: "Back to the project" }} onWord={download} />
+      <Sheet
+        kind="Status report" who={`For ${org.name}`} title={project.name} sweep
+        line={[[project.key, `As of ${longDate(today)}`]]}
+        foot={{ kind: "Status report", id: project.key, title: project.name, date: longDate(today) }}
+      >
+        <Figures label="Project standing" items={[
+          { label: "Health", value: report.health.value, note: `${report.health.assessedBy}${report.health.assessedAt ? `, ${shortDate(report.health.assessedAt)}` : ""}` },
+          { label: "Phase", value: project.phase, note: `${project.stage}, ${project.daysInStage} ${project.daysInStage === 1 ? "day" : "days"}` },
+          ...(target ? [{ label: "Target date", value: shortDate(target), note: project.closed ? undefined : distance(daysFrom(today, target)) }] : []),
+          { label: "Waiting on you", value: String(count) },
+        ]} />
+        {project.summary && <p>{project.summary}</p>}
+        {project.outcome && <p><b>Done when:</b> {project.outcome}</p>}
+
+        <Part title="Needed from you">
+          {count || needs.waitingOnYou ? (
+            <Panel>
+              {needs.waitingOnYou && <p>{needs.waitingOnYou}</p>}
+              {needs.invoices.length > 0 && <div className="sh-need"><Sub>Invoices due</Sub><Rows rows={needs.invoices.map((i) => ({ text: `${i.title}: ${i.amount}`, meta: `due ${shortDate(i.dueDate)}, ${i.state}` }))} /></div>}
+              {needs.options.length > 0 && <div className="sh-need"><Sub>Decisions</Sub><Points>{needs.options.map((t, i) => <li key={i}>Choose an option: {t}</li>)}</Points></div>}
+              {needs.files.length > 0 && <div className="sh-need"><Sub>Files</Sub><Points>{needs.files.map((t, i) => <li key={i}>Send: {t}</li>)}</Points></div>}
+              {needs.signoffs.length > 0 && <div className="sh-need"><Sub>Sign-offs</Sub><Points>{needs.signoffs.map((t, i) => <li key={i}>{t}</li>)}</Points></div>}
+              {needs.changes.length > 0 && <div className="sh-need"><Sub>Changes</Sub><Points>{needs.changes.map((t, i) => <li key={i}>Approve the change: {t}</li>)}</Points></div>}
+              {needs.purchases.length > 0 && <div className="sh-need"><Sub>Purchases</Sub><Points>{needs.purchases.map((t, i) => <li key={i}>Initial approval: {t}</li>)}</Points></div>}
+            </Panel>
+          ) : <p>Nothing is waiting on you.</p>}
+        </Part>
+
+        {report.latestUpdate && (
+          <Part title="Latest update">
+            <div className="sh-update">
+              <p><b>{report.latestUpdate.title}</b><span>{shortDate(report.latestUpdate.at)}</span></p>
+              {report.latestUpdate.body && <p>{report.latestUpdate.body}</p>}
+            </div>
+          </Part>
+        )}
+        {report.done.length > 0 && <Part title={`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`}>{work(report.done)}</Part>}
+        {report.next.length > 0 && <Part title="Next up">{work(report.next)}</Part>}
+        {report.blocked.length > 0 && <Part title="Blocked work">{work(report.blocked)}</Part>}
+        {report.risks.length > 0 && (
+          <Part title="Risks">
+            <Rows rows={report.risks.map((r) => ({ text: <><b>{r.rating}:</b> {r.title}. {r.mitigation}</>, meta: [shortDate(r.dueDate), r.owner].filter(Boolean).join(" · ") }))} />
+          </Part>
+        )}
+        {report.changes.length > 0 && <Part title="Open changes">{work(report.changes)}</Part>}
+        {report.measures.length > 0 && <Part title="Measures"><MeasureTable rows={report.measures} /></Part>}
+        {price && (
+          <Part title="Hours and approved price">
+            {price.kind === "estimate" && (
+              <div className="sh-meter">
+                <div className="sh-meter-bar" role="img" aria-label={`${price.loggedHours} of ${price.highHours} hours`}><i style={{ width: `${Math.min(100, Math.round((price.loggedHours / (price.highHours || 1)) * 100))}%` }} /></div>
+              </div>
+            )}
+            <p>{budgetLine(price)}</p>
+          </Part>
+        )}
+        {statusClosing(report) && <p className="sh-closing">{statusClosing(report)}</p>}
+      </Sheet>
+    </>
   );
 }

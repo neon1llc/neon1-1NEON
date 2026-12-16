@@ -7,6 +7,7 @@
 import { atEnd, findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import type { StatusReport } from "./statusReport.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
+import { closeoutClosing, daysFrom, distance, statusClosing, usd, waitingCount } from "./reportText.ts";
 
 
 // The fictional-sample line, on screen and on every printed page of a Demo proposal
@@ -51,7 +52,7 @@ export function proposalBlocks(p: Pick<ProposalFields, "number" | "rev" | "issue
   });
 
   out.push({ t: "title", text: `${s.orgName}: ${s.project.name}` });
-  para(`Proposal ${ref} · Issued ${longDate(p.issuedAt)} · Prices checked ${longDate(p.issuedAt)}. Recheck after ${longDate(p.checkBy)}`, { color: "555555" });
+  para(`Proposal ${ref} · Issued ${longDate(p.issuedAt)} · Prices checked ${longDate(p.issuedAt)}. Recheck after ${longDate(p.checkBy)}`, { color: "59625C" });
   if (opts.fictional) para(opts.fictional, { italics: true, color: "8A5A00" });
   if (p.note) para(`What changed in this revision: ${p.note}`, { italics: true });
   table([
@@ -125,102 +126,146 @@ export function blockParagraphs(blocks: Block[]): { text: string; opt?: string; 
 }
 
 
-/** Build the .docx for one issued revision and hand it to the browser as a download */
-export async function downloadDocx(p: Pick<ProposalFields, "number" | "rev" | "issuedAt" | "checkBy" | "note">, s: ProposalSnapshot, slug: string, opts: { accepted?: Acceptance; fictional?: string } = {}) {
-  const d = await import("docx");
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, Table, TableRow, TableCell, WidthType, AlignmentType, PageNumber, BorderStyle } = d;
-  const ref = proposalRef(p.number, p.rev);
-  const green = "246F38";
-  const cell = (text: string, bold = false) => new TableCell({ children: [new Paragraph({ children: [new TextRun({ text, bold, size: 18 })] })] });
-  // Each block as Word draws it
-  const children = proposalBlocks(p, s, opts).map((b) => {
-    switch (b.t) {
-      case "title": return new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: b.text, bold: true })] });
-      case "para": return new Paragraph({ spacing: { after: 120 }, children: [new TextRun({ text: b.text, size: b.size, color: b.color, italics: b.italics })] });
-      // A section head as neon1's documents draw it: green over a green hairline (no solid bar). The words stay the
-      // paragraph blockParagraphs expects, so a marked-up copy of an earlier file still compares
-      case "bar": return new Paragraph({ heading: HeadingLevel.HEADING_2, border: { bottom: { color: green, size: 8, space: 2, style: BorderStyle.SINGLE } }, spacing: { before: 280, after: 120 }, children: [new TextRun({ text: ` ${b.text.toUpperCase()} `, bold: true, color: green, size: 24 })] });
-      case "sub": return new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: b.text, bold: true, color: green })] });
-      case "bullet": return new Paragraph({ bullet: { level: 0 }, children: [new TextRun(b.text)] });
-      case "head": return new Paragraph({ heading: HeadingLevel.HEADING_3, spacing: { before: 200 }, children: [new TextRun({ text: `${b.code}  `, color: "777777", size: 18 }), new TextRun({ text: b.title, bold: true }), new TextRun({ text: b.recommended ? "  (recommended)" : "" })] });
-      case "table": return new Table({ width: { size: 100, type: WidthType.PERCENTAGE }, rows: b.rows.map((r, i) => new TableRow({ children: r.map((c) => cell(c, i === 0)) })) });
-    }
-  });
+// The one green and the inks of the printed sheet (styles/sheet.css), as Word writes them
+const GREEN = "246F38", INK = "1B1F1C", MUTED = "59625C", RULE = "CFD7D1", MONO = "Consolas";
 
-  const doc = new Document({
-    creator: "neon1",
-    title: `Proposal ${ref}`,
-    description: `${s.orgName}: ${s.project.name}`,
-    customProperties: [{ name: ID_PROPERTY, value: ref }],
-    styles: { default: { document: { run: { font: "Calibri", size: 21 } } } },
-    sections: [{
-      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: `neon1 · Proposal ${ref}`, size: 16, color: "777777" })] })] }) },
-      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Proposal ${ref} · ${opts.fictional ? "Fictional sample · " : ""}page `, size: 16, color: "777777" }), new TextRun({ children: [PageNumber.CURRENT], size: 16, color: "777777" })] })] }) },
-      children,
-    }],
-  });
-  const blob = await Packer.toBlob(doc);
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = proposalFileName(slug, p.number, p.rev, "docx");
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+/** A written number: a price, a count, or hours, as a table column of them should line up at the right */
+const NUMBER = /^[-+]?\$?\d[\d,]*(\.\d+)?( (to|-) \$?\d[\d,]*(\.\d+)?)?( (hours?|days?|weeks?))?$/;
+
+/**
+ * The pieces every Word file is built from, so the proposal, the status report, and the closeout record look alike: the title in
+ * bold 26pt, ink heads, green labels set in a mono face, open tables (a green rule under the column names, hairlines between rows,
+ * numbers at the right), and a header and footer on every page. Loaded with the docx library only when a file is built
+ */
+async function wordKit() {
+  const d = await import("docx");
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, PageNumber, TabStopType } = d;
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  const hair = { style: BorderStyle.SINGLE, size: 4, color: RULE };
+  const rule = { style: BorderStyle.SINGLE, size: 8, color: GREEN };
+  const run = (text: string, o: { bold?: boolean; color?: string; size?: number; italics?: boolean; font?: string } = {}) => new TextRun({ text, ...o });
+  const kit = {
+    d,
+    run,
+    title: (text: string) => new Paragraph({ heading: HeadingLevel.TITLE, spacing: { after: 100 }, children: [run(text, { bold: true, size: 52, color: INK })] }),
+    /** A small green label in the mono: the kind, who it is for */
+    label: (text: string) => new Paragraph({ spacing: { after: 60 }, children: [run(text, { color: GREEN, size: 16, font: MONO })] }),
+    /** The muted line under the title */
+    line: (text: string) => new Paragraph({ spacing: { after: 160 }, children: [run(text, { color: MUTED, size: 20 })] }),
+    /** A part's head in ink; `shown` is the text as the file keeps it (a proposal's heads stay as a marked-up copy is compared by them) */
+    head: (shown: string) => new Paragraph({ heading: HeadingLevel.HEADING_2, keepNext: true, spacing: { before: 320, after: 100 }, children: [run(shown, { bold: true, color: INK, size: 26 })] }),
+    sub: (text: string) => new Paragraph({ keepNext: true, spacing: { before: 140, after: 60 }, children: [run(text, { bold: true, color: INK, size: 22 })] }),
+    para: (text: string, o: { size?: number; color?: string; italics?: boolean; bold?: boolean } = {}) => new Paragraph({ spacing: { after: 120 }, children: [run(text, o)] }),
+    bullet: (text: string) => new Paragraph({ bullet: { level: 0 }, spacing: { after: 40 }, children: [run(text)] }),
+    /** An open table: rows of text, the first row the column names; a column of numbers aligns right */
+    table: (rows: string[][], o: { numeric?: boolean[] } = {}) => {
+      const numeric = o.numeric ?? (rows[0] ?? []).map((_c, i) => rows.length > 1 && rows.slice(1).every((r) => !r[i] || r[i] === "—" || NUMBER.test(r[i]!.trim())) && rows.slice(1).some((r) => NUMBER.test((r[i] ?? "").trim())));
+      return new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: hair, insideVertical: none },
+        rows: rows.map((r, i) => new TableRow({ cantSplit: true, tableHeader: i === 0, children: r.map((c, j) => new TableCell({
+          borders: { top: none, left: none, right: none, bottom: i === 0 ? rule : hair },
+          margins: { top: 50, bottom: 50, left: j === 0 ? 0 : 80, right: j === r.length - 1 ? 0 : 80 },
+          children: c.split("\n").map((t, k) => new Paragraph({ alignment: numeric[j] ? AlignmentType.RIGHT : AlignmentType.LEFT, children: [run(t, i === 0 ? { bold: true, color: GREEN, size: 18 } : { size: k ? 16 : 18, color: k ? MUTED : undefined })] })),
+        })) })),
+      });
+    },
+    /** The file: a header (the kind and its ID, which a marked-up copy is recognized by), a footer with the slogan and the page, and the body */
+    file: (o: { creator?: string; title: string; description: string; header: string; footer: string; fictional?: string; properties?: { name: string; value: string }[]; children: (InstanceType<typeof Paragraph> | InstanceType<typeof Table>)[] }) => new Document({
+      creator: "neon1",
+      title: o.title,
+      description: o.description,
+      customProperties: o.properties,
+      styles: { default: { document: { run: { font: "Calibri", size: 21 } } } },
+      sections: [{
+        headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [run(o.header, { size: 16, color: GREEN, font: MONO })] })] }) },
+        footers: { default: new Footer({ children: [new Paragraph({
+          tabStops: [{ type: TabStopType.CENTER, position: 4680 }, { type: TabStopType.RIGHT, position: 9360 }],
+          children: [run(`${o.footer}${o.fictional ? ` · ${o.fictional}` : ""}`, { size: 14, color: MUTED, font: MONO }), run("\t1 is glad to be of service.\tPage ", { size: 14, color: GREEN, italics: true }), new TextRun({ children: [PageNumber.CURRENT, " / ", PageNumber.TOTAL_PAGES], size: 14, color: MUTED, font: MONO })],
+        })] }) },
+        children: o.children,
+      }],
+    }),
+    /** Hands the file to the browser as a download */
+    save: async (doc: InstanceType<typeof Document>, name: string) => {
+      const url = URL.createObjectURL(await Packer.toBlob(doc));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    },
+  };
+  return kit;
 }
 
 
-/** Build and download the same concise report shown on the project page */
-export async function downloadStatusReportDocx(report: StatusReport, orgName: string) {
-  const d = await import("docx");
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, AlignmentType, PageNumber } = d;
-  const section = (title: string, rows: string[], empty = "None") => [
-    new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 220, after: 100 }, children: [new TextRun({ text: title, bold: true, color: "1F7A4D" })] }),
-    ...(rows.length ? rows : [empty]).map((row) => new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: row })] })),
-  ];
-  const children = [
-    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: `${report.project.key}: ${report.project.name}`, bold: true })] }),
-    new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: `${orgName} · Project status · ${report.project.phase} / ${report.project.stage} · ${report.project.daysInStage} days in lane` })] }),
-    new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: `Health: ${report.health.value} · ${report.health.assessedBy}${report.health.assessedAt ? ` · ${report.health.assessedAt.slice(0, 10)}` : ""}` })] }),
-    ...section("Latest update", report.latestUpdate ? [`${report.latestUpdate.title}${report.latestUpdate.at ? ` · ${report.latestUpdate.at.slice(0, 10)}` : ""}`, ...(report.latestUpdate.body ? [report.latestUpdate.body] : [])] : ["No status update yet."]),
-    ...section(`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`, report.done.map((row) => row.title), "No work completed in this period."),
-    ...section("Next up", report.next.map((row) => [row.title, row.dueDate, row.owner].filter(Boolean).join(" · ")), "No open work is scheduled."),
-    ...section("Needed from you", [
-      ...report.needs.options.map((title) => `Choose an option: ${title}`),
-      ...report.needs.files.map((title) => `Send: ${title}`),
-      ...report.needs.signoffs,
-      ...report.needs.changes.map((title) => `Approve the change: ${title}`),
-      ...report.needs.purchases.map((title) => `Initial approval: ${title}`),
-      ...report.needs.invoices.map((invoice) => `${invoice.title}: ${invoice.amount}, due ${invoice.dueDate} (${invoice.state})`),
-      ...(report.needs.waitingOnYou ? [report.needs.waitingOnYou] : []),
-    ], "Nothing is waiting on you."),
-    ...section("Blocked work", report.blocked.map((row) => row.title), "No work is blocked."),
-    ...section("Open changes", report.changes.map((row) => row.title), "No changes are awaiting work."),
-    ...section("Risks", report.risks.map((row) => `${row.rating}: ${row.title}. ${row.mitigation}`), "No open risks."),
-    ...section("Measures", report.measures.map(measureLine), "No measures recorded."),
-    ...section("Hours and approved price", report.budget ? [budgetLine(report.budget)] : ["No approved price recorded."]),
-  ];
-  const doc = new Document({
-    creator: "neon1",
-    title: `${report.project.key} status report`,
-    description: `${orgName}: ${report.project.name}`,
-    styles: { default: { document: { run: { font: "Calibri", size: 21 } } } },
-    sections: [{
-      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "neon1 · Project status", size: 16, color: "777777" })] })] }) },
-      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${report.project.key} · page `, size: 16, color: "777777" }), new TextRun({ children: [PageNumber.CURRENT], size: 16, color: "777777" })] })] }) },
-      children,
-    }],
+/** Build the .docx for one issued revision and hand it to the browser as a download */
+export async function downloadDocx(p: Pick<ProposalFields, "number" | "rev" | "issuedAt" | "checkBy" | "note">, s: ProposalSnapshot, slug: string, opts: { accepted?: Acceptance; fictional?: string } = {}) {
+  const k = await wordKit();
+  const { Paragraph } = k.d;
+  const ref = proposalRef(p.number, p.rev);
+  // Each block as Word draws it
+  const children = proposalBlocks(p, s, opts).map((b) => {
+    switch (b.t) {
+      case "title": return k.title(b.text);
+      case "para": return k.para(b.text, { size: b.size, color: b.color, italics: b.italics });
+      // The words stay what blockParagraphs expects (uppercase, padded), so a marked-up copy of an earlier file still compares
+      case "bar": return k.head(` ${b.text.toUpperCase()} `);
+      case "sub": return k.sub(b.text);
+      case "bullet": return k.bullet(b.text);
+      case "head": return new Paragraph({ heading: k.d.HeadingLevel.HEADING_3, keepNext: true, spacing: { before: 240, after: 80 }, children: [k.run(`${b.code}  `, { color: GREEN, size: 18, font: MONO }), k.run(b.title, { bold: true, size: 24, color: INK }), k.run(b.recommended ? "  (recommended)" : "", { color: GREEN, size: 18, font: MONO })] });
+      case "table": return k.table(b.rows);
+    }
   });
-  const blob = await Packer.toBlob(doc);
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${report.project.key.toLowerCase()}-status-${new Date().toISOString().slice(0, 10)}.docx`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const doc = k.file({ title: `Proposal ${ref}`, description: `${s.orgName}: ${s.project.name}`, properties: [{ name: ID_PROPERTY, value: ref }], header: `neon1 · Proposal ${ref}`, footer: `Proposal ${ref}`, fictional: opts.fictional ? "Fictional sample" : undefined, children });
+  await k.save(doc, proposalFileName(slug, p.number, p.rev, "docx"));
+}
+
+
+/** Build and download the report shown on the status report page: the same parts in the same order, and the ones with nothing in them left out */
+export async function downloadStatusReportDocx(report: StatusReport, orgName: string, today = new Date().toISOString().slice(0, 10)) {
+  const k = await wordKit();
+  const { needs, project } = report;
+  const count = waitingCount(needs);
+  const day = (iso?: string) => iso?.slice(0, 10);
+  const children: Parameters<typeof k.file>[0]["children"] = [
+    k.label("Status report"),
+    k.label(`For ${orgName}`),
+    k.title(project.name),
+    k.line(`${project.key} · As of ${longDate(today)}`),
+    k.table([
+      ["Health", "Phase", ...(project.targetDate ? ["Target date"] : []), "Waiting on you"],
+      [`${report.health.value}\n${report.health.assessedBy}${report.health.assessedAt ? `, ${longDate(report.health.assessedAt)}` : ""}`, `${project.phase}\n${project.stage}, ${project.daysInStage} ${project.daysInStage === 1 ? "day" : "days"}`, ...(project.targetDate ? [`${longDate(project.targetDate)}${project.closed ? "" : `\n${distance(daysFrom(today, project.targetDate))}`}`] : []), String(count)],
+    ], { numeric: [false, false, false, false] }),
+    ...(project.summary ? [k.para(project.summary)] : []),
+    ...(project.outcome ? [k.para(`Done when: ${project.outcome}`)] : []),
+    k.head("Needed from you"),
+    ...(count || needs.waitingOnYou ? [
+      ...(needs.waitingOnYou ? [k.para(needs.waitingOnYou)] : []),
+      ...needs.invoices.map((i) => k.bullet(`${i.title}: ${i.amount}, due ${day(i.dueDate)} (${i.state})`)),
+      ...needs.options.map((t) => k.bullet(`Choose an option: ${t}`)),
+      ...needs.files.map((t) => k.bullet(`Send: ${t}`)),
+      ...needs.signoffs.map((t) => k.bullet(t)),
+      ...needs.changes.map((t) => k.bullet(`Approve the change: ${t}`)),
+      ...needs.purchases.map((t) => k.bullet(`Initial approval: ${t}`)),
+    ] : [k.para("Nothing is waiting on you.")]),
+  ];
+  const part = (title: string, rows: string[]) => { if (rows.length) children.push(k.head(title), ...rows.map((r) => k.bullet(r))); };
+  if (report.latestUpdate) part("Latest update", [`${report.latestUpdate.title}${report.latestUpdate.at ? ` · ${day(report.latestUpdate.at)}` : ""}`, ...(report.latestUpdate.body ? [report.latestUpdate.body] : [])]);
+  part(`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`, report.done.map((row) => row.title));
+  part("Next up", report.next.map((row) => [row.title, row.dueDate, row.owner].filter(Boolean).join(" · ")));
+  part("Blocked work", report.blocked.map((row) => row.title));
+  part("Risks", report.risks.map((row) => `${row.rating}: ${row.title}. ${row.mitigation}`));
+  part("Open changes", report.changes.map((row) => row.title));
+  if (report.measures.length) children.push(k.head("Measures"), k.table([["Measure", "Started", "Now", "Target"], ...report.measures.map((m) => [m.title, value(m.baseline, m.unit), value(m.latest, m.unit), value(m.target, m.unit)])], { numeric: [false, true, true, true] }));
+  if (report.budget) children.push(k.head("Hours and approved price"), k.para(budgetLine(report.budget)));
+  const closing = statusClosing(report);
+  if (closing) children.push(k.para(closing, { color: MUTED }));
+  const doc = k.file({ title: `${project.key} status report`, description: `${orgName}: ${project.name}`, header: `neon1 · Status report ${project.key}`, footer: `Status report ${project.key}`, children });
+  await k.save(doc, `${project.key.toLowerCase()}-status-${today}.docx`);
 }
 
 
@@ -245,52 +290,40 @@ export function measureLine(measure: StatusReport["measures"][number]) {
 }
 
 
-/** Build and download the closeout record shown on its page, section for section */
-export async function downloadCloseoutDocx(record: Closeout, orgName: string) {
-  const d = await import("docx");
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, Header, Footer, AlignmentType, PageNumber } = d;
+/** Build and download the closeout record shown on its page, part for part, the empty ones folded into one closing line */
+export async function downloadCloseoutDocx(record: Closeout, orgName: string, today = new Date().toISOString().slice(0, 10)) {
+  const k = await wordKit();
   const day = (iso?: string) => iso?.slice(0, 10);
   const line = (row: CloseoutLine) => [row.title, [row.by, day(row.at)].filter(Boolean).join(", "), row.note].filter(Boolean).join(" · ");
-  const section = (title: string, rows: string[], empty: string) => [
-    new Paragraph({ heading: HeadingLevel.HEADING_2, spacing: { before: 220, after: 100 }, children: [new TextRun({ text: title, bold: true, color: "1F7A4D" })] }),
-    ...(rows.length ? rows : [empty]).map((row) => new Paragraph({ spacing: { after: 80 }, children: [new TextRun({ text: row })] })),
-  ];
   const steps = record.accepted.length + record.notAccepted.length;
-  const children = [
-    new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: `${record.project.key}: ${record.project.name}`, bold: true })] }),
-    new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: `${orgName} · Closeout record · ${record.project.stage} · ${record.accepted.length} of ${steps} handover steps accepted` })] }),
-    ...(record.project.outcome ? [new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: `Done when: ${record.project.outcome}` })] })] : []),
-    ...(record.handover ? [new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: `Handed over ${day(record.handover.at)}${record.handover.note ? `: ${record.handover.note}` : ""}` })] })] : []),
-    ...(record.ended ? [new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: `Ended ${day(record.ended.at)}${record.ended.note ? `: ${record.ended.note}` : ""}` })] })] : []),
-    ...section("What was agreed", record.decisions.map(line), "No option was approved."),
-    ...section("Approved changes", record.changes.map(line), "No change to the agreed time or cost."),
-    ...section("Accepted", [...record.accepted.map(line), ...record.notAccepted.map((title) => `Not yet accepted: ${title}`)], "No handover step has been accepted yet."),
-    ...section("Results", record.measures.map(measureLine), "No measures recorded."),
-    ...section("Files", record.files.map((file) => `${file.name} · ${file.phase}`), "No files on this project."),
-    ...section("Still open", record.open.map(line), "Nothing is left open."),
-    ...section("Care from here", record.care.map(line), "No care plan."),
-    ...section("Hours and approved price", record.budget ? [budgetLine(record.budget)] : [], "No approved price recorded."),
-    ...(record.lessons.length ? section("What we learned", record.lessons.map(line), "") : []),
+  const budget = record.budget;
+  const price = budget ? usd(budget.kind === "fixed" ? budget.totalCents : budget.earnedCents) : undefined;
+  const children: Parameters<typeof k.file>[0]["children"] = [
+    k.label("Closeout record"),
+    k.label(`For ${orgName}`),
+    k.title(record.project.name),
+    k.line(`${record.project.key} · Record of ${longDate(today)}`),
+    k.table([
+      ["Handed over", "Accepted", ...(record.ended ? ["Ended"] : []), ...(price ? ["Final price"] : [])],
+      [record.handover ? longDate(record.handover.at) : "Not yet", `${record.accepted.length} of ${steps}\nhandover steps`, ...(record.ended ? [longDate(record.ended.at)] : []), ...(price ? [`${price}${budget && budget.loggedHours ? `\n${budget.loggedHours} ${budget.loggedHours === 1 ? "hour" : "hours"} logged` : ""}`] : [])],
+    ], { numeric: [false, false, false, false] }),
+    ...(record.project.summary ? [k.para(record.project.summary)] : []),
+    ...(record.project.outcome ? [k.para(`Done when: ${record.project.outcome}`)] : []),
+    ...(record.handover?.note ? [k.para(`Handover: ${record.handover.note}`)] : []),
   ];
-  const doc = new Document({
-    creator: "neon1",
-    title: `${record.project.key} closeout record`,
-    description: `${orgName}: ${record.project.name}`,
-    styles: { default: { document: { run: { font: "Calibri", size: 21 } } } },
-    sections: [{
-      headers: { default: new Header({ children: [new Paragraph({ alignment: AlignmentType.RIGHT, children: [new TextRun({ text: "neon1 · Closeout record", size: 16, color: "777777" })] })] }) },
-      footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: `${record.project.key} · page `, size: 16, color: "777777" }), new TextRun({ children: [PageNumber.CURRENT], size: 16, color: "777777" })] })] }) },
-      children,
-    }],
-  });
-  const url = URL.createObjectURL(await Packer.toBlob(doc));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `${record.project.key.toLowerCase()}-closeout-${new Date().toISOString().slice(0, 10)}.docx`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const part = (title: string, rows: string[]) => { if (rows.length) children.push(k.head(title), ...rows.map((r) => k.bullet(r))); };
+  part("What was agreed", record.decisions.map(line));
+  part("Approved changes", record.changes.map(line));
+  part("Accepted", [...record.accepted.map(line), ...record.notAccepted.map((title) => `Not yet accepted: ${title}`)]);
+  if (record.measures.length) children.push(k.head("Results"), k.table([["Measure", "Started", "Now", "Target"], ...record.measures.map((m) => [m.title, value(m.baseline, m.unit), value(m.latest, m.unit), value(m.target, m.unit)])], { numeric: [false, true, true, true] }));
+  part("Still open", record.open.map(line));
+  part("Care from here", record.care.map(line));
+  part("Files", record.files.map((file) => `${file.name} · ${file.phase}`));
+  part("What we learned", record.lessons.map(line));
+  const closing = closeoutClosing(record);
+  if (closing) children.push(k.para(closing, { color: MUTED }));
+  const doc = k.file({ title: `${record.project.key} closeout record`, description: `${orgName}: ${record.project.name}`, header: `neon1 · Closeout record ${record.project.key}`, footer: `Closeout record ${record.project.key}`, children });
+  await k.save(doc, `${record.project.key.toLowerCase()}-closeout-${today}.docx`);
 }
 
 

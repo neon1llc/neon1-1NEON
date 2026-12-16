@@ -2,28 +2,24 @@
 //
 // References: PMI's closing process (acceptance, transition, what stays open, lessons); OpenProject and
 // Redmine project exports (an index of the work and files rather than a copy of them); the status
-// report beside it, whose page and print layout this shares.
+// report beside it, whose sheet and print layout this shares. A part with nothing to say is folded into one closing line.
 
 import { todayIn, stagesFor } from "@1neon/domain";
+import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
-import { longDate, ReportFrame, shortDate } from "../components/ReportFrame.tsx";
+import { Figures, longDate, MeasureTable, Part, Points, Rows, Sheet, shortDate, Sub } from "../components/Sheet.tsx";
+import { DocTools } from "../components/DocTools.tsx";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty } from "../components/ui.tsx";
 import { closeout, type CloseoutLine } from "../lib/closeout.ts";
-import { budgetLine, downloadCloseoutDocx, measureLine } from "../lib/docx.ts";
+import { downloadCloseoutDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
+import { closeoutClosing, usd } from "../lib/reportText.ts";
 
 
-/** One section's lines, or one plain sentence when it has none */
-function Lines({ rows, empty }: { rows: CloseoutLine[]; empty: string }) {
-  return rows.length ? (
-    <ul className="sr-list">{rows.map((row, index) => <li key={`${row.title}-${index}`}>
-      <span>{row.title}{row.note && <>: {row.note}</>}</span>
-      {(row.at || row.by) && <small>{[row.by, shortDate(row.at)].filter(Boolean).join(" · ")}</small>}
-    </li>)}</ul>
-  ) : <p className="sr-empty">{empty}</p>;
-}
+/** A closeout line: the words, with who and when at the right */
+const lines = (rows: CloseoutLine[]) => <Rows rows={rows.map((r) => ({ text: <>{r.title}{r.note && <>: {r.note}</>}</>, meta: [r.by, shortDate(r.at)].filter(Boolean).join(" · ") }))} />;
 
 
 /** One project's closeout record, from the same reads as its project page */
@@ -37,40 +33,53 @@ export function CloseoutPage() {
   const today = todayIn(org.timeZone);
   const base = `/o/${summary.slug}/projects/${key}`;
   useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / Closeout</>} up={{ label: key ?? "Project", to: base }} />, [key, summary.slug]);
+  // The browser tab and a saved PDF are named for the record
+  useEffect(() => {
+    const was = document.title;
+    document.title = `${key} closeout record · ${org.name} · 1NEON`;
+    return () => { document.title = was; };
+  }, [key, org.name]);
   const waiting = gate([projects, detail, members], { out: { to: base, label: "Back to the project" } });
   if (waiting) return waiting;
   if (!pid || !detail.data) return <Empty text={`There's no project ${key} in ${org.name}.`} action={<Link className="btn btn-ghost" to={`/o/${summary.slug}/projects`}>All projects</Link>} />;
   const record = closeout(detail.data.project, detail.data.items, detail.data.docs, members.data ?? [], stagesFor(org, detail.data.project), today);
+  const steps = record.accepted.length + record.notAccepted.length;
+  const budget = record.budget;
+  // The final price: a fixed price as agreed, an estimate as earned so far
+  const price = budget ? (budget.kind === "fixed" ? usd(budget.totalCents) : usd(budget.earnedCents)) : undefined;
   return (
-    <ReportFrame label="Closeout record actions" back={base} org={org.name} title="Closeout record" lines={[`${record.project.key} · ${record.project.name}`, longDate(today)]} onDownload={() => void downloadCloseoutDocx(record, org.name)}>
-      <section className="sr-overview" aria-label="Where the project stands">
-        <div><span>Lane</span><b>{record.project.stage}</b></div>
-        <div><span>Handed over</span><b>{record.handover ? shortDate(record.handover.at) : "Not yet"}</b></div>
-        <div><span>Accepted</span><b>{record.accepted.length} of {record.accepted.length + record.notAccepted.length} steps</b></div>
-        {record.ended && <div><span>Ended</span><b>{shortDate(record.ended.at)}</b></div>}
-      </section>
-      {record.project.summary && <p className="sr-summary">{record.project.summary}</p>}
-      {record.project.outcome && <p className="sr-outcome"><b>Done when:</b> {record.project.outcome}</p>}
-      {record.handover?.note && <p className="sr-outcome"><b>Handover:</b> {record.handover.note}</p>}
-      <section className="sr-section"><h2>What was agreed</h2><Lines rows={record.decisions} empty="No option was approved." /></section>
-      <section className="sr-section"><h2>Approved changes</h2><Lines rows={record.changes} empty="No change to the agreed time or cost." /></section>
-      <section className="sr-section">
-        <h2>Accepted</h2>
-        <Lines rows={record.accepted} empty="No handover step has been accepted yet." />
-        {record.notAccepted.length > 0 && <div className="sr-need"><h3>Not yet accepted</h3><ul>{record.notAccepted.map((title) => <li key={title}>{title}</li>)}</ul></div>}
-      </section>
-      <section className="sr-section">
-        <h2>Results</h2>
-        {record.measures.length ? <ul className="sr-list">{record.measures.map((measure) => <li key={measure.title}><span>{measureLine(measure)}</span></li>)}</ul> : <p className="sr-empty">No measures recorded.</p>}
-      </section>
-      <section className="sr-section">
-        <h2>Files</h2>
-        {record.files.length ? <ul className="sr-list">{record.files.map((file, index) => <li key={`${file.name}-${index}`}><span>{file.name}</span><small>{file.phase}</small></li>)}</ul> : <p className="sr-empty">No files on this project.</p>}
-      </section>
-      <section className="sr-section"><h2>Still open</h2><Lines rows={record.open} empty="Nothing is left open." /></section>
-      <section className="sr-section"><h2>Care from here</h2><Lines rows={record.care} empty="No care plan." /></section>
-      <section className="sr-section"><h2>Hours and approved price</h2><p className={record.budget ? undefined : "sr-empty"}>{record.budget ? budgetLine(record.budget) : "No approved price recorded."}</p></section>
-      {record.lessons.length > 0 && <section className="sr-section"><h2>What we learned</h2><Lines rows={record.lessons} empty="" /></section>}
-    </ReportFrame>
+    <>
+      <DocTools label="Closeout record actions" back={{ to: base, label: "Back to the project" }} onWord={() => void downloadCloseoutDocx(record, org.name)} />
+      <Sheet
+        kind="Closeout record" who={`For ${org.name}`} title={record.project.name} sweep
+        line={[[record.project.key, `Record of ${longDate(today)}`]]}
+        foot={{ kind: "Closeout record", id: record.project.key, title: record.project.name, date: longDate(today) }}
+      >
+        <Figures label="Where the project stands" items={[
+          { label: "Handed over", value: record.handover ? shortDate(record.handover.at) : "Not yet" },
+          { label: "Accepted", value: `${record.accepted.length} of ${steps}`, note: "handover steps" },
+          ...(record.ended ? [{ label: "Ended", value: shortDate(record.ended.at) }] : []),
+          ...(price ? [{ label: "Final price", value: price, note: budget && budget.loggedHours ? `${budget.loggedHours} ${budget.loggedHours === 1 ? "hour" : "hours"} logged` : undefined }] : []),
+        ]} />
+        {record.project.summary && <p>{record.project.summary}</p>}
+        {record.project.outcome && <p><b>Done when:</b> {record.project.outcome}</p>}
+        {record.handover?.note && <p><b>Handover:</b> {record.handover.note}</p>}
+
+        {record.decisions.length > 0 && <Part title="What was agreed">{lines(record.decisions)}</Part>}
+        {record.changes.length > 0 && <Part title="Approved changes">{lines(record.changes)}</Part>}
+        {(record.accepted.length > 0 || record.notAccepted.length > 0) && (
+          <Part title="Accepted">
+            {record.accepted.length > 0 ? lines(record.accepted) : <p>No handover step has been accepted yet.</p>}
+            {record.notAccepted.length > 0 && <div className="sh-need"><Sub>Not yet accepted</Sub><Points>{record.notAccepted.map((t) => <li key={t}>{t}</li>)}</Points></div>}
+          </Part>
+        )}
+        {record.measures.length > 0 && <Part title="Results"><MeasureTable rows={record.measures} /></Part>}
+        {record.open.length > 0 && <Part title="Still open">{lines(record.open)}</Part>}
+        {record.care.length > 0 && <Part title="Care from here">{lines(record.care)}</Part>}
+        {record.files.length > 0 && <Part title="Files"><Rows rows={record.files.map((f) => ({ text: f.name, meta: f.phase }))} /></Part>}
+        {record.lessons.length > 0 && <Part title="What we learned">{lines(record.lessons)}</Part>}
+        {closeoutClosing(record) && <p className="sh-closing">{closeoutClosing(record)}</p>}
+      </Sheet>
+    </>
   );
 }
