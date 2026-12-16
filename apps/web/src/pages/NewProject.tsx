@@ -11,7 +11,7 @@ import { atEnd, flowOf, QUICK_FIX, TEMPLATES, workflowsOf } from "@1neon/domain"
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { useOrg, useTopBar } from "../components/Shell.tsx";
+import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { useToast } from "../components/ui.tsx";
 import { api, Unconfirmed } from "../lib/api.ts";
 import { checkMeasures, MEASURE_TITLE_MAX, MEASURE_UNIT_MAX, type MetricDraft } from "../lib/measures.ts";
@@ -43,7 +43,7 @@ export function NewProject() {
   // Create got no answer: the project may exist. Pressing again sends the same key, which finds it
   const [unsure, setUnsure] = useState(false);
   const [requestKey] = useState(() => crypto.randomUUID().replace(/-/g, ""));
-  useTopBar(<span><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / New</span>, [summary.slug]);
+  useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / New</>} up={{ label: "Projects", to: `/o/${summary.slug}/projects` }} />, [summary.slug]);
 
   // Viewers can open the page by URL but can't create
   if (!canWrite) return <p className="lead">Viewers can't start projects. Ask an editor or admin in {atEnd(org.name)}</p>;

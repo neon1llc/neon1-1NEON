@@ -3,7 +3,7 @@
 import { todayIn, stagesFor } from "@1neon/domain";
 import { Link, useParams } from "react-router";
 import { gate } from "../components/Reads.tsx";
-import { useOrg, useTopBar } from "../components/Shell.tsx";
+import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Empty } from "../components/ui.tsx";
 import { downloadStatusReportDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
@@ -42,7 +42,7 @@ export function StatusReportPage() {
   const members = useMembers(org.id);
   const today = todayIn(org.timeZone);
   const base = `/o/${summary.slug}/projects/${key}`;
-  useTopBar(<span><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / Status report</span>, [key, summary.slug]);
+  useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / Status report</>} up={{ label: key ?? "Project", to: base }} />, [key, summary.slug]);
   const out = { to: base, label: "Back to the project" };
   const waiting = gate([projects, detail, members], { out });
   if (waiting) return waiting;
@@ -59,7 +59,7 @@ export function StatusReportPage() {
     ...(report.needs.waitingOnYou ? [`${report.needs.waitingOnYou}`] : []),
   ];
   return (
-    <ReportFrame label="Status report actions" org={org.name} title="Project status" lines={[`${report.project.key} · ${report.project.name}`, longDate(today)]} onDownload={download}>
+    <ReportFrame label="Status report actions" back={base} org={org.name} title="Project status" lines={[`${report.project.key} · ${report.project.name}`, longDate(today)]} onDownload={download}>
         <section className="sr-overview" aria-label="Project standing">
           <div><span>Phase</span><b>{report.project.phase}</b></div>
           <div><span>Lane</span><b>{report.project.stage} · {report.project.daysInStage} {report.project.daysInStage === 1 ? "day" : "days"}</b></div>

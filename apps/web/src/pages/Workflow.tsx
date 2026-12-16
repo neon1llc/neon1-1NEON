@@ -8,7 +8,7 @@ import { flowOf, stagesFor } from "@1neon/domain";
 import { Board, PHASE_LANES, inPhases, type MoveRequest } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { useOrg, useTopBar } from "../components/Shell.tsx";
+import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Dialog, Empty, layerFromSlug, useToast } from "../components/ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
@@ -25,7 +25,7 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
   // A move waiting on a reason, and the reason being typed
   const [pending, setPending] = useState<{ move: MoveRequest; message: string; back: boolean }>();
   const [reason, setReason] = useState("");
-  useTopBar(embedded ? null : <span>{org.name} · Board</span>, [org.name, embedded]);
+  useTopBar(embedded ? null : <Trail full={<>{org.name} · Board</>} short={org.name} />, [org.name, embedded]);
 
   // Ask the API to move; it may need a reason (428) or report that someone moved the card first (409)
   const move = async (m: MoveRequest, why?: string) => {

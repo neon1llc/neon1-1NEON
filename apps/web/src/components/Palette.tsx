@@ -7,12 +7,14 @@
 import { allowed, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command } from "cmdk";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeftRight, CircleHelp, FilePlus2, FileText, Folder, FolderPlus, Home, Kanban, ListTodo, Mail, SlidersHorizontal, UserPlus, UserRound, Users } from "lucide-react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import type { Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
-import { Dialog, layerSlug } from "./ui.tsx";
+import { openedBy, recents, remember } from "../lib/recent.ts";
+import { Avatar, Dialog, layerSlug } from "./ui.tsx";
 
 
 // What an item is, in a word or two, beside its title
@@ -25,6 +27,25 @@ const PER_GROUP = 8;
 
 /** The stretch of a long text around the first word typed, so the palette's own ranking sees the match */
 const near = (words: string[], text: string) => { const at = text.toLowerCase().indexOf(words[0] ?? ""); return at < 0 || !words.length ? "" : text.slice(Math.max(0, at - 40), at + 80); };
+
+/** A title with the letters typed in bold (weight only, no fill), so a row shows why it matched */
+function Marked({ text, words }: { text: string; words: string[] }) {
+  if (!words.length) return <>{text}</>;
+  const parts = text.split(new RegExp(`(${words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "ig"));
+  return <>{parts.map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : <Fragment key={i}>{x}</Fragment>))}</>;
+}
+
+/** One row: the place's icon, its title (marked), and its kind and key at the right edge */
+function Row({ icon, title, words, meta }: { icon: ReactNode; title: string; words: string[]; meta?: ReactNode }) {
+  return (
+    <>
+      <span className="pal-i" aria-hidden="true">{icon}</span>
+      <span className="pal-t"><Marked text={title} words={words} /></span>
+      {meta && <span className="small muted pal-m">{meta}</span>}
+    </>
+  );
+}
+const I = 16;
 
 /** Does every word typed appear somewhere in the text */
 const matches = (words: string[], text: string) => { const t = text.toLowerCase(); return words.every((w) => t.includes(w)); };
@@ -43,9 +64,20 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const deep = open && Boolean(org) && q.trim().length >= 2;
   const live = (projects.data ?? []).filter((p) => !p.archived);
-  const details = useQueries({ queries: live.map((p) => ({ queryKey: qk.project(org?.id ?? "", p.id), queryFn: () => read<ProjectDetail>(`/t/${org!.id}/projects/${p.id}`, { project: "object", items: "array", docs: "array", edits: "array" }), enabled: deep, staleTime: 30_000 })) });
+  // What this person opened lately here (lib/recent.ts), read again each time the palette opens. A project's page, an item's panel,
+  // and a file's row each record themselves by their address, wherever the person came from
+  const uid = me.user.id;
+  const [last, setLast] = useState(() => (org ? recents(uid, org.id) : []));
+  useEffect(() => { if (open && org) setLast(recents(uid, org.id)); }, [open, org, uid]);
+  useEffect(() => {
+    const r = org && openedBy(loc.pathname, loc.hash);
+    if (org && r) remember(uid, org.id, r);
+  }, [org, uid, loc.pathname, loc.hash]);
+  const recentOn = open && Boolean(org) && last.length > 0;
+  const needDetail = new Set(last.filter((r) => r.k === "item").map((r) => r.pk));
+  const details = useQueries({ queries: live.map((p) => ({ queryKey: qk.project(org?.id ?? "", p.id), queryFn: () => read<ProjectDetail>(`/t/${org!.id}/projects/${p.id}`, { project: "object", items: "array", docs: "array", edits: "array" }), enabled: deep || (recentOn && needDetail.has(p.key)), staleTime: 30_000 })) });
   const people = useQuery({ queryKey: qk.members(org?.id ?? ""), queryFn: () => read<MemberRow[]>(`/t/${org!.id}/members`, "array"), enabled: deep, staleTime: 30_000 });
-  const files = useQuery({ queryKey: ["project", org?.id, "docs"], queryFn: () => read<{ docs: DocumentRecord[] }>(`/t/${org!.id}/docs`, { docs: "array", projects: "array" }), enabled: deep, staleTime: 30_000 });
+  const files = useQuery({ queryKey: ["project", org?.id, "docs"], queryFn: () => read<{ docs: DocumentRecord[] }>(`/t/${org!.id}/docs`, { docs: "array", projects: "array" }), enabled: deep || (recentOn && last.some((r) => r.k === "file")), staleTime: 30_000 });
   const searching = deep && (details.some((d) => d.isPending) || people.isPending || files.isPending);
   // The matches, best few per group; cmdk's own filter then ranks them against the words
   const found = useMemo(() => {
@@ -75,6 +107,26 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   }, [setOpen]);
   useEffect(() => { if (!open) setQ(""); }, [open]);
 
+  // The top row stays picked until the person moves (arrows or pointer), however the list changes under it: recents that wait on a
+  // project read arrive late and would otherwise push in above the picked row, so Enter always opens the first
+  const [pick, setPick] = useState("");
+  const moved = useRef(false);
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  useEffect(() => { moved.current = false; }, [open, q]);
+  useEffect(() => {
+    const list = root?.querySelector("[cmdk-list]");
+    if (!open || !list) return;
+    const top = () => {
+      if (moved.current) return;
+      const first = list.querySelector("[cmdk-item]")?.getAttribute("data-value");
+      if (first != null) setPick(first);
+    };
+    const watch = new MutationObserver(top);
+    watch.observe(list, { childList: true, subtree: true });
+    top();
+    return () => watch.disconnect();
+  }, [open, q, root]);
+
   // Ctrl K / ⌘K anywhere. A bare "/" did too, but a single-character shortcut catches speech input and
   // other character keys (WCAG 2.1.4, AP-11); the visible Search button and Ctrl K remain
   useEffect(() => {
@@ -101,25 +153,47 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   const subject = { userId: me.user.id, operator: me.operator, access: me.operator ? "admin" as const : access };
   const canAdmin = allowed(subject, "manage_people") && !prospect;
   const canWrite = allowed(subject, "write");
+  // The recents the current reads still return, in the order opened: a lost permission or a deleted item drops out
+  const recentRows = last.flatMap((r) => {
+    if (r.k === "project") { const p = live.find((x) => x.key === r.id); return p ? [{ ...r, title: p.name, meta: p.key, icon: <Folder size={I} />, to: `${base}/projects/${p.key}` }] : []; }
+    if (r.k === "item") {
+      const at = live.findIndex((x) => x.key === r.pk);
+      const i = at < 0 ? undefined : details[at]?.data?.items.find((x) => x.id === r.id);
+      return i ? [{ ...r, title: i.title, meta: `${kindWord(i.kind)} · ${r.pk}`, icon: <ListTodo size={I} />, to: `${base}/projects/${r.pk}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}` }] : [];
+    }
+    const d = files.data?.docs.find((x) => x.id === r.id);
+    return d ? [{ ...r, title: d.name, meta: d.projectId ? live.find((x) => x.id === d.projectId)?.key : undefined, icon: <FileText size={I} />, to: `${base}/documents#doc-${d.id}` }] : [];
+  });
   return (
     <Dialog open={open} onClose={() => setOpen(false)} label="Search" className="palette">
-      <Command label="Search 1NEON" loop>
+      <Command ref={setRoot} label="Search 1NEON" loop value={pick} onValueChange={setPick}
+        onKeyDown={(e) => { if (/^(Arrow(Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/i.test(e.key))) moved.current = true; }}>
         <Command.Input value={q} onValueChange={setQ} placeholder="Search projects, work, people, and files, or type a command" autoFocus />
-        <Command.List>
+        <Command.List onPointerMove={() => { moved.current = true; }}>
           {searching ? <Command.Loading>Searching…</Command.Loading> : <Command.Empty>Nothing matches. Try another word.</Command.Empty>}
+          {/* With nothing typed, the last five things opened here lead, as long as the reads still return them */}
+          {org && !q.trim() && recentRows.length > 0 && (
+            <Command.Group heading="Recent">
+              {recentRows.map((r) => (
+                <Command.Item key={`${r.k}-${r.id}`} value={`recent ${r.k} ${r.id} ${r.title}`} onSelect={go(() => nav(r.to))}>
+                  <Row icon={r.icon} title={r.title} words={words} meta={r.meta} />
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
           {/* Actions only for people who can take them: viewers read, only admins invite */}
           {org && canWrite && (
             <Command.Group heading="Do">
-              <Command.Item onSelect={go(() => nav(`${base}/projects/new`))}>Start a new project</Command.Item>
-              {canAdmin && <Command.Item onSelect={go(() => nav(`${base}/people`))}>Invite people</Command.Item>}
-              <Command.Item onSelect={go(() => nav(`${base}/documents`))}>Upload a file</Command.Item>
+              <Command.Item onSelect={go(() => nav(`${base}/projects/new`))}><Row icon={<FolderPlus size={I} />} title="Start a new project" words={words} /></Command.Item>
+              {canAdmin && <Command.Item onSelect={go(() => nav(`${base}/people`))}><Row icon={<UserPlus size={I} />} title="Invite people" words={words} /></Command.Item>}
+              <Command.Item onSelect={go(() => nav(`${base}/documents`))}><Row icon={<FilePlus2 size={I} />} title="Upload a file" words={words} /></Command.Item>
             </Command.Group>
           )}
           {org && (projects.data?.length ?? 0) > 0 && (
             <Command.Group heading="Projects">
               {projects.data!.filter((p) => !p.archived).map((p) => (
                 <Command.Item key={p.id} value={`${p.key} ${p.name}`} onSelect={go(() => nav(`${base}/projects/${p.key}`))}>
-                  <span className="mono small muted">{p.key}</span> {p.name}
+                  <Row icon={<Folder size={I} />} title={p.name} words={words} meta={p.key} />
                 </Command.Item>
               ))}
             </Command.Group>
@@ -128,7 +202,7 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
             <Command.Group heading="Work">
               {found.items.map(({ i, key, near: bit }) => (
                 <Command.Item key={i.id} value={`item ${i.id} ${i.title} ${kindWord(i.kind)} ${key} ${bit}`} onSelect={go(() => nav(`${base}/projects/${key}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`))}>
-                  <span className="pal-t">{i.title}</span> <span className="small muted">{kindWord(i.kind)} · {key}</span>
+                  <Row icon={<ListTodo size={I} />} title={i.title} words={words} meta={`${kindWord(i.kind)} · ${key}`} />
                 </Command.Item>
               ))}
             </Command.Group>
@@ -137,7 +211,7 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
             <Command.Group heading="People">
               {found.people.map((m) => (
                 <Command.Item key={m.userId} value={`person ${m.userId} ${m.name} ${m.title} ${m.email}`} onSelect={go(() => nav(`${base}/people#member-${m.userId}`))}>
-                  <span className="pal-t">{m.name || m.email}</span> {m.title && <span className="small muted">{m.title}</span>}
+                  <Row icon={<Avatar id={m.userId} name={m.name || m.email} size={24} />} title={m.name || m.email} words={words} meta={m.title} />
                 </Command.Item>
               ))}
             </Command.Group>
@@ -146,7 +220,7 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
             <Command.Group heading="Files">
               {found.files.map(({ d, key }) => (
                 <Command.Item key={d.id} value={`file ${d.id} ${d.name}`} onSelect={go(() => nav(`${base}/documents#doc-${d.id}`))}>
-                  <span className="pal-t">{d.name}</span> {key && <span className="small muted">{key}</span>}
+                  <Row icon={<FileText size={I} />} title={d.name} words={words} meta={key} />
                 </Command.Item>
               ))}
             </Command.Group>
@@ -154,27 +228,26 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
           <Command.Group heading="Go to">
             {org && (
               <>
-                <Command.Item onSelect={go(() => nav(`${base}/workspace`))}>Home</Command.Item>
-                <Command.Item onSelect={go(() => nav(`${base}/projects?view=board`))}>Board</Command.Item>
-                <Command.Item onSelect={go(() => nav(`${base}/projects`))}>Projects</Command.Item>
-                <Command.Item onSelect={go(() => nav(`${base}/documents`))}>Files</Command.Item>
-                
-                <Command.Item onSelect={go(() => nav(`${base}/people`))}>People</Command.Item>
-                <Command.Item onSelect={go(() => nav(`${base}/settings`))}>Settings</Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/workspace`))}><Row icon={<Home size={I} />} title="Home" words={words} /></Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/projects?view=board`))}><Row icon={<Kanban size={I} />} title="Board" words={words} /></Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/projects`))}><Row icon={<Folder size={I} />} title="Projects" words={words} /></Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/documents`))}><Row icon={<FileText size={I} />} title="Files" words={words} /></Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/people`))}><Row icon={<Users size={I} />} title="People" words={words} /></Command.Item>
+                <Command.Item onSelect={go(() => nav(`${base}/settings`))}><Row icon={<SlidersHorizontal size={I} />} title="Settings" words={words} /></Command.Item>
               </>
             )}
-            <Command.Item onSelect={go(() => nav(all ? "/all/me" : "/me"))}>Your profile</Command.Item>
-            {me.operator && <Command.Item onSelect={go(() => nav("/all/workflow"))}>All clients</Command.Item>}
-            {me.operator && <Command.Item onSelect={go(() => nav("/all/prospects"))}>Potentials</Command.Item>}
+            <Command.Item onSelect={go(() => nav(all ? "/all/me" : "/me"))}><Row icon={<UserRound size={I} />} title="Your profile" words={words} /></Command.Item>
+            {me.operator && <Command.Item onSelect={go(() => nav("/all/workflow"))}><Row icon={<Folder size={I} />} title="All clients" words={words} /></Command.Item>}
+            {me.operator && <Command.Item onSelect={go(() => nav("/all/prospects"))}><Row icon={<Users size={I} />} title="Potentials" words={words} /></Command.Item>}
             {me.orgs.filter((o) => o.id !== org?.id).map((o) => (
-              <Command.Item key={o.id} value={`switch ${o.name} ${o.clientId}`} onSelect={go(() => nav(`/o/${o.slug}/workspace`))}>Switch to {o.name}</Command.Item>
+              <Command.Item key={o.id} value={`switch ${o.name} ${o.clientId}`} onSelect={go(() => nav(`/o/${o.slug}/workspace`))}><Row icon={<ArrowLeftRight size={I} />} title={`Switch to ${o.name}`} words={words} /></Command.Item>
             ))}
           </Command.Group>
           <Command.Group heading="Help">
-            <Command.Item onSelect={go(onHelp)}>Help for this page</Command.Item>
-            <Command.Item onSelect={go(onTour)}>Take the tour</Command.Item>
-            <Command.Item onSelect={go(() => nav("/faqs"))}>FAQs</Command.Item>
-            <Command.Item value="contact neon1 email call text phone" onSelect={go(() => nav(all ? "/all/contact" : "/contact"))}>Contact neon1</Command.Item>
+            <Command.Item onSelect={go(onHelp)}><Row icon={<CircleHelp size={I} />} title="Help for this page" words={words} /></Command.Item>
+            <Command.Item onSelect={go(onTour)}><Row icon={<CircleHelp size={I} />} title="Take the tour" words={words} /></Command.Item>
+            <Command.Item onSelect={go(() => nav("/faqs"))}><Row icon={<CircleHelp size={I} />} title="FAQs" words={words} /></Command.Item>
+            <Command.Item value="contact neon1 email call text phone" onSelect={go(() => nav(all ? "/all/contact" : "/contact"))}><Row icon={<Mail size={I} />} title="Contact neon1" words={words} /></Command.Item>
           </Command.Group>
         </Command.List>
       </Command>

@@ -13,7 +13,7 @@ export interface RowAction {
   run: () => void;
   // Why it can't be taken now: the action stays listed, with the reason under it, and does nothing
   reason?: string;
-  // Can't be undone: drawn in red
+  // Red, for what can't be undone
   danger?: boolean;
 }
 

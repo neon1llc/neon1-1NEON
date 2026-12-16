@@ -7,13 +7,13 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, FilePlus2, FileUp, PenLine, Trash2, X } from "lucide-react";
+import { Download, FilePlus2, FileText, FileUp, PenLine, Trash2, X } from "lucide-react";
 import type { Action } from "@1neon/domain";
 import type { JSONContent } from "@tiptap/react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../lib/api.ts";
-import { problem, useProjects } from "../lib/hooks.ts";
+import { problem, useMembers, useProjects } from "../lib/hooks.ts";
 import type { PageMeta } from "../lib/pagesync.ts";
 import { read } from "../lib/reads.ts";
 import { dots } from "../lib/dots.ts";
@@ -38,16 +38,20 @@ const fileName = (title: string) => `${title.replace(/[^\w .-]+/g, "").trim() ||
 /** One scope's pages as rows; the project's own page always shows, even before anyone writes in it */
 function Rows({ tid, pid, onOpen, mainFirst }: { tid: string; pid?: string; onOpen: (x: Open) => void; mainFirst?: boolean }) {
   const q = useQuery({ queryKey: ["pages", tid, pid ?? "_"], queryFn: () => read<PageMeta[]>(pagesPath(tid, pid), "array") });
+  // Who wrote it last comes from the people the organization already lists
+  const members = useMembers(tid);
   const wait = gate([q]);
   if (wait) return wait;
   const list = q.data ?? [];
   const main = list.find((x) => x.id === "main");
   const rest = list.filter((x) => x.id !== "main");
-  const row = (x: Pick<PageMeta, "id" | "title" | "preview" | "saved"> & { updatedAt?: string }) => (
+  const row = (x: Pick<PageMeta, "id" | "title" | "preview" | "saved"> & { updatedAt?: string; updatedBy?: string }) => (
     <li key={x.id}>
       <button type="button" className="page-row" onClick={() => onOpen({ pid, id: x.id })}>
+        <FileText size={16} aria-hidden="true" />
         <b>{x.title}</b>
-        <span className="helper">{dots(x.preview || "Empty", x.updatedAt && ago(x.updatedAt), x.saved && "In Files")}</span>
+        {/* Who and when first, then what it says: a list of pages shows life */}
+        <span className="helper">{dots(x.updatedBy && (members.data?.find((m) => m.userId === x.updatedBy)?.name || undefined), x.updatedAt && ago(x.updatedAt), x.saved && "In Files", x.preview || "Empty")}</span>
       </button>
     </li>
   );
