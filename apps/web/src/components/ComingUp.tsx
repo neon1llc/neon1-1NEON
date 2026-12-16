@@ -80,7 +80,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
   const on = (d: string) => data.entries.filter((e) => covers(e, d));
   const currentMonth = today.slice(0, 7);
   const thisMonth = shown === currentMonth;
-  // The folds: what's passed this month, what's late, what's ahead, and what repeats
+  // The folds: what's late, what's passed this month, what's ahead, and what repeats
   const overdue = thisMonth ? [...data.overdue, ...data.entries.filter((e) => e.overdue)] : [];
   const past = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) < today);
   const ahead = data.entries.filter((e) => !e.overdue && (e.endDate ?? e.date) >= today);
@@ -118,7 +118,6 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
           <button type="button" className="icon-btn" onClick={() => go(shiftMonth(shown, 1))} aria-label={`Next month, ${monthName(shiftMonth(shown, 1))}`} title="Next month"><Arr dir="right" mixed /></button>
         </div>
       </div>
-      {overdue.length > 0 && <p className="cal-late"><span className="tag warn">{overdue.length} overdue</span></p>}
 
       {/* The whole month: a button per day, today outlined, a mark per dated thing */}
       <div className={`strip month${sparse ? " sparse" : ""}`} role="group" aria-label={`${monthName(shown)}: ${data.entries.length} dated things. Choose a day to see it${canWrite ? " or add to it" : ""}.`}>
@@ -146,8 +145,8 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         <p className="muted small">Nothing dated in {monthName(shown)}.{canWrite ? " Choose a day to add leave, an office event, or a meeting." : ""}</p>
       ) : (
         <div className="agenda">
-          {past.length > 0 && <Fold name="Past" count={past.length}><Entries base={base} list={past} /></Fold>}
           {overdue.length > 0 && <Fold name="Overdue" count={overdue.length} open late><Entries base={base} list={overdue} /></Fold>}
+          {past.length > 0 && <Fold name="Past" count={past.length}><Entries base={base} list={past} /></Fold>}
           <Fold name={thisMonth ? "Upcoming" : `In ${monthName(shown, "short")}`} count={ahead.length} open>
             {ahead.length ? <Entries base={base} list={ahead} /> : <p className="muted small">Nothing else dated this month.</p>}
           </Fold>
@@ -248,7 +247,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
         <b>{dayName(day)}</b>
         <span className="spacer" />
         {canWrite && editing === undefined && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing("new")}>Add to this day</button>}
-        <button type="button" className="icon-act" onClick={close} aria-label="Close this day" title="Close"><X size={16} aria-hidden="true" /></button>
+        <button type="button" className="icon-act" onClick={close} aria-label="Close this day" title="Close"><X size={18} aria-hidden="true" /></button>
       </div>
       {entries.length > 0 && (
         <ul className="cal-day-list">
@@ -260,8 +259,8 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
                 <i className={`mark k-${e.kind}`} aria-hidden="true" />
                 <span className="t">{to ? <Link to={to}>{e.title}</Link> : e.title}<small>{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${e.time}` : " · all day"}{e.endDate ? ` · until ${short(e.endDate)}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}</small></span>
                 {ev && canWrite && <>
-                  <button type="button" className="icon-act" onClick={() => setEditing(ev)} aria-label={`Change "${ev.title}"`} title="Change"><Pencil size={14} aria-hidden="true" /></button>
-                  <button type="button" className="icon-act" onClick={() => void remove(ev)} aria-label={`Remove "${ev.title}"`} title="Remove"><Trash2 size={14} aria-hidden="true" /></button>
+                  <Act icon={Pencil} label="Change" title={`Change "${ev.title}"`} run={() => setEditing(ev)} />
+                  <Act icon={Trash2} label="Delete" tone="danger" title={`Delete "${ev.title}"`} run={() => void remove(ev)} />
                 </>}
               </li>
             );

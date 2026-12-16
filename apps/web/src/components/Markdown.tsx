@@ -144,7 +144,7 @@ export function Markdown({ source, mark }: { source: string; mark?: RegExp }) {
         if (b.kind === "table") {
           return (
             <ScrollX key={`t${i}`} label="Table">
-              <table className="people">
+              <table className="md-table">
                 <thead><tr>{b.head.map((c, j) => <th key={j}>{inline(c, j, mark)}</th>)}</tr></thead>
                 <tbody>{b.rows.map((r, ri) => <tr key={ri}>{r.map((c, j) => <td key={j}>{inline(c, ri * 100 + j, mark)}</td>)}</tr>)}</tbody>
               </table>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compact, flow, levelRow, move, reconcile, settleHeight, sizeAt, snap } from "./homeGrid.ts";
+import { compact, flow, levelRow, move, reconcile, settleCards, settleHeight, sizeAt, snap } from "./homeGrid.ts";
 
 const S = [{ key: "S", w: 3, h: 4 }, { key: "M", w: 6, h: 7 }, { key: "L", w: 6, h: 11 }];
 
@@ -70,4 +70,18 @@ describe("settleHeight and levelRow", () => {
     const out = levelRow([{ id: "a", h: 200 }, { id: "b", h: 160 }, { id: "c", h: 600 }], 80);
     expect([out.get("a"), out.get("b"), out.get("c")]).toEqual([200, 200, 600]);
   });
+});
+
+describe("settleCards", () => {
+  // Two columns whose first cards took a different number of grid rows but end at the same pixel
+  const cells = [{ id: "a", x: 0, y: 0, w: 2, h: 5 }, { id: "b", x: 2, y: 0, w: 2, h: 4 }, { id: "c", x: 0, y: 5, w: 2, h: 5 }, { id: "d", x: 2, y: 4, w: 2, h: 4 }, { id: "e", x: 0, y: 10, w: 4, h: 4 }];
+  const heights: Record<string, number> = { a: 137, b: 123, c: 143, d: 120, e: 300 };
+  const out = settleCards(cells, 10, 40, (c) => c.y * 30, (c) => heights[c.id]!);
+  it("ends cards together when they start level, whichever grid rows they came from", () => {
+    expect([out.get("a")!.h, out.get("b")!.h]).toEqual([137, 137]);
+    expect([out.get("c")!.y, out.get("d")!.y]).toEqual([147, 147]);
+    expect([out.get("c")!.h, out.get("d")!.h]).toEqual([143, 143]);
+    expect([out.get("c")!.even, out.get("d")!.even]).toEqual([false, true]);
+  });
+  it("keeps one gap under the lowest card above", () => expect(out.get("e")!.y).toBe(300));
 });

@@ -290,7 +290,7 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
                 {grid}
                 <i className="tl-now" style={{ left: `${pct(today)}%` }} aria-hidden="true" />
                 {/* Work that ended before the range draws no bar; its row still says its lane and target */}
-                {end >= min && <span className={`tl-bar${target === undefined ? " open" : ""}${start < min ? " cut" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
+                {end >= min && <span className={`tl-bar${target === undefined ? " open" : ""}${start < min ? " cut" : ""}${pct(start) < 12 ? " first" : ""}`} style={{ left: `${pct(start)}%`, width: `${Math.max(1.5, pct(end) - pct(start))}%` }}>
                   <span className="tl-date">{short(start)}</span>
                 </span>}
                 {/* Time still ahead shows lighter, so the solid part is how far along the calendar it is */}

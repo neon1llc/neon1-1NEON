@@ -4,6 +4,7 @@
 
 
 import { type Label, type LabelColor, type Item } from "@1neon/domain";
+import { Act } from "../components/Act.tsx";
 import { Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Dialog, useAsk, useToast } from "../components/ui.tsx";
@@ -69,7 +70,7 @@ function Row({ label, depth, labels, count, tid, pid }: { label: Label; depth: 0
         {parents.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
       </select>
       <span className="small muted pl-count" title="Items with it">{count}</span>
-      <button type="button" className="icon-act del" aria-label={`Delete ${label.name}`} onClick={() => void remove()}><Trash2 size={14} aria-hidden="true" /></button>
+      <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${label.name}`} run={() => void remove()} />
     </li>
   );
 }
@@ -94,7 +95,7 @@ export function LabelsManager({ open, onClose, tid, pid, labels, items }: { open
   return (
     <Dialog open={open} onClose={onClose} label="Manage labels" className="pl-mgr">
       <header className="card-top"><h2>Labels</h2></header>
-      {rows.length === 0 && <p className="helper">None yet</p>}
+      {rows.length === 0 && <p className="helper">None yet.</p>}
       <ul className="pl-mlist">
         {rows.map(({ label, depth }) => (
           <Row key={label.id} label={label} depth={depth} labels={labels} count={labelUse(label.id, items)} tid={tid} pid={pid} />

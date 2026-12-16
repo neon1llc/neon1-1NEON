@@ -49,7 +49,7 @@ export function CareHours({ items, today }: { items: Item[]; today: string }) {
   const plans = careBurn(items, today);
   if (!plans.length) return null;
   return (
-    <div className="card care-hours" style={{ display: "grid", gap: "var(--sp-2)" }}>
+    <div className="card care-hours">
       <h2 className="card-h">Care hours</h2>
       {plans.map((p) => (
         <div key={p.id} className="care-plan">
@@ -94,7 +94,7 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
         <form className="line" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>
           <input id={`chg-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: 80 }} autoComplete="off" />
-          <button className="btn btn-ghost btn-sm" disabled={!initials.trim()}>Approve with initials</button>
+          <button className="btn btn-ghost" disabled={!initials.trim()}>Approve with initials</button>
         </form>
       )}
       {!agreed && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials.</p>}

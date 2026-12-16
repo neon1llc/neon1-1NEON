@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- Layout checks in CI: every screen is measured as every kind of person, in five windows and all four looks, every control is pressed, and the main screens are compared with baseline pictures. Spacing, alignment, overlap, a dead control, or an unplanned change in look fails the run (`layout/README.md`).
 - One row pattern for lists with row separators (Files, People): the icon or avatar sits beside the title, details sit under it on its left edge with one gap, and actions end the row or take a row of their own on a phone, with the same padding above and below so nothing touches a separator.
 - People on a phone: avatar; name and access on one line; job title, email and last seen under the name; links on a line of their own; actions at the end. The access menu and the super tag line up from person to person.
 - Round action buttons keep one size and grow leftward over their neighbors when pressed, lifted by a shadow, so nothing beside them moves. Escape, a press elsewhere, or doing the action puts the name away.
@@ -79,6 +80,18 @@
 - Search also finds work items by their details.
 
 ### Changed
+- One pattern for each job across the portal: two control heights (44px on touch), one segmented switch for views, one layout for card heads, one close button, one look for quiet, main, and destructive actions, and one gap from a card's head to its content.
+- Add sits beside its section's name in every phase, whether or not the section holds anything yet. Tags in Work are one size, People's buttons stand level with the name, and Home cards that start level end level.
+- A late date says how late in the same words everywhere, such as "Dec 13 · 3d late", and Home's Needs you gives each item its due date. A project's Overview lists them under Due dates.
+- Work's board and spreadsheet say when a request is snoozed, declined, or a duplicate, as its list does. In the list and on the board, adding a task sits under the section's name.
+- Options line up across: terms, neon1's assessment, and actions each start level, and a one-time price is written once.
+- Your profile keeps the phone number with the text messages it's for, above the choices it turns on.
+- People says invited, suspended, or deactivated beside the name. On a phone, Work's list keeps each date first and each owner at the end of the row.
+- All clients remembers List or Board, and a link with `?view=board` opens the board, as on Projects.
+- The arrow on an outbound link stays beside its last word and never starts a line.
+- Home shows Project updates ahead of setup steps, and the calendar lists what's overdue first.
+- People: Invite sits beside the title and opens its form there. Contract actions and their form sit inside the Delivery and review card. Counts shown twice on a screen show once.
+- On a phone: message delete buttons no longer cover text, long file and task names end in an ellipsis, the calendar's counts take their own line, Display is an icon beside the layout switch, and the narrowest screens show every phase name whole.
 - Help and Neo's portal guide are rebuilt from neon1-corpus `content-clean` (3d1ce03). The FAQ drops 24 answers the ? page help already gives (94 questions to 70), page help adds a few lines (a proposal's number and revision prompt, where Workbench is chosen, files shared across the organization), and the Knowledge Center cuts reach Neo. The guide is 116,695 of its 120,000 characters.
 - The old Board and Timeline addresses, and a Board or Timeline you had chosen, open Work on that layout.
 - Phases read as words everywhere outside the NEON view.
@@ -169,6 +182,11 @@
 
 ### Fixed
 - A client editor no longer sees controls the server would refuse: Delete on a page a colleague last wrote, Delete or Save on records and neon1's own items (revisions, invoices, payments, hours), and a state change on a step that was accepted and signed. One shared permission check, the API's own, now decides what the portal shows (Files, Pages, comments, People, and the work list, sheet, and item panel), so the two cannot drift.
+- Ticks, faces, unread dots, and round buttons sit on the middle of their title's line everywhere. A project's Summary and Measures are cards like the rest of its Overview, with Summary edited from its head.
+- Closed windows no longer draw a thin line on a project's Overview, and Safari no longer draws one beside the notification choices.
+- The example page's contents list can't take keyboard focus while it is closed.
+- Names on round action buttons are never cut, and a narrow Status card no longer runs past its edge.
+- Menus, group headings, folds, the tour, and the walkthrough bar have 44px targets on a touch screen.
 - Work's days late count from the organization's day, the same day that decides what is overdue, so a board card, a sheet row, a list row, and the calendar agree in every time zone.
 - A proposal's revision line in Files starts with its number, not a stray dot.
 - Home no longer sits blank while it loads: each card it will show waits in its place as a still card with its title, in the box it takes once loaded (the boxes from the last visit in this browser, else the cards' preset sizes), so the cards swap in without moving.

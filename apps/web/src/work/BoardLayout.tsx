@@ -103,6 +103,7 @@ export function BoardLayout(p: WorkLayoutProps) {
             onDrop={live ? drop(col.key) : undefined}
           >
             <h2 className="section-h">{col.label} <small>{cards.length}</small></h2>
+            {live && <QuickAdd label={`Add to ${col.label}`} onAdd={(t) => p.add(t, addIn(field, col.key))} />}
             {cards.map((i) => (
               <Card
                 key={i.id}
@@ -114,7 +115,6 @@ export function BoardLayout(p: WorkLayoutProps) {
                 onDrag={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id, from: col.key })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
               />
             ))}
-            {live && <QuickAdd label={`Add to ${col.label}`} onAdd={(t) => p.add(t, addIn(field, col.key))} />}
           </div>
         );
       })}

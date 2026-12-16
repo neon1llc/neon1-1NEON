@@ -75,7 +75,7 @@ export function Filters({ filter, onChange, options, operator, onManageLabels }:
   const values = (x: Field) => (
     <fieldset className="wk-values">
       <legend className="sr">{x.label}</legend>
-      {x.values(options).length === 0 && <span className="helper">None yet</span>}
+      {x.values(options).length === 0 && <span className="helper">None yet.</span>}
       {x.values(options).map(([id, words]) => {
         const now = x.get(filter);
         const checked = now.includes(id);

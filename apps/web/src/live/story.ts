@@ -320,7 +320,7 @@ export const STORY: Section[] = [
       const small = matchMedia("(max-width: 640px), (max-height: 500px)").matches;
       if (small) {
         await s.think("Menu: Default or Mini? Let me try Mini.");
-        await s.click({ sel: ".chip", text: "Mini" }, 500);
+        await s.click({ sel: ".switch label", text: "Mini" }, 500);
       }
       // The profile saves by itself; the status line at the top says when
       await s.waitFor({ sel: ".settings-head [role=status]", text: "All changes saved." });
@@ -444,7 +444,7 @@ export const STORY: Section[] = [
       // Each notification opens what it's about: this one lands on the file request in Needs
       await s.click({ sel: ".bell-list a.note", text: S.fileAsk.bell }, 1000);
       await s.say("She drags the file in from her desktop");
-      await dropFile(s, { sel: ".file-ask .chip, .file-ask button", text: "Upload" }, S.fileAsk.name, S.fileAsk.text, { layer: "needs", itemId: (items) => items.find((i) => i.kind === "file_request")?.id });
+      await dropFile(s, { sel: ".file-ask button", text: "Upload" }, S.fileAsk.name, S.fileAsk.text, { layer: "needs", itemId: (items) => items.find((i) => i.kind === "file_request")?.id });
       await s.say("What he learned goes into the project, where she can correct it");
       await s.think(S.voice.listenWrote);
       await s.hover({ sel: ".item", text: S.learned[1]![0] }, 1100);
@@ -603,7 +603,7 @@ export const STORY: Section[] = [
         await s.think("I picked it up yesterday. Let me mark it bought.");
         await s.hover({ sel: ".item", text: buy.name }, 900);
         await s.choose(`select[aria-label="Where ${buy.name} stands"]`, "bought", 900);
-        await dropFile(s, { sel: ".item:has(.purchase-meta) .file-ask .chip", text: "Attach the receipt" }, buy.receipt, buy.text, { layer: "execution", itemId: (items) => items.find((i) => i.kind === "purchase")?.id });
+        await dropFile(s, { sel: ".item:has(.purchase-meta) .file-ask button", text: "Attach the receipt" }, buy.receipt, buy.text, { layer: "execution", itemId: (items) => items.find((i) => i.kind === "purchase")?.id });
         await s.wait(700);
       }
       await s.others(finishWork, 1200, "Pradeep finished four tasks and added files");

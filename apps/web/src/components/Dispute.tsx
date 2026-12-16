@@ -53,7 +53,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
             <label>Your answer (make any credit or new invoice separately)<textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} required /></label>
             <div className="line"><button className="btn btn-primary btn-sm" disabled={busy || text.trim().length < 3}>Answer and resolve</button><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button></div>
           </form>
-        ) : <div className="actions"><button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>Answer the dispute</button></div>)}
+        ) : <div className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Answer the dispute</button></div>)}
       </section>
     );
   }

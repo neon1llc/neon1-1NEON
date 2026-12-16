@@ -12,8 +12,13 @@ import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { Empty, HEALTH_LABEL, inStageFor, layerFromSlug, layerName, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
+import { prefs } from "../lib/prefs.ts";
 import { read } from "../lib/reads.ts";
 import type { AllProjects } from "../lib/types.ts";
+
+
+// One remembered view for lists of projects, shared with the Projects page
+const VIEW_KEY = "1neon.projects.view";
 
 
 // The operator's read-only board across every client, refreshed every 30 seconds
@@ -21,8 +26,15 @@ export function AllWorkflow() {
   const all = useQuery({ queryKey: ["all-projects"], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
   const [params, setParams] = useSearchParams();
   const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
-  // A list by client or one combined board
-  const [view, setView] = useState<"list" | "board">("list");
+  // A list by client or one combined board. The last one picked on any list of projects opens, and ?view=board in a link wins
+  const asked = (["list", "board"] as const).find((v) => v === params.get("view"));
+  const [picked, setPicked] = useState(() => prefs.get(VIEW_KEY, "list"));
+  const view = asked ?? (picked === "board" ? "board" : "list");
+  const setView = (v: "list" | "board") => {
+    prefs.set(VIEW_KEY, v);
+    setPicked(v);
+    if (asked) setParams((now) => { const next = new URLSearchParams(now); next.delete("view"); return next; }, { replace: true });
+  };
   // Every card under its NEON phase, or on neon1's lanes with what the client calls its workflow and lane
   const [by, setBy] = useState(() => readBoardBy("phases"));
   // Health filter, as on Projects: open projects with that health, kept in the address (?health=at_risk)

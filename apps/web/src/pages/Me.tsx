@@ -265,18 +265,18 @@ export function MePage() {
       </div>
       <p className="lead">{me.user.email}{me.operator ? " · super" : ""}</p>
       {/* Name, title, and mobile number */}
-      {/* Two columns on a wide screen: profile and preferences beside notifications; one column when narrow */}
+      {/* Two columns on a wide screen: the details beside preferences and security; one column when narrow */}
       <div className="settings">
       <nav className="settings-nav" aria-label="Profile sections">
         <a href="#profile">Details</a>
         <a href="#preferences">Preferences</a>
-        <a href="#notifications">Notifications</a>
         <a href="#security">Security</a>
+        <a href="#notifications">Notifications</a>
         <a href="#help">Help</a>
       </nav>
       <div className="settings-main">
-      <form id="profile" className="form profile-form" onSubmit={(e) => { e.preventDefault(); if (smsDirty) void save(); else void flush(); }}>
-        <section className="card profile-section">
+      <div className="cols2">
+        <form id="profile" className="form card profile-section" onSubmit={(e) => { e.preventDefault(); if (smsDirty) void save(); else void flush(); }}>
           <h2 className="card-h">Your details</h2>
         <div><label htmlFor="nm">Name</label><input id="nm" value={draft.name} onChange={(e) => { setNameLeft(false); setDraft({ ...draft, name: e.target.value }); }} onBlur={() => { setNameLeft(true); void flush(); }} maxLength={80} autoComplete="name" aria-invalid={nameLeft && nameError ? true : undefined} aria-describedby={nameLeft && nameError ? "nm-error" : undefined} />{nameLeft && nameError && <p className="small field-error" id="nm-error" role="status">{nameError}</p>}</div>
         <div><label htmlFor="tt">Title</label><input id="tt" value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} onBlur={() => void flush()} maxLength={80} autoComplete="organization-title" /></div>
@@ -293,38 +293,39 @@ export function MePage() {
           );
         })}
         <span className="small muted" id="links-who">People in your organizations see these.</span>
-        {!noTexts && <div><label htmlFor="ph">Phone (only you see it)</label><input id="ph" type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} maxLength={32} autoComplete="tel" /></div>}
         {/* The zone email shows times in; the browser's until changed */}
         <div>
           <label htmlFor="tz">Time zone</label>
           <select id="tz" value={draft.timeZone} onChange={(e) => setDraft({ ...draft, timeZone: e.target.value })}>
             {zoneChoices(draft.timeZone).map((z) => <option key={z} value={z}>{z.replace(/_/g, " ")}</option>)}
           </select>
-          <span className="muted">Emails show times in this zone, with UTC beside them. Daylight saving follows it automatically.</span>
+          <span className="helper">Emails show times in this zone, with UTC beside them. Daylight saving follows it automatically.</span>
         </div>
-        </section>
+        </form>
+        {/* These take effect right away, so they sit outside the profile form */}
+        <div className="stack">
         <section className="card profile-section" id="preferences">
           <h2 className="card-h">Preferences</h2>
         {/* Motion: smooth by default; Reduced turns every animation off in this browser at once, and a device
             that asks for less motion keeps it reduced (lib/motion.ts) */}
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ marginBottom: "var(--sp-2)" }}>Motion</legend>
-          <div style={{ display: "flex", gap: "var(--sp-2)", flexWrap: "wrap" }}>
+          <div className="switch">
             {(["smooth", "reduced"] as const).map((m) => (
-              <label key={m} className={`chip${(m === "reduced") === less ? " on" : ""}`} style={{ cursor: deviceLess ? "default" : "pointer" }}>
+              <label key={m}>
                 <input type="radio" name="motion" className="sr" disabled={deviceLess} checked={(m === "reduced") === less} onChange={() => { setLessMotion(m === "reduced"); setLess(m === "reduced"); }} />
                 {m === "smooth" ? "Smooth" : "Reduced"}
               </label>
             ))}
           </div>
-          <p className="small muted" style={{ marginTop: "var(--sp-1)" }}>{deviceLess ? "Your device asks for less motion, so 1NEON keeps it reduced." : "Applies right away, in this browser."}</p>
+          <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>{deviceLess ? "Your device asks for less motion, so 1NEON keeps it reduced." : "Applies right away, in this browser."}</p>
         </fieldset>
         {/* Menu: default opens it from the menu buttons; mini also keeps a slim icon menu on screen */}
         <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
           <legend style={{ marginBottom: "var(--sp-2)" }}>Menu</legend>
-          <div style={{ display: "flex", gap: "var(--sp-2)", flexWrap: "wrap" }}>
+          <div className="switch">
             {(["default", "mini"] as const).map((m) => (
-              <label key={m} className={`chip${draft.menu === m ? " on" : ""}`} style={{ cursor: "pointer" }}>
+              <label key={m}>
                 <input type="radio" name="menu" className="sr" checked={draft.menu === m} onChange={() => { setDraft({ ...draft, menu: m }); previewMenu(m); }} />
                 {m === "default" ? "Default" : "Mini"}
               </label>
@@ -333,60 +334,6 @@ export function MePage() {
           <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>{draft.menu === "mini" ? "A slim menu of icons stays on the left. The menu button opens the full menu over it." : "The menu button opens the full menu. Tap outside it to close it."}</p>
         </fieldset>
         </section>
-      </form>
-        {/* Each notification kind keeps its email and text choices together */}
-        <div className="card small notify" id="notifications">
-          <header className="card-top"><h2 className="card-h">Notifications</h2><p>Everything shows under the bell. Choose what also reaches you by email or text. Important ones email you by default.</p></header>
-          <ScrollX label="Notification delivery preferences">
-            <table className="notify-table">
-              <thead><tr><th scope="col">When</th><th scope="col">Email</th><th scope="col">Text</th></tr></thead>
-              <tbody>
-                {NOTIFY_GROUPS.map((g) => {
-                  // The saved choice, or the group's default
-                  const cur = draft.notify[g.id] ?? { email: emailDefault(g, noTexts), sms: false };
-                  const set = (patch: Partial<typeof cur>) => setDraft({ ...draft, notify: { ...draft.notify, [g.id]: { ...cur, ...patch } } });
-                  return (
-                    <tr key={g.id}>
-                      <th scope="row"><span>{g.label}{g.level === "critical" && <span className="tag rec">important</span>}</span><span className="muted">{g.hint}</span></th>
-                      <td><label className="notify-hit"><input type="checkbox" aria-label={`Email me: ${g.label}`} checked={cur.email} onChange={(e) => set({ email: e.target.checked })} /></label></td>
-                      <td><label className="notify-hit"><input type="checkbox" aria-label={`Text me: ${g.label}`} checked={textsAvailable && !g.emailOnly && cur.sms} disabled={!textsAvailable || g.emailOnly} onChange={(e) => set({ sms: e.target.checked })} /></label></td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </ScrollX>
-          {!noTexts && <div role="group" aria-labelledby="texts-title" className="notify-texts" id="texts">
-            <h3 className="notify-texts-title" id="texts-title">Text messages</h3>
-            {/* Consent is distinct from proving the number; the setup message asks for an explicit YES reply */}
-            {draft.phone.trim() ? (
-              <label className="sms-consent">
-                <input type="checkbox" checked={draft.smsConsent} onChange={(e) => setDraft({ ...draft, smsConsent: e.target.checked })} />
-                <span>
-                  <b>Text me at {draft.phone.trim()}</b> one setup text, then 1NEON project notices from neon1 LLC for the kinds I choose below. If I turn on Text message under Two-step verification, I may also get sign-in codes. Reply YES to confirm this number after saving.
-                  <span className="muted"> Texts are optional and not required to use 1NEON. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. See the <Link to="/privacy">Privacy policy</Link> and <Link to="/terms">Terms</Link>.</span>
-                </span>
-              </label>
-            ) : (
-              <span className="muted">To get texts, add a phone number above.</span>
-            )}
-            {/* Where texts stand once saved, and the code check that turns them on */}
-            {!smsDirty && SMS_NOTE[sms] && <span className={`muted sms-${sms}`} role="status">{SMS_NOTE[sms]}</span>}
-            {!smsDirty && sms === "unverified" && (code === undefined
-              ? <button className="btn btn-ghost btn-sm" type="button" onClick={() => void sendCode()}>Text me a code</button>
-              : (
-                <form className="sms-code" onSubmit={(e) => { e.preventDefault(); void checkCode(); }}>
-                  <label id="smscode-label" htmlFor="smscode">Code from the text</label>
-                  <input id="smscode" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
-                  <button className="btn btn-primary btn-sm" type="submit" disabled={code.length !== 6}>Confirm code</button>
-                  <button className="linkish small" type="button" onClick={() => void sendCode()}>Send another</button>
-                </form>
-              ))}
-            {smsDirty && (draft.smsConsent || draft.phone !== me.user.phone) && draft.phone.trim() && <span className="muted">Save first, then confirm the number with a texted code.</span>}
-          </div>}
-          {smsDirty && <div className="actions"><button className="btn btn-primary" form="profile" disabled={busy}>{busy ? "Saving…" : "Save phone and text settings"}</button></div>}
-        </div>
-      {/* Everything below takes effect right away, so it sits outside the profile form */}
         {/* Two-step verification: any one of these confirms it's you before admin actions */}
         <div className="card small security" data-tour="passkey" id="security">
           <header className="card-top"><h2 className="card-h">Two-step verification</h2><p>Any one works. Add a second as a backup.</p></header>
@@ -409,7 +356,7 @@ export function MePage() {
               <span><b>Text message</b><br /><span className="muted">
                 {sms === "unavailable" ? "A 6-digit code by text. Available once 1NEON texting is switched on."
                   : me.factors?.sms || sms === "ready" ? <>A 6-digit code texted to {me.user.phone}.</>
-                  : <>A 6-digit code by text. First <a href="#notifications">confirm your number</a> under Notifications.</>}
+                  : <>A 6-digit code by text. First <a href="#texts">confirm your number</a> under Notifications.</>}
               </span></span>
               {me.factors?.sms ? <span className="tag client">on</span> : null}
               {me.factors?.sms
@@ -422,6 +369,60 @@ export function MePage() {
             {me.strongSession ? "This session is confirmed. Admin actions are open." : me.factors?.any ? <>To use admin actions, <button type="button" className="link" onClick={askToConfirm}>confirm it's you</button>.</> : "Add one of these to use admin actions."}
           </span>
         </div>
+        </div>
+      </div>
+        {/* Each notification kind keeps its email and text choices together */}
+        <div className="card small notify" id="notifications">
+          <header className="card-top"><h2 className="card-h">Notifications</h2><p>Everything shows under the bell. Choose what also reaches you by email or text. Important ones email you by default.</p></header>
+          {!noTexts && <div role="group" aria-labelledby="texts-title" className="notify-texts" id="texts">
+            <h3 className="notify-texts-title" id="texts-title">Text messages</h3>
+            <div className="notify-phone"><label className="field-label" htmlFor="ph">Phone (only you see it)</label><input id="ph" form="profile" type="tel" value={draft.phone} onChange={(e) => setDraft({ ...draft, phone: e.target.value })} maxLength={32} autoComplete="tel" /></div>
+            {/* Consent is distinct from proving the number; the setup message asks for an explicit YES reply */}
+            {draft.phone.trim() && (
+              <label className="sms-consent">
+                <input type="checkbox" checked={draft.smsConsent} onChange={(e) => setDraft({ ...draft, smsConsent: e.target.checked })} />
+                <span>
+                  <b>Text me at {draft.phone.trim()}</b> one setup text, then 1NEON project notices from neon1 LLC for the kinds I choose below. If I turn on Text message under Two-step verification, I may also get sign-in codes. Reply YES to confirm this number after saving.
+                  <span className="muted"> Texts are optional and not required to use 1NEON. Message frequency varies. Message and data rates may apply. Reply STOP to opt out or HELP for help. See the <Link to="/privacy">Privacy policy</Link> and <Link to="/terms">Terms</Link>.</span>
+                </span>
+              </label>
+            )}
+            {/* Where texts stand once saved, and the code check that turns them on */}
+            {!smsDirty && SMS_NOTE[sms] && <span className={`muted sms-${sms}`} role="status">{SMS_NOTE[sms]}</span>}
+            {!smsDirty && sms === "unverified" && (code === undefined
+              ? <button className="btn btn-ghost btn-sm" type="button" onClick={() => void sendCode()}>Text me a code</button>
+              : (
+                <form className="sms-code" onSubmit={(e) => { e.preventDefault(); void checkCode(); }}>
+                  <label id="smscode-label" htmlFor="smscode">Code from the text</label>
+                  <input id="smscode" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required />
+                  <button className="btn btn-primary btn-sm" type="submit" disabled={code.length !== 6}>Confirm code</button>
+                  <button className="linkish small" type="button" onClick={() => void sendCode()}>Send another</button>
+                </form>
+              ))}
+            {smsDirty && (draft.smsConsent || draft.phone !== me.user.phone) && draft.phone.trim() && <span className="muted">Save first, then confirm the number with a texted code.</span>}
+            {smsDirty && <div className="actions"><button className="btn btn-primary" form="profile" disabled={busy}>{busy ? "Saving…" : "Save phone and text settings"}</button></div>}
+          </div>}
+          <ScrollX label="Notification delivery preferences">
+            <table className="notify-table">
+              <thead><tr><th scope="col">When</th><th scope="col">Email</th><th scope="col">Text</th></tr></thead>
+              <tbody>
+                {NOTIFY_GROUPS.map((g) => {
+                  // The saved choice, or the group's default
+                  const cur = draft.notify[g.id] ?? { email: emailDefault(g, noTexts), sms: false };
+                  const set = (patch: Partial<typeof cur>) => setDraft({ ...draft, notify: { ...draft.notify, [g.id]: { ...cur, ...patch } } });
+                  return (
+                    <tr key={g.id}>
+                      <th scope="row"><span>{g.label}{g.level === "critical" && <span className="tag rec">important</span>}</span><span className="muted">{g.hint}</span></th>
+                      <td><label className="notify-hit"><input type="checkbox" aria-label={`Email me: ${g.label}`} checked={cur.email} onChange={(e) => set({ email: e.target.checked })} /></label></td>
+                      <td><label className="notify-hit"><input type="checkbox" aria-label={`Text me: ${g.label}`} checked={textsAvailable && !g.emailOnly && cur.sms} disabled={!textsAvailable || g.emailOnly} onChange={(e) => set({ sms: e.target.checked })} /></label></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ScrollX>
+        </div>
+        <div className="cols2">
         {/* Help: replay the welcome tour, read the FAQs, or tell neon1 what broke */}
         <div className="card small settings-rows" id="help">
           <h2 className="card-h">Help</h2>
@@ -445,6 +446,7 @@ export function MePage() {
             <span><b>Sign out</b><br /><span className="muted">Ends this session on this device.</span></span>
             <span className="actions"><button className="btn btn-ghost btn-sm" type="button" onClick={() => void signOut()}>Sign out</button></span>
           </div>
+        </div>
         </div>
       </div>
       </div>

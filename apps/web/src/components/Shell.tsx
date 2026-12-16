@@ -1045,7 +1045,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
         {/* Organization pages get the main places and the four layers; All clients gets only its board */}
-        <ul className="nav">
+        {(navOrg || all) && <ul className="nav">
           {navOrg ? (
             <>
               <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
@@ -1055,13 +1055,13 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
               <Item to={`${base}/people`} icon={<Icon name="people" />} label="People" />
               <Item to={`${base}/settings`} icon={<Icon name="settings" />} label="Settings" />
             </>
-          ) : all ? (
+          ) : (
             <>
               <Item to="/all/workflow" icon={<Icon name="projects" />} label="Projects" />
               <Item to="/all/prospects" icon={<Icon name="people" />} label="Potentials" />
             </>
-          ) : null}
-        </ul>
+          )}
+        </ul>}
         {/* Every way to reach neon1, for every account, new ones included */}
         <ul className="nav contact-nav">
           <li className="sep"><span className="lbl gl"><span className="gt">Account</span></span></li>

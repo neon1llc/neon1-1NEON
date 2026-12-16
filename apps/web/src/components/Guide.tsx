@@ -204,7 +204,7 @@ function Goals({ value, onChange }: { value: string[]; onChange: (v: string[]) =
       {GOALS.map(([g, words]) => (
         <button type="button" key={g} aria-pressed={value.includes(g)} className={`chip${value.includes(g) ? " on" : ""}`} onClick={() => toggle(g)}>{words}</button>
       ))}
-      {own.map((g) => <button type="button" key={g} aria-pressed className="chip on" onClick={() => toggle(g)} title="Tap to remove">{g} ×</button>)}
+      {own.map((g) => <button type="button" key={g} aria-pressed className="chip on" onClick={() => toggle(g)} title="Tap to remove">{g} <X size={12} aria-hidden="true" /></button>)}
       {adding ? (
         <input className="chip-input" aria-label="Your own action" autoFocus value={word} maxLength={40} placeholder="e.g. automate billing"
           onChange={(e) => setWord(e.target.value)} onBlur={add}

@@ -19,10 +19,10 @@
 .pl-group { display: grid; gap: var(--sp-1); min-width: 0; }
 .pl-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
 .pl-list li { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; font-size: var(--fs-ui); }
-.pl-list .item-open { min-width: 0; overflow-wrap: anywhere; }
+.pl-list .item-open { flex: 1; text-align: start; min-width: 0; overflow-wrap: anywhere; }
 .pl-list small { font: var(--fs-xs) var(--mono); white-space: nowrap; }
 .pl-list .icon-act { margin-inline-start: auto; width: var(--sp-5); height: var(--sp-5); flex: none; }
-.pl-subadd input { font-size: var(--fs-input); min-height: calc(var(--sp-6) + var(--sp-1)); }
+.pl-subadd input { font-size: var(--fs-input); min-height: var(--ctl-h); }
 .pl-triage { grid-auto-flow: row; }
 .pl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
 .pl-triage .tag { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -50,7 +50,7 @@ dialog.pl-mgr { width: calc(100% - 32px); }
 dialog.pl-mgr .dlg { display: grid; gap: var(--sp-3); }
 .pl-mlist { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-1); }
 .pl-mrow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; align-items: center; gap: var(--sp-2); }
-.pl-mrow input { min-height: calc(var(--sp-6) + var(--sp-1)); }
+.pl-mrow input { min-height: var(--ctl-h); }
 .pl-mrow select { min-width: 0; }
 .pl-count { min-width: var(--sp-4); text-align: end; }
 .pl-swatch { width: var(--sp-5); height: var(--sp-5); padding: 0; border-radius: 50%; border: 1px solid var(--line-strong); cursor: pointer; }
@@ -92,11 +92,11 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
 
 /* --- Touch: the controls reach a 44px target --- */
 @media (pointer: coarse) {
-  .pl-add { min-height: calc(var(--sp-6) + var(--sp-3)); }
-  .pl-list .icon-act { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
-  .pl-swatch { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
-  .pl-color i { width: calc(var(--sp-6) + var(--sp-3)); height: calc(var(--sp-6) + var(--sp-3)); }
-  .pl-new, .pl-pick .wk-menu button, .pl-manage { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .pl-add { min-height: var(--hit); }
+  .pl-list .icon-act { width: var(--hit); height: var(--hit); }
+  .pl-swatch { width: var(--hit); height: var(--hit); }
+  .pl-color i { width: var(--hit); height: var(--hit); }
+  .pl-new, .pl-pick .wk-menu button, .pl-manage { min-height: var(--hit); }
   .pl-subadd input, .pl-mrow input { font-size: var(--fs-input); }
 }
 

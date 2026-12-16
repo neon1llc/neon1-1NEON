@@ -41,7 +41,7 @@
 
 /* Back, the middle, and on */
 .live-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: var(--sp-2); align-items: center; }
-.live-step { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: 34px; padding: 0 var(--sp-3); border-radius: 99px; border: 1px solid var(--live-line); background: transparent; color: var(--live-hi); font: inherit; cursor: pointer; max-width: 100%; }
+.live-step { min-width: var(--ctl-h-sm); justify-content: center; display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--ctl-h-sm); padding: 0 var(--sp-3); border-radius: 99px; border: 1px solid var(--live-line); background: transparent; color: var(--live-hi); font: inherit; cursor: pointer; max-width: 100%; }
 .live-step span:not(.arr) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .live-step.back { justify-self: start; }
 .live-step.fwd { justify-self: end; }
@@ -50,12 +50,12 @@
 .live-step.none { visibility: hidden; }
 .live-step:focus-visible, .live-play:focus-visible, .live-speed:focus-visible, .live-now:focus-visible, .live-list a:focus-visible, .live-list button:focus-visible { outline: 2px solid var(--live-glow); outline-offset: 2px; }
 .live-mid { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; justify-content: center; }
-.live-play { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 99px; border: 0; background: var(--live-glow); color: var(--live-bg); cursor: pointer; }
+.live-play { flex: none; display: grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); border-radius: 99px; border: 0; background: var(--live-glow); color: var(--live-bg); cursor: pointer; }
 /* Start, before the first play: the same button, wide enough for its word */
 .live-play.start { display: inline-flex; gap: var(--sp-1); width: auto; padding: 0 var(--sp-3); font: 700 var(--fs-xs) var(--mono); }
 /* The play triangle sits right of its box's middle; pull it back so the button's two insets match */
 .live-play.start svg, .live-btn.primary > svg { margin-left: -3px; }
-.live-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 30px; column-gap: var(--sp-2); text-align: left; min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: var(--sp-0) var(--sp-2); border-radius: 8px; }
+.live-now { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: var(--ctl-h-sm); column-gap: var(--sp-2); text-align: left; min-width: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; padding: var(--sp-0) var(--sp-2); border-radius: var(--r-sm); }
 .live-now:hover, .live-now[aria-expanded="true"] { background: rgba(108, 255, 168, .08); }
 /* With no note under it, the title takes both rows, so it centers on the arrow */
 .live-title:nth-last-child(2) { grid-row: 1 / span 2; }
@@ -69,7 +69,7 @@
 
 /* Speed */
 .live-speed-wrap { position: relative; flex: none; }
-.live-speed { display: inline-flex; align-items: center; gap: var(--sp-1); height: 30px; padding: 0 var(--sp-2); border-radius: 99px; border: 1px solid var(--live-line); background: transparent; color: var(--live-hi); font: var(--fs-xs) var(--mono); cursor: pointer; }
+.live-speed { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); height: var(--ctl-h-sm); min-width: var(--ctl-h-sm); padding: 0 var(--sp-2); border-radius: 99px; border: 1px solid var(--live-line); background: transparent; color: var(--live-hi); font: var(--fs-xs) var(--mono); cursor: pointer; }
 .live-speed svg { margin-left: -1px; } /* the dial's ink starts a pixel inside its box */
 .live-speed:hover { background: rgba(108, 255, 168, .12); }
 .live-speed-pop { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); z-index: 2; display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--live-bg); border: 1px solid var(--live-line); box-shadow: 0 12px 30px rgba(0, 0, 0, .45); color: var(--live-dim); white-space: nowrap; animation: rise .2s ease both; }

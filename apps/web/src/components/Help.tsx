@@ -6,6 +6,7 @@ import { nameProblem, type User } from "@1neon/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { driver, type DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
+import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../lib/api.ts";
@@ -225,7 +226,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
       {/* The help sheet: what this page is for, a few how-tos, and its tour */}
       <Dialog open={sheet} onClose={() => setSheet(false)} label={`Help: ${g.title}`} className="sheet">
         {/* A visible way out beside Escape and the backdrop (AP-03); the dialog returns focus to the ? button */}
-        <button type="button" className="icon-btn sheet-close" onClick={() => setSheet(false)} aria-label="Close help">×</button>
+        <button type="button" className="icon-act sheet-close" onClick={() => setSheet(false)} aria-label="Close help"><X size={18} aria-hidden="true" /></button>
         <p className="eyebrow">Help · {g.title}</p>
         <h2>{g.purpose}</h2>
         <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>

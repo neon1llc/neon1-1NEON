@@ -1,10 +1,10 @@
 // apps/web/src/work/ListLayout.tsx - The list layout: collapsible sections, one row for each item (state,
-// title, labels, priority, assignee, due date, deliverable, part, sub-item progress), and a quick add at a
-// section's end. After Linear's grouped issue list and Plane's list layout. Arrow keys move between rows,
+// title, labels, priority, assignee, due date, deliverable, part, sub-item progress), and a quick add under
+// its name. After Linear's grouped issue list and Plane's list layout. Arrow keys move between rows,
 // Enter opens one. On a phone a row takes two lines and never scrolls sideways.
 
 
-import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, Plus } from "lucide-react";
+import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { Arr, Avatar, dateLabel, daysLate } from "../components/ui.tsx";
 import { useOrg } from "../components/Shell.tsx";
@@ -12,6 +12,7 @@ import { statusWord } from "../components/ItemPanel.tsx";
 import { isFinished, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
 import type { WorkLayoutProps } from "./types.ts";
 import { PRIORITY_WORDS } from "../lib/work.ts";
+import { QuickAdd } from "./cards.tsx";
 import { LABEL_COLOR } from "./Labels.tsx";
 import { useArchive } from "./Archive.tsx";
 import { triageLine } from "./Triage.tsx";
@@ -26,25 +27,6 @@ const isPlannableStatus = (s: string) => s in ICONS;
 
 // Priority in words (lib/work.ts holds them, for the panel too); "none" shows nothing
 export { PRIORITY_WORDS };
-
-
-/** A one-line add at a section's end; the new item starts with what the section stands for */
-function AddRow({ label, onAdd }: { label: string; onAdd: (title: string) => Promise<boolean> }) {
-  const [title, setTitle] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <form className="wk-add-row" onSubmit={async (e) => {
-      e.preventDefault();
-      if (!title.trim() || busy) return;
-      setBusy(true);
-      if (await onAdd(title.trim())) setTitle("");
-      setBusy(false);
-    }}>
-      <Plus size={16} aria-hidden="true" />
-      <input aria-label={label} placeholder={label} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />
-    </form>
-  );
-}
 
 
 /** A put-away row's way back, for neon1 */
@@ -133,8 +115,8 @@ export function ListLayout(p: WorkLayoutProps) {
             )}
             {!shut && (
               <>
+                {mayAdd && <QuickAdd label={grouped ? `Add to ${g.label}` : "Add a task"} onAdd={(title) => p.add(title, addIn(p.view.group, g.key))} />}
                 {g.items.length > 0 && <ul className="wk-rows">{g.items.map((i) => <Row key={i.id} item={i} p={p} />)}</ul>}
-                {mayAdd && <AddRow label={grouped ? `Add to ${g.label}` : "Add a task"} onAdd={(title) => p.add(title, addIn(p.view.group, g.key))} />}
               </>
             )}
           </section>

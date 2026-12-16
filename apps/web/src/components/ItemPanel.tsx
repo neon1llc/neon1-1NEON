@@ -468,7 +468,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
               <b>{cm.authorName}</b> <time className="muted small">{ago(cm.at)}</time>
               <p className="pre">{cm.body}</p>
             </div>
-            {mayOn(cm.authorId, "delete", "read") && <button className="icon-act" onClick={() => void deleteComment(cm.id)} aria-label="Delete comment" title="Delete"><Trash2 size={14} aria-hidden="true" /></button>}
+            {mayOn(cm.authorId, "delete", "read") && <Act icon={Trash2} label="Delete" tone="danger" title="Delete comment" run={() => void deleteComment(cm.id)} />}
           </li>
         ))}
         {thread.data && thread.data.comments.length === 0 && <li className="muted small">No comments yet.</li>}
@@ -580,7 +580,7 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
       <label>Result<input value={f.result ?? ""} onChange={(e) => set("result", e.target.value)} placeholder="e.g. exception list by 7 am (today: 2 hours by hand)" maxLength={300} /></label>
       {/* What the option expects to be bought; the client buys unless a line says neon1 */}
       <label style={{ gridColumn: "1 / -1" }}>Expected purchases
-        <textarea rows={3} value={f.purchases ?? ""} onChange={(e) => set("purchases", e.target.value)} placeholder="One per line: name | estimate | client or neon1 | why | example" />
+        <textarea rows={3} value={f.purchases ?? ""} onChange={(e) => set("purchases", e.target.value)} />
         <span className="small muted">One per line: name | estimate | client or neon1 | why | example. neon1 buys only with the client's initials, paid back at cost.</span>
       </label>
       <label className="check"><input type="checkbox" checked={f.recommended === "yes"} onChange={(e) => set("recommended", e.target.checked ? "yes" : "")} /> Recommended</label>

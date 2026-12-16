@@ -47,6 +47,18 @@ describe("project updates", () => {
     expect(list.filter((e) => e.type === "event" && e.action === "message.created")).toHaveLength(0);
   });
 
+  it("says who wrote each message, update, and comment, so a face keeps one color everywhere", async () => {
+    const all = await repo.listProjects(s.acme.id);
+    const item = (await Promise.all(all.map((p) => repo.listItems(s.acme.id, p.id)))).flat().find((i) => i.kind === "task")!;
+    const path = `/t/${s.acme.id}/projects/${item.projectId}`;
+    await as(PRIYA, `${path}/stream`, "POST", { body: "Ready." });
+    await as(PRIYA, `${path}/items/${item.id}/comments`, "POST", { body: "Can we start Monday?" });
+    const lists = await Promise.all(all.map((p) => stream(p.id)));
+    const written = lists.flat().filter((e) => e.type !== "event");
+    expect(new Set(written.map((e) => e.type))).toEqual(new Set(["message", "update", "comment"]));
+    for (const e of written) expect(e.authorId).toBeTruthy();
+  });
+
   it("refuses an empty message and a stranger", async () => {
     const p = await firstProject();
     expect((await as(PRIYA, `/t/${s.acme.id}/projects/${p.id}/stream`, "POST", { body: "   " })).status).toBe(400);

@@ -73,8 +73,8 @@ describe("progress words", () => {
 describe("overdue deliverables", () => {
   it("marks an open one past its date, with the days late", () => {
     expect(dueWords("2026-12-11", TODAY, false)).toEqual({ text: "Due Dec 11", late: 3 });
-    expect(lateWords(3)).toBe("3 days late");
-    expect(lateWords(1)).toBe("1 day late");
+    expect(lateWords(3)).toBe("3d late");
+    expect(lateWords(1)).toBe("1d late");
   });
   it("is not late today, in the future, or once complete", () => {
     expect(dueWords("2026-12-14", TODAY, false)?.late).toBe(0);

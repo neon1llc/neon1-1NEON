@@ -107,7 +107,7 @@ function Picker({ tid, pid, labels, selected, onChange, onManage }: {
             </label>
           );
         })}
-        {rows.length === 0 && !text && <span className="helper">None yet</span>}
+        {rows.length === 0 && !text && <span className="helper">None yet.</span>}
       </fieldset>
       {text && !same && <button type="button" className="pl-new" disabled={writes.create.isPending} onClick={() => void create()}><Plus size={14} aria-hidden="true" /><span>Create “{q.trim()}”</span></button>}
       {onManage && <button type="button" className="linkish pl-manage" onClick={onManage}>Manage labels</button>}

@@ -107,8 +107,8 @@ function ExportData() {
   return (
     <div className="card stack-tight" style={{ justifyItems: "stretch" }}>
       <h2 className="card-h" id="your-data">Your data</h2>
-      <p className="small" style={{ margin: 0 }}>A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
-      <div className="actions" style={{ marginTop: 0 }}>
+      <p className="small">A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
+      <div className="actions">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run()}>{busy ? "Preparing…" : "Download everything"}</button>
         {said && <span className="small muted" role="status">{said}</span>}
       </div>
@@ -116,7 +116,7 @@ function ExportData() {
       {ask && (
         <div className="notice" role="alert" style={{ display: "grid", gap: "var(--sp-2)" }}>
           <span className="small">{ask.warning}</span>
-          <div className="actions" style={{ marginTop: 0 }}>
+          <div className="actions">
             <button type="button" className="btn btn-primary" onClick={() => ask.answer(true)}>Export anyway</button>
             <button type="button" className="btn btn-ghost" onClick={() => ask.answer(false)}>Don't start</button>
           </div>
@@ -190,7 +190,7 @@ function SuperControls() {
             ? <button className="btn btn-ghost btn-sm" onClick={() => void act(`/orgs/${org.id}/recommission`, `${org.name} is recommissioned`).catch(() => undefined)}>Recommission</button>
             : <button className="btn btn-ghost btn-sm" onClick={() => setSuspending(true)}>Suspend</button>}
           {!potential && <button className="btn btn-ghost btn-sm" onClick={() => void downgrade()}>Make potential</button>}
-          {!potential && !org.deletingAt && <button className="btn btn-ghost btn-sm" onClick={() => setDeleting(true)}>Delete organization</button>}
+          {!potential && !org.deletingAt && <button className="btn btn-danger btn-sm" onClick={() => setDeleting(true)}>Delete organization</button>}
           {(!potential || org.prospect?.fromClient) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`/orgs/${org.id}/keep`, org.keptAt ? `${org.name} is back on the inactivity clock` : `${org.name} is kept`, { keep: !org.keptAt }).catch(() => undefined)}>{org.keptAt ? "Stop keeping" : "Keep active"}</button>}
         </div></dd></div>
       </dl>

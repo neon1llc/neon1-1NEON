@@ -247,7 +247,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
             })}
           </ul>
         )}
-        {list.length < limit && <div className="actions"><Link className="btn btn-sm" to={`${base}/projects/new`}>Outline another project</Link></div>}
+        {list.length < limit && <div className="actions"><Link className="btn btn-ghost btn-sm" to={`${base}/projects/new`}>Outline another project</Link></div>}
       </section>
     )}
     <section id="next-step" className={`card request-ask${locked ? " is-locked" : ""}`} aria-labelledby="request-h" aria-busy={asked.isPending} {...(prospect ? {} : { "data-tour": "next-step-ask" })}>
@@ -280,7 +280,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
         <div className="actions next-actions">
           {locked
             ? <>
-                <button type="button" className="btn btn-sm" disabled={busy} onClick={startEdit}>Edit</button>
+                <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={startEdit}>Edit</button>
                 {saved?.state === "waiting" && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void withdraw()}>Withdraw</button>}
               </>
             : <>
@@ -351,8 +351,8 @@ export function KeepCard({ orgId, slug, canKeep: mayKeep }: { orgId: string; slu
       <p className="small">Kept until <strong>{dateLabel(k.deleteOn)}</strong>. Any change you make here keeps it longer, and I'll email you before anything is deleted.</p>
       {error && <p className="notice" role="alert">{error}</p>}
       <div className="actions">
-        {k.canKeep && mayKeep && <button type="button" className="btn btn-sm" disabled={busy} title={`Adds 30 days to ${dateLabel(k.deleteOn)}`} onClick={() => void extend()}>{busy ? "Keeping…" : "Keep it 30 more days"}</button>}
-        <Link className="btn btn-sm" to={`/o/${slug}/settings#your-data`}>Download a copy</Link>
+        {k.canKeep && mayKeep && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} title={`Adds 30 days to ${dateLabel(k.deleteOn)}`} onClick={() => void extend()}>{busy ? "Keeping…" : "Keep it 30 more days"}</button>}
+        <Link className="btn btn-ghost btn-sm" to={`/o/${slug}/settings#your-data`}>Download a copy</Link>
       </div>
     </section>
   );

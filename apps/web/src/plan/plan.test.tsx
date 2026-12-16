@@ -45,7 +45,7 @@ describe("Deliverables", () => {
     const out = html(<D.Deliverables rows={DELIVERABLES} editable={false} {...dProps} />);
     expect(out).toContain("Customer portal");
     expect(out).toContain("Due Dec 10");
-    expect(out).toContain("4 days late");
+    expect(out).toContain("4d late");
     expect(out).toContain("1 of 2 done");
     expect(out).toContain('role="img" aria-label="1 of 2 done"');
     expect(out).toContain("No work yet");

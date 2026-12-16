@@ -175,9 +175,9 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
         {openMap?.flow && <span className="muted small"><Link2 size={14} aria-hidden /> Linked to {typeName(openMap.type!)} in {flowName(openMap.flow)}</span>}
         {openMap && !openMap.flow && <span className="muted small"><Unlink2 size={14} aria-hidden /> Unlinked{openFlow ? `, written for ${openFlow.name}` : ""}</span>}
         {"flow" in shown && !isBuiltIn(shown.flow) && !openMap && <span className="muted small">{shown.type === "blank" ? "Blank projects use the lanes' own lines" : "Unlinked: uses 1NEON's line for each lane's step or phase"}</span>}
-        {canAdmin && !(("flow" in shown) && shown.type === "blank") && <button type="button" className="chip add" onClick={duplicateMap}>Duplicate blueprint</button>}
-        {canAdmin && openMap?.flow && <button type="button" className="chip" onClick={() => unmap(openMap.id)}><Unlink2 size={14} aria-hidden /> Unlink</button>}
-        {canAdmin && openMap && <button type="button" className="chip" onClick={() => { setBlueprints(blueprints.filter((m) => m.id !== openMap.id)); setShown(undefined); }}>Delete blueprint</button>}
+        {canAdmin && !(("flow" in shown) && shown.type === "blank") && <button type="button" className="btn btn-ghost btn-sm" onClick={duplicateMap}>Duplicate blueprint</button>}
+        {canAdmin && openMap?.flow && <button type="button" className="btn btn-ghost btn-sm" onClick={() => unmap(openMap.id)}><Unlink2 size={14} aria-hidden /> Unlink</button>}
+        {canAdmin && openMap && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setBlueprints(blueprints.filter((m) => m.id !== openMap.id)); setShown(undefined); }}>Delete blueprint</button>}
       </div>
       {/* An unlinked blueprint, or an own workflow's empty cell, is linked here */}
       {canAdmin && openMap && !openMap.flow && (
@@ -202,7 +202,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
               <div key={who.userId} className="bp-person">
                 <span>{m ? m.name || m.email : "No longer here"}</span>
                 <select aria-label={`Role of ${m?.name || m?.email || "this person"}`} value={who.role} disabled={!canAdmin} onChange={(e) => setPeople(people.map((y, i) => (i === n ? { ...y, role: e.target.value as typeof y.role } : y)))}>{ROLES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
-                {canAdmin && <button type="button" className="chip" aria-label={`Remove ${m?.name || m?.email || "this person"}`} onClick={() => setPeople(people.filter((_y, i) => i !== n))}>Remove</button>}
+                {canAdmin && <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${m?.name || m?.email || "this person"}`} onClick={() => setPeople(people.filter((_y, i) => i !== n))}>Remove</button>}
               </div>
             );
           })}
@@ -229,10 +229,10 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
                           <div key={n} className="bp-starter">
                             <select aria-label="Kind" value={st.kind} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { lane: y.lane, title: y.title, kind: e.target.value as StarterKind } : y)))}>{STARTERS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
                             <input aria-label="Starter" value={st.title} maxLength={200} onChange={(e) => setStarters(shownStarters.map((y, m) => (m === n ? { ...y, title: e.target.value } : y)))} />
-                            <button type="button" className="chip" aria-label={`Remove ${st.title}`} onClick={() => setStarters(shownStarters.filter((_y, m) => m !== n))}>Remove</button>
+                            <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${st.title}`} onClick={() => setStarters(shownStarters.filter((_y, m) => m !== n))}>Remove</button>
                           </div>
                         ) : <p key={n} className="small muted bp-read"><span className="tag">{STARTER_NAME[st.kind]}</span> {st.title}</p>)}
-                        {openMap && canAdmin && shownStarters.length < 80 && <button type="button" className="chip add" onClick={() => setStarters([...shownStarters, { lane: x.id, kind: layer === "next" ? "handoff" : layer === "observation" ? "check" : "discovery", title: "New starter" }])}>Add starter</button>}
+                        {openMap && canAdmin && shownStarters.length < 80 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => setStarters([...shownStarters, { lane: x.id, kind: layer === "next" ? "handoff" : layer === "observation" ? "check" : "discovery", title: "New starter" }])}>Add starter</button>}
                       </div>
                     )}
                   </div>
@@ -272,7 +272,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
         <div className="flow-tablist" role="tablist" aria-label="Workflows">
           {flows.map((w) => <button key={w.id} type="button" role="tab" aria-selected={w.id === flow.id} className="chip" onClick={() => setAt(w.id)}>{w.name}</button>)}
         </div>
-        {canAdmin && flows.length < 15 && !copy && <button type="button" className="chip add" onClick={startCopy}>Duplicate {flow.name}</button>}
+        {canAdmin && flows.length < 15 && !copy && <button type="button" className="btn btn-ghost btn-sm" onClick={startCopy}>Duplicate {flow.name}</button>}
       </div>
       {/* Naming a copy, and choosing which project types' lines come with it */}
       {copy && (
@@ -290,7 +290,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
           ? <b>{flow.name} <span className="tag">1NEON standard</span></b>
           : <input aria-label="Workflow name" value={flow.name} disabled={!canAdmin} maxLength={40} onChange={(e) => setFlow({ name: e.target.value })} />}
         <span className="muted small">{uses(flow.id) ? `Used for ${uses(flow.id)}` : "Not assigned; a project can still choose it"}</span>
-        {canEdit && <button type="button" className="chip" onClick={removeFlow}>Delete workflow</button>}
+        {canEdit && <button type="button" className="btn btn-ghost" onClick={removeFlow}>Delete workflow</button>}
       </div>
       {WHEN[flow.id] && <p className="flow-when">{WHEN[flow.id]}</p>}
 
@@ -301,7 +301,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
           const lanes = flow.stages.filter((s) => s.layer === layer);
           return (
             <section key={layer} aria-label={layerName(layer)}>
-              <h3 className="flow-phase">{layerName(layer)}{canEdit && flow.stages.length < 20 && <button type="button" className="chip add" onClick={() => addLane(layer)}>Add lane</button>}</h3>
+              <h3 className="flow-phase">{layerName(layer)}{canEdit && flow.stages.length < 20 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => addLane(layer)}>Add lane</button>}</h3>
               {lanes.length === 0 && <p className="helper">No lanes. Projects pass straight through this phase.</p>}
               {lanes.map((s, i) => {
                 const step = stepOf(s);
@@ -327,10 +327,10 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
                     <span className="ctl">
                       {canEdit && (
                         <>
-                          <button className="chip" disabled={i === 0} onClick={() => moveLane(s.id, -1)} aria-label={`Move ${s.name} up`}>↑</button>
-                          <button className="chip" disabled={i === lanes.length - 1} onClick={() => moveLane(s.id, 1)} aria-label={`Move ${s.name} down`}>↓</button>
-                          <button className="chip" onClick={() => setLane(s.id, { hidden: !s.hidden })}>{s.hidden ? "Show" : "Hide"}</button>
-                          {step !== "closed" && <button className="chip" onClick={() => setFlow({ stages: flow.stages.filter((x) => x.id !== s.id) })} aria-label={`Remove ${s.name}`}>Remove</button>}
+                          <button className="btn btn-ghost btn-sm" disabled={i === 0} onClick={() => moveLane(s.id, -1)} aria-label={`Move ${s.name} up`}>↑</button>
+                          <button className="btn btn-ghost btn-sm" disabled={i === lanes.length - 1} onClick={() => moveLane(s.id, 1)} aria-label={`Move ${s.name} down`}>↓</button>
+                          <button className="btn btn-ghost btn-sm" onClick={() => setLane(s.id, { hidden: !s.hidden })}>{s.hidden ? "Show" : "Hide"}</button>
+                          {step !== "closed" && <button className="btn btn-ghost btn-sm" onClick={() => setFlow({ stages: flow.stages.filter((x) => x.id !== s.id) })} aria-label={`Remove ${s.name}`}>Remove</button>}
                         </>
                       )}
                     </span>

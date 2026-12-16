@@ -36,6 +36,8 @@ export function People() {
   const act = useSuperAct();
   // The major action open in its dialog, and the account someone is asking back for
   const [acting, setActing] = useState<{ kind: MemberAct; m: MemberRow }>();
+  // The invite form opens from the button beside the title
+  const [inviting, setInviting] = useState(false);
   const [asking, setAsking] = useState<MemberRow>();
   // A new account can't invite people or change access; that opens once neon1 and it are working together
   const canAdmin = admin && !prospect;
@@ -88,9 +90,12 @@ export function People() {
   const list = (members.data ?? []).slice().sort((a, b) => Number(a.status === "deactivated") - Number(b.status === "deactivated") || (a.name || a.email).localeCompare(b.name || b.email));
   return (
     <>
-      <h1 className="page-title">People</h1>
+      <div className="page-head">
+        <h1 className="page-title">People</h1>
+        {canAdmin && !inviting && <button type="button" className="btn btn-primary" data-tour="invite" onClick={() => setInviting(true)}>Invite people</button>}
+      </div>
       <p className="lead">Everyone here sees the same projects.</p>
-      {canAdmin && <Invite />}
+      {canAdmin && inviting && <Invite onClose={() => setInviting(false)} />}
       <Stale reads={[members]} />
       {/* Until the list answers, no empty table */}
       {gate([members]) ?? (
@@ -105,7 +110,13 @@ export function People() {
                 <span className="rp-lead"><Avatar id={m.userId} name={m.name || m.email} /></span>
                 <div className="rp-body">
                   <div className="rp-line1">
+                    <span className="rp-name">
                     <span className="rp-t">{m.name || <span className="muted">{m.status === "invited" ? "Name comes when they join" : "No name yet"}</span>}</span>
+                    {/* Who can't sign in, or only reads, is said beside the name */}
+                    {m.status === "invited" ? <span className="tag warn">invited {ago(m.invitedAt)}</span> : m.status === "deactivated" && <span className="tag">deactivated</span>}
+                    {/* A suspended account reads only. super suspends and lifts; the person, or an admin, asks for it back */}
+                    {m.suspended && <span className="tag warn" title={m.suspended.note || (m.userId === me.user.id || access === "admin" ? suspendText(m.suspended) : undefined)}>suspended</span>}
+                    </span>
                     <span className="rp-role">
                       {editable && m.status !== "deactivated" ? (
                         <select aria-label={`Access for ${m.email}`} value={m.access} onChange={(e) => void change(m, { access: e.target.value })} className="sel-sm">
@@ -117,11 +128,9 @@ export function People() {
                   {m.title && <div className="rp-s rp-job">{m.title}</div>}
                   <div className="rp-s rp-line2">
                     <span className="mono rp-email">{m.email}</span>
-                    {m.status === "invited" ? <span className="tag warn">invited {ago(m.invitedAt)}</span> : m.status === "deactivated" ? <span>deactivated</span> : <span>seen {ago(m.lastSeenAt)}</span>}
+                    {m.status === "joined" && <span>seen {ago(m.lastSeenAt)}</span>}
                     {/* Whether the invitation email actually went out */}
                     {m.status === "invited" && m.invite && <span className={`invite-${m.invite.state}`}>{INVITE_STATE[m.invite.state]}</span>}
-                    {/* A suspended account reads only. super suspends and lifts; the person, or an admin, asks for it back */}
-                    {m.suspended && <span className="tag warn" title={m.suspended.note || (m.userId === me.user.id || access === "admin" ? suspendText(m.suspended) : undefined)}>suspended</span>}
                   </div>
                   {hasLinks && <div className="rp-s rp-line3"><OwnLinks linkedin={m.linkedin} businessLinkedin={m.businessLinkedin} website={m.website} /></div>}
                 </div>
@@ -155,17 +164,14 @@ export function People() {
 
 
 /** Admins invite one or more people by email with one access level */
-function Invite() {
+function Invite({ onClose }: { onClose: () => void }) {
   const { org } = useOrg();
   const refresh = useRefresh(org.id);
   const toast = useToast();
-  // Collapsed to a button until an admin starts an invite
-  const [open, setOpen] = useState(false);
   const [emails, setEmails] = useState("");
   const [access, setAccess] = useState<AccessLevel>("editor");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  if (!open) return <button className="btn btn-primary" data-tour="invite" style={{ marginBottom: "var(--sp-4)" }} onClick={() => setOpen(true)}>Invite people</button>;
   // Accept commas, semicolons, spaces, or new lines between addresses
   const list = emails.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
   // One request for every address; the API emails each person
@@ -178,7 +184,7 @@ function Invite() {
       const sent = out.filter((m) => m.invite?.state === "sent").length;
       toast(sent === out.length ? (out.length === 1 ? `Invitation sent to ${list[0]}` : `${out.length} invitations sent`) : `${out.length === 1 ? "Invitation" : "Invitations"} queued. People shows when ${out.length === 1 ? "it goes" : "they go"} out.`);
       setEmails("");
-      setOpen(false);
+      onClose();
     } catch (e) {
       setError(problem(e));
     }
@@ -200,9 +206,9 @@ function Invite() {
         </select>
       </div>
       {error && <p className="notice" role="alert">{error}</p>}
-      <div style={{ display: "flex", gap: "var(--sp-2)" }}>
+      <div className="actions">
         <button className="btn btn-primary" disabled={!list.length || busy}>{busy ? "Sending…" : `Send ${list.length > 1 ? `${list.length} invitations` : "invitation"}`}</button>
-        <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Cancel</button>
+        <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
       </div>
     </form>
   );

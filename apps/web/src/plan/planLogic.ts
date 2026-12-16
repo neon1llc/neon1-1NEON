@@ -77,8 +77,8 @@ export function dueWords(due: string | undefined, today: string, complete: boole
 }
 
 
-/** "3 days late" */
-export const lateWords = (late: number): string => `${days(late)} late`;
+/** "3d late", as every due date says it */
+export const lateWords = (late: number): string => `${late}d late`;
 
 
 /** Deliverables in the order they're read: dated ones by due date (the nearest first), then undated ones, each in the order given; finished ones last */

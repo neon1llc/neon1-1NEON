@@ -22,7 +22,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, Due, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -446,21 +446,18 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
     <div className="in-motion">
       {due.length > 0 && (
         <section className="card" aria-labelledby="im-due">
-          <h2 className="card-h" id="im-due">Coming up</h2>
+          <h2 className="card-h" id="im-due">Due dates</h2>
           <ul className="im-list im-due">
-            {due.map((i) => {
-              const late = i.dueDate! < today;
-              return (
+            {due.map((i) => (
                 <li key={i.id}>
                   <span className="im-what">
                     <Link to={`${base}/${layerSlug(KIND_LAYER[i.kind])}#item-${i.id}`}>{i.title}</Link>
                     {waitsOn(i) && <span className="small muted">Waiting on {waitsOn(i)}</span>}
                   </span>
                   {i.status === "blocked" && <span className="tag warn">{statusWord(i.kind, i.status)}</span>}
-                  <span className={`small ${late ? "late" : "muted"}`}>{late && <span className="sr">Overdue, </span>}{dateLabel(i.dueDate)}</span>
+                  <Due date={i.dueDate} late={daysLate(i.dueDate, false, today)} />
                 </li>
-              );
-            })}
+            ))}
           </ul>
           {!isBench(p) && <Link className="small tap-link" to={`${base}/board`}>Board</Link>}
         </section>
@@ -576,7 +573,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div><label htmlFor="po">What will be true when it's done?</label><textarea id="po" value={draft.outcome} onChange={(e) => setDraft({ ...draft, outcome: e.target.value })} maxLength={500} rows={2} /></div>
             <div><label htmlFor="pd">Target date</label><input id="pd" type="date" value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} style={{ maxWidth: 220 }} /></div>
             <p className="small muted" style={{ margin: 0 }}>The real example is under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("needs")}`}>Needs</Link>, and measures under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("observation")}`}>Observe</Link>, where they can be changed too. The key, {p.key}, stays the same.</p>
-            <div className="actions" style={{ justifyContent: "flex-start" }}>
+            <div className="actions">
               <button className="btn btn-primary" type="submit" disabled={!draft.name.trim()}>Save</button>
               <button className="btn btn-ghost" type="button" onClick={() => { setEditing(false); setDraft(basics()); }}>Cancel</button>
             </div>
@@ -584,9 +581,13 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         ) : (
           <>
             {/* With a page brief below, an unwritten summary or Done when says nothing */}
-            {(p.summary || !brief) && <p className="lead" style={{ marginTop: 0 }}>{p.summary || <span className="muted">No summary yet.</span>}</p>}
-            {(p.outcome || !brief) && <p><b>Done when:</b> {p.outcome || <span className="muted">not written yet</span>}</p>}
-            {canWrite && <button className="btn btn-ghost" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Edit summary and done when</button>}
+            {(p.summary || p.outcome || !brief || canWrite) && (
+              <section className="card stack-tight" aria-labelledby="summary-h">
+                <div className="card-head"><h2 className="card-h" id="summary-h">Summary</h2>{canWrite && <Act icon={Pencil} label="Edit summary and done when" run={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}</div>
+                {(p.summary || !brief) && <p>{p.summary || <span className="muted">No summary yet.</span>}</p>}
+                {(p.outcome || !brief) && <p><b>Done when:</b> {p.outcome || <span className="muted">not written yet</span>}</p>}
+              </section>
+            )}
           </>
         )}
         {!editing && <PageBrief project={p} base={base} />}
@@ -594,39 +595,39 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {!editing && <PlanGlance project={p} base={base} />}
         {!editing && <InMotion project={p} items={items} base={base} />}
       </section>
-      {/* Side column: health, dates, latest update, flags, people, measures, project level files, and archiving */}
+      {/* Side column: health, dates, latest update, flags, people, measures, project files, and archiving */}
       <aside>
-        <div className="card" style={{ display: "grid", gap: "var(--sp-2)" }}>
+        <div className="card stack-tight">
           <h2 className="card-h">Status</h2>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
+          <div className="fact-line">
             <span className="small muted">Health</span>
             {canWrite ? (
-              <select aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })} style={{ maxWidth: 160 }}>
+              <select aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })}>
                 <option value="on_track">On track</option><option value="at_risk">At risk</option><option value="off_track">Off track</option><option value="not_started">Not assessed</option>
               </select>
             ) : <Health value={p.health} />}
           </div>
           {/* Health is an assessment, not activity: say who set it and when, so a stale one shows */}
-          <p className="small muted" style={{ margin: 0 }}>
+          <p className="small muted">
             {p.assessedAt
               ? <>Assessed by {p.assessedBy ? names.get(p.assessedBy) ?? "a former member" : "someone"}, {ago(p.assessedAt)}</>
               : p.health === "not_started" ? "Nobody has assessed health yet." : "Assessed before assessments were recorded."}
           </p>
           {/* The target date: editors change it in place; clearing it leaves the project open-ended */}
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
+          <div className="fact-line">
             <span className="small muted">Target date</span>
             {canWrite ? (
-              <input type="date" aria-label="Target date" value={p.targetDate ?? ""} style={{ width: "auto", minHeight: 36, padding: "var(--sp-1) var(--sp-2)" }}
+              <input type="date" aria-label="Target date" value={p.targetDate ?? ""}
                 onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
             ) : <span className="small">{p.targetDate ? dateLabel(p.targetDate) : "none set"}</span>}
           </div>
           {/* The workflow: this project's own choice, or the one its type or the organization's default gives it.
               The client's editors pick it while the project is in Needs; once work runs, only neon1 changes it */}
           {!isBench(p) && (workflowsOf(org).length > 1) && (
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "var(--sp-2)" }}>
+            <div className="fact-line">
               <span className="small muted">Workflow</span>
               {canWrite && !p.archived && (me.operator || !running) ? (
-                <select aria-label="Workflow" value={p.flow ?? ""} style={{ width: "auto", minHeight: 36, padding: "var(--sp-1) var(--sp-2)" }} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
+                <select aria-label="Workflow" value={p.flow ?? ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
                   <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
                   {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
@@ -636,7 +637,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           {!isBench(p) && running && me.operator && canWrite && !p.archived && workflowsOf(org).length > 1 && <p className="helper">A change moves it to the matching lane.</p>}
           {update && <div className="small"><span className="muted">Latest update ({ago(update.updatedAt)})</span><br />{update.title}</div>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
-          <div className="actions" style={{ justifyContent: "flex-start" }}>
+          <div className="actions">
             {!p.archived && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>Post an update</Link>}
             <Link className="btn btn-ghost btn-sm" to={`${base}/status-report`}>Status report</Link>
           </div>
@@ -644,27 +645,31 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         </div>
         <CareHours items={items} today={todayIn(org.timeZone)} />
         {/* Project roles, with a fallback for people who left the organization */}
-        <h2 className="section-h" id="people">People {canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</h2>
-        {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
-        {p.people.length === 0 ? <p className="muted small">No one on this project yet.</p> : (
-          <div className="rows rows-people">
-            {p.people.map((x) => (
-              <div className="row" key={x.userId}>
-                <Avatar id={x.userId} name={names.get(x.userId) ?? "?"} />
-                <span>{names.get(x.userId) ?? (members.data ? "Former member" : "Name not loaded")}</span>
-                <span className="s">{ROLE_SHORT[x.role]}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <section className="card" id="people">
+          <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
+          {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
+          {p.people.length === 0 ? <p className="muted small">No one on this project yet.</p> : (
+            <div className="rows rows-people">
+              {p.people.map((x) => (
+                <div className="row" key={x.userId}>
+                  <Avatar id={x.userId} name={names.get(x.userId) ?? "?"} />
+                  <span>{names.get(x.userId) ?? (members.data ? "Former member" : "Name not loaded")}</span>
+                  <span className="s">{ROLE_SHORT[x.role]}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
         {/* Measures and the project's own files sit in this column, so the two columns end near each other */}
-        <h2 className="section-h">Measures <small>baseline → target</small></h2>
-        {metrics.length === 0 ? <Empty text="No measures yet. Add them under Observe." /> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
+        <section className={metrics.length ? undefined : "card"}>
+          <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
+          {metrics.length === 0 ? <p className="small muted">No measures yet. Add them under Observe.</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
+        </section>
         {/* Files for the project as a whole, not filed under one layer */}
-        <section className="kind-group">
-          <h2 className="section-h">Project level files <small>{docs.filter((d) => !d.layer && fileState(d) !== "receiving").length}</small></h2>
-          <FileList docs={docs.filter((d) => !d.layer)} empty="No project level files yet." />
-          {canWrite && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ projectId: p.id }} label="Upload project level files" /></div>}
+        <section className="card">
+          <h2 className="card-h">Project files <small>{docs.filter((d) => !d.layer && fileState(d) !== "receiving").length}</small></h2>
+          <FileList docs={docs.filter((d) => !d.layer)} empty="No project files yet." />
+          {canWrite && <div className="actions file-acts"><UploadButton target={{ projectId: p.id }} label="Upload a project file" /></div>}
         </section>
         {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
         {canWrite && (
@@ -804,7 +809,7 @@ function MetricCard({ item, path, onReading }: { item: Item; path: string; onRea
       {pct !== undefined && <div className="progress" role="img" aria-label={`${Math.round(pct * 100)} percent of the way`}><i style={{ width: `${pct * 100}%` }} /></div>}
       {/* Editors log a reading dated today */}
       {onReading && (
-        <form style={{ display: "flex", gap: "var(--sp-1)", marginTop: "var(--sp-2)", flexWrap: "wrap" }} onSubmit={(e) => {
+        <form className="reading-add" onSubmit={(e) => {
           e.preventDefault();
           // A reading that isn't a number says so and keeps the text, rather than doing nothing (EP-08)
           const bad = numberProblem(value, { required: true });
@@ -816,8 +821,8 @@ function MetricCard({ item, path, onReading }: { item: Item; path: string; onRea
           setSavingReading(true);
           void onReading(n.value).then((saved) => { setSavingReading(false); if (saved) setValue((now) => (now === sent ? "" : now)); });
         }}>
-          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={`Today's reading${m.unit ? `, in ${m.unit}` : ""}`} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} style={{ minHeight: 32, padding: "var(--sp-1) var(--sp-2)" }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
-          <button className="btn btn-ghost" style={{ minHeight: 32, padding: "var(--sp-1) var(--sp-3)" }} disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
+          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={m.unit ? `Today, in ${m.unit}` : "Today's reading"} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
+          <button className="btn btn-ghost" disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
           {readingError && <span id={`reading-err-${item.id}`} className="small late" role="alert" style={{ flexBasis: "100%" }}>{readingError}</span>}
         </form>
       )}
@@ -827,6 +832,31 @@ function MetricCard({ item, path, onReading }: { item: Item; path: string; onRea
 
 
 // --- Layer tabs ---------------------------------------------------------------------
+
+
+// A group and roughly how many rows tall it is, so two columns end near each other
+type Weighed = { node: ReactNode; weight: number };
+const groupWeight = (kind: ItemKind, count: number) => (count ? 2 + count * (kind === "metric" ? 3 : 1) : 1);
+
+
+/** Groups in two columns on a wide screen, the first half then the rest, so the reading order is the same in one column */
+function Columns({ parts }: { parts: Weighed[] }) {
+  const list = parts.filter((x) => x.node);
+  const total = list.reduce((n, x) => n + x.weight, 0);
+  // The cut that leaves the two columns closest in height
+  let at = list.length, best = Infinity, sum = 0;
+  list.forEach((x, i) => {
+    sum += x.weight;
+    const gap = Math.abs(total - 2 * sum);
+    if (i < list.length - 1 && gap < best) { best = gap; at = i + 1; }
+  });
+  if (!list.length) return null;
+  return (
+    <div className="kinds-cols">
+      {[list.slice(0, at), list.slice(at)].filter((c) => c.length).map((c, i) => <div key={i}>{c.map((x) => x.node)}</div>)}
+    </div>
+  );
+}
 
 
 /** One layer's items, grouped by kind, with add forms for people who can write */
@@ -868,9 +898,12 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     // Status updates are posted in Updates; this layer lists the ones there are
     if (kind === "update" && !list.length) return null;
     return (
-      <section className={`kind-group${list.length ? "" : " bare"}`} key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : kind === "change" ? "changes" : kind === "purchase" ? "purchases" : undefined}>
+      <section className="kind-group headed" key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : kind === "change" ? "changes" : kind === "purchase" ? "purchases" : undefined}>
         {/* Checkable groups show done of total, like the tabs; options and records show how many */}
         <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${list.filter((i) => i.status === "done").length}/${list.filter((i) => i.status !== "cancelled").length}` : list.length}</small></h2>
+        {/* Anyone may add a request; options come from neon1; everything else from editors */}
+        {/* A quick fix has one quote, written in its own form, so it has no Add option */}
+        {kind !== "update" && (kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
         {/* Options compare side by side, measures show as cards, everything else as rows */}
         {kind === "option" ? (
           <Options items={list} all={items} docs={docs} path={path} project={project} />
@@ -898,12 +931,28 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         )}
         {/* Once every handover step is done, the decision maker accepts them all with one signature */}
         {kind === "handoff" && <AcceptHandover steps={list} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
-        {/* Anyone may add a request; options come from neon1; everything else from editors */}
-        {/* A quick fix has one quote, written in its own form, so it has no Add option */}
         {kind === "update" && canWrite && !project.archived && <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/updates#status`}>Post an update</Link>}
-        {kind !== "update" && (kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
       </section>
     );
+  };
+
+  // The groups in reading order, options apart: they compare side by side across the page
+  const shown = KINDS_IN(layer).filter((k) => !folded.includes(k));
+  const cut = shown.indexOf("option");
+  const part = (kinds: ItemKind[]): Weighed[] => kinds.map((k) => ({ node: group(k), weight: groupWeight(k, items.filter((i) => i.kind === k).length) }));
+  const files = docs.filter((d) => d.layer === layer);
+  // Files sent for a request show with it, so the ones filed here are the others
+  const asksFiles = items.some((i) => i.kind === "file_request") && KINDS_IN(layer).includes("file_request");
+  // Every file filed under this layer of the project; anyone in the organization can add one
+  const filed: Weighed = {
+    weight: 3 + files.length * 1.5,
+    node: (
+      <section className="kind-group" key="filed">
+        <h2 className="section-h">{asksFiles ? "Other files" : "Files"} <small>{files.filter((d) => fileState(d) !== "receiving").length}</small></h2>
+        <FileList docs={files} empty={asksFiles ? "No other files yet." : `No ${layerName(layer)} files yet.`} />
+        <div className="actions file-acts"><UploadButton target={{ layer, projectId: project.id }} label={asksFiles ? "Upload other files" : `Upload ${layerName(layer)} files`} /></div>
+      </section>
+    ),
   };
 
   return (
@@ -917,12 +966,14 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
           {decisions.filter(replaced).map((d) => <DecisionCard key={d.id} d={d} superseded />)}
         </details>
       )}
-      {KINDS_IN(layer).filter((k) => !folded.includes(k)).map(group)}
+      {cut >= 0 && <Columns parts={part(shown.slice(0, cut))} />}
+      {cut >= 0 && group("option")}
+      <Columns parts={[...part(shown.slice(cut + 1)), filed]} />
       {/* A finished phase shows what it holds; its empty groups wait in one fold for anything added late */}
       {folded.length > 0 && canWrite && !project.archived && (
         <details className="n1-fold n1-more kinds-late">
           <summary>Add to {layerName(layer)}</summary>
-          <div className="kinds">{folded.map(group)}</div>
+          <Columns parts={part(folded)} />
         </details>
       )}
       {/* Execute ends with the money: hours logged against an estimate, then the project's invoices
@@ -931,12 +982,6 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
       {(layer === "execution" || layer === "next") && !prospect && <ContractStates project={project} items={items} path={path} />}
       {layer === "execution" && !prospect && <Hours items={items} path={path} />}
       {layer === "execution" && !prospect && <Invoices items={items} path={path} project={project} />}
-      {/* Every file filed under this layer of the project; anyone in the organization can add one */}
-      <section className="kind-group">
-        <h2 className="section-h">Files <small>{docs.filter((d) => d.layer === layer && fileState(d) !== "receiving").length}</small></h2>
-        <FileList docs={docs.filter((d) => d.layer === layer)} empty={`No ${layerName(layer)} files yet.`} />
-        <div className="actions" style={{ marginTop: "var(--sp-2)" }}><UploadButton target={{ layer, projectId: project.id }} label={`Upload ${layerName(layer)} files`} /></div>
-      </section>
     </div>
   );
 }
@@ -951,7 +996,7 @@ function FileAsk({ item, docs }: { item: Item; docs: DocumentRecord[] }) {
     <div className="file-ask">
       {sent.map((d) => <span key={d.id} className="tag client">{d.name}</span>)}
       {checking.map((d) => <span key={d.id} className="tag">{d.name} · checking</span>)}
-      <UploadButton target={{ layer: "needs", projectId: item.projectId, itemId: item.id }} label={sent.length ? "Send another" : "Upload"} className="chip" />
+      <UploadButton target={{ layer: "needs", projectId: item.projectId, itemId: item.id }} label={sent.length ? "Send another" : "Upload"} className="btn btn-ghost btn-sm" />
     </div>
   );
 }
@@ -985,8 +1030,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra }: { item: Item; 
         <span className="item-facts">
         {/* Due date, in red once it has passed and the item isn't done */}
         {item.dueDate && (() => {
-          const late = !isFinished(item.status) && item.dueDate < todayIn(org.timeZone);
-          return <span className={`small ${late ? "late" : "muted"}`} title={late ? "Overdue" : "Due"}>{late && <span className="sr">Overdue, </span>}{dateLabel(item.dueDate)}</span>;
+          return <Due date={item.dueDate} late={daysLate(item.dueDate, isFinished(item.status), todayIn(org.timeZone))} />;
         })()}
         {/* A status update says how things stood and when */}
         {item.kind === "update" && <><Health value={String(item.fields.health ?? "on_track") as Project["health"]} /><span className="small muted">{dateLabel(item.createdAt)}</span></>}
@@ -1088,7 +1132,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
   // On an empty group, starters show even while closed, so the common answers are one tap away
   if (!open) {
     // A named button stands alone where the page has one thing to ask for
-    if (addLabel) return <button type="button" className="btn btn-primary btn-sm" onClick={() => setOpen(true)}>{addLabel}</button>;
+    if (addLabel) return <button type="button" className="btn btn-primary" onClick={() => setOpen(true)}>{addLabel}</button>;
     return (
       <div className="add-row">
         <Act icon={Plus} label={`Add ${label.toLowerCase()}`} run={() => setOpen(true)} />
@@ -1214,7 +1258,8 @@ const SCORE_WORDS = {
  */
 function CostSplit({ cost }: { cost: string }) {
   const parts = parseCost(cost);
-  if (!parts) return null;
+  // A one-time price alone is already written above it
+  if (!parts?.recurring.length) return null;
   const year = firstYear(parts);
   const per = (r: Recurring) => `${money(r)} a ${r.per}`;
   return (
@@ -1227,7 +1272,7 @@ function CostSplit({ cost }: { cost: string }) {
 }
 
 
-/** One score as a word, with five dots where filled dots mean better */
+/** One score as a word, with five bars where filled bars mean better */
 function Meter({ label, value }: { label: keyof typeof SCORE_WORDS; value: number }) {
   const word = SCORE_WORDS[label][Math.min(5, Math.max(1, value)) - 1];
   return (
@@ -1533,6 +1578,8 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
                 </span>
                 <DeleteItem item={o} path={path} label="Option" />
               </div>
+              {/* Terms, assessment, and actions each start level across the options, however long one's terms run */}
+              <div className="option-terms">
               <h4 aria-level={2}><button type="button" className="item-open" onClick={() => setOpenId(o.id)}>{o.title}</button></h4>
               {/* The card shows the first paragraph; the panel and the proposal show every detail */}
               {o.body && <p className="small muted" style={{ marginTop: 0, whiteSpace: "pre-wrap" }}>{o.body.split(/\n\s*\n/)[0]}</p>}
@@ -1550,14 +1597,15 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
               {f.why && <p className="small option-why"><b>{f.recommended ? "Why neon1 recommends it" : "When to pick it"}:</b> {f.why}</p>}
               {/* The price is never a bare number: what kind it is, the hours behind it, when it's paid */}
               <PriceBasis terms={f} />
+              </div>
               {/* Cost, quality, and effort, scored so more bars is always better: neon1's own judgment.
                   A quick fix has one quote and nothing to compare it with, so it has no scores */}
-              {!quick && <>
+              {!quick && <div className="assess">
                 <p className="assess-h">neon1's assessment</p>
                 <Meter label="Cost" value={f.costScore} />
                 <Meter label="Quality" value={f.qualityScore} />
                 <Meter label="Effort" value={f.effortScore} />
-              </>}
+              </div>}
               {/* The decision maker approves a proposed option of the issued revision; editors move drafts along */}
               <div className="option-acts">
                 {o.status === "proposed" && decider && !why && !finished && <button className={`btn ${decided ? "btn-ghost" : "btn-primary"}`} onClick={() => startApprove(o)}>{f.revises && inForce?.fields.optionId === f.revises ? "Approve the revised terms" : decided ? "Choose this instead" : quick ? "Approve the quote" : "Approve this option"}</button>}
@@ -1580,7 +1628,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
       </div>
       {/* What the scores mean, once for all the options */}
       {!quick && <p className="small muted assess-rubric">
-        <b>neon1's assessment</b>, from 1 to 5, where more filled dots is always better. <b>Cost</b>: the total cost. <b>Quality</b>: how fully it meets the agreed requirements. <b>Effort</b>: your team's effort to adopt and run it. The written price on each option is the price you'd accept{DEMO ? ". Every figure in this demo is illustrative" : ""}.
+        <b>neon1's assessment</b>, from 1 to 5, where more filled bars is always better. <b>Cost</b>: the total cost. <b>Quality</b>: how fully it meets the agreed requirements. <b>Effort</b>: your team's effort to adopt and run it. The written price on each option is the price you'd accept{DEMO ? ". Every figure in this demo is illustrative" : ""}.
       </p>}
       {opened && <ItemPanel item={opened} label="Option" path={path} open onClose={() => setOpenId(undefined)} />}
       {/* Approval restates exactly what's being accepted, so nobody recalls terms from another screen */}
@@ -1821,7 +1869,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
   };
   return (
     <div className="item" id={`item-${item.id}`}>
-      <span style={{ width: 18 }} />
+      <span className="item-lead" />
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         <div className="purchase-meta">
@@ -1837,11 +1885,11 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
           <form className="line" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void agree(); }}>
             <label className="small" htmlFor={`ini-${item.id}`}>Your initials to agree neon1 buys it, paid back at cost:</label>
             <input id={`ini-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: 80 }} autoComplete="off" />
-            <button className="btn btn-ghost btn-sm" disabled={!initials.trim()}>Sign with initials</button>
+            <button className="btn btn-ghost" disabled={!initials.trim()}>Sign with initials</button>
           </form>
         )}
         {waitsOnAgreement && !decider && <p className="small muted" style={{ margin: "var(--sp-1) 0 0" }}>Waiting on the decision maker's initials before neon1 buys it.</p>}
-        <div className="file-ask"><UploadButton target={{ layer: "execution", projectId: item.projectId, itemId: item.id }} label={receipts.length ? "Add another receipt" : "Attach the receipt"} className="chip" /></div>
+        <div className="file-ask"><UploadButton target={{ layer: "execution", projectId: item.projectId, itemId: item.id }} label={receipts.length ? "Add another receipt" : "Attach the receipt"} className="btn btn-ghost btn-sm" /></div>
       </div>
       <span className="item-meta">
         <span className="item-facts">
@@ -1894,7 +1942,7 @@ function Accept({ item, path, project }: { item: Item; path: string; project: Pr
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>Cancel</button>
       </div>
     </form>
-  ) : <button type="button" className="chip" onClick={() => setOpen(true)}>Check it and accept</button>;
+  ) : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Check it and accept</button>;
 }
 
 
@@ -1962,5 +2010,5 @@ function DeleteItem({ item, path, label }: { item: Item; path: string; label: st
   const may = useMayDelete(item);
   const remove = useDeleteItem(path);
   if (!may) return null;
-  return <button type="button" className="icon-act del" onClick={() => void remove(item, label)} aria-label={`Delete ${item.title}`} title="Delete"><Trash2 size={15} aria-hidden="true" /></button>;
+  return <Act icon={Trash2} label="Delete" tone="danger" title={`Delete ${item.title}`} run={() => void remove(item, label)} />;
 }

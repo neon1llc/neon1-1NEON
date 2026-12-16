@@ -17,7 +17,7 @@ import { ComingUp } from "../components/ComingUp.tsx";
 import { Problem, Stale } from "../components/Reads.tsx";
 import { useHelp } from "../components/Help.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
-import { ago, Changes, dateLabel, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
+import { ago, Changes, dateLabel, daysLate, Due, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
 import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
 import { api } from "../lib/api.ts";
@@ -166,10 +166,12 @@ export function WorkspacePage() {
   const today = cal.data?.today ?? new Date().toISOString().slice(0, 10);
   const weekEnd = new Date(Date.parse(today + "T12:00:00Z") + 7 * 86_400_000).toISOString().slice(0, 10);
   const week = (cal.data?.entries ?? []).filter((e) => !e.done && e.date >= today && e.date <= weekEnd);
-  const calOverdue = Math.max(cal.data?.overdue?.length ?? 0, (cal.data?.entries ?? []).filter((e) => e.overdue && !e.done).length);
+  // Everything late, as the calendar's own Overdue counts it: earlier months, then this one
+  const calOverdue = (cal.data?.overdue?.length ?? 0) + (cal.data?.entries ?? []).filter((e) => e.overdue && !e.done).length;
   const calCounts = cnt(calOverdue, week.filter((e) => e.source === "work" && e.mine).length, week.filter((e) => e.source !== "work").length);
   const waiting = ws.data?.waiting ?? [];
-  const pressing = waiting.filter((w) => w.overdue || w.failed).length;
+  const lateBy = (w: (typeof waiting)[number]) => daysLate(w.dueDate, false, today);
+  const pressing = waiting.filter((w) => w.overdue || w.failed || lateBy(w) > 0).length;
   const outlineTips = nextList.filter((p) => (p.outline?.missing.length ?? 0) > 0).length;
   const health = (h: string) => glance.filter((g) => !g.closed && g.health === h).length;
   const recentActs = (ws.data?.activity ?? []).filter((a) => Date.now() - Date.parse(a.at) < 86_400_000).length;
@@ -203,6 +205,8 @@ export function WorkspacePage() {
       sizes: { wide: [sz("S", 3, 4), sz("M", 6, 5), sz("T", 4, 8), sz("W", 12, 5)], narrow: [sz("S", 2, 5), sz("M", 4, 6), sz("T", 4, 9)] }, body: (v) => overdue(v) },
     { id: "coming", title: "Coming up", group: "movement", when: true, counts: calCounts,
       sizes: { wide: [sz("L", 6, 13), sz("W", 12, 13)], narrow: [sz("L", 4, 18)] }, body: () => <ComingUp tid={org.id} base={base} /> },
+    { id: "updates", title: "Project updates", group: "movement", when: true, counts: cnt(0, 0, ws.data?.updates?.length ?? 0),
+      sizes: { wide: [sz("M", 6, 7), sz("T", 4, 9), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 13)] }, body: (v) => projectUpdates(v) },
     { id: "face", title: "Where can I see your business?", group: "todo", when: admin && !me.operator && !org.place && !org.link, counts: cnt(0, 1),
       shown: !faceSkipped, toggle: (show) => { setFaceAsk(org.id, show); setFaceSkipped(!show); },
       sizes: { wide: [sz("M", 6, 8), sz("W", 12, 6)], narrow: [sz("M", 4, 11)] }, body: () => <FaceForm ask onDone={() => setFaceSkipped(true)} /> },
@@ -225,8 +229,6 @@ export function WorkspacePage() {
       sizes: { wide: [sz("S", 3, 6), sz("M", 6, 5), sz("B", 12, 2), sz("L", 6, 9)], narrow: [sz("S", 2, 8), sz("M", 4, 7), sz("L", 4, 12)] }, body: (v) => quickLinks(v) },
     { id: "away", title: "Away this week", group: "movement", when: true, off: true, counts: cnt(0, 0, ws.data?.away?.length ?? 0),
       sizes: { wide: [sz("S", 3, 4), sz("M", 6, 4)], narrow: [sz("S", 2, 5), sz("M", 4, 5)] }, body: () => awayWeek() },
-    { id: "updates", title: "Project updates", group: "movement", when: true, counts: cnt(0, 0, ws.data?.updates?.length ?? 0),
-      sizes: { wide: [sz("M", 6, 7), sz("T", 4, 9), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 13)] }, body: (v) => projectUpdates(v) },
     { id: "activity", title: "Activity log", group: "movement", when: true, off: true, counts: cnt(0, 0, recentActs),
       sizes: { wide: [sz("M", 6, 8), sz("T", 4, 12), sz("L", 6, 12), sz("W", 12, 8)], narrow: [sz("M", 4, 10), sz("T", 4, 12), sz("L", 4, 15)] }, body: (v) => recent(v) },
     { id: "pace", title: "Finished per week", group: "visuals", when: true, off: true, counts: none,
@@ -299,7 +301,7 @@ export function WorkspacePage() {
     const small = view === "S";
     return (
       <section className={`card needs v-${view}`} data-tour="needs-you" aria-busy={ws.isPending}>
-        <h2 className="section-h">Needs you{ws.data && n > 0 && !small && <small>· {n} {n === 1 ? "item" : "items"}{shown < n ? `, showing ${shown}` : ""}</small>}</h2>
+        <h2 className="section-h">Needs you{ws.data && shown < n && !small && <small>showing {shown} of {n}</small>}</h2>
         {ws.data && n === 0 && <p className="empty-line"><Check size={18} aria-hidden="true" /> You're all caught up.</p>}
         {small && n > 0 ? (
           <p className="big-count"><b>{n}</b> {n === 1 ? "item waits" : "items wait"} on you{ws.data?.waiting[0] && <small>{ws.data.waiting[0].title}</small>}</p>
@@ -318,7 +320,7 @@ export function WorkspacePage() {
               return (
                 <li key={w.itemId}>
                   <a.icon size={18} aria-hidden="true" className="todo-ico" />
-                  <span className="todo-t">{w.action === "choose" ? `Choose one of ${w.count} options` : w.title}{w.action === "pay" && w.dueDate && !w.overdue ? `, due ${dateLabel(w.dueDate)}` : ""}<small><span className="mono">{w.projectKey}</span> {w.projectName}</small></span>
+                  <span className="todo-t">{w.action === "choose" ? `Choose one of ${w.count} options` : w.title}<small><span className="mono">{w.projectKey}</span> {w.projectName}{w.dueDate && !w.overdue && !w.failed && <> · due <Due date={w.dueDate} late={lateBy(w)} /></>}</small></span>
                   <Link className="btn btn-ghost btn-sm" to={to}>{a.label}</Link>
                 </li>
               );
@@ -604,7 +606,7 @@ export function WorkspacePage() {
       {arranging && (
         <div className="hg-bar" role="status">
           <span>Arranging Home</span>
-          <button type="button" className="btn btn-sm" onClick={() => setArranging(false)}>Done</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setArranging(false)}>Done</button>
         </div>
       )}
       <div ref={wrap} className="home" aria-busy={(!blocked && !ready) || undefined}>

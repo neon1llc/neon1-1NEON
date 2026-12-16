@@ -11,6 +11,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { Act } from "./Act.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
@@ -22,12 +23,16 @@ import { ago, Avatar, Health, HEALTH_LABEL, layerSlug, useAsk, useToast } from "
 /** One line of the stream, as GET /stream returns it (apps/api/src/routes/stream.ts) */
 type Entry =
   | { type: "message"; id: string; at: string; by: string; authorId: string; body: string; via?: "email" }
-  | { type: "update"; id: string; at: string; by: string; title: string; body: string; health?: string }
-  | { type: "comment"; id: string; at: string; by: string; body: string; itemId: string; itemTitle: string; itemKind: string }
+  | { type: "update"; id: string; at: string; by: string; authorId?: string; title: string; body: string; health?: string }
+  | { type: "comment"; id: string; at: string; by: string; authorId?: string; body: string; itemId: string; itemTitle: string; itemKind: string }
   | { type: "event"; id: string; at: string; by: string; summary: string; action: string; target: string };
 
-// A change's summary often starts with the person's name, which the line already shows in bold
-const withoutName = (summary: string, by: string) => (by && summary.startsWith(`${by} `) ? summary.slice(by.length + 1) : summary);
+// A change's line opens with the person's name in bold, so its summary drops the name and its verb runs on in lower case
+const withoutName = (summary: string, by: string) => {
+  if (!by) return summary;
+  const said = summary.startsWith(`${by} `) ? summary.slice(by.length + 1) : summary;
+  return /^[A-Z][a-z]*(ed|ent) /.test(said) ? said[0]!.toLowerCase() + said.slice(1) : said;
+};
 
 
 export function UpdatesLens({ project: p, base }: { project: Project; base: string }) {
@@ -97,7 +102,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
                 {(["on_track", "at_risk", "off_track"] as const).map((h) => <option key={h} value={h}>Status: {HEALTH_LABEL[h]}</option>)}
               </select>
             )}
-            <button className="btn" disabled={!note.trim() || posting}>{posting ? "Sending…" : health ? "Post update" : "Send"}</button>
+            <button className="btn btn-primary" disabled={!note.trim() || posting}>{posting ? "Sending…" : health ? "Post update" : "Send"}</button>
           </div>
           {health && health !== p.health && <p className="small muted" style={{ margin: 0 }}>Posting changes the project's health from {HEALTH_LABEL[p.health as keyof typeof HEALTH_LABEL]?.toLowerCase() ?? p.health}.</p>}
         </form>
@@ -111,19 +116,21 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
           );
           return (
             <li key={e.id} className={`s-${e.type}`}>
-              <Avatar id={e.type === "message" ? e.authorId : e.by} name={e.by} size={28} />
+              <Avatar id={e.authorId ?? e.by} name={e.by} size={28} />
               <div className="s-body">
                 <p className="s-head">
-                  <b>{e.by}</b>
-                  {e.type === "update" && <> posted a status update {e.health && <Health value={e.health as Project["health"]} />}</>}
-                  {e.type === "comment" && <> commented on <Link to={itemLink(e.itemId, e.itemKind)}>{e.itemTitle || "an item"}</Link></>}
-                  {" "}<time className="muted small" dateTime={e.at}>{ago(e.at)}</time>
-                  {e.type === "message" && e.via === "email" && <span className="muted small"> · by email</span>}
+                  <span className="s-words">
+                    <b>{e.by}</b>
+                    {e.type === "update" && <> posted a status update {e.health && <Health value={e.health as Project["health"]} />}</>}
+                    {e.type === "comment" && <> commented on <Link to={itemLink(e.itemId, e.itemKind)}>{e.itemTitle || "an item"}</Link></>}
+                    {" "}<time className="muted small" dateTime={e.at}>{ago(e.at)}</time>
+                    {e.type === "message" && e.via === "email" && <span className="muted small"> · by email</span>}
+                  </span>
+                  {e.type === "message" && mayOn(e.authorId, "delete") && <Act icon={Trash2} label="Delete" tone="danger" title="Delete message" run={() => void remove(e.id)} />}
                 </p>
                 {e.type === "update" && <p className="s-title">{e.title}</p>}
                 {e.body && <p className="pre">{e.body}</p>}
               </div>
-              {e.type === "message" && mayOn(e.authorId, "delete") && <button className="icon-act" onClick={() => void remove(e.id)} aria-label="Delete message" title="Delete"><Trash2 size={14} aria-hidden="true" /></button>}
             </li>
           );
         })}

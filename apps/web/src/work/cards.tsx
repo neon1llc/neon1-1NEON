@@ -7,10 +7,11 @@ import { CalendarDays, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { isOverdue, priorityOf, type Item } from "@1neon/domain";
 import { waitsOn } from "../components/ItemPanel.tsx";
-import { Avatar, dateLabel, daysLate } from "../components/ui.tsx";
+import { Avatar, daysLate, Due } from "../components/ui.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { LABEL_COLOR } from "./Labels.tsx";
 import { setDue, setStart, shapeOf } from "./layoutMath.ts";
+import { triageLine } from "./Triage.tsx";
 import type { Prop, WorkLayoutProps } from "./types.ts";
 
 
@@ -54,6 +55,8 @@ export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p
   // Late as lists say it (Target in ui.tsx): the date and the days past it, in red
   const late = isOverdue(item, p.today) ? daysLate(item.dueDate, false, p.today) : 0;
   const why = waitsOn(item);
+  // Snoozed, declined, or a duplicate: said here as the list says it, so nobody starts work that was put off
+  const decision = triageLine(item, p.items, p.today);
   const roll = p.rollups.get(item.id);
   const prio = priorityOf(item);
   const deliverable = item.deliverableId ? p.deliverablesById.get(item.deliverableId) : undefined;
@@ -69,11 +72,12 @@ export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p
       {why && <span className="small muted wk-card-wait">Waiting on {why}</span>}
       <span className="wk-card-meta">
         <span className="wk-card-props">
+          {decision && <span className="tag pl-decision">{decision}</span>}
           {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
           {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
           {shows("labels") && <LabelChips item={item} p={p} />}
           {shows("progress") && roll?.percent !== undefined && <span className="small muted" title="Sub-items done">{roll.done}/{roll.total}</span>}
-          {shows("due") && item.dueDate && <span className={`small wk-card-due ${late ? "due-late" : "muted"}`}>{dateLabel(item.dueDate)}{late > 0 && ` · ${late}d late`}</span>}
+          {shows("due") && <Due date={item.dueDate} late={late} className="wk-card-due" />}
           {quiet && <span className="small muted wk-card-q">{quiet}</span>}
         </span>
         {shows("assignee") && owner && <span className="wk-card-who"><Avatar id={owner.userId} name={owner.name || owner.email} size={24} /></span>}

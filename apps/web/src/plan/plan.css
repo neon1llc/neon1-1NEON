@@ -14,19 +14,20 @@
 
 
 /* --- Deliverables: a card each --- */
-.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-7) * 6)), 1fr)); gap: var(--sp-4); align-items: stretch; }
+.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-7) * 6)), 1fr)); gap: var(--sp-2) var(--sp-4); align-items: stretch; margin-bottom: calc(-1 * var(--sp-2)); }
 .plan-card, .plan-now { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
 /* A deliverable card takes five rows of its row of cards (name, summary, dates and count, bar, items), so a name or summary
-   that wraps in one card moves the dates and bars of its neighbours with it, and every card in a row is one height */
-.plan-card { grid-row: span 5; grid-template-rows: subgrid; row-gap: var(--sp-2); }
+   that wraps in one card moves the dates and bars of its neighbours with it, and every card in a row is one height.
+   The cards' grid keeps the card's own row gap, since a subgrid row thinner than the difference (the bar) would stretch; the card's margin makes up the rest */
+.plan-card { grid-row: span 5; grid-template-rows: subgrid; row-gap: var(--sp-2); margin-bottom: var(--sp-2); }
 .plan-card > .plan-head { grid-row: 1; }
 .plan-card > .plan-sum-line { grid-row: 2; }
 .plan-card > .plan-meta { grid-row: 3; }
 .plan-card > .plan-bar { grid-row: 4; }
 .plan-card > .plan-fold { grid-row: 5; }
-.plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
+.plan-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-width: 0; }
 .plan-head > div { min-width: 0; }
-.plan-head h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.plan-head :is(h3, h4) { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
 .plan-head .act-row { flex: none; }
 .plan-sum-line { margin: 0; }
 .plan-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-0) var(--sp-3); margin: 0; }
@@ -53,16 +54,13 @@
 .plan-parts { list-style: none; margin: 0; display: grid; padding-block: 0; }
 .plan-part { display: grid; gap: var(--sp-2); padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
 .plan-parts > .plan-part:first-child { border-top: 0; }
-.plan-part .plan-head { align-items: center; }
-.plan-part .plan-head b { font-size: var(--fs-ui); overflow-wrap: anywhere; }
 .plan-part .plan-bar { margin-top: 0; }
 
 
 /* --- The Overview's glance: the running part and the deliverable due next --- */
 .plan-glance { margin-top: var(--sp-5); }
-.plan-g-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.plan-g-list { list-style: none; margin: 0; padding: 0; }
 .plan-g-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
-.plan-g-list li:last-child { border-bottom: 0; padding-bottom: 0; }
 .plan-g-list .small:last-child { white-space: nowrap; }
 
 
@@ -71,6 +69,7 @@
 .plan-dates > div { display: grid; gap: var(--sp-1); min-width: 0; }
 .plan-pick { list-style: none; display: grid; gap: var(--sp-1); max-height: calc(var(--sp-7) * 6); overflow: auto; margin: 0; padding: 0; }
 .plan-opt { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; padding: var(--sp-1) 0; font: var(--fs-ui) var(--sans); color: var(--text); }
+@media (pointer: coarse) { .plan-opt { min-height: var(--hit); } }
 .plan-opt input { flex: none; width: auto; min-height: 0; }
 .plan-opt span { min-width: 0; overflow-wrap: anywhere; }
 .plan-opt small { margin-inline-start: auto; flex: none; color: var(--muted); }
@@ -78,7 +77,7 @@
 
 /* --- Touch: a link in an items list takes a 44px row --- */
 @media (pointer: coarse) {
-  .plan-items li { min-height: calc(var(--sp-6) + var(--sp-3)); align-items: center; }
-  .plan-items li a { display: inline-flex; align-items: center; min-height: calc(var(--sp-6) + var(--sp-3)); }
-  .plan-fold > summary { min-height: calc(var(--sp-6) + var(--sp-3)); }
+  .plan-items li { min-height: var(--hit); align-items: center; }
+  .plan-items li a { display: inline-flex; align-items: center; min-height: var(--hit); }
+  .plan-fold > summary { min-height: var(--hit); }
 }

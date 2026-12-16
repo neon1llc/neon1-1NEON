@@ -5,7 +5,8 @@
 
 
 import { AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project } from "@1neon/domain";
-import { Trash2 } from "lucide-react";
+import { Act } from "./Act.tsx";
+import { Trash2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
 import { api, DEMO, HttpError, NEW_TAB, send } from "../lib/api.ts";
@@ -433,7 +434,7 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
                 <td className="num">{Number(Number(i.fields.hours).toFixed(2))}</td>
                 <td className="nowrap">
                   {i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
-                    : me.operator ? <button type="button" className="icon-act del" onClick={() => void remove(i, "Hours entry")} aria-label={`Delete the entry: ${i.title}`} title="Delete"><Trash2 size={15} aria-hidden="true" /></button>
+                    : me.operator ? <Act icon={Trash2} label="Delete" tone="danger" title={`Delete the entry: ${i.title}`} run={() => void remove(i, "Hours entry")} />
                     : <span className="muted">not billed yet</span>}
                 </td>
               </tr>
@@ -448,7 +449,7 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
           <div><label htmlFor="hours-date">Date</label><input id="hours-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
           <div><label htmlFor="hours-n">Hours</label><input id="hours-n" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} required /></div>
           <div className="grow"><label htmlFor="hours-what">Work done</label><input id="hours-what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} placeholder="e.g. Matched items across the POS and the web store" required /></div>
-          <button className="btn btn-ghost btn-sm" disabled={!ready || busy}>Log hours</button>
+          <button className="btn btn-ghost" disabled={!ready || busy}>Log hours</button>
         </form>
       )}
     </section>
@@ -531,7 +532,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
         const failed = failedOn(inv, items);
         return (
           <div key={inv.id} className={`item invoice-row is-${state}`} id={`item-${inv.id}`}>
-            <span style={{ width: 18 }} />
+            <span className="item-lead" />
             <div>
               <div className="invoice-head">
                 <Link className="title" to={`/o/${org.slug}/projects/${project.key}/invoices/${inv.id}`} {...NEW_TAB}>{f.number ?? `${TYPE_WORDS[f.type]} draft`}</Link>
@@ -692,11 +693,11 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
             <div className="inv-line" key={i}>
               <input aria-label={`Line ${i + 1}: what it's for`} placeholder={`What it's for (e.g. ${TYPE_WORDS[type]})`} value={l.text} onChange={(e) => setLines(lines.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} maxLength={200} />
               <Money label={`Line ${i + 1}: amount in dollars`} placeholder="0.00" value={l.amount} onChange={(v) => setLines(lines.map((x, j) => (j === i ? { ...x, amount: v } : x)))} invalid={Boolean(l.amount.trim()) && centsOf(l.amount, true) === undefined} />
-              {lines.length > 1 && <button type="button" className="icon-act del" aria-label={`Remove line ${i + 1}`} title="Remove" onClick={() => setLines(lines.filter((_, j) => j !== i))}><Trash2 size={15} aria-hidden="true" /></button>}
+              {lines.length > 1 && <Act icon={X} label="Remove" title={`Remove line ${i + 1}`} run={() => setLines(lines.filter((_, j) => j !== i))} />}
             </div>
           ))}
           <div className="inv-lines-foot">
-            <button type="button" className="chip" onClick={() => setLines([...lines, { text: "", amount: "" }])}>Add a line</button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLines([...lines, { text: "", amount: "" }])}>Add a line</button>
             <span className="small">{unread ? <span className="warn-text">Type each amount as a number, like 200 or 1,250.50.</span> : <>Total <b>{money(total)}</b></>}</span>
           </div>
         </fieldset>

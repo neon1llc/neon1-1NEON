@@ -107,9 +107,9 @@ describe("focus and touch", () => {
     expect(css).toMatch(/h1\[tabindex="-1"\]:focus-visible, \.page-title:focus-visible \{ outline: none; \}/);
   });
   it("gives a touch screen 44px targets in the top bar and the menu", () => {
-    const block = /@media \(pointer: coarse\) \{\s*\.icon-btn, \.cal-nav \.icon-btn \{ width: 44px; height: 44px; flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
-    expect(block).toMatch(/\.search-btn \{ min-height: 44px; min-width: 44px; flex: none; \}/);
-    expect(block).toMatch(/--row: 44px;/);
+    const block = /@media \(pointer: coarse\) \{\s*\.icon-btn, \.cal-nav \.icon-btn \{ width: var\(--hit\); height: var\(--hit\); flex: none; \}[\s\S]*?\n\}/.exec(css)?.[0] ?? "";
+    expect(block).toMatch(/\.search-btn \{ min-height: var\(--hit\); min-width: var\(--hit\); flex: none; \}/);
+    expect(block).toMatch(/--row: var\(--hit\);/);
     // The picker stays one icon box tall; the row around it is its 44px hit area
     expect(block).not.toMatch(/\.org-full \.org[^{]*\{ height: 44px; \}/);
     expect(block).toMatch(/\.org-full \.org::after \{ content: ""; position: absolute; inset: -8px 0; \}/);
@@ -135,8 +135,9 @@ describe("Sentinel stays plain on the sample project", () => {
 describe("touch targets", () => {
   // The design standard asks 44 by 44 for primary controls on a touch screen
   it("grows buttons and fields to 44px under a coarse pointer", () => {
-    expect(css).toMatch(/@media \(pointer: coarse\) \{\n  \.btn, \.btn\.btn-sm \{ min-height: 44px; \}/);
-    expect(css).toMatch(/\n  \.chip \{ min-height: 44px; \}/);
+    expect(css).toMatch(/--hit: 44px;/);
+    expect(css).toMatch(/@media \(pointer: coarse\) \{\n  \.btn, \.btn\.btn-sm \{ min-height: var\(--hit\); \}/);
+    expect(css).toMatch(/\n  \.chip \{ min-height: var\(--hit\); \}/);
   });
 });
 
@@ -273,14 +274,14 @@ describe("the one row pattern", () => {
     for (const file of ["../components/Files.tsx", "../pages/People.tsx"]) expect(readFileSync(join(__dirname, file), "utf8")).toMatch(/className=\{?[`"][^`"]*\brp\b/);
   });
   it("gives a person's first line one height whether it holds an access menu or a tag, so the title-to-details gap is one gap", () => {
-    expect(css).toMatch(/\.rp-line1 \{[^}]*min-height: 32px; \}/);
-    expect(css).toContain("@media (pointer: coarse) { .rp-line1 { min-height: 44px; }");
+    expect(css).toMatch(/\.rp-line1 \{[^}]*min-height: var\(--ctl-h-sm\); \}/);
+    expect(css).toContain("@media (pointer: coarse) { .rp-line1 { min-height: var(--hit); }");
   });
   it("keeps a round action's footprint fixed and grows its name leftward over its neighbors", () => {
     expect(css).toMatch(/\.act-slot \{[^}]*width: var\(--act-h\); height: var\(--act-h\);/);
     expect(css).toMatch(/\.act \{[^}]*position: absolute; inset-block-start: 0; inset-inline-end: 0;/);
     expect(css).toMatch(/\.act\.open \{[^}]*box-shadow: var\(--shadow-pop\)/);
-    expect(css).toContain("@media (pointer: coarse) { .act-slot { --act-h: 44px; } }");
+    expect(css).toContain("@media (pointer: coarse) { .act-slot { --act-h: var(--hit); } }");
     expect(css).toMatch(/prefers-reduced-motion: reduce\)[^\n]*\.act-l/);
   });
   it("scrolls a wide table sideways with the shared edge shadow", () => {
@@ -307,7 +308,7 @@ describe("the open dropdown list", () => {
 describe("Home's calendar days on touch", () => {
   it("are 44px tall on a coarse pointer and take half the gap each side, while a sparse month stays 24px for a mouse", () => {
     expect(css).toContain(".strip.month.sparse .day { min-height: 24px;");
-    expect(css).toContain("  .strip.month .day, .strip.month.sparse .day { min-height: 44px; }");
+    expect(css).toContain("  .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }");
     expect(css).toContain('  .strip.month .day:not(.blank)::after { content: ""; position: absolute; inset: calc(var(--sp-1) / -2); }');
   });
 });

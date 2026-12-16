@@ -4,5 +4,9 @@
 /** A link that leaves neon1, with a new tab only for web pages and the northeast arrow */
 export function OutLink({ href, title, className, children }: { href: string; title?: string; className?: string; children: React.ReactNode }) {
   const opensApp = /^(mailto|tel):/i.test(href);
-  return <a className={`out${className ? ` ${className}` : ""}`} href={href} title={title} {...(opensApp ? {} : { target: "_blank", rel: "noopener noreferrer" })}>{children}<span className="out-arrow" aria-hidden="true" /></a>;
+  const arrow = <span className="out-arrow" aria-hidden="true" />;
+  // The last word and the arrow wrap together, so the arrow never starts a line. A longer unbroken address may still break. One wrapper keeps the
+  // space between the words where the link is a flex box, and a button stays whole
+  const [, words, last] = typeof children === "string" && !className?.includes("btn") ? children.match(/^(.*?)(\S{1,28})$/s) ?? [] : [];
+  return <a className={`out${className ? ` ${className}` : ""}`} href={href} title={title} {...(opensApp ? {} : { target: "_blank", rel: "noopener noreferrer" })}>{last ? <span>{words}<span className="out-end">{last}{arrow}</span></span> : <>{children}{arrow}</>}</a>;
 }

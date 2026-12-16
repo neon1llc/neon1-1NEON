@@ -33,6 +33,21 @@ const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const place = (v: Record<string, number>) => v as unknown as CSSProperties;
 
 
+/** One item on a day's list: the words wrap together, and its dates button keeps the end of the row */
+function DayRow({ item: i, day, today, onOpen, onSet }: { item: Item; day: string; today: string; onOpen: () => void; onSet?: Parameters<typeof DateMenu>[0]["onSet"] }) {
+  return (
+    <li className={`wk-cal-row${i.status === "done" ? " is-done" : ""}`}>
+      <span className="wk-cal-words">
+        <button type="button" className="item-open" onClick={onOpen}>{i.title}</button>
+        {i.startDate && i.startDate < day && <span className="small muted">from {dateLabel(i.startDate)}</span>}
+        {isOverdue(i, today) && <span className="small due-late">{daysLate(i.dueDate, false, today)}d late</span>}
+      </span>
+      {onSet && <DateMenu item={i} start onSet={onSet} />}
+    </li>
+  );
+}
+
+
 /** The month's weeks of days with their items, a tray for work with no date, and a list of the days with work for a phone */
 export function CalendarLayout(p: WorkLayoutProps) {
   const [anchor, setAnchor] = useState(monthStart(p.today));
@@ -184,12 +199,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
                         <h3 className="section-h">{longDay(day)} <small>{here.length}</small></h3>
                         <ul>
                           {here.map((i) => (
-                            <li key={i.id} className={`wk-cal-row${i.status === "done" ? " is-done" : ""}`}>
-                              <button type="button" className="item-open" onClick={() => { setMore(undefined); p.onOpen(i); }}>{i.title}</button>
-                              {i.startDate && i.startDate < day && <span className="small muted">from {dateLabel(i.startDate)}</span>}
-                              {isOverdue(i, p.today) && <span className="small due-late">{daysLate(i.dueDate, false, p.today)}d late</span>}
-                              {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
-                            </li>
+                            <DayRow key={i.id} item={i} day={day} today={p.today} onOpen={() => { setMore(undefined); p.onOpen(i); }} onSet={live ? (body) => set(i, body) : undefined} />
                           ))}
                         </ul>
                       </div>
@@ -209,12 +219,7 @@ export function CalendarLayout(p: WorkLayoutProps) {
             <h3 className="section-h">{longDay(day)}{day === p.today && <> <small>Today</small></>}</h3>
             <ul>
               {inMonth.filter((i) => i.dueDate === day).map((i) => (
-                <li key={i.id} className={`wk-cal-row${i.status === "done" ? " is-done" : ""}`}>
-                  <button type="button" className="item-open" onClick={() => p.onOpen(i)}>{i.title}</button>
-                  {i.startDate && i.startDate < day && <span className="small muted">from {dateLabel(i.startDate)}</span>}
-                  {isOverdue(i, p.today) && <span className="small due-late">{daysLate(i.dueDate, false, p.today)}d late</span>}
-                  {live && <DateMenu item={i} start onSet={(body) => set(i, body)} />}
-                </li>
+                <DayRow key={i.id} item={i} day={day} today={p.today} onOpen={() => p.onOpen(i)} onSet={live ? (body) => set(i, body) : undefined} />
               ))}
             </ul>
           </section>

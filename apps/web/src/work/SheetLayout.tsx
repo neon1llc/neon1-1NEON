@@ -10,8 +10,9 @@ import { Fragment } from "react";
 import { PRIORITY_ORDER, WORK_STATUSES, isOverdue, priorityOf, settableStatus, stateRefusal, type Item } from "@1neon/domain";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
-import { Avatar, dateLabel, daysLate } from "../components/ui.tsx";
+import { Avatar, daysLate, Due } from "../components/ui.tsx";
 import { LabelChips, useOptimistic } from "./cards.tsx";
+import { triageLine } from "./Triage.tsx";
 import { SORT_FIELD, nextSort, setDue } from "./layoutMath.ts";
 import { PROP_WORDS, type Prop, type WorkLayoutProps } from "./types.ts";
 
@@ -83,7 +84,7 @@ export function SheetLayout(p: WorkLayoutProps) {
         : owner && <span className="wk-person"><Avatar id={owner.userId} name={owner.name || owner.email} size={24} />{owner.name || owner.email}</span>;
       case "due": return plan
         ? <span className="wk-due"><input type="date" className="wk-cell" aria-label={`Due date of ${i.title}`} value={i.dueDate ?? ""} onChange={(e) => edit(setDue(i, e.target.value || null))} />{late > 0 && <span className="small due-late">{late}d late</span>}</span>
-        : i.dueDate && <span className={late ? "due-late" : undefined}>{dateLabel(i.dueDate)}{late > 0 && ` · ${late}d late`}</span>;
+        : <Due date={i.dueDate} late={late} />;
       case "deliverable": return plan
         ? <Choose label={`Deliverable of ${i.title}`} value={i.deliverableId ?? ""} options={deliverables} onPick={(v) => edit({ deliverableId: v || null })} />
         : i.deliverableId && p.deliverablesById.get(i.deliverableId)?.name;
@@ -112,7 +113,7 @@ export function SheetLayout(p: WorkLayoutProps) {
                 const i = o.of(src);
                 return (
                   <tr key={i.id} className={`wk-sh-row${i.status === "done" ? " is-done" : ""}`} data-state={i.status}>
-                    <th scope="row" className="wk-sh-title"><button type="button" className="item-open wk-title" onClick={() => p.onOpen(src)}>{i.title}</button></th>
+                    <th scope="row" className="wk-sh-title"><button type="button" className="item-open wk-title" onClick={() => p.onOpen(src)}>{i.title}</button>{triageLine(i, p.items, p.today) && <span className="tag pl-decision">{triageLine(i, p.items, p.today)}</span>}</th>
                     {view.props.map((k) => <td key={k} data-prop={k}>{cell(src, k)}</td>)}
                   </tr>
                 );

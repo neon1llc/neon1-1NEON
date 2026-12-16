@@ -233,11 +233,15 @@ export function daysLate(target: string | undefined, closed = false, today?: str
   return Math.max(0, Math.round((from - Date.parse(`${target}T00:00`)) / 86_400_000));
 }
 
-/** A target date for lists: the date, and in red how far past it an open project is, in words not color alone */
+/** A due date, the same wherever one is listed: the date, and in red how far past it open work is, in words not color alone */
+export function Due({ date, late, className = "" }: { date?: string; late: number; className?: string }) {
+  if (!date) return null;
+  return <span className={`small ${className} ${late ? "due-late" : "muted"}`}>{dateLabel(date)}{late > 0 && ` · ${late}d late`}</span>;
+}
+
+/** A project's target date for lists */
 export function Target({ date, closed }: { date?: string; closed: boolean }) {
-  const late = daysLate(date, closed);
-  if (!date) return <span className="small muted none">–</span>;
-  return <span className={`small ${late ? "due-late" : "muted"}`}>{dateLabel(date)}{late > 0 && ` · ${late}d late`}</span>;
+  return date ? <Due date={date} late={daysLate(date, closed)} /> : <span className="small muted none">–</span>;
 }
 
 /** Whose move a project is, for lists. A phone hides the column names, so the cell says "Waiting on" itself there */

@@ -44,7 +44,7 @@ function PartRowView({ part, today, ...rest }: { part: PartRow; today: string; i
   return (
     <li className="plan-part" aria-labelledby={`pp-${part.id}`}>
       <div className="plan-head">
-        <b id={`pp-${part.id}`}>{part.name}</b>
+        <h4 id={`pp-${part.id}`}>{part.name}</h4>
         {rest.editable && <PartActs part={part} items={rest.items} onEdit={rest.onEdit} onRemove={rest.onRemove} onAddWork={rest.onAddWork} addWork={part.state !== "past"} />}
       </div>
       <p className="plan-meta small"><span className="muted">{rangeWords(part, today)} · {timingWords(part, today)}</span><span className="mono">{progressWords(part.progress)}</span></p>

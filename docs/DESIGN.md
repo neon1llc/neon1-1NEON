@@ -64,4 +64,26 @@ Search (`components/Palette.tsx`) follows Linear's and GitHub's command palettes
 Depth comes from two tokens, `--lift-1` for a resting card and `--lift-2` for the one thing to act on (Next step), over a panel a clear step lighter than the page. `--shadow` equals `--lift-1`. Don't add a third level or a one-off shadow. These belong in `shared/neon1.css` once the site adopts them.
 
 
-The measured UI audit (polish `ui-audit`, surfaces `1neon` and `1neon-preview`) excuses these, each a measurement limit rather than a layout: the band under the phone menu and tab bar (`--under`, padding-bottom), the auto top margin that pins the menu's foot group, the open chooser's `--org-in` padding measured from the rail's initials, the demo bar's clearance on `#root`, the chat button widening on hover, the menu's "Organization" label read mid-fade by axe, and People's stacked phone blocks, which have no shared columns. Anything else off the scale fails.
+## One pattern per job
+
+- **Two control heights:** `--ctl-h` (36px) for a button, field, or select, `--ctl-h-sm` (32px) for one in a row or a card head. Both become `--hit` (44px) on a touch screen. A control takes one of the three, never a number.
+- **Choosing a view** is one segmented switch (`.switch`, `.lens-bar`, `.wk-layouts`), after Primer's SegmentedControl and Linear's view tabs: one track, a tinted pick, every part the same height. A narrow switch names only the pick and keeps its icons.
+- **Buttons act and chips choose.** `.btn` is quiet, `.btn-ghost` is the usual action, `.btn-primary` is the one thing to do next, and `.btn-danger` is what can't be undone. A filter or an answer is a `.chip`.
+- **A record's own actions** are round buttons (`Act.tsx`). Pressed, the name grows over its neighbors and nothing moves.
+- **Adding** to a section is a round `+` beside the section's name, as in Linear's groups. The form opens under the name. Work's one-line add (`QuickAdd`) is always open there, above the rows.
+- **A due date** is `Due` (`ui.tsx`): the date, and in red how far past it open work is. A late date never shows by color alone.
+- **The same fact shows in every layout.** What the list says about a task (late, waiting, snoozed, a duplicate), the board and the spreadsheet say too.
+- **What is compared lines up.** Cards side by side share rows (subgrid), so each part starts level.
+- **A tag** in Work is one line of `--fs-xs` in `--sp-4`, with or without a color, and a long one ends in an ellipsis. An ellipsis needs a block, so a one-line name never sits in a flex box.
+- **Closing** a window, panel, or day is one borderless cross (`.icon-act`, 18px).
+- **A card's head** holds its title, count, and one action, centered on one line, over a rule that runs to the card's sides. Its words start on the card's edge. Words under it start one card padding down, and rows start on the rule (`--card-gap`).
+- **An icon before words** sits `--sp-0` closer to its side, so both sides look equal.
+- **A mark that opens a row** (a tick, a dot, a face) sits on the middle of the first line beside it, however many lines follow.
+- **Two columns** of cards are two real columns, never CSS multi-column, so nothing jumps between them.
+- **A number shows once.** A head's count is not repeated under it.
+- **On a narrow phone** a control drops its words before it wraps, and its name stays for screen readers.
+
+
+## Checks
+
+`layout/` measures every screen at zero tolerance, presses every control, and compares pictures on every push; `layout/README.md` says how. What it lets pass is in `layout/exceptions.mjs`, each with its reason.

@@ -68,19 +68,18 @@ export function ContractStates({ project, items, path }: { project: Project; ite
         {s.ended && <div><dt>Ended</dt><dd>{dateLabel(s.ended.at.slice(0, 10))}: {s.ended.note}</dd></div>}
       </dl>
       {(s.handover || s.ended) && <Link className="small tap-link" to={`/o/${org.slug}/projects/${project.key}/closeout`}>Closeout record</Link>}
-      </div>
       {op && !s.ended && !form && (
         <div className="actions">
-          <button type="button" className="btn btn-sm" onClick={() => setForm({ kind: "handover", text: "", reason: "" })}>{s.handover ? "Record handover again" : "Record handover"}</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm({ kind: "handover", text: "", reason: "" })}>{s.handover ? "Record handover again" : "Record handover"}</button>
           {s.waiting
-            ? <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void send("waiting/clear", {}, "No longer waiting on the client.")}>No longer waiting</button>
-            : <button type="button" className="btn btn-sm" onClick={() => setForm({ kind: "waiting", text: "", reason: "" })}>Waiting on you</button>}
+            ? <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void send("waiting/clear", {}, "No longer waiting on the client.")}>No longer waiting</button>
+            : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm({ kind: "waiting", text: "", reason: "" })}>Waiting on you</button>}
           {s.paused
-            ? <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void send("resume", {}, "Work resumed. The client is told.")}>Resume</button>
-            : <button type="button" className="btn btn-sm" onClick={() => setForm({ kind: "pause", text: "", reason: s.overdue.length ? "overdue" : "waiting" })}>Pause</button>}
-          {s.overdue.length > 0 && !s.payNotice && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void send("pay-notice", {}, "Notice to pay sent.")}>Send notice to pay</button>}
-          {s.waiting && !s.endNotice && <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void send("end-notice", {}, "Notice of ending sent.")}>Send notice of ending</button>}
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm({ kind: "end", text: "", reason: "notice" })}>End project</button>
+            ? <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void send("resume", {}, "Work resumed. The client is told.")}>Resume</button>
+            : <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm({ kind: "pause", text: "", reason: s.overdue.length ? "overdue" : "waiting" })}>Pause</button>}
+          {s.overdue.length > 0 && !s.payNotice && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void send("pay-notice", {}, "Notice to pay sent.")}>Send notice to pay</button>}
+          {s.waiting && !s.endNotice && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => void send("end-notice", {}, "Notice of ending sent.")}>Send notice of ending</button>}
+          <button type="button" className="btn btn-danger btn-sm" onClick={() => setForm({ kind: "end", text: "", reason: "notice" })}>End project</button>
         </div>
       )}
       {op && form && (
@@ -103,6 +102,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
           </div>
         </form>
       )}
+      </div>
     </section>
   );
 }

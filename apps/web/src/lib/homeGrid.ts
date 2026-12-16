@@ -147,3 +147,26 @@ export function levelRow(row: { id: string; h: number }[], near: number): Map<st
   }
   return out;
 }
+
+/** Where each card stands outside Arrange, in pixels: one gap below the lowest card above it in its columns. Cards that
+ * start level and nearly end level end together, whichever grid rows they came from. `top` and `height` say
+ * where a card's own cell starts and how tall its content makes it */
+export function settleCards(cells: Cell[], gap: number, near: number, top: (c: Cell) => number, height: (c: Cell) => number): Map<string, { y: number; h: number; even: boolean }> {
+  const order = [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
+  const heights = new Map(order.map((c) => [c.id, height(c)]));
+  const evened = new Set<string>();
+  // Evening a row moves what is under it, so the cards are placed again until no row changes
+  for (let pass = 0; ; pass++) {
+    const out = new Map<string, { y: number; h: number; even: boolean }>();
+    for (const c of order) {
+      const above = order.filter((o) => o.y + o.h <= c.y && o.x < c.x + c.w && c.x < o.x + o.w && out.has(o.id)).map((o) => out.get(o.id)!);
+      const y = above.length ? Math.max(...above.map((r) => r.y + r.h + gap)) : c.y === 0 ? 0 : top(c);
+      out.set(c.id, { y, h: heights.get(c.id)!, even: evened.has(c.id) });
+    }
+    const uneven = pass < order.length && [...new Set([...out.values()].map((r) => Math.round(r.y)))].sort((a, b) => a - b)
+      .map((y) => [...levelRow([...out].filter(([, r]) => Math.round(r.y) === y).map(([id, r]) => ({ id, h: r.h })), near)].filter(([id, h]) => h !== heights.get(id)))
+      .find((row) => row.length);
+    if (!uneven) return out;
+    for (const [id, h] of uneven) { heights.set(id, h); evened.add(id); }
+  }
+}

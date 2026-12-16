@@ -8,6 +8,7 @@
 import { isFinished, type Item, type RelationInput } from "@1neon/domain";
 import { Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { Act } from "../components/Act.tsx";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { RELATION_CHOICES, RELATION_WORDS, openBlockers, relatable, relationGroups, useItemRelations, useRelationWrites } from "../lib/work.ts";
 import { Pop } from "./Pop.tsx";
@@ -82,7 +83,7 @@ export function Relations({ item, items, tid, pid, editable, onOpen }: { item: I
                   <button type="button" className="item-open" onClick={() => onOpen(r.itemId)}>{other?.title ?? r.title}</button>
                   {other && <small className="muted">{statusWord(other.kind, other.status)}</small>}
                   {editable && (
-                    <button type="button" className="icon-act" aria-label={`Remove: ${RELATION_WORDS[g.type]} ${r.title}`} onClick={() => void writes.remove.mutateAsync(r.id).catch((e) => report(e, "this relation"))}><X size={14} aria-hidden="true" /></button>
+                    <Act icon={X} label="Remove" title={`Remove: ${RELATION_WORDS[g.type]} ${r.title}`} run={() => void writes.remove.mutateAsync(r.id).catch((e) => report(e, "this relation"))} />
                   )}
                 </li>
               );
