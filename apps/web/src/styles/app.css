@@ -317,6 +317,8 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 .project-status .fact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
 .project-status .fact-none { position: absolute; inset: 0 var(--sp-2) 0 0; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font: var(--fs-ui) var(--sans); pointer-events: none; }
 .project-status .fact-date:has(input:focus) .fact-none { display: none; }
+/* The picker's own icon gives way to the words; a press there still opens it */
+.project-status .fact-date:has(.fact-none):not(:focus-within) input::-webkit-calendar-picker-indicator { opacity: 0; }
 .project-status .fact-control:is(:active, :focus) { border-color: var(--accent); background-color: var(--panel); }
 @media (pointer: coarse) { .project-status .fact-control { min-height: var(--hit); } }
 .card.stack-tight { grid-template-columns: minmax(0, 1fr); }
@@ -950,7 +952,8 @@ details.faq p { margin: 0 0 var(--sp-3); }
 .s-head > .act-slot { margin-inline-start: auto; align-self: center; }
 /* A message's ... menu sits in the card's top right corner, so it is in one place whatever the words do */
 .stream .s-body:has(> .s-head > .row-menu) { position: relative; }
-.s-head > .row-menu { position: absolute; top: 0; right: 0; }
+.s-head > .row-menu { position: absolute; top: var(--sp-1); right: var(--sp-1); } /* level with the name */
+@media (pointer: coarse) { .s-head > .row-menu { top: 0; right: 0; } }
 .s-head:has(> .row-menu) { padding-inline-end: var(--ctl-h-sm); }
 :is(td, .ready-parts .small) > .act-slot { vertical-align: middle; }
 .card-head .icon-act { margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; flex: none; }
@@ -1164,7 +1167,10 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .ptable.people .pp-contact { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
   .ptable.people .pp-role { grid-column: 3; grid-row: 1; }
   .ptable.people .ptr > .ptr-more { grid-column: 4; grid-row: 1; }
+  .ptable.people { container-type: inline-size; }
 }
+/* Beside the Mini rail on a small phone, access moves to its own line so a name isn't broken */
+@container (max-width: 280px) { .ptable.people .pp-role { grid-column: 2 / -1; grid-row: auto; justify-self: start; margin-top: var(--sp-1); } }
 /* Projects timeline: a legend, a dated grid, and one bar per project from start to target */
 /* The name column grows with the page, from 144px to 384px, so most names show whole and the track keeps the rest */
 .timeline { --tl-name: clamp(calc(var(--sp-7) * 3), 30%, calc(var(--sp-7) * 8)); position: relative; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); padding: var(--sp-2) var(--sp-4) var(--sp-3); overflow-x: auto; }
@@ -1249,7 +1255,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .strip .marks { display: flex; gap: var(--sp-0); flex-wrap: wrap; justify-content: center; align-items: center; }
 .strip .marks b { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .mark { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
-.mark.k-milestone { border-radius: var(--sp-0); transform: rotate(45deg); background: var(--l1); }
+.mark.k-milestone { margin-inline: var(--sp-0); border-radius: var(--sp-0); transform: rotate(45deg); background: var(--l1); } /* turned, its corners reach past its box */
 .mark.k-target { background: transparent; border: 2px solid var(--accent); width: 9px; height: 9px; }
 .mark.k-file_request { background: var(--l3); }
 .mark.mine { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--accent); }
@@ -2065,6 +2071,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
   .hours-table td:nth-child(2) { grid-area: work; }
   .hours-table td:nth-child(3) { grid-area: hours; }
   .hours-table td:last-child { grid-area: bill; text-align: right; }
+  /* Delete sits beside both lines, clear of the hours */
+  .hours-table tr:has(td:last-child button) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "work hours bill" "date date bill"; }
 }
 /* An invoice row: number, type, and state on one line, amounts and payments under it */
 .invoice-head { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
@@ -3811,14 +3819,16 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
 .im-said li { grid-template-columns: minmax(0, 1fr) auto; }
 /* Coming up: no phase badge, since a letter can't tell Needs from Normalize; the link says where it goes */
-.im-due li { grid-template-columns: minmax(min-content, 1fr) fit-content(60%); align-items: start; }
+.im-due li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: 0 var(--sp-2); }
 .im-due .im-title { grid-column: 1; min-width: 0; }
-.im-due .im-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--sp-1) var(--sp-2); grid-column: 2; grid-row: 1; min-width: 0; }
-.im-due .im-meta .im-why { flex-basis: 100%; text-align: end; white-space: normal; }
+/* The tag and the date end the title's line; what it waits on reads under the title */
+.im-due .im-meta { display: contents; }
+.im-due .im-meta > .tag { grid-column: 2; }
+.im-due .im-meta > :is(.due-late, .small:not(.im-why)) { grid-column: 3; grid-row: 1; }
+.im-due .im-meta > .im-why { grid-column: 1 / -1; }
 @media (max-width: 520px) {
   .im-due li { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
-  .im-due .im-meta { grid-column: 1; grid-row: 2; justify-content: flex-start; }
-  .im-due .im-meta .im-why { flex-basis: auto; text-align: start; }
+  .im-due .im-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
 }
 /* The narrowest phones: less side padding, so "Normalize" fits whole */
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }

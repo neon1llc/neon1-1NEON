@@ -94,7 +94,7 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
             {canChange && <RowMenu label={`More for ${v.name}`} actions={[
               { label: "Rename", run: () => setRenaming(v) },
               { label: v.visibility === "shared" ? "Make personal" : "Share with the project", run: () => void writes.update.mutateAsync({ id: v.id, version: v.version, visibility: v.visibility === "shared" ? "personal" : "shared" }).then(() => toast(v.visibility === "shared" ? `${v.name} is yours alone again.` : `${v.name} is shared with everyone on this project.`)).catch((e) => toast(problem(e))) },
-              { label: "Delete", run: () => void ask({ title: `Delete ${v.name}?`, body: "The work stays. Only the view goes.", yes: "Delete", danger: true }).then(async (yes) => {
+              { label: "Delete", danger: true, run: () => void ask({ title: `Delete ${v.name}?`, body: "The work stays. Only the view goes.", yes: "Delete", danger: true }).then(async (yes) => {
                 if (!yes) return;
                 try { await writes.remove.mutateAsync({ id: v.id, version: v.version }); if (current === v.id) onOpen(undefined); } catch (e) { toast(problem(e)); }
               }) },

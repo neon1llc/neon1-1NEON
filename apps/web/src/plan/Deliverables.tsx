@@ -67,7 +67,7 @@ export function Deliverables({ rows, items, today, editable, onOpen, statusOf, o
                 {editable && (
                   <RowMenu label={`More for ${d.name}`} actions={[
                     { label: "Edit", run: () => onEdit(d) },
-                    { label: "Delete", run: () => void remove(d) },
+                    { label: "Delete", danger: true, run: () => void remove(d) },
                   ]} />
                 )}
               </header>

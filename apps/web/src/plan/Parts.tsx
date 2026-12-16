@@ -38,7 +38,7 @@ function PartActs({ part, items, onEdit, onRemove, onAddWork, addWork = true }: 
     <RowMenu label={`More for ${part.name}`} actions={[
       ...(addWork ? [{ label: "Add work", run: () => onAddWork(part) }] : []),
       { label: "Edit", run: () => onEdit(part) },
-      { label: "Delete", run: () => void remove() },
+      { label: "Delete", danger: true, run: () => void remove() },
     ]} />
   );
 }

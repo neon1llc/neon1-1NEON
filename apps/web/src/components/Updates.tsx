@@ -125,7 +125,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
                     {" "}<time className="muted small" dateTime={e.at}>{ago(e.at)}</time>
                     {e.type === "message" && e.via === "email" && <span className="muted small"> · by email</span>}
                   </span>
-                  {e.type === "message" && mayOn(e.authorId, "delete") && <RowMenu label={`More for ${e.by}'s message`} actions={[{ label: "Delete", run: () => void remove(e.id) }]} />}
+                  {e.type === "message" && mayOn(e.authorId, "delete") && <RowMenu label={`More for ${e.by}'s message`} actions={[{ label: "Delete", danger: true, run: () => void remove(e.id) }]} />}
                 </p>
                 {e.type === "update" && <p className="s-title">{e.title}</p>}
                 {e.body && <p className="pre">{e.body}</p>}

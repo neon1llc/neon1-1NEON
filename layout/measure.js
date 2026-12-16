@@ -355,7 +355,9 @@
         const m = rect(kids[i]), next = rect(kids[i + 1]);
         if (m.width > 28 || m.height > 28 || textInk(kids[i]).length && !filled(kids[i])) continue;
         if (next.left < m.right - 1 || next.top > m.bottom || next.bottom < m.top) continue; // under it, not beside it
-        const ink = textInk(kids[i + 1]);
+        // A menu open over the row is not on its line
+        const over = (n) => n !== kids[i + 1] && (/absolute|fixed/.test(css(n).position) || over(n.parentElement));
+        const ink = textInk(kids[i + 1]).filter((t) => !over(t.host));
         if (!ink.length) continue;
         // The first line of one piece of text, or the middle of a block the mark is centered on
         const top = Math.min(...ink.map((t) => t.top)), first = ink.find((t) => t.top === top);

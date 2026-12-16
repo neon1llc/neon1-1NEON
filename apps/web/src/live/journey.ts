@@ -5,7 +5,7 @@
 // the controls says whose side it is. Every name, business, and form here is made up.
 
 
-import { openTab } from "./tabs.ts";
+import { openDone, openTab } from "./tabs.ts";
 import { CONTACT_TO } from "../../../api/src/routes/contact.ts";
 import { liveEngine } from "../lib/api.ts";
 import type { Show, Stage } from "./player.ts";
@@ -163,6 +163,7 @@ export const JOURNEY: Show = {
       run: async (s) => {
         await s.say("Home's Next step shows how far her project is outlined, with a tip for what would help");
         await s.go(`${await shop()}/workspace`, "Home");
+        await s.waitFor(".outline-list li", 15000);
         await s.hover(".outline-list li", 1200);
         await s.think("One project, so it's already chosen. A note for him, and she asks.");
         await s.type("#ask-note", "The insurer's deadline is the end of the month. Weekday mornings are best if a call helps.", 300);
@@ -192,6 +193,7 @@ export const JOURNEY: Show = {
         await s.go(`${base}/projects`, "Projects");
         await s.click({ sel: ".ptr a, .tl-row a", text: PROJECT.name }, 1000);
         await openTab(s, "Needs", 900);
+        await openDone(s, "One real example");
         await s.click({ sel: ".item-open", text: "One real example" }, 900);
         await s.say("He asks his question in a comment, which she sees in 1NEON and by email");
         await s.type('textarea[aria-label="Write a comment"]', "Thanks, Noor. How many people use the office PC, and is the register on the same network?");
@@ -207,6 +209,7 @@ export const JOURNEY: Show = {
         await s.say("Back on Noor's screen, the bell has something new");
         await s.click(".bell-btn", 1400);
         await s.click({ sel: ".bell-list a.note", text: /comment/i }, 1000);
+        await openDone(s, "One real example");
         await s.click({ sel: ".item-open", text: "One real example" }, 900);
         await s.type('textarea[aria-label="Write a comment"]', "Five people use it, and yes, the register is on the same network. The insurer wants the form back by the end of next month.");
         await s.click({ sel: ".comment-box button", text: "Send" }, 1000);
