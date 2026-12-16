@@ -23,6 +23,7 @@ import { offline } from "./lib/reads.ts";
 import "./styles/app.css";
 import "./styles/sentinel.css";
 import "./styles/menu-touch.css";
+import { NewDay } from "./lib/newday.tsx";
 import { keyboardSemantics } from "./lib/keys.ts";
 import { startInkCenter } from "./lib/inkcenter.ts";
 
@@ -192,7 +193,7 @@ createRoot(document.getElementById("root")!).render(
       {/* Toasts and the are-you-sure dialog reach every page */}
       <ToastProvider>
         <AskProvider>
-          <RouterProvider router={router} />
+          <NewDay><RouterProvider router={router} /></NewDay>
         </AskProvider>
       </ToastProvider>
     </QueryClientProvider>
