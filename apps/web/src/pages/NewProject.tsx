@@ -4,11 +4,11 @@
 // Every project has every view, so there is no view to choose: it opens on Overview and then on whichever view
 // was used last. A quote or a proposal is asked for from inside the project. References: Linear's and Plane's
 // create-project dialogs (name and a few fields, the rest optional) and Notion's template picker (the kind of
-// thing first).
+// thing first), laid out as Linear's create dialog is on a wide screen (the kinds as a list, the form beside it).
 
 
 import { atEnd, flowOf, QUICK_FIX, TEMPLATES, workflowsOf } from "@1neon/domain";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
@@ -75,19 +75,26 @@ export function NewProject() {
   return (
     <>
       <h1 className="page-title">New project</h1>
+      {/* Two areas on a wide screen: the kinds as one list, and the form held in view beside it. On a phone the kinds are short tiles over the form */}
       <form className="form np" data-tour="wizard" onSubmit={(e) => { e.preventDefault(); void create(); }}>
-        <fieldset className="np-q">
+        <fieldset className="np-q np-kinds">
           <legend>What kind of project?</legend>
-          <div className="options tpl-grid kinds-grid">
+          <div className="np-kind-list">
             {KINDS.map((x) => (
-              <label key={x.id} className={`card option tpl${kind === x.id ? " rec" : ""}`}>
-                <input type="radio" name="kind" value={x.id} checked={kind === x.id} onChange={() => setKind(x.id)} className="sr" />
-                <span className="tpl-row"><h4 aria-level={2}>{x.name}</h4><span className="tag">{x.keyPrefix}</span></span>
-                <span className="muted small">{x.summary}</span>
+              <label key={x.id} className={`np-kind${kind === x.id ? " on" : ""}`}>
+                {/* One radio group: the arrow keys move through the kinds and pick as they go */}
+                <input type="radio" name="kind" value={x.id} checked={kind === x.id} onChange={() => setKind(x.id)} className="sr" aria-describedby={`k-${x.id}`} />
+                <Check className="np-kind-check" size={16} strokeWidth={3} aria-hidden="true" />
+                <span className="np-kind-name">{x.name}</span>
+                <span className="tag">{x.keyPrefix}</span>
+                <span className="np-kind-line muted small" id={`k-${x.id}`}>{x.summary}</span>
               </label>
             ))}
           </div>
+          {/* The tiles keep to name and code; the picked kind's line reads here */}
+          <p className="np-kind-note muted small" aria-hidden="true">{KINDS.find((x) => x.id === kind)?.summary}</p>
         </fieldset>
+        <div className="np-fields">
         <div><label htmlFor="n">Name<sup className="req" aria-hidden="true">*</sup></label><input id="n" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required placeholder={quick ? "e.g. printer won't print from the front desk" : "e.g. move the file server to the cloud"} /></div>
         <div><label htmlFor="s">{quick ? "What's wrong?" : "What is it, in a sentence?"}</label><textarea id="s" value={projectSummary} onChange={(e) => setSummary(e.target.value)} maxLength={500} rows={2} placeholder={quick ? "e.g. since Tuesday's update, jobs sit in the queue" : "e.g. patients email forms to one inbox, and staff retype them"} /></div>
         <div><label htmlFor="d">Target date</label><input id="d" type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} style={{ maxWidth: 220 }} /></div>
@@ -130,6 +137,7 @@ export function NewProject() {
         {error && <p className="notice" role="alert">{error}</p>}
         <div className="actions">
           <button className="btn btn-primary" type="submit" disabled={!name.trim() || busy}>{busy ? "Creating…" : unsure ? "Check again" : "Create project"}</button>
+        </div>
         </div>
       </form>
     </>

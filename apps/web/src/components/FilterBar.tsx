@@ -1,0 +1,58 @@
+// apps/web/src/components/FilterBar.tsx - The filter line of a list of projects (Projects, Timeline, All clients). On a
+// wide screen it is a row of fields; on a phone it is one line that scrolls sideways inside itself, with an edge fade
+// where more is hidden, and search is an icon that opens its field over the line (Linear's and GitHub's mobile filters).
+// A filter that is on is tinted and reads its value (see `.filters .on` in app.css).
+
+
+import { Search, X } from "lucide-react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+
+
+const PHONE = "(max-width: 640px)";
+const phone = (on: () => void) => { const m = matchMedia(PHONE); m.addEventListener("change", on); return () => m.removeEventListener("change", on); };
+const isPhone = () => matchMedia(PHONE).matches;
+
+
+/** The line of filters, with search first when the page has one */
+export function FilterBar({ search, children }: { search?: { label: string; value: string; set: (v: string) => void }; children: ReactNode }) {
+  const small = useSyncExternalStore(phone, isPhone, () => false);
+  const [asked, setAsked] = useState(false);
+  // A field holding text stays open: closing it would hide why the list is short
+  const open = asked || Boolean(search?.value);
+  const line = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const [edge, setEdge] = useState({ l: false, r: false });
+
+  // Which sides have more to scroll to; measured when the line scrolls or its size changes
+  useEffect(() => {
+    const el = line.current;
+    if (!el || !small) { setEdge({ l: false, r: false }); return; }
+    const look = () => setEdge((was) => { const l = el.scrollLeft > 1, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 1; return was.l === l && was.r === r ? was : { l, r }; });
+    look();
+    el.addEventListener("scroll", look, { passive: true });
+    const watch = new ResizeObserver(look);
+    watch.observe(el);
+    for (const c of el.children) watch.observe(c);
+    return () => { el.removeEventListener("scroll", look); watch.disconnect(); };
+  }, [small, children]);
+
+  const close = () => { search?.set(""); setAsked(false); opener.current?.focus(); };
+  useEffect(() => { if (small && asked) field.current?.focus(); }, [small, asked]);
+
+  return (
+    <div className="filter-bar">
+      <div ref={line} className={`filters${edge.l ? " more-l" : ""}${edge.r ? " more-r" : ""}`}>
+        {search && !small && <input type="search" aria-label={search.label} placeholder="Search" value={search.value} onChange={(e) => search.set(e.target.value)} />}
+        {search && small && <button ref={opener} type="button" className="chip filter-search" aria-label={search.label} aria-expanded={open} onClick={() => setAsked(true)}><Search size={16} aria-hidden="true" /></button>}
+        {children}
+      </div>
+      {search && small && open && (
+        <div className="filter-field" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
+          <input ref={field} type="search" aria-label={search.label} placeholder="Search" value={search.value} onChange={(e) => search.set(e.target.value)} onBlur={() => { if (!search.value) setAsked(false); }} />
+          <button type="button" className="icon-act" aria-label="Clear search" onMouseDown={(e) => e.preventDefault()} onClick={close}><X size={18} aria-hidden="true" /></button>
+        </div>
+      )}
+    </div>
+  );
+}
