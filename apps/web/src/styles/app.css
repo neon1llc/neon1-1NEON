@@ -304,10 +304,18 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 .fact-line > :is(select, input) { width: auto; min-width: 0; text-overflow: ellipsis; }
 .fact-line > :first-child { flex: none; }
 .project-status .fact-control { border-color: transparent; background-color: transparent; text-align: end; }
+.project-status .fact-date { position: relative; display: flex; min-width: 0; }
+.project-status .fact-date.is-empty input { color: transparent; }
+.project-status .fact-date.is-empty input::-webkit-datetime-edit, .project-status .fact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
+.project-status .fact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
+.project-status .fact-none { position: absolute; inset: 0 var(--sp-2) 0 0; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font: var(--fs-ui) var(--sans); pointer-events: none; }
+.project-status .fact-date:has(input:focus) .fact-none { display: none; }
 .project-status .fact-control:is(:active, :focus) { border-color: var(--accent); background-color: var(--panel); }
 @media (pointer: coarse) { .project-status .fact-control { min-height: var(--hit); } }
 .card.stack-tight { grid-template-columns: minmax(0, 1fr); }
 .two > * { display: flow-root; min-width: 0; }
+/* Both columns start on one line under Next step */
+.two > section > :first-child { margin-top: 0; }
 .two > aside { display: grid; gap: var(--sp-5); align-content: start; }
 .two > aside > * { min-width: 0; margin: 0; }
 .two > aside > section > .section-h:first-child { margin-top: 0; }
@@ -867,8 +875,10 @@ details.faq p { margin: 0 0 var(--sp-3); }
 /* An action in a line of text takes the line's height, so a head or a message is as tall with one as without */
 :is(.card-head, .s-head, .card-h, .section-h, td, .ready-parts .small) > .act-slot { margin-block: calc((1lh - var(--act-h)) / 2); }
 .s-head > .act-slot { margin-inline-start: auto; align-self: center; }
-/* The row's ... menu takes the same slack, so a taller button does not grow the line the avatar centers on */
-.s-head > .row-menu { margin-inline-start: auto; align-self: center; margin-block: calc((1lh - var(--ctl-h-sm)) / 2); }
+/* A message's ... menu sits in the card's top right corner, so it is in one place whatever the words do */
+.stream .s-body:has(> .s-head > .row-menu) { position: relative; }
+.s-head > .row-menu { position: absolute; top: 0; right: 0; }
+.s-head:has(> .row-menu) { padding-inline-end: var(--ctl-h-sm); }
 :is(td, .ready-parts .small) > .act-slot { vertical-align: middle; }
 .card-head .icon-act { margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; flex: none; }
 .btn-danger { display: inline-flex; align-items: center; gap: var(--sp-1); }
@@ -907,6 +917,8 @@ details.faq p { margin: 0 0 var(--sp-3); }
 .item-facts { display: contents; }
 @media (max-width: 520px) {
   .item:has(.item-facts:not(:empty)) { row-gap: 0; }
+  /* A purchase's receipt button and its status picker keep the standard gap between them */
+  .item:has(.file-ask, .purchase-meta):has(.item-facts:not(:empty)) { row-gap: var(--sp-2); }
   .item:has(.item-facts:not(:empty)) > .item-meta { display: contents; }
   .item-facts:not(:empty) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); grid-column: 2 / -1; grid-row: 2; }
   .item:has(.item-facts:not(:empty)) > .item-meta > :not(.item-facts) { grid-column: 3; grid-row: 1; }
@@ -1877,12 +1889,14 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .hours-add .grow { flex: 1 1 240px; }
 .hours-add input[type="number"] { max-width: 96px; }
 @media (max-width: 560px) {
-  /* On a phone each entry stacks: date and hours on one line, the work under them */
+  /* On a phone each entry is two lines: the work with its hours at the right, then the date with the billing tag or Delete at the right */
   .hours-table thead { display: none; }
-  .hours-table tr { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-0) var(--sp-2); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
-  .hours-table td { border: 0; padding: 0; }
-  .hours-table td:nth-child(2) { grid-column: 1 / -1; order: 3; }
-  .hours-table td:last-child { grid-column: 1 / -1; order: 4; text-align: left; }
+  .hours-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "work hours" "date bill"; align-items: center; gap: var(--sp-0) var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+  .hours-table td { border: 0; padding: 0; height: auto; }
+  .hours-table td:nth-child(1) { grid-area: date; color: var(--muted); }
+  .hours-table td:nth-child(2) { grid-area: work; }
+  .hours-table td:nth-child(3) { grid-area: hours; }
+  .hours-table td:last-child { grid-area: bill; text-align: right; }
 }
 /* An invoice row: number, type, and state on one line, amounts and payments under it */
 .invoice-head { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
@@ -3421,9 +3435,9 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 /* On touch the delete button is a full target, so the line it sits on grows to hold it and it never covers the message */
 @media (pointer: coarse) {
   .stream .s-head { align-items: flex-start; }
-  .stream .s-head > :is(.act-slot, .row-menu) { margin-block: 0; align-self: flex-start; }
-  .s-words:has(+ :is(.act-slot, .row-menu)) { padding-block: calc((var(--hit) - 1lh) / 2); }
-  .stream > li:has(.s-head > :is(.act-slot, .row-menu)) > .av { --line-1: var(--hit); }
+  .stream .s-head > .act-slot { margin-block: 0; align-self: flex-start; }
+  .s-words:has(+ .act-slot) { padding-block: calc((var(--hit) - 1lh) / 2); }
+  .stream > li:has(.s-head > .act-slot) > .av { --line-1: var(--hit); }
   .s-words { align-items: center; }
   .s-words > a { position: relative; }
   .s-words > a::after { content: ""; position: absolute; inset: calc((1lh - var(--hit)) / 2) 0; }
@@ -3570,9 +3584,16 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .im-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .im-list li > .small { grid-column: -2; white-space: nowrap; }
 .im-said li { grid-template-columns: minmax(0, 1fr) auto; }
-.im-what { display: grid; gap: var(--sp-0); min-width: 0; }
 /* Coming up: no phase badge, since a letter can't tell Needs from Normalize; the link says where it goes */
-.im-due li { grid-template-columns: minmax(0, 1fr) auto auto; }
+.im-due li { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.im-due .im-title { grid-column: 1; min-width: 0; }
+.im-due .im-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: var(--sp-1) var(--sp-2); grid-column: 2; grid-row: 1; min-width: 0; }
+.im-due .im-meta .im-why { flex-basis: 100%; text-align: end; white-space: normal; }
+@media (max-width: 520px) {
+  .im-due li { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
+  .im-due .im-meta { grid-column: 1; grid-row: 2; justify-content: flex-start; }
+  .im-due .im-meta .im-why { flex-basis: auto; text-align: start; }
+}
 /* The narrowest phones: less side padding, so "Normalize" fits whole */
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }
 /* The slim path, above every view but NEON's own: phase names on one quiet line, the current one with its stage */
