@@ -50,6 +50,55 @@ describe("Home's card grid", () => {
   });
 });
 
+describe("Home's calendar card", () => {
+  it("never scrolls sideways: a fixed date column, with the title and its meta wrapping in their own", () => {
+    expect(css).toContain(".cal .agenda > *, .cal .ag-group, .cal .ag-group .fold-body, .cal .ag-group ul, .cal .ag-group li { min-width: 0; }");
+    expect(css).toContain(".cal .ag-group ul { grid-template-columns: 64px minmax(0, 1fr) fit-content(40%); }");
+    expect(css).toMatch(/\.cal \.ag-group li > :is\(a, \.t, \.s, \.linkish\) \{ white-space: normal; overflow-wrap: anywhere; min-width: 0; \}/);
+    expect(css).toMatch(/@media \(max-width: 520px\) \{\s*\.cal \.ag-group ul \{ grid-template-columns: 52px minmax\(0, 1fr\); \}/);
+    expect(css).not.toMatch(/\.cal \.ag-group[^{]*\{[^}]*overflow-x: auto/);
+    expect(css).not.toMatch(/\.cal \.ag-group ul \{ width: max-content/);
+  });
+  it("gets its touch size from the row's padding, so the touch layer stays inside its column", () => {
+    expect(css).toContain(".ag-group li { padding-block: var(--sp-3); }");
+    expect(css).toMatch(/\.ag-group li :is\(a, \.linkish\)::after \{ content: ""; position: absolute; inset: [^;]* 0; \}/);
+  });
+  it("names the month once, in the picker; the heading is for screen readers", () => {
+    const src = readFileSync(join(__dirname, "../components/ComingUp.tsx"), "utf8");
+    expect(src).toContain('<h2 className="sr-only" aria-live="polite">{monthName(shown)}</h2>');
+    expect(src).toContain('<div className="cal-title" data-count-host>');
+    expect(src).not.toMatch(/<option[^>]*>\{monthName\([^)]*"short"/);
+  });
+  it("draws a card's counts into its header on the title's line, not over its corner", () => {
+    expect(css).not.toContain(".tile-counts");
+    expect(css).toMatch(/\.head-counts \{ margin-inline-start: var\(--sp-2\);/);
+    expect(css).toContain(":is(h1, h2, h3, [data-count-host]):has(> .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }");
+    const grid = readFileSync(join(__dirname, "../components/HomeGrid.tsx"), "utf8");
+    expect(grid).toContain('className="head-counts"');
+    expect(grid).not.toContain("tile-counts");
+  });
+});
+
+describe("New project", () => {
+  const page = readFileSync(join(__dirname, "../pages/NewProject.tsx"), "utf8");
+  it("asks for the kind of work first, as cards, and has no view to choose", () => {
+    expect(page.indexOf("What kind of project?")).toBeGreaterThan(-1);
+    expect(page.indexOf("What kind of project?")).toBeLessThan(page.indexOf('htmlFor="n"'));
+    expect(page).toContain('type="radio" name="kind"');
+    expect(page).not.toMatch(/How do you like to see the work|name="lens"|np-lens|keepLens|LENSES/);
+    expect(css).not.toMatch(/\.np-lens/);
+  });
+  it("puts the name, the sentence, and the target date before More, which folds the rest", () => {
+    const more = page.indexOf("<summary>More about it</summary>");
+    for (const id of ['htmlFor="n"', 'htmlFor="s"', 'htmlFor="d"']) expect(page.indexOf(id)).toBeLessThan(more);
+    for (const id of ['htmlFor="o"', 'htmlFor="x"', "How will you know it worked?"]) expect(page.indexOf(id)).toBeGreaterThan(more);
+  });
+  it("creates without a lens, so the project opens on Overview", () => {
+    expect(page).not.toMatch(/body: \{[^}]*\blens\b/);
+    expect(page).toContain("nav(`/o/${summary.slug}/projects/${p.key}`)");
+  });
+});
+
 describe("focus and touch", () => {
   it("shows no ring on the heading a page puts focus on when it arrives", () => {
     expect(css).toMatch(/h1\[tabindex="-1"\]:focus-visible, \.page-title:focus-visible \{ outline: none; \}/);

@@ -6,7 +6,7 @@
 
 ### Added
 - super can delete a client organization when it asks, from its Settings, by typing its name and recording who asked. Locked copies of its signatures and records are written first, and nothing is removed if they can't be.
-- New project is one screen: a name, a sentence, and how you want to see the work. The kind of work, what done looks like, an example, a target date, and measures sit under More about it. Quick fix is one of the kinds. Clients start on Page and neon1 on NEON.
+- New project is one screen: the kind of work first (Blank or a service, as cards; Quick fix is one of them), then a name, a sentence, and a target date. What done looks like, an example, and measures sit under More about it. There is no view to choose: a new project opens on its Overview.
 - Six views of one project: Overview first, then Page, Updates, Board, Timeline, and NEON, which opens on the layer of the project's stage. Each person's choice is remembered on their device. Status updates, with the project's health, are posted in Updates.
 - Shared pages, opened from the pen in the top bar or a project's Page view: several people write at once, and a page can be saved to Files.
 - Trin, the project assistant, is a tab beside Neo and the chat. It answers questions about the organization's projects, items, and pages, with links to where it found each answer, and changes nothing. Each person can ask 40 questions a day, and a monthly cap bounds its cost. It's off until a model is configured. The welcome tour, ? help on Home and projects, two FAQs, and a short walkthrough (Ask Trin about the work) show how to use it.
@@ -71,6 +71,7 @@
 
 ### Fixed
 - Save to Files keeps one file per page. Pressing it twice, or two people at once, changes the same file; each save updates it in place under the page's name (rename the page and the file follows). In Files the file carries a Page tag, reads as a formatted page with its checklist boxes, and has Edit in Pages; the page shows Saved to Files and its time, linking to the file. If the page is deleted the file stays as an ordinary one. A trailing empty list line is left out of the file, and small print under a row no longer shows a stray dot.
+- Home's calendar card no longer scrolls sideways: the date is a fixed column, and titles and their details wrap beside it with one gap between them. A card's counts sit in its header on the title's line, and the calendar names its month once, in the picker.
 - On a phone, a project's people show their names, an item's title takes the whole row with its date, status, and owner under it, and each person on People is one block with nothing off the edge.
 - Home's calendar lists no longer draw a hairline beside each line.
 - A sentence that ends with an organization's name keeps one period ("Private to MATRIS, Inc.").
