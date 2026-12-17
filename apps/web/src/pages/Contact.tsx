@@ -78,7 +78,7 @@ export function ContactPage() {
             <Way icon={Phone} name="Call" detail={CONTACT.phoneLabel} href={`tel:${CONTACT.phone}`} title={CONTACT.phoneDigits} />
             <Way icon={MessageSquareText} name="Text" detail={CONTACT.phoneDigits} href={`sms:${CONTACT.phone}`} />
             <Way icon={FileText} name="Write it out" detail="Send a message" href={SITE_CONTACT} />
-            <Way icon={CalendarClock} name="Talk it through" detail="Book a 30-minute call" href={BOOK_A_CALL} />
+            <Way icon={CalendarClock} name="Talk it through" detail="30-minute call" href={BOOK_A_CALL} />
           </ul>
         </section>
         <section className="card contact-ways">
