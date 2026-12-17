@@ -156,7 +156,7 @@ const invite: Show = {
         // Step through the whole tour, with a thought at the stops that matter most to her
         const lines: Record<string, string> = {
           Home: "Home first. Good.",
-          Projects: "Every project, and the four phases it moves through. Got it.",
+          Projects: "Every project, and the phases it moves through. Got it.",
           Menu: "Every page is in the menu, then.",
           Search: "And search, for anything.",
         };
@@ -467,7 +467,7 @@ const calendar: Show = {
         await s.say("Repeated lists what comes back each week or month");
         await s.click({ sel: ".ag-group summary", text: "Repeated" }, 900);
         await s.hover({ sel: ".ag-group li", text: "Monthly check-in" }, 1200);
-        await s.say("Each change goes in the activity record, saying exactly what was added");
+        await s.say("Each change goes in the Activity log, saying exactly what was added");
         await s.open(`${base}/workspace#activity`);
         await s.hover({ sel: "[data-tour=activity] li", text: "calendar" }, 1600);
       },

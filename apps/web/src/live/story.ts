@@ -4,6 +4,7 @@
 // notification bell. Three made-up engagements share these chapters, and each brings its own friction.
 
 
+import { isFinished } from "@1neon/domain";
 import { openDone, openTab } from "./tabs.ts";
 import { demoPaymentEvent } from "../components/Billing.tsx";
 import { liveEngine } from "../lib/api.ts";
@@ -32,7 +33,7 @@ const engine = async () => (await liveEngine())!;
 async function as<T>(path: string, method = "GET", body?: unknown) {
   return (await engine()).actAs<T>(PRADEEP, path, method, body);
 }
-type P = { id: string; key: string; version: number; stageId: string };
+type P = { id: string; key: string; version: number; stageId: string; people: { userId: string; role: string }[] };
 type I = { id: string; kind: string; title: string; body?: string; version: number; status: string; fields: Record<string, unknown> };
 // The client's organization ID, and its project with every item, fresh each time
 export async function tid() {
@@ -106,6 +107,7 @@ export async function listenNotes() {
  * not a quote (lib/scenarios.ts)
  */
 export async function proposeOptions() {
+  await nameDecider();
   await moveTo("propose");
   for (const [n, { title, body, fields }] of S.options.entries()) {
     const o = await add("option", title, { body, fields });
@@ -118,6 +120,14 @@ export async function proposeOptions() {
   await moveTo("decide");
 }
 
+/** She's named as the project's decision maker, as an admin of her organization, so Kickoff finds it settled */
+async function nameDecider() {
+  const { t, p } = await project();
+  if (p.people.some((x) => x.role === "decision_maker")) return;
+  const { user } = await (await engine()).actAs<{ user: { id: string } }>(OWNER, "/me");
+  await (await engine()).actAs(OWNER, `/t/${t}/projects/${p.id}`, "PATCH", { version: p.version, people: [...p.people, { userId: user.id, role: "decision_maker" }] });
+}
+
 /** The client's decision maker signs neon1's service agreement through the API, for the short preview, which skips reading it */
 export async function signAgreementAsOwner() {
   const t = await tid();
@@ -126,10 +136,22 @@ export async function signAgreementAsOwner() {
   if (!a.signed) await e.actAs(OWNER, `/t/${t}/agreement/sign`, "POST", { edition: a.edition, hash: a.hash, typedName: S.owner.name, consent: true, choices: { caseStudies: "later", naming: "ask" }, legalName: S.org.name, address: "100 Example Street, Springfield, NY 12000", authority: true });
 }
 
-/** The plan: a milestone, the tasks, the first hours, and a first update */
+/** The plan: what's being delivered, the work in parts with dates, a milestone, the first hours, and a first update */
 export async function planWork() {
-  await add("milestone", S.milestone, { dueDate: inDays(14) });
-  for (const title of S.tasks) await add("task", title);
+  const { t, p } = await project();
+  const at = `/t/${t}/projects/${p.id}`;
+  const { deliverables, parts } = S.plan;
+  const end = parts.at(-1)!.to;
+  // Each deliverable and part, with the ID its tasks are filed under
+  const filed = async (path: string, body: unknown) => (await as<{ id: string }>(`${at}/${path}`, "POST", body)).id;
+  const dIds: string[] = [], pIds: string[] = [];
+  for (const d of deliverables) dIds.push(await filed("deliverables", { name: d.name, dueDate: inDays(end) }));
+  for (const x of parts) pIds.push(await filed("parts", { name: x.name, startDate: inDays(x.from), endDate: inDays(x.to) }));
+  for (const [n, title] of S.tasks.entries()) {
+    const inPart = parts.findIndex((x) => x.tasks.includes(n));
+    await add("task", title, { deliverableId: dIds[deliverables.findIndex((d) => d.tasks.includes(n))], partId: pIds[inPart], dueDate: inDays(parts[inPart]!.to) });
+  }
+  await add("milestone", S.milestone, { dueDate: inDays(14), deliverableId: dIds[0], partId: pIds.at(-1) });
   await logHours("plan");
   await add("update", S.updates.plan.title, { body: S.updates.plan.body, fields: { health: "on_track" } });
 }
@@ -139,7 +161,7 @@ export async function issueDeposit() {
   await issue("deposit");
 }
 
-/** Pradeep checks the final invoice drafted when the client accepted the handover, and issues it */
+/** Pradeep checks the final invoice, drafted when he recorded the handover, and issues it */
 export async function issueFinal() {
   await issue("final");
 }
@@ -227,13 +249,19 @@ export async function reviseTerms() {
 /** The walkthrough the teammate takes, which the client marks done at handover */
 export const TRAINING = S.training;
 
-/** Handover: the stage, the runbook, the walkthrough, and the last hours */
+// What the project started from and planned, all met by the handover, so the closeout record leaves open only what is
+const MET = new Set(["request", "discovery", "asset", "requirement", "constraint", "milestone"]);
+
+/** Handover: the stage, the runbook, the walkthrough, the last hours, and the record that asks for her review */
 export async function handOver() {
   await moveTo("handover");
   const { t, p } = await project();
   await (await engine()).uploadAs(PRADEEP, t, `${S.org.slug}-runbook.txt`, S.runbook, { layer: "next", projectId: p.id });
   await add("training", TRAINING);
   await logHours("handover");
+  for (const i of (await project()).items.filter((x) => MET.has(x.kind) && !isFinished(x.status))) await patch((x) => x.id === i.id, { status: "done" });
+  const now = await project();
+  await as(`/t/${t}/projects/${p.id}/handover`, "POST", { version: now.p.version, note: "The runbook, the walkthrough, and the accounts in your name" });
 }
 
 
@@ -537,7 +565,9 @@ export const STORY: Section[] = [
       await s.click({ sel: "dialog[open] .actions button", text: /^Sign and approve/ }, 1600);
       await s.top();
       await s.hover(".decision", 1200);
-      await s.say("Once she approves, Ready for Execute goes away. Her outline becomes the plan, its measure moves to Observe, and its people and tools shape the handover");
+      await openTab(s, "Overview", 1000);
+      await s.say("Kickoff takes the place of Ready for Execute: what's left to settle before the work starts");
+      await s.hover(".kickoff", 1500);
     },
   },
   {
@@ -591,6 +621,15 @@ export const STORY: Section[] = [
       await s.say("Pradeep plans the work and posts an update");
       await s.others(planWork, 900, "Pradeep planned the work and posted an update");
       await s.click({ sel: "article.pcard a.name", text: S.project.name }, 1200);
+      await s.say("Plan shows what's being delivered, and the work in parts with dates");
+      await s.click('.lens-bar a[href$="/plan"]', 1000);
+      await s.think(`${S.plan.deliverables[0]!.name} is what I asked for, and ${S.plan.parts.at(-1)!.name.toLowerCase()} comes last.`);
+      await s.hover(".plan .plan-parts", 1400);
+      await s.say("Updates is the conversation. She can answer here, or by replying to the email");
+      await s.click('.lens-bar a[href$="/updates"]', 1000);
+      await s.hover({ sel: ".stream .s-title", text: S.updates.plan.title }, 1300);
+      await s.type('textarea[aria-label="Write to everyone on this project"]', `Thanks. ${mate} and I will watch for the next one.`);
+      await s.click({ sel: ".lens-updates button", text: "Send" }, 900);
       await openTab(s, "Execute", 1000);
       await s.say("She opens a task and leaves a comment");
       await s.think(S.voice.commentThink);
@@ -686,14 +725,16 @@ export const STORY: Section[] = [
     title: "Hand over",
     why: "Pradeep says it's ready to hand over. Let me sign in and go through it.",
     run: async (s) => {
-      await s.say("Pradeep hands over a runbook, a walkthrough, and the accounts in her name");
-      await s.others(handOver, 900, "Pradeep uploaded the runbook");
+      await s.say("Pradeep hands over a runbook, a walkthrough, and the accounts in her name, and records the handover");
+      await s.others(handOver, 900, "Pradeep recorded the handover");
       await s.think(S.voice.handoverThink);
       await s.go(`${base}/projects`, "Projects");
       // The page remembers List or Timeline; the project row is in List
       await s.click({ sel: ".switch button", text: "List" }, 500);
       await s.click({ sel: ".ptr a", text: S.project.name }, 1000);
       await openTab(s, "Normalize", 1000);
+      await s.say("The record says when her review is due, and how long defects are fixed free");
+      await s.hover("#contract .contract-lines", 1500);
       await s.say("She checks off the handover as each step is done");
       const steps: [string, string][] = [
         ["Accounts are in the client's name", S.voice.stepAccounts],
@@ -721,13 +762,17 @@ export const STORY: Section[] = [
       await s.click(".handover-all .sign-consent input", 400);
       await s.click({ sel: ".handover-all button", text: /^Sign and accept the handover$/ }, 1000);
       await s.hover(".accepted-note", 900);
-      await s.say("Accepting the handover drafts the final invoice for Pradeep to check and send");
-      await s.say("And adds ongoing care from a suggestion");
+      await s.say("Only her signature accepts it. Then she adds ongoing care from a suggestion");
       // An action button: the first press opens its name, the second adds
       await s.click('button.act[title="Add care item"]', 500);
       await s.click('button.act[title="Add care item"]', 500);
       await s.click({ sel: ".starters .chip", text: care }, 300);
       await s.click({ sel: "form.add-form button", text: /^Add$/ }, 900);
+      await s.say("The closeout record keeps it on one page: what was agreed, what was accepted, and what's still open");
+      await s.click({ sel: "#contract a", text: "Closeout record" }, 1200);
+      await s.scroll(600, 1400);
+      await s.think("One page for the file, and for whoever takes over from me.");
+      await s.scroll(700, 1200);
     },
   },
   {

@@ -479,6 +479,10 @@ describe("archive", () => {
 
 describe("saved views", () => {
   const path = () => `/t/${tid}/views`;
+  // The demo organization starts with one shared view; these begin with none
+  beforeEach(async () => {
+    for (const v of (await call(OP, "GET", path())).json.views) await call(OP, "DELETE", `${path()}/${v.id}?version=${v.version}`);
+  });
 
   it("are made and changed by neon1 alone; clients read only the shared ones", async () => {
     await call(OP, "POST", path(), { name: "Private" });

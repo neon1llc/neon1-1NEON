@@ -52,6 +52,9 @@ export interface Scenario {
   declined: number[];
   tasks: [string, string, string, string, string];
   milestone: string;
+  /** The plan neon1 sets up after approval (the portal's Plan view, and the sample page's Plan card): each deliverable and
+   * part with the tasks filed under it, by their place in `tasks`. A part runs from and to these days after the plan is made */
+  plan: { deliverables: { name: string; tasks: number[] }[]; parts: { name: string; from: number; to: number; tasks: number[] }[] };
   hours: Hour[];
   updates: { plan: { title: string; body: string }; fail: { title: string; body: string }; pass: { title: string; body: string } };
   /** A scope change after approval: revised terms for the chosen option, which the client approves */
@@ -184,6 +187,10 @@ const HARBORLINE: Scenario = {
   declined: [2],
   tasks: ["Item ID map across the POS, web store, and warehouse", "Nightly comparison of counts", "Reasons for differences and the 7 am exception email", "Feed alerts and the runbook", "Dry run on a week of real exports"],
   milestone: "Two weeks beside the Monday count start",
+  plan: {
+    deliverables: [{ name: "Morning exception report", tasks: [0, 1, 2, 4] }, { name: "Feed alerts and runbook", tasks: [3] }],
+    parts: [{ name: "Match and compare", from: 0, to: 4, tasks: [0, 1] }, { name: "Explain and email", from: 5, to: 9, tasks: [2, 3] }, { name: "Dry run", from: 10, to: 16, tasks: [4] }],
+  },
   hours: [
     { work: "Read access in all five systems. Follow-up questions from discovery", hours: 2.5, when: 28, phase: "plan" },
     { work: "Item matching across the POS, web store, and UPCs. Gaps listed", hours: 5.5, when: 26, phase: "plan" },
@@ -358,6 +365,10 @@ const QUILLWORK: Scenario = {
   declined: [],
   tasks: ["Design note and decision record", "Container image and scheduled tasks in Terraform", "Canary on staging, then 10% of production", "Rollback switch and alarms", "Cutover and retiring the old hosts"],
   milestone: "Cutover to container tasks",
+  plan: {
+    deliverables: [{ name: "Report workers on container tasks", tasks: [1, 2, 4] }, { name: "Decision record and rollback", tasks: [0, 3] }],
+    parts: [{ name: "Design and build", from: 0, to: 4, tasks: [0, 1] }, { name: "Canary and rollback", from: 5, to: 9, tasks: [2, 3] }, { name: "Cutover", from: 10, to: 16, tasks: [4] }],
+  },
   hours: [
     { work: "Read the Terraform, the pipeline, and 9,184 job logs. Sizing model", hours: 6, when: 40, phase: "plan" },
     { work: "Design note and decision record: container tasks or right-sized hosts", hours: 4, when: 38, phase: "plan" },
@@ -526,6 +537,10 @@ const FENWICK: Scenario = {
   purchase: { name: "Firewall for the new floor", paid: "$1,149.00", receipt: "firewall-receipt.pdf", text: "Receipt: small-business firewall with VLAN and logging support, $1,149.00" },
   tasks: ["Network design and rule table", "Firewall, switches, and Wi-Fi configured", "Cameras and badge controller on the security segment", "Backups and the restore test", "Access review and the evidence pack"],
   milestone: "Move weekend cutover",
+  plan: {
+    deliverables: [{ name: "Network in five segments", tasks: [0, 1, 2] }, { name: "Restores and evidence pack", tasks: [3, 4] }],
+    parts: [{ name: "Design and set up", from: 0, to: 4, tasks: [0, 1] }, { name: "Security devices and backups", from: 5, to: 9, tasks: [2, 3] }, { name: "Evidence", from: 10, to: 16, tasks: [4] }],
+  },
   hours: [
     { work: "Walk the new floor with Mei. Device inventory. Each questionnaire question mapped to something that can be shown", hours: 6, when: 40, phase: "plan" },
     { work: "Network design: five segments, address plan, and the rule table", hours: 5, when: 37, phase: "plan" },
