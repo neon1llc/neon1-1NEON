@@ -2,7 +2,7 @@
   "allowancePercent": 10,
   "baselineBytes": {
     "Agreement": 5474,
-    "AllWorkflow": 5534,
+    "AllWorkflow": 7593,
     "Billing": 28698,
     "BoardLayout": 4395,
     "BoardZoom": 5448,
@@ -76,6 +76,7 @@
     "dev 2026-12-15 (2344450)": "27b8e2b dropped New project's import of Lenses.tsx. That page had been the one thing keeping ItemPanel, Lenses and Markdown (with lib/measures) as shared chunks of their own, so Rollup now places the same code inside Billing (ItemPanel, +17,976) and Project (Lenses, +8,314), and a 1,412-byte measures chunk appears. The ItemPanel, Lenses and Markdown baselines are removed. The total stays inside its cap. Forcing them back with manualChunks drags the editor and its dependencies into those chunks, so the baseline follows Rollup.",
     "dev 2026-12-16 access": "The portal's controls now read the permission table (domain access.ts) from the entry, so Rollup no longer splits it into its own 1,340-byte chunk; the access baseline is removed and the entry grows by about that much.",
     "dev 2026-12-16 polish": "Work moved out of the project page into its own chunk, loaded once the page settles: WorkView (43,647) is new and Project's baseline comes down from 229,476 to 196,580. Updates and FilterBar are parts the project views and the lists now share. Contact holds its six ways in and the week's hours (lib/hours.ts). DocTools holds the one toolbar and the one sheet every document uses, and takes the place of ReportFrame. BoardLayout, SheetLayout, TimelineLayout, and AllWorkflow grew by their phone layouts and level columns. where holds the mail the in-browser demo writes, which grew with the new email layout. circle, list, and message are icons Rollup split out. ban, BoardBy, printer, RowMenu, and sliders now sit inside chunks that use them. The whole build grew 1.7%.",
-    "dev 2026-12-17 board zoom": "BoardZoom is new: the percent menu and gestures both boards share (lib/zoom.ts). plus is an icon Rollup split out with it."
+    "dev 2026-12-17 board zoom": "BoardZoom is new: the percent menu and gestures both boards share (lib/zoom.ts). plus is an icon Rollup split out with it.",
+    "dev 2026-12-17 new organization": "AllWorkflow holds the New organization dialog."
   }
 }

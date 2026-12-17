@@ -328,7 +328,8 @@
    "howto": [
     "Switch between List and Board. The list puts off track, at risk, and late projects first under each client, and says whether each waits on neon1 or the client.",
     "On the Board, choose Phases or neon1's Lanes. A card notes the client's own lane where its name differs.",
-    "Open a client or a project to make changes. Archived projects are left out."
+    "Open a client or a project to make changes. Archived projects are left out.",
+    "New organization opens one with neon1 as its only person. Nobody is emailed until you invite them from its People page."
    ],
    "tour": [
     {
