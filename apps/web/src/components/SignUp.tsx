@@ -162,7 +162,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
         </Field>
         <Field id="kind" label="Which describes you best?" required problem={problem("kind")}>
           <select id="su-kind" name="kind" required className={kind ? undefined : "unpicked"} value={kind} onChange={(e) => edit("kind", setKind)(e.target.value)} {...invalid("kind", problem("kind"))}>
-            <option value="" disabled>Choose one</option>
+            <option value="" disabled hidden>Choose one</option>
             {Object.entries(DESCRIBES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>
@@ -192,7 +192,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
             <div className="f">
               <label className="field-label" htmlFor="su-state">State{(state === OUTSIDE_US || city.trim() !== "") && <span className="req" aria-hidden="true">*</span>}</label>
               <select id="su-state" name="state" aria-required={state === OUTSIDE_US || city.trim() !== "" || undefined} autoComplete="address-level1" className={state ? undefined : "unpicked"} value={state} onChange={(e) => edit("place", setState)(e.target.value)} onBlur={leave("place")} {...invalid("place", problem("place"), "su-face-hint")}>
-                <option value="">State</option>
+                <option value="" hidden={!state}>{state ? "None" : "State"}</option>
                 {Object.entries(US_STATES).map(([code, n]) => <option key={code} value={code}>{n}</option>)}
                 {/* US first; anywhere else is welcome to ask */}
                 <option value={OUTSIDE_US}>Outside the US</option>
@@ -203,7 +203,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
         </div>
         <Field id="found" label="How did you find neon1?" problem={problem("found")}>
           <select id="su-found" name="found" className={found ? undefined : "unpicked"} value={found} onChange={(e) => edit("found", setFound)(e.target.value)}>
-            <option value="">Choose one</option>
+            <option value="" hidden={!found}>{found ? "None" : "Choose one"}</option>
             {Object.entries(FOUND_VIA).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </Field>

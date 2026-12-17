@@ -49,12 +49,12 @@ export function WorkWait({ layout, today }: { layout: LayoutId; today: string })
       <span className="sr">Opening…</span>
       <div aria-hidden="true">
         {layout === "board" ? (
-          <div className="wk-bd">{rows.map((n) => (
+          <div className="wk-bd"><div className="wk-bd-in">{rows.map((n) => (
             <div className="wk-bd-col" key={n}>
               <i />
               {rows.slice(0, 3).map((r) => <div key={r} className="lens-card wk-card"><i /><i /></div>)}
             </div>
-          ))}</div>
+          ))}</div></div>
         ) : layout === "calendar" ? <MonthWait today={today} /> : (
           <div className={layout === "timeline" ? "wk-tl" : layout === "sheet" ? "wk-sh" : "wk-rows"}>
             {rows.map((r) => <div key={r} className="wk-row"><i /><i /><i /></div>)}

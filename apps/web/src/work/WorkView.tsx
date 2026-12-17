@@ -10,10 +10,12 @@ import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { ItemPanel, STATUS_WORDS, statusWord } from "../components/ItemPanel.tsx";
 import { useOrg, useSession } from "../components/Shell.tsx";
+import { BoardZoom } from "../components/BoardZoom.tsx";
 import { useToast } from "../components/ui.tsx";
 import { api, clashed } from "../lib/api.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import { useItemRoute, useOpenItem } from "../lib/itemRoute.ts";
+import { workZoom } from "../lib/zoom.ts";
 import { triageCount, useDeliverables, useLabels, useParts, useViews } from "../lib/work.ts";
 import { useDoneFold } from "./DoneFold.tsx";
 import { Display } from "./Display.tsx";
@@ -147,16 +149,19 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
         onManageLabels={editable ? () => setManaging(true) : undefined}
-        display={<Display view={v.state} onChange={v.set} />}
+        display={<>{v.state.layout === "board" && <BoardZoom zoom={workZoom} />}<Display view={v.state} onChange={v.set} /></>}
         request={!operator && request}
-        layouts={
+        layouts={<>
+          <select className="wk-layout" aria-label="Layout" value={v.state.layout} onChange={(e) => v.set({ layout: e.target.value as typeof v.state.layout })}>
+            {LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
           <div ref={strip} className="switch wk-layouts" role="group" aria-label="Layout">
             {LAYOUTS.map((l) => {
               const Icon = l.icon;
               return <button key={l.id} title={l.label} aria-label={l.label} type="button" aria-pressed={v.state.layout === l.id} onClick={() => v.set({ layout: l.id })}><Icon size={16} aria-hidden="true" /><span>{l.label}</span></button>;
             })}
           </div>
-        }
+        </>}
       />
       {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
       {loading ? wait : <Suspense fallback={wait}><Layout {...props} /><WarmLayouts /></Suspense>}

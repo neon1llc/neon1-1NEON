@@ -327,7 +327,7 @@ describe("Work's layout switch", () => {
     expect(work).toContain(".wk-bar { container: wk-bar / inline-size; }");
     // Wider than the five names in mono (556px) and than the longest pressed one, Spreadsheet (332px on touch, under 21rem)
     expect(work).toMatch(/@container wk-bar \(max-width: 36rem\) \{\s*\.wk-layouts button:not\(\[aria-pressed="true"\]\) span \{ position: absolute;/);
-    expect(work).toMatch(/@container wk-bar \(max-width: 21rem\) \{\s*\.wk-layouts button span \{ position: absolute;[^}]*clip-path: inset\(50%\)/);
+    expect(work).toMatch(/@container wk-bar \(max-width: 22\.3rem\) \{\s*\.wk-layout \{ display: inline-flex; \}\s*\.wk-bar \.wk-layouts \{ display: none; \}/);
   });
 });
 

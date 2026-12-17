@@ -6,6 +6,9 @@
 import type { ViewGroup, ViewSort } from "@1neon/domain";
 import { SlidersHorizontal } from "lucide-react";
 import { useId, useState } from "react";
+import { BoardZoom } from "../components/BoardZoom.tsx";
+import { workZoom } from "../lib/zoom.ts";
+import { boardField } from "./layoutMath.ts";
 import { Pop } from "./Pop.tsx";
 import { PROPS, PROP_WORDS, type Prop, type WorkViewState } from "./types.ts";
 
@@ -19,6 +22,7 @@ export function Display({ view, onChange }: { view: WorkViewState; onChange: (pa
   const [open, setOpen] = useState(false);
   const group = useId();
   const order = useId();
+  const board = view.layout === "board";
   const first = view.sort[0] ?? { field: "rank" as const, dir: "asc" as const };
   const toggle = (p: Prop) => onChange({ props: PROPS.filter((x) => (x === p ? !view.props.includes(p) : view.props.includes(x))) });
   return (
@@ -29,8 +33,9 @@ export function Display({ view, onChange }: { view: WorkViewState; onChange: (pa
     }>
       <div className="wk-disp">
         <label htmlFor={group}>Group by</label>
-        <select id={group} value={view.group} onChange={(e) => onChange({ group: e.target.value as ViewGroup })}>
-          {GROUPS.map(([id, words]) => <option key={id} value={id}>{words}</option>)}
+        {/* A board always has columns, so there it offers only what can make them, and says which one does */}
+        <select id={group} value={board ? boardField(view.group) : view.group} onChange={(e) => onChange({ group: e.target.value as ViewGroup })}>
+          {GROUPS.filter(([id]) => !board || boardField(id) === id).map(([id, words]) => <option key={id} value={id}>{words}</option>)}
         </select>
         <label htmlFor={order}>Order by</label>
         <div className="wk-order">
@@ -42,6 +47,8 @@ export function Display({ view, onChange }: { view: WorkViewState; onChange: (pa
             <button type="button" aria-pressed={first.dir === "desc"} onClick={() => onChange({ sort: [{ field: first.field, dir: "desc" }] })}>Descending</button>
           </div>
         </div>
+        {/* A phone's bar has no room for the zoom, so it is here; a wide one shows it beside this button */}
+        {board && <><span className="wk-zoom-l">Zoom</span><BoardZoom zoom={workZoom} /></>}
         <label className="wk-opt"><input type="checkbox" checked={view.subItems} onChange={(e) => onChange({ subItems: e.target.checked })} /><span>Show sub-items</span></label>
         <fieldset className="wk-values">
           <legend>Properties</legend>

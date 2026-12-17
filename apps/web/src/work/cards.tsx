@@ -72,7 +72,7 @@ export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p
       {why && <span className="small muted wk-card-wait">Waiting on {why}</span>}
       <span className="wk-card-meta">
         <span className="wk-card-props">
-          {decision && <span className="tag pl-decision">{decision}</span>}
+          {decision && <span className="tag pl-decision" title={decision}>{decision}</span>}
           {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
           {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}
           {shows("labels") && <LabelChips item={item} p={p} />}

@@ -4,20 +4,22 @@
 
 
 import { type Health, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
+import { BoardZoom } from "../components/BoardZoom.tsx";
 import { ListWait } from "../components/ListWait.tsx";
 import { FilterBar } from "../components/FilterBar.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
-import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirst, LAYERS, layerFromSlug, layerName, layerSlug, SelectTitle, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
 import { prefs } from "../lib/prefs.ts";
+import { projectZoom } from "../lib/zoom.ts";
 
 
 // How the list can be ordered, in plain words
@@ -64,7 +66,8 @@ export function Projects() {
   const layer: Layer | "all" = askedLayer ?? "all";
   const health: Health | "all" = HEALTHS.find((h) => h === params.get("health")) ?? "all";
   // One filter changed, the rest of the address kept; replacing the entry, so Back leaves the page as before
-  const filter = (k: "layer" | "health", v: string | undefined) => setParams((now) => { const next = new URLSearchParams(now); if (v) next.set(k, v); else next.delete(k); next.delete("view"); return next; }, { replace: true });
+  const picked = useRef(false);
+  const filter = (k: "layer" | "health", v: string | undefined) => { if (k === "layer") picked.current = true; setParams((now) => { const next = new URLSearchParams(now); if (v) next.set(k, v); else next.delete(k); next.delete("view"); return next; }, { replace: true }); };
   // Whether the board groups cards under phases or lanes; the page head holds the switch, the board reads it
   const [by, setBy] = useState(() => readBoardBy());
   const [sort, setSort] = useState<Sort>(() => read(`${VIEW_KEY}.sort`, "stage") as Sort);
@@ -73,8 +76,8 @@ export function Projects() {
   // A link to ?view=board (search, Home's shortcut) switches the view even when Projects is already open
   const asked = VIEWS.find((v) => v === params.get("view"));
   useEffect(() => { if (asked) setView(asked); }, [asked]);
-  // A phase link shows the list unless it asks for the Board, which then shows that phase's band
-  useEffect(() => { if (askedLayer && view === "board" && asked !== "board") setView("list"); }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A phase link from elsewhere shows the list unless it asks for the Board; a phase picked here keeps the view
+  useEffect(() => { if (askedLayer && view === "board" && asked !== "board" && !picked.current) setView("list"); picked.current = false; }, [askedLayer]); // eslint-disable-line react-hooks/exhaustive-deps
   useTopBar(<Trail full={<>{org.name} · Projects</>} short={org.name} />, [org.name]);
   // Stage lookup for each row's layer and stage name, and each stage's place on the board
   // Who a row names: the viewer as "You", a member by name, and nobody for someone no longer here
@@ -93,12 +96,20 @@ export function Projects() {
   // What needs attention first: off track, at risk, past target; closed work last
   const worst = worstFirst<Project>((p) => isClosed(stagesFor(org, p), p.stageId));
 
-  // Filter by archive state, layer, and search, then sort
+  // What the filters keep, on the list, the timeline, and the board alike
+  const matches = (p: Project) => (layer === "all" || laneOf(p)?.layer === layer)
+    && (health === "all" || (p.health === health && !isClosed(stagesFor(org, p), p.stageId)))
+    && (p.key + p.name + p.summary).toLowerCase().includes(q.toLowerCase());
+  const clear = q || layer !== "all" || health !== "all" || (archived && view !== "board") ? () => {
+    setQ("");
+    setArchived(false);
+    if (askedLayer) picked.current = true;
+    setParams((now) => { const next = new URLSearchParams(now); next.delete("layer"); next.delete("health"); return next; }, { replace: true });
+  } : undefined;
+
+  // Archived or live, then the filters, then sort
   const list = useMemo(() => (projects.data ?? [])
-    .filter((p) => p.archived === archived)
-    .filter((p) => layer === "all" || laneOf(p)?.layer === layer)
-    .filter((p) => health === "all" || (p.health === health && !isClosed(stagesFor(org, p), p.stageId)))
-    .filter((p) => (p.key + p.name + p.summary).toLowerCase().includes(q.toLowerCase()))
+    .filter((p) => p.archived === archived && matches(p))
     .sort((a, b) => {
       if (sort === "target") return (a.targetDate ?? "9999").localeCompare(b.targetDate ?? "9999");
       if (sort === "updated") return b.updatedAt.localeCompare(a.updatedAt);
@@ -150,33 +161,38 @@ export function Projects() {
           <button type="button" aria-pressed={view === "timeline"} onClick={() => pick("timeline")}>Timeline</button>
         </div>
         {/* The board's columns: its own switch beside the views, once there is a board to switch */}
-        {view === "board" && (projects.data ?? []).some((p) => !p.archived) && <BoardBySwitch by={by} setBy={setBy} />}
+        {view === "board" && (projects.data ?? []).some((p) => !p.archived) && <div className="board-how"><BoardBySwitch by={by} setBy={setBy} /><BoardZoom zoom={projectZoom} /></div>}
         {canWrite && <Link className="btn btn-primary" data-tour="new-project" to={`/o/${summary.slug}/projects/new`}>New project</Link>}
       </div>
-      {/* The board is every live project by stage, with its own moves */}
-      {view === "board" ? <div className="slide-stage"><Workflow embedded by={by} setBy={setBy} /></div> : <>
       {/* Search, phase, health, sort, and archived: one line, each filter that is on tinted and reading its value */}
-      <FilterBar search={{ label: "Search projects", value: q, set: setQ }}>
+      <FilterBar search={{ label: "Search projects", value: q, set: setQ }} clear={clear}>
         <select aria-label="Phase" data-on={layer !== "all" || undefined} value={layer} onChange={(e) => pickLayer(e.target.value as Layer | "all")}>
-          <option value="all">Phase</option>
+          {layer === "all" && <SelectTitle>Phase</SelectTitle>}
+          <option value="all">Any phase</option>
           {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
         </select>
         <select aria-label="Health" data-on={health !== "all" || undefined} value={health} onChange={(e) => filter("health", e.target.value === "all" ? undefined : e.target.value)}>
-          <option value="all">Health</option>
+          {health === "all" && <SelectTitle>Health</SelectTitle>}
+          <option value="all">Any health</option>
           {HEALTHS.map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
         {view === "list" && (
           <select aria-label="Sort by" data-on={sort !== "stage" || undefined} value={sort} onChange={(e) => order(e.target.value as Sort)}>
-            {(Object.keys(SORTS) as Sort[]).map((s) => <option key={s} value={s}>Sort: {SORTS[s]}</option>)}
+            <SelectTitle>Sort: {SORTS[sort]}</SelectTitle>
+            {(Object.keys(SORTS) as Sort[]).map((s) => <option key={s} value={s}>{SORTS[s]}</option>)}
           </select>
         )}
-        <button type="button" className={`chip${archived ? " on" : ""}`} aria-pressed={archived} onClick={() => setArchived(!archived)}>Archived</button>
+        {/* The board holds live projects only */}
+        {view !== "board" && <button type="button" className={`chip${archived ? " on" : ""}`} aria-pressed={archived} onClick={() => setArchived(!archived)}>Archived</button>}
       </FilterBar>
+      {/* The board is every live project by stage, with its own moves */}
+      {view === "board" ? <div className="slide-stage"><Workflow embedded by={by} setBy={setBy} only={matches} clear={clear} /></div> : <>
       <Stale reads={[projects]} />
       {/* Loading the list view shows its head and pale rows; the timeline, and a failure, keep the plain gate */}
       {wait && projects.data === undefined && !projects.isError && view === "list" ? <ListWait heads={["Project", "Lane", "Health", "Waiting on", "Owner", "Target"]} /> : wait}
       {!wait && list.length === 0 && (
-        <Empty text={q || layer !== "all" || health !== "all" ? "No project matches." : "No projects yet."} action={canWrite && !q && layer === "all" && health === "all" && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
+        clear ? <Empty text="No project matches." action={<button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />
+          : <Empty text="No projects yet." action={canWrite && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>Start the first one</Link>} />
       )}
       {wait ? null : view === "list" ? (
         // One row per project: key and name, lane with its days, health (or closed and when), whose move it is, its owner, and target date

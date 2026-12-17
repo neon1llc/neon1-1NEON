@@ -462,6 +462,13 @@ export function ConflictDialog({
 }
 
 
+/** What a closed dropdown says while that is a title or a prompt and not a choice: "Health", "Sort: Target". The list
+    then holds only choices, so its mark is always on one. Browsers that draw their own dropdowns show the choice itself */
+export function SelectTitle({ children }: { children: ReactNode }) {
+  return <button type="button">{children}</button>;
+}
+
+
 /** Empty state with an optional next step */
 export function Empty({ text, action }: { text: string; action?: ReactNode }) {
   return (

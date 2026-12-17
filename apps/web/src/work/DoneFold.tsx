@@ -53,7 +53,7 @@ export function keepRowFocus(row: HTMLElement | null) {
     const next = row.nextElementSibling?.querySelector<HTMLElement>(".wk-title");
     queueMicrotask(() => {
       if (document.activeElement !== document.body) return;
-      const target = next?.isConnected ? next : root?.querySelector<HTMLElement>(".wk-finished") ?? root?.querySelector<HTMLElement>(".wk-layouts [aria-pressed=true]");
+      const target = next?.isConnected ? next : root?.querySelector<HTMLElement>(".wk-finished") ?? [...root?.querySelectorAll<HTMLElement>(".wk-layouts [aria-pressed=true], .wk-layout") ?? []].find((e) => e.offsetWidth);
       target?.focus();
     });
   };

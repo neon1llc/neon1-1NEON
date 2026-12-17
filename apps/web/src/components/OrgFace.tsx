@@ -113,7 +113,7 @@ export function FaceForm({ ask = false, onDone }: { ask?: boolean; onDone?: () =
         <div>
           <label className="field-label" htmlFor="face-state">State{(state === OUTSIDE_US || city.trim() !== "") && <span className="req" aria-hidden="true">*</span>}</label>
           <select id="face-state" aria-required={state === OUTSIDE_US || city.trim() !== "" || undefined} autoComplete="address-level1" aria-invalid={placeMsg ? true : undefined} value={state} onChange={(e) => { setState(e.target.value); setFieldErrs(({ place: _p, ...r }) => r); }}>
-            <option value="">State</option>
+            <option value="" hidden={!state}>{state ? "None" : "State"}</option>
             {Object.entries(US_STATES).map(([code, n]) => <option key={code} value={code}>{n}</option>)}
             <option value={OUTSIDE_US}>Outside the US</option>
           </select>

@@ -5,10 +5,11 @@
 
 
 import { BUILT_IN_WORKFLOWS, CORE, isBench, isClosed, placeIn, type Layer, type Project, type Stage } from "@1neon/domain";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { RowMenu } from "./RowMenu.tsx";
 import { byRank } from "../lib/hooks.ts";
+import { projectZoom } from "../lib/zoom.ts";
 import { daysSince, LAYERS, Standing, stageAge } from "./ui.tsx";
 
 
@@ -43,8 +44,14 @@ export const PHASE_LANES: Stage[] = BUILT_IN_WORKFLOWS.find((w) => w.id === CORE
 export const inPhases = <P extends Project>(projects: P[], laneOf: (p: P) => Stage | undefined): P[] => projects.map((p) => ({ ...p, stageId: placeIn(PHASE_LANES, laneOf(p)).id }));
 
 
-// Each board's scroll place, by its name, for this visit to the portal
+// Each board's scroll place at 100%, by its name, for this visit to the portal
 const PLACE = new Map<string, { x: number; y: number }>();
+
+// Bring the first column that has cards to the board's left edge
+const toCards = (el: HTMLElement) => {
+  const col = el.querySelector(".col:not(.empty)");
+  if (col) el.scrollLeft += col.getBoundingClientRect().left - el.getBoundingClientRect().left;
+};
 
 /** The board. Without `onMove` it's read only (viewers and the All clients view) */
 export function Board({
@@ -83,19 +90,31 @@ export function Board({
   const groups = groupBoardStages(stages, projects, phaseFilter);
   const shown = groups.flatMap((g) => g.stages);
   const board = useRef<HTMLDivElement>(null);
+  const join = useCallback((el: HTMLDivElement) => { board.current = el; const leave = projectZoom.join(el); return () => { leave(); board.current = null; }; }, []);
   // Where the board was left, kept for this page while the portal stays open, so Back returns to the same place
   useLayoutEffect(() => {
     const el = board.current;
     if (!el) return;
     const kept = PLACE.get(place);
-    if (kept) { el.scrollLeft = kept.x; el.scrollTop = kept.y; }
+    if (kept) { el.scrollLeft = kept.x * projectZoom.get(); el.scrollTop = kept.y * projectZoom.get(); }
     // A phone shows a column and a bit of the next: open on the first column that has cards, not on empty strips
-    else if (el.scrollWidth > el.clientWidth) el.scrollLeft = el.querySelector<HTMLElement>(".col:not(.empty)")?.offsetLeft ?? 0;
-    const keep = () => PLACE.set(place, { x: el.scrollLeft, y: el.scrollTop });
+    else if (el.scrollWidth > el.clientWidth) toCards(el);
+    const keep = () => PLACE.set(place, { x: el.scrollLeft / projectZoom.get(), y: el.scrollTop / projectZoom.get() });
     el.addEventListener("scrollend", keep);
     el.addEventListener("scroll", keep, { passive: true });
     return () => { el.removeEventListener("scrollend", keep); el.removeEventListener("scroll", keep); };
   }, [place]);
+  // A filter can leave every card it kept off screen. Only then does the board move, to the first of them
+  const kept = projects.map((p) => p.id).join() + (phaseFilter ?? "");
+  const last = useRef(kept);
+  useLayoutEffect(() => {
+    const el = board.current;
+    if (!el || last.current === kept) return;
+    last.current = kept;
+    const box = el.getBoundingClientRect();
+    const seen = [...el.querySelectorAll(".pcard")].some((c) => { const r = c.getBoundingClientRect(); return Math.min(r.right, box.right) - Math.max(r.left, box.left) > r.width / 2 && r.top < box.bottom && r.bottom > box.top; });
+    if (!seen) { toCards(el); el.scrollTop = 0; }
+  }, [kept]);
 
   // A card moved from the keyboard or its menu lands in another column and is drawn again there, so it takes its focus back
   const back = useRef<{ id: string; until: number } | undefined>(undefined);
@@ -156,6 +175,8 @@ export function Board({
   };
 
   const press = (e: React.PointerEvent, id: string) => {
+    // A second finger is a pinch, not a hold
+    if (!e.isPrimary) { if (pending.current) clearTimeout(pending.current.timer); pending.current = null; return; }
     if (!onMove || e.button !== 0 || (e.target as HTMLElement).closest(".row-menu")) return;
     const card = e.currentTarget as HTMLElement;
     const p = { id, x: e.clientX, y: e.clientY, timer: 0 };
@@ -223,7 +244,8 @@ export function Board({
     <>
     {/* One row of stages in workflow order; the phase a stage belongs to stays out of sight */}
     <h2 className="sr">Stages</h2>
-    <div ref={board} className={`board${dragging ? " holding" : ""}`} role="list" aria-label="Stages" style={{ gridTemplateColumns: shown.map((s) => (byStage(s.id).length ? "var(--board-col)" : "var(--sp-7)")).join(" ") }}>
+    <div ref={join} className={`board${dragging ? " holding" : ""}`}>
+    <div className="board-in" role="list" aria-label="Stages" style={{ gridTemplateColumns: shown.map((s) => (byStage(s.id).length ? "var(--board-col)" : "var(--sp-7)")).join(" ") }}>
             {shown.map((s) => {
         const cards = byStage(s.id);
         // Work-in-progress limits are advice: the count turns amber, nothing is blocked
@@ -256,7 +278,7 @@ export function Board({
                 data-tour="board-card"
                 data-id={p.id}
                 className={`pcard${dragging === p.id ? " dragging" : ""}${onMove ? " movable" : ""}`}
-                style={dragging === p.id ? { transform: `translate(${shift.x}px, ${shift.y}px)` } : undefined}
+                style={dragging === p.id ? { transform: `translate(${shift.x / projectZoom.get()}px, ${shift.y / projectZoom.get()}px)` } : undefined}
                 onPointerDown={(e) => press(e, p.id)}
                 onContextMenu={(e) => { if (onMove) e.preventDefault(); }}
                 onKeyDown={(e) => nudge(e, p, s)}
@@ -286,6 +308,7 @@ export function Board({
           </div>
         );
             })}
+    </div>
     </div>
     </>
   );

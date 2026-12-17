@@ -6,10 +6,11 @@
 
 import { isOpenWork, type Item } from "@1neon/domain";
 import { Plus } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
+import { workZoom } from "../lib/zoom.ts";
 import { Card, QuickAdd, useOptimistic } from "./cards.tsx";
 import { boardColumns, boardField, canTake, cardsIn, moveBody, type BoardField, type Column } from "./layoutMath.ts";
 import type { Prop, WorkLayoutProps } from "./types.ts";
@@ -59,19 +60,17 @@ function ColumnHead({ col, count, add }: { col: Column; count: number; add?: (ti
 }
 
 
-/** The board pans independently of the page. Restore this entry, or start at active work on a phone */
+/** The board pans and zooms independently of the page. Restore this entry, or start at active work on a phone */
 function useBoardPosition() {
-  const board = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const el = board.current;
-    if (!el) return;
+  return useCallback((el: HTMLElement) => {
+    const leave = workZoom.join(el);
     const saved = history.state?.workBoard;
     const resize = new ResizeObserver(() => {
       if (!el.clientWidth) return;
       resize.disconnect();
       if (el.scrollLeft || el.scrollTop) return;
       if (saved) {
-        el.scrollTo(saved.left, saved.top);
+        el.scrollTo(saved.left * workZoom.get(), saved.top * workZoom.get());
       } else if (matchMedia("(max-width: 640px)").matches) {
         const first = el.querySelector<HTMLElement>("[data-active]");
         if (first) el.scrollLeft = first.getBoundingClientRect().left - el.getBoundingClientRect().left;
@@ -82,13 +81,12 @@ function useBoardPosition() {
     const remember = () => {
       resize.disconnect();
       try {
-        history.replaceState({ ...history.state, workBoard: { left: el.scrollLeft, top: el.scrollTop } }, "");
+        history.replaceState({ ...history.state, workBoard: { left: el.scrollLeft / workZoom.get(), top: el.scrollTop / workZoom.get() } }, "");
       } catch { /* history writes may be throttled during a long swipe */ }
     };
     el.addEventListener("scroll", remember);
-    return () => { resize.disconnect(); el.removeEventListener("scroll", remember); };
+    return () => { leave(); resize.disconnect(); el.removeEventListener("scroll", remember); };
   }, []);
-  return board;
 }
 
 
@@ -145,6 +143,7 @@ export function BoardLayout(p: WorkLayoutProps) {
   if (!items.length && !live) return <p className="helper wk-empty">Nothing here.</p>;
   return (
     <section ref={board} className="wk-bd" aria-label="Board">
+      <div className="wk-bd-in">
       {columns.map((col) => {
         const cards = cardsIn(field, items, col.key);
         return (
@@ -173,6 +172,7 @@ export function BoardLayout(p: WorkLayoutProps) {
           </div>
         );
       })}
+      </div>
     </section>
   );
 }

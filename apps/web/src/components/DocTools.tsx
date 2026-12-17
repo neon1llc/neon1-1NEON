@@ -14,7 +14,7 @@ import { Arr } from "./ui.tsx";
 export function DocTools({ label, back, onWord, children }: { label: string; back: { to: string; label: string }; onWord?: () => void; children?: ReactNode }) {
   return (
     <div className="doc-tools pp-tools" role="group" aria-label={label}>
-      <Link className="btn btn-sm doc-back" to={back.to}><Arr /><span>{back.label}</span></Link>
+      <Link className="btn btn-sm doc-back" to={back.to}><Arr mixed /><span>{back.label}</span></Link>
       <span className="doc-acts">
         {onWord && <button type="button" className="btn btn-sm" aria-label="Word" title="Word" onClick={onWord}><FileText size={15} aria-hidden="true" /><span className="doc-word">Word</span></button>}
         <button type="button" className="btn btn-sm" aria-label="Print or PDF" title="Print or PDF" onClick={() => window.print()}><Printer size={15} aria-hidden="true" /><span className="doc-word">Print or PDF</span></button>

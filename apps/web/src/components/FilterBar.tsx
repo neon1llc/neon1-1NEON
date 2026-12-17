@@ -1,7 +1,8 @@
 // apps/web/src/components/FilterBar.tsx - The filter line of a list of projects (Projects, Timeline, All clients). On a
 // wide screen it is a row of fields; on a phone it is one line that scrolls sideways inside itself, with an edge fade
 // where more is hidden, and search is an icon that opens its field over the line (Linear's and GitHub's mobile filters).
-// A filter that is on is tinted and reads its value (see `.filters .on` in app.css).
+// A filter that is on is tinted and reads its value (see `.filters .on` in app.css), and one button beside the line, never
+// scrolled out of sight, clears them all.
 
 
 import { Search, X } from "lucide-react";
@@ -13,8 +14,8 @@ const phone = (on: () => void) => { const m = matchMedia(PHONE); m.addEventListe
 const isPhone = () => matchMedia(PHONE).matches;
 
 
-/** The line of filters, with search first when the page has one */
-export function FilterBar({ search, children }: { search?: { label: string; value: string; set: (v: string) => void }; children: ReactNode }) {
+/** The line of filters, with search first when the page has one; `clear` is given only while one is on */
+export function FilterBar({ search, clear, children }: { search?: { label: string; value: string; set: (v: string) => void }; clear?: () => void; children: ReactNode }) {
   const small = useSyncExternalStore(phone, isPhone, () => false);
   const [asked, setAsked] = useState(false);
   // A field holding text stays open: closing it would hide why the list is short
@@ -47,6 +48,8 @@ export function FilterBar({ search, children }: { search?: { label: string; valu
         {search && small && <button ref={opener} type="button" className="chip filter-search" aria-label={search.label} aria-expanded={open} onClick={() => setAsked(true)}><Search size={16} aria-hidden="true" /></button>}
         {children}
       </div>
+      {/* The button goes with the filters it clears, so the first of them takes the focus */}
+      {clear && <button type="button" className="icon-act filter-clear" aria-label="Clear filters" title="Clear filters" onClick={() => { clear(); line.current?.querySelector("select")?.focus({ preventScroll: true }); }}><X size={18} aria-hidden="true" /></button>}
       {search && small && open && (
         <div className="filter-field" onKeyDown={(e) => { if (e.key === "Escape") close(); }}>
           <input ref={field} type="search" aria-label={search.label} placeholder="Search" value={search.value} onChange={(e) => search.set(e.target.value)} onBlur={() => { if (!search.value) setAsked(false); }} />

@@ -72,7 +72,11 @@ body { margin: 0; background: var(--bg); color: var(--text); font: var(--fs-md)/
    that leaves (a.out) is never underlined and moves its arrow instead. It holds in every look and mode, so nothing below restates it per theme */
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 a:not(.out):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
+/* Bare words get a rounded ring. Anything with corners of its own keeps them: :where carries no weight, so focus never reshapes a control */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+:where(:focus-visible) { border-radius: var(--sp-1); }
+/* Drawn inside where the list, menu, or bar around it ends at its edge */
+:is(.side-scroll :is(a, button), .settings-nav a, .top .trail-up):focus-visible { outline-offset: -2px; }
 h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; margin: 0; }
 /* Screen-reader text: pinned to its containing block's start, so it can never sit past a narrow screen's edge
    and widen the page (it did on phones, from inside the board and the option list) */
@@ -138,15 +142,19 @@ select.sel-sm { --sel-in: var(--sp-2); min-height: var(--ctl-h-sm); padding-bloc
 select:disabled { cursor: default; opacity: .7; }
 /* Placeholders: muted in awake, the shared faint text (Lc 62) in matrix */
 ::placeholder { color: var(--faint); opacity: 1; }
-/* A dropdown shows its focus from the moment it is pressed or opened (:open, for browsers that move focus into the list) until focus leaves, as the text fields do */
-input:focus, textarea:focus, select:focus, select:open { outline: 2px solid var(--focus); outline-offset: 0; border-color: transparent; }
+/* A field and a dropdown are one box in every state: the same border, corners, and size at rest, open, focused, and filtered. Only the
+   color of the border changes, and the keyboard's place adds a second line just inside it, so no edge can cut it off (Primer draws its fields this way).
+   The transparent outline is for high-contrast modes, which drop shadows */
+input:focus, textarea:focus, select:focus, select:open, input[type="date"]:focus-within { outline: 2px solid transparent; outline-offset: -2px; border-color: var(--focus); }
+:root[data-keys] :is(input, textarea, select):focus, :root[data-keys] input[type="date"]:focus-within { box-shadow: inset 0 0 0 1px var(--focus); }
+/* A dropdown closed by a tap or a click is at rest again: an accent border would read as a filter that is on */
+:root:not([data-keys]) select:focus:not(:open, [data-on], [aria-invalid="true"]) { border-color: var(--field-line) !important; }
 /* Boxes and dots keep the brand color, and show a ring only for keyboard focus, never a square on click */
 /* Checkboxes and radios keep their own size: the full-width rule above is for text fields */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; }
-/* A date field puts focus on its inner parts, which some browsers don't count as :focus on the field */
-input[type="date"]:focus-within, .page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lens-bar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; }
+input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; box-shadow: none; }
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
 
 /* App shell: the full menu opens over the page from the menu buttons; "mini" also keeps a slim icon
@@ -261,6 +269,9 @@ a.org { text-decoration: none; }
   .trail-full { display: none; }
   .crumb .trail-short { display: inline; }
   .crumb .trail-up { display: inline-flex; gap: var(--sp-1); }
+  /* Room for its focus ring at each side, with the arrow where it was */
+  .top .crumb:has(.trail-up) { margin-inline-start: calc(-1 * var(--sp-1)); }
+  .top .trail-up { padding-inline: var(--sp-1); }
 }
 .top .spacer { flex: 1; }
 .kbd { font: var(--fs-xs) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--sp-1); padding: 0 var(--sp-1); color: var(--muted); }
@@ -372,7 +383,16 @@ a.row:hover { background: var(--accent-soft); }
 /* Columns scroll sideways; drop targets and over-limit counts are highlighted */
 /* One row of columns that share their head rows (subgrid), so a "Done when" that wraps to two or three lines pushes every
    column's first card down with it and the cards begin on one line. Without subgrid the heads size on their own. */
-.board { --board-col: minmax(calc(var(--sp-7) * 4.25), 1fr); position: relative; display: grid; grid-auto-flow: column; grid-template-rows: auto auto 1fr; gap: var(--sp-3); overflow-x: auto; padding-bottom: var(--sp-3); align-items: stretch; }
+/* The board is a window over a sheet: the window (.board) pans, and the sheet inside it (.board-in) is drawn at the zoom. lib/zoom.ts keeps
+   --board-w, the window's width, so the sheet is laid out as at 100% and only then scaled: zooming never moves a card to another line.
+   One finger pans and two pinch (touch-action), and a card's menu keeps its size at any zoom */
+.board { position: relative; overflow-x: auto; padding-bottom: var(--sp-3); }
+:is(.board, .wk-bd) { touch-action: pan-x pan-y; }
+:is(.board-in, .wk-bd-in) { zoom: var(--zoom, 1); width: var(--board-w, 100%); }
+:is(.board-in, .wk-bd-in) .row-menu-list { zoom: calc(1 / var(--zoom, 1)); }
+@media (hover: hover) { :is(.board, .wk-bd)[data-pans] { cursor: grab; } }
+:is(.board, .wk-bd).panning { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.board-in { --board-col: minmax(calc(var(--sp-7) * 4.25), 1fr); display: grid; grid-auto-flow: column; grid-template-rows: auto auto 1fr; gap: var(--sp-3); align-items: stretch; }
 .board .col { grid-row: 1 / span 3; min-width: 0; }
 @supports (grid-template-rows: subgrid) {
   .board .col:not(.empty) { display: grid; grid-template-rows: subgrid; row-gap: 0; }
@@ -402,7 +422,8 @@ a.row:hover { background: var(--accent-soft); }
 /* Project cards */
 .pcard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-2); cursor: grab; box-shadow: var(--shadow); }
 .pcard[aria-disabled="true"] { cursor: pointer; }
-.pcard:hover { border-color: var(--line-strong); }
+/* A finger leaves :hover behind on what it last touched, so only a pointer that hovers gets it */
+@media (hover: hover) { .pcard:hover { border-color: var(--line-strong); } }
 /* Moving a card (Board.tsx): held, it lifts and follows the pointer; the slot it will land in is a solid
    outline, as on Home. A press on its name never opens the phone's link preview */
 .pcard.movable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -418,7 +439,7 @@ a.row:hover { background: var(--accent-soft); }
 .pcard .k .tag { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .pcard .note { font-size: var(--fs-xs); color: var(--muted); margin: calc(-1 * var(--sp-1)) 0 var(--sp-2); overflow-wrap: anywhere; }
 .pcard a.name { display: block; font-weight: 600; color: var(--text); text-decoration: none; margin: var(--sp-1) 0 var(--sp-2); line-height: 1.35; }
-.pcard a.name:hover { color: var(--accent); }
+@media (hover: hover) { .pcard a.name:hover { color: var(--accent); } }
 .pcard .meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-0) var(--sp-2); font: var(--fs-xs) var(--mono); color: var(--muted); }
 /* All clients lanes, one board per organization */
 .lanes { display: grid; gap: var(--sp-4); margin-top: var(--sp-4); }
@@ -917,7 +938,6 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* The card's "..." menu (Move to) sits at the end of its first line and takes no height of its own; it rides above the name's link layer */
 .pcard .k .row-menu { z-index: 1; flex: none; margin-block: calc(-1 * var(--sp-2)); margin-inline-start: auto; }
 @media (pointer: coarse) { .pcard .k .row-menu { margin-block: calc(-1 * var(--sp-3)); } }
-.pcard .row-menu-list { right: 0; top: 100%; translate: none; margin-top: var(--sp-1); }
 .pcard .row-menu-btn { opacity: .65; }
 .pcard .move { position: relative; z-index: 1; display: inline-block; margin-top: var(--sp-2); }
 .pcard .move select { --sel-in: var(--sp-2); min-height: var(--ctl-h-sm); padding-block: var(--sp-0); font: var(--fs-xs) var(--mono); border-radius: var(--r-pill); color: var(--muted); background-color: transparent; }
@@ -926,7 +946,8 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    viewport, so all of it is reachable. At its top or bottom edge the same swipe moves the page */
 @media (max-width: 640px) {
   .board, .lens-board { overflow: auto; overscroll-behavior: auto; scroll-snap-type: none; max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); }
-  .board { --board-col: 82vw; }
+  /* A column and a bit of the next, of the width the board really has: the icon rail takes some of the screen's */
+  .board-in { --board-col: calc(var(--board-w, 100vw) * .82); }
 }
 
 /* --- FAQs --- */
@@ -1064,9 +1085,15 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .page-head .page-title { margin: 0 auto 0 0; }
 /* On a phone the title and its main action share the first line, and the view switch spans the second */
 @media (max-width: 640px) {
-  .page-head .switch { order: 3; flex: 1 0 100%; }
+  .page-head > :is(.switch, .board-how) { order: 3; flex: 1 0 100%; }
+  .page-head .board-how .switch { flex: 1; }
   .page-head .switch button { flex: 1; }
 }
+/* How a board is drawn: its columns, and its zoom (BoardZoom.tsx). A finger pinches the board itself, so a phone gets the percent alone */
+.board-how { display: flex; align-items: center; gap: var(--sp-3); min-width: 0; }
+.zoom { display: inline-flex; align-items: center; gap: var(--sp-0); flex: none; }
+.zoom select { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px), (pointer: coarse) { .zoom .icon-act { display: none; } }
 /* Where the organization is, with its Change button kept on the same line; the form takes the full line */
 .where-line { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-items: center; gap: var(--sp-1) var(--sp-2); }
 .where-line > form { grid-column: 1 / -1; }
@@ -1080,7 +1107,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .switch label:has(:disabled) { cursor: default; }
 .switch button[aria-pressed="true"], .switch label:has(:checked), .lens-bar a.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .filters { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: center; margin: var(--sp-3) 0 var(--sp-4); }
-.filters input[type="search"] { max-width: 240px; }
+.filters input[type="search"] { width: 240px; max-width: 100%; }
 .filters select { width: auto; }
 .filters .chips { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
 .filters .chip { display: inline-flex; gap: var(--sp-1); align-items: center; }
@@ -1088,8 +1115,11 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 /* A filter that is on is tinted, and its face reads the value picked, so a short list says why */
 .filters :is(select[data-on], .chip.on) { color: var(--accent); border-color: var(--accent); background-color: var(--accent-soft); font-weight: 600; }
 /* The field search opens on a phone covers the line, level with it; the cross is inside its end */
-.filter-bar { position: relative; margin: var(--sp-3) 0 var(--sp-4); }
-.filter-bar > .filters { margin: 0; }
+.filter-bar { position: relative; display: flex; align-items: center; gap: var(--sp-1); margin: var(--sp-3) 0 var(--sp-4); }
+.filter-bar > .filters { margin: 0; min-width: 0; }
+.filter-clear { flex: none; }
+/* The line is dropdowns and what stands beside them, so all of it has a dropdown's border and corners */
+.filters .chip { min-height: var(--ctl-h); border-color: var(--field-line); border-radius: var(--r-sm); font: var(--fs-md) var(--sans); color: var(--text); }
 .filter-field { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; background: var(--bg); animation: fade-in var(--t-fast) var(--ease); }
 .filter-field input { padding-inline-end: calc(var(--hit) + var(--sp-1)); }
 .filter-field .icon-act { position: absolute; inset-inline-end: 0; }
@@ -1110,7 +1140,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 /* The facts wrapper takes no box on a wide screen: each fact is its own column of the subgrid */
 .ptr-facts { display: contents; }
 .ptr:first-child { border-top: 0; }
-.ptr:not(.head):hover { background: var(--accent-soft); }
+@media (hover: hover) { .ptr:not(.head):hover { background: var(--accent-soft); } }
 .ptr.head { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; padding-top: var(--sp-2); padding-bottom: var(--sp-2); }
 .ptr .s { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .ptr .t { display: block; font-weight: 500; }
@@ -1137,7 +1167,9 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .ptr .s.on-phone { display: block; }
   :is(.off-phone, .ptr .off-phone) { display: none; }
   /* The filters are one line that scrolls inside itself; the edge that has more fades */
+  /* The padding is room for a focus ring, which the scrolling line would cut off; the margin takes it back */
   .filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .filter-bar > .filters { padding: var(--sp-1); margin: calc(-1 * var(--sp-1)); }
   .filters::-webkit-scrollbar { display: none; }
   .filters > * { flex: none; }
   .filters.more-r { mask-image: linear-gradient(to right, #000 calc(100% - var(--sp-6)), transparent); }
@@ -1479,7 +1511,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .toc-side { display: none; }
 @media (min-width: 1420px) {
   .example .toc-bar { display: none; }
-  .toc-side { display: block; position: fixed; top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-6)); right: var(--sp-5); width: 208px; max-height: calc(100vh - var(--top-h) - var(--demo-h, 0px) - var(--sp-7)); overflow-y: auto; padding-left: var(--sp-3); border-left: 1px solid var(--line); }
+  .toc-side { display: block; position: fixed; top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-6)); right: calc(var(--sp-5) - var(--sp-1)); width: 212px; max-height: calc(100vh - var(--top-h) - var(--demo-h, 0px) - var(--sp-7)); overflow-y: auto; padding-inline: var(--sp-3) var(--sp-1); border-left: 1px solid var(--line); }
   .toc-side-title { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
   .toc-side ul { list-style: none; margin: 0; padding: 0; }
   .toc-side li a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0; color: var(--muted); text-decoration: none; font: var(--fs-sm)/1.4 var(--sans); }
@@ -2098,14 +2130,14 @@ html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 
 
 /* --- A row's quiet "more" menu (components/RowMenu.tsx) ---
    Faint dots at the row's end, full strength when the row is hovered or the menu has focus; on a touch
-   screen a little stronger, since there's no hover. The list opens to the left of the dots, centered on
-   them, so it never runs past the bottom of a table or a timeline that scrolls */
+   screen a little stronger, since there's no hover. The list is a popover that RowMenu.tsx places under the dots, or
+   over them near the window's end, so no table or board cuts it off */
 .row-menu { position: relative; display: flex; justify-content: flex-end; }
 .row-menu-btn { display: grid; place-items: center; flex: none; min-width: var(--sp-5); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .4; cursor: pointer; transition: opacity .15s ease; }
 .ptr:hover .row-menu-btn, .tl-row:hover .row-menu-btn, .row-menu-btn:focus-visible, .row-menu.open .row-menu-btn { opacity: 1; }
 .row-menu-btn:hover, .row-menu.open .row-menu-btn { background: var(--accent-soft); color: var(--text); }
 @media (hover: none) { .row-menu-btn { opacity: .65; } }
-.row-menu-list { position: absolute; right: calc(100% + 4px); top: 50%; translate: 0 -50%; z-index: 20; display: grid; min-width: 180px; padding: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); }
+.row-menu-list { position: fixed; inset: auto; margin: 0; overflow: auto; overscroll-behavior: contain; display: grid; min-width: 180px; max-width: calc(100vw - 2 * var(--sp-2)); color: var(--text); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); }
 .row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--sp-1); background: none; color: var(--text); font: var(--fs-ui) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
 .row-menu-list button:hover, .row-menu-list button:focus-visible { background: var(--accent-soft); outline: none; }
 .row-menu-list button.danger { color: var(--red); }
@@ -2387,6 +2419,8 @@ details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5
 /* A cross-fade between sign-in steps, and between sign-in and sign-up (lib/motion.ts fade) */
 html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 
+/* A title or a prompt on a closed dropdown (ui.tsx SelectTitle) reads as the choice would */
+select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; pointer-events: none; }
 /* neon1's dropdown arrow, where the browser lets a page style the open list: the arrow points left, like
    "send me your use case" on neon1.tech, and turns down as the list opens. Elsewhere the same arrow sits still on the box, and the browser's own list opens */
 @supports (appearance: base-select) {
@@ -2397,7 +2431,8 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   /* The same drawn arrow as .arr, centered on the line beside sentence-case choices */
   /* No padding: the clip runs to the border box, so the browser's own padding stretched the shaft and made the arrow long */
   select::picker-icon { content: ""; padding: 0; border: 0; width: .95em; height: .8em; font: var(--arr-fs-sm, var(--fs-md)) var(--sans); background: var(--accent); clip-path: var(--arr-shape, polygon(0 50%, 31% 12%, 40% 20%, 24% 43%, 100% 43%, 100% 57%, 24% 57%, 40% 80%, 31% 88%)); align-self: center; margin-left: auto; margin-right: 0; transition: rotate var(--t-base) var(--ease); }
-  select:open::picker-icon { rotate: -90deg; }
+  /* Safari 27.2 turns the arrow half way round with a transform of its own, which pointed it away from the list */
+  select:open::picker-icon { rotate: -90deg; transform: none; }
   /* A select that can't open (read-only for this person) shows no arrow, so it never promises a list */
   select:disabled::picker-icon { visibility: hidden; }
   ::picker(select) { appearance: base-select; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); box-shadow: var(--shadow-pop); padding: var(--sp-1); margin-top: var(--sp-1); max-height: var(--picker-max, min(320px, 60vh)); position-try-fallbacks: none; }
@@ -2408,7 +2443,8 @@ html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new
   select[data-dir="up"]:open::picker-icon { rotate: 90deg; }
   select[data-dir="up"]:open::picker(select) { animation-name: unroll-up; }
   /* The row's inset plus the list's border and padding equals the field's border and padding, so a choice's text sits exactly under the text it replaces */
-  select option { --opt-in: calc(var(--sp-3) - var(--sp-1)); padding: var(--sp-2) var(--opt-in); border-radius: var(--sp-1); min-height: 0; }
+  /* The weight is its own: a filter that is on is bold, and its list is not */
+  select option { --opt-in: calc(var(--sp-3) - var(--sp-1)); padding: var(--sp-2) var(--opt-in); font-weight: 400; border-radius: var(--sp-1); min-height: 0; }
   select option::checkmark { display: none; }
   /* The chosen row carries the mark: accent text, bold, and a rule in the brand colour under it, the weight of the arrow and the focus border. Only the checked row, so the first choice isn't marked when another is picked; hover sets only background-color so it never wipes the line */
   select option:checked { color: var(--accent); font-weight: 600; background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 2 * var(--opt-in)) 1.5px; background-position: var(--opt-in) 100%; }
@@ -3391,7 +3427,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
    layout; what doesn't fit scrolls inside the card */
 .tile-body { container: tile / inline-size; }
 /* Lists take as many columns as fit a readable line; the rule under the last row is clipped away */
-.tile :is(.updates, .feed, .glance ul, .todo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: var(--sp-6); align-content: start; overflow: clip; margin-bottom: -1px; }
+.tile :is(.updates, .feed, .glance ul, .todo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: var(--sp-6); align-content: start; overflow-y: clip; margin-bottom: -1px; }
 .tile :is(.updates, .feed, .glance ul, .todo) > li, .tile :is(.updates, .feed, .glance ul, .todo) > li:first-child { border-top: 0; box-shadow: 0 1px 0 var(--line); }
 .tile .todo > li { grid-column: auto; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); }
 /* Overdue and blocked: a project and its counts on one line, wrapping when the card is narrow */

@@ -11,11 +11,13 @@ import { Board, PHASE_LANES, inPhases } from "../components/Board.tsx";
 import { ListWait } from "../components/ListWait.tsx";
 import { FilterBar } from "../components/FilterBar.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
+import { BoardZoom } from "../components/BoardZoom.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Empty, HEALTH_LABEL, inStageFor, LAYERS, layerFromSlug, layerName, layerSlug, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
+import { Empty, HEALTH_LABEL, inStageFor, LAYERS, layerFromSlug, layerName, layerSlug, SelectTitle, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
 import { prefs } from "../lib/prefs.ts";
 import { read } from "../lib/reads.ts";
+import { projectZoom } from "../lib/zoom.ts";
 import type { AllProjects } from "../lib/types.ts";
 
 
@@ -44,11 +46,18 @@ export function AllWorkflow() {
   const setHealth = (h: Health | "all") => setParams((now) => { const next = new URLSearchParams(now); if (h === "all") next.delete("health"); else next.set("health", h); return next; }, { replace: true });
   // The phase too, kept in the address (?layer=needs), so the filter that is on is always on screen
   const setPhase = (v: string) => setParams((now) => { const next = new URLSearchParams(now); if (v === "all") next.delete("layer"); else next.set("layer", layerSlug(v as Layer)); return next; }, { replace: true });
+  const clear = phaseFilter || health !== "all" ? () => setParams((now) => { const next = new URLSearchParams(now); next.delete("layer"); next.delete("health"); return next; }, { replace: true }) : undefined;
   useTopBar(<span>All clients</span>, []);
   // Nothing renders from the data while the gate shows loading or a failure
   const wait = gate([all]);
   const raw = wait ? undefined : all.data;
-  const data = raw && health !== "all" ? { ...raw, projects: raw.projects.filter((p) => p.health === health && !isClosed(raw.orgs.find((o) => o.id === p.tenantId)?.stages ?? [], p.stageId)) } : raw;
+  const stagesOf = new Map(raw?.orgs.map((o) => [o.id, o.stages]) ?? []);
+  const data = raw && {
+    ...raw,
+    projects: raw.projects
+      .filter((p) => health === "all" || (p.health === health && !isClosed(stagesOf.get(p.tenantId) ?? [], p.stageId)))
+      .filter((p) => !phaseFilter || stagesOf.get(p.tenantId)?.find((s) => s.id === p.stageId)?.layer === phaseFilter),
+  };
   // Cards link into their own organization, where changes are allowed
   const slugOf = new Map(data?.orgs.map((o) => [o.id, o]) ?? []);
   // A project's page inside its own organization
@@ -66,23 +75,25 @@ export function AllWorkflow() {
           <button type="button" aria-pressed={view === "board"} onClick={() => setView("board")}>Board</button>
         </div>
         {/* The list names both phase and lane on every row, so only the board asks which to group by */}
-        {view === "board" && <BoardBySwitch by={by} setBy={setBy} />}
+        {view === "board" && <div className="board-how"><BoardBySwitch by={by} setBy={setBy} /><BoardZoom zoom={projectZoom} /></div>}
       </div>
-      <FilterBar>
+      <FilterBar clear={clear}>
         <select aria-label="Phase" data-on={phaseFilter ? true : undefined} value={phaseFilter ?? "all"} onChange={(e) => setPhase(e.target.value)}>
-          <option value="all">Phase</option>
+          {!phaseFilter && <SelectTitle>Phase</SelectTitle>}
+          <option value="all">Any phase</option>
           {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
         </select>
         <select aria-label="Health" data-on={health !== "all" || undefined} value={health} onChange={(e) => setHealth(e.target.value as Health | "all")}>
-          <option value="all">Health</option>
+          {health === "all" && <SelectTitle>Health</SelectTitle>}
+          <option value="all">Any health</option>
           {(["off_track", "at_risk", "on_track", "not_started"] as const).map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
       </FilterBar>
       <Stale reads={[all]} />
       {wait && all.data === undefined && !all.isError && view === "list" ? <ListWait all heads={["Project", "Phase and lane", "Health", "Waiting on", "Target"]} /> : wait}
-      {data && data.projects.length === 0 && <Empty text={health === "all" ? "No projects in any organization yet." : "No project matches."} />}
+      {data && data.projects.length === 0 && <Empty text={clear ? "No project matches." : "No projects in any organization yet."} action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />}
       {/* One board: the default stages, each card tagged with its client ID */}
-      {data && view === "board" && (
+      {data && data.projects.length > 0 && view === "board" && (
         by === "phases"
           ? <Board key="phases" place="all:phases" stages={PHASE_LANES} projects={inPhases(data.projects, (p) => data.stages.find((s) => s.id === p.stageId))} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} phaseFilter={phaseFilter} />
           : <Board key="lanes" place="all:lanes" stages={data.stages} projects={data.projects} hrefFor={(p) => href(p.tenantId, p.key)} orgName={(p) => slugOf.get(p.tenantId)?.clientId} note={own} phaseFilter={phaseFilter} />
@@ -96,10 +107,7 @@ export function AllWorkflow() {
             // What needs attention reads first: off track, at risk, past target; then by lane, earliest first
             const place = new Map(o.stages.map((st, i) => [st.id, i]));
             const worst = worstFirst<(typeof mine)[number]>((p) => isClosed(o.stages, p.stageId));
-            const rows = mine
-              .filter((p) => !phaseFilter || o.stages.find((st) => st.id === p.stageId)?.layer === phaseFilter)
-              .sort((a, b) => worst(a, b) || (place.get(a.stageId) ?? 0) - (place.get(b.stageId) ?? 0) || a.key.localeCompare(b.key));
-            if (rows.length === 0) return null;
+            const rows = [...mine].sort((a, b) => worst(a, b) || (place.get(a.stageId) ?? 0) - (place.get(b.stageId) ?? 0) || a.key.localeCompare(b.key));
             // The count says what is still open and what is finished, never calling closed work active
             const closed = mine.filter((p) => isClosed(o.stages, p.stageId)).length;
             const counts = [mine.length - closed > 0 && `${mine.length - closed} open`, closed > 0 && `${closed} closed`].filter(Boolean).join(" · ");

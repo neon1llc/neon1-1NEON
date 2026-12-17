@@ -25,7 +25,6 @@
 .wk-tab:hover, .wk-tab:has(> button:focus-visible) { color: var(--accent); }
 .wk-tab.on { background: var(--accent-soft); color: var(--accent); border-color: var(--line-strong); }
 .wk-tab .row-menu-btn { opacity: .65; width: var(--sp-5); height: var(--sp-5); min-width: 0; }
-.wk-tab .row-menu-list { right: auto; left: auto; top: 100%; translate: 0; margin-top: var(--sp-1); }
 
 
 /* --- Layout switch and Display --- */
@@ -42,15 +41,17 @@
 .wk-line .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-line .wk-display { margin-inline-start: auto; }
 /* The layout switch never runs past its bar, rail or no rail: a narrow bar shows only the pressed layout's
-   name, and one too narrow for the longest name (Spreadsheet, in mono) shows icons only. Names stay for screen readers */
+   name, a phone's shows icons only, and where five fingertips don't fit beside the other controls (a 360px phone, or the rail
+   beside the page) it is a dropdown with the layout's name. Names stay for screen readers */
 .wk-bar { container: wk-bar / inline-size; }
 @container wk-bar (max-width: 36rem) {
   .wk-layouts button:not([aria-pressed="true"]) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .wk-layouts button:not([aria-pressed="true"]) > svg { margin: 0; }
 }
-@container wk-bar (max-width: 21rem) {
-  .wk-layouts button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .wk-bar .wk-layouts button > svg:first-child { margin: 0; }
+.wk-layout { display: none; }
+@container wk-bar (max-width: 22.3rem) {
+  .wk-layout { display: inline-flex; }
+  .wk-bar .wk-layouts { display: none; }
 }
 /* Reserve room for search and both actions before naming the other layouts */
 @container wk-bar (min-width: 36rem) and (max-width: 64rem) {
@@ -78,14 +79,10 @@
   .wk-line .wk-query, .searching .wk-line > :not(.wk-query) { display: none; }
   .searching .wk-query { display: flex; flex: 1; }
   .wk-q::-webkit-search-cancel-button { display: none; }
-  @container wk-bar (min-width: 21rem) and (max-width: 29rem) {
+  @container wk-bar (max-width: 29rem) {
     .wk-layouts button span { display: none; }
     .wk-line .wk-layouts button > svg:first-child { margin: 0; }
   }
-}
-/* At a phone's narrow edge use the page insets before scrolling the switch itself */
-@media (max-width: 389px) {
-  .wk-bar:not(.searching) .wk-line { margin-inline: calc(-1 * var(--sp-4)); }
 }
 .wk-add { display: inline-flex; align-items: center; gap: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); font: var(--fs-sm) var(--mono); padding: 0 var(--ctl-px-sm); min-height: var(--ctl-h); cursor: pointer; }
 .wk-add:hover, .wk-add[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
@@ -104,7 +101,17 @@
 .wk-menu button { width: 100%; text-align: start; border: 0; border-radius: var(--sp-1); background: none; color: var(--text); font: var(--fs-ui) var(--sans); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
 .wk-menu button:hover, .wk-menu button:focus-visible { background: var(--accent-soft); }
 .wk-disp { display: grid; gap: var(--sp-2); }
-.wk-disp > label:not(.wk-opt) { font: var(--fs-xs) var(--mono); color: var(--muted); margin: var(--sp-1) 0 calc(-1 * var(--sp-1)); }
+/* The zoom is beside Display on a wide bar, and inside it on a narrow one */
+.wk-line > .zoom { margin-inline-start: auto; }
+.wk-line > .zoom + .wk-display { margin-inline-start: 0; }
+.wk-disp > :is(.zoom, .wk-zoom-l) { display: none; }
+@media (max-width: 959px) {
+  .wk-line > .zoom { display: none; }
+  .wk-disp > .zoom { display: flex; }
+  .wk-disp > .zoom select { flex: 1; }
+  .wk-disp > .wk-zoom-l { display: block; }
+}
+.wk-disp > :is(label:not(.wk-opt), .wk-zoom-l) { font: var(--fs-xs) var(--mono); color: var(--muted); margin: var(--sp-1) 0 calc(-1 * var(--sp-1)); }
 .wk-order { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 .wk-order select { flex: 1 1 auto; min-width: 0; }
 
@@ -222,7 +229,6 @@ button.wk-state:hover { color: var(--accent); background: var(--accent-soft); }
 @media (max-width: 640px) {
   .wk-pop-wrap { position: static; }
   .wk-pop, .wk-display .wk-pop { inset-inline-start: 0; inset-inline-end: 0; max-width: none; min-width: 0; }
-  .wk-tab .row-menu-list { inset-inline: 0; }
 }
 
 

@@ -5,6 +5,9 @@
 ## Unreleased
 
 ### Added
+- Zoom on every board (Projects, All clients, Work), beside its free pan: pinch on a phone or trackpad, Ctrl or Cmd with the wheel, or a percent menu with Fit. A mouse can drag the board by its empty space.
+- The Projects board has the search, phase, and health filters the list has. One button clears every filter, and a view with no match says so and offers the same.
+- A sweep in CI of every filter, sort, and grouping together on phones, every control in every state, and every zoom (`npm run layout:sweep`).
 - A chaos test in CI. It reaches each screen the way people do (a theme saved and changed, a reload, Back, a resized or turned window, midnight, a lost connection, late styles), then loads it fresh and compares every visible element. Any difference fails the run (`npm run layout:chaos`).
 - Layout checks in CI: every screen is measured as every kind of person, in five windows and all four looks, every control is pressed, and the main screens are compared with baseline pictures. Spacing, alignment, overlap, a dead control, or an unplanned change in look fails the run (`layout/README.md`).
 - One row pattern for lists with row separators (Files, People): the icon or avatar sits beside the title, details sit under it on its left edge with one gap, and actions end the row or take a row of their own on a phone, with the same padding above and below so nothing touches a separator.
@@ -81,6 +84,10 @@
 - Search also finds work items by their details.
 
 ### Changed
+- A filter's title stays on its button ("Health") and its list starts with "Any health", so the mark in a list always means a real choice. Prompts such as "Choose an invoice" are no longer rows either.
+- Fields and dropdowns keep one border, corner, and size at rest, open, focused, and filtered. In Safari the open arrow points at its list.
+- A row's or card's "..." menu shows its whole list over the page, where a board or table used to cut it off.
+- Board columns on a phone are sized to the room beside the icon rail, and Work's layouts are one dropdown where five buttons don't fit.
 - On a phone, the chat window sits inside the content area: under the top bar, above the tab bar, beside the rail, with one gap on all four sides. While you type it ends above the keyboard.
 - A late invoice under Needs you shows its due date and how many days late it is, like every other late row.
 - Screens name neon1 as the one who reads, replies, and writes up options, and say what you get. "I" is left to messages from a person.

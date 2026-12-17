@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { flowOf, stagesFor } from "@1neon/domain";
+import { flowOf, stagesFor, type Project } from "@1neon/domain";
 import { Board, PHASE_LANES, inPhases, type BoardBy, type MoveRequest } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
@@ -15,7 +15,11 @@ import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 
 
 // The organization's board; editors can move cards. Inside Projects it leaves the title to that page
-export function Workflow({ embedded = false, by: asked, setBy: setAsked }: { embedded?: boolean; by?: BoardBy; setBy?: (b: BoardBy) => void }) {
+export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, clear }: {
+  embedded?: boolean; by?: BoardBy; setBy?: (b: BoardBy) => void;
+  /** What that page's filters keep, and how to clear them */
+  only?: (p: Project) => boolean; clear?: () => void;
+}) {
   const { org, summary, canWrite } = useOrg();
   const projects = useProjects(org.id);
   const [params] = useSearchParams();
@@ -50,7 +54,8 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked }: { emb
   };
 
   // Archived projects leave the board; until the list answers, the board waits instead of showing empty
-  const live = (projects.data ?? []).filter((p) => !p.archived);
+  const all = (projects.data ?? []).filter((p) => !p.archived);
+  const live = only ? all.filter(only) : all;
   const wait = gate([projects]);
   // Under their NEON phases, or in each workflow's own lanes (one board per workflow in use, in Settings' order)
   const [own, setOwn] = useState(() => readBoardBy());
@@ -63,7 +68,9 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked }: { emb
       {!setAsked && live.length > 0 && <BoardBySwitch by={by} setBy={setBy} />}
       <Stale reads={[projects]} />
       {/* Read-only board for viewers: no onMove */}
-      {wait ?? (live.length === 0 ? (
+      {wait ?? (live.length === 0 && all.length > 0 ? (
+        <Empty text="No project matches." action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />
+      ) : live.length === 0 ? (
         <Empty text="No projects yet." action={canWrite && <Link className="btn btn-primary" to={`/o/${summary.slug}/projects/new`}>New project</Link>} />
       ) : (
         by === "phases" ? (

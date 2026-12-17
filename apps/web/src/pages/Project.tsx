@@ -806,7 +806,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
         })}
         {addable.length > 0 && (
           <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setDraft([...draft, { userId: e.target.value, role: mayName && !draft.some((x) => x.role === "decision_maker") ? "decision_maker" : "stakeholder" }])}>
-            <option value="">+ Add someone…</option>
+            <option value="" hidden>+ Add someone…</option>
             {addable.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
           </select>
         )}

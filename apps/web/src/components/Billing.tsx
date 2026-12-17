@@ -683,7 +683,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
           <>
             <label htmlFor="inv-applies">Reduces</label>
             <select id="inv-applies" value={appliesTo} onChange={(e) => setAppliesTo(e.target.value)} required>
-              <option value="">Choose an invoice</option>
+              <option value="" hidden>Choose an invoice</option>
               {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
             </select>
           </>

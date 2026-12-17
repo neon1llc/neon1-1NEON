@@ -64,7 +64,7 @@ function Row({ item, p, child }: { item: Item; p: WorkLayoutProps; child: boolea
         <button type="button" className="item-open wk-title" data-wk-row onClick={() => p.onOpen(item)}>{item.title}</button>
         {item.archivedAt && <span className="tag">Archived</span>}
         {item.archivedAt && p.operator && <Unarchive item={item} pid={p.project.id} />}
-        {decision && <span className="tag pl-decision">{decision}</span>}
+        {decision && <span className="tag pl-decision" title={decision}>{decision}</span>}
         {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
         {shows("labels") && labels.length > 0 && (
           <span className="wk-labels">{labels.map((l) => <span key={l.id} className="wk-label"><i style={{ background: LABEL_COLOR[l.color] }} aria-hidden="true" />{l.name}</span>)}</span>

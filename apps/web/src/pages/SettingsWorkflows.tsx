@@ -183,14 +183,14 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
       {canAdmin && openMap && !openMap.flow && (
         ownFlows.length === 0 ? <p className="helper">Duplicate a workflow first; blueprints link to workflows of your own.</p> : (
           <form className="map-to" onSubmit={(e) => { e.preventDefault(); if (to.flow && to.type) mapTo(openMap.id, to.flow, to.type); }}>
-            <label>Link to<select value={to.flow} required onChange={(e) => setTo({ ...to, flow: e.target.value })}><option value="">Workflow</option>{ownFlows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-            <select aria-label="Project type" value={to.type} required onChange={(e) => setTo({ ...to, type: e.target.value })}><option value="">Project type</option>{MAPPED.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
+            <label>Link to<select value={to.flow} required onChange={(e) => setTo({ ...to, flow: e.target.value })}><option value="" hidden>Workflow</option>{ownFlows.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
+            <select aria-label="Project type" value={to.type} required onChange={(e) => setTo({ ...to, type: e.target.value })}><option value="" hidden>Project type</option>{MAPPED.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
             <button className="btn btn-primary btn-sm" type="submit"><Link2 size={14} aria-hidden /> Link</button>
           </form>
         )
       )}
       {canAdmin && "flow" in shown && !isBuiltIn(shown.flow) && shown.type !== "blank" && !openMap && unmapped.length > 0 && (
-        <label className="map-to">Link here<select value="" onChange={(e) => e.target.value && mapTo(e.target.value, shown.flow, shown.type)}><option value="">Choose an unlinked blueprint</option>{unmapped.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
+        <label className="map-to">Link here<select value="" onChange={(e) => e.target.value && mapTo(e.target.value, shown.flow, shown.type)}><option value="" hidden>Choose an unlinked blueprint</option>{unmapped.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select></label>
       )}
       {openMap && canAdmin && <label className="map-to">Target date, days after start<input inputMode="numeric" style={{ width: 90 }} placeholder="None" value={openMap.targetDays ?? ""} onChange={(e) => setMap(openMap.id, { targetDays: e.target.value ? Math.max(1, Math.min(1095, Number(e.target.value) || 1)) : undefined })} /></label>}
       {openMap && (canAdmin || people.length > 0) && (
@@ -206,7 +206,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
               </div>
             );
           })}
-          {canAdmin && free.length > 0 && people.length < 20 && <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setPeople([...people, { userId: e.target.value, role: "stakeholder" }])}><option value="">Add a person…</option>{free.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}</select>}
+          {canAdmin && free.length > 0 && people.length < 20 && <select aria-label="Add a person" value="" onChange={(e) => e.target.value && setPeople([...people, { userId: e.target.value, role: "stakeholder" }])}><option value="" hidden>Add a person…</option>{free.map((m) => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}</select>}
         </div>
       )}
       {openFlow ? (

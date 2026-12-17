@@ -617,7 +617,7 @@ export function Trail({ full, up, short, extra }: { full: ReactNode; up?: { labe
   return (
     <span className="trail">
       <span className="trail-full">{full}</span>
-      {up ? <Link className="trail-up" to={up.to} aria-label={`Back to ${up.label}`}><Arr /><span className="trail-word">{up.label}</span></Link> : short && <span className="trail-short">{short}</span>}
+      {up ? <Link className="trail-up" to={up.to} aria-label={`Back to ${up.label}`}><Arr mixed /><span className="trail-word">{up.label}</span></Link> : short && <span className="trail-short">{short}</span>}
       {extra}
     </span>
   );
