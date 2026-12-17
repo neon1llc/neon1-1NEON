@@ -33,9 +33,9 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
   if (r.steps.decide) return null;
   const base = `/o/${slug}/projects/${p.key}`;
   // Where each part is written: the basics on this page, the example and people in Needs, measures in Observe
+  const here = (id: OutlinePart) => canWrite && (id === "what" || id === "done" || id === "limits");
   const where = (id: OutlinePart) => {
-    if (!canWrite) return null;
-    if (id === "what" || id === "done" || id === "limits") return <Act icon={Pencil} label={id === "limits" ? "Set a target date" : "Write it here"} run={onEditBasics} />;
+    if (!canWrite || here(id)) return null;
     if (id === "measure") return <Link className="small" to={`${base}/${layerSlug("observation")}`}>Add in Observe</Link>;
     return <Link className="small" to={`${base}/${layerSlug("needs")}`}>Answer in Needs</Link>;
   };
@@ -61,6 +61,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
                       {!done && <span className="small"> Add {part.tip}. {where(part.id)}</span>}
                       <span className="small muted ready-carries">{OUTLINE_CARRIES[part.id]}</span>
                     </span>
+                    {!done && here(part.id) && <Act icon={Pencil} label={part.id === "limits" ? "Set a target date" : "Write it here"} run={onEditBasics} />}
                   </li>
                 );
               })}

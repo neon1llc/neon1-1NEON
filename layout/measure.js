@@ -616,6 +616,21 @@
       if (b.top < a.bottom && a.top < b.bottom && b.left - a.right < 4) note("counts-touch", counts, `${r2(b.left - a.right)}px after ${name(before)}`);
     }
   }
+  // A round button in a row or a head never sits on the words around it
+  function actsClear() {
+    for (const act of document.querySelectorAll(".act:not(.open)")) {
+      const home = act.closest("li, tr, .card-head, .card, section");
+      if (!home || !visible(act)) continue;
+      const a = rect(act), words = document.createTreeWalker(home, NodeFilter.SHOW_TEXT);
+      while (words.nextNode()) {
+        const t = words.currentNode;
+        if (!t.data.trim() || act.contains(t) || !visible(t.parentElement)) continue;
+        const range = document.createRange(); range.selectNodeContents(t);
+        const hit = [...range.getClientRects()].find((q) => Math.min(q.right, a.right) - Math.max(q.left, a.left) > 2 && Math.min(q.bottom, a.bottom) - Math.max(q.top, a.top) > 4);
+        if (hit) { note("button-on-words", act, `covers "${t.data.trim().slice(0, 30)}"`); break; }
+      }
+    }
+  }
   // A check box or a radio button is as wide as it is tall, whatever form or menu it sits in
   // One kept for a screen reader alone, under a chip that shows its state, has no shape to keep
   function boxesSquare() {
@@ -687,6 +702,7 @@
       cardStacks();
       boxesSquare();
       countsApart();
+      actsClear();
       chatFit();
       return { findings: found.slice(), parts: parts(shared), tokens: tk };
     },

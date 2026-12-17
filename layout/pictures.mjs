@@ -35,10 +35,11 @@ async function picture(page, width, height) {
   await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{16}\b/g, "0".repeat(16)); });
   const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll("html, body, main, main *")].filter((e) => !e.closest("details:not([open]) > :not(summary)")).map((e) => e.scrollHeight)));
   const grown = Math.min(Math.max(tall + 160, height), 5000);
-  // Cards are capped by the window's height, and a browser can announce the new one late or not at all, so it is asked again
+  // Cards are capped by the window's height, and a browser can announce the new one late or not at all, so it is asked again.
+  // A case with the keyboard up holds its own visible height, so only the window's is waited for
   for (let tries = 1; ; tries++) {
     await page.setViewportSize({ width, height: grown });
-    const told = await page.waitForFunction((h) => innerHeight === h && (!window.visualViewport || Math.round(visualViewport.height) === h), grown, { timeout: 10_000 }).then(() => true, () => false);
+    const told = await page.waitForFunction((h) => innerHeight === h && (!window.visualViewport || Object.hasOwn(visualViewport, "height") || Math.round(visualViewport.height) === h), grown, { timeout: 10_000 }).then(() => true, () => false);
     if (told) break;
     if (tries === 3) throw new Error(`its window never grew to ${grown}px`);
     await page.setViewportSize({ width, height });

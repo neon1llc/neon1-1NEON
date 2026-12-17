@@ -983,14 +983,14 @@ details.faq p { margin: 0 0 var(--sp-3); }
 .card-head:has(> :is(.card-h, .section-h)) { font-size: var(--fs-md); line-height: 1.25; }
 .card-head > :is(.card-h, .section-h) { margin: 0; }
 /* An action in a line of text takes the line's height, so a head or a message is as tall with one as without */
-:is(.card-head, .s-head, .card-h, .section-h, td, .ready-parts .small) > .act-slot { margin-block: calc((1lh - var(--act-h)) / 2); }
+:is(.card-head, .s-head, .card-h, .section-h, td) > .act-slot { margin-block: calc((1lh - var(--act-h)) / 2); }
 .s-head > .act-slot { margin-inline-start: auto; align-self: center; }
 /* A message's ... menu sits in the card's top right corner, so it is in one place whatever the words do */
 .stream .s-body:has(> .s-head > .row-menu) { position: relative; }
 .s-head > .row-menu { position: absolute; top: var(--sp-1); right: var(--sp-1); } /* level with the name */
 @media (pointer: coarse) { .s-head > .row-menu { top: 0; right: 0; } }
 .s-head:has(> .row-menu) { padding-inline-end: var(--ctl-h-sm); }
-:is(td, .ready-parts .small) > .act-slot { vertical-align: middle; }
+td > .act-slot { vertical-align: middle; }
 .card-head .icon-act { margin: calc(-1 * var(--sp-1)) calc(-1 * var(--sp-1)) 0 0; flex: none; }
 .btn-danger { display: inline-flex; align-items: center; gap: var(--sp-1); }
 .item .title.is-done { color: var(--muted); }
@@ -2942,7 +2942,8 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .readiness .tick { width: 20px; height: 20px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); display: grid; place-items: center; color: var(--accent-ink); }
 .readiness .tick.on { background: var(--accent); border-color: var(--accent); }
 .ready-parts { list-style: none; margin: var(--sp-2) 0 0 var(--sp-6); padding: 0; display: grid; gap: var(--sp-2); }
-.ready-parts li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2); align-items: start; }
+.ready-parts li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; }
+.ready-parts .act-slot { align-self: center; }
 .ready-parts .tick { width: 16px; height: 16px; }
 /* Each mark sits on the middle of its first line, however many lines follow */
 :is(.ready-steps > li, .ready-parts li, .ready-path li) > .tick { margin-top: calc((1lh - 20px) / 2); }

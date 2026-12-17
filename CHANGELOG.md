@@ -209,6 +209,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- The pencil beside an unanswered Outline question covered the words around it on a phone. It sits at the row's right end now, and the layout check fails any round button on top of words.
 - The counts on Home's calendar stand a step from the month button they touched.
 - The closeout record says the client's note once when one signature accepts every handover step.
 - Plan counts only tasks, milestones, and changes as work that isn't in a deliverable.
