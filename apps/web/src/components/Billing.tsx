@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project } from "@1neon/domain";
+import { AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project } from "@1neon/domain";
 import { Act } from "./Act.tsx";
 import { Trash2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -529,6 +529,8 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
         const paidOn = on.filter(received).map((i) => PaymentFields.parse(i.fields));
         const clearing = on.filter((i) => i.status === "pending");
         const payable = payableOn(inv, items);
+        // A disputed part waits for its answer, so Pay asks only for the rest
+        const due = undisputedOn(inv, items);
         const failed = failedOn(inv, items);
         return (
           <div key={inv.id} className={`item invoice-row is-${state}`} id={`item-${inv.id}`}>
@@ -550,9 +552,9 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
               </div>
               <div className="line" style={{ marginTop: "var(--sp-1)" }}>
                 {/* The client pays what's left; neon1 manages its drafts and records what arrives */}
-                {payable > 0 && (!me.operator || own) && <button className="btn btn-primary btn-sm" onClick={() => void pay(inv)}>{failed ? "Pay again: " : "Pay "}{money(payable)}</button>}
+                {due > 0 && (!me.operator || own) && <button className="btn btn-primary btn-sm" onClick={() => void pay(inv)}>{failed ? "Pay again: " : "Pay "}{money(due)}</button>}
                 {/* neon1 in a client's organization: the client pays from here; neon1 can send them the page */}
-                {payable > 0 && me.operator && !own && <button className="btn btn-ghost btn-sm" onClick={() => void copyLink(inv)}>Copy the pay link</button>}
+                {due > 0 && me.operator && !own && <button className="btn btn-ghost btn-sm" onClick={() => void copyLink(inv)}>Copy the pay link</button>}
                 {/* The demo has no bank, so the visitor plays it: the transfer clears, or is refused */}
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}

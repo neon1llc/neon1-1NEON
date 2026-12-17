@@ -14,7 +14,7 @@ import {
   MetricFields,
   isFinished,
   metricReached,
-  payableOn,
+  undisputedOn,
   priceOf,
   RECORD_KINDS,
   type DocumentRecord,
@@ -140,7 +140,7 @@ export function statusReport(
   const dueInvoices = items.flatMap((item) => {
     if (item.kind !== "invoice" || item.status === "draft" || item.status === "void") return [];
     const due = String(item.fields.dueDate ?? "");
-    const amount = payableOn(item, items);
+    const amount = undisputedOn(item, items);
     if (!due || due > today || amount <= 0) return [];
     const state = invoiceState(item, items, today);
     return [{ title: String(item.fields.number ?? item.title), dueDate: due, amount: dollars(amount), state: state.replaceAll("_", " ") }];

@@ -19,12 +19,14 @@ const SIGN = { typedName: "Priya Raman", consent: true };
 const OP = "pradeep@neon1.tech";
 let repo: Repo;
 let app: ReturnType<typeof createApp>;
+let payments: MemoryPayments;
 let s: Awaited<ReturnType<typeof seed>>;
 
 beforeEach(async () => {
   repo = new Repo(new MemoryTable());
   s = await seed(repo, OP);
-  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage(), payments: new MemoryPayments(), records: new MemoryRecords() });
+  payments = new MemoryPayments();
+  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage(), payments, records: new MemoryRecords() });
 });
 
 async function call(as: string, method: string, path: string, body?: unknown) {
@@ -147,6 +149,16 @@ describe("invoice disputes", () => {
     expect(invoiceState(inv, items, "2099-01-01")).toBe("overdue");
     const whole = { ...inv, fields: { ...inv.fields, dispute: { ...(inv.fields.dispute as object), cents: 225_000 } } };
     expect(invoiceState(whole, items, "2099-01-01")).toBe("open");
+    // Pay and Home ask only for the part that isn't in dispute
+    const asks = async () => ((await call(s.raj.email, "GET", `/t/${s.acme.id}/workspace`)).json.waiting as { action: string; itemId: string; title: string }[]).find((w) => w.action === "pay" && w.itemId === deposit.id)?.title;
+    expect(await asks()).toContain("$1,750");
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${deposit.id}/pay`)).status).toBe(200);
+    expect(payments.sessions.at(-1)?.amountCents).toBe(175_000);
+    // With all that's left in dispute, there's nothing to pay until neon1 answers
+    await repo.table.write([repo.itemOp(whole, { version: inv.version })]);
+    expect(await asks()).toBeUndefined();
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${deposit.id}/pay`)).json.error).toBe("disputed");
+    await repo.table.write([repo.itemOp(inv, { version: inv.version })]);
     const answered = await call(OP, "POST", `${url}/resolve`, { version: inv.version, note: "Credited the second line" });
     expect(answered.json.fields.dispute.resolved).toMatchObject({ note: "Credited the second line" });
   });

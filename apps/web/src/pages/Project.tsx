@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, ChangeFields, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, payableOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { atEnd, ChangeFields, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -325,15 +325,15 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const unissued = !approved && proposed.length > 0 && (!cur || changedSince(cur.p, items).any);
   // Money first once anything is billed: the client's open invoices, neon1's drafts to check and issue
   const today = todayIn(org.timeZone);
-  // (an invoice a bank payment already covers asks for nothing while the transfer clears)
-  const owed = items.filter((i) => i.kind === "invoice" && payableOn(i, items) > 0);
+  // (an invoice a bank payment already covers, or a disputed amount, asks for nothing until it's settled)
+  const owed = items.filter((i) => i.kind === "invoice" && undisputedOn(i, items) > 0);
   const drafts = items.filter((i) => i.kind === "invoice" && i.status === "draft");
   const overdue = owed.filter((i) => invoiceState(i, items, today) === "overdue");
   if (!me.operator && owed.length) {
     const refused = owed.find((i) => failedOn(i, items));
     const first = refused ?? overdue[0] ?? owed[0]!;
     const f = InvoiceFields.parse(first.fields);
-    text = <>{refused ? <>The bank payment on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(payableOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}</>;
+    text = <>{refused ? <>The bank payment on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}</>;
     action = { to: `${base}/execute#billing`, label: "See and pay" };
   } else if (me.operator && drafts.length) {
     text = <>{drafts.length === 1 ? `A ${String(drafts[0]!.fields.type)} invoice is` : `${drafts.length} invoices are`} drafted. Check {drafts.length === 1 ? "it" : "them"}, then issue.</>;

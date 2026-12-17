@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { InvoiceFields, PaymentFields, balanceOf, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { InvoiceFields, PaymentFields, balanceOf, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -56,6 +56,8 @@ export function InvoicePage() {
   const payments = on.filter(received).map((i) => PaymentFields.parse(i.fields));
   const clearing = on.filter((i) => i.status === "pending").map((i) => PaymentFields.parse(i.fields));
   const payable = payableOn(it, items);
+  // A disputed part waits for its answer, so Pay asks only for the rest
+  const due = undisputedOn(it, items);
   const failed = failedOn(it, items);
   const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.appliesTo === it.id).map((i) => InvoiceFields.parse(i.fields));
   const reduces = f.appliesTo ? items.find((i) => i.id === f.appliesTo) : undefined;
@@ -82,7 +84,7 @@ export function InvoicePage() {
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
       <DocTools label="Invoice actions" back={{ to: `${base}/execute#billing`, label: "Back to invoices" }}>
-        {!me.operator && f.type !== "credit" && it.status === "issued" && payable > 0 && <button type="button" className="btn btn-primary btn-sm" onClick={() => void pay(it)}>{failed ? "Pay again: " : "Pay "}{money(payable)}</button>}
+        {!me.operator && f.type !== "credit" && it.status === "issued" && due > 0 && <button type="button" className="btn btn-primary btn-sm" onClick={() => void pay(it)}>{failed ? "Pay again: " : "Pay "}{money(due)}</button>}
       </DocTools>
       {payPage}
       {/* A bank payment on its way, or one the bank refused, is said before anything else */}

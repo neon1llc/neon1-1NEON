@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, payableOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -150,8 +150,9 @@ export function workspaceRoutes(app: App, k: Kit) {
       // Money first: each invoice with a balance waits on the client; each draft waits on neon1
       for (const i of items.filter((x) => x.kind === "invoice")) {
         if (actor.operator && i.status === "draft") waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Check and issue the draft: ${i.title.toLowerCase()}`, kind: "invoice", action: "issue" });
-        // A bank payment on its way already covers its part; one the bank refused is said plainly
-        const left = actor.operator || isOwnOrg(t.slug) ? 0 : payableOn(i, items);
+        // A bank payment on its way already covers its part, and a disputed part waits for its answer;
+        // a payment the bank refused is said plainly
+        const left = actor.operator || isOwnOrg(t.slug) ? 0 : undisputedOn(i, items);
         if (left > 0) {
           const f = InvoiceFields.parse(i.fields);
           const overdue = invoiceState(i, items, today) === "overdue";

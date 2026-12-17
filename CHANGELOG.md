@@ -196,6 +196,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- While part of an invoice is in dispute, Next step, Home, the status report, and **Pay** ask only for the rest, as the overdue reminder does. With everything left in dispute, nothing is asked for until neon1 answers.
 - A tab left open past midnight draws its dates again on the new day, once nothing is being typed.
 - A screen whose data can't load says so and offers Try again, and a long wait says it's still loading. One whose code fails to download is fetched again, and Try again reloads the page for it.
 - On a phone, short links that stand alone (Plan, View all, Choose what reaches you, Copy a link) take a full fingertip. They look the same.
