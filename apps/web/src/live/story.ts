@@ -107,7 +107,6 @@ export async function listenNotes() {
  * not a quote (lib/scenarios.ts)
  */
 export async function proposeOptions() {
-  await nameDecider();
   await moveTo("propose");
   for (const [n, { title, body, fields }] of S.options.entries()) {
     const o = await add("option", title, { body, fields });
@@ -120,7 +119,8 @@ export async function proposeOptions() {
   await moveTo("decide");
 }
 
-/** She's named as the project's decision maker, as an admin of her organization, so Kickoff finds it settled */
+/** She's named as the project's decision maker, as an admin of her organization, so Kickoff finds it settled. It needs the
+ * second step of sign-in, so only the full story, where she has one, does it */
 async function nameDecider() {
   const { t, p } = await project();
   if (p.people.some((x) => x.role === "decision_maker")) return;
@@ -489,6 +489,7 @@ export const STORY: Section[] = [
     run: async (s) => {
       await s.say(live === 1 ? "Pradeep writes up his recommendation, with its price and what it gets her" : `Pradeep writes ${optionsWord}, each with its price and what it gets her${S.declined.length ? ", and sets one aside" : ""}`);
       await s.others(async () => {
+        await nameDecider();
         await proposeOptions();
       }, 1200, `Pradeep proposed ${optionsWord}`);
       await s.click(".bell-btn", 1400);
