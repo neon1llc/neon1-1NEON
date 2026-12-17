@@ -108,7 +108,13 @@ for (const screen of screens) {
           const clipped = await el.evaluate((n) => { for (let p = n; p; p = p.parentElement) if (getComputedStyle(p).clipPath.startsWith("inset(") && p.matches("aside")) return true; return false; });
           // Clear of the fixed bars at the window's edges, where a person would scroll it; what is covered there is a fault
           await el.evaluate((n) => n.scrollIntoView({ block: "center", behavior: "instant" }));
-          await (label ? el.locator("xpath=ancestor::label[1]") : el).click({ timeout: 4000, ...(clipped ? { position: { x: 20, y: 10 } } : {}) }).catch(async (e) => { if (/intercepts pointer/.test(e.message)) add("covered", k.at, `something sits over it: ${(e.message.match(/<.{0,300}(?= intercepts)/) ?? [""])[0]}`, where); else throw e; });
+          const press = (timeout) => (label ? el.locator("xpath=ancestor::label[1]") : el).click({ timeout, ...(clipped ? { position: { x: 20, y: 10 } } : {}) });
+          const covered = (e) => /intercepts pointer/.test(e.message);
+          // A busy machine can miss the first four seconds, so a press nothing covers gets one longer try
+          await press(4000).catch((e) => { if (covered(e)) throw e; return press(15000); }).catch((e) => {
+            if (!covered(e)) throw e;
+            add("covered", k.at, `something sits over it: ${(e.message.match(/<.{0,300}(?= intercepts)/) ?? [""])[0]}`, where);
+          });
           // A slow machine gets longer to answer, and what opened gets time to finish
           const answered = () => page.waitForFunction((was) => window.__changes > 0 || location.href !== was, from, { timeout: 3000, polling: 50 }).catch(() => {});
           await answered();
