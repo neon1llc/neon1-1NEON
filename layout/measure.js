@@ -213,7 +213,8 @@
           q = side === "previousSibling" ? rects.pop() : rects[0];
         }
         if (!q || Math.min(q.bottom, r.bottom) - Math.max(q.top, r.top) < r.height / 2) continue; // on another line
-        const gap = side === "previousSibling" ? r.left - q.right : q.left - r.right;
+        // Inside a zoomed sheet a gap is drawn at the sheet's percent and checked as it was set
+        const gap = (side === "previousSibling" ? r.left - q.right : q.left - r.right) / (el.currentCSSZoom ?? 1);
         if (gap < -2) continue;
         const host = css(el.parentElement);
         if (gap < 2) { if (!el.parentElement.matches(".joined, .wk-pill, [role=tablist], [role=group]")) note("gap-touching", el, `${r2(gap)}px from what is beside it`); }
@@ -440,12 +441,14 @@
   }
   // Cards stacked in one column never touch, and the gap between them is the same all the way down
   function cardStacks() {
+    // A row can keep the class without a card's edge, fill, or shadow
+    const boxed = (el) => { const s = css(el); return el.matches(".card") && (px(s.borderLeftWidth) > 0 || !clear(s.backgroundColor) || s.boxShadow !== "none"); };
     for (const host of new Set(all(".card").map((c) => c.parentElement))) {
       const kids = [...host.children].filter((k) => visible(k) && !floats(k) && !css(k).float.match(/left|right/));
       const gaps = [];
       for (let i = 1; i < kids.length; i++) {
         const a = rect(kids[i - 1]), b = rect(kids[i]);
-        if (!kids[i].matches(".card") || !kids[i - 1].matches(".card") || Math.abs(a.left - b.left) > 1 || b.top < a.bottom - 1) continue;
+        if (!boxed(kids[i]) || !boxed(kids[i - 1]) || Math.abs(a.left - b.left) > 1 || b.top < a.bottom - 1) continue;
         gaps.push([b.top - a.bottom, kids[i]]);
       }
       for (const [g, el] of gaps) if (g < 4) note("cards-touching", el, `${r2(g)}px under the card above it`);
@@ -511,7 +514,7 @@
       const h = rect(row);
       for (const c of row.children) {
         const cs = css(c);
-        if (/absolute|fixed/.test(cs.position) || !visible(c) || px(cs.marginTop) < 0 || px(cs.marginBottom) < 0 || !textInk(c).length) continue;
+        if (/absolute|fixed|sticky/.test(cs.position) || !visible(c) || px(cs.marginTop) < 0 || px(cs.marginBottom) < 0 || !textInk(c).length) continue;
         const r = rect(c), off = Math.max(h.top - r.top, r.bottom - h.bottom);
         if (off > 1) note("past-its-row", c, `${r2(off)}px above or below the ${name(row)} that holds it`);
       }
@@ -592,6 +595,26 @@
     }
   }
 
+  // An open menu ends above the phone's tab bar (or inside its dialog) and scrolls within itself, so its last row can be reached
+  function menusEnd() {
+    const bar = [...document.querySelectorAll(".tabbar")].find(visible);
+    for (const menu of document.querySelectorAll(".wk-pop, .vm-panel, .bell-list, .row-menu-list")) {
+      if (!visible(menu)) continue;
+      const r = rect(menu), dialog = menu.closest("dialog"), side = menu.closest(".side");
+      const end = dialog ? rect(dialog).bottom : bar && !side && rect(bar).top > r.top ? rect(bar).top : innerHeight;
+      // The shortest a menu gets is a few rows, where a press low on the page leaves less room than that
+      if (r.bottom > end + INK && r.height > 121 && r.top < end) note("menu-under-bar", menu, `${r2(r.bottom - end)}px of it is under what covers the foot of the screen`);
+      if (menu.scrollWidth > menu.clientWidth + 1) note("menu-cut-sideways", menu, `${menu.scrollWidth - menu.clientWidth}px of it is past its side`);
+    }
+  }
+  // A check box or a radio button is as wide as it is tall, whatever form or menu it sits in
+  function boxesSquare() {
+    for (const box of document.querySelectorAll("input:is([type=checkbox], [type=radio]):not([role=switch])")) {
+      if (!visible(box) || px(css(box).opacity) === 0) continue;
+      const r = rect(box);
+      if (Math.abs(r.width - r.height) > INK) note("box-not-square", box, `drawn ${r2(r.width)} by ${r2(r.height)}px`);
+    }
+  }
   // On a phone the chat window sits inside the content area: one gap to the top bar, the tab bar, the rail, and the window's edge.
   // With the keyboard up, the window and the box being typed in stay above it
   function chatFit() {
@@ -650,6 +673,8 @@
       arrowsAlone();
       cardRhythm();
       cardStacks();
+      menusEnd();
+      boxesSquare();
       chatFit();
       return { findings: found.slice(), parts: parts(shared), tokens: tk };
     },

@@ -272,7 +272,7 @@ async function controls(screen) {
           // A window over the page keeps its dropdowns out of reach, as it should
           if (await s.evaluate((el) => { const r = el.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!document.querySelector("[aria-modal='true'], dialog[open], .bell-list") && !el.contains(hit); })) continue;
           const rest = await s.evaluate(shape);
-          await (touch ? s.tap() : s.click()); await page.waitForTimeout(60); states++;
+          await (touch ? s.tap({ timeout: 15000 }) : s.click({ timeout: 15000 })); await page.waitForTimeout(60); states++;
           const on = await s.evaluate(shape);
           const label = await s.evaluate((el) => el.getAttribute("aria-label") ?? el.labels?.[0]?.childNodes[0]?.textContent.trim() ?? el.id);
           for (const k of ["size", "border", "corners"]) if (rest[k] !== on[k]) add("open-reshapes", `"${label}": ${k} ${rest[k]} becomes ${on[k]}`, at);
