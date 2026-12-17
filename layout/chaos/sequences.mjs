@@ -11,6 +11,9 @@ export const TRIGGERS = {
   menu: "button.menu-btn:visible", search: ".search-btn:visible", help: ".help-btn:visible", pages: "button[aria-label=Pages]:visible",
   bell: ".bell-btn:visible", view: ".vm-btn:visible", display: "button.wk-add:has-text('Display'):visible", item: "button.item-open:visible", neo: ".n1chat-launch:visible",
 };
+// One page for each stylesheet that loads on its own: the printed sheet, Work's layouts, the plan, and the item panel
+const SRC = "/o/matris/projects/SRC-1";
+const TOUR = [`${SRC}/proposal`, `${SRC}/work?layout=board`, `${SRC}/work?layout=calendar`, `${SRC}/plan`];
 export const LOOKS = ["matrix-dark", "matrix-light", "sentinel-dark", "sentinel-light"];
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const style = (look) => look.split("-")[0], mode = (look) => look.split("-")[1];
@@ -136,6 +139,23 @@ export const SEQUENCES = [
   { id: "history:bfcache",
     async run(t) { await t.page.goto(t.base + PLAIN); await t.page.goBack(); await settle(t.page); await pause(500); return { path: await t.hash() }; } },
   { id: "print", async run(t) { await t.page.emulateMedia({ media: "print" }); await pause(300); await t.page.emulateMedia({ media: "screen" }); await pause(500); return {}; } },
+
+  // --- Styles ---
+  // Pages bring their own stylesheets when first opened, and those stay for the rest of the visit. After one page of each kind,
+  // this screen and what opens over it must still look as they do in a visit that never went there. Search is left out: it lists
+  // the projects just seen, so it differs by design
+  ...[null, "help", "item", "view", "display"].map((o) => ({
+    id: `styles:tour${o ? `>${o}` : ""}`, core: o === null || o === "help" || o === "item",
+    async run(t) {
+      if (o) await t.need(o);
+      const home = await t.hash();
+      for (const stop of TOUR) { await t.page.evaluate((x) => { location.hash = x; }, stop); await settle(t.page); await pause(400); }
+      await t.page.evaluate((x) => { location.hash = x; }, home); await settle(t.page); await pause(400);
+      const show = async (p) => { if (o) { await p.locator(TRIGGERS[o]).first().click(); await pause(1000); } };
+      await show(t.page);
+      return { path: home, after: show };
+    },
+  })),
 
   // --- Size ---
   { id: "size:rotate", core: true,
