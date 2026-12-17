@@ -61,7 +61,7 @@ export function Sheet({ kind, who, title, amount, line, sweep = false, foot, add
   // The footer's faces are only drawn in the page margin, which does not start their download: ask for them while the sheet is open
   useEffect(() => { void document.fonts?.load(`500 8pt "JetBrains Mono"`); void document.fonts?.load(`italic 600 9pt Figtree`); }, []);
   return (
-    <article className={`sheet ${className}`.trim()} aria-labelledby="sheet-h1">
+    <article className={`doc-sheet ${className}`.trim()} aria-labelledby="sheet-h1">
       <header className="sh-head">
         <div className="sh-top">
           <span className="sh-logo" dangerouslySetInnerHTML={{ __html: LOGO }} />

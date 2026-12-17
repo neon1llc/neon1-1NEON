@@ -39,4 +39,20 @@ describe("printing", () => {
     const frame = printBlocks(app).join("\n");
     expect(frame).toMatch(/html, body[^{]*\{[^}]*background: #fff/);
   });
+  it("prints in the light colors from a dark look, whose colors are for a screen", () => {
+    for (const name of ["app.css", "sentinel.css"]) {
+      const css = readFileSync(join(__dirname, name), "utf8");
+      for (const m of css.matchAll(/:root[^{}]*data-theme="(?:matrix|device)"[^{}]*\{\s*color-scheme: dark/g)) {
+        const before = css.slice(0, m.index).trimEnd();
+        expect(before.split("\n").at(-1), `${name}: ${m[0].slice(0, 60)}`).toMatch(/^@media screen/);
+      }
+    }
+  });
+  it("gives the document sheet a class of its own, so opening a proposal never restyles another part", () => {
+    const sheet = readFileSync(join(__dirname, "sheet.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = [...sheet.matchAll(/(?:^|[{}])\s*([^{}@]+)\{/g)].map((m) => m[1]!.trim()).filter(Boolean);
+    expect(selectors.length).toBeGreaterThan(50);
+    for (const list of selectors) for (const one of list.split(/,(?![^(]*\))/)) expect(one.trim()).toMatch(/^\.doc-sheet/);
+    expect(app).not.toMatch(/\.doc-sheet\b/);
+  });
 });

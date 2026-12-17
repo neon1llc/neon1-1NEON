@@ -4,7 +4,8 @@
  * keep existing awake/matrix layout rules, while data-style (or data-site-style) selects sentinel. */
 
 /* ---- Tokens ---- */
-:root[data-style="sentinel"][data-theme="awake"] {
+/* The light colors, which are also what either look prints in: the dark ones below are for a screen */
+:root[data-style="sentinel"]:is([data-theme="awake"], [data-theme="matrix"]) {
   color-scheme: only light;
   --paper: #F2F4F2; --void: #F2F4F2; --ink: #18271D; --m-ink: #18271D; --m-ink-soft: #384D3F; --m-muted: #526858; --m-faint: #5B705F;
   --bg: #F2F4F2; --frame: #E7EFE6; --panel: #FCFDFB; --text: #18271D; --muted: #526858; --faint: #526858;
@@ -13,14 +14,16 @@
   --amber: #8A5300; --red: #B3261E; --ok: #18692C;
   --l1: #174B27; --l2: #246F38; --l3: #2F7A42; --l4: #337D46; --badge-ink: #F2F4F2;
 }
-:root[data-style="sentinel"][data-theme="matrix"] {
-  color-scheme: dark;
-  --paper: #0F0A0D; --void: #0F0A0D; --ink: #F2F4F2; --m-ink: #F2F4F2; --m-ink-soft: #D3D9D4; --m-muted: #B2BDB4; --m-faint: #9AA89C;
-  --bg: #0F0A0D; --frame: #0A0608; --panel: #1A1412; --text: #F2F4F2; --muted: #B2BDB4; --faint: #9AA89C;
-  --line: rgb(242 244 242 / .14); --line-strong: rgb(242 244 242 / .5); --field-line: rgb(242 244 242 / .5);
-  --accent: #79CF91; --accent-ink: #0F0A0D; --accent-soft: rgb(121 207 145 / .1); --focus: #79CF91; --shadow: var(--lift-1);
-  --amber: #E8B35A; --red: #FF9A8F; --ok: #7CC59A; --info: #7FB2E6;
-  --l1: #56AB70; --l2: #72BF89; --l3: #91D3A4; --l4: #B2E5BF; --badge-ink: #0F0A0D;
+@media screen {
+  :root[data-style="sentinel"][data-theme="matrix"] {
+    color-scheme: dark;
+    --paper: #0F0A0D; --void: #0F0A0D; --ink: #F2F4F2; --m-ink: #F2F4F2; --m-ink-soft: #D3D9D4; --m-muted: #B2BDB4; --m-faint: #9AA89C;
+    --bg: #0F0A0D; --frame: #0A0608; --panel: #1A1412; --text: #F2F4F2; --muted: #B2BDB4; --faint: #9AA89C;
+    --line: rgb(242 244 242 / .14); --line-strong: rgb(242 244 242 / .5); --field-line: rgb(242 244 242 / .5);
+    --accent: #79CF91; --accent-ink: #0F0A0D; --accent-soft: rgb(121 207 145 / .1); --focus: #79CF91; --shadow: var(--lift-1);
+    --amber: #E8B35A; --red: #FF9A8F; --ok: #7CC59A; --info: #7FB2E6;
+    --l1: #56AB70; --l2: #72BF89; --l3: #91D3A4; --l4: #B2E5BF; --badge-ink: #0F0A0D;
+  }
 }
 /* The accent stands in for every green and neon the shared and app styles still name */
 :root[data-style="sentinel"] { --leaf: #39AB56; --brand: var(--accent); --mark: var(--accent); --deep: var(--accent); --neon: var(--accent); --glow: var(--accent); --mid: var(--accent); --mono: var(--sans); }

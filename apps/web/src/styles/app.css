@@ -46,19 +46,21 @@
 :root:not([data-style="sentinel"])[data-theme="matrix"] { --lift-1: inset 0 1px 0 rgb(108 255 168 / .1), 0 0 0 1px rgb(108 255 168 / .05), 0 12px 28px -14px rgb(108 255 168 / .22); --lift-2: inset 0 1px 0 rgb(108 255 168 / .16), 0 0 0 1px rgb(108 255 168 / .1), 0 16px 34px -14px rgb(108 255 168 / .32); }
 
 /* Matrix (dark) only by choice: data-theme="device" follows a dark device setting, data-theme="matrix"
-   always applies, and no choice at all stays awake */
-@media (prefers-color-scheme: dark) {
+   always applies, and no choice at all stays awake. Paper is white, so a page prints in the light colors whatever the look */
+@media screen and (prefers-color-scheme: dark) {
   :root[data-theme="device"] { color-scheme: dark; --bg: #0F0A0D; --frame: var(--void); --panel: #15100F; --text: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC);
     --line: rgba(0, 255, 65, .14); --line-strong: rgba(0, 255, 65, .3); --accent: var(--neon); --accent-ink: var(--void);
     --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: var(--lift-1); --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
     --l1: #008F11; --l2: #00B84F; --l3: #00E676; --l4: #6CFFA8; --badge-ink: var(--void);
     --faint: var(--m-faint, #B1B8B2); --field-line: rgb(237 241 237 / .45); }
 }
-:root[data-theme="matrix"] { color-scheme: dark; --bg: #0F0A0D; --frame: var(--void); --panel: #15100F; --text: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC);
-  --line: rgba(0, 255, 65, .14); --line-strong: rgba(0, 255, 65, .3); --accent: var(--neon); --accent-ink: var(--void);
-  --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: var(--lift-1); --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
-  --l1: #008F11; --l2: #00B84F; --l3: #00E676; --l4: #6CFFA8; --badge-ink: var(--void);
+@media screen {
+  :root[data-theme="matrix"] { color-scheme: dark; --bg: #0F0A0D; --frame: var(--void); --panel: #15100F; --text: var(--m-ink, #EDF1ED); --muted: var(--m-muted, #CBD1CC);
+    --line: rgba(0, 255, 65, .14); --line-strong: rgba(0, 255, 65, .3); --accent: var(--neon); --accent-ink: var(--void);
+    --accent-soft: rgba(108, 255, 168, .08); --focus: var(--glow); --shadow: var(--lift-1); --amber: #FFB547; --red: #FF8A80; --ok: #6CFFA8; --info: #7FB2E6;
+    --l1: #008F11; --l2: #00B84F; --l3: #00E676; --l4: #6CFFA8; --badge-ink: var(--void);
     --faint: var(--m-faint, #B1B8B2); --field-line: rgb(237 241 237 / .45); }
+}
 
 /* Base elements and utilities */
 * { box-sizing: border-box; }

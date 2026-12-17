@@ -105,7 +105,7 @@ Every mail is one layout (`apps/api/src/lib/factmail.ts`), after Stripe's invoic
 
 ## Documents
 
-Proposals, quotes, invoices, status reports, and closeout records print on one white sheet (`components/Sheet.tsx`, `styles/sheet.css`) that follows neon1's document standard in `neon1-site/docs/design/documents.md`: letterhead, a mist figures row, sentence-case heads, quarter-arc points, open tables, and a running footer set through `lib/pagerule.ts`, the only place an `@page` rule is written. The sheet stays paper-white with dark ink in every look. The Word files in `lib/docx.ts` share one kit with the same order and colors. `npm run layout:print` prints one of each kind and fails on a blank page.
+Proposals, quotes, invoices, status reports, and closeout records print on one white sheet (`components/Sheet.tsx`, `styles/sheet.css`) that follows neon1's document standard in `neon1-site/docs/design/documents.md`: letterhead, a mist figures row, sentence-case heads, quarter-arc points, open tables, and a running footer set through `lib/pagerule.ts`, the only place an `@page` rule is written. The sheet stays paper-white with dark ink in every look. The Word files in `lib/docx.ts` share one kit with the same order and colors. `npm run layout:print` prints one of each kind from a light look and both dark ones, and fails on a blank page, a dark margin, or words too pale for white paper: every page prints in the light colors, since the dark ones sit in `@media screen`.
 
 ## Checks
 

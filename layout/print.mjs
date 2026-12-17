@@ -1,6 +1,7 @@
 // layout/print.mjs - Prints one of each document the portal draws (proposal, quote, invoice, status report, closeout record), and two
 // pages that are not documents, from Chromium on the MATRIS fixture, and fails on a blank page, a page with the portal's gray or its
-// frame on it, a page count that is not a number, or a font that is not inside the PDF.
+// frame on it, words too pale for white paper, a page count that is not a number, or a font that is not inside the PDF. Each prints
+// from a light look and from both dark ones, because paper is white whichever look the reader has.
 // Usage: npm run layout:print [-- --only <regex>] [--out <folder>]. Run npm run layout:build first.
 
 
@@ -27,6 +28,7 @@ const CASES = [
   { name: "projects", path: `${O}/projects` },
 ];
 const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.name));
+const LOOKS = ["sentinel-light", "sentinel-dark", "matrix-dark"];
 
 
 /** A PDF's pages, each with whether it draws any text, and the names of its fonts. Chromium writes plain objects around deflated streams */
@@ -65,13 +67,14 @@ export function readPdf(buffer) {
 
 const site = await serve();
 const browser = await chromium.launch();
-const page = await person(browser, "desktop", "sentinel-light", "operator");
 const findings = [];
 const report = [];
 if (args.out) await mkdir(args.out, { recursive: true });
 
+for (const look of LOOKS) {
+const page = await person(browser, "desktop", look, "operator");
 for (const c of cases) {
-  const add = (rule, detail) => findings.push(`${rule}: ${c.name}: ${detail}`);
+  const add = (rule, detail) => findings.push(`${rule}: ${c.name} (${look}): ${detail}`);
   try {
     await open(page, site.base, c);
     await page.emulateMedia({ media: "print" });
@@ -81,32 +84,49 @@ for (const c of cases) {
       const shown = (sel) => [...document.querySelectorAll(sel)].some((e) => getComputedStyle(e).display !== "none" && e.getBoundingClientRect().height > 0);
       const bg = (e) => { const c = getComputedStyle(e).backgroundColor; return c === "rgba(0, 0, 0, 0)" || c === "rgb(255, 255, 255)" ? "" : c; };
       const grounds = [document.documentElement, document.body, ...document.querySelectorAll("#root, .shell, .main, .content, .page-in")].map((e) => [e.className || e.tagName, bg(e)]).filter(([, c]) => c);
-      const view = [...document.querySelectorAll("main, .sheet, .proposal")].find((e) => e.getBoundingClientRect().height > 0);
-      return { webFonts, frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip"].filter(shown), grounds, words: (document.querySelector("main")?.innerText ?? "").trim().length, height: view?.getBoundingClientRect().height ?? 0 };
+      const view = [...document.querySelectorAll("main, .doc-sheet")].find((e) => e.getBoundingClientRect().height > 0);
+      // Words against what is behind them: the nearest filled part, or the paper
+      const canvas = new OffscreenCanvas(1, 1).getContext("2d", { willReadFrequently: true });
+      const rgba = (c) => { canvas.clearRect(0, 0, 1, 1); canvas.fillStyle = c; canvas.fillRect(0, 0, 1, 1); return [...canvas.getImageData(0, 0, 1, 1).data]; };
+      const over = (top, under) => { const a = top[3] / 255; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)); };
+      const behind = (e) => { const stack = []; for (let n = e; n; n = n.parentElement) stack.unshift(rgba(getComputedStyle(n).backgroundColor)); return stack.reduce((under, c) => over(c, under), [255, 255, 255]); };
+      const light = (c) => { const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      const pale = new Set();
+      for (const e of document.querySelectorAll("main *")) {
+        if (![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || e.closest(".sr-only, :disabled, svg")) continue;
+        const bg = behind(e), ink = over(rgba(getComputedStyle(e).color), bg), [hi, lo] = [light(ink), light(bg)].sort((a, b) => b - a);
+        if ((hi + 0.05) / (lo + 0.05) < 4.5) pale.add(`${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} "${e.textContent.trim().slice(0, 24)}" ${((hi + 0.05) / (lo + 0.05)).toFixed(1)}:1`);
+      }
+      const canvasIsDark = /dark/.test(getComputedStyle(document.documentElement).colorScheme);
+      return { webFonts, pale: [...pale].slice(0, 6), canvasIsDark, frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip"].filter(shown), grounds, words: (document.querySelector("main")?.innerText ?? "").trim().length, height: view?.getBoundingClientRect().height ?? 0 };
     });
     if (seen.frame.length) add("frame-on-paper", seen.frame.join(", "));
     if (seen.grounds.length) add("gray-on-paper", seen.grounds.map(([n, c]) => `${n} ${c}`).join("; "));
+    if (seen.canvasIsDark) add("dark-paper", "the page's margins print black, because its color scheme is dark");
+    if (seen.pale.length) add("pale-on-paper", seen.pale.join("; "));
     if (!seen.words) add("blank", "the page has no words in print");
     const pdf = await page.pdf({ format: "Letter", printBackground: true, preferCSSPageSize: true });
-    if (args.out) await writeFile(`${args.out}/${c.name}.pdf`, pdf);
+    if (args.out) await writeFile(`${args.out}/${c.name}${look === LOOKS[0] ? "" : `.${look}`}.pdf`, pdf);
     const info = readPdf(pdf);
     const blank = info.pages.map((p, i) => (p.shows ? 0 : i + 1)).filter(Boolean);
     if (!info.pages.length) add("no-pages", "no page found in the PDF");
     if (blank.length) add("blank-page", `page ${blank.join(", ")} of ${info.pages.length} draws no text`);
-    if (c.document && !seen.webFonts) report.push(`${c.name}: web fonts did not load in this harness, so their embedding is checked by the print script, not here`);
+    if (c.document && !seen.webFonts && look === LOOKS[0]) report.push(`${c.name}: web fonts did not load in this harness, so their embedding is checked by the print script, not here`);
     if (c.document && seen.webFonts) {
       // Chromium draws variable fonts as Type3 glyph programs, which carry their own outlines; only a Type0 font without a file is missing
       if (info.type0 > info.embedded) add("fonts", `${info.type0} fonts, ${info.embedded} embedded`);
       for (const want of ["Figtree", "JetBrainsMono"]) if (!info.fonts.some((f) => f.includes(want))) add("fonts", `${want} is not in the PDF (${info.fonts.join(", ")})`);
     }
-    report.push(`${c.name}: ${info.pages.length} pages (${info.pages.map((p) => p.shows).join("/")} text runs), fonts ${info.fonts.join(", ")}`);
+    if (look === LOOKS[0]) report.push(`${c.name}: ${info.pages.length} pages (${info.pages.map((p) => p.shows).join("/")} text runs), fonts ${info.fonts.join(", ")}`);
     await page.emulateMedia({ media: "screen" });
     for (const p of page.problems) add("page-error", p);
   } catch (e) { add("did-not-open", e.message.split("\n")[0]); }
+}
+await page.context().close();
 }
 await browser.close();
 site.close();
 for (const line of report) console.log(line);
 for (const f of findings) console.log(f);
-console.log(`\n${findings.length ? "FAIL" : "PASS"}: ${findings.length} findings on ${cases.length} printed pages`);
+console.log(`\n${findings.length ? "FAIL" : "PASS"}: ${findings.length} findings on ${cases.length} pages printed from ${LOOKS.length} looks`);
 process.exitCode = findings.length ? 1 : 0;
