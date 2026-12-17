@@ -123,7 +123,7 @@ export function signupRoutes(app: App, k: Kit) {
   });
 
   app.post("/auth/signup", async (c) => {
-    if (!(await signupOpen(k))) fail(503, "signup_closed", "Sign-up is paused right now. Email hello@neon1.tech, and I'll set you up.");
+    if (!(await signupOpen(k))) fail(503, "signup_closed", "Sign-up is paused right now. Email hello@neon1.tech to get set up.");
     const b = await body(c, SignUpBody);
     // A filled hidden field, or a form filled faster than a person can, looks like success and does nothing
     if (b.website || b.elapsed < SIGNUP_LIMITS.minFillMs) return c.json({ step: "code" });
@@ -133,7 +133,7 @@ export function signupRoutes(app: App, k: Kit) {
     if (d.humanCheck) {
       if (!(await d.humanCheck.verify(b.check, ip))) fail(400, "bot_check", "The check that you're a person didn't pass. Reload the page and try again.");
     } else if (cfg.env !== "local") {
-      fail(503, "signup_closed", "Sign-up is paused right now. Email hello@neon1.tech, and I'll set you up.");
+      fail(503, "signup_closed", "Sign-up is paused right now. Email hello@neon1.tech to get set up.");
     }
 
     // The fields, each checked on its own (a real mail domain, a website that answers, a real place),

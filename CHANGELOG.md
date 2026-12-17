@@ -81,6 +81,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Screens name neon1 as the one who reads, replies, and writes up options, and say what you get. "I" is left to messages from a person.
 - Home's Needs you groups what waits on you by Late, This week, Later, and No date, and each row says whose project it is and when it's due.
 - A project's Overview reads in the order people ask: next step, plan with progress bars, due dates, summary, the approved option, then kickoff. Status reads as facts and shows a field only when pressed.
 - Work: views, search, filters, and Display share one line. Finished work folds under Done. Sub-items sit one step in under their parent in the list, spreadsheet, and timeline. The calendar shows how many more items a day holds, and the timeline says what its colors mean.

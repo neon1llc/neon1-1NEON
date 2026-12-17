@@ -71,9 +71,9 @@ export function ContactPage() {
       {/* Two cards side by side on a wide screen: the ways in, then when to expect an answer */}
       <div className="cols2">
         <section className="card contact-ways">
-          <h2 className="card-h">Ways to reach me</h2>
+          <h2 className="card-h">Ways to reach neon1</h2>
           <ul className="ways">
-            <Way icon={MessageSquare} name="Chat" detail="Message me here" onPress={() => dispatchEvent(new Event("1neon:chat"))} />
+            <Way icon={MessageSquare} name="Chat" detail="Message neon1 here" onPress={() => dispatchEvent(new Event("1neon:chat"))} />
             <Way icon={Mail} name="Email" detail={CONTACT.email} href={`mailto:${CONTACT.email}`} />
             <Way icon={Phone} name="Call" detail={CONTACT.phoneLabel} href={`tel:${CONTACT.phone}`} title={CONTACT.phoneDigits} />
             <Way icon={MessageSquareText} name="Text" detail={CONTACT.phoneDigits} href={`sms:${CONTACT.phone}`} />
@@ -82,7 +82,7 @@ export function ContactPage() {
           </ul>
         </section>
         <section className="card contact-ways">
-          <h2 className="card-h">When I answer</h2>
+          <h2 className="card-h">Hours</h2>
           <WhenIAnswer />
           <p className="muted small">Eastern time, usually within a day.</p>
           <p className="muted small">About a project? Write in the project itself. More answers in the <Link to="/faqs">FAQs</Link>.</p>

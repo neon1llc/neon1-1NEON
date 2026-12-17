@@ -116,7 +116,7 @@ export function WorkspacePage() {
   useTopBar(<Trail full={<>{org.name}</>} short={org.name} />, [org.name]);
   const c = ws.data?.counts;
   const first = (me.user.name || "").split(" ")[0];
-  // Home's "Where can I see your business?" ask, until it's answered or put away
+  // Home's "Where to find your business" ask, until it's answered or put away
   const [faceSkipped, setFaceSkipped] = useState(() => faceAskDismissed(org.id));
   const { layout, change } = useHomeLayout(me, org.id);
   const [arranging, setArranging] = useState(false);
@@ -209,7 +209,7 @@ export function WorkspacePage() {
       sizes: { wide: [sz("L", 6, 13), sz("W", 12, 13)], narrow: [sz("L", 4, 18)] }, body: () => <ComingUp tid={org.id} base={base} /> },
     { id: "updates", title: "Project updates", group: "movement", when: true, counts: cnt(0, 0, ws.data?.updates?.length ?? 0),
       sizes: { wide: [sz("M", 6, 7), sz("T", 4, 9), sz("L", 6, 11), sz("W", 12, 7)], narrow: [sz("T", 4, 9), sz("L", 4, 13)] }, body: (v) => projectUpdates(v) },
-    { id: "face", title: "Where can I see your business?", group: "todo", when: admin && !me.operator && !org.place && !org.link, counts: cnt(0, 1),
+    { id: "face", title: "Where to find your business", group: "todo", when: admin && !me.operator && !org.place && !org.link, counts: cnt(0, 1),
       shown: !faceSkipped, toggle: (show) => { setFaceAsk(org.id, show); setFaceSkipped(!show); },
       sizes: { wide: [sz("M", 6, 8), sz("W", 12, 6)], narrow: [sz("M", 4, 11)] }, body: () => <FaceForm ask onDone={() => setFaceSkipped(true)} /> },
     { id: "links", title: "Add your links", group: "todo", when: !me.user.linkedin && !me.user.businessLinkedin && !me.user.website, counts: cnt(0, 1),
@@ -464,7 +464,7 @@ export function WorkspacePage() {
       { key: "new", icon: FolderPlus, label: "New project", note: "Outline what you need", to: `${base}/projects/new`, when: canWrite },
       { key: "file", icon: FilePlus2, label: "Add a file", note: "Share documents and exports", to: `${base}/documents`, when: canWrite },
       { key: "invite", icon: UserPlus, label: "Invite someone", note: "Bring in your team", to: `${base}/people`, when: canAdmin },
-      { key: "chat", icon: MessageSquare, label: "Message me", note: "Ask anything, right here", act: () => dispatchEvent(new Event("1neon:chat")), when: !me.operator },
+      { key: "chat", icon: MessageSquare, label: "Message neon1", note: "Ask anything, right here", act: () => dispatchEvent(new Event("1neon:chat")), when: !me.operator },
       { key: "board", icon: Kanban, label: "Board", note: "Every project by stage", to: `${base}/projects?view=board`, when: true },
       { key: "projects", icon: Folder, label: "All projects", note: "Status and history", to: `${base}/projects`, when: true },
       { key: "settings", icon: SlidersHorizontal, label: "Settings", note: "Your organization", to: `${base}/settings`, when: admin },

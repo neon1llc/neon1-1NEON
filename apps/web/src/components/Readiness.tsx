@@ -69,11 +69,11 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
         </li>
         <li className={r.steps.assess ? "done" : ""}>
           {tick(r.steps.assess)}
-          <span><b>Assessment</b> <span className="small muted">{sentAt ? `Sent ${dateLabel(sentAt)}. The reply comes by email.` : moved && !r.steps.options ? "Under way with neon1." : r.steps.assess ? "Done." : <>{prospect ? "Free: m" : "M"}y read of what's written, plausible approaches, and the first questions to settle. Ask for it under <Link to={`/o/${slug}/workspace`}>Next step</Link> on Home.</>}</span></span>
+          <span><b>Assessment</b> <span className="small muted">{sentAt ? `Sent ${dateLabel(sentAt)}. The reply comes by email.` : moved && !r.steps.options ? "Under way with neon1." : r.steps.assess ? "Done." : <>{prospect ? "Free: a" : "A"} written read of what's here, plausible approaches, and the first questions to settle. Ask for it under <Link to={`/o/${slug}/workspace`}>Next step</Link> on Home.</>}</span></span>
         </li>
         <li className={r.steps.options ? "done" : ""}>
           {tick(r.steps.options)}
-          <span><b>Options</b> <span className="small muted">{r.steps.options ? <>Ready to compare under <Link to={`${base}/${layerSlug("needs")}#options`}>Needs</Link>.</> : prospect ? "After the assessment and our call, I write up options with what each costs and takes." : "neon1 writes up options under Needs, with what each costs and takes."}</span></span>
+          <span><b>Options</b> <span className="small muted">{r.steps.options ? <>Ready to compare under <Link to={`${base}/${layerSlug("needs")}#options`}>Needs</Link>.</> : prospect ? "After the assessment and the call, you get options with what each costs and takes." : "neon1 writes up options under Needs, with what each costs and takes."}</span></span>
         </li>
         <li>
           {tick(false)}

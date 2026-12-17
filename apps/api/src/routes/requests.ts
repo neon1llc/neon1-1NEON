@@ -286,7 +286,7 @@ export function requestRoutes(app: App, k: Kit) {
     const first = await replay();
     if (first) return first;
     const prior = (await repo.table.get(`T#${t.id}`, "REQUEST#call")) as Call | undefined;
-    if (prior?.at && at.getTime() - Date.parse(prior.at) < CALL_RESEND_DAYS * 86_400_000) fail(409, "already_asked", "You asked for a call this week. I'll reply by email.");
+    if (prior?.at && at.getTime() - Date.parse(prior.at) < CALL_RESEND_DAYS * 86_400_000) fail(409, "already_asked", "You asked for a call this week. The reply comes by email.");
     // The claim, all or nothing: whoever creates it is the one request that goes out
     const lock = { PK: `T#${t.id}`, SK: "REQLOCK#call" };
     const claims = [
@@ -299,7 +299,7 @@ export function requestRoutes(app: App, k: Kit) {
       if (!(e instanceof ConflictError)) throw e;
       const later = await replay();
       if (later) return later;
-      fail(409, "already_asked", "You asked for a call this week. I'll reply by email.");
+      fail(409, "already_asked", "You asked for a call this week. The reply comes by email.");
     }
     const mail = requestEmail({ kind: "call", what: REQUEST_KINDS.call, note: input.note, who: user.name, email: user.email, org: t.name, ref: t.clientId, free: isProspect(t), place: t.place, link: t.link, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace`, at });
     try {
