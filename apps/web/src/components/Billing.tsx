@@ -539,7 +539,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
               <div className="invoice-head">
                 <Link className="title" to={`/o/${org.slug}/projects/${project.key}/invoices/${inv.id}`} {...NEW_TAB}>{f.number ?? `${TYPE_WORDS[f.type]} draft`}</Link>
                 <span className="tag">{TYPE_WORDS[f.type]}</span>
-                <span className={`tag${state === "overdue" ? " warn" : state === "paid" ? " client" : ""}`}>{STATE_WORDS[state]}</span>{disputeOpen(inv) && <span className="tag warn">disputed</span>}
+                <span className={`tag${state === "overdue" ? " warn" : state === "paid" ? " client" : ""}`}>{STATE_WORDS[state]}</span>{disputeOpen(inv) && <span className="tag warn">{money(f.dispute!.cents)} disputed</span>}
               </div>
               <div className="purchase-meta">
                 <span>{money(invoiceTotal(f))}</span>

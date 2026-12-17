@@ -325,10 +325,9 @@ a.card:hover { border-color: var(--line-strong); transform: translateY(-2px); bo
 @media (pointer: coarse) { .project-status .fact-control { min-height: var(--hit); } }
 .card.stack-tight { grid-template-columns: minmax(0, 1fr); }
 .two > * { display: flow-root; min-width: 0; }
-/* Both columns start on one line under Next step */
-.two > section > :first-child { margin-top: 0; }
-.two > aside { display: grid; gap: var(--sp-5); align-content: start; }
-.two > aside > * { min-width: 0; margin: 0; }
+/* Both columns start on one line under Next step, and the column, not each card, keeps the gap between its cards */
+.two > :is(section, aside) { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); align-content: start; }
+.two > :is(section, aside) > * { min-width: 0; margin: 0; }
 .two > aside > section > .section-h:first-child { margin-top: 0; }
 .rows-people { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-4); }
 .rows-people > .row { grid-column: 1 / -1; grid-template-columns: subgrid; }
@@ -2884,7 +2883,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
   .outline-list li { grid-template-columns: minmax(0, 1fr); }
 }
 /* A project's readiness for Execute (components/Readiness.tsx) */
-.readiness { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); margin-bottom: var(--sp-4); }
+.readiness { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 .readiness > p { margin: 0; }
 .ready-bar { display: block; height: 6px; border-radius: var(--sp-0); background: var(--line); overflow: hidden; }
 .ready-bar i { display: block; height: 100%; background: var(--accent); }
@@ -3540,7 +3539,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-text ul[data-type="taskList"] li[data-checked="true"]:has(> div > p .page-item) > div { color: inherit; text-decoration: none; }
 /* The items a "#" finds, under the "#" (Linear's and Plane's mention menus) */
 /* The page's opening lines on a project's Overview (components/PageBrief.tsx) */
-.page-brief { --card-gap: var(--sp-2); margin: var(--sp-4) 0; display: grid; gap: var(--card-gap); }
+.page-brief { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
 .page-brief p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 /* A link standing on its own line under a list or card: a 24px target, 44px on touch */
 .tap-link { display: inline-flex; align-items: center; min-height: 24px; }
@@ -3734,10 +3733,7 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .next-step { background: var(--panel); box-shadow: var(--lift-2); margin-bottom: var(--sp-5); }
 
 /* --- Overview: what's due next and what was last said, under the summary --- */
-.in-motion { display: grid; gap: var(--sp-4); margin-top: var(--sp-5); }
-/* The cards that follow Due dates and Summary keep the column's gap */
-.in-motion { margin-bottom: var(--sp-5); }
-.card + .decision { margin-top: var(--sp-5); }
+.in-motion { display: grid; gap: var(--sp-5); }
 .decision .basis { margin-top: var(--sp-2); }
 .project-empty-pair { display: grid; gap: var(--sp-3); }
 .project-empty-pair p { margin: 0; }

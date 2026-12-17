@@ -437,6 +437,21 @@
       if (Math.abs(right) > EXACT) note("edge-off", head, `ends ${r2(Math.abs(right))}px ${right > 0 ? "left" : "right"} of its card's edge`);
     }
   }
+  // Cards stacked in one column never touch, and the gap between them is the same all the way down
+  function cardStacks() {
+    for (const host of new Set(all(".card").map((c) => c.parentElement))) {
+      const kids = [...host.children].filter((k) => visible(k) && !floats(k) && !css(k).float.match(/left|right/));
+      const gaps = [];
+      for (let i = 1; i < kids.length; i++) {
+        const a = rect(kids[i - 1]), b = rect(kids[i]);
+        if (!kids[i].matches(".card") || !kids[i - 1].matches(".card") || Math.abs(a.left - b.left) > 1 || b.top < a.bottom - 1) continue;
+        gaps.push([b.top - a.bottom, kids[i]]);
+      }
+      for (const [g, el] of gaps) if (g < 4) note("cards-touching", el, `${r2(g)}px under the card above it`);
+      const most = gaps.map(([g]) => r2(g)).sort((x, y) => gaps.filter(([g]) => r2(g) === y).length - gaps.filter(([g]) => r2(g) === x).length)[0];
+      for (const [g, el] of gaps) if (g >= 4 && Math.abs(g - most) > INK) note("card-gap-uneven", el, `${r2(g)}px under the card above it, where its column keeps ${most}px`);
+    }
+  }
 
 
   /* --- Columns --- */
@@ -595,6 +610,7 @@
       wholeMarks();
       arrowsAlone();
       cardRhythm();
+      cardStacks();
       return { findings: found.slice(), parts: parts(shared), tokens: tk };
     },
   };
