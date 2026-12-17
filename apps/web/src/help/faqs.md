@@ -8,7 +8,7 @@ Signed in? Tap **?** at the top right of any page for help with that page.
 The portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](/1NEON/live).
 
 ### Can I try it first?
-Yes, without signing in. The [guided walkthrough](/1NEON/live) plays a made-up project on the real portal in about three minutes, and the full story takes about 20 minutes. The [sample project](/1NEON/example) is a made-up project to read. The [interactive demo](/1NEON/demo/) is a working copy where you pick who to be, and changes stay in your browser until **Start over**. [From sign-up to client](/1NEON/live?play=free) follows one account from sign-up to client. Short walkthroughs show one thing: [joining from an invitation](/1NEON/live?play=invite), [adding a passkey](/1NEON/live?play=passkey), [adding an authenticator app](/1NEON/live?play=authenticator), and [texts and text codes](/1NEON/live?play=texts).
+Yes, without signing in. The [guided walkthrough](/1NEON/live) plays a made-up project on the real portal in about three minutes, and the full story takes about 20 minutes. The [sample project](/1NEON/example) is a made-up project to read. The [interactive demo](/1NEON/demo/) is a working copy where you pick who to be, and changes stay in your browser until **Start over**. [From sign-up to client](/1NEON/live?play=free) follows one account from sign-up to client. Short walkthroughs cover [joining from an invitation](/1NEON/live?play=invite), [adding a passkey](/1NEON/live?play=passkey), [adding an authenticator app](/1NEON/live?play=authenticator), [texts and text codes](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), and [Trin](/1NEON/live?play=trin).
 
 ### How do I get in?
 When sign-up is open, choose **Create an account** on the sign-in screen. Otherwise, open the link in an invite email. Sign in with a code sent to your email, or with a passkey. There's no password. Watch [creating an account](/1NEON/live?play=free) or [joining from an invite](/1NEON/live?play=invite).
@@ -37,10 +37,10 @@ In a new account, yes: while an outline is unfinished and nothing is waiting for
 ## Projects and the four phases
 
 ### What are Needs, Execute, Observe, and Normalize?
-The four phases of every project. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** makes it the normal way you work: handover, training, and care. [Watch it](/1NEON/live).
+The four phases a project moves through. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** makes it the normal way you work: handover, training, and care. [Watch it](/1NEON/live).
 
 ### What are Overview, Page, Updates, Work, Plan, and NEON?
-Six ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Work lists its items, with a Board and a Timeline one tap away. Plan shows what's being delivered and in which parts, with progress. NEON opens each phase's work. Everyone sees the same work, and your pick is remembered.
+Six ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Work lists its items, as a list, board, spreadsheet, calendar, or timeline. Plan shows what's being delivered and in which parts, with progress. NEON opens each phase's work. Everyone sees the same work, and your pick is remembered.
 
 ### What are deliverables and parts?
 A deliverable is something you're getting, with a due date and how much of its work is done. A part is a stretch of days, like a sprint, with its own progress. Both are under **Plan**, and neon1 sets them up. Tap an item there to open it.
@@ -60,7 +60,7 @@ On a project's **Overview**, under Status. It's one page you can print or downlo
 Read **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](/1NEON/live?play=propose).
 
 ### What do Not assessed, On track, At risk, and Off track mean?
-They're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving lanes doesn't change it. Items have their own status: To do, In progress, Blocked, or Done. [Watch it](/1NEON/live?play=build).
+They're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving lanes doesn't change it. Items have their own status: Backlog, To do, In progress, Blocked, Done, or Cancelled. [Watch it](/1NEON/live?play=build).
 
 ### What do Waiting on and Owner mean in the project list?
 **Waiting on** is whose move it is. A project waits on your decision maker while it sits in a lane that stands for a decision, or once neon1 has recorded that it needs something from you. Otherwise it waits on neon1. **Owner** is the project's sponsor, or its decision maker, or its engineer when it has neither.
@@ -90,7 +90,7 @@ Tick the box beside it. A choice between options counts once one is approved, an
 Open it, choose **Delete** from its More menu (•••), and confirm. Approved options and decisions can't be deleted, since they record what was agreed. Files can be deleted by their uploader and admins.
 
 ### What does the timeline show?
-Under **Projects**, **Timeline** draws each project from start to target date. The dashed line is today, the diamond the target, and red stripes time past the target. [Watch it](/1NEON/live?play=care).
+Under **Projects**, **Timeline** draws each project from start to target date. The line is today, the diamond the target, and the red stretch time past it. In a project, **Work** has a Timeline of its items. [Watch it](/1NEON/live?play=care).
 
 ### Is there a simpler way for a small job?
 Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**, and you sign once. When it's fixed, you accept that one step with your signature, and I send one invoice. Your organization still signs the service agreement once before its first approval.
@@ -104,7 +104,7 @@ My options are issued together as a numbered proposal, such as 0039-r1, each opt
 On **Needs**, compare the options and choose **Approve this option**. Add any conditions, type your full name, and tick the box. Your typed name is your signature. The approval records the option's terms as shown (ID, description, price and whether it's fixed or an estimate, hours, rate, timeline, outside costs, and purchases) with your name and the time. To ask for a change, comment on the option or send a marked-up proposal. [Watch it](/1NEON/live?play=decide).
 
 ### How do I suggest changes to a proposal?
-Comment on an option, or mark up the Word download and upload it to **Files**. When 1NEON asks "Is this a revision of Proposal 0039-r1?", choose **Yes**. neon1 answers with the next revision. [Watch it](/1NEON/live?play=decide).
+Comment on an option, or mark up the Word download and upload it to **Files**. When 1NEON asks "Is this an edited copy of Proposal 0039-r1?", choose **Yes, compare it**. neon1 answers with the next revision. [Watch it](/1NEON/live?play=decide).
 
 ### Who buys equipment or software for a project?
 You do, in your organization's name, unless you agree neon1 does. Expected purchases appear under **Purchases** in Execute once you approve. Mark each bought and **Attach the receipt**. neon1 buys only with the decision maker's signature or initials, and is paid back at cost, with the receipt. [Watch it](/1NEON/live?play=build).

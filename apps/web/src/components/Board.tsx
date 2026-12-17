@@ -243,9 +243,9 @@ export function Board({
   return (
     <>
     {/* One row of stages in workflow order; the phase a stage belongs to stays out of sight */}
-    <h2 className="sr">Stages</h2>
+    <h2 className="sr">Lanes</h2>
     <div ref={join} className={`board${dragging ? " holding" : ""}`}>
-    <div className="board-in" role="list" aria-label="Stages" style={{ gridTemplateColumns: shown.map((s) => (byStage(s.id).length ? "var(--board-col)" : "var(--sp-7)")).join(" ") }}>
+    <div className="board-in" role="list" aria-label="Lanes" style={{ gridTemplateColumns: shown.map((s) => (byStage(s.id).length ? "var(--board-col)" : "var(--sp-7)")).join(" ") }}>
             {shown.map((s) => {
         const cards = byStage(s.id);
         // Work-in-progress limits are advice: the count turns amber, nothing is blocked

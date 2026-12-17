@@ -58,7 +58,7 @@ export function projectChanges(before: Project, after: Project, nameOf: NameOf):
   if (before.health !== after.health) out.push(`health ${HEALTH[before.health] ?? before.health} → ${HEALTH[after.health] ?? after.health}`);
   if ((before.targetDate ?? "") !== (after.targetDate ?? "")) out.push(after.targetDate ? `target date ${dayWords(before.targetDate)} → ${dayWords(after.targetDate)}` : `target date ${dayWords(before.targetDate)} cleared`);
   if (before.archived !== after.archived) out.push(after.archived ? "archived" : "unarchived");
-  if ((before.workflow ?? "neon") !== (after.workflow ?? "neon")) out.push(after.workflow === "bench" ? "now runs as a Workbench" : "now runs on NEON's stages");
+  if ((before.workflow ?? "neon") !== (after.workflow ?? "neon")) out.push(after.workflow === "bench" ? "now runs as a Workbench" : "now runs on NEON's phases");
   if (after.lens && before.lens !== after.lens) out.push(`opens on ${({ page: "the page", updates: "the updates", board: "the board", timeline: "the timeline", work: "the work", plan: "the plan", steps: "the steps" } as const)[after.lens]}`);
   // People: who joined, who left, and whose role changed (decision makers have their own event)
   const was = new Map(before.people.map((p) => [p.userId, p.role]));
@@ -125,15 +125,15 @@ export function stageChanges(before: readonly { id: string; name: string; exit?:
   const now = new Map(after.map((s) => [s.id, s]));
   for (const s of after) {
     const o = was.get(s.id);
-    if (!o) { out.push(`added stage "${s.name}"`); continue; }
-    if (o.name !== s.name) out.push(`renamed stage "${o.name}" → "${s.name}"`);
+    if (!o) { out.push(`added lane "${s.name}"`); continue; }
+    if (o.name !== s.name) out.push(`renamed lane "${o.name}" → "${s.name}"`);
     if (Boolean(o.hidden) !== Boolean(s.hidden)) out.push(`${s.hidden ? "hid" : "showed"} "${s.name}"`);
     if ((o.exit ?? "") !== (s.exit ?? "")) out.push(`"${s.name}" done when ${s.exit ? `"${s.exit.slice(0, 60)}"` : "(cleared)"}`);
     if (o.wipLimit !== s.wipLimit) out.push(`"${s.name}" limit ${o.wipLimit ?? "none"} → ${s.wipLimit ?? "none"}`);
   }
-  for (const s of before) if (!now.has(s.id)) out.push(`removed stage "${s.name}"`);
+  for (const s of before) if (!now.has(s.id)) out.push(`removed lane "${s.name}"`);
   // Order: only when the stages kept in both lists come in a different order
   const kept = (l: typeof before) => l.filter((s) => was.has(s.id) && now.has(s.id)).map((s) => s.id).join();
-  if (kept(before) !== kept(after)) out.push("reordered stages");
+  if (kept(before) !== kept(after)) out.push("reordered lanes");
   return out;
 }

@@ -57,7 +57,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const projects = await repo.listProjects(t.id);
     const orphan = projects.find((p) => !ids.has(p.stageId));
-    if (orphan) fail(400, "stage_in_use", `Move ${orphan.key} out of that stage before removing it.`);
+    if (orphan) fail(400, "stage_in_use", `Move ${orphan.key} out of that lane before removing it.`);
     const next: Tenant = { ...t, stages: input.stages, version: t.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     await repo.saveTenant(next, input.version);
     // Which stages were added, renamed, hidden, reordered, or removed, in words

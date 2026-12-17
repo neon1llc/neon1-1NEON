@@ -194,7 +194,7 @@ export function projectRoutes(app: App, k: Kit) {
     const input = await body(c, MoveProjectInput);
     const lanes = stagesFor(t, p);
     const stage = lanes.find((s) => s.id === input.stageId);
-    if (!stage) fail(400, "invalid", "That stage doesn't exist.");
+    if (!stage) fail(400, "invalid", "That lane doesn't exist.");
     const stageChanged = stage.id !== p.stageId;
     // Soft gate: moving on past Decide without an approved decision is allowed, but needs a reason.
     // Only crossing it forward asks: a project already past Decide (one being reopened from Closed,

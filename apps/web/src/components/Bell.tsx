@@ -38,7 +38,7 @@ export function hrefOf(slug: string, link: NoteLink | undefined) {
 interface Notes { unread: number; events: Note[] }
 // Each row says what kind of change it is, the kind you chose to hear about (GitHub names a notification's reason the
 // same way), in a word; the profile's Notifications rows carry the full names
-const SHORT: Record<string, string> = { files: "Files", access: "People", decisions: "Decisions", billing: "Billing", workflow: "Stages", messages: "Messages", comments: "Comments", updates: "Updates" };
+const SHORT: Record<string, string> = { files: "Files", access: "People", decisions: "Decisions", billing: "Billing", workflow: "Lanes", messages: "Messages", comments: "Comments", updates: "Updates" };
 const GROUP_LABEL = new Map(NOTIFY_GROUPS.map((g) => [g.id, SHORT[g.id] ?? g.label]));
 
 /** The day a moment falls on in the organization's time zone, as 2026-12-16 */

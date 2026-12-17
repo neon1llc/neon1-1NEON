@@ -68,10 +68,10 @@ describe("changeRecord()", () => {
 
 // Stage edits
 describe("stageChanges()", () => {
-  it("names added, renamed, and reordered stages", () => {
+  it("names added, renamed, and reordered lanes", () => {
     const a = [{ id: "s1", name: "Listen" }, { id: "s2", name: "Build" }];
     const b = [{ id: "s2", name: "Make" }, { id: "s1", name: "Listen" }, { id: "s3", name: "Care" }];
-    expect(stageChanges(a, b)).toEqual(['renamed stage "Build" → "Make"', 'added stage "Care"', "reordered stages"]);
+    expect(stageChanges(a, b)).toEqual(['renamed lane "Build" → "Make"', 'added lane "Care"', "reordered lanes"]);
   });
 });
 

@@ -32,7 +32,7 @@ export const LENSES = [
   { id: "overview", label: "Overview", hint: "What it is and where it stands", icon: LayoutDashboard },
   { id: "page", label: "Page", hint: "Write it down", icon: FileText },
   { id: "updates", label: "Updates", hint: "Talk it through", icon: MessagesSquare },
-  { id: "work", label: "Work", hint: "List, board, and timeline", icon: ListChecks },
+  { id: "work", label: "Work", hint: "List, board, spreadsheet, calendar, and timeline", icon: ListChecks },
   { id: "plan", label: "Plan", hint: "Deliverables and parts", icon: Milestone },
   { id: "steps", label: "NEON", hint: "Needs, Execute, Observe, Normalize", icon: Layers },
 ] as const;
