@@ -90,7 +90,7 @@
 
 /* --- Panels --- */
 .wk-pop-wrap { position: relative; display: inline-flex; }
-.wk-pop { position: absolute; z-index: 20; top: calc(100% + var(--sp-1)); inset-inline-start: 0; display: grid; gap: var(--sp-1); min-width: calc(var(--sp-7) * 4); max-width: calc(var(--sp-7) * 8); max-height: calc(var(--sp-7) * 9); overflow: auto; padding: var(--sp-2); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
+.wk-pop { position: absolute; z-index: 20; top: calc(100% + var(--sp-1)); inset-inline-start: 0; display: grid; gap: var(--sp-1); min-width: calc(var(--sp-7) * 4); max-width: calc(var(--sp-7) * 8); max-height: min(var(--fit, 100vh), calc(var(--sp-7) * 9)); overflow: auto; overscroll-behavior: contain; padding: var(--sp-2); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); animation: pop var(--t-fast) var(--ease) both; transform-origin: top; }
 .wk-display .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-values { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-0); min-width: 0; }
 .wk-values legend { font: var(--fs-xs) var(--mono); color: var(--muted); padding: 0 var(--sp-2); margin-bottom: var(--sp-1); }

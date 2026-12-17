@@ -1312,7 +1312,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 /* One grid for the whole list, rows on its subgrid, so dates, titles, and the kind line up as columns down the
    list instead of each row sizing its own (the kind column started anywhere from row to row) */
 .ag-group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: var(--sp-2); }
-.ag-group li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); }
+.ag-group li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); line-height: var(--sp-5); }
 .ag-group li > :only-child { grid-column: 1 / -1; }
 .ag-group li:first-child { border-top: 0; }
 .ag-group time { font: var(--fs-xs) var(--mono); color: var(--muted); }
@@ -1931,7 +1931,12 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
   .cal .ag-group li > time { margin-bottom: -1lh; }
 }
 /* Each line's link or button is at least a 24px target */
-.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: var(--sp-5); }
+.ag-group li > :is(a, .linkish) { display: inline-flex; align-items: center; min-height: var(--sp-5); line-height: inherit; }
+/* The date and the kind share the title's first line by a letter of the title's size in each, not by the grid's baseline:
+   one WebKit build lines a wrapped title up by its last line, which lifted it over the row above */
+.ag-group li > time { line-height: inherit; }
+.ag-group li > time::before { content: "\200b"; font: var(--fs-ui)/1 var(--sans); }
+@media (min-width: 521px) { .ag-group li > .s { line-height: inherit; } .ag-group li > .s::before { content: "\200b"; font: var(--fs-ui)/1 var(--sans); } }
 .lane h3 a { display: inline-flex; align-items: center; min-height: var(--sp-5); }
 /* At 320px with enlarged text spacing the bar's three controls still fit */
 @media (max-width: 360px) { .pub-bar .n1-inner { gap: var(--sp-2); } }
@@ -1944,9 +1949,11 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
    It keeps `pp-tools` so the print rules still hide it */
 .doc-tools { align-items: center; flex-wrap: nowrap; }
 .doc-back { min-width: 0; }
-.doc-back span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .doc-acts { display: flex; align-items: center; gap: var(--sp-2); flex: none; }
-@media (max-width: 480px) { .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } .doc-acts button.btn > svg:first-child { margin-inline-start: 0; } }
+/* On a phone the arrow says "back to", as in the top bar, and the place keeps its whole name */
+.doc-back-w { display: inline-block; }
+@media (max-width: 480px) { .doc-back-to { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .doc-back-w::first-letter { text-transform: uppercase; } .doc-word { display: none; } .doc-acts button.btn:not(.btn-primary) { width: var(--ctl-h); padding: 0; } .doc-acts button.btn > svg:first-child { margin-inline-start: 0; } }
 /* A dispute's notice holds its one action, at the left under the words */
 .dispute-notice p { margin: 0; }
 .dispute-notice .actions { justify-content: flex-start; margin-top: var(--sp-2); }
@@ -3797,7 +3804,7 @@ p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; g
 @media (max-width: 380px) { .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); } }
 /* The slim path, above every view but NEON's own: phase names on one quiet line, the current one with its stage */
 .neon-path.slim { margin: var(--sp-3) 0; }
-.neon-path.slim ol { box-shadow: none; }
+.neon-path.slim ol { box-shadow: none; grid-auto-columns: auto; } /* each phase takes the room its words need, so none is cut */
 .neon-path.slim a { min-height: var(--sp-6); padding-block: var(--sp-1); column-gap: var(--sp-2); grid-template-columns: auto minmax(0, 1fr); }
 .neon-path.slim .np-badge { width: var(--sp-4); height: var(--sp-4); border-radius: var(--sp-1); font-size: var(--fs-xs); }
 .neon-path.slim .np-text { display: flex; align-items: baseline; gap: var(--sp-2); }
@@ -3806,12 +3813,12 @@ p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; g
 .neon-path.slim :is(.np-count, .np-stages) { display: none; }
 .neon-path.slim .np-sub { min-width: 0; }
 .neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
+/* Where four lines of words don't fit, the current phase keeps its own */
+@media (max-width: 1000px) { .neon-path.slim li:not(.np-now) .np-sub { display: none; } }
 @media (max-width: 640px) {
   .neon-path.slim a, .neon-path.slim li:first-child a { grid-template-columns: minmax(0, 1fr); padding: var(--sp-1) var(--sp-2); align-content: center; }
   .neon-path.slim .np-badge, .neon-path.slim .np-sub { display: none; }
   .neon-path.slim .np-text { justify-content: center; }
-  /* Each name takes the room it needs, so the longest is never cut */
-  .neon-path.slim ol { grid-auto-columns: auto; }
 }
 /* The narrowest phones, where the menu's rail also takes its share */
 @media (max-width: 380px) {

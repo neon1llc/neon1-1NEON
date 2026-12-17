@@ -276,7 +276,12 @@
 - Keyboard and screen reader basics in the signed-in portal: Tab stays inside an open dialog, Escape on the menu returns to the button that opened it, date fields and the page editor show focus, and the board has a heading and list. An automated check now audits the signed-in demo.
 - In the walkthroughs, closing an item no longer leaves the walkthrough, and their steps follow the new Home and action buttons, so every story reaches its end again.
 - Deleting a quiet free account now also removes its pending file checks, its reply-by-email addresses, and Trin's index of its work.
-- On a phone, the organization list and Home's View menu end on screen, above the tab bar or keyboard, and scroll inside themselves. A tap outside closes them and a swipe scrolls the page. View is narrower on phones, and opening the organization list on touch no longer opens the keyboard.
+- On a phone, the organization list, Home's View menu, and Work's menus (Display, filters, labels, relations, triage) end on screen, above the tab bar or keyboard, and scroll inside themselves. A tap outside closes them and a swipe scrolls the page. View is narrower on phones, and opening the organization list on touch no longer opens the keyboard.
+- A work item's label picker names its labels on a desktop again: its check boxes had stretched to the menu's width and pushed the names out of it.
+- Coming up on Home: a title that wraps stays in its own row in Safari, level with its date and kind.
+- An item opens every time it's pressed. After moving between a project's pages, a press could do nothing until a reload.
+- The NEON path gives each phase the room its words need, so none is cut on a laptop; on a tablet the current phase keeps its words and the rest show their names.
+- On a phone, a document's way back names the place alone ("Invoices", "Options"), so it's never cut.
 - On phones the footer keeps the backslashes between its links.
 - Home's cards keep their padding below the last line, and "Not now" on the business question can be undone from View.
 - Booking links go to calendly.com/book-neon1/initial. The old link stopped working.

@@ -134,7 +134,7 @@ export function find(t: Target): HTMLElement | undefined {
   const root = spec.within ? document.querySelector(spec.within) ?? document : document;
   const all = [...root.querySelectorAll<HTMLElement>(spec.sel)].filter(visible).filter((el) => {
     if (spec.text === undefined) return true;
-    const words = (el.innerText || el.getAttribute("aria-label") || (el as HTMLInputElement).value || "").trim();
+    const words = (el.innerText || el.getAttribute("aria-label") || (el as HTMLInputElement).value || "").replace(/\s+/g, " ").trim();
     return typeof spec.text === "string" ? words.toLowerCase().includes(spec.text.toLowerCase()) : spec.text.test(words);
   });
   return all[spec.nth ?? 0];

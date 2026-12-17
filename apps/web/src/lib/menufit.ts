@@ -19,8 +19,11 @@ export function fitRoom(top: number, visibleBottom: number, bars: number[]): num
 }
 
 /** The tops of the bars pinned over the bottom of a menu's surroundings: the phone's tab bar under a
- * page, or the open side menu's own footer. A bar the keyboard has covered limits nothing */
+ * page, or the open side menu's own footer. A dialog lies over both, so there its own end counts. A bar
+ * the keyboard has covered limits nothing */
 function barTops(menu: Element, visibleBottom: number): number[] {
+  const dialog = menu.closest("dialog");
+  if (dialog) return [dialog.getBoundingClientRect().bottom];
   const side = menu.closest(".side");
   const bar = side ? side.querySelector(".menu-footer") : document.querySelector(".tabbar");
   if (!bar) return [];

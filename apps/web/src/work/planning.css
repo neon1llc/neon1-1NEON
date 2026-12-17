@@ -31,7 +31,7 @@
 /* --- Popover contents --- */
 .pl-pick { display: grid; gap: var(--sp-2); min-width: 0; }
 .pl-pick > label { display: grid; gap: var(--sp-2); font: var(--fs-xs) var(--mono); color: var(--muted); margin: 0; }
-.pl-pick input, .pl-pick select { width: 100%; min-width: 0; }
+.pl-pick input:not([type="checkbox"], [type="radio"]), .pl-pick select { width: 100%; min-width: 0; }
 .pl-pick .wk-menu { max-height: calc(var(--sp-7) * 5); overflow: auto; }
 .pl-pick .wk-menu button { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-2); min-width: 0; }
 .pl-pick .wk-menu button span { min-width: 0; overflow-wrap: anywhere; }
