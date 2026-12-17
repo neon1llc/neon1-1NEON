@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- New organization on All clients: neon1 names it and is its only person, so it stays private and nothing is emailed until someone is invited from People. A client with no projects yet shows in the list instead of disappearing.
 - Zoom on every board (Projects, All clients, Work), beside its free pan: pinch on a phone or trackpad, Ctrl or Cmd with the wheel, or a percent menu with Fit. A mouse can drag the board by its empty space.
 - The Projects board has the search, phase, and health filters the list has. One button clears every filter, and a view with no match says so and offers the same.
 - A sweep in CI of every filter, sort, and grouping together on phones, every control in every state, and every zoom (`npm run layout:sweep`).

@@ -4,9 +4,9 @@
 
 
 import { type Health, type Layer, isClosed, isOwnOrg, waitingOn } from "@1neon/domain";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { Board, PHASE_LANES, inPhases } from "../components/Board.tsx";
 import { ListWait } from "../components/ListWait.tsx";
 import { FilterBar } from "../components/FilterBar.tsx";
@@ -14,7 +14,9 @@ import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { BoardZoom } from "../components/BoardZoom.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Empty, HEALTH_LABEL, inStageFor, LAYERS, layerFromSlug, layerName, layerSlug, SelectTitle, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
+import { Dialog, Empty, HEALTH_LABEL, inStageFor, LAYERS, layerFromSlug, layerName, layerSlug, SelectTitle, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
+import { api } from "../lib/api.ts";
+import { problem, useSubmit } from "../lib/hooks.ts";
 import { prefs } from "../lib/prefs.ts";
 import { read } from "../lib/reads.ts";
 import { projectZoom } from "../lib/zoom.ts";
@@ -25,8 +27,50 @@ import type { AllProjects } from "../lib/types.ts";
 const VIEW_KEY = "1neon.projects.view";
 
 
+// A new organization with neon1 as its only person. Name only; the address follows from it. Nobody is
+// emailed or invited: People is where invitations go out, whenever neon1 chooses. References: Linear's and
+// GitHub's create dialogs (one required field, the rest later) and Slack's "create a workspace" (private until invited)
+function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const nav = useNavigate();
+  const [name, setName] = useState("");
+  const [error, setError] = useState("");
+  const [pending, run] = useSubmit();
+  const create = (e: React.FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      setError("");
+      try {
+        const t = await api<{ slug: string }>("/orgs", { method: "POST", body: { name: name.trim() } });
+        await Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["all-projects"] })]);
+        setName("");
+        onClose();
+        nav(`/o/${t.slug}/workspace`);
+      } catch (x) {
+        setError(problem(x));
+      }
+    });
+  };
+  return (
+    <Dialog open={open} onClose={onClose} label="New organization" className="ask">
+      <h2>New organization</h2>
+      <form onSubmit={create}>
+        <label htmlFor="org-name">Name</label>
+        <input id="org-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoComplete="off" autoFocus />
+        {error && <p className="warn" role="alert">{error}</p>}
+        <div className="actions">
+          <button className="btn btn-primary" disabled={pending || !name.trim()}>{pending ? "Creating…" : "Create"}</button>
+          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+
 // The operator's read-only board across every client, refreshed every 30 seconds
 export function AllWorkflow() {
+  const [adding, setAdding] = useState(false);
   const all = useQuery({ queryKey: ["all-projects"], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
   const [params, setParams] = useSearchParams();
   const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
@@ -69,6 +113,7 @@ export function AllWorkflow() {
       {/* Archived projects and inactive organizations are left out; closed projects stay */}
       <div className="page-head">
         <h1 className="page-title">All clients</h1>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(true)}>New organization</button>
         {/* Two plain toggle buttons, as on Projects: Tab reaches each, Enter or Space picks it */}
         <div className="switch" role="group" aria-label="View">
           <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
@@ -89,9 +134,10 @@ export function AllWorkflow() {
           {(["off_track", "at_risk", "on_track", "not_started"] as const).map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
       </FilterBar>
+      <NewOrg open={adding} onClose={() => setAdding(false)} />
       <Stale reads={[all]} />
       {wait && all.data === undefined && !all.isError && view === "list" ? <ListWait all heads={["Project", "Phase and lane", "Health", "Waiting on", "Target"]} /> : wait}
-      {data && data.projects.length === 0 && <Empty text={clear ? "No project matches." : "No projects in any organization yet."} action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />}
+      {data && data.projects.length === 0 && (view === "board" || clear || data.orgs.length === 0) && <Empty text={clear ? "No project matches." : "No projects in any organization yet."} action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />}
       {/* One board: the default stages, each card tagged with its client ID */}
       {data && data.projects.length > 0 && view === "board" && (
         by === "phases"
@@ -103,7 +149,8 @@ export function AllWorkflow() {
         <div className="lanes">
           {data.orgs.map((o) => {
             const mine = data.projects.filter((p) => p.tenantId === o.id);
-            if (mine.length === 0) return null;
+            // A client without projects shows only when nothing is filtered, so a new organization is never lost
+            if (mine.length === 0) return clear ? null : <section className="lane" key={o.id}><h3 aria-level={2}><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag client">{o.clientId}</span> <span className="muted small">No projects yet</span></h3></section>;
             // What needs attention reads first: off track, at risk, past target; then by lane, earliest first
             const place = new Map(o.stages.map((st, i) => [st.id, i]));
             const worst = worstFirst<(typeof mine)[number]>((p) => isClosed(o.stages, p.stageId));

@@ -50,6 +50,22 @@ async function call(as: string | undefined, method: string, path: string, body?:
 }
 
 
+// A private organization neon1 starts for itself: no members, no email, and open to its operator
+describe("operator-started organization", () => {
+  it("is made with a name only, has no members, sends nothing, and the operator can use and invite into it", async () => {
+    const before = mailer.sent.length;
+    const made = await call(OP, "POST", "/orgs", { name: "Clinic Vet" });
+    expect(made.status).toBe(201);
+    const tid = made.json.id as string;
+    expect((await call(OP, "GET", `/t/${tid}/members`)).json.members ?? []).toHaveLength(0);
+    expect(mailer.sent.length).toBe(before);
+    expect((await call("tomas@harborlineoutfitters.example", "GET", `/t/${tid}/members`)).status).toBe(404);
+    const project = await call(OP, "POST", `/t/${tid}/projects`, { idempotencyKey: "a".repeat(16), name: "Front desk intake", template: "blank", workflow: "neon" });
+    expect(project.status).toBe(201);
+  });
+});
+
+
 // Who may call at all, and what the first visit records
 describe("identity", () => {
   it("refuses anonymous callers", async () => {
