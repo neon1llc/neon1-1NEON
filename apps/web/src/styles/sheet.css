@@ -14,8 +14,8 @@
   --sh-mist: #e8efe9;
   --sh-alarm: #9b1c1c;
   --sh-warn: #6e4b00;
-  /* The title's step, which the shared scale does not have: 40px on a wide screen, smaller on a phone; 30pt on paper */
-  --fs-4xl: clamp(1.875rem, 7vw, 2.5rem);
+  /* The title and an invoice's amount: the scale's largest step on screen, one step down on a phone, and print.css's 30pt on paper */
+  --sh-title: var(--fs-3xl);
   /* Reading text and table text, one step apiece, as print.css sets them */
   --sh-text: var(--fs-md);
   --sh-cell: var(--fs-ui);
@@ -44,7 +44,7 @@
 
 /* On a phone the sheet is the full width of the screen, with no border */
 @media (max-width: 640px) {
-  .sheet { max-width: none; margin: 0 calc(-1 * var(--gut, var(--sp-3))) var(--sp-5); padding: var(--sp-5) var(--sp-4); border-width: 1px 0; border-radius: 0; }
+  .sheet { --sh-title: var(--fs-2xl); max-width: none; margin: 0 calc(-1 * var(--gut, var(--sp-3))) var(--sp-5); padding: var(--sp-5) var(--sp-4); border-width: 1px 0; border-radius: 0; }
 }
 
 
@@ -58,7 +58,7 @@
 .sheet .sh-titles { position: relative; z-index: 1; max-width: 38rem; }
 .sheet .sh-for { margin: 0 0 var(--sp-1); color: var(--sh-green); font: 500 var(--fs-sm) var(--mono); }
 .sheet .sh-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-5); }
-.sheet h1 { margin: 0; color: var(--sh-ink); font: 800 var(--fs-4xl)/1.06 var(--sans); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
+.sheet h1 { margin: 0; color: var(--sh-ink); font: 800 var(--sh-title)/1.06 var(--sans); letter-spacing: -.02em; overflow-wrap: anywhere; text-wrap: balance; }
 .sheet .sh-line { margin: var(--sp-3) 0 0; color: var(--sh-muted); font-size: var(--fs-ui); line-height: 1.5; }
 .sheet .sh-line p { margin: 0; }
 .sheet .sh-line p + p { margin-top: var(--sp-0); }
@@ -67,7 +67,7 @@
 @container (max-width: 34rem) { .sheet .sh-sweep { display: none; } }
 
 /* An invoice's amount beside its title, at the title's size, with its date under it in the mono */
-.sheet .sh-amount { display: grid; gap: var(--sp-0); margin: 0; font: 800 var(--fs-4xl)/1.06 var(--sans); letter-spacing: -.02em; color: var(--sh-green); font-variant-numeric: tabular-nums lining-nums; }
+.sheet .sh-amount { display: grid; gap: var(--sp-0); margin: 0; font: 800 var(--sh-title)/1.06 var(--sans); letter-spacing: -.02em; color: var(--sh-green); font-variant-numeric: tabular-nums lining-nums; }
 .sheet .sh-amount small { color: var(--sh-muted); font: 500 var(--fs-sm) var(--mono); letter-spacing: 0; }
 .sheet .sh-amount.late { color: var(--sh-alarm); }
 .sheet .sh-amount.late small { color: var(--sh-alarm); }
@@ -235,7 +235,7 @@
 /* ---- On paper: the same names in points, as knowledge/print.css sets them; no sheet edge; the footer comes from the page rule ---- */
 @media print {
   .sheet {
-    --fs-xs: 7.5pt; --fs-sm: 8pt; --fs-ui: 9pt; --fs-md: 9.5pt; --fs-base: 10.5pt; --fs-lg: 11.5pt; --fs-xl: 13pt; --fs-2xl: 17pt; --fs-4xl: 30pt;
+    --fs-xs: 7.5pt; --fs-sm: 8pt; --fs-ui: 9pt; --fs-md: 9.5pt; --fs-base: 10.5pt; --fs-lg: 11.5pt; --fs-xl: 13pt; --fs-2xl: 17pt; --sh-title: 30pt;
     --sp-0: 1.5pt; --sp-1: 3pt; --sp-2: 6pt; --sp-3: 9pt; --sp-4: 10pt; --sp-5: 15pt; --sp-6: 24pt; --sp-7: 36pt;
     --sh-text: var(--fs-base);
     --sh-cell: var(--fs-md);
