@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { CASES, PICTURED } from "./cases.mjs";
-import { open, person, SCREENS, serve } from "./harness.mjs";
+import { open, person, SCREENS, serve, still } from "./harness.mjs";
 
 
 const { values: args } = parseArgs({ options: { only: { type: "string" }, update: { type: "boolean" }, out: { type: "string" } } });
@@ -28,22 +28,12 @@ const site = await serve();
 const changed = [];
 let taken = 0;
 
-// Cards fit themselves to the window, so a picture waits until no box has changed height for three readings
-const still = (page) => page.evaluate(async () => {
-  for (let was = "", same = 0, i = 0; same < 3 && i < 60; i++) {
-    await new Promise((r) => setTimeout(r, 150));
-    const now = [...document.querySelectorAll("main, main *")].map((e) => e.offsetHeight).join();
-    same = now === was ? same + 1 : 0;
-    was = now;
-  }
-});
-
 // The whole page in one picture: the portal scrolls inside its window, so the window grows to hold it
 async function picture(page, width, height) {
   await page.addStyleTag({ content: ".av { background: #777 !important; } * { caret-color: transparent !important; }" });
   // An invoice's record number is made from its time, to the millisecond
   await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{16}\b/g, "0".repeat(16)); });
-  const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll("html, body, main, main *")].map((e) => e.scrollHeight)));
+  const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll("html, body, main, main *")].filter((e) => !e.closest("details:not([open]) > :not(summary)")).map((e) => e.scrollHeight)));
   const grown = Math.min(Math.max(tall + 160, height), 5000);
   await page.setViewportSize({ width, height: grown });
   // Cards are capped by the window's height, and Safari's engine can announce the new one late or not at all

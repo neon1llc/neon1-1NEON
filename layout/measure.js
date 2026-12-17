@@ -123,7 +123,7 @@
       pen.font = `${s.fontStyle} ${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
       const m = pen.measureText("H"), q = rects[0];
       const baseline = q.bottom - m.fontBoundingBoxDescent * (q.height / (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent));
-      out.push({ host, kind: "text", left: Math.max(left, Math.min(...rects.map((b) => b.left))), right: Math.min(right, Math.max(...rects.map((b) => b.right))), top: baseline - m.actualBoundingBoxAscent, bottom: baseline, lines: new Set(rects.map((b) => Math.round(b.top))).size });
+      out.push({ host, kind: "text", left: Math.max(left, Math.min(...rects.map((b) => b.left))), right: Math.min(right, Math.max(...rects.map((b) => b.right))), top: baseline - m.actualBoundingBoxAscent * (host.currentCSSZoom ?? 1), bottom: baseline, lines: new Set(rects.map((b) => Math.round(b.top))).size });
     }
     return out;
   }
@@ -252,10 +252,11 @@
         const line = column && !grid ? undefined : lines.find((l) => k.r.top < l.bottom - 1);
         if (line) { line.items.push(k); line.bottom = Math.max(line.bottom, k.r.bottom); } else lines.push({ items: [k], top: k.r.top, bottom: k.r.bottom });
       }
-      const set = px(s.rowGap);
+      // Inside a zoomed sheet a box is measured as drawn, and its gap and margins are given as set
+      const set = px(s.rowGap) * (box.currentCSSZoom ?? 1);
       lines.slice(1).forEach((line, i) => {
         const above = lines[i];
-        const margins = Math.max(...above.items.map((k) => px(k.s.marginBottom))) + Math.max(...line.items.map((k) => px(k.s.marginTop)));
+        const margins = (Math.max(...above.items.map((k) => px(k.s.marginBottom))) + Math.max(...line.items.map((k) => px(k.s.marginTop)))) * (box.currentCSSZoom ?? 1);
         const gap = line.top - above.bottom;
         // A sticky foot lies over what scrolls under it
         if (gap < 0 && line.items.some((k) => k.s.position === "sticky")) return;
@@ -263,8 +264,8 @@
         if (line.items.some((k) => k.el.matches("[data-push]")) || Math.abs(gap - set - margins) <= EXACT * 2) return;
         if (gap - set - margins > 0 || gap < -EXACT) note("stack-gap", line.items[0].el, `${r2(gap)}px under what is above it, where the gap is ${r2(set + margins)}px`);
       });
-      // A card shorter than its row leaves a hole under it
-      if (grid && !/auto|scroll/.test(s.overflowX)) for (const line of lines) for (const k of line.items) if (filled(k.el) && k.s.position !== "sticky" && line.items.length > 1 && line.bottom - k.r.bottom > EXACT * 2 && k.r.height > 64 && !kids.some((o) => rect(o).top >= k.r.bottom - 1 && rect(o).top < line.bottom && rect(o).left < k.r.right && rect(o).right > k.r.left)) note("grid-hole", k.el, `${r2(line.bottom - k.r.bottom)}px empty under it in its row`);
+      // A card shorter than its row leaves a hole under it. A board's columns are as long as their cards, and the board scrolls
+      if (grid && ![s, css(box.parentElement)].some((c) => /auto|scroll/.test(c.overflowX))) for (const line of lines) for (const k of line.items) if (filled(k.el) && k.s.position !== "sticky" && line.items.length > 1 && line.bottom - k.r.bottom > EXACT * 2 && k.r.height > 64 && !kids.some((o) => rect(o).top >= k.r.bottom - 1 && rect(o).top < line.bottom && rect(o).left < k.r.right && rect(o).right > k.r.left)) note("grid-hole", k.el, `${r2(line.bottom - k.r.bottom)}px empty under it in its row`);
     }
   }
 
@@ -502,6 +503,17 @@
         if (/absolute|fixed/.test(cs.position) || !visible(c) || (c.closest("[aria-hidden=true]"))) continue;
         const r = rect(c);
         if (r.right > right + 0.5 || r.left < left - 0.5) note("past-its-row", c, `${r2(Math.max(r.right - right, left - r.left))}px outside the ${name(host)} that holds it`);
+      }
+    }
+    // Words that stand above or below the row that holds them cover the next row (Safari's engine lines a wrapped name up by its last line)
+    for (const row of all("li, tr")) {
+      if (!visible(row) || clips(row)) continue;
+      const h = rect(row);
+      for (const c of row.children) {
+        const cs = css(c);
+        if (/absolute|fixed/.test(cs.position) || !visible(c) || px(cs.marginTop) < 0 || px(cs.marginBottom) < 0 || !textInk(c).length) continue;
+        const r = rect(c), off = Math.max(h.top - r.top, r.bottom - h.bottom);
+        if (off > 1) note("past-its-row", c, `${r2(off)}px above or below the ${name(row)} that holds it`);
       }
     }
     // A row that can't wrap runs out of its card on a narrow phone, over the rail or the gutter, with the page still no wider

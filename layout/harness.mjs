@@ -136,6 +136,16 @@ export async function settle(page) {
   });
 }
 
+// Cards fit and place themselves after they are drawn, so this waits until no box has moved or changed size for three readings
+export const still = (page) => page.evaluate(async () => {
+  for (let was = "", same = 0, i = 0; same < 3 && i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 150));
+    const now = [...document.querySelectorAll("main, main *")].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].join(); }).join();
+    same = now === was ? same + 1 : 0;
+    was = now;
+  }
+});
+
 /** Open one case */
 export async function open(page, base, c) {
   page.problems.length = 0;
