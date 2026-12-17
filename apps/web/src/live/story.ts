@@ -573,7 +573,7 @@ export const STORY: Section[] = [
       await s.hover(".pp-state", 1400);
       await s.others(depositPaid, 1200, "Her bank payment cleared");
       await s.think("Paid in full. It says so right on the invoice.");
-      await s.hover(".inv-lines tfoot", 1200);
+      await s.hover(".doc-sheet tfoot", 1200);
       await s.click({ sel: "a", text: "Back to invoices" }, 1000);
       await s.hover({ sel: ".invoice-row", text: "INV-" }, 1000);
     },
@@ -745,10 +745,10 @@ export const STORY: Section[] = [
       await s.click({ sel: ".invoice-row.is-open a.title, .invoice-row.is-overdue a.title", text: "INV-" }, 1200);
       await s.say(MONEY.fixed ? "The invoice shows the arithmetic: the price agreed, less what was paid" : "The invoice shows the arithmetic, and lists every hour it bills");
       await s.think(MONEY.fixed ? `${MONEY.high} agreed, less the ${MONEY.deposit} I already paid. Nothing added.` : `${MONEY.logged} worked is ${MONEY.earned}, less the ${MONEY.deposit} I already paid. Inside the ${MONEY.high} the revised terms allow.`);
-      await s.hover(".inv-lines", 1600);
-      if (await s.has(".inv-hours")) {
+      await s.hover(".doc-sheet tbody", 1600);
+      if (await s.has(".doc-sheet .sh-table:not(.cards)")) {
         await s.think("And each hour, with the date and what it was for. Nothing to take on trust.");
-        await s.hover(".inv-hours", 1500);
+        await s.hover(".doc-sheet .sh-table:not(.cards)", 1500);
       }
       await s.top();
       await s.click({ sel: ".pp-tools button", text: /^Pay / }, 1200);
@@ -756,7 +756,7 @@ export const STORY: Section[] = [
       await s.click({ sel: "dialog[open] .dc-done button", text: "Return to 1NEON" }, 1000);
       await s.others(finalPaid, 1200, "Her bank payment cleared");
       await s.think("Paid in full. Both invoices stay here for my accountant.");
-      await s.hover(".inv-lines tfoot", 1200);
+      await s.hover(".doc-sheet tfoot", 1200);
     },
   },
   {

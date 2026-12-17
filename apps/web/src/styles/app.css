@@ -88,7 +88,7 @@ h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; 
 #main:focus { outline: none; }
 /* Native radios under chips: the chip shows the keyboard focus its hidden radio has */
 .chip:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.pick label.chip { display: inline-flex; align-items: center; }
+.pick label.chip { position: relative; display: inline-flex; align-items: center; }
 .mono { font-family: var(--mono); }
 .muted { color: var(--muted); }
 .small { font-size: var(--fs-sm); }
@@ -1023,12 +1023,12 @@ details.faq p { margin: 0 0 var(--sp-3); }
   .item:has(.item-facts:not(:empty)) > .item-meta > :not(.item-facts) { grid-column: 3; grid-row: 1; }
 }
 dialog.item-panel { max-width: 520px; width: 100%; }
-dialog.item-panel .dlg { display: grid; gap: var(--sp-3); }
+dialog.item-panel .dlg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
 .title-input { font: 600 var(--fs-lg) var(--mono); border: 1px solid transparent; padding: var(--sp-1) var(--sp-2); margin-left: calc(-1 * var(--sp-2)); background: transparent; }
 .title-input:hover, .title-input:focus { border-color: var(--line-strong); background: var(--panel); }
 .props { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
-.props label { display: grid; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
-@media (max-width: 520px) { .props { grid-template-columns: 1fr 1fr; } }
+.props label { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
+@media (max-width: 520px) { .props { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
 .comments { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
 .comments li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; }
@@ -1998,7 +1998,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .quote-fields { display: grid; gap: var(--sp-1); }
 .quote-fields textarea { min-height: 72px; }
 .accepted-quote { display: block; color: var(--muted); }
-.accept-form { display: grid; gap: var(--sp-2); margin-top: var(--sp-1); max-width: 520px; }
+.accept-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); margin-top: var(--sp-1); max-width: 520px; }
 /* Under the handover steps: how many are left, or the one signature that accepts them all */
 .handover-all { margin: var(--sp-2) 0 0; }
 .handover-all.card { padding: var(--sp-3) var(--sp-3); max-width: 640px; }
@@ -2420,6 +2420,8 @@ details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5
 html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 
 /* A title or a prompt on a closed dropdown (ui.tsx SelectTitle) reads as the choice would */
+/* A long choice never makes a dropdown wider than its form */
+select { max-width: 100%; }
 select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; pointer-events: none; }
 /* neon1's dropdown arrow, where the browser lets a page style the open list: the arrow points left, like
    "send me your use case" on neon1.tech, and turns down as the list opens. Elsewhere the same arrow sits still on the box, and the browser's own list opens */
@@ -3137,7 +3139,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .linkish, .link { position: relative; }
   .linkish::after, .link::after { content: ""; position: absolute; inset: -12px -6px; }
   /* Two in one sentence keep to their own lines, or the lower one's area covers the one above it */
-  .linkish:has(~ .linkish)::after, .linkish ~ .linkish::after { inset: 0 calc(-1 * var(--sp-0)); }
+  .linkish:has(~ :is(.linkish, a))::after, .linkish ~ .linkish::after { inset: 0 calc(-1 * var(--sp-0)); }
   .linkish.small, .linkish.helper, button.link.small { min-height: var(--hit); display: inline-flex; align-items: center; }
   .linkish.small::after, .linkish.helper::after, button.link.small::after { content: none; }
   /* The shell's own links keep their look and reach 44px through a clear layer centered on them: the layer is at least 44px each way and never narrower than the link (a skip link takes the height when it shows) */
