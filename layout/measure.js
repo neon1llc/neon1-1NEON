@@ -607,9 +607,19 @@
       if (menu.scrollWidth > menu.clientWidth + 1) note("menu-cut-sideways", menu, `${menu.scrollWidth - menu.clientWidth}px of it is past its side`);
     }
   }
+  // A card's counts stand a step away from the title or month button they follow on the line
+  function countsApart() {
+    for (const counts of document.querySelectorAll(".head-counts")) {
+      const before = counts.parentElement.previousElementSibling;
+      if (!before || !visible(counts) || !visible(before)) continue;
+      const a = rect(before), b = rect(counts);
+      if (b.top < a.bottom && a.top < b.bottom && b.left - a.right < 4) note("counts-touch", counts, `${r2(b.left - a.right)}px after ${name(before)}`);
+    }
+  }
   // A check box or a radio button is as wide as it is tall, whatever form or menu it sits in
+  // One kept for a screen reader alone, under a chip that shows its state, has no shape to keep
   function boxesSquare() {
-    for (const box of document.querySelectorAll("input:is([type=checkbox], [type=radio]):not([role=switch])")) {
+    for (const box of document.querySelectorAll("input:is([type=checkbox], [type=radio]):not([role=switch], .sr)")) {
       if (!visible(box) || px(css(box).opacity) === 0) continue;
       const r = rect(box);
       if (Math.abs(r.width - r.height) > INK) note("box-not-square", box, `drawn ${r2(r.width)} by ${r2(r.height)}px`);
@@ -652,6 +662,8 @@
     run({ touchScreen = false, allow = [], shared = [], rounding = 0 } = {}) {
       INK_Y = INK * 2 + rounding;
       found.length = 0;
+      // Before the page goes back to its top, since an open menu ends where the screen did when it opened
+      menusEnd();
       for (const n of [window, document.body]) n.scrollTo({ top: 0, behavior: "instant" });
       const tk = tokens();
       offToken(tk, allow);
@@ -673,8 +685,8 @@
       arrowsAlone();
       cardRhythm();
       cardStacks();
-      menusEnd();
       boxesSquare();
+      countsApart();
       chatFit();
       return { findings: found.slice(), parts: parts(shared), tokens: tk };
     },

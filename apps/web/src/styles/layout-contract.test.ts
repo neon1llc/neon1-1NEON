@@ -53,9 +53,11 @@ describe("Home's card grid", () => {
 describe("Home's calendar card", () => {
   it("never scrolls sideways: a fixed date column, with the title and its meta wrapping in their own", () => {
     expect(css).toContain(".cal .agenda > *, .cal .ag-group, .cal .ag-group .fold-body, .cal .ag-group ul, .cal .ag-group li { min-width: 0; }");
-    expect(css).toContain(".cal .ag-group ul { grid-template-columns: 64px minmax(0, 1fr) fit-content(40%); }");
+    // Each row holds its own columns, from the list's --ag-cols: desktop Safari drew the kinds past the row when the list shared one grid
+    expect(css).toContain("grid-template-columns: var(--ag-cols, 56px minmax(0, 1fr) auto);");
+    expect(css).toContain(".cal .ag-group ul { --ag-cols: 64px minmax(0, 1fr) fit-content(40%); }");
     expect(css).toMatch(/\.cal \.ag-group li > :is\(a, \.t, \.s, \.linkish\) \{ white-space: normal; overflow-wrap: anywhere; min-width: 0; \}/);
-    expect(css).toMatch(/@media \(max-width: 520px\) \{\s*\.cal \.ag-group ul \{ grid-template-columns: 52px minmax\(0, 1fr\); \}/);
+    expect(css).toMatch(/@media \(max-width: 520px\) \{\s*\.cal \.ag-group ul \{ --ag-cols: 52px minmax\(0, 1fr\); \}/);
     expect(css).not.toMatch(/\.cal \.ag-group[^{]*\{[^}]*overflow-x: auto/);
     expect(css).not.toMatch(/\.cal \.ag-group ul \{ width: max-content/);
   });

@@ -1056,7 +1056,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .props input, .props select { width: 100%; min-width: 0; }
 /* A yes/no field in the grid (an option's Recommended): the box beside its word, at the row's foot */
 .props label.check { display: flex; align-items: center; gap: var(--sp-2); align-self: end; min-height: var(--ctl-h); }
-.props label.check input { width: auto; }
+.props label.check input[type] { width: var(--sp-4); height: var(--sp-4); min-height: 0; flex: none; }
 /* An option's ratings: one titled group spanning the row, three across at every width */
 .props fieldset.ratings { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-0) 0 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
 .props fieldset.ratings legend { padding: 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
@@ -1309,10 +1309,10 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .agenda { display: grid; gap: var(--sp-3); }
 .ag-group h3 { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 var(--sp-1); }
 .ag-group.late h3 { color: var(--red); }
-/* One grid for the whole list, rows on its subgrid, so dates, titles, and the kind line up as columns down the
-   list instead of each row sizing its own (the kind column started anywhere from row to row) */
-.ag-group ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; column-gap: var(--sp-2); }
-.ag-group li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: start; padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); line-height: var(--sp-5); }
+/* Dates line up down the left and kinds down the right edge. Each row is its own grid, not a subgrid: one WebKit build sized a
+   subgrid's row by a wrapped title's first line, so the rest stood over the row below */
+.ag-group ul { list-style: none; margin: 0; padding: 0; }
+.ag-group li { display: grid; grid-template-columns: var(--ag-cols, 56px minmax(0, 1fr) auto); column-gap: var(--sp-2); align-items: start; padding: var(--sp-1) 0; border-top: 1px solid var(--line); font-size: var(--fs-ui); line-height: var(--sp-5); }
 .ag-group li > :only-child { grid-column: 1 / -1; }
 .ag-group li:first-child { border-top: 0; }
 .ag-group time { font: var(--fs-xs) var(--mono); color: var(--muted); }
@@ -1320,7 +1320,8 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .ag-group a { color: inherit; text-decoration-line: underline; }
 .ag-group a:hover { color: var(--accent); }
 .ag-group .s { font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
-@media (max-width: 520px) { .ag-group ul { grid-template-columns: 52px minmax(0, 1fr); } .ag-group .s { grid-column: 2; } }
+@media (min-width: 521px) { .ag-group li > .s { text-align: right; } }
+@media (max-width: 520px) { .ag-group ul { --ag-cols: 52px minmax(0, 1fr); } .ag-group .s { grid-column: 2; } }
 
 /* --- Charts: Home's Visuals cards --- */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-4); }
@@ -1829,7 +1830,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .cal-head .section-h { margin: 0; }
 .cal-nav { display: flex; align-items: center; gap: var(--sp-1); }
 .cal-nav .icon-btn { width: var(--ctl-h-sm); height: var(--ctl-h-sm); }
-.cal-title { display: flex; align-items: center; min-width: 0; }
+.cal-title { display: flex; align-items: center; column-gap: var(--sp-2); min-width: 0; }
 /* On a phone the counts take the line under the month and its arrows */
 @media (max-width: 520px) {
   .cal-head > .cal-title:has(> .head-counts-at > .head-counts) { display: contents; }
@@ -1920,11 +1921,11 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* Nothing in a Home card scrolls sideways. The date is a fixed column; the title and its meta wrap inside their own
    columns (a grid item is allowed to shrink, and a long unbroken word breaks) */
 .cal .agenda > *, .cal .ag-group, .cal .ag-group .fold-body, .cal .ag-group ul, .cal .ag-group li { min-width: 0; }
-.cal .ag-group ul { grid-template-columns: 64px minmax(0, 1fr) fit-content(40%); }
+.cal .ag-group ul { --ag-cols: 64px minmax(0, 1fr) fit-content(40%); }
 .cal .ag-group li > :is(a, .t, .s, .linkish) { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 .cal .ag-group li > time { position: static; }
 @media (max-width: 520px) {
-  .cal .ag-group ul { grid-template-columns: 52px minmax(0, 1fr); }
+  .cal .ag-group ul { --ag-cols: 52px minmax(0, 1fr); }
   .cal .ag-group li > .s { grid-column: 2; }
   /* A date that wraps (a range) keeps its first line on the title's baseline and adds nothing to the row: its second line
      hangs in the date column, so the details sit one gap under the title on every row */
