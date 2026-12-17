@@ -332,7 +332,7 @@ export function WorkspacePage() {
                     return (
                       <li key={w.itemId}>
                         <a.icon size={18} aria-hidden="true" className="todo-ico" />
-                        <span className="todo-t">{title}<small><span className="mono">{w.projectKey}</span><span className="todo-pn" title={w.projectName}>{w.projectName}</span>{w.dueDate && <span className="todo-due">· due <Due date={w.dueDate} late={lateBy(w)} /></span>}</small></span>
+                        <span className="todo-t">{title}<small><span className="mono">{w.projectKey}</span><span className="todo-pn" title={w.projectName}>{w.projectName}</span>{w.dueDate && <span className="todo-due"><span className="todo-dot">· </span>due <Due date={w.dueDate} late={lateBy(w)} /></span>}</small></span>
                         <Link className="todo-go" to={to} aria-label={`${a.label}: ${title}`}>
                           {verb && <span className="todo-verb btn btn-ghost btn-sm" aria-hidden="true">{a.label}</span>}
                           <Arr dir="right" className="todo-arr" />

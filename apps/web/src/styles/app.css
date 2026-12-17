@@ -116,7 +116,7 @@ small { font-size: var(--fs-xs); }
 .chip:hover, .chip[aria-pressed="true"] { color: var(--accent); border-color: var(--line-strong); }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration-line: underline; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .linkish:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-@media (pointer: coarse) { .linkish { min-height: 24px; } } /* a finger's tap target */
+@media (pointer: coarse) { .linkish, button.link { min-height: 24px; } } /* a finger's tap target */
 /* Form fields */
 .field-label { display: block; font: var(--fs-sm)/1.4 var(--sans); color: var(--muted); }
 label.field { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); }
@@ -151,11 +151,11 @@ input:focus, textarea:focus, select:focus, select:open, input[type="date"]:focus
 :root:not([data-keys]) select:focus:not(:open, [data-on], [aria-invalid="true"]) { border-color: var(--field-line) !important; }
 /* Boxes and dots keep the brand color, and show a ring only for keyboard focus, never a square on click */
 /* Checkboxes and radios keep their own size: the full-width rule above is for text fields */
-input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; border-radius: var(--sp-1); }
 .page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .lens-bar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; box-shadow: none; }
-input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
+input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* App shell: the full menu opens over the page from the menu buttons; "mini" also keeps a slim icon
    rail on screen at every size, and the page makes room for it */
@@ -798,8 +798,8 @@ dialog.palette .dlg { padding: 0; }
 .palette [cmdk-item] { padding: var(--sp-2); border-radius: var(--r-sm); cursor: pointer; display: flex; gap: var(--sp-2); align-items: center; }
 .palette [cmdk-item][data-selected="true"] { background: var(--accent-soft); color: var(--accent); }
 .palette :is([cmdk-empty], [cmdk-loading]) { padding: var(--sp-4); color: var(--muted); }
-/* A result's title keeps one line; what it is and where follows, quieter */
-.palette .pal-t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A result's title takes a second line before it is cut, since results often begin with the same words; what it is and where follows, quieter */
+.palette .pal-t { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.4; }
 .palette [cmdk-item] > .small { flex: none; }
 /* A row: the place's icon, the title with the letters typed in bold, then its kind and key at the right edge */
 .palette .pal-i { flex: none; display: inline-grid; place-items: center; width: var(--sp-5); color: var(--muted); }
@@ -812,6 +812,10 @@ dialog.palette .dlg { padding: 0; }
   dialog.palette { margin: var(--sp-2) auto 0; width: calc(100% - var(--sp-4)); height: calc(var(--vvh, 100dvh) - var(--chrome-top) - var(--sp-4)); max-height: none; }
   dialog.palette .dlg, .palette [cmdk-root] { display: flex; flex-direction: column; height: 100%; min-height: 0; }
   .palette [cmdk-list] { flex: 1; max-height: none; }
+  /* The title has the row to itself, with its kind and key under it */
+  .palette [cmdk-item] { flex-wrap: wrap; row-gap: 0; }
+  .palette .pal-t { flex: 1 1 0; }
+  .palette [cmdk-item] > .pal-m { flex: 0 0 100%; max-width: none; padding-inline-start: calc(var(--sp-5) + var(--sp-2)); }
 }
 /* Tour popovers in the portal's look */
 .driver-popover.n1-tour { padding: var(--sp-4); background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); max-width: 300px; }
@@ -864,6 +868,14 @@ dialog.palette .dlg { padding: 0; }
 /* The project's name gives way first, so the date and how late it is always show and a row stays two lines */
 .todo-pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .todo-due { flex: none; white-space: nowrap; }
+/* On a phone a third of the name is no name: it takes the line, and the date the next */
+@media (max-width: 640px) {
+  .todo-t small { flex-wrap: wrap; row-gap: 0; }
+  .todo-pn { flex: 1 1 0; }
+  .todo-due { flex: 0 0 100%; }
+  .todo-due > .todo-dot { display: none; }
+  .todo-due::first-letter { text-transform: uppercase; }
+}
 /* Needs you under small heads by when (Linear's My issues, GitHub's inbox). A row is one link: its end is the verb when that says
    more than Open, else the quiet arrow, and the link's layer covers the row so pressing anywhere opens it */
 .todo-when { margin: 0; padding: 0 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
@@ -1171,7 +1183,8 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .filter-bar > .filters { padding: var(--sp-1); margin: calc(-1 * var(--sp-1)); }
   .filters::-webkit-scrollbar { display: none; }
-  .filters > * { flex: none; }
+  /* The line scrolls, so a filter is as wide as its words */
+  .filters > * { flex: none; max-width: none; }
   .filters.more-r { mask-image: linear-gradient(to right, #000 calc(100% - var(--sp-6)), transparent); }
   .filters.more-l { mask-image: linear-gradient(to left, #000 calc(100% - var(--sp-6)), transparent); }
   .filters.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 var(--sp-6) calc(100% - var(--sp-6)), transparent); }
@@ -2420,9 +2433,7 @@ details.faq[open] > summary, .ag-group.fold[open] > summary { border-bottom: 1.5
 html[data-fade]::view-transition-old(root), html[data-fade]::view-transition-new(root) { animation-duration: var(--t-base); animation-timing-function: var(--ease); }
 
 /* A title or a prompt on a closed dropdown (ui.tsx SelectTitle) reads as the choice would */
-/* A long choice never makes a dropdown wider than its form */
-select { max-width: 100%; }
-select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; pointer-events: none; }
+select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; white-space: inherit; pointer-events: none; }
 /* neon1's dropdown arrow, where the browser lets a page style the open list: the arrow points left, like
    "send me your use case" on neon1.tech, and turns down as the list opens. Elsewhere the same arrow sits still on the box, and the browser's own list opens */
 @supports (appearance: base-select) {
@@ -3335,7 +3346,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* Something urgent hidden from view: the pill fills, so it reads before its number does */
 .cpill.urgent.part { background: var(--k); color: var(--panel); }
 /* In a card's header, after the title and on its line (HomeGrid draws them there) */
-.head-counts { margin-inline-start: var(--sp-2); cursor: default; }
+.head-counts { cursor: default; }
 .head-counts .cpill { height: var(--sp-5); min-width: var(--sp-5); } /* whole pixels, so the pill centres on the title's line to the pixel in every engine */
 :is(h1, h2, h3, [data-count-host]):has(> .head-counts-at > .head-counts) { display: flex; align-items: center; flex-wrap: wrap; }
 .head-counts-at { display: contents; }

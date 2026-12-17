@@ -12,6 +12,8 @@ export const ZOOM_STEPS = [50, 75, 100, 125, 150, 200] as const;
 const NEAR = 0.05;
 // How long a step or Fit takes, in ms
 const GLIDE = 180;
+// Wheel turns this near in time are one pinch, in ms
+const PINCH_GAP = 250;
 
 const clamp = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
@@ -113,21 +115,25 @@ export function makeZoom() {
     };
     const lift = (e: TouchEvent) => { if (grip && e.touches.length < 2) { grip = undefined; settle(); } };
 
-    // A trackpad pinch reaches the page as the wheel with Ctrl held; one notch of a mouse's wheel is held to a small step
+    // A trackpad pinch reaches the page as the wheel with Ctrl held; one notch of a mouse's wheel is held to a small step.
+    // One pinch is many small turns, so it keeps the place it began on: reading it again each time adds up the scroll's rounding
+    let turn: { at: number; hold: Hold } | undefined;
     const wheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       cancelAnimationFrame(gliding);
-      set(z * Math.exp(-Math.max(-12, Math.min(12, e.deltaY)) * 0.01), under(el, e.clientX, e.clientY));
+      const same = turn && e.timeStamp - turn.at < PINCH_GAP && Math.hypot(e.clientX - turn.hold.x, e.clientY - turn.hold.y) < 2;
+      turn = { at: e.timeStamp, hold: same ? turn!.hold : under(el, e.clientX, e.clientY) };
+      set(z * Math.exp(-Math.max(-12, Math.min(12, e.deltaY)) * 0.01), turn.hold);
     };
     // Safari sends its own pinch events; on an iPhone they only need stopping, so the page itself doesn't zoom
-    let from = 1;
+    let from = 1, held: Hold | undefined;
     const pinch = (e: Event) => {
       e.preventDefault();
       if (navigator.maxTouchPoints > 0) return;
       const g = e as Event & { scale: number; clientX: number; clientY: number };
-      if (e.type === "gesturestart") { from = z; return; }
-      if (e.type === "gesturechange") set(from * g.scale, under(el, g.clientX, g.clientY)); else settle();
+      if (e.type === "gesturestart") { from = z; held = under(el, g.clientX, g.clientY); return; }
+      if (e.type === "gesturechange") set(from * g.scale, { ...(held ??= under(el, g.clientX, g.clientY)), x: g.clientX, y: g.clientY }); else settle();
     };
 
     // A mouse drags the board by its empty space, as on Trello

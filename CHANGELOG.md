@@ -87,6 +87,7 @@
 - A filter's title stays on its button ("Health") and its list starts with "Any health", so the mark in a list always means a real choice. Prompts such as "Choose an invoice" are no longer rows either.
 - Fields and dropdowns keep one border, corner, and size at rest, open, focused, and filtered. In Safari the open arrow points at its list.
 - A row's or card's "..." menu shows its whole list over the page, where a board or table used to cut it off.
+- Search shows a result's whole title, on two lines if it needs them, and on a phone its kind and project sit under it. Needs you on a phone gives the project's name its own line, with the date under it.
 - Board columns on a phone are sized to the room beside the icon rail, and Work's layouts are one dropdown where five buttons don't fit.
 - On a phone, the chat window sits inside the content area: under the top bar, above the tab bar, beside the rail, with one gap on all four sides. While you type it ends above the keyboard.
 - A late invoice under Needs you shows its due date and how many days late it is, like every other late row.
