@@ -84,6 +84,8 @@
 - Search also finds work items by their details.
 
 ### Changed
+- The full walkthrough shows Plan, Updates, Kickoff, and the closeout record, and neon1 records the handover before the client accepts it. The demo's backup project has a plan, sub-items, a blocked item, a shared view, and call notes, and the sample project shows Plan, Kickoff, and the closeout record.
+- The ? help, the FAQs, and Neo's guide match the portal: phases and lanes, Work's five layouts, Plan, Workbench, and the words on its buttons. Notifications, the activity log, and the board say lane, not stage.
 - A filter's title stays on its button ("Health") and its list starts with "Any health", so the mark in a list always means a real choice. Prompts such as "Choose an invoice" are no longer rows either.
 - Fields and dropdowns keep one border, corner, and size at rest, open, focused, and filtered. In Safari the open arrow points at its list.
 - A row's or card's "..." menu shows its whole list over the page, where a board or table used to cut it off.
@@ -207,6 +209,10 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- The counts on Home's calendar stand a step from the month button they touched.
+- The closeout record says the client's note once when one signature accepts every handover step.
+- Plan counts only tasks, milestones, and changes as work that isn't in a deliverable.
+- Coming up keeps each row's columns inside the card in Safari, and check boxes in a dialog stay square.
 - Overview's cards keep one gap all the way down. Summary and Ready for Execute no longer touch.
 - An invoice in dispute shows the disputed amount beside its state.
 - While part of an invoice is in dispute, Next step, Home, the status report, and **Pay** ask only for the rest, as the overdue reminder does. With everything left in dispute, nothing is asked for until neon1 answers.
