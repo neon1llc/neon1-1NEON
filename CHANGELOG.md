@@ -81,6 +81,8 @@
 - Search also finds work items by their details.
 
 ### Changed
+- On a phone, the chat window sits inside the content area: under the top bar, above the tab bar, beside the rail, with one gap on all four sides. While you type it ends above the keyboard.
+- A late invoice under Needs you shows its due date and how many days late it is, like every other late row.
 - Screens name neon1 as the one who reads, replies, and writes up options, and say what you get. "I" is left to messages from a person.
 - Home's Needs you groups what waits on you by Late, This week, Later, and No date, and each row says whose project it is and when it's due.
 - A project's Overview reads in the order people ask: next step, plan with progress bars, due dates, summary, the approved option, then kickoff. Status reads as facts and shows a field only when pressed.

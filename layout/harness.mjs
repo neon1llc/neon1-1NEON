@@ -154,6 +154,12 @@ export async function open(page, base, c) {
   // A state that needs a press (an open panel, the bell, the search box with letters in it)
   if (c.click) { await page.locator(c.click).first().click({ timeout: 8000 }); await page.waitForTimeout(500); }
   if (c.type) { await page.keyboard.type(c.type); await page.waitForTimeout(400); }
+  // A phone's keyboard takes the lower 300px of what shows; the page learns of it only through the visual viewport
+  if (c.keyboard) {
+    await page.locator(c.keyboard).first().click({ timeout: 8000 });
+    await page.evaluate(() => { const height = innerHeight - 300; Object.defineProperty(visualViewport, "height", { configurable: true, get: () => height }); visualViewport.dispatchEvent(new Event("resize")); });
+    await page.waitForTimeout(400);
+  }
   if (c.click || c.type) await settle(page);
   if (c.follow) { const href = await page.locator(c.follow).first().getAttribute("href"); await page.goto("about:blank"); await page.goto(`${base}/1NEON/${href.replace(/^[^#]*/, "")}`); await settle(page); }
 }

@@ -96,6 +96,8 @@ export const CASES = [
     ["bell", `${O}/workspace`, { click: ".bell-btn" }],
     ["palette", `${O}/workspace`, { click: ".search-btn", type: "lock" }],
     ["palette-empty", `${O}/workspace`, { click: ".search-btn" }],
+    ["chat", `${O}/workspace`, { click: ".n1chat-launch" }],
+    ["chat-typing", `${O}/workspace`, { click: ".n1chat-launch", keyboard: ".n1chat-input:visible" }],
   ]),
   ...each(["admin"], [
     ["proposal", P("SRC-1", "/proposal")],

@@ -309,7 +309,7 @@ export function WorkspacePage() {
         <h2 className="section-h">Needs you{ws.data && shown < n && !small && <small>showing {shown} of {n}</small>}</h2>
         {ws.data && n === 0 && <p className="empty-line"><Check size={18} aria-hidden="true" /> You're all caught up.</p>}
         {small && n > 0 ? (
-          <p className="big-count"><b>{n}</b> {n === 1 ? "item waits" : "items wait"} on you{ws.data?.waiting[0] && <small>{ws.data.waiting[0].title}</small>}</p>
+          <p className="big-count"><b>{n}</b> {n === 1 ? "item waits" : "items wait"} on you{ws.data?.waiting[0] && <small>{ws.data.waiting[0].title}{lateBy(ws.data.waiting[0]) > 0 && `, ${lateBy(ws.data.waiting[0])}d late`}</small>}</p>
         ) : (
           <div className="todo-groups">
             {groups.map((g) => (
@@ -332,7 +332,7 @@ export function WorkspacePage() {
                     return (
                       <li key={w.itemId}>
                         <a.icon size={18} aria-hidden="true" className="todo-ico" />
-                        <span className="todo-t">{title}<small><span className="mono">{w.projectKey}</span><span className="todo-pn" title={w.projectName}>{w.projectName}</span>{w.dueDate && !w.overdue && !w.failed && <span className="todo-due">· due <Due date={w.dueDate} late={lateBy(w)} /></span>}</small></span>
+                        <span className="todo-t">{title}<small><span className="mono">{w.projectKey}</span><span className="todo-pn" title={w.projectName}>{w.projectName}</span>{w.dueDate && <span className="todo-due">· due <Due date={w.dueDate} late={lateBy(w)} /></span>}</small></span>
                         <Link className="todo-go" to={to} aria-label={`${a.label}: ${title}`}>
                           {verb && <span className="todo-verb btn btn-ghost btn-sm" aria-hidden="true">{a.label}</span>}
                           <Arr dir="right" className="todo-arr" />

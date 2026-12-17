@@ -504,6 +504,16 @@
         if (r.right > right + 0.5 || r.left < left - 0.5) note("past-its-row", c, `${r2(Math.max(r.right - right, left - r.left))}px outside the ${name(host)} that holds it`);
       }
     }
+    // A row that can't wrap runs out of its card on a narrow phone, over the rail or the gutter, with the page still no wider
+    for (const c of all("button, a, input, select, textarea")) {
+      const card = c.parentElement?.closest(".card, dialog");
+      if (!card || !visible(c) || layered(c) !== layered(card)) continue;
+      let inside = c.parentElement;
+      while (inside !== card && !clips(inside) && css(inside).position !== "absolute") inside = inside.parentElement;
+      if (inside !== card) continue;
+      const r = rect(c), h = rect(card);
+      if (r.width && (r.left < h.left - 0.5 || r.right > h.right + 0.5)) note("past-its-card", c, `${r2(Math.max(h.left - r.left, r.right - h.right))}px outside the ${name(card)}`);
+    }
     const runs = [];
     for (const el of all()) {
       if (!visible(el)) continue;
@@ -570,6 +580,23 @@
     }
   }
 
+  // On a phone the chat window sits inside the content area: one gap to the top bar, the tab bar, the rail, and the window's edge.
+  // With the keyboard up, the window and the box being typed in stay above it
+  function chatFit() {
+    const chat = [...document.querySelectorAll(".n1chat")].find(visible), bar = document.querySelector(".shell .top");
+    if (!chat || !bar || innerWidth > 640) return;
+    const r = rect(chat), root = document.documentElement;
+    if (root.classList.contains("kb-open")) {
+      const end = visualViewport.offsetTop + visualViewport.height, box = [...chat.querySelectorAll("textarea, input")].find(visible);
+      if (r.top < visualViewport.offsetTop - INK || r.bottom > end + INK) note("chat-under-keyboard", chat, `${r2(r.top)} to ${r2(r.bottom)}px, the keyboard starts at ${r2(end)}px`);
+      if (box && (rect(box).top < r.top || rect(box).bottom > Math.min(end, r.bottom) + INK)) note("chat-under-keyboard", box, "the box is cut off");
+      return;
+    }
+    const tabs = document.querySelector(".tabbar"), rail = document.querySelector(".shell.mini") ? px(css(root).getPropertyValue("--rail")) : 0;
+    const gaps = { top: r.top - rect(bar).bottom, right: innerWidth - r.right, bottom: (tabs && visible(tabs) ? rect(tabs).top : innerHeight) - r.bottom, left: r.left - rail };
+    const g = Object.values(gaps);
+    if (Math.min(...g) < 4 || Math.max(...g) - Math.min(...g) > INK) note("chat-gaps-uneven", chat, Object.entries(gaps).map(([k, v]) => `${k} ${r2(v)}px`).join(", "));
+  }
 
   /* --- One look per part --- */
 
@@ -611,6 +638,7 @@
       arrowsAlone();
       cardRhythm();
       cardStacks();
+      chatFit();
       return { findings: found.slice(), parts: parts(shared), tokens: tk };
     },
   };

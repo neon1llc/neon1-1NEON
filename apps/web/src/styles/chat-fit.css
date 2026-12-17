@@ -1,29 +1,31 @@
-/* apps/web/src/styles/chat-fit.css - Fit the shared chat window to the phone viewport and launcher. */
+/* apps/web/src/styles/chat-fit.css - Keeps the chat window inside the content area. */
 
-/* On phones the shared window replaces its launcher, so its four edges follow the viewport, page column, and button. */
-@media (max-width: 640px) {
-  body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
-    /* Under the demo's bar where there is one, so the window's own top row stays in reach */
-    top: calc(max(var(--vvt, 0px), env(safe-area-inset-top)) + var(--demo-h, 0px));
-    bottom: var(--n1chat-bottom, max(var(--neo-gap), env(safe-area-inset-bottom)));
-    height: auto;
+/* Beside the mini rail, the same gap to the rail as to the window's right edge */
+body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-gap), env(safe-area-inset-right)); width: min(380px, calc(100vw - var(--rail) - env(safe-area-inset-left) - 2 * var(--neo-gap))); }
+
+/* On a phone, upright or on its side, it fills the content area: under the top bar, above the tab bar, beside the rail, with one
+   gap on all four sides. --neo-topbar-bottom is the bar's live lower edge (main.tsx), so it follows a banner that scrolls away */
+@media (max-width: 640px), (max-height: 480px) {
+  body:has(.shell) {
+    --chat-gap: var(--neo-gap);
+    --chat-top: calc(max(var(--neo-topbar-bottom, 0px), var(--vvt, 0px), env(safe-area-inset-top)) + var(--chat-gap));
+    --chat-left: calc(env(safe-area-inset-left) + var(--chat-gap));
+  }
+  body:has(.shell.mini) { --chat-left: calc(var(--rail) + env(safe-area-inset-left) + var(--chat-gap)); }
+  :root body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
+    inset: var(--chat-top) max(var(--chat-gap), env(safe-area-inset-right)) var(--n1chat-bottom, max(var(--chat-gap), env(safe-area-inset-bottom))) var(--chat-left);
+    width: auto; height: auto;
   }
 
-  body:has(.shell:not(.mini)) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
-    left: calc(var(--gut) + env(safe-area-inset-left));
-    right: max(var(--neo-gap), env(safe-area-inset-right));
-    width: auto;
+  /* While someone types, it ends above the keyboard with a tighter gap all around, and the rows under the box make room for the
+     conversation. It stays under the top bar unless that would leave it shorter than 260px */
+  html.kb-open body:has(.shell) {
+    --chat-gap: var(--sp-2);
+    --chat-end: calc(var(--vvt, 0px) + var(--vvh, 100dvh) - var(--chat-gap));
   }
-
-  body:has(.shell.mini) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
-    left: calc(var(--rail) + env(safe-area-inset-left) + var(--gut));
-    right: max(var(--neo-gap), env(safe-area-inset-right));
-    width: auto;
-  }
-
-  /* The visual viewport ends above the keyboard while a chat field is focused. */
   html.kb-open body:has(.shell) .n1chat.n1chat-right:is(.n1chat-portal, .n1neo) {
-    top: max(var(--vvt, 0px), env(safe-area-inset-top));
-    bottom: max(0px, calc(100vh - var(--vvt, 0px) - var(--vvh, 100vh)));
+    --at: max(var(--vvt, 0px), min(var(--chat-top), calc(var(--chat-end) - 260px)));
+    top: var(--at); bottom: auto; height: calc(var(--chat-end) - var(--at));
   }
+  html.kb-open body:has(.shell) .n1chat :is(.n1chat-human, .n1chat-bug) { display: none; }
 }
