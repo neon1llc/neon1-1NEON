@@ -3,13 +3,34 @@
 // from Home, the calendar, the bell, or an email opens the panel, not just the row.
 
 
-import { useEffect, useId, useRef } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { LIVE } from "./api.ts";
 
-// The first row on the page for an item opens its panel; another copy of the same item (a summary elsewhere
-// on the page) never opens a second one
-const claimed = new Map<string, string>();
+// The rows on the page for each item, in the order they arrived. The first opens its panel, so another copy of
+// the same item (a summary elsewhere on the page) never opens a second one. A row joins once it is on the page:
+// React can draw one and throw it away, and a place held by that one would leave the item unable to open
+const rows = new Map<string, string[]>();
+const readers = new Map<string, Set<() => void>>();
+
+function watch(itemId: string, read: () => void): () => void {
+  const set = readers.get(itemId) ?? new Set();
+  readers.set(itemId, set.add(read));
+  return () => { if (set.delete(read) && !set.size && readers.get(itemId) === set) readers.delete(itemId); };
+}
+
+/** Put a row on its item's list, and hand back what takes it off */
+export function join(itemId: string, row: string): () => void {
+  const change = (next: string[]) => {
+    if (next.length) rows.set(itemId, next); else rows.delete(itemId);
+    for (const read of readers.get(itemId) ?? []) read();
+  };
+  change([...(rows.get(itemId) ?? []), row]);
+  return () => change((rows.get(itemId) ?? []).filter((x) => x !== row));
+}
+
+/** The row that opens an item's panel */
+export const opener = (itemId: string): string | undefined => rows.get(itemId)?.[0];
 // The item a view opened through useOpenItem, so closing it goes Back as it does for a row's own panel
 let openedHere: string | undefined;
 
@@ -19,10 +40,9 @@ export function useItemRoute(itemId: string): [boolean, (open: boolean) => void]
   const { hash, pathname, search, state } = useLocation();
   const navigate = useNavigate();
   const me = useId();
-  // Claim the item while mounted; give it up on unmount
-  if (!claimed.has(itemId)) claimed.set(itemId, me);
-  useEffect(() => () => { if (claimed.get(itemId) === me) claimed.delete(itemId); }, [itemId, me]);
-  const open = hash === `#item-${itemId}` && claimed.get(itemId) === me;
+  useLayoutEffect(() => join(itemId, me), [itemId, me]);
+  const first = useSyncExternalStore(useCallback((read: () => void) => watch(itemId, read), [itemId]), () => opener(itemId));
+  const open = hash === `#item-${itemId}` && first === me;
   // Opened here (not arrived at by link): closing goes Back, so the address and history stay one step
   const pushed = useRef(false);
   const set = (next: boolean) => {
