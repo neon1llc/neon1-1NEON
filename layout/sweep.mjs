@@ -166,6 +166,8 @@ async function filters(screen) {
           await pick("Phase", phases.at(-1)); await pick("Health", healths.at(1));
           if (await clear.count()) {
             await (SCREENS[screen].touch ? clear.tap() : clear.click()); set.Phase = set.Health = "all";
+            // A tap reaches the page a moment later on a slow machine; what it cleared is read once the button has gone
+            await clear.waitFor({ state: "detached", timeout: 3000 }).catch(() => {});
             const got = await check(`${at}, cleared`);
             if (got.ids.join() !== rest.ids.join()) add("clear", "Clear does not bring every project back", at);
             if (!(await page.evaluate(() => document.activeElement?.matches(".filters select")))) add("clear", "Clear leaves the keyboard nowhere", at);

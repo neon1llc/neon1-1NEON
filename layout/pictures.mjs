@@ -35,9 +35,14 @@ async function picture(page, width, height) {
   await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{16}\b/g, "0".repeat(16)); });
   const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll("html, body, main, main *")].filter((e) => !e.closest("details:not([open]) > :not(summary)")).map((e) => e.scrollHeight)));
   const grown = Math.min(Math.max(tall + 160, height), 5000);
-  await page.setViewportSize({ width, height: grown });
-  // Cards are capped by the window's height, and Safari's engine can announce the new one late or not at all
-  await page.waitForFunction((h) => innerHeight === h && (!window.visualViewport || Math.round(visualViewport.height) === h), grown);
+  // Cards are capped by the window's height, and a browser can announce the new one late or not at all, so it is asked again
+  for (let tries = 1; ; tries++) {
+    await page.setViewportSize({ width, height: grown });
+    const told = await page.waitForFunction((h) => innerHeight === h && (!window.visualViewport || Math.round(visualViewport.height) === h), grown, { timeout: 10_000 }).then(() => true, () => false);
+    if (told) break;
+    if (tries === 3) throw new Error(`its window never grew to ${grown}px`);
+    await page.setViewportSize({ width, height });
+  }
   await page.evaluate(() => { for (const t of [window, window.visualViewport]) t?.dispatchEvent(new Event("resize")); });
   await still(page);
   const shot = await page.screenshot({ scale: "css" });
@@ -87,7 +92,9 @@ for (const [screen, look] of VIEWS) {
     for (const c of cases.filter((x) => x.as === who)) {
       const name = `${c.name}.${screen}.${look}.webp`;
       await open(page, site.base, c);
-      const shot = await picture(page, width, height);
+      // One screen that can't be drawn is a finding, and the rest are still pictured
+      const shot = await picture(page, width, height).catch((e) => { changed.push(`${name}: ${e.message.split("\n")[0]}`); });
+      if (!shot) continue;
       const base = await readFile(join(BASE, name)).catch(() => undefined);
       const { small, off, where, size } = await shrink(desk, shot, base);
       taken++;
