@@ -1,6 +1,6 @@
 # Layout checks
 
-Four checks open the portal on the MATRIS fixture, in a real browser, with a fixed clock, as every kind of person. They run in CI on every push (`ci-layout`) and fail on any finding.
+Six checks open the portal on the MATRIS fixture, in a real browser, with a fixed clock, as every kind of person. They run in CI on every push (`ci-layout`) and fail on any finding.
 
 | Command | What it does | Fails on |
 |---|---|---|
@@ -8,6 +8,7 @@ Four checks open the portal on the MATRIS fixture, in a real browser, with a fix
 | `npm run layout:print` | Prints one of each document kind to PDF | A blank page, gray paper, frame left on the page, or a font not embedded |
 | `npm run layout:press` | Presses every kind of control from a fresh screen, then measures what opened | A control that does nothing, is covered, or raises an error, and anything above in what it opens |
 | `npm run layout:chaos` | Reaches a state by a path (a switch of look, a reload, a double press, Back, a rotation, a late clock or font, a failed read) and again by a fresh load, then compares every visible element | Any box, color, opacity, size, or element that differs between the two; a page left locked, focus lost after a panel closes, an aria state that disagrees with the page, sideways scrolling, an animation that never ends, page errors |
+| `npm run layout:sweep` | Sets every phase, health, sort, search, and grouping together on phones, opens and focuses every control, and zooms every board by menu, pinch, trackpad, and drag | The wrong cards, a card or column that can't be seen whole, a filter with no way to clear it, a blank result, a control whose size, border, or corners change, a title or prompt shown as a choice, a focus ring cut off |
 | `npm run layout:pictures` | Compares the main screens with the pictures in `baselines/` | Any visible change: color, weight, a part that moved or went missing |
 
 Run `npm run layout:build` first. Narrow a run with `--only <regex>`, `--screens iphone`, and `--looks matrix-dark`.

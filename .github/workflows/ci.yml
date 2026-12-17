@@ -141,6 +141,10 @@ jobs:
           - { name: "press iPhone, clients", run: "npm run layout:press -- --screens iphone --only '^(?!operator)'" }
           - { name: pictures, run: "npm run layout:pictures" }
           - { name: chaos, run: "npm run layout:chaos -- --core" }
+          - { name: sweep filters, run: "npm run layout:sweep -- --part filters" }
+          - { name: sweep zoom, run: "npm run layout:sweep -- --part zoom" }
+          - { name: "sweep controls, desktop", run: "npm run layout:sweep -- --part controls --screens desktop" }
+          - { name: "sweep controls, iPhone", run: "npm run layout:sweep -- --part controls --screens iphone" }
           - { name: print, run: "npm run layout:print" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
