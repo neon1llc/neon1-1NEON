@@ -83,4 +83,10 @@ describe("closeout record", () => {
     expect(record.lessons.map((x) => x.title)).toEqual(["Ask for database access on day one"]);
     expect(record.handover?.note).toBe("Portal is live.");
   });
+  it("says the client's note once when one signature accepts every step", () => {
+    const accepted = { by: "u1", name: "Felicity Thise-Dojj", at: "2026-12-05T15:00:00.000Z", note: "Works." };
+    const record = closeout(project({}), ["Keys", "Docs"].map((t) => item("handoff", t, { status: "done", fields: { accepted } })), [], members, DEFAULT_STAGES, TODAY);
+    expect(record.accepted.map((x) => x.note)).toEqual([undefined, undefined]);
+    expect(record.acceptedNote).toBe("Works.");
+  });
 });

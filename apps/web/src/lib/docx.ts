@@ -314,7 +314,7 @@ export async function downloadCloseoutDocx(record: Closeout, orgName: string, to
   const part = (title: string, rows: string[]) => { if (rows.length) children.push(k.head(title), ...rows.map((r) => k.bullet(r))); };
   part("What was agreed", record.decisions.map(line));
   part("Approved changes", record.changes.map(line));
-  part("Accepted", [...record.accepted.map(line), ...record.notAccepted.map((title) => `Not yet accepted: ${title}`)]);
+  part("Accepted", [...record.accepted.map(line), ...(record.acceptedNote ? [record.acceptedNote] : []), ...record.notAccepted.map((title) => `Not yet accepted: ${title}`)]);
   if (record.measures.length) children.push(k.head("Results"), k.table([["Measure", "Started", "Now", "Target"], ...record.measures.map((m) => [m.title, value(m.baseline, m.unit), value(m.latest, m.unit), value(m.target, m.unit)])], { numeric: [false, true, true, true] }));
   part("Still open", record.open.map(line));
   part("Care from here", record.care.map(line));

@@ -70,6 +70,7 @@ export function CloseoutPage() {
         {(record.accepted.length > 0 || record.notAccepted.length > 0) && (
           <Part title="Accepted">
             {record.accepted.length > 0 ? lines(record.accepted) : <p>No handover step has been accepted yet.</p>}
+            {record.acceptedNote && <p>{record.acceptedNote}</p>}
             {record.notAccepted.length > 0 && <div className="sh-need"><Sub>Not yet accepted</Sub><Points>{record.notAccepted.map((t) => <li key={t}>{t}</li>)}</Points></div>}
           </Part>
         )}

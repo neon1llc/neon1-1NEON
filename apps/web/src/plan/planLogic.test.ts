@@ -145,6 +145,7 @@ describe("items", () => {
     item("e", { partId: "s1" }),
     item("f", { kind: "decision", status: "approved" }),
     item("g", { status: "done" }),
+    item("h", { kind: "request" }),
   ];
   it("lists what counts toward a deliverable, leaving out cancelled and put-away work", () => {
     expect(itemsIn(items, "d1").map((i) => i.id)).toEqual(["a"]);
@@ -153,6 +154,6 @@ describe("items", () => {
     expect(unassignedCount(items)).toBe(2);
   });
   it("offers open work that isn't in a part", () => {
-    expect(pickable(items).map((i) => i.id)).toEqual(["d"]);
+    expect(pickable(items).map((i) => i.id)).toEqual(["d", "h"]);
   });
 });

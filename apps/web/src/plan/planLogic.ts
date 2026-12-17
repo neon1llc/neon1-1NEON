@@ -137,8 +137,10 @@ export function itemsIn(list: readonly Item[], deliverableId: string): Item[] {
 }
 
 
+// What a deliverable is made of. Requests, questions, risks, and handover steps are never missing from one
+const DELIVERS = new Set<string>(["task", "milestone", "change"]);
 /** Open work that isn't in any deliverable */
-export const unassignedCount = (list: readonly Item[]): number => list.filter((i) => isWork(i) && isOpenWork(i) && !i.deliverableId).length;
+export const unassignedCount = (list: readonly Item[]): number => list.filter((i) => DELIVERS.has(i.kind) && isWork(i) && isOpenWork(i) && !i.deliverableId).length;
 
 
 /** Open work that isn't in a part, which the picker offers */

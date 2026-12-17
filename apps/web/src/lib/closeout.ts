@@ -18,6 +18,8 @@ export interface Closeout {
   decisions: CloseoutLine[];
   changes: CloseoutLine[];
   accepted: CloseoutLine[];
+  /** What the client wrote when one signature accepted several steps: said once, not under each */
+  acceptedNote?: string;
   notAccepted: string[];
   measures: ReportMeasure[];
   files: { name: string; phase: string }[];
@@ -36,6 +38,9 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
   const of = (kind: string) => items.filter((i) => i.kind === kind);
   const handoffs = of("handoff");
   const accepted = (i: Item) => i.fields.accepted as { name: string; at: string; note?: string } | undefined;
+  const taken = handoffs.filter((i) => accepted(i));
+  const said = new Set(taken.map((i) => accepted(i)!.note ?? ""));
+  const once = taken.length > 1 && said.size === 1 ? [...said][0] || undefined : undefined;
   return {
     project: { key: project.key, name: project.name, stage: report.project.stage, closed: report.project.closed, summary: project.summary || undefined, outcome: project.outcome || undefined },
     handover: project.handover ? { at: project.handover.at, note: project.handover.note ?? "" } : undefined,
@@ -46,7 +51,8 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
       if (!f.agreed) return [];
       return [{ title: i.title, at: f.agreed.at, by: f.agreed.name, note: [f.time && `Time: ${f.time}`, f.cost && `Cost: ${f.cost}`].filter(Boolean).join(". ") || undefined }];
     }),
-    accepted: handoffs.filter((i) => accepted(i)).map((i) => ({ title: i.title, at: accepted(i)!.at, by: accepted(i)!.name, note: accepted(i)!.note || undefined })),
+    accepted: taken.map((i) => ({ title: i.title, at: accepted(i)!.at, by: accepted(i)!.name, note: once ? undefined : accepted(i)!.note || undefined })),
+    acceptedNote: once,
     notAccepted: handoffs.filter((i) => !accepted(i)).map((i) => i.title),
     measures: report.measures,
     files: docs.filter((d) => d.uploaded || d.state === "ready").map((d) => ({ name: d.name, phase: d.layer ? PHASE[d.layer] ?? "" : "Project" })).sort((a, b) => a.phase.localeCompare(b.phase) || a.name.localeCompare(b.name)),
