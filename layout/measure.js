@@ -617,14 +617,15 @@
     }
   }
   // A round button in a row or a head never sits on the words around it
+  // Words in a panel that slid over the page are in front of it, not under its buttons
   function actsClear() {
-    for (const act of document.querySelectorAll(".act:not(.open)")) {
+    for (const act of all(".act:not(.open)")) {
       const home = act.closest("li, tr, .card-head, .card, section");
       if (!home || !visible(act)) continue;
       const a = rect(act), words = document.createTreeWalker(home, NodeFilter.SHOW_TEXT);
       while (words.nextNode()) {
         const t = words.currentNode;
-        if (!t.data.trim() || act.contains(t) || !visible(t.parentElement)) continue;
+        if (!t.data.trim() || act.contains(t) || !visible(t.parentElement) || layered(t.parentElement) !== layered(act)) continue;
         const range = document.createRange(); range.selectNodeContents(t);
         const hit = [...range.getClientRects()].find((q) => Math.min(q.right, a.right) - Math.max(q.left, a.left) > 2 && Math.min(q.bottom, a.bottom) - Math.max(q.top, a.top) > 4);
         if (hit) { note("button-on-words", act, `covers "${t.data.trim().slice(0, 30)}"`); break; }

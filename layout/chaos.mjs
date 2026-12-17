@@ -46,8 +46,9 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Waits for the finite animations to end, or two seconds; what is still running is a loop that should have ended */
 async function calm(page) {
   await settle(page);
-  for (let i = 0; i < 20 && (await page.evaluate(() => window.__chaos.running())).length; i++) await pause(100);
+  // The pointer leaves first, since what it was over fades back
   await page.mouse.move(0, 0); await pause(250);
+  for (let i = 0; i < 20 && (await page.evaluate(() => window.__chaos.running())).length; i++) await pause(100);
   return page.evaluate(() => window.__chaos.running());
 }
 
