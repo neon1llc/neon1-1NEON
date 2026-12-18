@@ -74,7 +74,7 @@ export function split(text: string): string[] {
 /** Every piece of the organization's work: each project's summary, its items and pages, and the organization's own pages */
 export async function gather(repo: Repo, tid: string, slug: string, stages: readonly { id: string; name: string }[] = []): Promise<{ chunks: Chunk[]; projects: Project[]; items: Map<string, Item[]> }> {
   // A project flagged for personal, health, or payment data stays out of what Trin reads and sends to the model
-  const projects = (await repo.listProjects(tid)).filter((p) => !p.deletedAt && !p.flags.length);
+  const projects = (await repo.listProjects(tid)).filter((p) => !p.deletedAt && !p.flags?.length);
   const items = new Map<string, Item[]>();
   const chunks: Chunk[] = [];
   const stage = new Map(stages.map((x) => [x.id, x.name]));

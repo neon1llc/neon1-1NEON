@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { changeRecord, dayWords, itemChanges, projectChanges, stageChanges } from "./changes.ts";
 import { occurrences, type Item, type Project } from "./model.ts";
-import { initialsWaiting, projectDecisions } from "./decisions.ts";
+import { businessDaysBetween, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
 
 
 const nameOf = (id: string) => ({ u1: "Maria", u2: "Priya" })[id] ?? "someone";
@@ -105,5 +105,14 @@ describe("initialsWaiting()", () => {
   it("asks for a change's initials in the reminders, as for a purchase", () => {
     const change = { id: "c1", kind: "change", status: "open", title: "Spanish screens", updatedAt: "2026-12-01T00:00:00Z", fields: { cost: "About 10 hours" } } as unknown as Item;
     expect(projectDecisions({ id: "p", key: "FLOW-1", template: "blank" }, [change], "2026-12-10").map((d) => [d.kind, d.title])).toEqual([["agree", 'Approve the change "Spanish screens"']]);
+  });
+});
+
+
+describe("business days", () => {
+  it("skips weekends and US federal holidays, observed on the nearest weekday", () => {
+    expect([...federalHolidays(2026)].sort()).toEqual(["2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-25"]);
+    // Wed 2026-12-23 to Tue 2026-12-29: Thu, (Fri is Christmas), Mon, Tue
+    expect(businessDaysBetween("2026-12-23", "2026-12-29")).toBe(3);
   });
 });

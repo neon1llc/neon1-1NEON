@@ -60,7 +60,8 @@ export function projectChanges(before: Project, after: Project, nameOf: NameOf):
   if (before.archived !== after.archived) out.push(after.archived ? "archived" : "unarchived");
   const FLAG = { pii: "personal data", phi: "health data", payment: "payment data" } as const;
   const flagged = (list: readonly string[]) => list.map((f) => FLAG[f as keyof typeof FLAG] ?? f).join(", ") || "none";
-  if ([...before.flags].sort().join() !== [...after.flags].sort().join()) out.push(`sensitive data ${flagged(before.flags)} → ${flagged(after.flags)}`);
+  const flagsWas = [...(before.flags ?? [])].sort(), flagsNow = [...(after.flags ?? [])].sort();
+  if (flagsWas.join() !== flagsNow.join()) out.push(`sensitive data ${flagged(flagsWas)} → ${flagged(flagsNow)}`);
   if ((before.flow ?? "") !== (after.flow ?? "")) out.push(`workflow ${before.flow ?? "default"} → ${after.flow ?? "default"}`);
   if ((before.workflow ?? "neon") !== (after.workflow ?? "neon")) out.push(after.workflow === "bench" ? "now runs as a Workbench" : "now runs on NEON's phases");
   if (after.lens && before.lens !== after.lens) out.push(`opens on ${({ page: "the page", updates: "the updates", board: "the board", timeline: "the timeline", work: "the work", plan: "the plan", steps: "the steps" } as const)[after.lens]}`);

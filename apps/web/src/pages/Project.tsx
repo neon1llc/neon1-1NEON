@@ -510,7 +510,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   // Inline edit of the basics, with the same questions the new-project form asked. `editBase` is the
   // version the edit started from, so a save after someone else's change conflicts instead of
   // silently writing over it
-  const basics = () => ({ name: p.name, summary: p.summary, outcome: p.outcome, targetDate: p.targetDate ?? "", flags: p.flags });
+  const basics = () => ({ name: p.name, summary: p.summary, outcome: p.outcome, targetDate: p.targetDate ?? "", flags: p.flags ?? [] });
   const [editing, setEditing] = useState(false);
   const [editBase, setEditBase] = useState(p.version);
   const [draft, setDraft] = useState(basics);
@@ -587,7 +587,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Editors can change the summary and outcome in place */}
         {/* Editors change the basics in place, under the same questions the new-project form asked */}
         {editing ? (
-          <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) void save(editBase, { name: draft.name.trim(), summary: draft.summary, outcome: draft.outcome, targetDate: draft.targetDate || null, ...(draft.flags.join() !== p.flags.join() ? { flags: draft.flags } : {}) }); }}>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) void save(editBase, { name: draft.name.trim(), summary: draft.summary, outcome: draft.outcome, targetDate: draft.targetDate || null, ...(draft.flags.join() !== (p.flags ?? []).join() ? { flags: draft.flags } : {}) }); }}>
             {newerWhileEditing && <p className="notice newer" role="status">{names.get(p.updatedBy) ?? "Someone"} saved a newer version while you were editing. Your text is kept; Save asks which version to keep.</p>}
             <div><label htmlFor="pn">Name<sup className="req" aria-hidden="true">*</sup></label><input id="pn" autoComplete="off" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={120} required /></div>
             <div><label htmlFor="ps">In one or two sentences, what is this?</label><textarea id="ps" value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} maxLength={500} rows={2} /></div>

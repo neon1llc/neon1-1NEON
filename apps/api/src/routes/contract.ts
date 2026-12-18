@@ -75,8 +75,10 @@ export function contractRoutes(app: App, k: Kit) {
     const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
     const draft = decision && !hasFinal ? closingDraft(p, decision, items, now(), actorId(c)) : undefined;
     const due = dateLabelOf(plusBusinessDays(today, REVIEW_BUSINESS_DAYS));
-    const next = await save(c, p, input.version, { handover: event(c, input.note) }, "project.handed_over",
-      `handed over: ${input.note.replace(/[.!?]$/, "")}. Please review it by ${due}.`,
+    // Handed over again (after fixes): the first delivery date stands, since the defect period runs from it
+    const handover = p.handover ? { ...p.handover, note: `${p.handover.note} ${input.note}`.trim().slice(0, 1000) } : event(c, input.note);
+    const next = await save(c, p, input.version, { handover }, "project.handed_over",
+      `handed over${p.handover ? " again" : ""}: ${input.note.replace(/[.!?]$/, "")}. Please review it by ${due}.`,
       draft ? [repo.itemOp(draft, { create: true })] : []);
     return c.json(next);
   });
@@ -87,7 +89,9 @@ export function contractRoutes(app: App, k: Kit) {
     const p = await project(c);
     const input = await body(c, WaitingInput);
     if (p.ended) fail(409, "ended", "This project has ended.");
-    const next = await save(c, p, input.version, { waiting: { ...event(c), need: input.need } }, "project.waiting", `waiting on you: ${input.need}`);
+    // Something more needed while already waiting: the delay still runs from the first ask, and both are listed
+    const waiting = p.waiting ? { ...p.waiting, need: `${p.waiting.need}; ${input.need}`.slice(0, 500) } : { ...event(c), need: input.need };
+    const next = await save(c, p, input.version, { waiting }, "project.waiting", `${p.waiting ? "also " : ""}waiting on you: ${input.need}`);
     return c.json(next);
   });
   app.post("/t/:tid/projects/:pid/waiting/clear", async (c) => {
