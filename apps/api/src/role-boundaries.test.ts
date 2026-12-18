@@ -54,7 +54,7 @@ describe("role boundaries across tenant APIs", () => {
     expect((await call(OP, "POST", acme, { name: "Operator project" })).status).toBe(201);
   });
 
-  it("lets prospect, client admin/editor, and operator upload files, while prospect cannot manage people", async () => {
+  it("lets prospect, client admin/editor, and operator upload files, while a free account invites only two editors or viewers", async () => {
     const upload = async (as: string, tid: string, name: string) => call(as, "POST", `/t/${tid}/docs`, {
       name,
       contentType: "application/pdf",
@@ -66,8 +66,20 @@ describe("role boundaries across tenant APIs", () => {
     expect((await upload(EDITOR, s.acme.id, "editor.pdf")).status).toBe(201);
     expect((await upload(OP, s.acme.id, "operator.pdf")).status).toBe(201);
 
+    // A free account invites two more people as editors or viewers, never an admin, and no third (decision 1, 2026-12-18)
     const invite = `/t/${s.calder.id}/members/invite`;
-    expect((await call(FREE, "POST", invite, { people: [{ email: "new@calderbuildingsupply.example" }] })).status).toBe(403);
+    // Only after confirming it's them; locally a seeded confirmed account stands in for an emailed code
+    expect((await call(FREE, "POST", invite, { people: [{ email: "early@calderbuildingsupply.example" }] })).json.error).toBe("fresh_auth_required");
+    const noor = (await repo.getUser(s.noor.id))!;
+    await repo.saveUser({ ...noor, strongAuth: true, version: noor.version + 1 }, noor.version);
+    const have = (await repo.listMembers(s.calder.id)).filter((m) => m.status !== "deactivated" && m.email !== OP).length;
+    expect((await call(FREE, "POST", invite, { people: [{ email: "boss@calderbuildingsupply.example", access: "admin" }] })).json.error).toBe("free_access");
+    const room = 3 - have;
+    for (let i = 0; i < room; i++) expect((await call(FREE, "POST", invite, { people: [{ email: `p${i}@calderbuildingsupply.example`, access: "editor" }] })).status).toBe(201);
+    expect((await call(FREE, "POST", invite, { people: [{ email: "one-more@calderbuildingsupply.example", access: "viewer" }] })).json.error).toBe("free_people");
+    // And can't make anyone an admin afterwards
+    const invited = (await repo.listMembers(s.calder.id)).find((m) => m.email === "p0@calderbuildingsupply.example");
+    if (invited) expect((await call(FREE, "PATCH", `/t/${s.calder.id}/members/${invited.userId}`, { version: invited.version, access: "admin" })).json.error).toBe("free_access");
   });
 
   it("permits prospect and client chat, gates people management to admins, and reserves invoices for neon1", async () => {
@@ -121,5 +133,20 @@ describe("role boundaries across tenant APIs", () => {
     for (const as of [ADMIN, EDITOR, FREE]) {
       for (const path of paths) expect((await call(as, "GET", path)).status, `${as} -> ${path}`).toBe(404);
     }
+  });
+
+  // Decision 2 (2026-12-18): neon1 keeps access while work is under way; after that a client admin may remove it
+  it("lets a client admin remove neon1's access only once every project is closed, and bring it back", async () => {
+    const remove = `/t/${s.acme.id}/neon1/remove`;
+    expect((await call(EDITOR, "POST", remove)).json.error).toBe("admin_only");
+    expect((await call(OP, "POST", remove)).json.error).toBe("admin_only");
+    expect((await call(ADMIN, "POST", remove)).json.error).toBe("work_open");
+    for (const p of await repo.listProjects(s.acme.id)) await repo.saveProject({ ...p, archived: true, version: p.version + 1 }, { version: p.version });
+    expect((await call(ADMIN, "POST", remove)).status).toBe(200);
+    expect((await call(OP, "GET", `/t/${s.acme.id}/projects`)).status).toBe(404);
+    expect((await call(OP, "GET", "/all/projects")).json.orgs.some((o: { id: string }) => o.id === s.acme.id)).toBe(false);
+    expect((await repo.listAudit(s.acme.id)).some((e) => e.action === "org.neon1_removed")).toBe(true);
+    expect((await call(ADMIN, "POST", `/t/${s.acme.id}/neon1/restore`)).status).toBe(200);
+    expect((await call(OP, "GET", `/t/${s.acme.id}/projects`)).status).toBe(200);
   });
 });

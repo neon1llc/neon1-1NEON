@@ -180,6 +180,9 @@ export const Tenant = z.object({
   scheme: Scheme.optional(),
   // The organization's own blueprints
   blueprints: z.array(Blueprint).max(60).optional(),
+  // A client admin removed neon1's access once every project was closed: neon1 can't open the organization
+  // until an admin brings it back (Pradeep, 2026-12-18)
+  neon1Out: z.object({ at: isoDate, by: id, name: z.string().max(80) }).optional(),
   // IANA time zone for calendar wording such as "this month"; missing means America/New_York
   timeZone: z.string().max(64).optional(),
   // Where neon1 can see the business from outside: a city and state, and its website or a public page

@@ -207,7 +207,8 @@ export function createApp(d: Deps) {
     const { actor, user } = who(c);
     const [tenant, member] = await Promise.all([repo.getTenant(tid), repo.getMember(tid, user.id)]);
     const access = member && member.status !== "deactivated" ? member.access : undefined;
-    if (!tenant || (!access && !actor.operator)) fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
+    // neon1 enters any organization, except one whose admins removed neon1's access
+    if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
     c.set("tenant", tenant);
     c.set("access", access);
     c.set("member", access ? member : undefined);

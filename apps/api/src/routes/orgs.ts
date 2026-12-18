@@ -48,7 +48,7 @@ export function orgRoutes(app: App, k: Kit) {
   app.get("/all/projects", async (c) => {
     check(can(who(c).actor, "read", undefined, "all"));
     // Clients only: prospects that signed themselves up are on the Prospects page instead
-    const [tenants, projects] = await Promise.all([repo.listTenants().then((ts) => ts.filter((t) => !isProspect(t) && !t.test)), repo.listAllProjects()]);
+    const [tenants, projects] = await Promise.all([repo.listTenants().then((ts) => ts.filter((t) => !isProspect(t) && !t.test && !t.neon1Out)), repo.listAllProjects()]);
     const byId = new Map(tenants.map((t) => [t.id, t]));
     return c.json({
       // Every client's work on neon1's own lanes: a project sits in the lane for the step its own lane stands

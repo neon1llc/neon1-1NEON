@@ -17,7 +17,7 @@ import { checkTotp, newTotp } from "../totp.ts";
 // Every add, replace, or remove here follows the factor-change rule in lib/assurance.ts
 export function factorRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
-  const { tokenOf, mayChangeFactors, refreshEnrolled, factorChanged, notice, textCode, countPhoneTry, consumeCode, useTotpCode } = assurance(k);
+  const { tokenOf, mayChangeFactors, refreshEnrolled, factorChanged, notice, textCode, emailCode, countPhoneTry, consumeCode, useTotpCode } = assurance(k);
 
   // Add a passkey, under the rule above, so someone who only got into the email can't plant their own
   app.post("/me/passkey/start", async (c) => {
@@ -133,6 +133,13 @@ export function factorRoutes(app: App, k: Kit) {
     return c.json({ ok: true });
   });
 
+  // Email a code that confirms it's you for an approval (everyone has email; a passkey or app still works)
+  app.post("/me/confirm/email", async (c) => {
+    const { user, jti } = who(c);
+    await emailCode(user, jti);
+    return c.json({ ok: true });
+  });
+
   // Confirm it's you with an authenticator code, or with a texted code (via: "text"): this session
   // can then use admin actions. Five wrong app codes lock it for 15 minutes, and a code can't be used
   // twice; a texted code has five tries and ten minutes, works only in the session that asked for it
@@ -140,7 +147,14 @@ export function factorRoutes(app: App, k: Kit) {
   // confirms the session, so concurrent uses of one code confirm at most one session
   app.post("/me/confirm", async (c) => {
     const { user, jti } = who(c);
-    const { code, via } = await body(c, z.object({ code: z.string().min(6).max(12), via: z.enum(["app", "text"]).default("app") }));
+    const { code, via } = await body(c, z.object({ code: z.string().min(6).max(12), via: z.enum(["app", "text", "email"]).default("app") }));
+    // An emailed code proves the session fresh for approvals only, never strong for admin actions
+    if (via === "email") {
+      const live = await countPhoneTry(user.id, "approve", jti);
+      if (live.hash !== (await hashCode(user.id, code)) || live.phone !== user.email) fail(400, "wrong_code", "That code didn't match. Check the newest email.");
+      await consumeCode(live, jti ? await repo.freshOps(jti, user.id) : []);
+      return c.json({ ok: true });
+    }
     if (via === "text") {
       if (!smsFactorOn(user, cfg.smsAllowedDestinations)) fail(409, "no_text_factor", "Turn on text codes on your profile first.");
       const live = await countPhoneTry(user.id, "confirm", jti);

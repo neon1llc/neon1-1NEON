@@ -1,5 +1,6 @@
 // apps/web/src/components/Confirm.tsx - "Confirm it's you": a passkey, an authenticator code, or a
-// texted code turns this session into one that can use admin actions. Opens by itself when the API asks for it, and
+// texted code turns this session into one that can use admin actions; before an approval or signature,
+// an emailed code also works, for ten minutes. Opens by itself when the API asks for it, and
 // holds the authenticator app setup used on the profile.
 
 
@@ -30,9 +31,12 @@ export function ConfirmDialog({ me }: { me: Me }) {
   // What went wrong, kept in the dialog beside the buttons until the next try, and whether a passkey is missing here
   const [error, setError] = useState("");
   const [noPasskey, setNoPasskey] = useState(false);
+  // Opened for an approval: an emailed code counts too
+  const [approving, setApproving] = useState(false);
+  const [emailed, setEmailed] = useState<string | undefined>(undefined);
   // The API's "needs a confirmed session" answer opens it
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = (e: Event) => { setApproving(Boolean((e as CustomEvent<{ approve?: boolean }>).detail?.approve)); setOpen(true); };
     addEventListener("1neon:confirm", show);
     return () => removeEventListener("1neon:confirm", show);
   }, []);
@@ -42,6 +46,7 @@ export function ConfirmDialog({ me }: { me: Me }) {
     setOpen(false);
     setCode("");
     setTexted(undefined);
+    setEmailed(undefined);
     setError("");
     setNoPasskey(false);
     qc.invalidateQueries({ queryKey: ["me"] });
@@ -92,12 +97,34 @@ export function ConfirmDialog({ me }: { me: Me }) {
     }
     setBusy(false);
   };
+  // Email a code, for an approval
+  const sendEmail = async () => {
+    setBusy(true);
+    try {
+      await api("/me/confirm/email", { method: "POST", body: {} });
+      setEmailed("");
+      toast(`Code sent to ${me.user.email}`);
+    } catch (e) {
+      setError(stepUpMessage(e));
+    }
+    setBusy(false);
+  };
+  const byEmail = async () => {
+    setBusy(true);
+    try {
+      await api("/me/confirm", { method: "POST", body: { code: emailed, via: "email" } });
+      finish();
+    } catch (e) {
+      setError(stepUpMessage(e));
+    }
+    setBusy(false);
+  };
   return (
     <Dialog open={open} onClose={() => setOpen(false)} label="Confirm it's you">
       <p className="eyebrow">One more step</p>
       <h2>Confirm it's you</h2>
-      <p className="muted">Inviting people, changing access, and changing settings need a second check.</p>
-      {!f?.passkey && !f?.totp && !f?.sms && (
+      <p className="muted">{approving ? "This step needs a check from the last 10 minutes." : "Inviting people, changing access, and changing settings need a second check."}</p>
+      {!approving && !f?.passkey && !f?.totp && !f?.sms && (
         <p>Add a passkey, an authenticator app, or text codes on <Link to="/me" onClick={() => setOpen(false)}>your profile</Link> first. It takes a minute.</p>
       )}
       {error && (
@@ -120,6 +147,15 @@ export function ConfirmDialog({ me }: { me: Me }) {
               <input name="sms-code" aria-label="Code from the text" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the text" value={texted} onChange={(e) => setTexted(cleanCode(e.target.value))} style={{ maxWidth: 180 }} autoFocus />
               <button className="btn btn-ghost" disabled={busy || texted.length < 6}>Confirm code</button>
               <button className="linkish small" type="button" disabled={busy} onClick={() => void sendText()}>Send another</button>
+            </form>
+          ))}
+        {approving && (emailed === undefined
+          ? <button className={`btn ${f?.passkey ? "btn-ghost" : "btn-primary"}`} disabled={busy} onClick={() => void sendEmail()}>Email me a code</button>
+          : (
+            <form className="actions" onSubmit={(e) => { e.preventDefault(); void byEmail(); }}>
+              <input name="email-code" aria-label="Code from the email" inputMode="numeric" autoComplete="one-time-code" placeholder="Code from the email" value={emailed} onChange={(e) => setEmailed(cleanCode(e.target.value))} style={{ maxWidth: 180 }} autoFocus />
+              <button className="btn btn-ghost" disabled={busy || emailed.length < 6}>Confirm code</button>
+              <button className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button>
             </form>
           ))}
       </div>

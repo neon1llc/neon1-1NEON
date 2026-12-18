@@ -39,8 +39,8 @@ export function People() {
   // The invite form opens from the button beside the title
   const [inviting, setInviting] = useState(false);
   const [asking, setAsking] = useState<MemberRow>();
-  // A new account can't invite people or change access; that opens once neon1 and it are working together
-  const canAdmin = admin && !prospect;
+  // A free account's admin invites up to two more people, as editors or viewers (the API holds the limits)
+  const canAdmin = admin;
   const me = useSession();
   const members = useMembers(org.id);
   const refresh = useRefresh(org.id);
@@ -76,6 +76,18 @@ export function People() {
     }
   };
 
+  // neon1's access: removed by a client admin once every project is closed, and given back the same way
+  const neon1Access = async (out: boolean) => {
+    if (out && !(await ask({ title: "Remove neon1's access?", body: "neon1 can't open this organization until an admin gives access back.", yes: "Remove access" }))) return;
+    try {
+      await api(`/t/${org.id}/neon1/${out ? "remove" : "restore"}`, { method: "POST" });
+      toast(out ? "neon1's access is removed" : "neon1 has access again");
+    } catch (e) {
+      toast(problem(e));
+    }
+    refresh();
+  };
+
   // Send someone's invitation again; the API limits how often, and the row shows how it went
   const resend = async (m: MemberRow) => {
     try {
@@ -96,7 +108,7 @@ export function People() {
         {canAdmin && !inviting && <button type="button" className="btn btn-primary" data-tour="invite" onClick={() => setInviting(true)}>Invite people</button>}
       </div>
       <p className="lead">Everyone here sees the same projects.</p>
-      {canAdmin && inviting && <Invite onClose={() => setInviting(false)} />}
+      {canAdmin && inviting && <Invite onClose={() => setInviting(false)} free={prospect} />}
       <Stale reads={[members]} />
       {/* Until the list answers, no empty table */}
       {gate([members]) ?? (
@@ -115,6 +127,8 @@ export function People() {
               ...(canAdmin && m.status === "invited" ? [{ label: "Resend", run: () => void ask({ title: `Resend the invitation to ${m.email}?`, body: "They get the invitation email again.", yes: "Resend" }).then((yes) => { if (yes) void resend(m); }) }] : []),
               ...(me.operator && !m.neon1 && m.status !== "deactivated" ? [m.suspended ? { label: "Recommission", run: () => setActing({ kind: "recommission", m }) } : { label: "Suspend", run: () => setActing({ kind: "suspend", m }) }] : []),
               ...(!me.operator && m.suspended && (m.userId === me.user.id || access === "admin") ? [{ label: "Ask to recommission", run: () => setAsking(m) }] : []),
+              // A client admin removes neon1's access once the work is done, or gives it back
+              ...(admin && !prospect && !me.operator && m.neon1 ? [m.status === "deactivated" ? { label: "Give neon1 access again", run: () => void neon1Access(false) } : { label: "Remove neon1's access", run: () => void neon1Access(true) }] : []),
               // Deactivate keeps the person's history; reactivate restores their access
               ...(editable ? [m.status === "deactivated" ? { label: "Reactivate", run: () => setActing({ kind: "reactivate", m }) } : { label: m.status === "invited" ? "Cancel invitation" : "Deactivate", run: () => setActing({ kind: "deactivate", m }) }] : []),
             ];
@@ -145,9 +159,9 @@ export function People() {
                 <span role="cell" className="pp-role">
                   {editable && m.status !== "deactivated" ? (
                     <select aria-label={`Access for ${m.email}`} value={m.access} onChange={(e) => void change(m, { access: e.target.value })} className="sel-sm">
-                      <option value="viewer">Viewer</option><option value="editor">Editor</option><option value="admin">Admin</option>
+                      <option value="viewer">Viewer</option><option value="editor">Editor</option>{(!prospect || m.access === "admin") && <option value="admin">Admin</option>}
                     </select>
-                  ) : m.neon1 ? <span className="tag client" title="super reaches every organization, and only super changes its access">super</span> : <span className="tag">{m.access}</span>}
+                  ) : m.neon1 ? <span className="tag client" title="neon1 keeps access while work is under way. Once every project is closed, an admin can remove it.">super</span> : <span className="tag">{m.access}</span>}
                 </span>
                 <span role="cell" className="ptr-more">{actions.length > 0 && <RowMenu label={`More for ${m.name || m.email}`} actions={actions} />}</span>
               </div>
@@ -166,7 +180,7 @@ export function People() {
 
 
 /** Admins invite one or more people by email with one access level */
-function Invite({ onClose }: { onClose: () => void }) {
+function Invite({ onClose, free }: { onClose: () => void; free?: boolean }) {
   const { org } = useOrg();
   const refresh = useRefresh(org.id);
   const toast = useToast();
@@ -204,8 +218,9 @@ function Invite({ onClose }: { onClose: () => void }) {
       <div>
         <label htmlFor="acc">Access</label>
         <select id="acc" value={access} onChange={(e) => setAccess(e.target.value as AccessLevel)} style={{ maxWidth: 360 }}>
-          {(Object.keys(ACCESS) as AccessLevel[]).map((a) => <option key={a} value={a}>{ACCESS[a]}</option>)}
+          {(Object.keys(ACCESS) as AccessLevel[]).filter((a) => !free || a !== "admin").map((a) => <option key={a} value={a}>{ACCESS[a]}</option>)}
         </select>
+        {free && <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>A free account has you and up to two more people.</p>}
       </div>
       {error && <p className="notice" role="alert">{error}</p>}
       <div className="actions">

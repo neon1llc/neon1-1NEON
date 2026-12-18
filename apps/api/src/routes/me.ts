@@ -37,8 +37,9 @@ export function meRoutes(app: App, k: Kit) {
       }
     }
     const active = memberships.filter((m) => m.status !== "deactivated");
+    const accessByEarly = new Set(active.map((m) => m.tenantId));
     // The operator sees every active organization; everyone else sees their own
-    const tenants = actor.operator ? await repo.listTenants() : (await Promise.all(active.map((m) => repo.getTenant(m.tenantId)))).filter(Boolean) as Tenant[];
+    const tenants = actor.operator ? (await repo.listTenants()).filter((t) => !t.neon1Out || accessByEarly.has(t.id)) : (await Promise.all(active.map((m) => repo.getTenant(m.tenantId)))).filter(Boolean) as Tenant[];
     const accessBy = new Map(active.map((m) => [m.tenantId, m.access] as const));
     const totp = Boolean((await repo.getTotp(user.id))?.confirmed);
     return c.json({

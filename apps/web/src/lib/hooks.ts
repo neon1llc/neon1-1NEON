@@ -81,6 +81,7 @@ export const UNCONFIRMED = "We couldn't confirm whether this finished. What you 
 export function problem(e: unknown) {
   if (e instanceof HttpError) {
     if (e.body.error === "strong_auth_required") return "Confirm it's you first, with a passkey, an authenticator app, or a text code.";
+    if (e.body.error === "fresh_auth_required") return "Confirm it's you, then approve again.";
     return e.body.message;
   }
   // No answer to a write: it may have happened. Never "try again", which could do it twice

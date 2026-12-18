@@ -6,6 +6,7 @@ import type { User } from "@1neon/domain";
 import type { Context } from "hono";
 import { factorInventory, type FactorInventory } from "../factors.ts";
 import { checkTotp } from "../totp.ts";
+import { approveCodeEmail } from "../emails.ts";
 import { newId } from "@1neon/domain";
 import type { SenderKind } from "../mail.ts";
 import { keys } from "../store/repo.ts";
@@ -126,12 +127,38 @@ export function assurance(k: Kit) {
   }
 
   /**
+   * Email a code that confirms it's you for one approval, kept like a texted code: only its hash, bound to
+   * the session that asked, ten minutes, five tries. At most five a person an hour, counted on the row
+   */
+  async function emailCode(user: User, jti: string | undefined) {
+    const k = keys.smsChallenge(user.id, "approve");
+    let code: string | undefined;
+    for (let tries = 0; tries < 5 && code === undefined; tries++) {
+      const prev = await repo.table.get(k.PK, k.SK);
+      const sentAt = ((prev?.sentAt as string[] | undefined) ?? []).filter((t) => Date.now() - Date.parse(t) < 3600_000);
+      if (sentAt.length >= 5) fail(429, "too_many_codes", "Too many codes this hour. Try again later.");
+      const next = await newCode(user.id);
+      const ttl = Math.floor(Date.now() / 1000) + 3600;
+      const row = { ...k, id: newId("em"), purpose: "approve", jti: jti ?? "dev", hash: next.hash, phone: user.email, sentAt: [...sentAt, now()], expiresAt: new Date(Date.now() + CODE_MS).toISOString(), attempts: 0, version: Number(prev?.version ?? 0) + 1, ttl };
+      try {
+        await repo.table.write([{ put: row, guard: prev ? { version: Number(prev.version) } : { create: true } }]);
+        code = next.code;
+      } catch (e) {
+        if (!(e instanceof ConflictError)) throw e;
+      }
+    }
+    if (code === undefined) fail(429, "busy", "Too many requests at once. Wait a moment and try again.");
+    const mail = approveCodeEmail({ code, portal: `${d.cfg.publicUrl}/1NEON/`, zone: user.timeZone });
+    await bounded((signal) => d.mailer.send(user.email, mail.subject, mail.text, mail.html, undefined, signal, undefined, mail.as), 8_000);
+  }
+
+  /**
    * Count one try at a texted code before any verdict, and return the row as it now stands (its live
    * version). Only the session that asked for the code, for this purpose, may try it; anything else
    * reads as no code. A write that loses a race is read again and counted afresh, so parallel guesses
    * can't slip past the limit; still contended after five reads is answered as busy
    */
-  async function countPhoneTry(uid: string, purpose: "confirm" | "verify", jti: string | undefined): Promise<Row> {
+  async function countPhoneTry(uid: string, purpose: "confirm" | "verify" | "approve", jti: string | undefined): Promise<Row> {
     const k = keys.smsChallenge(uid, purpose);
     for (let tries = 0; tries < 5; tries++) {
       const row = await repo.table.get(k.PK, k.SK);
@@ -191,5 +218,5 @@ export function assurance(k: Kit) {
     return "busy";
   }
 
-  return { tokenOf, mayChangeFactors, refreshEnrolled, factorChanged, notice, textCode, countPhoneTry, consumeCode, useTotpCode };
+  return { tokenOf, mayChangeFactors, refreshEnrolled, factorChanged, notice, textCode, emailCode, countPhoneTry, consumeCode, useTotpCode };
 }

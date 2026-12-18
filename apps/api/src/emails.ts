@@ -42,6 +42,13 @@ export function signInCodeEmail(opts: { code: string; portal: string; at?: Date;
 }
 
 
+/** The code that confirms it's you just before an approval or signature; the time in the subject keeps codes apart */
+export function approveCodeEmail(opts: { code: string; portal: string; at?: Date; zone?: string }) {
+  const sent = when(opts.at ?? new Date(), opts.zone).match(/\d{1,2}:\d{2}\s[AP]M\s[^\s(]+/)?.[0];
+  return codeEmail({ kind: "confirmation code", title: "Confirm it's you", says: "Your 1NEON code to confirm it's you is", subject: `Your 1NEON confirmation code, sent ${sent}`, code: opts.code, portal: opts.portal });
+}
+
+
 /** One code email, for each kind of code Cognito sends. `portal` is the sign-in page. The HTML is only the code, how
  * long it lasts, and the button: the sentence code readers look for rides in the preheader and the plain text. Cognito
  * refuses a message over 20,000 characters, so this one stays lean (a test holds it under 18,000) */

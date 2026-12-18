@@ -32,7 +32,7 @@ export function replayKey(s: string): string {
 
 
 export function itemRoutes(app: App, k: Kit) {
-  const { repo, project, activeMembers } = k;
+  const { repo, project, activeMembers, approving } = k;
   // A notice to the person work was just assigned to, unless they assigned it to themselves
   const assignedOp = (tid: string, key: string, item: Item, was: string | undefined, by: string) =>
     item.assigneeId && item.assigneeId !== was && item.assigneeId !== by
@@ -241,6 +241,7 @@ export function itemRoutes(app: App, k: Kit) {
     const p = await project(c);
     // Only a named decision maker approves (or, with none named, the client's own admins)
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
+    await approving(c);
     const option = await repo.getItem(p.tenantId, p.id, c.req.param("iid"));
     if (!option || option.kind !== "option") fail(404, "not_found", "That option no longer exists.");
     const items = await repo.listItems(p.tenantId, p.id);
@@ -424,6 +425,7 @@ export function itemRoutes(app: App, k: Kit) {
   async function decide(c: Context<Env>, kind: "purchase" | "handoff" | "change") {
     const p = await project(c);
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
+    await approving(c);
     const it = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
     if (!it || it.kind !== kind) fail(404, "not_found", "That item no longer exists.");
     return { p, it, u: who(c).user, ts: now(), by: actorId(c) };
@@ -479,6 +481,7 @@ export function itemRoutes(app: App, k: Kit) {
   app.post("/t/:tid/projects/:pid/handover/accept", async (c) => {
     const p = await project(c);
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
+    await approving(c);
     const input = await body(c, AcceptInput.omit({ version: true }));
     const items = await repo.listItems(p.tenantId, p.id);
     const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");

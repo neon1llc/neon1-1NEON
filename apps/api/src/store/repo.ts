@@ -29,7 +29,7 @@ export const keys = {
   // The earliest proof that still counts for this person; raised when a factor is removed or replaced
   assurance: (uid: string) => ({ PK: `USER#${uid}`, SK: "ASSURANCE" }),
   // One texted code waiting to be used, per purpose: confirming it's you, or proving a new number
-  smsChallenge: (uid: string, purpose: "confirm" | "verify") => ({ PK: `USER#${uid}`, SK: purpose === "confirm" ? "SMSCONFIRM" : "SMSVERIFY" }),
+  smsChallenge: (uid: string, purpose: "confirm" | "verify" | "approve") => ({ PK: `USER#${uid}`, SK: purpose === "confirm" ? "SMSCONFIRM" : purpose === "verify" ? "SMSVERIFY" : "EMAILAPPROVE" }),
   // One account owns each number while it has consented, preventing duplicate setup texts across accounts
   smsOwner: (phone: string) => ({ PK: `SMSPHONE#${phone}`, SK: "OWNER" }),
   // A deleted account's confirmed number, kept only as a keyed identifier until its hold ends
@@ -93,6 +93,8 @@ export const CHAT_INBOX = "CHATBOX";
 
 // How long a passkey or authenticator check keeps a session trusted for admin actions
 export const STEP_UP_MS = 12 * 60 * 60 * 1000;
+// An approval needs a proof this recent: a passkey, authenticator, texted code, or emailed code
+export const FRESH_MS = 10 * 60 * 1000;
 
 
 /** Strip storage-only attributes before returning a row as an entity */
@@ -249,7 +251,8 @@ export class Repo {
     const strongAt = strong ? opts.strongAt ?? new Date().toISOString() : undefined;
     const strongUntil = strong ? opts.strongUntil ?? new Date(Date.now() + STEP_UP_MS).toISOString() : undefined;
     return [
-      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ttl }, guard: { always: true } },
+      // A strong proof is also a fresh one, for approvals
+      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ...(strong ? { freshAt: strongAt } : {}), ttl }, guard: { always: true } },
       { put: { ...keys.sessionRef(userId, jti), ttl }, guard: { always: true } },
     ];
   }
@@ -274,6 +277,27 @@ export class Repo {
     const at = typeof row.strongAt === "string" ? Date.parse(row.strongAt) : NaN;
     // Strictly after: a proof in the same millisecond as the change doesn't survive it
     return at > Date.parse(floor.notBefore);
+  }
+
+  /** Mark this session freshly proved for approvals by an emailed code, keeping its strength as it was */
+  async freshOps(jti: string, userId: string): Promise<WriteOp[]> {
+    const row = await this.table.get(keys.session(jti).PK, "META");
+    const ttl = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
+    const base = row?.userId === userId ? row : { ...keys.session(jti), userId, strong: false, ttl };
+    return [
+      { put: { ...base, freshAt: new Date().toISOString() }, guard: { always: true } },
+      { put: { ...keys.sessionRef(userId, jti), ttl: Number(base.ttl ?? ttl) }, guard: { always: true } },
+    ];
+  }
+
+  // Fresh when this session proved it's this person within FRESH_MS, after their last factor change
+  async sessionFresh(jti: string | undefined, userId: string) {
+    if (!jti) return false;
+    const row = await this.table.get(keys.session(jti).PK, "META");
+    const at = typeof row?.freshAt === "string" ? Date.parse(row.freshAt) : NaN;
+    if (!(row?.userId === userId && Date.now() - at < FRESH_MS)) return false;
+    const floor = await this.table.get(keys.assurance(userId).PK, keys.assurance(userId).SK);
+    return typeof floor?.notBefore !== "string" || at > Date.parse(floor.notBefore);
   }
 
   // Every proof made before `at` stops counting, for every session of this person

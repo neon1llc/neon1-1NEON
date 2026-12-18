@@ -3,9 +3,11 @@
 
 
 import { emailProblem } from "../lib/vet.ts";
-import { InviteInput, UpdateMemberInput, changeRecord, cleanName, nameProblem, withOwnName, newId, type Member, type Tenant, type User } from "@1neon/domain";
+import { InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, PROSPECT_LIMITS, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Tenant, type User } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import type { Context } from "hono";
+import type { Env } from "../lib/http.ts";
 import { outboxOp } from "../outbox.ts";
 import { ConflictError } from "../store/types.ts";
 
@@ -24,7 +26,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 
 export function memberRoutes(app: App, k: Kit) {
-  const { d, repo, cfg, drainNow } = k;
+  const { d, repo, cfg, drainNow, approving } = k;
 
   // Members with their current profile details
   app.get("/t/:tid/members", async (c) => {
@@ -40,11 +42,28 @@ export function memberRoutes(app: App, k: Kit) {
     return c.json(members.map((m, i) => withOwnName({ ...shown(m), name: users[i]?.name || m.name, title: users[i]?.title || m.title, neon1: cfg.operatorEmails.includes(m.email.toLowerCase()), linkedin: users[i]?.linkedin, businessLinkedin: users[i]?.businessLinkedin, website: users[i]?.website })));
   });
 
+  /**
+   * Managing people: a confirmed admin, as admin actions are. A free account's admin, who often has no passkey
+   * or app yet, may instead confirm with an emailed code, since it can add only two editors or viewers
+   */
+  async function mayManage(c: Context<Env>) {
+    if (!isProspect(c.get("tenant"))) return need(c, "manage_people");
+    if (!who(c).actor.operator && c.get("access") !== "admin") fail(403, "forbidden", "Your access level doesn't allow that.");
+    await approving(c);
+  }
+
   // Invite: create the person if new, add the membership, create the Cognito user, and email the link
   app.post("/t/:tid/members/invite", async (c) => {
-    need(c, "manage_people");
+    await mayManage(c);
     const t = c.get("tenant");
     const { people } = await body(c, InviteInput);
+    // A free account invites two more people, never as admins
+    if (isProspect(t)) {
+      if (people.some((p) => p.access === "admin")) fail(403, "free_access", "A free account invites people as editors or viewers.");
+      const now_ = (await repo.listMembers(t.id)).filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+      const adding = new Set(people.map((p) => p.email.toLowerCase()).filter((e) => !now_.some((m) => m.email.toLowerCase() === e)));
+      if (now_.length + adding.size > PROSPECT_LIMITS.people) fail(403, "free_people", `A free account has up to ${PROSPECT_LIMITS.people} people, you and two more. Deactivate someone to make room.`);
+    }
     const inviter = who(c).user;
     // Every new address gets the sign-up form's email check first (a real mail domain, not a throwaway),
     // so no invite goes to a mailbox that can't get it; nobody is invited until all pass
@@ -112,7 +131,7 @@ export function memberRoutes(app: App, k: Kit) {
   // Send the invitation again, for someone who hasn't joined. At most once every ten minutes per person,
   // unless the last one has already given up
   app.post("/t/:tid/members/:uid/resend", async (c) => {
-    need(c, "manage_people");
+    await mayManage(c);
     const t = c.get("tenant");
     const m = await repo.getMember(t.id, c.req.param("uid"));
     if (!m || m.status !== "invited") fail(400, "not_invited", "Only someone who hasn't joined yet can get the invitation again.");
@@ -129,7 +148,7 @@ export function memberRoutes(app: App, k: Kit) {
   // reads the membership revision first and the write bumps it, so a concurrent change to anyone
   // else's membership makes this write fail instead of both passing the count
   app.patch("/t/:tid/members/:uid", async (c) => {
-    need(c, "manage_people");
+    await mayManage(c);
     const t = c.get("tenant");
     const rev = await repo.membershipRev(t.id);
     const m = await repo.getMember(t.id, c.req.param("uid"));
@@ -137,6 +156,7 @@ export function memberRoutes(app: App, k: Kit) {
     // Client admins manage their own people; neon1's access stays neon1's to change (Pradeep, 2026-11-09)
     if (cfg.operatorEmails.includes(m.email.toLowerCase()) && !who(c).actor.operator) fail(403, "neon1_only", "neon1's access is managed by neon1. Write to hello@neon1.tech to change it.");
     const input = await body(c, UpdateMemberInput);
+    if (isProspect(t) && input.access === "admin" && m.access !== "admin") fail(403, "free_access", "A free account has one admin; others are editors or viewers.");
     const next: Member = { ...m, ...defined({ access: input.access, title: input.title, status: input.status }), version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     const isAdmin = (x: Member) => x.access === "admin" && x.status !== "deactivated";
     if (isAdmin(m) && !isAdmin(next)) {
@@ -164,4 +184,39 @@ export function memberRoutes(app: App, k: Kit) {
     }
     return c.json(next);
   });
+
+  // neon1's access (decision 2, Pradeep, 2026-12-18): it stays while any project is under way, so the work can
+  // finish. Once every project is closed, archived, or deleted, a client admin can remove it, after confirming
+  // it's them, and bring it back the same way. Both are recorded in the organization's activity
+  const neon1Access = async (c: Context<Env>, out: boolean) => {
+    const t = c.get("tenant");
+    const { user, actor } = who(c);
+    if (actor.operator || c.get("access") !== "admin") fail(403, "admin_only", "An admin of your organization decides neon1's access.");
+    if (isProspect(t)) fail(409, "not_client", "neon1 has no access to change in a free account.");
+    await approving(c);
+    if (out) {
+      const open = (await repo.listProjects(t.id)).filter((p) => !p.deletedAt && !p.archived && !isClosed(stagesFor(t, p), p.stageId));
+      if (open.length) fail(409, "work_open", `neon1 keeps access while work is under way. Close or archive ${open.length === 1 ? `${open[0]!.key} first` : `these ${open.length} projects first: ${open.map((p) => p.key).join(", ")}`}.`);
+    }
+    if (Boolean(t.neon1Out) === out) return c.json(t);
+    const ts = now();
+    const next: Tenant = { ...t, neon1Out: out ? { at: ts, by: user.id, name: user.name || user.email } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: user.id };
+    // neon1's own memberships follow, so People shows it as it stands
+    const ours = (await repo.listMembers(t.id)).filter((m) => cfg.operatorEmails.includes(m.email.toLowerCase()) && (out ? m.status !== "deactivated" : m.status === "deactivated"));
+    const rev = await repo.membershipRev(t.id);
+    try {
+      await repo.table.write([
+        repo.tenantOp(next, { version: t.version }),
+        ...ours.map((m) => repo.memberOp({ ...m, status: out ? "deactivated" : "joined", version: m.version + 1, updatedAt: ts, updatedBy: user.id }, { version: m.version })),
+        repo.membershipRevOp(t.id, rev),
+        repo.auditOp({ tenantId: t.id, actorId: user.id, action: out ? "org.neon1_removed" : "org.neon1_restored", target: t.id, summary: out ? `${user.name || user.email} removed neon1's access` : `${user.name || user.email} gave neon1 access again` }),
+      ]);
+    } catch (e) {
+      if (e instanceof ConflictError) fail(409, "conflict", "Someone changed this organization at the same time. Reload and try again.");
+      throw e;
+    }
+    return c.json(next);
+  };
+  app.post("/t/:tid/neon1/remove", (c) => neon1Access(c, true));
+  app.post("/t/:tid/neon1/restore", (c) => neon1Access(c, false));
 }

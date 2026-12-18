@@ -134,6 +134,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const t = c.get("tenant");
     const { actor } = who(c);
     if (actor.operator || c.get("access") !== "admin") fail(403, "admin_only", "An admin of your organization signs the service agreement for it.");
+    await k.approving(c);
     const input = await body(c, SignAgreementInput);
     if (input.edition !== AGREEMENT_EDITION || input.hash !== (await currentHash())) fail(409, "agreement_changed", "The agreement changed since you opened it. Read the current edition, then sign.");
     // An organization already covered by an accepted edition isn't asked to sign again

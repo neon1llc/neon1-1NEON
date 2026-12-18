@@ -437,3 +437,39 @@ describe("text codes to confirm it's you", () => {
     expect((await call(weak, "POST", "/me/text-factor", {})).status).toBe(200);
   });
 });
+
+
+// C02-02 (Pradeep, 2026-12-18): an approval or signature needs a proof from the last ten minutes, and an
+// emailed code counts for that, though never for admin actions
+describe("confirming it's you to approve", () => {
+  const codeIn = () => /is (\d{6})/.exec(mailer.sent.at(-1)!.text)![1]!;
+
+  it("refuses a signature from an email session until an emailed code confirms it", async () => {
+    const raj = await signIn(s.raj.email, "j-approve");
+    const sign = () => call(raj, "POST", `/t/${s.acme.id}/agreement/sign`, {});
+    expect((await sign()).json.error).toBe("fresh_auth_required");
+    expect((await call(raj, "POST", "/me/confirm/email", {})).status).toBe(200);
+    expect(mailer.sent.at(-1)).toMatchObject({ to: s.raj.email, as: "security" });
+    expect((await call(raj, "POST", "/me/confirm", { code: "000000", via: "email" })).json.error).toBe("wrong_code");
+    expect((await call(raj, "POST", "/me/confirm", { code: codeIn(), via: "email" })).status).toBe(200);
+    // Past the check: the empty body is what's refused now
+    expect((await sign()).json.error).not.toBe("fresh_auth_required");
+    // Fresh for approvals, still not confirmed for admin actions
+    expect(await repo.sessionStrong("j-approve", s.raj.id)).toBe(false);
+    expect(await repo.sessionFresh("j-approve", s.raj.id)).toBe(true);
+  });
+
+  it("counts a passkey sign-in as fresh, binds an emailed code to its session, and lets the proof lapse", async () => {
+    const strong = await signIn(s.raj.email, "j-key", "passkey");
+    expect(await repo.sessionFresh("j-key", s.raj.id)).toBe(true);
+    const a = await signIn(s.raj.email, "j-a");
+    const b = await signIn(s.raj.email, "j-b");
+    await call(a, "POST", "/me/confirm/email", {});
+    expect((await call(b, "POST", "/me/confirm", { code: codeIn(), via: "email" })).json.error).toBe("no_code");
+    expect(strong.jti).toBe("j-key");
+    // Eleven minutes later the passkey's proof no longer approves
+    const row = await table.get("SESSION#j-key", "META");
+    await table.write([{ put: { ...row!, freshAt: new Date(Date.now() - 11 * 60_000).toISOString() }, guard: { always: true } }]);
+    expect(await repo.sessionFresh("j-key", s.raj.id)).toBe(false);
+  });
+});

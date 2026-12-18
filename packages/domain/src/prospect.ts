@@ -49,6 +49,8 @@ export const FOUND_KEYS = Object.keys(FOUND_VIA) as [FoundVia, ...FoundVia[]];
 export const PROSPECT_LIMITS = {
   // Live projects (trashed ones don't count)
   projects: 3,
+  // People in the organization: the one who signed up and two more, as editors or viewers (Pradeep, 2026-12-18)
+  people: 3,
   // Items in one project, of any kind
   itemsPerProject: 50,
   // Files across the organization, each file's size, and the total
@@ -166,10 +168,14 @@ export const isSuspended = (t: Pick<Tenant, "prospect"> | undefined) => Boolean(
 
 
 // The changes a prospect's own people may make, by method and path under /t/:tid. Anything not listed
-// is refused: inviting people, settings, signing, approvals, proposals, quotes, invoices, and payments
+// is refused: settings, signing, approvals, proposals, quotes, invoices, and payments
 const ALLOWED: [method: string, path: RegExp][] = [
   // Where they're based and their link, which sign-up asked for
   ["PUT", /^\/profile$/],
+  // Two more people, as editors or viewers (routes/members.ts holds the count and the access)
+  ["POST", /^\/members\/invite$/],
+  ["POST", /^\/members\/[^/]+\/resend$/],
+  ["PATCH", /^\/members\/[^/]+$/],
   ["POST", /^\/projects$/],
   ["PATCH", /^\/projects\/[^/]+$/],
   ["DELETE", /^\/projects\/[^/]+$/],

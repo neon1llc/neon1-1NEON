@@ -5,6 +5,8 @@
 ## Unreleased
 
 ### Added
+- A free account can invite two more people, as editors or viewers, after confirming it's them.
+- Once every project is closed or archived, a client admin can remove neon1's access from neon1's row in People, and give it back. Both are recorded in the organization's activity, and while it's removed neon1 can't open the organization.
 - Hours can be logged at no charge, for a defect, warranty, or goodwill. They show on the bill as a no-charge line and count toward neither the bill nor the cap.
 - Billing lists approved changes that aren't in the price yet, until a revised option brings them in.
 - A measure's target can be a limit, at most or at least a number, and the card says when a reading crosses it. A reading can carry an earlier date.
@@ -92,6 +94,8 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Approving an option, a change, or a purchase, accepting a handover step, and signing the service agreement need a confirmation from the last 10 minutes. A code sent by email works for these, as do a passkey, an authenticator app, and texted codes.
+- The edit button on a project's summary says "Edit project details", since it also changes the name, target date, and sensitive-data flags.
 - A signature needs the last name and the first name or its initial.
 - A revised option issued after the last decision, and a change or purchase waiting on initials, now get reminders.
 - Nothing falls late while a project is paused or after it ends, and an ended project takes no new work, or time after its end date.

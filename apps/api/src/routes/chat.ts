@@ -136,7 +136,7 @@ export function chatInboxRoutes(app: App, k: Kit) {
   app.get("/chat/inbox", async (c) => {
     if (!who(c).actor.operator) fail(404, "not_found", "That doesn't exist.");
     const [threads, tenants] = await Promise.all([k.repo.chatInbox(), k.repo.listTenants()]);
-    const orgs = tenants.filter((t) => t.status === "active" && !t.prospect?.deletingAt).map((t) => ({ id: t.id, name: t.name, slug: t.slug, potential: isProspect(t), suspended: Boolean(suspensionOf(t)), test: Boolean(t.test) })).sort((a, b) => a.name.localeCompare(b.name));
+    const orgs = tenants.filter((t) => t.status === "active" && !t.prospect?.deletingAt && !t.neon1Out).map((t) => ({ id: t.id, name: t.name, slug: t.slug, potential: isProspect(t), suspended: Boolean(suspensionOf(t)), test: Boolean(t.test) })).sort((a, b) => a.name.localeCompare(b.name));
     return c.json({ threads, orgs });
   });
 }

@@ -22,8 +22,12 @@ describe("prospectMay", () => {
   });
 
   // Anything that invites, signs, approves, or touches money is refused
+  it("lets a free account invite and manage its few people (routes/members.ts holds the limits)", () => {
+    for (const [m, p] of [["POST", "/members/invite"], ["PATCH", "/members/u1"], ["POST", "/members/u1/resend"]]) expect(prospectMay(m!, p!), `${m} ${p}`).toBe(true);
+  });
+
   it("refuses everything else", () => {
-    for (const [m, p] of [["POST", "/members/invite"], ["PATCH", "/members/u1"], ["PUT", "/stages"], ["POST", "/agreement/sign"], ["POST", "/projects/p1/items/i1/approve"], ["POST", "/projects/p1/items/i1/agree"], ["POST", "/projects/p1/items/i1/accept"], ["POST", "/projects/p1/proposals"], ["POST", "/projects/p1/quote"], ["POST", "/projects/p1/invoices"], ["POST", "/projects/p1/invoices/v1/pay"], ["POST", "/projects/p1/handover/accept"], ["POST", "/projects/p1/items/i1/comments/c1"], ["PATCH", "/projects"]]) {
+    for (const [m, p] of [["DELETE", "/members/u1"], ["POST", "/neon1/remove"], ["PUT", "/stages"], ["POST", "/agreement/sign"], ["POST", "/projects/p1/items/i1/approve"], ["POST", "/projects/p1/items/i1/agree"], ["POST", "/projects/p1/items/i1/accept"], ["POST", "/projects/p1/proposals"], ["POST", "/projects/p1/quote"], ["POST", "/projects/p1/invoices"], ["POST", "/projects/p1/invoices/v1/pay"], ["POST", "/projects/p1/handover/accept"], ["POST", "/projects/p1/items/i1/comments/c1"], ["PATCH", "/projects"]]) {
       expect(prospectMay(m!, p!), `${m} ${p}`).toBe(false);
     }
   });
