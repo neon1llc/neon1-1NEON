@@ -40,12 +40,12 @@ Lane prefixes: BLK blank, CSW custom_software, WFA workflow_automation, CDA clou
  "summary":"At most 80 words: who, what, the turn, how it ended.",
  "sources":[{"id":"S1","url":"https://clutch.co/profile/...","firm":"...","firm_size":"small","kind":"client review","retrieved":"2026-12-19",
    "facts":["Verbatim, at most 25 words each, 4 to 10 facts that the case uses"]}],
- "cast":[{"key":"mara","name":"Mara Ellis","email":"neon1llc.test+csw01.mara@gmail.com","access":"admin","roles":["sponsor","decision_maker"],
+ "cast":[{"key":"mara","name":"Mara Ellis","email":"neon1llc.test+cedarrun.mellis@gmail.com","access":"admin","roles":["sponsor","decision_maker"],
    "limits":"Phone-first, clinic hours, away Feb 1-5"},
    {"key":"op","name":"Pradeep Tathineni","email":"pradeep@neon1.tech","access":"admin","roles":["lead_engineer"],"super":true}]}
 ```
 
-Cast emails are `neon1llc.test+<lane-prefix-lowercase><nn>.<key>@gmail.com`. `op` is always Pradeep (operator). People outside 1NEON (another vendor, a landlord) have `"access": null` and only act in `world` events.
+Cast emails are `neon1llc.test+<org>.<user>@gmail.com`: `<org>` is a short lowercase form of the organization name (letters only, e.g. `cedarrun`), `<user>` is first initial plus last name (`mellis`). Gmail delivers plus tags only, so no dashes before the `+`. `op` is always Pradeep (operator). People outside 1NEON (another vendor, a landlord) have `"access": null` and only act in `world` events.
 
 ### Event (every later line)
 
