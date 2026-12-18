@@ -90,6 +90,7 @@ Then a reviewer (Opus) reads every case end to end for realism: would this clien
 
 ## Replay and seed
 
-- `npm run cases -- --case CSW-E01` replays on the memory table and writes `docs/cases/reports/CSW-E01.json` (each event: expected, actual, fit).
-- `npm run cases -- --all` replays all and writes `docs/cases/GAPS.md`: every non-native event, grouped and counted.
-- `npm run cases:seed -- --case CSW-E01 --target dev` replays against the dev table with the clock set to each event's time, creates the cast's sign-ins, uploads stub file bytes, names the org `[test] CSW-E01 Cedar Run Veterinary`, and sets `test: true`, tags `["test","case-custom-software"]`. Re-running resets that org first. Nothing sends mail or texts during a seed.
+- `npm run cases -- --case CSW-E01` replays on the memory table and writes `docs/cases/reports/CSW-E01.json` (each event: expected, actual, verdict) and the readable `CSW-E01.md`. Without `--case` it runs all and writes `docs/cases/GAPS.md`: every non-native event, grouped and counted.
+- `npm run cases:check` is the gate; `npm run cases:render` rewrites the `.md` files.
+- `AWS_PROFILE=neon1 npm run cases:seed -- --case CSW-E01 --yes` (or `--all`) replays against the dev table with times shifted so the case ends today (`--end` to choose), names the org `[test] CSW-E01 Cedar Run Veterinary`, sets `test: true` and tags `["test","case-custom-software"]`, and makes each person's sign-in account. Re-running replaces that org. Mail and texts stay in memory during a seed; nothing is sent.
+- The case's people sign in on dev with their `neon1llc.test+...` address; codes arrive in the neon1llc.test inbox.
