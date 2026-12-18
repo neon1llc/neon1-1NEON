@@ -25,9 +25,22 @@ const Note = z.object({ note: z.string().trim().max(400).optional() });
 /** When anyone but super last opened the portal in this organization (Member.lastSeenAt, kept by GET /me),
  * changed something (T#ACTIVE), or was recommissioned; its creation if never */
 export async function lastActive(k: Pick<Kit, "repo" | "cfg">, t: Tenant): Promise<string> {
-  const [members, row] = await Promise.all([k.repo.listMembers(t.id), k.repo.table.get(`T#${t.id}`, "ACTIVE")]);
+  const [members, row, audit] = await Promise.all([k.repo.listMembers(t.id), k.repo.table.get(`T#${t.id}`, "ACTIVE"), k.repo.listAudit(t.id, 20)]);
   const seen = members.filter((m) => !k.cfg.operatorEmails.includes(m.email.toLowerCase())).map((m) => m.lastSeenAt ?? m.joinedAt ?? "");
-  return [t.createdAt, row?.at ? String(row.at) : "", ...seen].filter(Boolean).sort().at(-1)!;
+  // neon1's own work in the organization counts too: the latest change anyone made (sign-ins and automatic
+  // notices aside), so a client neon1 is serving isn't suspended while neon1 works
+  const worked = audit.find((e) => e.actorId !== "system" && e.actorId !== "stripe" && e.action !== "member.signedin" && e.action !== "file.opened")?.at ?? "";
+  return [t.createdAt, row?.at ? String(row.at) : "", worked, ...seen].filter(Boolean).sort().at(-1)!;
+}
+
+/** Work under way holds the inactivity clock: a paused project, a live care plan, or an invoice still open */
+export async function engaged(k: Pick<Kit, "repo">, t: Tenant): Promise<boolean> {
+  for (const p of (await k.repo.listProjects(t.id)).filter((x) => !x.deletedAt && !x.ended)) {
+    if (p.paused) return true;
+    const items = await k.repo.listItems(t.id, p.id);
+    if (items.some((i) => (i.kind === "care" && !["done", "cancelled"].includes(i.status)) || (i.kind === "invoice" && i.status === "issued"))) return true;
+  }
+  return false;
 }
 
 
@@ -262,6 +275,7 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
     // dev's made-up sample organizations have nobody who can sign in there, so only organizations with a
     // reachable person (dev-guard.ts) are on the clock in dev
     if (isDev(cfg) && !(await repo.listMembers(t.id)).some((m) => !cfg.operatorEmails.includes(m.email.toLowerCase()) && neon1Only(cfg, m.email))) continue;
+    if (await engaged(k, t)) continue;
     const last = await lastActive(k, t);
     // Activity since the last reminder: the reminders start again
     if (t.dormant && last > t.dormant.noticeAt) {

@@ -147,6 +147,13 @@ describe("the inactivity pass", () => {
     const t = (await repo.getTenant(s.acme.id))!;
     await repo.saveTenant({ ...t, createdAt: at, version: t.version + 1 } as Tenant, t.version);
     await repo.table.write([{ delete: { PK: `T#${s.acme.id}`, SK: "ACTIVE" } }]);
+    // An open invoice or a live care plan holds the clock (tested below), so the seed's are closed here
+    for (const p of await repo.listProjects(s.acme.id)) for (const i of await repo.listItems(s.acme.id, p.id)) {
+      if (i.kind === "invoice" && i.status === "issued") await repo.saveItem({ ...i, status: "paid", version: i.version + 1 }, { version: i.version });
+      if (i.kind === "care" && i.status === "open") await repo.saveItem({ ...i, status: "done", version: i.version + 1 }, { version: i.version });
+    }
+    // The seed's own changes are today's work in the organization, which counts as activity
+    for (const r of await repo.table.query(`T#${s.acme.id}#AUDIT`)) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
   }
 
   it("reminds admins at 30 days, then suspends at the limit with the automatic reason", async () => {
@@ -166,6 +173,14 @@ describe("the inactivity pass", () => {
     expect(await sweepDormant(kit(), new Date(Date.now() + 9 * DAY))).toMatchObject({ suspended: 1 });
     expect((await repo.getTenant(s.acme.id))!.suspended).toMatchObject({ why: "inactive" });
     expect((await json(await as(PRIYA, `/t/${s.acme.id}`))).suspension).toMatchObject({ why: "inactive" });
+  });
+
+  it("holds the clock while work is under way, such as an open invoice", async () => {
+    await quiet(INACTIVE_DAYS + 5);
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "SEC-1")!;
+    const inv = (await repo.listItems(s.acme.id, p.id)).find((i) => i.kind === "invoice")!;
+    await repo.saveItem({ ...inv, status: "issued", version: inv.version + 1 }, { version: inv.version });
+    expect(await sweepDormant(kit(), new Date())).toMatchObject({ suspended: 0, noticed: 0 });
   });
 
   it("skips kept organizations and starts the clock again when keeping stops", async () => {

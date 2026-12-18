@@ -310,7 +310,7 @@ describe("parts", () => {
     const read = await call(VIEWER, "GET", `${base()}/parts`);
     expect(read.status).toBe(200);
     expect(read.json.parts.map((s: { name: string; state: string }) => [s.name, s.state])).toEqual([["Now", "current"], ["Next", "upcoming"]]);
-    expect(read.json.parts[0].progress).toEqual({ done: 1, total: 2, percent: 50 });
+    expect(read.json.parts[0].progress).toEqual({ done: 1, total: 2, percent: 50, carried: 0 });
     expect(read.json.parts[1].progress.percent).toBeUndefined();
     const progress = (await call(VIEWER, "GET", `${base()}/progress`)).json;
     expect(progress.parts[cur.id].percent).toBe(50);
