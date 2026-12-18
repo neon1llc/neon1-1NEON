@@ -1,6 +1,124 @@
-import { readFile, readdir } from "node:fs/promises";
-import { Header, Event } from "./schema.ts";
-const root = new URL("../../../../docs/cases/", import.meta.url); const errors:string[]=[];
-for(const lane of await readdir(root)){let names:string[];try{names=await readdir(new URL(`${lane}/`,root))}catch{continue} for(const name of names.filter(n=>n.endsWith(".jsonl"))){const rows=(await readFile(new URL(`${lane}/${name}`,root),"utf8")).trim().split(/\r?\n/); try {const h=Header.parse(JSON.parse(rows[0]!)); const es=rows.slice(1).map(x=>Event.parse(JSON.parse(x))); const binds=new Set<string>(); let prev=""; const used=new Set<string>(); const actors=new Set<string>(); const worlds=new Set<string>(); const comments:string[]=[]; let access=0; let cited=0; const facts=new Set(h.sources.flatMap(s=>s.facts)); for(let i=0;i<es.length;i++){const e=es[i]!; if(e.seq!==i+1)errors.push(`${name} seq ${i+1}`); if(prev&&e.at<prev)errors.push(`${name} time order ${i+1}`); prev=e.at; if(e.actor!=="system"&&e.actor!=="stripe"&&!h.cast.some(c=>c.key===e.actor))errors.push(`${name} unknown actor ${e.actor}`); else if(e.actor!=="system"&&e.actor!=="stripe")actors.add(e.actor); if(e.expect?.events.some(x=>(x.tier??"audit")==="access"))access++; if(e.world&&worlds.has(e.world))errors.push(`${name} repeated world`); if(e.world)worlds.add(e.world); const text=JSON.stringify(e.call?.body??""); if(/comment/i.test(e.call?.path??""))comments.push(text); if(e.src?.startsWith("S")){cited++; const m=/^(S\d+):(\d+)$/.exec(e.src); if(!m||!facts.has(h.sources.find(s=>s.id===m[1])?.facts[Number(m[2])-1]??""))errors.push(`${name} bad source ${e.src}`)} if(e.call){for(const ref of e.call.path.matchAll(/\{[^}:]+:([^}]+)\}/g))if(!binds.has(ref[1]!))errors.push(`${name} unbound ${ref[0]}`); if(e.call.bind)binds.add(e.call.bind)} if(e.fit==="gap"&&!e.want)errors.push(`${name} gap without want`); } if(actors.size<h.cast.length)errors.push(`${name} unused cast member`); if(h.sources.length&&!h.draft&&cited<Math.ceil(es.length/8)) errors.push(`${name} source density`); if(es.length&&access/es.length>0.4)errors.push(`${name} access tier exceeds 40%`); if(comments.some((x,i)=>comments.slice(0,i).some(y=>similarity(x,y)>0.6)))errors.push(`${name} repeated comment text`); }catch(e){errors.push(`${name}: ${String(e)}`)}}}
-function similarity(a:string,b:string){const A=new Set(a.toLowerCase().match(/[a-z]+/g)??[]),B=new Set(b.toLowerCase().match(/[a-z]+/g)??[]);return A.size&&B.size?[...A].filter(x=>B.has(x)).length/Math.min(A.size,B.size):0}
-if(errors.length){console.error(errors.join("\n"));process.exitCode=1}else console.log("Case schema and structural checks passed");
+// apps/api/src/cases/check.ts - The quality gate every case passes before a person reviews it
+// (docs/cases/README.md, "Quality gate"). Errors fail the gate; warnings are printed for the reviewer.
+
+
+import type { Case } from "./schema.ts";
+
+
+export interface Finding { case: string; level: "error" | "warn"; seq?: number; message: string }
+
+const COUNTS: Record<string, [number, number]> = { simple: [80, 150], involved: [200, 350], "very involved": [400, 700], chaos: [500, 800] };
+const PLACEHOLDERS = /\b(john doe|jane doe|acme|example corp|lorem|ipsum|foo|bar baz|tbd|etc\.)/i;
+const BANNED = /\b(robust|seamless(ly)?|leverag(e|es|ed|ing)|various)\b/i;
+
+
+/** Check one case on its own */
+export function checkCase(c: Case): Finding[] {
+  const { header: h, events } = c;
+  const out: Finding[] = [];
+  const err = (message: string, seq?: number) => out.push({ case: h.case, level: "error", message, ...(seq ? { seq } : {}) });
+  const warn = (message: string, seq?: number) => out.push({ case: h.case, level: "warn", message, ...(seq ? { seq } : {}) });
+
+  if (!c.file.endsWith(`${h.case}.jsonl`)) err(`file name doesn't match case ${h.case}`);
+  const keys = new Set(h.cast.map((p) => p.key));
+  if (!keys.has("op")) err("cast has no op (Pradeep)");
+  const bound = new Set<string>(["org:main"]);
+  const usedActors = new Set<string>();
+  const cited = new Set<string>();
+  const worlds = new Set<string>();
+  let prev = "", sourced = 0, access = 0;
+  const [from, to] = h.span;
+
+  events.forEach((e, i) => {
+    if (e.seq !== i + 1) err(`seq ${e.seq} out of order (expected ${i + 1})`, e.seq);
+    if (prev && e.at < prev) err("earlier than the event before it", e.seq);
+    prev = e.at;
+    const day = e.at.slice(0, 10);
+    if (day < from || day > to) err(`${day} is outside the span ${from} to ${to}`, e.seq);
+    if (e.actor !== "system" && e.actor !== "stripe" && !keys.has(e.actor)) err(`unknown actor ${e.actor}`, e.seq);
+    usedActors.add(e.actor);
+    if (e.src !== "fill") {
+      sourced++;
+      cited.add(e.src);
+      const [sid, n] = e.src.split(":");
+      const s = h.sources.find((x) => x.id === sid);
+      if (!s || !s.facts[Number(n) - 1]) err(`${e.src} names no source fact`, e.seq);
+    }
+    if (e.world) {
+      if (worlds.has(e.world)) err("world text repeats an earlier event", e.seq);
+      worlds.add(e.world);
+      if (PLACEHOLDERS.test(e.world)) err(`placeholder wording: ${e.world.match(PLACEHOLDERS)![0]}`, e.seq);
+      if (BANNED.test(e.world)) warn(`filler word: ${e.world.match(BANNED)![0]}`, e.seq);
+    }
+    if (!e.call && !e.world && e.fit !== "gap") err("an event needs a call, a world line, or a gap", e.seq);
+    if (e.fit !== "native" && !e.gap && !e.want) err(`fit ${e.fit} needs gap or want`, e.seq);
+    if (e.call) {
+      // Every {kind:name} in path and body was bound earlier
+      for (const m of JSON.stringify([e.call.path, e.call.body ?? null]).matchAll(/\{(?:v:)?([a-z]+):([a-z0-9-]+)\}/g)) {
+        if (!bound.has(`${m[1]}:${m[2]}`)) err(`{${m[1]}:${m[2]}} used before it is bound`, e.seq);
+      }
+      if (e.call.bind) bound.add(e.call.bind);
+      if (e.call.method === "POST" && e.call.path === "/auth/signup") bound.add("org:main");
+      if (e.call.method !== "JOB" && e.actor === "system") err("system acts only through JOB calls", e.seq);
+    }
+    if (e.expect?.events.some((x) => x.tier === "access")) access++;
+    const actorPerson = h.cast.find((p) => p.key === e.actor);
+    if (e.call && e.call.method !== "JOB" && actorPerson && actorPerson.access === null && !actorPerson.super) err(`${e.actor} has no access but makes a call`, e.seq);
+    // People act in their own waking hours (local), apart from timers and the payment processor
+    if (actorPerson) {
+      const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: h.org.zone, hour: "numeric", hourCycle: "h23" }).format(new Date(e.at)));
+      if (hour < 6 || hour >= 23) warn(`${e.actor} acts at ${hour}:00 local`, e.seq);
+    }
+  });
+
+  for (const k of keys) if (!usedActors.has(k)) err(`cast member ${k} never acts`);
+  if (!h.draft) {
+    if (!h.sources.length) err("no sources");
+    for (const s of h.sources) s.facts.forEach((_f, n) => { if (!cited.has(`${s.id}:${n + 1}`)) err(`${s.id}:${n + 1} is never cited`); });
+    if (sourced < Math.ceil(events.length / 8)) err(`only ${sourced} of ${events.length} events cite a source (need 1 in 8)`);
+  }
+  if (events.length && access / events.length > 0.4) err(`access-tier events are ${Math.round((100 * access) / events.length)}% (max 40%)`);
+  const [lo, hi] = COUNTS[h.tier]!;
+  if (events.length < lo || events.length > hi) warn(`${events.length} events; ${h.tier} cases usually run ${lo} to ${hi}`);
+
+  // Comments: real words, never near-copies of each other
+  const comments = commentsOf(c);
+  comments.forEach((x, i) => {
+    if (x.text.split(/\s+/).length < 4) err("comment under four words", x.seq);
+    if (PLACEHOLDERS.test(x.text)) err("placeholder wording in a comment", x.seq);
+    for (const y of comments.slice(0, i)) if (overlap(x.text, y.text) > 0.6) err(`comment repeats seq ${y.seq}`, x.seq);
+  });
+  return out;
+}
+
+/** Comments across a lane must not repeat each other either */
+export function checkLane(cases: Case[]): Finding[] {
+  const out: Finding[] = [];
+  const all = cases.flatMap((c) => commentsOf(c).map((x) => ({ ...x, case: c.header.case })));
+  for (let i = 0; i < all.length; i++) {
+    for (let j = 0; j < i; j++) {
+      if (all[i]!.case !== all[j]!.case && overlap(all[i]!.text, all[j]!.text) > 0.6) {
+        out.push({ case: all[i]!.case, level: "error", seq: all[i]!.seq, message: `comment repeats ${all[j]!.case} seq ${all[j]!.seq}` });
+      }
+    }
+  }
+  return out;
+}
+
+function commentsOf(c: Case) {
+  return c.events.flatMap((e) => {
+    const body = e.call?.body as { body?: unknown; text?: unknown } | undefined;
+    const text = body && typeof body === "object" ? (typeof body.text === "string" ? body.text : typeof body.body === "string" ? body.body : undefined) : undefined;
+    return e.call && /comments|messages|updates/.test(e.call.path) && text ? [{ seq: e.seq, text }] : [];
+  });
+}
+
+/** Share of the shorter text's words found in the other */
+function overlap(a: string, b: string) {
+  const A = new Set(a.toLowerCase().match(/[a-z']+/g) ?? []);
+  const B = new Set(b.toLowerCase().match(/[a-z']+/g) ?? []);
+  if (A.size < 5 || B.size < 5) return 0;
+  let n = 0;
+  for (const w of A) if (B.has(w)) n++;
+  return n / Math.min(A.size, B.size);
+}

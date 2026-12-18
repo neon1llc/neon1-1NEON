@@ -30,10 +30,9 @@
     "bump": "node scripts/bump.mjs",
     "api:doc": "node scripts/api-doc.mjs",
     "api:doc:check": "node scripts/api-doc.mjs --check",
-    "cases": "tsx apps/api/src/cases/replay.ts",
-    "cases:check": "tsx apps/api/src/cases/check.ts",
-    "cases:render": "tsx apps/api/src/cases/render.ts",
-    "cases:seed": "tsx apps/api/src/cases/seed.ts"
+    "cases": "tsx apps/api/src/cases/cli.ts replay",
+    "cases:check": "tsx apps/api/src/cases/cli.ts check",
+    "cases:render": "tsx apps/api/src/cases/cli.ts render"
   },
   "devDependencies": {
     "axe-core": "4.14.1",

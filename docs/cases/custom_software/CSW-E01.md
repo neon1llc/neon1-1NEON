@@ -1,20 +1,36 @@
-# A follow-up board replaces a shared spreadsheet
+# CSW-E01: Smoke test for the replayer (to be replaced)
 
-A two-site veterinary group wanted a small internal board for follow-up calls. Mara Ellis opened a free organization, then neon1 converted it to a client. The clinic tested synthetic data, approved a change to sort overdue calls by age, and accepted the handover after one defect fix.
+Cedar Run Veterinary (18 staff, 2 sites), custom software, simple, core workflow, 2027-01-11 to 2027-02-18.
 
-## Cast
+A short run through organization, invite, project, item, comment, and edit, to prove the replayer end to end before real cases are written.
 
-| Person | Access | Roles |
-|---|---|---|
-| Mara Ellis | admin | sponsor, decision_maker |
-| Pradeep Tathineni | admin | lead_engineer |
+Replay: 8 events, 8 calls; 8 native, 0 workaround, 0 gap, 0 outside 1NEON; 1 access events not yet recorded.
+
+## People
+
+| Name | Access | Roles | Limits |
+|---|---|---|---|
+| Mara Ellis, Office manager | admin | sponsor, decision_maker | Clinic hours; phone-first |
+| Pradeep Tathineni | super | lead_engineer |  |
 
 ## Sources
 
 
-## Activity log
+## Log
 
-### 2027-01-11
+### Mon, Jan 11, 2027
 
-- 13:10 mara: Mara opens a project for the clinic's follow-up board.
-- 14:00 op: Pradeep reviews the clinic request before accepting the assessment. (gap)
+- 9:00 AM Pradeep Tathineni: After the first call, Pradeep sets up the clinic's organization. `POST /orgs`
+- 9:05 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
+- 12:40 PM Mara Ellis: Mara opens the invite on her phone between appointments. `GET /me`
+
+### Tue, Jan 12, 2027
+
+- 8:30 AM Pradeep Tathineni: `POST /t/{org}/projects`
+- 8:40 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 4:15 PM Mara Ellis: `GET /t/{org}/projects/{project:main}`
+- 4:18 PM Mara Ellis: `POST /t/{org}/projects/{project:main}/items/{item:columns}/comments`
+
+### Wed, Jan 13, 2027
+
+- 9:00 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:columns}`
