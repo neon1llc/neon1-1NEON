@@ -94,3 +94,7 @@ Then a reviewer (Opus) reads every case end to end for realism: would this clien
 - `npm run cases:check` is the gate; `npm run cases:render` rewrites the `.md` files.
 - `AWS_PROFILE=neon1 npm run cases:seed -- --case CSW-E01 --yes` (or `--all`) replays against the dev table with times shifted so the case ends today (`--end` to choose), names the org `[test] CSW-E01 Cedar Run Veterinary`, sets `test: true` and tags `["test","case-custom-software"]`, and makes each person's sign-in account. Re-running replaces that org. Mail and texts stay in memory during a seed; nothing is sent.
 - The case's people sign in on dev with their `neon1llc.test+...` address; codes arrive in the neon1llc.test inbox.
+
+## Fixing a miss
+
+Before building anything for a gap, look at how prominent PM tools handle the same need, in this order: Plane (1NEON follows its model), then Linear, Jira, Asana, Teamwork, Productive, and Kantata. Reproduce the strongest pattern, adapted to 1NEON's words and design system. Record the reference beside the fix: in the commit body and in the gap's row of the gap matrix (tool, feature, link).
