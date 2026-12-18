@@ -85,8 +85,8 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
     const keyOf = new Map(live.map((p) => [p.id, p.key]));
     const items = details.flatMap((d) => d.data?.items ?? [])
       .filter((i) => !UNSEARCHED.has(i.kind) && matches(words, `${i.title} ${kindWord(i.kind)} ${keyOf.get(i.projectId) ?? ""} ${i.body}`))
-      // Title matches first, then matches only in the details
-      .sort((a, b) => Number(!matches(words, a.title)) - Number(!matches(words, b.title)))
+      // Title matches first, then matches only in the details; ties by title, so the same words list the same items
+      .sort((a, b) => Number(!matches(words, a.title)) - Number(!matches(words, b.title)) || a.title.localeCompare(b.title))
       .slice(0, PER_GROUP).map((i) => ({ i, key: keyOf.get(i.projectId) ?? "", near: near(words, i.body) }));
     const ppl = (people.data ?? []).filter((m) => m.status !== "deactivated" && matches(words, `${m.name} ${m.title} ${m.email}`)).slice(0, PER_GROUP);
     const docs = (files.data?.docs ?? []).filter((d) => matches(words, d.name)).slice(0, PER_GROUP).map((d) => ({ d, key: d.projectId ? keyOf.get(d.projectId) : undefined }));
