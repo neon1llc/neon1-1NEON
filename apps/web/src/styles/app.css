@@ -1055,8 +1055,9 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .panel-head .eyebrow { margin: 0; }
 .props input, .props select { width: 100%; min-width: 0; }
 /* A yes/no field in the grid (an option's Recommended): the box beside its word, at the row's foot */
-.props label.check { display: flex; align-items: center; gap: var(--sp-2); align-self: end; min-height: var(--ctl-h); }
-.props label.check input[type] { width: var(--sp-4); height: var(--sp-4); min-height: 0; flex: none; }
+.props label.check, .check-row label.check { display: flex; align-items: center; gap: var(--sp-2); align-self: end; min-height: var(--ctl-h); }
+.props label.check input[type], .check-row label.check input[type] { width: var(--sp-4); height: var(--sp-4); min-height: 0; flex: none; }
+.check-row { border: 0; padding: 0; margin: 0; display: flex; gap: 0 var(--sp-4); flex-wrap: wrap; }
 /* An option's ratings: one titled group spanning the row, three across at every width */
 .props fieldset.ratings { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-0) 0 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
 .props fieldset.ratings legend { padding: 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
@@ -1090,7 +1091,8 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .title-input { resize: none; min-height: 0; line-height: 1.35; }
 .reading-add { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); flex-wrap: wrap; }
 .reading-add input { flex: 1 1 0; min-width: 0; width: auto; }
-.reading-add input[type="date"] { flex: 0 1 auto; }
+/* The day under the value and Add, so a narrow card keeps the number readable */
+.reading-add input[type="date"] { order: 3; flex: 1 1 100%; }
 .trend { width: 100%; height: 48px; display: block; margin: var(--sp-2) 0 var(--sp-1); }
 
 /* --- Projects: list and timeline --- */
@@ -3097,7 +3099,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea, .stage textarea, textarea.title-line { min-height: var(--hit); }
   .filters input[type="search"], .filters select, .filters .chip { min-height: var(--hit); }
   .chip.filter-search { width: var(--hit); }
-  .props label.check { min-height: var(--hit); }
+  .props label.check, .check-row label.check { min-height: var(--hit); }
   .theme-sw { position: relative; }
   .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
   .pub-back { min-height: var(--hit); }

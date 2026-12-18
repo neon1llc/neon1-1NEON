@@ -593,10 +593,10 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div><label htmlFor="ps">In one or two sentences, what is this?</label><textarea id="ps" value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} maxLength={500} rows={2} /></div>
             <div><label htmlFor="po">What will be true when it's done?</label><textarea id="po" value={draft.outcome} onChange={(e) => setDraft({ ...draft, outcome: e.target.value })} maxLength={500} rows={2} /></div>
             <div><label htmlFor="pd">Target date</label><input id="pd" type="date" value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} style={{ maxWidth: 220 }} /></div>
-            <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", gap: "var(--sp-4)", flexWrap: "wrap" }}>
+            <fieldset className="check-row">
               <legend className="small" style={{ marginBottom: "var(--sp-1)" }}>Holds sensitive data</legend>
               {(Object.keys(FLAG_WORDS) as (keyof typeof FLAG_WORDS)[]).map((f) => (
-                <label key={f} style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center" }}><input type="checkbox" checked={draft.flags.includes(f)} onChange={(e) => setDraft({ ...draft, flags: e.target.checked ? [...draft.flags, f] : draft.flags.filter((x) => x !== f) })} /> {FLAG_WORDS[f]}</label>
+                <label key={f} className="check"><input type="checkbox" checked={draft.flags.includes(f)} onChange={(e) => setDraft({ ...draft, flags: e.target.checked ? [...draft.flags, f] : draft.flags.filter((x) => x !== f) })} /> {FLAG_WORDS[f]}</label>
               ))}
             </fieldset>
             <p className="small muted" style={{ margin: 0 }}>The real example is under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("needs")}`}>Needs</Link>, and measures under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("observation")}`}>Observe</Link>, where they can be changed too. The key, {p.key}, stays the same.</p>
@@ -869,7 +869,7 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
           setSavingReading(true);
           void onReading(n.value, on && on <= today ? on : today).then((saved) => { setSavingReading(false); if (saved) setValue((now) => (now === sent ? "" : now)); });
         }}>
-          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={m.unit ? `Reading, in ${m.unit}` : "Reading"} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
+          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={m.unit ? `New reading, ${m.unit}` : "New reading"} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
           <input type="date" aria-label={`Date of the reading for ${item.title}`} value={on} max={today} onChange={(e) => setOn(e.target.value)} />
           <button className="btn btn-ghost" disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
           {readingError && <span id={`reading-err-${item.id}`} className="small late" role="alert" style={{ flexBasis: "100%" }}>{readingError}</span>}
