@@ -99,8 +99,8 @@ describe("parts", () => {
 
   it("count the items that name them, leaving cancelled work and records out", () => {
     const items = [item("a", { partId: "s1", status: "done" }), item("b", { partId: "s1" }), item("c", { partId: "s1", status: "cancelled" }), item("e", { partId: "s2", status: "done" }), item("f"), item("g", { kind: "decision", partId: "s1" })];
-    expect(partProgress({ id: "s1" }, items)).toEqual({ done: 1, total: 2, percent: 50 });
-    expect(partProgress({ id: "none" }, items)).toEqual({ done: 0, total: 0, percent: undefined });
+    expect(partProgress({ id: "s1" }, items)).toEqual({ done: 1, total: 2, percent: 50, carried: 0 });
+    expect(partProgress({ id: "none" }, items)).toEqual({ done: 0, total: 0, percent: undefined, carried: 0 });
   });
 
   it("need a name of up to 60 characters and both dates", () => {
@@ -214,5 +214,17 @@ describe("saved views", () => {
   it("keeps at most three sort keys and a bounded name", () => {
     expect(SavedView.safeParse({ ...view({}), sort: Array(4).fill({ field: "title" }) }).success).toBe(false);
     expect(SavedView.safeParse({ ...view({}), name: "" }).success).toBe(false);
+  });
+});
+
+
+describe("carried forward", () => {
+  it("counts open work that left a part, beside its own progress", () => {
+    const items = [
+      { kind: "task", status: "done", partId: "s1" },
+      { kind: "task", status: "todo", partId: "s2", carriedFrom: ["s1"] },
+      { kind: "task", status: "cancelled", partId: "s2", carriedFrom: ["s1"] },
+    ] as const;
+    expect(partProgress({ id: "s1" }, items as never)).toEqual({ done: 1, total: 1, percent: 100, carried: 1 });
   });
 });
