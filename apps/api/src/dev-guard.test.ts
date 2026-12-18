@@ -13,6 +13,8 @@ describe("dev guard", () => {
     expect(neon1Only(dev, "pradeep@neon1.tech")).toBe(true);
     expect(neon1Only(dev, "neon1llc+client@gmail.com")).toBe(true);
     expect(neon1Only(dev, "other+client@gmail.com")).toBe(false);
+    expect(neon1Only(dev, "neon1llc.test+cedarrun.mellis@gmail.com")).toBe(true);
+    expect(neon1Only(dev, "neon1llc.test.evil@gmail.com")).toBe(false);
     expect(neon1Only(dev, "client@example.com")).toBe(false);
     expect(neon1Only(dev, "x@neon1.tech.evil.example")).toBe(false);
   });

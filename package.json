@@ -32,7 +32,8 @@
     "api:doc:check": "node scripts/api-doc.mjs --check",
     "cases": "tsx apps/api/src/cases/cli.ts replay",
     "cases:check": "tsx apps/api/src/cases/cli.ts check",
-    "cases:render": "tsx apps/api/src/cases/cli.ts render"
+    "cases:render": "tsx apps/api/src/cases/cli.ts render",
+    "cases:seed": "tsx apps/api/src/cases/seed-dev.ts"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
