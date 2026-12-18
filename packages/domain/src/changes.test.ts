@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { changeRecord, dayWords, itemChanges, projectChanges, stageChanges } from "./changes.ts";
 import { occurrences, type Item, type Project } from "./model.ts";
-import { businessDaysBetween, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
+import { businessDaysBetween, changesOutsidePrice, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
 
 
 const nameOf = (id: string) => ({ u1: "Maria", u2: "Priya" })[id] ?? "someone";
@@ -114,5 +114,16 @@ describe("business days", () => {
     expect([...federalHolidays(2026)].sort()).toEqual(["2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03", "2026-09-07", "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-25"]);
     // Wed 2026-12-23 to Tue 2026-12-29: Thu, (Fri is Christmas), Mon, Tue
     expect(businessDaysBetween("2026-12-23", "2026-12-29")).toBe(3);
+  });
+});
+
+
+describe("changesOutsidePrice()", () => {
+  it("lists changes approved after the price in force, until a new decision takes them in", () => {
+    const decision = { id: "d1", kind: "decision", status: "done", fields: { approvedAt: "2026-12-01T00:00:00Z" } };
+    const change = { id: "c1", kind: "change", status: "open", title: "More screens", fields: { cost: "$900", agreed: { by: "u", name: "Dana", initials: "DK", at: "2026-12-05T00:00:00Z" } } };
+    expect(changesOutsidePrice([decision, change] as never).map((i) => i.id)).toEqual(["c1"]);
+    const later = { ...decision, id: "d2", fields: { approvedAt: "2026-12-09T00:00:00Z", supersedes: ["d1"] } };
+    expect(changesOutsidePrice([decision, later, change] as never)).toHaveLength(0);
   });
 });

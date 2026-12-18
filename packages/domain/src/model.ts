@@ -765,6 +765,9 @@ export const TimeFields = z.object({
   // Quarter hours, up to a full day
   hours: z.number().positive().max(24).refine((h) => Number.isInteger(h * 4), "Use quarter hours, such as 1.25 or 2.5."),
   invoiceId: id.optional(),
+  // Hours that are never billed, and why: a defect fix the agreement makes free, warranty work, or goodwill.
+  // They're on record but count toward neither the bill nor the estimate's cap
+  noCharge: z.enum(["defect", "warranty", "goodwill"]).optional(),
 });
 export type TimeFields = z.infer<typeof TimeFields>;
 

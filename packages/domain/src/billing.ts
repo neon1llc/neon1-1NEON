@@ -322,6 +322,9 @@ export function paymentPlan(p: Price, percent = p.depositPercent ?? DEPOSIT_PERC
 /** Every hour logged on the project */
 export const hoursLogged = (items: Rec[]) => items.filter((i) => i.kind === "time").reduce((s, i) => s + (Number(i.fields.hours) || 0), 0);
 
+/** Hours logged at no charge (defect fixes, warranty, goodwill): on record, never billed */
+export const freeHours = (items: Rec[]) => hoursLogged(items.filter((i) => i.kind === "time" && i.fields.noCharge));
+
 /**
  * Where an hourly estimate stands: hours logged, the hours that can be billed (never past the high
  * end), and what they come to. Undefined for a fixed price, which doesn't depend on hours
@@ -329,9 +332,11 @@ export const hoursLogged = (items: Rec[]) => items.filter((i) => i.kind === "tim
 export function hoursStanding(terms: PriceTerms, items: Rec[]) {
   const price = priceOf(terms);
   if (price?.kind !== "estimate") return undefined;
-  const logged = hoursLogged(items);
+  // No-charge hours stay out of the bill and the cap
+  const free = freeHours(items);
+  const logged = hoursLogged(items) - free;
   const billable = Math.min(logged, price.hoursHigh);
-  return { price, logged, billable, over: logged - billable, earnedCents: Math.round(billable * price.rateCents) };
+  return { price, logged, free, billable, over: logged - billable, earnedCents: Math.round(billable * price.rateCents) };
 }
 
 
@@ -422,6 +427,7 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
   if (at.earnedCents - billed <= 0) return [];
   const lines: InvoiceLine[] = [{ text: `${hoursText(at.billable)} on ${named(d)} at ${dollars(price.rateCents)} an hour`.slice(0, 200), qty: at.billable, unitCents: price.rateCents, ref: d.id }];
   if (at.over > 0) lines.push({ text: `${hoursText(at.over)} past the estimate's high end, not billed`, qty: at.over, unitCents: 0, ref: d.id });
+  if (at.free > 0) lines.push({ text: `${hoursText(at.free)} of defect fixes, warranty, or goodwill work, at no charge`, qty: at.free, unitCents: 0, ref: d.id });
   const numbers = earlier(d, items).flatMap((f) => (f.number ? [f.number] : []));
   if (billed > 0) lines.push({ text: (numbers.length ? `Less ${listed(numbers)}, invoiced earlier for this work` : "Less what was invoiced earlier for this work").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
   return lines;

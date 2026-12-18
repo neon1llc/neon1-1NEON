@@ -227,3 +227,15 @@ describe("signedNameProblem()", () => {
     expect(signedNameProblem("Cher", "Cher")).toBeUndefined();
   });
 });
+
+
+describe("no-charge hours", () => {
+  it("stay on record but out of the bill and the cap", () => {
+    const terms = { pricing: "estimate", rateCents: 10000, hoursLow: 10, hoursHigh: 20 } as never;
+    const items = [
+      { id: "t1", kind: "time", status: "done", fields: { hours: 8 } },
+      { id: "t2", kind: "time", status: "done", fields: { hours: 3, noCharge: "defect" } },
+    ];
+    expect(hoursStanding(terms, items)).toMatchObject({ logged: 8, free: 3, billable: 8, earnedCents: 80000 });
+  });
+});

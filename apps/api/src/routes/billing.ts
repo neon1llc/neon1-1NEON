@@ -278,7 +278,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const agreed = currentDecision(items);
     const billsHours = (issued.type === "final" || issued.type === "progress") && Boolean(agreed) && priceOf((agreed!.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
     // Only hours logged by the draft's last edit: hours logged since aren't in its lines, so the next invoice bills them
-    const hours = billsHours ? items.filter((i) => i.kind === "time" && !i.fields.invoiceId && i.createdAt <= it.updatedAt) : [];
+    const hours = billsHours ? items.filter((i) => i.kind === "time" && !i.fields.invoiceId && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
     const stamped = hours.map((h) => repo.itemOp({ ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: h.version }));
     // One transaction holds the invoice and its first 90 hours; the rest follow in further writes of up to 90
     await repo.table.write([repo.itemOp(next, { version: it.version }), ...stamped.slice(0, 90), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${money(invoiceTotal(issued))}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}` })]);

@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project } from "@1neon/domain";
+import { AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { Act } from "./Act.tsx";
 import { Trash2, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
@@ -377,6 +377,9 @@ export function PriceBasis({ terms, open = false }: { terms: Priced; open?: bool
  * approved range, and what it comes to so far. The client reads it; neon1 adds entries, and an entry
  * locks once an invoice has billed it. Hidden on a fixed price, which doesn't depend on hours
  */
+// Why hours are free, as the hours table says it
+const FREE_WORDS = { defect: "defect fix", warranty: "warranty", goodwill: "goodwill" } as const;
+
 export function Hours({ items, path }: { items: Item[]; path: string }) {
   const { org } = useOrg();
   const me = useSession();
@@ -384,10 +387,12 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
   const refresh = useRefresh(org.id);
   const terms = (currentDecision(items).decision?.fields.terms ?? {}) as Priced;
   const at = hoursStanding(terms, items);
+  const outside = changesOutsidePrice(items);
   const entries = items.filter((i) => i.kind === "time").sort((a, b) => String(a.fields.date).localeCompare(String(b.fields.date)) || a.createdAt.localeCompare(b.createdAt));
   const [date, setDate] = useState(todayIn(org.timeZone));
   const [hours, setHours] = useState("");
   const [what, setWhat] = useState("");
+  const [free, setFree] = useState<"" | keyof typeof FREE_WORDS>("");
   const [busy, setBusy] = useState(false);
   const remove = useDeleteItem(path);
   if (!at && !entries.length) return null;
@@ -397,9 +402,10 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
   const add = async () => {
     setBusy(true);
     try {
-      await api(`${path}/items`, { method: "POST", body: { kind: "time", title: what.trim(), fields: { date, hours: n } } });
+      await api(`${path}/items`, { method: "POST", body: { kind: "time", title: what.trim(), fields: { date, hours: n, ...(free ? { noCharge: free } : {}) } } });
       setHours("");
       setWhat("");
+      setFree("");
     } catch (e) {
       toast(problem(e));
     }
@@ -415,7 +421,9 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
           <p className="small" style={{ margin: 0 }}>
             <b>{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first.
             {at.over > 0 && <> {hoursText(at.over)} past the high end {at.over === 1 ? "is" : "are"} listed here and not billed.</>}
+            {at.free > 0 && <> {hoursText(at.free)} more at no charge {at.free === 1 ? "is" : "are"} on record and not billed.</>}
           </p>
+          {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
           {/* The bar runs to the high end; the mark is the low end */}
           <div className="hours-bar" role="img" aria-label={`${hoursText(at.logged)} of ${hoursRange(at.price)}`}>
             <i style={{ width: `${Math.min(100, (at.logged / at.price.hoursHigh) * 100)}%` }} />
@@ -433,7 +441,8 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
                 <td>{i.title}</td>
                 <td className="num">{Number(Number(i.fields.hours).toFixed(2))}</td>
                 <td className="nowrap">
-                  {i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
+                  {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span>
+                    : i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
                     : me.operator ? <Act icon={Trash2} label="Delete" tone="danger" title={`Delete the entry: ${i.title}`} run={() => void remove(i, "Hours entry")} />
                     : <span className="muted">not billed yet</span>}
                 </td>
@@ -448,6 +457,7 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
         <form className="hours-add" onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void add(); }}>
           <div><label htmlFor="hours-date">Date</label><input id="hours-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required /></div>
           <div><label htmlFor="hours-n">Hours</label><input id="hours-n" type="number" min={0.25} max={24} step={0.25} value={hours} onChange={(e) => setHours(e.target.value)} required /></div>
+          <div><label htmlFor="hours-free">Charge</label><select id="hours-free" value={free} onChange={(e) => setFree(e.target.value as typeof free)}><option value="">Billable</option>{(Object.keys(FREE_WORDS) as (keyof typeof FREE_WORDS)[]).map((k) => <option key={k} value={k}>No charge: {FREE_WORDS[k]}</option>)}</select></div>
           <div className="grow"><label htmlFor="hours-what">Work done</label><input id="hours-what" value={what} onChange={(e) => setWhat(e.target.value)} maxLength={200} placeholder="e.g. Matched items across the POS and the web store" required /></div>
           <button className="btn btn-ghost" disabled={!ready || busy}>Log hours</button>
         </form>

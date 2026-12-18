@@ -3,7 +3,7 @@
 
 import { agreementCovers, AGREEMENT_EDITION } from "./agreement.ts";
 import { revisions, priceCheckDue } from "./proposal.ts";
-import { ChangeFields, PurchaseFields, type Item, type Project, type Tenant } from "./model.ts";
+import { ChangeFields, PurchaseFields, currentDecision, type Item, type Project, type Tenant } from "./model.ts";
 import { isQuickFix } from "./defaults.ts";
 
 /** One decision only the client can make. `since` is when it became ready to decide */
@@ -104,6 +104,19 @@ export function businessDaysBetween(from: string, to: string): number {
   return n;
 }
 
+
+/**
+ * Changes approved since the price in force was agreed: their time and cost aren't in that price or its cap
+ * until neon1 issues a revised option and it's approved. Billing and the change itself say so
+ */
+export function changesOutsidePrice(items: Item[]): Item[] {
+  const agreed = String(currentDecision(items).decision?.fields.approvedAt ?? "");
+  return items.filter((i) => {
+    if (i.kind !== "change" || ["declined", "cancelled"].includes(i.status)) return false;
+    const f = ChangeFields.safeParse(i.fields);
+    return f.success && Boolean(f.data.agreed) && Boolean(f.data.cost || f.data.time) && f.data.agreed!.at > agreed;
+  });
+}
 
 /**
  * What waits on the decision maker's initials: a change to the agreed time or cost, and a purchase neon1
