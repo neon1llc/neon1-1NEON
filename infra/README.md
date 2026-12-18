@@ -1,6 +1,6 @@
 # 1NEON infrastructure
 
-Production runs at `neon1.tech/1NEON` in us-east-1. This folder owns everything behind the edge: the app and documents buckets, the DynamoDB table, Cognito, the API, SES, and alarms. The neon1.tech CloudFront distribution and its `/1NEON` behaviors live in `neon1-aws-infrastructure/site` and read two SSM parameters this stack publishes.
+Production runs at `neon1.tech/1NEON` in us-east-1. This folder owns everything behind the edge: the app and documents buckets, the DynamoDB table, Cognito, the API, SES, and alarms. The neon1.tech CloudFront distribution and its `/1NEON` behaviors live in `neon1-aws-core/site` and read two SSM parameters this stack publishes.
 
 ```
 modules/
@@ -16,9 +16,9 @@ envs/prod/        state at s3://neon1-tfstate/1neon/prod/terraform.tfstate
 
 ## First-time setup
 
-1. Apply `neon1-aws-infrastructure/github` by hand for the `github-1neon-terraform` and `github-1neon-deploy` roles, and set their ARNs here as the repository variables `AWS_TERRAFORM_ROLE_ARN` and `AWS_DEPLOY_ROLE_ARN`.
+1. Apply `neon1-aws-core/github` by hand for the `github-1neon-terraform` and `github-1neon-deploy` roles, and set their ARNs here as the repository variables `AWS_TERRAFORM_ROLE_ARN` and `AWS_DEPLOY_ROLE_ARN`.
 2. Apply this stack: `terraform -chdir=infra/envs/prod init && terraform -chdir=infra/envs/prod apply`.
-3. Apply `neon1-aws-infrastructure/site`, which reads this stack's SSM parameters for the `/1NEON` behaviors.
+3. Apply `neon1-aws-core/site`, which reads this stack's SSM parameters for the `/1NEON` behaviors.
 4. Push to `main` to ship the functions and the app.
 5. Confirm the alarm subscription email, and activate the `Project` cost allocation tag for the budget.
 

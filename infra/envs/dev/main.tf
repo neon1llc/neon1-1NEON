@@ -3,7 +3,7 @@
 # Cognito pool on auth-dev.neon1.tech, texts to the allow-listed test number only, no malware scanning, and a one-day lock on test records.
 # Mail goes out from production's notify.neon1.tech identity through a dev configuration set.
 #
-# Apply order (by hand, AWS_PROFILE=neon1): neon1-aws-infrastructure site-dev (portal=false), github
+# Apply order (by hand, AWS_PROFILE=neon1): neon1-aws-core site-dev (portal=false), github
 # (for neon1-boundary-1neon-dev), this stack, then site-dev again with portal on.
 
 
@@ -25,7 +25,7 @@ locals {
 data "aws_caller_identity" "current" {}
 
 
-# The dev distribution (neon1-aws-infrastructure site-dev); its ARN scopes the app bucket policy
+# The dev distribution (neon1-aws-core site-dev); its ARN scopes the app bucket policy
 data "aws_ssm_parameter" "site_dev" {
   name = "/neon1-site/dev/distribution_arn"
 }
@@ -96,7 +96,7 @@ module "sms" {
 }
 
 
-# dev.neon1.tech's sign-in gate (neon1-aws-infrastructure site-dev, applied after this stack's pool)
+# dev.neon1.tech's sign-in gate (neon1-aws-core site-dev, applied after this stack's pool)
 data "aws_ssm_parameter" "gate_client_id" {
   name = "/neon1-site/dev/gate_client_id"
 }

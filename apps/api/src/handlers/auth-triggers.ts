@@ -13,7 +13,7 @@ import { Repo } from "../store/repo.ts";
 const repo = new Repo(new DynamoTable(process.env.TABLE_NAME!));
 // The sign-in page that codes are entered on (PUBLIC_URL is set by Terraform; dev.neon1.tech in dev)
 const PORTAL = `${process.env.PUBLIC_URL ?? "https://neon1.tech"}/1NEON/`;
-// Where the dev site's gate takes its emailed link (neon1-aws-infrastructure site-dev)
+// Where the dev site's gate takes its emailed link (neon1-aws-core site-dev)
 const GATE = `${process.env.PUBLIC_URL ?? "https://neon1.tech"}/__auth`;
 
 

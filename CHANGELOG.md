@@ -94,6 +94,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Infrastructure comments and docs name the renamed repository, `neon1-aws-core`.
 
 - Terms of use 1.9 and privacy policy 4.2 match free invites, the approval confirmation, and removing neon1's access; new free accounts accept terms dated 2026-12-18.
 - Search offers **Invite people** on free accounts.

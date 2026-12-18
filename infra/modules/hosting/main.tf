@@ -1,5 +1,5 @@
 # infra/modules/hosting/main.tf - The SPA's private bucket. The neon1.tech distribution (owned by
-# neon1-aws-infrastructure/site) reads it through Origin Access Control; objects live under the
+# neon1-aws-core/site) reads it through Origin Access Control; objects live under the
 # 1NEON/ prefix.
 
 

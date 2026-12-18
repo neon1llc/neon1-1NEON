@@ -35,7 +35,7 @@ env:
 jobs:
   dev:
     runs-on: ubuntu-latest
-    # Quiet until the dev deploy role exists (neon1-aws-infrastructure github/dev.tf)
+    # Quiet until the dev deploy role exists (neon1-aws-core github/dev.tf)
     if: vars.AWS_DEV_DEPLOY_ROLE_ARN != ''
     permissions:
       contents: read

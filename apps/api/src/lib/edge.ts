@@ -5,7 +5,7 @@ import type { Context } from "hono";
 
 
 /** The visitor's address as CloudFront reports it ("address:port", IPv6 without brackets), port dropped.
- * CloudFront always sets this header itself (neon1-aws-infrastructure's 1NEON origin request policy), and
+ * CloudFront always sets this header itself (neon1-aws-core's 1NEON origin request policy), and
  * with the origin lock on nothing reaches the API except through CloudFront, so a caller can't choose it.
  * The forwarded-for fallback covers only the release before the policy is live */
 export function viewerIp(c: Context): string {

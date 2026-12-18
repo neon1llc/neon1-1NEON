@@ -1,5 +1,5 @@
 # infra/envs/prod/main.tf - 1NEON production: neon1.tech/1NEON. The edge (CloudFront behaviors and
-# functions) lives in neon1-aws-infrastructure/site and reads the SSM parameters published at the
+# functions) lives in neon1-aws-core/site and reads the SSM parameters published at the
 # bottom of this file.
 
 
@@ -105,7 +105,7 @@ module "api" {
   # Prospect sign-up with Cloudflare's invisible Turnstile; the secret is in SSM, put in by hand
   signup             = true
   turnstile_site_key = "0x4AAAAAAGCHPE2pRvBUzJiO"
-  # On since v0.16.1: neon1.tech sends the secret (neon1-aws-infrastructure v0.11.0), so anything else is refused
+  # On since v0.16.1: neon1.tech sends the secret (neon1-aws-core v0.11.0), so anything else is refused
   origin_lock = true
 }
 
@@ -164,7 +164,7 @@ module "observability" {
 # --- Values the edge stack reads (no remote-state coupling) ---
 
 
-# Plain strings under /1neon/prod/, read by neon1-aws-infrastructure/site
+# Plain strings under /1neon/prod/, read by neon1-aws-core/site
 resource "aws_ssm_parameter" "edge" {
   for_each = {
     app_bucket_domain = module.hosting.bucket_domain

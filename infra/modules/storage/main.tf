@@ -138,7 +138,7 @@ resource "aws_iam_role" "scan" {
   count              = var.malware_scan ? 1 : 0
   name               = "${var.name}-malware-scan"
   assume_role_policy = data.aws_iam_policy_document.scan_trust.json
-  # The ceiling set in neon1-aws-infrastructure; this stack can't create or change the role without it
+  # The ceiling set in neon1-aws-core; this stack can't create or change the role without it
   permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.boundary}"
 }
 

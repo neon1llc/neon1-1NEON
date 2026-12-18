@@ -110,14 +110,14 @@ variable "turnstile_site_key" {
   default     = ""
 }
 
-# The permission ceiling on both function roles (neon1-aws-infrastructure github/); dev has its own
+# The permission ceiling on both function roles (neon1-aws-core github/); dev has its own
 variable "boundary" {
   type    = string
   default = "neon1-boundary-1neon"
 }
 variable "records_bucket_arn" { type = string }
 # Refuse requests that don't carry CloudFront's secret header. Turn on only once the edge sends it
-# (neon1-aws-infrastructure site/ or site-dev/ applied after this stack), or the portal stops answering
+# (neon1-aws-core site/ or site-dev/ applied after this stack), or the portal stops answering
 variable "origin_lock" {
   type    = bool
   default = false
@@ -169,7 +169,7 @@ data "aws_iam_policy_document" "lambda_trust" {
 resource "aws_iam_role" "api" {
   name               = "${var.name}-api"
   assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
-  # The ceiling set in neon1-aws-infrastructure; this stack can't create or change the role without it
+  # The ceiling set in neon1-aws-core; this stack can't create or change the role without it
   permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.boundary}"
 }
 
@@ -178,7 +178,7 @@ resource "aws_iam_role" "api" {
 resource "aws_iam_role" "trigger" {
   name               = "${var.name}-auth-trigger"
   assume_role_policy = data.aws_iam_policy_document.lambda_trust.json
-  # The ceiling set in neon1-aws-infrastructure; this stack can't create or change the role without it
+  # The ceiling set in neon1-aws-core; this stack can't create or change the role without it
   permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.boundary}"
 }
 
@@ -585,7 +585,7 @@ resource "aws_apigatewayv2_stage" "default" {
 
   # Sign-up across everyone: a request a second, a few at once. The app's own counters cap it per
   # address, per email, and per day on top of this. Changing the stage needs the deploy role's
-  # API Gateway log-delivery permissions (neon1-aws-infrastructure github/portal.tf, ApiLogDelivery)
+  # API Gateway log-delivery permissions (neon1-aws-core github/portal.tf, ApiLogDelivery)
   route_settings {
     route_key              = aws_apigatewayv2_route.signup.route_key
     throttling_rate_limit  = 1

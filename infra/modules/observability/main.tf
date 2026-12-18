@@ -103,7 +103,7 @@ resource "aws_cloudwatch_metric_alarm" "this" {
 }
 
 
-# neon1-aws-infrastructure's account stack owns this topic, which sends budget alerts through neon1-notify
+# neon1-aws-core's account stack owns this topic, which sends budget alerts through neon1-notify
 data "aws_caller_identity" "current" {}
 
 locals {
