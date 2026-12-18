@@ -421,7 +421,7 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
           <p className="small" style={{ margin: 0 }}>
             <b>{hoursText(at.logged)} logged</b>{at.logged > 0 && <>{DEMO ? "" : <> at {dollars(at.price.rateCents)} an hour</>}: <b>{dollars(at.earnedCents)}</b> so far</>}. The estimate is {hoursRange(at.price)} ({dollars(at.price.lowCents)} to {dollars(at.price.highCents)}), and the total can't pass {dollars(at.price.highCents)} unless you approve a change first.
             {at.over > 0 && <> {hoursText(at.over)} past the high end {at.over === 1 ? "is" : "are"} listed here and not billed.</>}
-            {at.free > 0 && <> {hoursText(at.free)} more at no charge {at.free === 1 ? "is" : "are"} on record and not billed.</>}
+            {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
           </p>
           {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
           {/* The bar runs to the high end; the mark is the low end */}
@@ -441,10 +441,12 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
                 <td>{i.title}</td>
                 <td className="num">{Number(Number(i.fields.hours).toFixed(2))}</td>
                 <td className="nowrap">
-                  {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span>
-                    : i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
-                    : me.operator ? <Act icon={Trash2} label="Delete" tone="danger" title={`Delete the entry: ${i.title}`} run={() => void remove(i, "Hours entry")} />
-                    : <span className="muted">not billed yet</span>}
+                  {i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
+                    : <span className="row-end">
+                      {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span> : !me.operator && <span className="muted">not billed yet</span>}
+                      {/* neon1 can delete any entry no invoice holds, a mistyped no-charge one too */}
+                      {me.operator && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete the entry: ${i.title}`} run={() => void remove(i, "Hours entry")} />}
+                    </span>}
                 </td>
               </tr>
             ))}

@@ -2049,6 +2049,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .hours-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); }
 .hours-table th { text-align: left; font: var(--fs-xs) var(--mono); color: var(--muted); font-weight: 400; padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-bottom: 1px solid var(--line-strong); }
 .hours-table td { padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-bottom: 1px solid var(--line); vertical-align: middle; height: calc(var(--ctl-h-sm) + var(--sp-2)); }
+.hours-table .row-end { display: inline-flex; align-items: center; gap: var(--sp-2); }
 .hours-table .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
 .hours-table .nowrap { white-space: nowrap; }
 .hours-table td:last-child, .hours-table th:last-child { padding-right: 0; text-align: right; }
