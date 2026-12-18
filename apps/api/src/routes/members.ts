@@ -150,6 +150,18 @@ export function memberRoutes(app: App, k: Kit) {
       if (e instanceof ConflictError) fail(409, "conflict", "Someone changed this organization's people at the same time. Reload and try again.");
       throw e;
     }
+    // A decision maker who leaves is no longer named on their projects, so approvals and their reminders fall
+    // back to the organization's admins at once instead of waiting on someone who can't sign in (canApprove)
+    if (next.status === "deactivated" && m.status !== "deactivated") {
+      for (const p of await repo.listProjects(t.id)) {
+        if (!p.people.some((x) => x.userId === m.userId && x.role === "decision_maker")) continue;
+        const people = p.people.filter((x) => !(x.userId === m.userId && x.role === "decision_maker"));
+        await repo.table.write([
+          repo.projectOp({ ...p, people, version: p.version + 1, updatedAt: now(), updatedBy: actorId(c) }, { version: p.version }),
+          repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.updated", target: p.id, summary: `${p.key}: ${m.name || m.email} left, so the organization's admins decide until a new decision maker is named` }),
+        ]).catch((e) => { if (!(e instanceof ConflictError)) throw e; });
+      }
+    }
     return c.json(next);
   });
 }

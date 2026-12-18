@@ -291,11 +291,12 @@ export function itemRoutes(app: App, k: Kit) {
     });
     // The option and its decision are written in one transaction, so neither exists without the other
     const approved: Item = { ...option, status: "approved", version: option.version + 1, updatedAt: ts, updatedBy: by };
-    // The option's purchases join Execute, unless an earlier approval of the same ID already added them
-    const have = new Set(items.filter((i) => i.kind === "purchase").map((i) => `${String(i.fields.from)}|${i.title}`));
+    // The option's purchases join Execute, unless an earlier approval (this option's or a revision's) already added
+    // the same purchase: a revised option keeps its purchases' names, so a name already listed is the same purchase
+    const have = new Set(items.filter((i) => i.kind === "purchase" && i.status !== "cancelled").map((i) => i.title.trim().toLowerCase()));
     const ranked = items.filter((i) => i.kind === "purchase").sort(byRank);
     let last = ranked.at(-1)?.rank ?? "";
-    const buys = of.purchases.filter((x) => !have.has(`${snap.code}|${x.name}`)).map((x) => {
+    const buys = of.purchases.filter((x) => !have.has(x.name.trim().toLowerCase())).map((x) => {
       last = rankBetween(last, "");
       return Item.parse({
         tenantId: p.tenantId, projectId: p.id, id: newId("i"), kind: "purchase", title: x.name, body: "", status: "open", rank: last,
@@ -433,6 +434,7 @@ export function itemRoutes(app: App, k: Kit) {
     const input = await body(c, AgreeInput);
     if (input.version !== it.version) fail(409, "conflict", "This change was edited since you read it. Review it again.", it);
     const f = ChangeFields.parse(it.fields);
+    if (["done", "declined", "cancelled"].includes(it.status)) fail(409, "invalid_status", "This change is closed, so there's nothing to approve.");
     if (!f.time && !f.cost) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
     const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}` })]);

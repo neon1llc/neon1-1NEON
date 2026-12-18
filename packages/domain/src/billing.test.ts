@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { alignPrice, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex } from "./billing.ts";
+import { alignPrice, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -211,5 +211,19 @@ describe("quick fix quotes", () => {
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursLow: 6, hoursHigh: 5 }).success).toBe(false);
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursHigh: 25 }).success).toBe(false);
     expect(QuoteInput.safeParse({ pricing: "estimate", rateCents: 100, hoursHigh: 5 }).success).toBe(true);
+  });
+});
+
+
+// A typed signature carries the signer's first and last names, so one name alone signs for no one
+describe("signedNameProblem()", () => {
+  it("takes the full name, an initial for the first name, and leaves out middle names", () => {
+    for (const ok of ["Priya Raman", "priya raman", "P. Raman", "Priya K. Raman"]) expect(signedNameProblem(ok, "Priya Raman")).toBeUndefined();
+    expect(signedNameProblem("Priya Raman", "Priya Kaur Raman")).toBeUndefined();
+    expect(signedNameProblem("José Núñez", "Jose Nunez")).toBeUndefined();
+  });
+  it("refuses one name alone, someone else's, and digits", () => {
+    for (const bad of ["Raman", "Priya", "Anita Raman", "Priya Rao", "anything123"]) expect(signedNameProblem(bad, "Priya Raman")).toBeDefined();
+    expect(signedNameProblem("Cher", "Cher")).toBeUndefined();
   });
 });

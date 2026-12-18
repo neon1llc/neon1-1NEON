@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { changeRecord, dayWords, itemChanges, projectChanges, stageChanges } from "./changes.ts";
 import { occurrences, type Item, type Project } from "./model.ts";
-import { initialsWaiting } from "./decisions.ts";
+import { initialsWaiting, projectDecisions } from "./decisions.ts";
 
 
 const nameOf = (id: string) => ({ u1: "Maria", u2: "Priya" })[id] ?? "someone";
@@ -100,5 +100,10 @@ describe("initialsWaiting()", () => {
     const change = (status: string) => ({ kind: "change", status, fields: { time: "About a week" } }) as unknown as Item;
     expect(initialsWaiting([change("open")])).toHaveLength(1);
     for (const s of ["done", "declined", "cancelled"]) expect(initialsWaiting([change(s)])).toHaveLength(0);
+  });
+
+  it("asks for a change's initials in the reminders, as for a purchase", () => {
+    const change = { id: "c1", kind: "change", status: "open", title: "Spanish screens", updatedAt: "2026-12-01T00:00:00Z", fields: { cost: "About 10 hours" } } as unknown as Item;
+    expect(projectDecisions({ id: "p", key: "FLOW-1", template: "blank" }, [change], "2026-12-10").map((d) => [d.kind, d.title])).toEqual([["agree", 'Approve the change "Spanish screens"']]);
   });
 });

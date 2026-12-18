@@ -21,8 +21,9 @@ export function signature(doc: Signature["doc"], ref: string, hash: string, inpu
 
 /**
  * Why a typed signature doesn't read as the signer's name, or undefined when it does. A name has no
- * digits, and when the profile has a name, the signature carries at least one word of it (first or
- * last name, any case), so "Priya Raman" signs for Priya Raman and "anything123" signs for no one
+ * digits, and when the profile has a name, the signature carries its first and last names (any case,
+ * accents aside; the first may be an initial, and middle names may be left out), so "Priya Raman" and
+ * "P. Raman" sign for Priya Raman, while "Raman" or "Priya" alone, and "anything123", sign for no one
  */
 export function signedNameProblem(typed: string, profileName: string | undefined): string | undefined {
   const t = typed.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -30,8 +31,11 @@ export function signedNameProblem(typed: string, profileName: string | undefined
   const name = (profileName ?? "").includes("@") ? "" : (profileName ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const parts = name.split(/[^\p{L}]+/u).filter((w) => w.length >= 2);
   if (!parts.length) return undefined;
-  const typedParts = new Set(t.split(/[^\p{L}]+/u).filter(Boolean));
-  return parts.some((w) => typedParts.has(w)) ? undefined : `Type your name as it is on your profile (${profileName}). To sign under another name, change it in your profile first.`;
+  const typedParts = t.split(/[^\p{L}]+/u).filter(Boolean);
+  const last = parts.at(-1)!, first = parts.length > 1 ? parts[0]! : undefined;
+  const hasLast = typedParts.includes(last);
+  const hasFirst = !first || typedParts.some((w) => w === first || (w.length === 1 && w === first[0]));
+  return hasLast && hasFirst ? undefined : `Type your name as it is on your profile (${profileName}). To sign under another name, change it in your profile first.`;
 }
 
 /** Initials from a typed name: "Priya Raman" → "RP" (kept for purchases neon1 buys) */

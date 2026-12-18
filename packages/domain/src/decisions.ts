@@ -25,9 +25,11 @@ const latest = (list: { updatedAt: string }[]) => list.map((i) => i.updatedAt).s
 export function projectDecisions(p: Pick<Project, "id" | "key" | "template">, items: Item[], today: string): ClientDecision[] {
   const base = { projectId: p.id, projectKey: p.key };
   const out: ClientDecision[] = [];
-  // An issued proposal with an option that can be approved as issued. A lapsed price check is neon1's turn
+  // An issued proposal with an option that can be approved as issued, before the first approval or a revision issued
+  // after the last decision (a change of terms waits as much as the first choice). A lapsed price check is neon1's turn
   const rev = revisions(items).at(-1);
-  if (rev && !priceCheckDue(rev.p, today) && !items.some((i) => i.kind === "option" && i.status === "approved")) {
+  const decided = items.filter((i) => i.kind === "decision").map((i) => i.createdAt).sort().at(-1);
+  if (rev && !priceCheckDue(rev.p, today) && (!items.some((i) => i.kind === "option" && i.status === "approved") || (decided !== undefined && rev.createdAt > decided))) {
     const issued = new Map(rev.p.snapshot.options.map((o) => [o.id, o.version]));
     if (items.some((i) => i.kind === "option" && i.status === "proposed" && issued.get(i.id) === i.version)) {
       out.push({ ...base, key: `choose:${rev.id}`, kind: "choose", title: isQuickFix(p) ? `Approve ${rev.title.replace("Proposal", "Quote")}` : `Choose an option in ${rev.title}`, since: rev.createdAt });
@@ -38,10 +40,9 @@ export function projectDecisions(p: Pick<Project, "id" | "key" | "template">, it
   if (steps.length && steps.every((i) => i.status === "done") && steps.some((i) => !i.fields.accepted)) {
     out.push({ ...base, key: `accept:${p.id}`, kind: "accept", title: "Accept the handover", since: latest(steps) });
   }
-  for (const i of items) {
-    if (i.kind !== "purchase" || i.status !== "open") continue;
-    const f = PurchaseFields.parse(i.fields);
-    if (f.buyer === "neon1" && !f.agreed) out.push({ ...base, key: `agree:${i.id}`, kind: "agree", title: `Agree to the purchase "${i.title}"`, since: i.updatedAt });
+  // A purchase neon1 makes, or a change to the agreed time or cost, waits on the decision maker's initials
+  for (const i of initialsWaiting(items)) {
+    out.push({ ...base, key: `agree:${i.id}`, kind: "agree", title: i.kind === "change" ? `Approve the change "${i.title}"` : `Agree to the purchase "${i.title}"`, since: i.updatedAt });
   }
   return out;
 }

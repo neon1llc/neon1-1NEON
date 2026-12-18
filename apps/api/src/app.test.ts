@@ -823,6 +823,18 @@ describe("naming the decision maker", () => {
     expect((await call(dana, "POST", `${path}/items/${o.id}/approve`, { version: o.version, signature: SIGN })).json.error).toBe("not_decider");
   });
 
+  it("hands approvals to the admins when the decision maker is deactivated", async () => {
+    const u = await ids();
+    const { p, path } = await flow1();
+    expect((await call(raj, "PATCH", path, { version: p.version, people: [{ userId: u.dana, role: "decision_maker" }] })).status).toBe(200);
+    const m = (await call(raj, "GET", `/t/${s.acme.id}/members`)).json.find((x: { userId: string }) => x.userId === u.dana);
+    expect((await call(raj, "PATCH", `/t/${s.acme.id}/members/${u.dana}`, { version: m.version, status: "deactivated" })).status).toBe(200);
+    const after = (await call(raj, "GET", path)).json.project;
+    expect(after.people.some((x: { role: string }) => x.role === "decision_maker")).toBe(false);
+    const activity = (await call(raj, "GET", `/t/${s.acme.id}/activity`)).json as { summary: string }[];
+    expect(activity.some((a) => a.summary.endsWith("the organization's admins decide until a new decision maker is named"))).toBe(true);
+  });
+
   it("lets an editor change other roles while the decision maker stays", async () => {
     const u = await ids();
     const { p, path } = await flow1();
