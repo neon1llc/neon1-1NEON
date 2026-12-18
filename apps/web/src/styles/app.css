@@ -4039,8 +4039,9 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .timer-list > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--soft); }
 .timer-list dd { display: grid; justify-items: end; margin: 0; text-align: end; }
 @media (max-width: 640px) {
-  /* A phone: the pick box, the name, and the menu on the first line; access, people, and last active in even
-     columns under the name, so each fact sits at the same place on every row, then any alerts. Age is in the details */
+  /* A phone: the pick box, the name (with any alerts after its tags), and the menu on the first line; access,
+     people, and last active in even columns under it, so each fact sits at the same place on every row. Age is in
+     the details */
   .ctable { display: block; }
   .ctr.head > :not(.ct-pick, .ct-all) { display: none; }
   .ctr.head { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-0); }
@@ -4052,10 +4053,8 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
   .ctr > [role="cell"]:nth-child(5) { grid-area: 2 / 3; }
   .ctr > [role="cell"]:nth-child(6) { display: none; }
   .ctr > [role="cell"]:nth-child(7) { grid-area: 2 / 4 / 3 / 7; }
-  .ctr > [role="cell"]:nth-child(3) { grid-area: 3 / 2 / 4 / 6; }
-  .ctr > [role="cell"]:nth-child(3):not(:has(.alert-dots)) { display: none; }
-  .ct-detail { grid-area: 4 / 2 / 5 / 7; min-width: 0; padding: 0 0 var(--sp-3); }
-  .ctr:not(:has(.alert-dots)) > .ct-detail { grid-row: 3 / 4; }
+  .ctr > [role="cell"]:nth-child(3) { display: none; }
+  .ct-detail { grid-area: 3 / 2 / 4 / 7; min-width: 0; padding: 0 0 var(--sp-3); }
   .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
   .clients-asks li { flex-direction: column; align-items: stretch; }
 }
