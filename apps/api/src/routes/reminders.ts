@@ -227,7 +227,7 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
 /**
  * The overdue reminder the service agreement promises: once per issued invoice, the first business day
  * after it's due, in sending hours, when an undisputed amount is still owed. It's an audit notice, so
- * the organization's billing contacts get it by bell and email (always, like the agreement's other notices)
+ * everyone in the organization with billing notices on gets it by bell and email (always, like the agreement's other notices)
  */
 export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()) {
   const { repo } = k;
