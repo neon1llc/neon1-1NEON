@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.9.1";
+export const MATRIS_VERSION = "1.10.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -388,7 +388,8 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await message(morph, neon1, -4, "Screens are ready for a look on staging. The write-back still needs the VPN account before the pilot.", 10);
   await message(morph, felicity!, -4, "Looks good. Can the plan-change screen say the new price before they confirm?", 16, "email");
   await message(morph, neon1, -3, "Yes, added. It shows the new monthly price and the date it starts.", 9);
-  await item(morph, "milestone", "Pilot live for 50 customers", { dueDate: date(18), ago: -30 });
+  // A dated outcome is a deliverable (milestones are retired)
+  await repo.table.write([repo.deliverableOp(Deliverable.parse({ tenantId: tid, projectId: morph.id, id: idAt(day(-30), "d"), name: "Pilot live for 50 customers", summary: "", dueDate: date(18), version: 1, createdAt: day(-30), updatedAt: day(-30), updatedBy: neon1.id }), { create: true })]);
   await item(morph, "update", "Waiting on database access", { ago: -3, body: "Screens are done. The write-back waits on a VPN account; the pilot date holds if access arrives this week.", fields: { health: "at_risk" } });
   const morphChange = await item(morph, "change", "Add Spanish to customer screens", { ago: -8, body: "Felicity asked for Spanish. Needs approval before work starts.", fields: { time: "About 1 more week", cost: "About 10 more hours" } });
   await item(morph, "risk", "Payment provider may reject card updates during launch", { status: "open", assigneeId: neil!.id, dueDate: date(5), ago: -8, fields: { likelihood: "high", impact: "high", mitigation: "Run the provider's test cards through the full update flow before the pilot, then keep the existing billing path available." } });
@@ -598,12 +599,12 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   // A draft invoice: written, never issued (clients never see drafts)
   await item(cyph, "invoice", "Invoice (draft)", { status: "draft", ago: -20, fields: InvoiceFields.parse({ type: "progress", lines: finalLines(cd.d, []) }) });
 
-  // Timeline: dated milestones and tasks, some late, target date passed
+  // Timeline: dated tasks, some late, target date passed; one with only a due date shows as a point
   const apoc = await project({ key: "APOC-1", name: "Holiday change freeze", stageId: "build", health: "off_track", made: -28, moved: -20, lens: "timeline", targetDate: date(-2),
     summary: "No network changes from Dec 15 to Jan 6, with a clear exception path.", outcome: "The freeze holds with zero unplanned outages, and every exception is approved in writing.", people: [lead, { userId: jorgeus!.id, role: "decision_maker" }] });
   await approve(apoc, "Freeze calendar and exception form", "A shared freeze calendar, an exception form, and an on-call rota.", { pricing: "fixed", cost: "$950 fixed", timeline: "3 weeks", depositPercent: 0 }, jorgeus!, -21);
   for (const [s, st, start, due] of [["Freeze calendar published", "done", -20, -15], ["Exception form live", "done", -15, -9], ["On-call rota agreed", "doing", -10, -2], ["Vendor notices sent", "open", -5, 3], ["Freeze starts", "open", 10, 19]] as const) {
-    await item(apoc, start > 0 ? "milestone" : "task", s, { status: st, dueDate: date(due), ago: Math.min(start, -1) });
+    await item(apoc, "task", s, { status: st, dueDate: date(due), ago: Math.min(start, -1) });
   }
   await item(apoc, "risk", "An urgent vendor change could bypass the freeze", { status: "open", assigneeId: jorgeus!.id, dueDate: date(2), ago: -6, fields: { likelihood: "medium", impact: "high", mitigation: "Require written approval from the decision maker and log the exception before any network change." } });
 
@@ -635,9 +636,9 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await item(link, "training", "Walkthrough recorded for the night shift", { status: "done", ago: -5 });
 
   // =================================================================================
-  // Workbench (one shared page): one beginning, one finished
+  // Page-first projects on the Core workflow (what the retired Workbench held): one beginning, one finished
   // =================================================================================
-  const note = await project({ key: "NOTE-1", name: "Field crew onboarding guide", workflow: "bench", lens: "page", stageId: "build", health: "on_track", made: -9, people: [lead, { userId: lennon!.id, role: "tech_contact" }] });
+  const note = await project({ key: "NOTE-1", name: "Field crew onboarding guide", flow: "core", lens: "page", stageId: "execute", health: "on_track", made: -9, people: [lead, { userId: lennon!.id, role: "tech_contact" }] });
   // Two lines from the call with Tank were made into to-dos from the page, and show as live chips there
   const badges = await item(note, "task", "Order badges for the two new hires", { status: "doing", assigneeId: lennon!.id, dueDate: day(4).slice(0, 10), fields: { page: "main" }, ago: -2 });
   const dispatch = await item(note, "task", "Dispatch logins for the new hires", { status: "done", assigneeId: neil!.id, fields: { page: "main" }, ago: -2 });
@@ -645,7 +646,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await page(note.id, "main", note.name, [h2("First day"), bullets(["Truck, phone, and badge from Tank", "Sign in to dispatch (KEY-1 has the one-login plan)", "Shadow a tower climb"]), h2("First week"), todo([["Safety course booked", true], ["Lock vendor app installed", false], ["Ride along on an outage", false]]),
     h2("Call with Tank"), { type: "bulletList", content: [...bullets(["New hires start Monday, two of them", "Tank walks them through the trucks"]).content, ...[badges, dispatch].map((i) => ({ type: "listItem", content: [chip(i)] }))] }], lennon!, -1,
     `First day\nTruck, phone, and badge from Tank\nSign in to dispatch (KEY-1 has the one-login plan)\nShadow a tower climb\nFirst week\n[x] Safety course booked\n[ ] Lock vendor app installed\n[ ] Ride along on an outage\nCall with Tank\nNew hires start Monday, two of them\nTank walks them through the trucks\n${badges.title}\n${dispatch.title}`);
-  const mouse = await project({ key: "MOUSE-1", name: "Office Wi-Fi refresh", workflow: "bench", lens: "page", stageId: "closed", health: "on_track", made: -120, moved: -95, people: [lead] });
+  const mouse = await project({ key: "MOUSE-1", name: "Office Wi-Fi refresh", flow: "core", lens: "page", stageId: "closed", health: "on_track", made: -120, moved: -95, people: [lead] });
   await page(mouse.id, "main", mouse.name, [para("Three access points replaced and the guest network split from staff."), todo([["Order access points", true], ["Install after hours", true], ["Guest network on its own VLAN", true]])], neil!, -95,
     "Three access points replaced and the guest network split from staff.\n[x] Order access points\n[x] Install after hours\n[x] Guest network on its own VLAN");
 

@@ -3503,8 +3503,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .cp-opt-on { position: absolute; inset-inline-end: var(--sp-2); top: var(--sp-2); color: var(--accent); }
 .cp-date { display: flex; gap: var(--sp-2); align-items: center; }
 .cp-acts { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-2); }
-.run-as { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3); display: grid; gap: var(--sp-1); }
-.run-as legend { padding: 0 var(--sp-1); }
 
 /* Pages (components/Write.tsx, PageEditor.tsx): the sheet widens once a page is open (a reading measure,
    like Plane's and Notion's pages) and can go full width; phones get the whole screen, since a page is

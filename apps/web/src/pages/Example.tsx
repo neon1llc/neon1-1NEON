@@ -57,7 +57,7 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
           `Why this one: ${String(chosen.fields.why ?? "")}`,
           ...(declinedNames.length ? [`Set aside: ${declinedNames.join(", ")}. Kept in the record as declined, never issued.`] : []),
         ] },
-        { title: "Kickoff", lines: ["Settled before the work began: what done means, the decision maker, the target date, the first milestone, the first risk, and the first update."] },
+        { title: "Kickoff", lines: ["Settled before the work began: what done means, the decision maker, the target date, the first deliverable's date, the first risk, and the first update."] },
         ...pieces("needs"),
       ],
     },

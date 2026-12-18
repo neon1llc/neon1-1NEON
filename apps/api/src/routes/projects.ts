@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { CreateProjectInput, assessed, benchStage, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor } from "@1neon/domain";
+import { CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -38,9 +38,7 @@ export function projectRoutes(app: App, k: Kit) {
     const named = await deciderChange(c, [], input.people);
     const tpl = templateById(input.template);
     const n = await repo.nextProjectNumber(t.id, tpl.keyPrefix);
-    // A Workbench is open work from the start, so it sits with agreed work; a proposal start skips to
-    // Propose; anything else starts in the first shown stage. A quick fix keeps its own path
-    const bench = input.workflow === "bench" && !isQuickFix({ template: tpl.id });
+    // A proposal start skips to Propose; anything else starts in the first shown lane
     if (input.flow && !workflowsOf(t).some((w) => w.id === input.flow)) fail(400, "invalid", "That workflow doesn't exist.");
     const lanes = stagesFor(t, { flow: input.flow, template: tpl.id });
     // The linked blueprint's default target date, when the project names none
@@ -55,7 +53,7 @@ export function projectRoutes(app: App, k: Kit) {
     }
     const shown = lanes.find((s) => !s.hidden) ?? lanes[0]!;
     const propose = laneAt(lanes, "propose");
-    const first = bench ? benchStage(lanes) : input.start === "proposal" ? (propose && !propose.hidden ? propose : shown) : shown;
+    const first = input.start === "proposal" ? (propose && !propose.hidden ? propose : shown) : shown;
     const siblings = (await repo.listProjects(t.id)).filter((p) => p.stageId === first.id).sort(byRank);
     const ts = now();
     const by = actorId(c);
@@ -68,7 +66,7 @@ export function projectRoutes(app: App, k: Kit) {
       summary: input.summary,
       outcome: input.outcome,
       template: tpl.id,
-      workflow: bench ? "bench" : "neon",
+      workflow: "neon",
       lens: input.lens,
       stageId: first.id,
       stageEnteredAt: ts,
@@ -162,14 +160,6 @@ export function projectRoutes(app: App, k: Kit) {
       if (flow) next.flow = flow; else delete next.flow;
       const to = placeIn(stagesFor(org, next), was.find((s) => s.id === p.stageId));
       if (to.id !== p.stageId) Object.assign(next, { stageId: to.id, stageEnteredAt: next.updatedAt });
-    }
-    // Switching to a Workbench from a stage before agreed work moves it there: a Workbench is open work.
-    // Switching back to NEON leaves it where it is
-    if (input.workflow === "bench" && p.workflow !== "bench") {
-      const stages = stagesFor(c.get("tenant"), next);
-      const at = stages.findIndex((s) => s.id === next.stageId);
-      const to = benchStage(stages);
-      if (at < stages.indexOf(to)) Object.assign(next, { stageId: to.id, stageEnteredAt: next.updatedAt });
     }
     if (targetDate !== undefined) next.targetDate = targetDate ?? undefined;
     // Setting health is an assessment: record who made it and when

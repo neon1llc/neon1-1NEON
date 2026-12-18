@@ -163,7 +163,7 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   await repo.table.write([repo.relationOp(blocked, { create: true })]);
   await item(backup, "task", "Run the restore on a weekly schedule", { assigneeId: pradeep.id, startDate: on(4), dueDate: on(8), ...weekly, ...repeat });
   await item(backup, "task", "Email Tomas when a restore fails", { assigneeId: pradeep.id, startDate: on(8), dueDate: on(11), ...weekly, ...repeat });
-  await item(backup, "milestone", "Weekly restore test running on its own", { dueDate: on(12), ...weekly, ...repeat });
+  await item(backup, "task", "Weekly restore test running on its own", { dueDate: on(12), ...weekly, ...repeat });
   // A view neon1 saved and shared with everyone on the project
   const view = SavedView.parse({ ...stamp, userId: pradeep.id, id: newId("v"), name: "Waiting on the vendor", visibility: "shared", filter: { labelIds: vendor.labelIds, statuses: ["open", "doing", "blocked"], archived: "hide" }, group: "status", sort: [{ field: "dueDate", dir: "asc" }] });
   await repo.table.write([repo.viewOp(view, { create: true })]);
@@ -210,8 +210,8 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   await item(pos, "time", "Terminal updates in both stores", { status: "done", fields: { date: day(0).slice(0, 10), hours: 1.5 }, createdAt: day(0), updatedAt: day(0) });
   await item(pos, "time", "Connection check and alert test", { status: "done", fields: { date: day(0).slice(0, 10), hours: 0.5 }, createdAt: day(0), updatedAt: day(0) });
 
-  // Harborline's Workbench: one shared page of notes, two lines of which were made into to-dos
-  const holiday = await project(acme, "OPS-1", "Holiday season plan", "build", "on_track", "", [{ userId: pradeep.id, role: "lead_engineer" }, { userId: dana.id, role: "tech_contact" }], 3, 3, "", { workflow: "bench", lens: "page" });
+  // Harborline's page-first project on the Core workflow: one shared page of notes, two lines of which were made into to-dos
+  const holiday = await project(acme, "OPS-1", "Holiday season plan", "execute", "on_track", "", [{ userId: pradeep.id, role: "lead_engineer" }, { userId: dana.id, role: "tech_contact" }], 3, 3, "", { flow: "core", lens: "page" });
   const sign = await item(holiday, "task", "Print the holiday returns sign for both stores", { status: "doing", assigneeId: dana.id, dueDate: day(5).slice(0, 10), fields: { page: "main" }, createdAt: day(-1), updatedAt: day(-1) });
   const pickups = await item(holiday, "task", "Ask the warehouse for Saturday pickups", { status: "done", assigneeId: raj.id, fields: { page: "main" }, createdAt: day(-1), updatedAt: day(-1) });
   await page(holiday, [h2("Holiday weeks"), bullets(["No checkout changes until the holiday weeks are over", "Returns window runs to January 31"]), h2("Before the first weekend"), todo([["Extra handheld scanner charged", true], ["Gift card stock counted", false]]),

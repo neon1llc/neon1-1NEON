@@ -14,6 +14,7 @@ import { api } from "../lib/api.ts";
 import { careBurn } from "../lib/care.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import { kickoff, kickoffOpen } from "../lib/kickoff.ts";
+import { useDeliverables } from "../lib/work.ts";
 import { useOrg, useSession } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
 
@@ -24,7 +25,9 @@ const hours = (n: number) => String(Math.round(n * 100) / 100);
 
 /** What to settle before the work starts, each line read from the project and linked to where it's settled */
 export function KickoffCard({ project, items, base, closed }: { project: Project; items: Item[]; base: string; closed: boolean }) {
-  const steps = kickoff(project, items);
+  const { org } = useOrg();
+  const deliverables = useDeliverables(org.id, project.id).data ?? [];
+  const steps = kickoff(project, items, deliverables);
   if (!kickoffOpen(steps, items, closed)) return null;
   const done = steps.filter((s) => s.done).length;
   return (

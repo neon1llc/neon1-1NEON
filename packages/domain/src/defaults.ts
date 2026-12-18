@@ -11,7 +11,7 @@ export const DEFAULT_STAGES: Stage[] = [
   { id: "listen", name: "Listen", layer: "needs", exit: "Discovery complete, baseline metrics recorded", hidden: false },
   { id: "propose", name: "Propose", layer: "needs", exit: "Options published to the client", hidden: false },
   { id: "decide", name: "Decide", layer: "needs", exit: "An option approved", hidden: false },
-  { id: "build", name: "Build", layer: "execution", exit: "All milestone tasks done", wipLimit: 3, hidden: false },
+  { id: "build", name: "Build", layer: "execution", exit: "All planned work done", wipLimit: 3, hidden: false },
   { id: "verify", name: "Verify", layer: "observation", exit: "Checks pass, after metrics recorded", hidden: false },
   { id: "handover", name: "Hand over", layer: "next", exit: "Handover accepted", hidden: false },
   { id: "care", name: "Care", layer: "next", exit: "Ongoing care, or closed", hidden: false },

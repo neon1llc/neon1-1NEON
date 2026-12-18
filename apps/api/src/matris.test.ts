@@ -179,7 +179,8 @@ describe("MATRIS fixture", () => {
     expect(pi.filter((i) => i.archivedAt)).toHaveLength(1);
     // The smaller set on MORPH-1
     expect(await repo.listLabels(m.tenant.id, morph.id)).toHaveLength(3);
-    expect(await repo.listDeliverables(m.tenant.id, morph.id)).toHaveLength(1);
+    // One deliverable from the plan, and the pilot (a dated outcome, where a milestone used to be)
+    expect(await repo.listDeliverables(m.tenant.id, morph.id)).toHaveLength(2);
     expect((await repo.listRelations(m.tenant.id, morph.id)).length).toBeGreaterThan(0);
 
     // Each operator keeps three personal saved views that run against the items

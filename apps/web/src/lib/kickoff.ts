@@ -12,13 +12,12 @@ export interface KickoffStep { id: string; label: string; done: boolean; to: str
  * keeps, so the list can't drift from the project. It is offered once an option is approved and goes
  * away when every line is true.
  */
-export function kickoff(project: Project, items: Item[]): KickoffStep[] {
-  const dated = (kind: string) => items.some((i) => i.kind === kind && i.dueDate);
+export function kickoff(project: Project, items: Item[], deliverables: readonly { dueDate?: string }[] = []): KickoffStep[] {
   return [
     { id: "outcome", label: "What will be true when it's done is written", done: Boolean(project.outcome.trim()), to: "overview" },
     { id: "decider", label: "A decision maker is named", done: project.people.some((x) => x.role === "decision_maker"), to: "overview#people" },
     { id: "target", label: "A target date is set", done: Boolean(project.targetDate), to: "overview" },
-    { id: "milestone", label: "The first milestone has a date", done: dated("milestone"), to: "execute" },
+    { id: "deliverable", label: "The first deliverable has a date", done: deliverables.some((d) => d.dueDate), to: "plan" },
     { id: "risk", label: "The first risk is written down", done: items.some((i) => i.kind === "risk"), to: "execute" },
     { id: "update", label: "The first update is posted", done: items.some((i) => i.kind === "update"), to: "updates#status" },
   ];

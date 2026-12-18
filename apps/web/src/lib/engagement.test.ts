@@ -24,8 +24,8 @@ const members = [{ userId: "u1", name: "Felicity Thise-Dojj", email: "f@matris.e
 
 describe("kickoff", () => {
   it("reads each line from the project's records", () => {
-    const steps = kickoff(project({ outcome: "Customers change their own plan.", people: [{ userId: "u1", role: "decision_maker" }] }), [item("milestone", "Portal live", { dueDate: "2026-12-20" })]);
-    expect(steps.filter((s) => s.done).map((s) => s.id)).toEqual(["outcome", "decider", "milestone"]);
+    const steps = kickoff(project({ outcome: "Customers change their own plan.", people: [{ userId: "u1", role: "decision_maker" }] }), [], [{ dueDate: "2026-12-20" }]);
+    expect(steps.filter((s) => s.done).map((s) => s.id)).toEqual(["outcome", "decider", "deliverable"]);
   });
 
   it("is offered after an approval and until every line is true or the project closes", () => {

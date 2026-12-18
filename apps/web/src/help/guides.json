@@ -25,7 +25,7 @@
     {
      "at": "coming-up",
      "title": "Calendar",
-     "text": "Work due, milestones, targets, and your events. Choose a day to see or add. Past, Overdue, Upcoming, and Repeated open below."
+     "text": "Work due, targets, and your events. Choose a day to see or add. Past, Overdue, Upcoming, and Repeated open below."
     },
     {
      "at": "glance",
@@ -101,7 +101,6 @@
     "On Page, select words or put the cursor on a line and press Make a to-do. It becomes a task on the project and shows in the page with its status.",
     "Add call notes starts a call's notes. Type # to name one of the project's items.",
     "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.",
-    "A Workbench runs the project as one shared page of notes, to-dos, and files until someone presses Mark done. Editors and admins switch with Run as a Workbench or Run on NEON's phases on Overview, and the decision maker can choose it when approving an option. Every item, file, and record stays.",
     "Editors and admins post a status update under Updates, with the project's health.",
     "A client admin names the decision maker under People."
    ],
@@ -153,7 +152,7 @@
   },
   "execute": {
    "title": "Execute",
-   "purpose": "The work: tasks, purchases, hours, and invoices.",
+   "purpose": "The work's records: purchases, hours, changes, risks, and invoices. Tasks live in Work; Execute counts them and links there.",
    "howto": [
     "Tap an item's title for its owner, due date, details, and comments.",
     "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.",
@@ -412,7 +411,7 @@
    ]
   },
   "execute": {
-   "purpose": "The work: tasks, milestones, and changes.",
+   "purpose": "The work's records: changes, risks, and purchases. Tasks live in Work.",
    "howto": [
     "Tap an item's title for its owner, due date, details, and comments."
    ]

@@ -75,7 +75,7 @@ export const KIND_LABEL: Record<ItemKind, [string, string]> = {
 };
 // Kinds shown under a layer tab. Decisions appear as banners, revisions in the proposal strip, and
 // invoices, payments, and hours in their own sections under Execute, never as editable rows
-const KINDS_IN = (layer: Layer) => (Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => KIND_LAYER[k] === layer && !["decision", "proposal", "invoice", "payment", "time"].includes(k));
+const KINDS_IN = (layer: Layer) => (Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => KIND_LAYER[k] === layer && !["decision", "proposal", "invoice", "payment", "time", "milestone"].includes(k));
 // Every work item is done or not done, with a checkbox, so each counted need can be finished. Options
 // finish by approval, measures by reaching their target, and decisions and updates are records
 const CHECKABLE = new Set<ItemKind>((Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => !["option", "metric", "decision", "update", "purchase", "proposal", "constraint", "invoice", "payment", "time"].includes(k)));
@@ -552,15 +552,10 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
     }))) return;
     await save(p.version, { archived: !p.archived });
   };
-  // NEON and a Workbench are two ways to run the same project; switching keeps every item, file, and record
+  // A project left on the retired Workbench moves to NEON's phases; it keeps every item, file, and record
   const switchWay = async () => {
-    const toBench = !isBench(p);
-    if (!(await ask({
-      title: toBench ? `Run ${p.key} as a Workbench?` : `Run ${p.key} on NEON's phases?`,
-      body: toBench ? "It becomes one shared page for notes, to-dos, and files, open until someone marks it done. Nothing is removed, and you can switch back." : "It follows Needs, Execute, Observe, and Normalize from where it is now. Nothing is removed, and you can switch back.",
-      yes: toBench ? "Run as a Workbench" : "Run on NEON",
-    }))) return;
-    await save(p.version, { workflow: toBench ? "bench" : "neon" });
+    if (!(await ask({ title: `Run ${p.key} on NEON's phases?`, body: "It follows Needs, Execute, Observe, and Normalize from where it is now. Nothing is removed.", yes: "Run on NEON" }))) return;
+    await save(p.version, { workflow: "neon" });
   };
   // The summary edit started from an older version than the one now on screen
   const newerWhileEditing = editing && p.version > editBase && JSON.stringify(draft) !== JSON.stringify(basics());
@@ -713,7 +708,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
         {canWrite && (
           <div className="actions project-acts">
-            {!p.archived && !isQuickFix(p) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void switchWay()}><Shuffle size={14} aria-hidden="true" />{isBench(p) ? "Run on NEON's phases" : "Run as a Workbench"}</button>}
+            {!p.archived && isBench(p) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void switchWay()}><Shuffle size={14} aria-hidden="true" />Run on NEON's phases</button>}
             <button type="button" className={`btn btn-sm ${p.archived ? "btn-ghost" : "btn-danger"}`} onClick={() => void archive()}>{p.archived ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}{p.archived ? "Restore from archive" : "Archive"}</button>
           </div>
         )}
@@ -948,6 +943,13 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     if (quick && !list.length && !QUICK_GROUPS.has(kind)) return null;
     // Status updates are posted in Updates; this layer lists the ones there are
     if (kind === "update" && !list.length) return null;
+    // Tasks live in Work, the one place to plan, add, and finish them; Execute counts them and links there
+    if (kind === "task") return (
+      <section className="kind-group headed" key={kind}>
+        <h2 className="section-h">Tasks <small>{countable.length ? `${doneCount}/${countable.length}` : 0}</small>{countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
+        <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/work`}>{list.length ? "Open in Work" : "Plan the work"}</Link>
+      </section>
+    );
     return (
       <section className="kind-group headed" key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : kind === "change" ? "changes" : kind === "purchase" ? "purchases" : undefined}>
         {/* Checkable groups show done of total, like the tabs; options and records show how many */}
@@ -1478,8 +1480,6 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // The option waiting on approval, the conditions being typed, and initials when neon1 buys something
   const [approving, setApproving] = useState<Item>();
   const [conditions, setConditions] = useState("");
-  // How the approved work runs: NEON's stages (the default) or a Workbench. Not part of what's signed
-  const [runAs, setRunAs] = useState<"neon" | "bench">("neon");
   // Why the decision changes, when one is already in force: required, signed, and kept with it
   const [reason, setReason] = useState("");
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
@@ -1565,12 +1565,6 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
       await api(`${path}/items/${o.id}/approve`, { method: "POST", body: { version: o.version, conditions, reason: inForce ? reason.trim() : "", signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
       toast(`${inForce ? "Changed to" : "Approved"}: ${inRev(o)?.code ?? ""} ${o.title}`);
       setDraftFor(undefined);
-      // Running it as a Workbench is a separate project change, made after the signature from the latest version
-      if (runAs === "bench" && !isBench(project)) {
-        const now = await api<{ project: Project }>(`${path}`);
-        await api(path, { method: "PATCH", body: { version: now.project.version, workflow: "bench" } });
-        setRunAs("neon");
-      }
     } catch (e) {
       if (e instanceof HttpError && e.status === 409 && e.body.error === "conflict") toast("That option changed since you opened it. Review it again, then approve.");
       else toast(problem(e));
@@ -1746,13 +1740,6 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
             </label>
             {agreeError && <p className="small warn-text" role="alert" style={{ margin: "var(--sp-1) 0 0" }}>The agreement was not signed, so nothing was approved. {agreeError}</p>}
           </section>
-        )}
-        {!quick && !inForce && !isBench(project) && (
-          <fieldset className="run-as">
-            <legend className="small">Then run the work</legend>
-            <label className="check"><input type="radio" name="run-as" checked={runAs === "neon"} onChange={() => setRunAs("neon")} /> On NEON's phases: build, check the results, hand over</label>
-            <label className="check"><input type="radio" name="run-as" checked={runAs === "bench"} onChange={() => setRunAs("bench")} /> On a Workbench: one shared page, open until it's done</label>
-          </fieldset>
         )}
         {signed || oneScreen ? <SignBox id="approve-sign" value={sign} onChange={setSign} /> : <AgreementNeeded />}
         <p className="small muted">{inForce ? "Signing replaces the decision in force with this option's scope and price under your service agreement. 1NEON keeps both decisions, your reason, and your signature. None of it can be edited afterwards." : `Signing approves ${quick ? "this quote's" : "this option's"} scope and price under your service agreement. 1NEON keeps a copy of these terms with your signature, who signed and when. None of it can be edited afterwards.`} Invoices follow as the {word.toLowerCase()} says.</p>

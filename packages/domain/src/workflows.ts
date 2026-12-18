@@ -38,7 +38,7 @@ const full: Workflow = {
     lane("proposal", "Proposal", "needs", "Proposal published to the client", "propose"),
     lane("decision", "Decision", "needs", "An option approved and signed", "decide"),
     lane("kickoff", "Kickoff", "execution", "Plan, roles, and dates confirmed"),
-    lane("build", "Build", "execution", "All milestone tasks done", "build"),
+    lane("build", "Build", "execution", "All planned work done", "build"),
     lane("review", "Review", "execution", "Work reviewed, changes recorded"),
     lane("test", "Test", "observation", "Checks pass", "verify"),
     lane("measure", "Measure", "observation", "Results recorded against the starting numbers"),

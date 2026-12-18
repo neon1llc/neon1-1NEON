@@ -96,8 +96,8 @@ export const CreateProjectInput = z.object({
   idempotencyKey: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/).optional(),
   name: z.string().trim().min(1).max(120),
   template: z.string().max(40).default("blank"),
-  // How the work runs, and for NEON where it starts: at the beginning, or with the proposal
-  workflow: z.enum(["neon", "bench"]).default("neon"),
+  // Every project runs on NEON's phases; the Workbench (one shared page) is retired, so "neon" is the only value
+  workflow: z.literal("neon").default("neon"),
   // A workflow for this project alone (Project.flow); unset follows its type's, then the organization's default
   flow: id.optional(),
   start: z.enum(["intake", "proposal"]).default("intake"),
@@ -126,7 +126,8 @@ export const UpdateProjectInput = z.object({
   targetDate: z.string().date().nullable().optional(),
   archived: z.boolean().optional(),
   people: z.array(z.object({ userId: id, role: ProjectRole })).max(50).optional(),
-  workflow: z.enum(["neon", "bench"]).optional(),
+  // A retired Workbench project moves back to NEON's phases; nothing moves to a Workbench any more
+  workflow: z.literal("neon").optional(),
   // null goes back to the type's or the organization's workflow
   flow: id.nullable().optional(),
   lens: z.enum(["page", "updates", "board", "timeline", "work", "plan", "steps"]).optional(),

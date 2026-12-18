@@ -136,7 +136,7 @@ export async function signAgreementAsOwner() {
   if (!a.signed) await e.actAs(OWNER, `/t/${t}/agreement/sign`, "POST", { edition: a.edition, hash: a.hash, typedName: S.owner.name, consent: true, choices: { caseStudies: "later", naming: "ask" }, legalName: S.org.name, address: "100 Example Street, Springfield, NY 12000", authority: true });
 }
 
-/** The plan: what's being delivered, the work in parts with dates, a milestone, the first hours, and a first update */
+/** The plan: what's being delivered, the work in parts with dates, the first hours, and a first update */
 export async function planWork() {
   const { t, p } = await project();
   const at = `/t/${t}/projects/${p.id}`;
@@ -151,7 +151,6 @@ export async function planWork() {
     const inPart = parts.findIndex((x) => x.tasks.includes(n));
     await add("task", title, { deliverableId: dIds[deliverables.findIndex((d) => d.tasks.includes(n))], partId: pIds[inPart], dueDate: inDays(parts[inPart]!.to) });
   }
-  await add("milestone", S.milestone, { dueDate: inDays(14), deliverableId: dIds[0], partId: pIds.at(-1) });
   await logHours("plan");
   await add("update", S.updates.plan.title, { body: S.updates.plan.body, fields: { health: "on_track" } });
 }
@@ -628,13 +627,14 @@ export const STORY: Section[] = [
       await s.hover({ sel: ".stream .s-title", text: S.updates.plan.title }, 1300);
       await s.type('textarea[aria-label="Write to everyone on this project"]', `Thanks. ${mate} and I will watch for the next one.`);
       await s.click({ sel: ".lens-updates button", text: "Send" }, 900);
-      await openTab(s, "Execute", 1000);
-      await s.say("She opens a task and leaves a comment");
+      await s.say("Work is where every task lives. She opens one and leaves a comment");
+      await s.click('.lens-bar a[href$="/work"]', 1000);
       await s.think(S.voice.commentThink);
       await s.click({ sel: ".item-open", text: S.tasks[S.comment.task]! }, 900);
       await s.type('textarea[aria-label="Write a comment"]', S.comment.text);
       await s.click({ sel: ".comment-box button", text: "Send" }, 900);
       await s.click('dialog[open] button[aria-label="Close"]', 600);
+      await openTab(s, "Execute", 1000);
       if (S.purchase) {
         const buy = S.purchase;
         await s.say("The one purchase from her option is on the list, for the organization to buy");
@@ -645,8 +645,10 @@ export const STORY: Section[] = [
         await s.wait(700);
       }
       await s.others(finishWork, 1200, "Pradeep finished four tasks and added files");
-      await openDone(s, S.tasks[3]);
-      await s.hover({ sel: ".item", text: S.tasks[3] }, 900);
+      await s.click('.lens-bar a[href$="/work"]', 900);
+      if (!(await s.has({ sel: ".item-open", text: S.tasks[3]! }))) await s.click('button.wk-finished[aria-expanded="false"]', 700);
+      await s.hover({ sel: ".item-open", text: S.tasks[3]! }, 900);
+      await openTab(s, "Execute", 900);
       if (await s.has("#hours .hours-table")) {
         await s.say("Each logged hour is listed beside the estimate she approved");
         await s.think(`${MONEY.loggedAfterBuild} so far${MONEY.fixed ? "" : `, of ${MONEY.firstHours}`}. Each one says what it was for.`);

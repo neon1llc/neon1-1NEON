@@ -43,7 +43,7 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | | NEON (opens on the stage's layer) | NEB-1 (Needs); any project's NEON lens |
 | | Board | MORPH-1, TANK-1 |
 | | Timeline | APOC-1 |
-| | Page (Workbench) | NOTE-1 (beginning), MOUSE-1 (done) |
+| | Page (Core workflow) | NOTE-1 (beginning), MOUSE-1 (done) |
 | Beginning | Request just in, not assessed, timing in its own words | NEB-1 |
 | | Outline half written, assets, constraint, baseline, PII flag | KEY-1 |
 | | Draft options neon1 hasn't shared | CONS-1 |
@@ -74,7 +74,7 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | | Open risk with an owner, mitigation, and next review | APOC-1 |
 | | Updates: messages to everyone, one answered by email reply | MORPH-1 |
 | | neon1 buys: awaiting initials (a decision) and bought with a receipt | MORPH-1 |
-| | Late milestones and a passed target date | APOC-1 |
+| | Late dated tasks and a passed target date | APOC-1 |
 | Observe | Measures past target, one without readings, a failing check, a resolved incident | SENT-1, ORA-1, ZION-1 |
 | | Custom stage with an open incident, off track | AUDIT-1 |
 | End | Handover delivered, every step done, acceptance waiting | LINK-1 |
