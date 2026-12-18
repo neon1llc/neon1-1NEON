@@ -133,7 +133,7 @@ export async function signAgreementAsOwner() {
   const t = await tid();
   const e = await engine();
   const a = await e.actAs<{ edition: string; hash: string; signed?: unknown }>(OWNER, `/t/${t}/agreement`);
-  if (!a.signed) await e.actAs(OWNER, `/t/${t}/agreement/sign`, "POST", { edition: a.edition, hash: a.hash, typedName: S.owner.name, consent: true, choices: { caseStudies: "later", naming: "ask" }, legalName: S.org.name, address: "100 Example Street, Springfield, NY 12000", authority: true });
+  if (!a.signed) await e.actAs(OWNER, `/t/${t}/agreement/sign`, "POST", { edition: a.edition, hash: a.hash, typedName: S.owner.name, consent: true, choices: { caseStudies: "later", naming: "ask" }, legalName: S.org.name, address: "100 Example Street, Springfield, NY 12000", authority: true }, true);
 }
 
 /** The plan: what's being delivered, the work in parts with dates, the first hours, and a first update */
@@ -397,8 +397,8 @@ export const STORY: Section[] = [
       await s.click({ sel: "button", text: "Create project" }, 1600);
       await s.say("What done looks like goes on Overview");
       // An action button: the first press opens its name, the second acts
-      await s.click('button.act[title^="Edit summary"]', 400);
-      await s.click('button.act[title^="Edit summary"]', 600);
+      await s.click('button.act[title^="Edit project details"]', 400);
+      await s.click('button.act[title^="Edit project details"]', 600);
       await s.type("#po", S.project.outcome);
       await s.click({ sel: "form button", text: /^Save$/ }, 900);
       await s.say("Its Overview says how ready it is for Execute, and what would help next");

@@ -288,11 +288,24 @@ export async function nextDay() {
   if (t?.confirmed) await repo.saveTotp(row.userId, { ...t, lastCounter: t.lastCounter - 2, version: t.version + 1 }, { version: t.version });
 }
 
-/** Call the API as someone else, the way their own browser would: for the other side of the story */
-export async function actAs<T>(email: string, path: string, method = "GET", body?: unknown): Promise<T> {
+/**
+ * Call the API as someone else, the way their own browser would: for the other side of the story.
+ * `confirmed` acts in a session that confirmed it's them a moment ago, as an approval or signature needs
+ */
+export async function actAs<T>(email: string, path: string, method = "GET", body?: unknown, confirmed = false): Promise<T> {
+  let as: string | undefined;
+  if (confirmed) {
+    const repo = new Repo(table);
+    const uid = await repo.userIdForEmail(email.toLowerCase());
+    if (uid) {
+      // The person watching is signed in as them: their own session confirms, as it would in their browser
+      as = session && session.email === email.toLowerCase() ? session.id : `act-${uid}`;
+      await table.write(await repo.freshOps(as, uid));
+    }
+  }
   const r = await demoFetch(`/1NEON/api${path}`, {
     method,
-    headers: { "x-1neon": "1", "x-dev-user": email, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+    headers: { "x-1neon": "1", "x-dev-user": email, ...(as ? { "x-dev-session": as } : {}), ...(body === undefined ? {} : { "content-type": "application/json" }) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const text = await r.text();
