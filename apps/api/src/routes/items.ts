@@ -77,6 +77,12 @@ export function itemRoutes(app: App, k: Kit) {
       if (!who(c).actor.operator) fail(403, "neon1_only", "Hours are logged by neon1.");
       delete input.fields.invoiceId;
     }
+    // After an ending only the final statement follows: no new work, and hours only for days up to the end
+    if (p.ended) {
+      const end = p.ended.at.slice(0, 10);
+      if (input.kind === "time" && String(input.fields.date ?? "") > end) fail(409, "ended", `This work ended on ${end}, so hours can be logged only up to that day.`);
+      if (["task", "change", "purchase", "option"].includes(input.kind)) fail(409, "ended", "This work has ended, so it takes no new tasks, changes, purchases, or options.");
+    }
     if (input.status !== undefined && !settableStatus(input.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
     const fields = validateFields(input.kind, input.fields);

@@ -25,6 +25,13 @@ export function isOpenWork(i: Pick<Item, "kind" | "status" | "archivedAt">): boo
 }
 
 
+/** The day a project's due dates are read against: today, or the day work paused or ended, since the agreement
+ * stops the clock then. Work late before the pause stays late; nothing falls late while it lasts */
+export const clockDay = (p: { paused?: { at: string }; ended?: { at: string } }, today: string) => {
+  const stop = (p.ended ?? p.paused)?.at.slice(0, 10);
+  return stop && stop < today ? stop : today;
+};
+
 /** Open work past its due date. Cancelled and archived work is never overdue */
 export const isOverdue = (i: Pick<Item, "kind" | "status" | "archivedAt" | "dueDate">, today: string) => isOpenWork(i) && Boolean(i.dueDate) && i.dueDate! < today;
 

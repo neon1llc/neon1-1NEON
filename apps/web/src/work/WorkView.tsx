@@ -5,7 +5,7 @@
 // what it draws (types.ts has the contract). A client sees the same list, read-mostly.
 
 
-import { RECORD_KINDS, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
+import { RECORD_KINDS, clockDay, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { ItemPanel, STATUS_WORDS, statusWord } from "../components/ItemPanel.tsx";
@@ -60,7 +60,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const open = useOpenItem();
   const operator = me.operator;
   const editable = canWrite && !p.archived;
-  const today = todayIn(org.timeZone);
+  const today = clockDay(p, todayIn(org.timeZone));
   const path = `/t/${org.id}/projects/${p.id}`;
 
   // What the view's keys stand for

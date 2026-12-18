@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Item, WORK_STATUSES, isFinished, settableStatus, type ItemKind } from "./model.ts";
-import { MAX_DEPTH, archiveProblem, datesProblem, isOpenWork, isOverdue, parentProblem, priorityOf, rollups, triageOf, triageProblem } from "./work.ts";
+import { MAX_DEPTH, archiveProblem, clockDay, datesProblem, isOpenWork, isOverdue, parentProblem, priorityOf, rollups, triageOf, triageProblem } from "./work.ts";
 
 
 // A stored item as written before these fields existed
@@ -211,5 +211,15 @@ describe("archive", () => {
 
   it("takes archived work out of open work", () => {
     expect(isOpenWork({ kind: "task", status: "open", archivedAt: "2026-12-01T00:00:00.000Z" })).toBe(false);
+  });
+});
+
+
+// A pause or an ending stops the clock that due dates are read against
+describe("clockDay()", () => {
+  it("is today while the work runs, and the day it paused or ended after that", () => {
+    expect(clockDay({}, "2026-12-18")).toBe("2026-12-18");
+    expect(clockDay({ paused: { at: "2026-12-10T15:00:00Z" } }, "2026-12-18")).toBe("2026-12-10");
+    expect(clockDay({ ended: { at: "2026-12-12T09:00:00Z" } }, "2026-12-18")).toBe("2026-12-12");
   });
 });

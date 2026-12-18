@@ -4,7 +4,7 @@
 // organization, and its own change counter is the same as everyone's.
 
 
-import { PROSPECT_LIMITS, isProspect, prospectFileAllowed, prospectMay, suspendedMay, suspendText, suspensionOf } from "@1neon/domain";
+import { PROSPECT_LIMITS, isFinished, isProspect, prospectFileAllowed, prospectMay, suspendedMay, suspendText, suspensionOf } from "@1neon/domain";
 import type { Context } from "hono";
 import { fail, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
@@ -155,7 +155,8 @@ export async function itemQuota(k: Pick<Kit, "repo">, c: Context<Env>, pid: stri
   if (!limited(c)) return [];
   const tid = c.get("tenant").id;
   const op = await lock(k, tid, `items#${pid}`);
-  const items = await k.repo.listItems(tid, pid);
+  // Finished work frees its room: only open items count
+  const items = (await k.repo.listItems(tid, pid)).filter((i) => !isFinished(i.status) && !i.archivedAt);
   if (items.length >= PROSPECT_LIMITS.itemsPerProject) fail(409, "quota_items", `A new account holds up to ${PROSPECT_LIMITS.itemsPerProject} items in a project. ${QUOTA_NEXT}`);
   return [op];
 }

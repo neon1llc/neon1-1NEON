@@ -168,7 +168,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (options.length) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: options[0]!.id, title: "Choose an option", kind: "option", action: "choose", count: options.length });
       // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
       if (mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
-      for (const i of items) {
+      // Nothing is asked of anyone while the work is paused or after it ended
+      for (const i of p.paused || p.ended ? [] : items) {
         const action = i.kind === "file_request" && !isFinished(i.status) && !actor.operator ? "upload"
           : i.kind !== "option" && i.assigneeId === me && !isFinished(i.status) ? "do" : undefined;
         if (action) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, action, dueDate: i.dueDate });

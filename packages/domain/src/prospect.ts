@@ -179,6 +179,9 @@ const ALLOWED: [method: string, path: RegExp][] = [
   ["DELETE", /^\/projects\/[^/]+\/items\/[^/]+$/],
   ["POST", /^\/projects\/[^/]+\/items\/[^/]+\/comments$/],
   ["DELETE", /^\/projects\/[^/]+\/items\/[^/]+\/comments\/[^/]+$/],
+  // A project's Page, which a free account opens like any other view, saves too
+  ["POST", /^\/projects\/[^/]+\/pages$/],
+  ["POST", /^\/projects\/[^/]+\/pages\/[^/]+\/sync$/],
   ["POST", /^\/projects\/[^/]+\/edits$/],
   ["DELETE", /^\/projects\/[^/]+\/edits\/[^/]+$/],
   ["POST", /^\/events$/],
