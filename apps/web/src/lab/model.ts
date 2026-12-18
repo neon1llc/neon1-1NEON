@@ -54,7 +54,7 @@ export const NEON: Workflow = {
       step("decide", "Decide", "deciding", "client", "One option approved and signed", "Approve option B", ["Compare the options", "Sign one"], "signed"),
     ] },
     { id: "execute", name: "Execute", hint: "Work in progress", steps: [
-      step("build", "Build", "doing", "neon1", "Milestone tasks done", "Ready to check", ["Nightly comparison job", "Morning email", "Exception reasons"]),
+      step("build", "Build", "doing", "neon1", "Deliverables done", "Ready to check", ["Nightly comparison job", "Morning email", "Exception reasons"]),
     ] },
     { id: "observe", name: "Observe", hint: "Results", steps: [
       step("verify", "Verify", "wrapping", "neon1", "Checks pass, new numbers recorded", "Record results", ["Restore tested", "Mismatches per week: 38, target 5"]),

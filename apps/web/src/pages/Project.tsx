@@ -610,7 +610,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {/* With a page brief below, an unwritten summary or Done when says nothing */}
             {(p.summary || p.outcome || !brief || canWrite) && (
               <section className="card stack-tight" aria-labelledby="summary-h">
-                <div className="card-head"><h2 className="card-h" id="summary-h">Summary</h2>{canWrite && <Act icon={Pencil} label="Edit summary and done when" run={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}</div>
+                <div className="card-head"><h2 className="card-h" id="summary-h">Summary</h2>{canWrite && <Act icon={Pencil} label="Edit project details" run={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}</div>
                 {(p.summary || !brief) && <p>{p.summary || <span className="muted">No summary yet.</span>}</p>}
                 {(p.outcome || !brief) && <p><b>Done when:</b> {p.outcome || <span className="muted">not written yet</span>}</p>}
               </section>
