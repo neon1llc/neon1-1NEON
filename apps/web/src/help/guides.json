@@ -67,7 +67,7 @@
     {
      "at": "new-project",
      "title": "New project",
-     "text": "What kind of project, and a name."
+     "text": "A name, then the type, workflow, and target date from the menus under it."
     },
     {
      "at": "project-list",
