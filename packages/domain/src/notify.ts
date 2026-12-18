@@ -41,7 +41,7 @@ export const NOTIFY_GROUPS: NotifyGroup[] = [
   // Comments come before the item catch-all below, whose pattern would otherwise claim comment.created
   { id: "comments", label: "Comments", hint: "Someone comments on an item", level: "normal", email: false, match: (a) => a === "comment.created" },
   { id: "updates", label: "Updates and items", hint: "Status updates, requests, tasks, measures, calendar events, and other items", level: "normal", email: false, match: (a) => /^[a-z_]+\.(created|updated|deleted)$/.test(a) || a === "project.updated" },
-  { id: "signins", label: "Sign-ins", hint: "Someone in the organization signs in", level: "info", email: false, match: (a) => a === "member.signedin" },
+  { id: "signins", label: "Sign-ins and file opens", hint: "Someone in the organization signs in or opens a file", level: "info", email: false, match: (a) => a === "member.signedin" || a === "file.opened" },
   // Not an audit event: the outline pass (apps/api/src/routes/nudges.ts) asks for it by its id
   { id: "outline", label: "Outline tips", hint: "A project's outline is unfinished and nothing has gone to neon1: tips about 3 and 7 days after the last change", level: "info", email: false, free: true, emailOnly: true, match: (a) => a === "outline.tips" },
 ];

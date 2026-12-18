@@ -73,7 +73,8 @@ export function split(text: string): string[] {
 
 /** Every piece of the organization's work: each project's summary, its items and pages, and the organization's own pages */
 export async function gather(repo: Repo, tid: string, slug: string, stages: readonly { id: string; name: string }[] = []): Promise<{ chunks: Chunk[]; projects: Project[]; items: Map<string, Item[]> }> {
-  const projects = (await repo.listProjects(tid)).filter((p) => !p.deletedAt);
+  // A project flagged for personal, health, or payment data stays out of what Trin reads and sends to the model
+  const projects = (await repo.listProjects(tid)).filter((p) => !p.deletedAt && !p.flags.length);
   const items = new Map<string, Item[]>();
   const chunks: Chunk[] = [];
   const stage = new Map(stages.map((x) => [x.id, x.name]));
@@ -85,8 +86,9 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
     items.set(p.id, list);
     add({ title: `${p.key} ${p.name}`, href: base, projectId: p.id, lead: true, text: [`Project ${p.key}: ${p.name}`, p.summary, p.outcome && `Done when: ${p.outcome}`, p.targetDate && `Target date: ${p.targetDate}`, stage.get(p.stageId) && `Stage: ${stage.get(p.stageId)}`, `Health: ${HEALTH[p.health] ?? p.health}`, p.archived ? "Archived" : ""].filter(Boolean).join("\n") });
     for (const i of list) {
-      // Records other than decisions (invoices, payments, hours, revisions) aren't project knowledge
-      if (RECORD_KINDS.has(i.kind) && i.kind !== "decision") continue;
+      // Records other than decisions and constraints (invoices, payments, hours, revisions) aren't project knowledge;
+      // a constraint is the rule an answer has to respect
+      if (RECORD_KINDS.has(i.kind) && i.kind !== "decision" && i.kind !== "constraint") continue;
       const risk = i.kind === "risk" ? i.fields : undefined;
       add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body, risk && `Likelihood: ${risk.likelihood}`, risk && `Impact: ${risk.impact}`, risk && `Mitigation: ${risk.mitigation}`, risk?.became && `Became: ${risk.became}`].filter(Boolean).join("\n") });
     }

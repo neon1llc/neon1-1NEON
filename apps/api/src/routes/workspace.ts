@@ -233,7 +233,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       // What people did: sign-ins aren't doing anything, so the feed leaves them out (the
       // notification for them still goes to whoever asked for it). Each row names who did it
       // neon1's own records (drafts, how it handles a prospect) stay neon1's
-      activity: activity.filter((a) => !a.to && a.action !== "member.signedin" && (who(c).actor.operator || !neon1Only(a.action))).map((a) => ({ ...a, by: names.get(a.actorId) ?? (a.actorId === "system" ? "" : "neon1") })),
+      activity: activity.filter((a) => !a.to && a.action !== "member.signedin" && a.action !== "file.opened" && (who(c).actor.operator || !neon1Only(a.action))).map((a) => ({ ...a, by: names.get(a.actorId) ?? (a.actorId === "system" ? "" : "neon1") })),
     });
   });
 

@@ -75,6 +75,9 @@ export const KIND_LABEL: Record<ItemKind, [string, string]> = {
 };
 // Kinds shown under a layer tab. Decisions appear as banners, revisions in the proposal strip, and
 // invoices, payments, and hours in their own sections under Execute, never as editable rows
+// Sensitive data a project holds, in words (Trin leaves flagged projects out)
+const FLAG_WORDS = { pii: "Personal data", phi: "Health data", payment: "Payment card data" } as const;
+
 const KINDS_IN = (layer: Layer) => (Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => KIND_LAYER[k] === layer && !["decision", "proposal", "invoice", "payment", "time", "milestone"].includes(k));
 // Every work item is done or not done, with a checkbox, so each counted need can be finished. Options
 // finish by approval, measures by reaching their target, and decisions and updates are records
@@ -507,7 +510,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   // Inline edit of the basics, with the same questions the new-project form asked. `editBase` is the
   // version the edit started from, so a save after someone else's change conflicts instead of
   // silently writing over it
-  const basics = () => ({ name: p.name, summary: p.summary, outcome: p.outcome, targetDate: p.targetDate ?? "" });
+  const basics = () => ({ name: p.name, summary: p.summary, outcome: p.outcome, targetDate: p.targetDate ?? "", flags: p.flags });
   const [editing, setEditing] = useState(false);
   const [editBase, setEditBase] = useState(p.version);
   const [draft, setDraft] = useState(basics);
@@ -584,12 +587,18 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Editors can change the summary and outcome in place */}
         {/* Editors change the basics in place, under the same questions the new-project form asked */}
         {editing ? (
-          <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) void save(editBase, { name: draft.name.trim(), summary: draft.summary, outcome: draft.outcome, targetDate: draft.targetDate || null }); }}>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); if (draft.name.trim()) void save(editBase, { name: draft.name.trim(), summary: draft.summary, outcome: draft.outcome, targetDate: draft.targetDate || null, ...(draft.flags.join() !== p.flags.join() ? { flags: draft.flags } : {}) }); }}>
             {newerWhileEditing && <p className="notice newer" role="status">{names.get(p.updatedBy) ?? "Someone"} saved a newer version while you were editing. Your text is kept; Save asks which version to keep.</p>}
             <div><label htmlFor="pn">Name<sup className="req" aria-hidden="true">*</sup></label><input id="pn" autoComplete="off" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} maxLength={120} required /></div>
             <div><label htmlFor="ps">In one or two sentences, what is this?</label><textarea id="ps" value={draft.summary} onChange={(e) => setDraft({ ...draft, summary: e.target.value })} maxLength={500} rows={2} /></div>
             <div><label htmlFor="po">What will be true when it's done?</label><textarea id="po" value={draft.outcome} onChange={(e) => setDraft({ ...draft, outcome: e.target.value })} maxLength={500} rows={2} /></div>
             <div><label htmlFor="pd">Target date</label><input id="pd" type="date" value={draft.targetDate} onChange={(e) => setDraft({ ...draft, targetDate: e.target.value })} style={{ maxWidth: 220 }} /></div>
+            <fieldset style={{ border: 0, padding: 0, margin: 0, display: "flex", gap: "var(--sp-4)", flexWrap: "wrap" }}>
+              <legend className="small" style={{ marginBottom: "var(--sp-1)" }}>Holds sensitive data</legend>
+              {(Object.keys(FLAG_WORDS) as (keyof typeof FLAG_WORDS)[]).map((f) => (
+                <label key={f} style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center" }}><input type="checkbox" checked={draft.flags.includes(f)} onChange={(e) => setDraft({ ...draft, flags: e.target.checked ? [...draft.flags, f] : draft.flags.filter((x) => x !== f) })} /> {FLAG_WORDS[f]}</label>
+              ))}
+            </fieldset>
             <p className="small muted" style={{ margin: 0 }}>The real example is under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("needs")}`}>Needs</Link>, and measures under <Link to={`/o/${org.slug}/projects/${p.key}/${layerSlug("observation")}`}>Observe</Link>, where they can be changed too. The key, {p.key}, stays the same.</p>
             <div className="actions">
               <button className="btn btn-primary" type="submit" disabled={!draft.name.trim()}>Save</button>
@@ -664,7 +673,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             {!p.archived && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>Post an update</Link>}
             <Link className="btn btn-ghost btn-sm" to={`${base}/status-report`}>Status report</Link>
           </div>
-          {p.flags.length > 0 && <div className="small"><span className="tag warn">sensitive data: {p.flags.join(", ")}</span></div>}
+          {p.flags.length > 0 && <div className="small"><span className="tag warn">Holds {p.flags.map((f) => FLAG_WORDS[f].toLowerCase()).join(", ")}</span></div>}
         </div>
         <CareHours items={items} today={todayIn(org.timeZone)} />
         {/* Project roles, with a fallback for people who left the organization */}

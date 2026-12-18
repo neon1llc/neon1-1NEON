@@ -131,6 +131,8 @@ export const UpdateProjectInput = z.object({
   // null goes back to the type's or the organization's workflow
   flow: id.nullable().optional(),
   lens: z.enum(["page", "updates", "board", "timeline", "work", "plan", "steps"]).optional(),
+  // Sensitive data found once the work is under way is flagged then, with an activity line
+  flags: z.array(z.enum(["pii", "phi", "payment"])).max(3).optional(),
 });
 
 

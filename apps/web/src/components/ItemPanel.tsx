@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { BasisLine, itemRefusal, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price } from "@1neon/domain";
+import { BasisLine, itemRefusal, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -492,7 +492,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         ? <label className="field">Waiting on<input value={draft.f.waitingOn} maxLength={120} placeholder="Who or what" onChange={(e) => setDraft({ ...draft, f: { ...draft.f, waitingOn: e.target.value } })} /></label>
         : waitsOn(item) ? <p className="small">Waiting on {waitsOn(item)}</p> : null)}
       {canWrite ? (
-        <textarea aria-label="Details" placeholder="Details" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={4} />
+        <>
+          <textarea aria-label="Details" placeholder="Details" value={draft.body} onChange={(e) => setDraft({ ...draft, body: e.target.value })} rows={4} />
+          {looksSecret(draft.body) && <p className="small warn-text" role="status">{SECRET_HINT}</p>}
+        </>
       ) : item.body ? <p className="pre">{item.body}</p> : null}
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
       {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} />}
@@ -523,6 +526,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
         <textarea aria-label="Write a comment" placeholder="Write a comment" value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={4000} />
         <button className={`btn btn-sm ${note.trim() ? "btn-primary" : "btn-ghost"}`} disabled={!note.trim() || posting}>{posting ? "Sending…" : "Send"}</button>
       </form>
+      {looksSecret(note) && <p className="small warn-text" role="status">{SECRET_HINT}</p>}
       {/* What happened to it and who did it, newest first, worded like Home's recent activity */}
       {(thread.data?.history.length ?? 0) > 0 && (
         <details className="history n1-fold n1-more">
