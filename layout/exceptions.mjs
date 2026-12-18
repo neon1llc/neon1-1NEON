@@ -41,6 +41,7 @@ export const OFF_TOKEN = [
 export const EXCEPTIONS = [
   { rule: "grid-hole", at: "div#session", why: "Sign out is one row and the last card, so it keeps its own height beside Help" },
   { rule: "center-vertical", at: "button.day", why: "A calendar day keeps its number at the top, with marks under it" },
+  { rule: "center-horizontal", at: "button.cp-prop", why: "The icon's drawing starts 2px inside its box; a value ending in a wide letter like w reaches its own edge" },
   { rule: "center-horizontal", at: "button.day", why: "The number is centered; a lone 1 or 4 has more room on one side of its own drawing" },
   { rule: "touch-target", at: "button.day", detail: /^(3\d|4[0-3])(\.\d+)?x(4[4-9]|[5-9]\d)/, why: "Seven days share a phone's width, so each is as wide as that leaves and 44px tall" },
   { rule: "touch-target", at: "button.page-item-open", why: "It is a link inside a sentence and keeps the line's height (WCAG 2.5.8)" },
