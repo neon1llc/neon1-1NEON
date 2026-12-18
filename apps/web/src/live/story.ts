@@ -249,7 +249,7 @@ export async function reviseTerms() {
 export const TRAINING = S.training;
 
 // What the project started from and planned, all met by the handover, so the closeout record leaves open only what is
-const MET = new Set(["request", "discovery", "asset", "requirement", "constraint", "milestone"]);
+const MET = new Set(["request", "discovery", "asset", "requirement", "constraint"]);
 
 /** Handover: the stage, the runbook, the walkthrough, the last hours, and the record that asks for her review */
 export async function handOver() {

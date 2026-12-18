@@ -67,7 +67,7 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
         { title: "Plan", lines: [["In order", s.plan.parts.map((p) => p.name).join(", then ")]], list: s.plan.deliverables.map((d) => ({ text: d.name, state: "done" as const })) },
         { title: "Work", lines: [], list: [
           ...s.tasks.map((text) => ({ text, state: "done" as const })),
-          { text: s.milestone, state: "now" as const },
+          { text: s.next, state: "now" as const },
         ] },
         { title: "Hours", lines: [M.fixed ? `${M.logged} logged for the record. The price is fixed, so the hours don't change the invoice.` : `${M.logged} logged against an estimate of ${M.hours}, each with its date and purpose.`], list: logged.slice(0, 3).map((h) => ({ text: `${h.work}: ${h.hours} ${h.hours === 1 ? "hour" : "hours"}`, state: "done" as const })).concat([{ text: `…and ${s.hours.length - 3} more entries, ${M.logged} in all`, state: "done" as const }]) },
         { title: "Updates", lines: [], list: [
