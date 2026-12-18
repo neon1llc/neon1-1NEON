@@ -62,7 +62,7 @@ export function memberRoutes(app: App, k: Kit) {
       if (people.some((p) => p.access === "admin")) fail(403, "free_access", "A free account invites people as editors or viewers.");
       const now_ = (await repo.listMembers(t.id)).filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
       const adding = new Set(people.map((p) => p.email.toLowerCase()).filter((e) => !now_.some((m) => m.email.toLowerCase() === e)));
-      if (now_.length + adding.size > PROSPECT_LIMITS.people) fail(403, "free_people", `A free account has up to ${PROSPECT_LIMITS.people} people, you and two more. Deactivate someone to make room.`);
+      if (now_.length + adding.size > PROSPECT_LIMITS.people) fail(403, "free_people", "A free account is full at 3 people. Deactivate someone to make room.");
     }
     const inviter = who(c).user;
     // Every new address gets the sign-up form's email check first (a real mail domain, not a throwaway),
