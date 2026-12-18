@@ -143,18 +143,20 @@ export const JOURNEY: Show = {
         await s.say("She writes down one project: what happens now, what she wants, and a real example");
         await s.go(`${await shop()}/projects`, "Projects");
         await s.click({ sel: "a, button", text: "New project" }, 700);
-        await s.click({ sel: "label.np-kind", text: "Security readiness" }, 500);
-        await s.type("#n", PROJECT.name);
-        await s.type("#s", PROJECT.today);
-        await s.click({ sel: "summary", text: "More about it" }, 600);
-        await s.type("#o", PROJECT.outcome);
-        await s.think("The backup question is the best example.");
-        await s.type("#x", PROJECT.example);
-        await s.type("#mt0", "Form questions we can't answer");
-        await s.type("#mu0", "questions");
-        await s.type("#mb0", "16");
-        await s.type("#mg0", "2");
+        await s.type(".cp-name", PROJECT.name);
+        await s.type(".cp-sum", PROJECT.today);
+        await s.click({ sel: "button.cp-prop", text: "Blank" }, 500);
+        await s.click({ sel: ".cp-menu button", text: "Security readiness" }, 500);
         await s.click({ sel: "button", text: "Create project" }, 1600);
+        await s.say("What done looks like goes on Overview");
+        await s.click('button[aria-label^="Edit summary"]', 600);
+        await s.type("#po", PROJECT.outcome);
+        await s.click({ sel: "form button", text: /^Save$/ }, 900);
+        await s.say("The real example is the first question in Needs");
+        await openTab(s, "Needs", 900);
+        await s.think("The backup question is the best example.");
+        await s.type('textarea[aria-label^="Answer:"]', PROJECT.example);
+        await s.click({ sel: "button", text: "Save answer" }, 900);
       },
     },
     {

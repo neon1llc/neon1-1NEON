@@ -302,17 +302,15 @@ async function auditReflow(page, meta) {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-// Submit the blank required measure on New project; the page keeps the form and announces the error.
+// New project keeps Create off until it has a name, and its property menus open and close from the keyboard.
 async function auditFormError(page, meta) {
   if (!meta.route.endsWith("/projects/new")) return;
-  await page.locator("#n").fill("Accessibility fixture");
-  await page.getByText("More about it", { exact: true }).click();
-  await page.locator("#mb0").fill("not-a-number");
-  await page.getByRole("button", { name: "Create project" }).click();
+  const create = page.getByRole("button", { name: "Create project" });
+  if (!await create.isDisabled().catch(() => false)) failures.push({ type: "create-enabled-without-name", ...meta });
+  await page.locator(".cp-prop").first().click();
   await page.waitForTimeout(50);
-  const alert = page.getByRole("alert").filter({ hasText: "A measure needs fixing." });
-  if (!await alert.isVisible().catch(() => false)) failures.push({ type: "form-error-not-announced", ...meta });
-  else await auditAxe(page, meta, "form-error");
+  await auditAxe(page, meta, "type-menu");
+  await page.keyboard.press("Escape");
 }
 
 // Search for a project name that is not present and check the resulting empty state.

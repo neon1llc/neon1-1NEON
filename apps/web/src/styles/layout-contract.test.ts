@@ -86,21 +86,16 @@ describe("Home's calendar card", () => {
 
 describe("New project", () => {
   const page = readFileSync(join(__dirname, "../pages/NewProject.tsx"), "utf8");
-  it("asks for the kind of work first, as cards, and has no view to choose", () => {
-    expect(page.indexOf("What kind of project?")).toBeGreaterThan(-1);
-    expect(page.indexOf("What kind of project?")).toBeLessThan(page.indexOf('htmlFor="n"'));
-    expect(page).toContain('type="radio" name="kind"');
-    expect(page).not.toMatch(/How do you like to see the work|name="lens"|np-lens|keepLens|LENSES/);
-    expect(css).not.toMatch(/\.np-lens/);
-  });
-  it("puts the name, the sentence, and the target date before More, which folds the rest", () => {
-    const more = page.indexOf("<summary>More about it</summary>");
-    for (const id of ['htmlFor="n"', 'htmlFor="s"', 'htmlFor="d"']) expect(page.indexOf(id)).toBeLessThan(more);
-    for (const id of ['htmlFor="o"', 'htmlFor="x"', "How will you know it worked?"]) expect(page.indexOf(id)).toBeGreaterThan(more);
+  it("asks for a name first, then the type, workflow, and date as property menus, with no view to choose", () => {
+    expect(page.indexOf('className="cp-name"')).toBeGreaterThan(-1);
+    expect(page.indexOf('className="cp-name"')).toBeLessThan(page.indexOf('label="Type"'));
+    for (const l of ['label="Type"', 'label="Workflow"', 'label="Target date"']) expect(page).toContain(l);
+    expect(page).not.toMatch(/How do you like to see the work|name="lens"|np-lens|keepLens|LENSES|More about it/);
+    expect(css).not.toMatch(/\.np-lens|\.np-kind|\.np-more/);
   });
   it("creates without a lens, so the project opens on Overview", () => {
     expect(page).not.toMatch(/body: \{[^}]*\blens\b/);
-    expect(page).toContain("nav(`/o/${summary.slug}/projects/${p.key}`)");
+    expect(page).toContain("nav(`${projects}/${p.key}`)");
   });
 });
 

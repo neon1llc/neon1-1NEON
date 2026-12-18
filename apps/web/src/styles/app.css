@@ -699,7 +699,7 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 }
 
 /* Plain labels in forms and dialogs */
-form label:not(.card):not(.chip):not(.field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt):not(.np-kind), dialog label:not(.agree-opt) { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+form label:not(.card):not(.chip):not(.field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog label:not(.agree-opt) { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
@@ -3164,7 +3164,6 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .linkish.small::after, .linkish.helper::after, button.link.small::after { content: none; }
   /* The shell's own links keep their look and reach 44px through a clear layer centered on them: the layer is at least 44px each way and never narrower than the link (a skip link takes the height when it shows) */
   .skip:focus { display: inline-flex; align-items: center; min-height: var(--hit); box-sizing: border-box; }
-  .np-more > summary { display: flex; align-items: center; min-height: var(--hit); }
   .top .crumb { min-height: var(--hit); }
   .top-brand { margin-right: 0; }
   .top-brand, .crumb a, .neon-path.slim a { position: relative; }
@@ -3478,40 +3477,32 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 :root[data-motion="off"] .vm-panel { animation: none; }
 :root[data-motion="off"] .vm-btn:hover .arr { translate: none; }
 
-/* New project's two questions: how the work runs, then (for a proposal or NEON) what kind it is */
-.np-q { border: 0; padding: 0; margin: 0 0 var(--sp-5); min-width: 0; }
-.np-q legend { padding: 0; margin-bottom: var(--sp-3); font: 600 var(--fs-md) var(--sans); color: var(--text); }
 .ways { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
-/* New project (NewProject.tsx): on a phone the kinds are two columns of short tiles over the form, the picked kind's line under them;
-   from 960px the kinds are one compact list and the form is held in view beside it, as Linear's create dialog does */
-.form.np { max-width: none; }
-.np-kind-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
-.np-kind { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: var(--hit); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); cursor: pointer; transition: border-color var(--t-hover) var(--ease), background-color var(--t-hover) var(--ease); }
-.np-kind:hover { border-color: var(--accent); }
-.np-kind:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.np-kind.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.np-kind-name { flex: 1 1 auto; font: var(--fs-sm) var(--sans); line-height: 1.3; min-width: 0; overflow-wrap: anywhere; }
-.np-kind.on .np-kind-name { font-weight: 600; color: var(--accent); }
-.np-kind-line, .np-kind-check { display: none; }
-.np-kind.on .np-kind-check { display: inline-flex; order: -1; color: var(--accent); }
-.np-kind-note { margin: var(--sp-2) 0 0; min-height: calc(var(--sp-5) * 2); }
-.np-fields { display: grid; gap: var(--sp-4); }
-@media (min-width: 960px) {
-  .form.np { grid-template-columns: minmax(0, 1fr) minmax(0, 28rem); align-items: start; column-gap: var(--sp-6); }
-  .np-kinds { margin: 0; }
-  .np-kind-list { grid-template-columns: minmax(0, 1fr); gap: 0; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
-  .np-kind { display: grid; grid-template-columns: minmax(0, 1fr) auto var(--sp-5); grid-template-areas: "name tag check" "line tag check"; column-gap: var(--sp-3); row-gap: 0; align-items: center; padding: var(--sp-3) var(--sp-4); border-width: 1px 0 0; border-radius: 0; background: none; box-shadow: none; }
-  .np-kind:first-child { border-top-width: 0; }
-  .np-kind:hover { background: var(--accent-soft); }
-  .np-kind.on { background: var(--accent-soft); box-shadow: inset var(--sp-0) 0 0 var(--accent); }
-  .np-kind-name { grid-area: name; }
-  .np-kind > .tag { grid-area: tag; }
-  .np-kind-line { display: block; grid-area: line; }
-  .np-kind-check { display: inline-flex; grid-area: check; justify-self: end; visibility: hidden; color: var(--accent); }
-  .np-kind.on .np-kind-check { visibility: visible; order: 0; }
-  .np-kind-note { display: none; }
-  .np-fields { position: sticky; top: calc(var(--top-h) + var(--sp-4)); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-1); }
+/* New project (NewProject.tsx), after Linear's and Plane's create dialogs: a title-sized name, a summary, and one
+   row of property buttons whose menus hold the choices */
+.form.cp { max-width: 44rem; display: grid; gap: var(--sp-3); }
+.cp-name { font: 600 var(--fs-xl) var(--sans); padding: var(--sp-2) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+.cp-sum { font: var(--fs-md) var(--sans); padding: var(--sp-2) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; resize: none; field-sizing: content; min-height: calc(var(--sp-6) + var(--sp-2)); }
+.cp-name:focus-visible, .cp-sum:focus-visible { outline: none; border-bottom-color: var(--accent); }
+.cp-props { position: relative; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-top: var(--sp-2); }
+/* On a phone a menu opens across the row's full width, under the buttons */
+@media (max-width: 640px) {
+  .cp-props .wk-pop-wrap { position: static; }
+  .cp-props .wk-pop, .cp-pop.wide .wk-pop { inset-inline: 0; width: auto; min-width: 0; max-width: none; }
 }
+.cp-prop { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: var(--fs-sm) var(--sans); cursor: pointer; transition: border-color var(--t-hover) var(--ease); }
+.cp-prop:hover, .cp-prop[aria-expanded="true"] { border-color: var(--accent); }
+.cp-prop > svg { color: var(--muted); flex: none; }
+.cp-prop-v { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.cp-pop.wide .wk-pop { width: min(calc(var(--sp-7) * 9), calc(100vw - var(--sp-5) * 2)); max-width: none; }
+.cp-menu button { position: relative; display: grid; gap: var(--sp-0); width: 100%; text-align: start; padding: var(--sp-2) var(--sp-6) var(--sp-2) var(--sp-2); }
+.cp-opt-name { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--fs-sm) var(--sans); color: var(--text); }
+.cp-opt-line, .cp-lanes { font: var(--fs-xs) var(--sans); color: var(--muted); line-height: 1.4; }
+.cp-lanes { display: grid; gap: var(--sp-0); }
+.cp-phase b { font-weight: 600; color: var(--text); }
+.cp-opt-on { position: absolute; inset-inline-end: var(--sp-2); top: var(--sp-2); color: var(--accent); }
+.cp-date { display: flex; gap: var(--sp-2); align-items: center; }
+.cp-acts { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-2); }
 .run-as { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3); display: grid; gap: var(--sp-1); }
 .run-as legend { padding: 0 var(--sp-1); }
 
@@ -3700,9 +3691,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .lens-undated { display: grid; gap: var(--sp-2); }
 
 /* New project (pages/NewProject.tsx): the kinds of project are cards up front; More folds the rest */
-.np-more > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); padding: var(--sp-1) 0; }
-.np-more-body { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
-@media (pointer: coarse) { .np-more > summary { display: flex; align-items: center; min-height: var(--hit); } }
 
 /* The menu's frame, the same in every state and through the slide (Pradeep, 2026-11-30):
    - the mark keeps one place, open, collapsed, and while the drawer closes (it stepped 2.5px left while closing)
@@ -4008,3 +3996,4 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
   .rp.rp-wrap > .rp-acts { display: none; }
   .rp.rp-wrap > .rp-more { display: flex; grid-column: 3; grid-row: 1 / span 4; align-self: center; }
 }
+@media (pointer: coarse) { :root:root .form.cp input.cp-name { font-size: var(--fs-xl); } }
