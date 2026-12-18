@@ -149,7 +149,9 @@ export const JOURNEY: Show = {
         await s.click({ sel: ".cp-menu button", text: "Security readiness" }, 500);
         await s.click({ sel: "button", text: "Create project" }, 1600);
         await s.say("What done looks like goes on Overview");
-        await s.click('button[aria-label^="Edit summary"]', 600);
+        // An action button: the first press opens its name, the second acts
+        await s.click('button.act[title^="Edit summary"]', 400);
+        await s.click('button.act[title^="Edit summary"]', 600);
         await s.type("#po", PROJECT.outcome);
         await s.click({ sel: "form button", text: /^Save$/ }, 900);
         await s.say("The real example is the first question in Needs");

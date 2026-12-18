@@ -6,7 +6,7 @@
 
 
 import { atEnd, flowOf, LAYER_NAMES, QUICK_FIX, TEMPLATES, workflowsOf, type Layer, type Workflow } from "@1neon/domain";
-import { CalendarDays, Check, GitFork, LayoutGrid } from "lucide-react";
+import { CalendarDays, Check, Columns3, LayoutGrid } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
@@ -25,8 +25,8 @@ const PHASES = Object.keys(LAYER_NAMES) as Layer[];
 function Prop({ id, open, setOpen, icon, label, value, children, wide }: { id: string; open: string; setOpen: (v: string) => void; icon: ReactNode; label: string; value: ReactNode; children: ReactNode; wide?: boolean }) {
   return (
     <Pop open={open === id} onClose={() => setOpen("")} label={label} className={`cp-pop${wide ? " wide" : ""}`} trigger={
-      <button type="button" className="cp-prop" aria-haspopup="true" aria-expanded={open === id} aria-label={`${label}: ${typeof value === "string" ? value : ""}`.replace(/: $/, "")} onClick={() => setOpen(open === id ? "" : id)}>
-        {icon}<span className="cp-prop-v">{value}</span>
+      <button type="button" className="cp-prop" aria-haspopup="true" aria-expanded={open === id} onClick={() => setOpen(open === id ? "" : id)}>
+        {icon}<span className="sr">{label}: </span><span className="cp-prop-v">{value}</span>
       </button>
     }>{children}</Pop>
   );
@@ -114,7 +114,7 @@ export function NewProject() {
               ))}
             </ul>
           </Prop>
-          <Prop id="flow" open={open} setOpen={setOpen} label="Workflow" icon={<GitFork size={16} aria-hidden="true" />} value={`${chosen.name} workflow`} wide>
+          <Prop id="flow" open={open} setOpen={setOpen} label="Workflow" icon={<Columns3 size={16} aria-hidden="true" />} value={`${chosen.name} workflow`} wide>
             <ul className="wk-menu cp-menu" role="menu">
               {[fallback, ...workflowsOf(org).filter((w) => w.id !== fallback.id)].map((w) => {
                 const on = w.id === chosen.id;
