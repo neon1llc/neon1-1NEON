@@ -5,6 +5,11 @@
 ## Unreleased
 
 ### Added
+- All clients has three pages: **Projects** (the old All clients view, with Show test for test organizations), **Clients**, and **Settings**. Contact neon1 is gone from super's menu.
+- Clients lists every organization with colored alert counts (off track or late, at risk, recommission requests), kind, tags, access, people, age, and last active, and opens a row to its dates and people. Filter by kind, access, or tag; search looks inside every organization (people, projects, work, pages, files, activity) and shows where each matched. Pick rows, or all shown after a filter, to tag, suspend, turn off, or open them together. Potentials folds in as the Free filter, its old address opens it, and New organization moves here.
+- Access can be **Off** as well as Suspended, for an organization or one person: an Off organization shows only its message. Either can end on a date, and an hourly pass lifts it and records it.
+- A person's activity, from their row in Clients.
+- Settings holds **Pause 1NEON**: every organization reads only for everyone but neon1, with a message and optional end on the sign-in screen, every page, and neon1.tech (from a public status at `/1NEON/api/status`). It also pauses sign-up. Settings also holds free sign-up and a list of every timer, with where the public pages state it.
 - A free account can invite two more people, as editors or viewers, after confirming it's them.
 - Once every project is closed or archived, a client admin can remove neon1's access from neon1's row in People, and give it back. Both are recorded in the organization's activity, and while it's removed neon1 can't open the organization.
 - Hours can be logged at no charge, for a defect, warranty, or goodwill. They show on the bill as a no-charge line and count toward neither the bill nor the cap.
@@ -14,7 +19,7 @@
 - Sensitive-data flags (personal, health, payment card) can be set from a project's Edit, and each change shows in the project's activity.
 - Opening a file is recorded, and appears with sign-ins in notification choices.
 - A password or key typed into an item's details or a comment brings a warning to share it in a password manager instead.
-- New organization on All clients: neon1 names it and is its only person, so it stays private and nothing is emailed until someone is invited from People. A client with no projects yet shows in the list instead of disappearing.
+- New organization in Clients: neon1 names it and is its only person, so it stays private and nothing is emailed until someone is invited from People. A client with no projects yet shows in the list instead of disappearing.
 - Zoom on every board (Projects, All clients, Work), beside its free pan: pinch on a phone or trackpad, Ctrl or Cmd with the wheel, or a percent menu with Fit. A mouse can drag the board by its empty space.
 - The Projects board has the search, phase, and health filters the list has. One button clears every filter, and a view with no match says so and offers the same.
 - A sweep in CI of every filter, sort, and grouping together on phones, every control in every state, and every zoom (`npm run layout:sweep`).

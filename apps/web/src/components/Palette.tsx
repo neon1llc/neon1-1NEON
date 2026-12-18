@@ -240,8 +240,9 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
               </>
             )}
             <Command.Item onSelect={go(() => nav(all ? "/all/me" : "/me"))}><Row icon={<UserRound size={I} />} title="Your profile" words={words} /></Command.Item>
-            {me.operator && <Command.Item onSelect={go(() => nav("/all/workflow"))}><Row icon={<Folder size={I} />} title="All clients" words={words} /></Command.Item>}
-            {me.operator && <Command.Item onSelect={go(() => nav("/all/prospects"))}><Row icon={<Users size={I} />} title="Potentials" words={words} /></Command.Item>}
+            {me.operator && <Command.Item value="all clients projects" onSelect={go(() => nav("/all/workflow"))}><Row icon={<Folder size={I} />} title="All clients: Projects" words={words} /></Command.Item>}
+            {me.operator && <Command.Item value="all clients organizations potentials free accounts" onSelect={go(() => nav("/all/clients"))}><Row icon={<Users size={I} />} title="Clients" words={words} /></Command.Item>}
+            {me.operator && <Command.Item value="all clients settings pause sign-up timers" onSelect={go(() => nav("/all/settings"))}><Row icon={<SlidersHorizontal size={I} />} title="All clients: Settings" words={words} /></Command.Item>}
             {me.orgs.filter((o) => o.id !== org?.id).map((o) => (
               <Command.Item key={o.id} value={`switch ${o.name} ${o.clientId}`} onSelect={go(() => nav(`/o/${o.slug}/workspace`))}><Row icon={<ArrowLeftRight size={I} />} title={`Switch to ${o.name}`} words={words} /></Command.Item>
             ))}
@@ -250,7 +251,7 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
             <Command.Item onSelect={go(onHelp)}><Row icon={<CircleHelp size={I} />} title="Help for this page" words={words} /></Command.Item>
             <Command.Item onSelect={go(onTour)}><Row icon={<CircleHelp size={I} />} title="Take the tour" words={words} /></Command.Item>
             <Command.Item onSelect={go(() => nav("/faqs"))}><Row icon={<CircleHelp size={I} />} title="FAQs" words={words} /></Command.Item>
-            <Command.Item value="contact neon1 email call text phone" onSelect={go(() => nav(all ? "/all/contact" : "/contact"))}><Row icon={<Mail size={I} />} title="Contact neon1" words={words} /></Command.Item>
+            {!all && <Command.Item value="contact neon1 email call text phone" onSelect={go(() => nav("/contact"))}><Row icon={<Mail size={I} />} title="Contact neon1" words={words} /></Command.Item>}
           </Command.Group>
         </Command.List>
       </Command>

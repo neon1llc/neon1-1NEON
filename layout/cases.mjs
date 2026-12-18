@@ -85,10 +85,12 @@ export const CASES = [
   ...each(["operator"], [
     ["all-projects", "/all/workflow"],
     ["all-projects-board", "/all/workflow?view=board"],
-    ["prospects", "/all/prospects"],
+    ["clients", "/all/clients"],
+    ["clients-free", "/all/clients?kind=free"],
+    ["clients-search", "/all/clients?q=supply"],
+    ["all-settings", "/all/settings"],
     ["all-me", "/all/me"],
     ["me-new-device", "/me", { fresh: true }],
-    ["all-contact", "/all/contact"],
   ]),
   // The shell's overlays, opened by pressing what opens them
   ...each(["operator", "admin"], [

@@ -11,6 +11,10 @@ export interface OrgSummary {
   name: string;
   clientId: string;
   access?: AccessLevel;
+  // Turned off for this person, in the words they read (docs/clients.md); never set for neon1
+  off?: string;
+  // A test organization, for neon1 only
+  test?: boolean;
 }
 
 

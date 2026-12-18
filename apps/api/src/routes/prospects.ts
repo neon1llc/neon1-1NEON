@@ -550,7 +550,7 @@ export function prospectRoutes(app: App, k: Kit) {
     const t = await repo.getTenant(c.req.param("tid")!);
     if (!t) fail(404, "not_found", "That organization doesn't exist.");
     if (isOwnOrg(t.slug)) fail(409, "own_org", "neon1's own organization can't be deleted.");
-    if (isProspect(t)) fail(409, "potential", "Delete a potential from Potentials.");
+    if (isProspect(t)) fail(409, "potential", "Delete a potential from Clients.");
     if (t.deletingAt) fail(409, "deleting", `${t.name} is being deleted.`);
     const input = await body(c, z.object({ confirm: z.string().max(80), request: z.string().trim().min(5).max(400) }));
     if (input.confirm.trim() !== t.name) fail(400, "confirm", "Type the organization's name exactly to delete it.");

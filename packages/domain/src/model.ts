@@ -135,8 +135,21 @@ export const Suspension = z.object({
   by: id.optional(),
   // super's own words for the banner; missing shows the default for `why`
   note: z.string().trim().max(400).optional(),
+  // It lifts on its own then (the daily pass, routes/clients.ts liftDue); missing lasts until super lifts it
+  until: isoDate.optional(),
 });
 export type Suspension = z.infer<typeof Suspension>;
+/** Turned off: its people can't open the organization (or this one account can't) at all, until super turns it
+ * back on or `until` passes. Nothing is deleted (docs/clients.md) */
+export const TurnedOff = z.object({
+  at: isoDate,
+  by: id,
+  note: z.string().trim().max(400).optional(),
+  until: isoDate.optional(),
+});
+export type TurnedOff = z.infer<typeof TurnedOff>;
+/** super's own labels for an organization, never shown to its people: lowercase letters, digits, and hyphens */
+export const OrgTag = z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,22}[a-z0-9])?$/);
 
 
 /**
@@ -200,6 +213,10 @@ export const Tenant = z.object({
   test: z.boolean().optional(),
   // Suspended as a whole: every member but super reads only (suspension.ts)
   suspended: Suspension.optional(),
+  // Turned off as a whole: nobody but super opens it (docs/clients.md)
+  off: TurnedOff.optional(),
+  // super's labels, for the Clients view's filter; the 80 replayed cases carry "test" and "case-<service>"
+  tags: z.array(OrgTag).max(20).optional(),
   // A client being deleted on request (routes/prospects.ts startPurge): its people are shut out
   deletingAt: isoDate.optional(),
   // super keeps this organization: the inactivity clock skips it (suspension.ts dormantStep)
@@ -354,6 +371,8 @@ export const Member = z.object({
   invite: z.object({ state: InviteDelivery, queuedAt: isoDate, sentAt: isoDate.optional() }).optional(),
   // This one account is suspended in this organization (suspension.ts)
   suspended: Suspension.optional(),
+  // This one account is turned off in this organization: it can't open it (docs/clients.md)
+  off: TurnedOff.optional(),
   ...versioned,
 });
 export type Member = z.infer<typeof Member>;

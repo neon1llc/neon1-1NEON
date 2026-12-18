@@ -180,7 +180,7 @@ function SuperControls() {
   const s = suspensionOf(org);
   const potential = isProspect(org);
   const downgrade = async () => {
-    if (await ask({ title: `Make ${org.name} a potential?`, body: "Its people get free-account limits and it moves to Potentials. Its work and client ID stay, and promoting it brings both back.", yes: "Make potential", danger: true })) await act(`/orgs/${org.id}/downgrade`, `${org.name} is a potential`).catch(() => undefined);
+    if (await ask({ title: `Make ${org.name} a potential?`, body: "Its people get free-account limits and it shows as Free in Clients. Its work and client ID stay, and promoting it brings both back.", yes: "Make potential", danger: true })) await act(`/orgs/${org.id}/downgrade`, `${org.name} is a potential`).catch(() => undefined);
   };
   return (
     <>

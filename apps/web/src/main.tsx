@@ -73,7 +73,7 @@ const legal = (doc: "privacy" | "terms" | "cookies" | "agreement") => () =>
   import("./pages/Legal.tsx").then(({ Legal }) => ({ Component: () => <Legal doc={doc} /> }));
 
 
-// Routes. /o/:slug is one organization, /all is the operator's read-only view, /me is the profile.
+// Routes. /o/:slug is one organization, /all is the operator's view across them (Projects, Clients, Settings), /me is the profile.
 // A page that throws while rendering shows RouteError: inside the frame for signed-in pages, so the
 // menu still works, and on its own for anything above that
 const routes = [
@@ -117,7 +117,7 @@ const routes = [
             { path: "settings", lazy: page(() => import("./pages/Settings.tsx"), "Settings") },
           ] }],
         },
-        { path: "all", element: <AllLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ index: true, element: <Navigate to="workflow" replace /> }, { path: "workflow", lazy: page(() => import("./pages/AllWorkflow.tsx"), "AllWorkflow") }, { path: "prospects", lazy: page(() => import("./pages/Prospects.tsx"), "Prospects") }, { path: "me", lazy: page(() => import("./pages/Me.tsx"), "MePage") }, { path: "contact", lazy: page(() => import("./pages/Contact.tsx"), "ContactPage") }] }] },
+        { path: "all", element: <AllLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ index: true, element: <Navigate to="workflow" replace /> }, { path: "workflow", lazy: page(() => import("./pages/AllWorkflow.tsx"), "AllWorkflow") }, { path: "clients", lazy: page(() => import("./pages/Clients.tsx"), "Clients") }, { path: "settings", lazy: page(() => import("./pages/AllSettings.tsx"), "AllSettings") }, { path: "prospects", element: <Navigate to="/all/clients?kind=free" replace /> }, { path: "me", lazy: page(() => import("./pages/Me.tsx"), "MePage") }, { path: "contact", element: <Navigate to="/contact" replace /> }] }] },
         { element: <PlainLayout />, children: [{ errorElement: <RouteError inFrame />, children: [{ path: "me", lazy: page(() => import("./pages/Me.tsx"), "MePage") }, { path: "contact", lazy: page(() => import("./pages/Contact.tsx"), "ContactPage") }, { path: "*", element: <NotFound /> }] }] },
       ],
     },

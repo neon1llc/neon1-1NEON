@@ -7,6 +7,9 @@ Signed in? Tap **?** at the top right of any page for help with that page.
 ### What is 1NEON?
 The portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](/1NEON/live).
 
+### What if 1NEON is paused?
+It's read only for everyone until it ends. The site and the sign-in screen say so, with the end time when there is one. Nothing is lost.
+
 ### Can I try it first?
 Yes, without signing in. The [guided walkthrough](/1NEON/live) plays a made-up project on the real portal in about three minutes, and the full story takes about 20 minutes. The [sample project](/1NEON/example) is a made-up project to read. The [interactive demo](/1NEON/demo/) is a working copy where you pick who to be, and changes stay in your browser until **Start over**. [From sign-up to client](/1NEON/live?play=free) follows one account from sign-up to client. Short walkthroughs cover [joining from an invitation](/1NEON/live?play=invite), [adding a passkey](/1NEON/live?play=passkey), [adding an authenticator app](/1NEON/live?play=authenticator), [texts and text codes](/1NEON/live?play=texts), the [calendar](/1NEON/live?play=calendar), and [Trin](/1NEON/live?play=trin).
 
@@ -142,6 +145,9 @@ A free account holds up to 10 files, 10 MB each and 50 MB in all. A client accou
 
 ### What can viewers, editors, and admins do?
 Viewers read and comment. Editors also add and change work. Admins also invite people and change access and settings. [Watch it](/1NEON/live?play=team).
+
+### What do Suspended and Off mean?
+Suspended is read only. Off can't be opened at all. Either can apply to a whole organization or one person, and either can end on a set date or when neon1 lifts it. Nothing is deleted.
 
 ### Can 1NEON text me?
 Once texts are on. Add your mobile number on your profile, agree to texts, save, and type the code 1NEON texts you. Texts say only that something new is waiting, with a link, and never name your organization, projects, or files. Reply STOP to turn them off. [Watch it](/1NEON/live?play=texts).

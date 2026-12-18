@@ -28,7 +28,8 @@ import { PublicFooter } from "./PublicFooter.tsx";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
-import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, Sun, Users as UsersIcon } from "lucide-react";
+import { PauseBar, PauseNotice, useStatus } from "./PauseBar.tsx";
+import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, SlidersHorizontal, Sun, Users as UsersIcon } from "lucide-react";
 import { ConfirmDialog } from "./Confirm.tsx";
 import { HelpProvider, useHelp } from "./Help.tsx";
 import { Neo } from "./Neo.tsx";
@@ -410,6 +411,7 @@ function SignIn() {
             <p className="signin-lead" style={signupOpen === undefined ? { visibility: "hidden" } : undefined}>{signupOpen ? "Sign in to your 1NEON account. New here? Create one." : "Sign in to your 1NEON account."}</p>
           </>
         )}
+        <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
         {problem === "not_invited" && <p className="notice" role="alert">That email has no invite. Ask your organization's admin or neon1.</p>}
         {unsure && <p className="notice" role="alert">Couldn't confirm that finished. If a code arrives, use it, or try again.</p>}
         {problem === "failed" && <p className="notice" role="alert">{fromLink ? "That link works only in the browser where you asked for the code. Type the code there, or start again here." : "Sign-in didn't finish. Try again."}</p>}
@@ -543,7 +545,9 @@ export function OrgLayout() {
   const qc = useQueryClient();
   const { slug } = useParams();
   const summary = me.orgs.find((o) => o.slug === slug);
-  const org = useQuery({ queryKey: ["org", summary?.id], queryFn: () => read<OrgResponse>(`/t/${summary!.id}`, { org: "object", access: "string" }), enabled: Boolean(summary) });
+  // 1NEON paused as a whole reads only, like a suspension (components/PauseBar.tsx)
+  const paused = Boolean(useStatus().data?.pause);
+  const org = useQuery({ queryKey: ["org", summary?.id], queryFn: () => read<OrgResponse>(`/t/${summary!.id}`, { org: "object", access: "string" }), enabled: Boolean(summary) && !summary?.off });
   // A 403 or 404 for an organization in my list means my access changed: refresh the list, which drops it
   const lost = org.isError && failureOf(org.error) === "unavailable";
   useEffect(() => {
@@ -551,13 +555,15 @@ export function OrgLayout() {
   }, [lost, qc]);
   // Not in my list, or no longer mine: the same "not here", without saying whether it exists
   if (!summary || lost) return <Frame><NotMember /></Frame>;
+  // Turned off for this person: it stays in their list, and says so here (docs/clients.md)
+  if (summary.off) return <Frame><Off name={summary.name} text={summary.off} /></Frame>;
   // Still loading, or failed with nothing to show: say which, with Try again
   const wait = gate([org]);
   if (wait || !org.data) return <Frame org={summary}>{wait}</Frame>;
   const access = org.data.access;
   // A suspended person reads only (the API refuses the rest), so nothing offers a change
   const s = org.data.suspension;
-  const held = Boolean(s) && !me.operator;
+  const held = (Boolean(s) || paused) && !me.operator;
   const subject = { userId: me.user.id, operator: me.operator, access, held };
   const may = (action: Action) => allowed(subject, action);
   const value: OrgCtxValue = { ...org.data, summary, may, mayName: mayNameDecider(subject, isOwnOrg(summary.slug)), mayOn: (ownerId, others, own) => may(actionOn(me.user.id, ownerId, others, own)), canWrite: may("write"), canAdmin: may("manage_people"), prospect: limitedProspect(org.data.org, me.operator) };
@@ -589,6 +595,18 @@ export function AllLayout() {
     <Frame all>
       <Outlet />
     </Frame>
+  );
+}
+
+
+// An organization turned off for this person: its name and why, nothing else
+function Off({ name, text }: { name: string; text: string }) {
+  return (
+    <div className="content">
+      <h1 className="page-title">{name}</h1>
+      <p className="lead">{text}</p>
+      <Link className="btn btn-ghost" to="/">Go to my workspace</Link>
+    </div>
   );
 }
 
@@ -1071,15 +1089,17 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           ) : (
             <>
               <Item to="/all/workflow" icon={<Icon name="projects" />} label="Projects" />
-              <Item to="/all/prospects" icon={<Icon name="people" />} label="Potentials" />
+              <Item to="/all/clients" icon={<Icon name="people" />} label="Clients" />
+              <Item to="/all/settings" icon={<Icon name="settings" />} label="Settings" />
             </>
           )}
         </ul>}
         {/* Every way to reach neon1, for every account, new ones included */}
-        <ul className="nav contact-nav">
+        {/* super is neon1, so All clients has no way to reach it */}
+        {!all && <ul className="nav contact-nav">
           <li className="sep"><span className="lbl gl"><span className="gt">Account</span></span></li>
-          <Item to={all ? "/all/contact" : "/contact"} icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
-        </ul>
+          <Item to="/contact" icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
+        </ul>}
         {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
@@ -1112,7 +1132,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         </div>
       </aside>
       <div className="main" inert={behind}>
-        {/* A suspension's banner (components/Suspend.tsx), on every page of the organization */}
+        {/* 1NEON paused as a whole (components/PauseBar.tsx), then a suspension's banner (components/Suspend.tsx) */}
+        <PauseBar operator={me.operator} />
         {banner}
         {/* Top bar: the menu button (always: it costs no room), the page's crumbs, then the page's own buttons, search, and help */}
         <header className="top">
@@ -1147,10 +1168,11 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <NavLink to={`${base}/documents`} data-tour="nav-files"><FileIcon size={20} aria-hidden="true" /><span>Files</span></NavLink>
           </>
         ) : all ? (
-          // All clients: the same two places as its menu rows
+          // All clients: the same three places as its menu rows
           <>
             <NavLink to="/all/workflow"><FolderIcon size={20} aria-hidden="true" /><span>Projects</span></NavLink>
-            <NavLink to="/all/prospects"><UsersIcon size={20} aria-hidden="true" /><span>Potentials</span></NavLink>
+            <NavLink to="/all/clients"><UsersIcon size={20} aria-hidden="true" /><span>Clients</span></NavLink>
+            <NavLink to="/all/settings"><SlidersHorizontal size={20} aria-hidden="true" /><span>Settings</span></NavLink>
           </>
         ) : (
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
@@ -1216,8 +1238,9 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
   // Outside an organization (profile, FAQs): one organization reads as a way back to it; several, as a choice
   const only = !many ? me.orgs[0] : undefined;
   const label = all ? "All clients" : current?.name ?? only?.name ?? "Choose an organization";
-  const sub = all ? "read only" : current?.clientId ?? (only ? "back to Home" : "");
-  const list = me.orgs.filter((o) => (o.name + o.clientId).toLowerCase().includes(q.toLowerCase()));
+  const sub = all ? "" : current?.clientId ?? (only ? "back to Home" : "");
+  // Test organizations (the replayed cases) stay out of the list until searched for
+  const list = me.orgs.filter((o) => (q ? (o.name + o.clientId).toLowerCase().includes(q.toLowerCase()) : !o.test || o.id === current?.id));
   return (
     <div ref={ref} style={{ position: "relative" }} onKeyDown={keys} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && e.relatedTarget && setOpen(false)}>
       {!current && !all && only ? (
@@ -1233,11 +1256,11 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
           {me.orgs.length > 6 && <input aria-label="Search organizations" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} style={{ marginBottom: "var(--sp-1)" }} />}
           {/* Search stays put; the entries scroll under it */}
           <div className="menu-scroll">
-          {/* The operator can always jump to All clients. The chooser lists places to be, not pages: Potentials is a row inside All clients */}
+          {/* The operator can always jump to All clients. The chooser lists places to be, not pages */}
           {me.operator && (
             <>
               <Link to="/all/workflow" aria-current={all ? "true" : undefined} onClick={() => setOpen(false)}>
-                All clients <small>read only</small>
+                All clients
               </Link>
               <hr />
             </>

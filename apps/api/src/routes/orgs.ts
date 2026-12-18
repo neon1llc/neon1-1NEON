@@ -48,13 +48,13 @@ export function orgRoutes(app: App, k: Kit) {
   app.get("/all/projects", async (c) => {
     check(can(who(c).actor, "read", undefined, "all"));
     // Clients only: prospects that signed themselves up are on the Prospects page instead
-    const [tenants, projects] = await Promise.all([repo.listTenants().then((ts) => ts.filter((t) => !isProspect(t) && !t.test && !t.neon1Out)), repo.listAllProjects()]);
+    const [tenants, projects] = await Promise.all([repo.listTenants().then((ts) => ts.filter((t) => !isProspect(t) && (!t.test || c.req.query("test") === "1") && !t.neon1Out)), repo.listAllProjects()]);
     const byId = new Map(tenants.map((t) => [t.id, t]));
     return c.json({
       // Every client's work on neon1's own lanes: a project sits in the lane for the step its own lane stands
       // for (or its phase), so nothing a client renames, hides, or adds changes this view. `flowName` and
       // `lane` say what the client calls them
-      orgs: tenants.map((t) => ({ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, stages: DEFAULT_STAGES })),
+      orgs: tenants.map((t) => ({ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, stages: DEFAULT_STAGES, ...(t.test ? { test: true } : {}) })),
       projects: projects.filter((p) => byId.get(p.tenantId)?.status === "active" && !p.archived).map((p) => {
         const flow = flowOf(byId.get(p.tenantId)!, p);
         const own = flow.stages.find((s) => s.id === p.stageId);

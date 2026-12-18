@@ -226,12 +226,13 @@ export const JOURNEY: Show = {
       id: "free-promote",
       title: "Make it a client",
       run: async (s) => {
-        // Potentials sits in All clients; his screen opens on it
-        await become(s, PRADEEP, "/all/prospects");
-        await s.say("Pradeep's side again: Potentials lists everyone who signed themselves up");
-        await s.hover({ sel: "section.prospect", text: SHOP }, 1200);
+        // Clients, filtered to free accounts, is where his screen opens
+        await become(s, PRADEEP, "/all/clients?kind=free");
+        await s.say("Pradeep's side again: Clients, filtered to Free, lists everyone who signed themselves up");
+        await s.hover({ sel: ".ctr", text: SHOP }, 1200);
         await s.think("Calder Building Supply, Hudson, found us on Google Maps. Promote.");
-        await s.click({ sel: "section.prospect button", text: "Promote" }, 900);
+        await s.click({ sel: ".ctr .row-menu-btn", text: SHOP }, 700);
+        await s.click({ sel: ".row-menu-list button", text: "Promote" }, 900);
         await s.say("Promoting gives the next client ID and lifts every limit. Nothing in her work changes");
         await s.click({ sel: "dialog[open] button", text: "Promote" }, 1400);
       },

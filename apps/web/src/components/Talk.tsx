@@ -119,7 +119,7 @@ interface InboxOrg { id: string; name: string; slug: string; potential: boolean;
 
 /**
  * super's inbox: organizations that have written, most recent first, then every other one, so super can write
- * first (an Intercom-style "new conversation"). In Potentials it lists potentials only. Picking one opens that
+ * first (an Intercom-style "new conversation"). In Clients filtered to Free it lists potentials only. Picking one opens that
  * organization's own page, so each browser tab keeps its place
  */
 function Inbox({ pick, only }: { pick: (o: ChatOrg) => void; only?: "potential" }) {

@@ -225,8 +225,8 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
   const navigate = useNavigate();
   const pick = (o: ChatOrg) => navigate(`/o/${o.slug}?chat=1`);
   const chatOrg = org;
-  // In Potentials, the inbox lists potentials only
-  const only = loc.pathname.startsWith("/all/prospects") ? ("potential" as const) : undefined;
+  // In Clients filtered to Free, the inbox lists potentials only
+  const only = loc.pathname.startsWith("/all/clients") && new URLSearchParams(loc.search).get("kind") === "free" ? ("potential" as const) : undefined;
   const canTalk = me.operator || Boolean(org);
   const unread = useUnread(chatOrg, me.operator, open && tab === "pradeep");
   // Once a session, the launcher opens its label for a few seconds so people see there are two to talk to (Neo and neon1)

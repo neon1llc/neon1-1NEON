@@ -106,7 +106,7 @@ function seedRoutes(role) {
       paths.add(`${base}/projects/${key}/proposal`);
     }
   }
-  if (role.email === ROLES.pradeep.email) for (const route of ["workflow", "prospects", "me", "contact"]) paths.add(`/1NEON/demo/all/${route}`);
+  if (role.email === ROLES.pradeep.email) for (const route of ["workflow", "clients", "settings", "me"]) paths.add(`/1NEON/demo/all/${route}`);
   else paths.add("/1NEON/demo/me");
   return [...paths];
 }

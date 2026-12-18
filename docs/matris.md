@@ -96,7 +96,7 @@ In neon1llc@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filter ma
 | Chat | Team conversation, edited message with history, private thread with super | Chat |
 | | Links flagged, offensive message reported, automatic pause | Chat (Sirus) |
 | Suspension | Account suspended for abuse (third pause in 30 days) | People, Sirus's banner |
-| | Recommission request open, an earlier one dismissed | super: Potentials, Suspended |
+| | Recommission request open, an earlier one dismissed | super: Clients, Requests and Access |
 | Home | Custom layout: hidden cards, moved and resized, wide and phone | Jorgeus |
 | | Trimmed layout | Felicity |
 | | Default | Neil, Lennon |
