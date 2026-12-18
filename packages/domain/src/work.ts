@@ -386,10 +386,12 @@ export function partState(part: Pick<Part, "startDate" | "endDate">, today: stri
 
 
 /** How far a part is: its items done out of those that count (cancelled ones are left out) */
-export function partProgress(part: Pick<Part, "id">, items: readonly Pick<Item, "kind" | "status" | "partId">[]): { done: number; total: number; percent: number | undefined } {
+export function partProgress(part: Pick<Part, "id">, items: readonly Pick<Item, "kind" | "status" | "partId" | "carriedFrom">[]): { done: number; total: number; percent: number | undefined; carried: number } {
   const mine = items.filter((i) => i.partId === part.id && isPlannable(i.kind) && i.status !== "cancelled");
   const done = mine.filter((i) => i.status === "done").length;
-  return { done, total: mine.length, percent: mine.length ? Math.round((100 * done) / mine.length) : undefined };
+  // Work moved on to a later part while still open: the slip shows beside the percent
+  const carried = items.filter((i) => i.partId !== part.id && i.carriedFrom?.includes(part.id) && i.status !== "cancelled").length;
+  return { done, total: mine.length, percent: mine.length ? Math.round((100 * done) / mine.length) : undefined, carried };
 }
 
 

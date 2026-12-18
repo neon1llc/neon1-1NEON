@@ -579,6 +579,8 @@ export const Item = z.object({
   deliverableId: id.optional(),
   // The part (time-boxed slice of the project) it is planned into (work.ts Part)
   partId: id.optional(),
+  // Parts it was moved out of while still open, so an earlier part keeps the slip on record (work.ts partProgress)
+  carriedFrom: z.array(id).max(20).optional(),
   // neon1's estimate and the hours logged against this item alone; work.ts rolls them up to its parents
   estimateHours: Hours.optional(),
   loggedHours: Hours.optional(),
@@ -724,6 +726,9 @@ export const MetricFields = z.object({
   target: z.number().optional(),
   targetDate: z.string().date().optional(),
   readings: z.array(z.object({ at: z.string().date(), value: z.number(), note: z.string().max(200).default("") })).max(500).default([]),
+  // A target that is a limit to stay within (a ceiling or a floor) rather than a goal to reach: it is never
+  // "progress", and a reading past it is a breach
+  limit: z.enum(["max", "min"]).optional(),
 });
 
 
@@ -926,6 +931,7 @@ export type AuditEvent = z.infer<typeof AuditEvent>;
 /** Metric progress: (latest - baseline) / (target - baseline), clamped to 0..1 */
 /** Which way is better: a target below the baseline always means lower is better, whatever was stored */
 export function betterWhen(m: z.infer<typeof MetricFields>): "up" | "down" {
+  if (m.limit) return m.limit === "max" ? "down" : "up";
   if (m.baseline !== undefined && m.target !== undefined && m.target !== m.baseline) return m.target < m.baseline ? "down" : "up";
   return m.direction;
 }
@@ -933,7 +939,7 @@ export function betterWhen(m: z.infer<typeof MetricFields>): "up" | "down" {
 
 export function metricProgress(m: z.infer<typeof MetricFields>): number | undefined {
   const latest = m.readings.at(-1)?.value;
-  if (latest === undefined || m.baseline === undefined || m.target === undefined) return undefined;
+  if (m.limit || latest === undefined || m.baseline === undefined || m.target === undefined) return undefined;
   // Baseline already at target: reached while the latest reading is at the target or past it in the
   // better direction (the stored direction, since there is no baseline-to-target slope to read it from)
   if (m.target === m.baseline) return (m.direction === "down" ? latest <= m.target : latest >= m.target) ? 1 : 0;
@@ -966,6 +972,13 @@ export function currentDecision<T extends { id: string; kind: string; status: st
  * Whether a measure has reached its target: one rule for project cards, Insights, and anything else
  * (AUTH-P03). undefined when it can't be judged yet (no baseline, target, or reading)
  */
+/** A limit's latest reading past it: over a ceiling or under a floor */
+export function limitBreached(m: z.infer<typeof MetricFields>): boolean {
+  const latest = m.readings.at(-1)?.value;
+  if (!m.limit || latest === undefined || m.target === undefined) return false;
+  return m.limit === "max" ? latest > m.target : latest < m.target;
+}
+
 export function metricReached(fields: unknown): boolean | undefined {
   const m = MetricFields.safeParse(fields);
   if (!m.success) return undefined;

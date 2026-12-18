@@ -11,7 +11,7 @@ import { read } from "./reads.ts";
 // --- Shapes -----------------------------------------------------------------------
 
 /** How far a deliverable or part is */
-export interface Progress { done: number; total: number; percent: number | undefined }
+export interface Progress { done: number; total: number; percent: number | undefined; carried?: number }
 
 /** A deliverable as the API lists it, with its progress */
 export type DeliverableRow = Deliverable & { progress: Progress };

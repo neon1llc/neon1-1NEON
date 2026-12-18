@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, ChangeFields, clockDay, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -825,13 +825,15 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
 
 
 /** A measure: latest reading (or the baseline), the range, and progress toward the target */
-function MetricCard({ item, path, onReading }: { item: Item; path: string; onReading?: (value: number) => Promise<boolean> }) {
+function MetricCard({ item, path, today = "", onReading }: { item: Item; path: string; today?: string; onReading?: (value: number, at: string) => Promise<boolean> }) {
   // Fields are validated on read, so a malformed record can't break the page
   const m = MetricFields.parse(item.fields);
   const latest = m.readings.at(-1);
   const pct = metricProgress(m);
   // The reading being typed, and the edit panel (opened from the title, like every item)
   const [value, setValue] = useState("");
+  // A reading can be dated earlier, for a result found later; never in the future
+  const [on, setOn] = useState(today);
   const [readingError, setReadingError] = useState<string>();
   const [savingReading, setSavingReading] = useState(false);
   const [open, setOpen] = useItemRoute(item.id);
@@ -845,12 +847,15 @@ function MetricCard({ item, path, onReading }: { item: Item; path: string; onRea
       <div className="val">{latest ? `${latest.value}${m.unit ? ` ${m.unit}` : ""}` : m.baseline !== undefined ? `${m.baseline}${m.unit ? ` ${m.unit}` : ""}` : "–"}</div>
       <div className="range">{latest ? `Latest, ${dateLabel(latest.at)}` : "Where it starts. No readings yet"}</div>
       <div className="range">
-        {latest && <>From {m.baseline ?? "?"} · </>}Target {m.target ?? "?"} {m.unit} · {betterWhen(m) === "down" ? "lower is better" : "higher is better"}
+        {m.limit
+          ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {m.target ?? "?"} {m.unit}</>
+          : <>{latest && <>From {m.baseline ?? "?"} · </>}Target {m.target ?? "?"} {m.unit} · {betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
       </div>
+      {limitBreached(m) && <div className="small warn-text" role="status">{m.limit === "max" ? "Over" : "Under"} the limit</div>}
       {/* The trend once there's something to trend; a lone starting dot says nothing */}
       {latest && <Trend baseline={m.baseline} target={m.target} readings={m.readings} unit={m.unit} />}
       {pct !== undefined && <div className="progress" role="img" aria-label={`${Math.round(pct * 100)} percent of the way`}><i style={{ width: `${pct * 100}%` }} /></div>}
-      {/* Editors log a reading dated today */}
+      {/* Editors log a reading, dated today unless they pick an earlier day */}
       {onReading && (
         <form className="reading-add" onSubmit={(e) => {
           e.preventDefault();
@@ -862,9 +867,10 @@ function MetricCard({ item, path, onReading }: { item: Item; path: string; onRea
           // The box clears only after the reading is saved, and only if it still holds what was sent
           const sent = value;
           setSavingReading(true);
-          void onReading(n.value).then((saved) => { setSavingReading(false); if (saved) setValue((now) => (now === sent ? "" : now)); });
+          void onReading(n.value, on && on <= today ? on : today).then((saved) => { setSavingReading(false); if (saved) setValue((now) => (now === sent ? "" : now)); });
         }}>
-          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={m.unit ? `Today, in ${m.unit}` : "Today's reading"} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
+          <input aria-label={`New reading for ${item.title}`} inputMode="decimal" placeholder={m.unit ? `Reading, in ${m.unit}` : "Reading"} value={value} onChange={(e) => { setValue(e.target.value); setReadingError(undefined); }} aria-invalid={readingError ? true : undefined} aria-describedby={readingError ? `reading-err-${item.id}` : undefined} />
+          <input type="date" aria-label={`Date of the reading for ${item.title}`} value={on} max={today} onChange={(e) => setOn(e.target.value)} />
           <button className="btn btn-ghost" disabled={savingReading}>{savingReading ? "Adding…" : "Add"}</button>
           {readingError && <span id={`reading-err-${item.id}`} className="small late" role="alert" style={{ flexBasis: "100%" }}>{readingError}</span>}
         </form>
@@ -973,9 +979,10 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
           <div className="item-list">{list.map((i) => <PurchaseRow key={i.id} item={i} path={path} project={project} receipts={docs.filter((d) => d.itemId === i.id)} onStatus={(status) => void patch(i, { status })} />)}</div>
         ) : kind === "metric" ? (
           list.length ? <div className="scores">{list.map((m) => (
-            <MetricCard key={m.id} item={m} path={path} onReading={canWrite ? (value) => {
+            <MetricCard key={m.id} item={m} path={path} today={todayIn(org.timeZone)} onReading={canWrite ? (value, at) => {
               const f = MetricFields.parse(m.fields);
-              return patch(m, { fields: { readings: [...f.readings, { at: todayIn(org.timeZone), value, note: "" }] } });
+              // Kept in date order, so the latest reading is the newest day whatever order they were typed in
+              return patch(m, { fields: { readings: [...f.readings, { at, value, note: "" }].sort((a, b) => a.at.localeCompare(b.at)) } });
             } : undefined} />
           ))}</div> : null
         ) : (

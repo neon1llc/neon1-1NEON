@@ -112,7 +112,7 @@ function kindFields(i: Item): Record<string, string> {
   }
   if (i.kind === "metric") {
     const m = MetricFields.parse(i.fields);
-    return { unit: m.unit, baseline: m.baseline === undefined ? "" : String(m.baseline), target: m.target === undefined ? "" : String(m.target) };
+    return { unit: m.unit, baseline: m.baseline === undefined ? "" : String(m.baseline), target: m.target === undefined ? "" : String(m.target), limit: m.limit ?? "" };
   }
   if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? "") };
   if (i.kind === "care") return { hours: i.fields.hours === undefined ? "" : String(i.fields.hours), renews: String(i.fields.renews ?? "") };
@@ -142,6 +142,7 @@ function typed(key: string, v: string): unknown {
   if (key === "renews") return v || null;
   if (key === "waitingOn") return v.trim() || null;
   if (key === "baseline" || key === "target") { const n = optionalNumber(v); return n.ok ? n.value : undefined; }
+  if (key === "limit") return v || null;
   return v;
 }
 
@@ -707,6 +708,13 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
           </label>
         );
       })}
+      <label>The target is
+        <select value={f.limit ?? ""} onChange={(e) => set("limit", e.target.value)}>
+          <option value="">A goal to reach</option>
+          <option value="max">A limit to stay under</option>
+          <option value="min">A limit to stay above</option>
+        </select>
+      </label>
     </div>
   );
   return null;

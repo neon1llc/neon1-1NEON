@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step } from "@1neon/domain";
+import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env } from "../lib/http.ts";
@@ -175,7 +175,11 @@ export function itemRoutes(app: App, k: Kit) {
     if (startDate !== undefined) next.startDate = startDate ?? undefined;
     if (parentId !== undefined) next.parentId = parentId ?? undefined;
     if (deliverableId !== undefined) next.deliverableId = deliverableId ?? undefined;
-    if (partId !== undefined) next.partId = partId ?? undefined;
+    if (partId !== undefined) {
+      next.partId = partId ?? undefined;
+      // Open work leaving a part is carried forward; the part it left keeps count of it
+      if (item.partId && item.partId !== next.partId && !isFinished(item.status)) next.carriedFrom = [...new Set([...(item.carriedFrom ?? []), item.partId])].slice(-20);
+    }
     if (estimateHours !== undefined) next.estimateHours = estimateHours ?? undefined;
     if (loggedHours !== undefined) next.loggedHours = loggedHours ?? undefined;
     if (fields) {

@@ -47,8 +47,16 @@ const covers = (e: CalEntry, d: string) => e.date === d || (Boolean(e.endDate) &
 
 
 /** The calendar for one organization */
+// A time is in the organization's time zone; its short name goes beside it, so nobody reads it in their own
+function useAt() {
+  const { org } = useOrg();
+  const zone = new Intl.DateTimeFormat("en-US", { timeZone: org.timeZone, timeZoneName: "short" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value;
+  return (time: string) => (zone ? `${time} ${zone}` : time);
+}
+
 export function ComingUp({ tid, base }: { tid: string; base: string }) {
   const { canWrite } = useOrg();
+  const at = useAt();
   // The month in view; the first answer tells us today's month in the organization's time zone
   const [month, setMonth] = useState<string>();
   const [picked, setPicked] = useState<string>();
@@ -157,7 +165,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
                   <li key={r.id}>
                     <time>{r.repeat === "weekly" ? new Date(r.date + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "short", timeZone: "UTC" }) : `${Number(r.date.slice(8))}${ordinal(Number(r.date.slice(8)))}`}</time>
                     <button type="button" className="linkish" onClick={() => { go(nextIn(r, today).slice(0, 7)); setPicked(nextIn(r, today)); }}>{r.title}</button>
-                    <span className="s">{REPEAT_WORD[r.repeat]}{r.time ? ` · ${r.time}` : ""}{r.until ? ` · until ${short(r.until)}` : ""}</span>
+                    <span className="s">{REPEAT_WORD[r.repeat]}{r.time ? ` · ${at(r.time)}` : ""}{r.until ? ` · until ${short(r.until)}` : ""}</span>
                   </li>
                 ))}
               </ul>
@@ -202,6 +210,7 @@ function Fold({ name, count, open, late, children }: { name: string; count: numb
 
 /** A list of dated things, each opening where it lives */
 function Entries({ base, list }: { base: string; list: CalEntry[] }) {
+  const at = useAt();
   const [all, setAll] = useState(false);
   const link = (e: CalEntry) => e.itemId ? `${base}/projects/${e.projectKey}/${layerSlug(KIND_LAYER[e.kind as ItemKind] ?? "needs")}#item-${e.itemId}` : e.projectKey ? `${base}/projects/${e.projectKey}` : undefined;
   const limit = 8;
@@ -213,7 +222,7 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
           <li key={i} className={e.done ? "done" : ""}>
             <time>{short(e.date)}{e.endDate ? `–${short(e.endDate).replace(/^[A-Za-z]+ /, (m) => (e.endDate!.slice(0, 7) === e.date.slice(0, 7) ? "" : m))}` : ""}</time>
             {to && e.source !== "event" ? <Link to={to}>{e.title}</Link> : <span className="t">{e.title}</span>}
-            <span className="s">{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${e.time}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}{e.requestedTiming ? ` · asked for ${e.requestedTiming}` : ""}</span>
+            <span className="s">{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${at(e.time)}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}{e.requestedTiming ? ` · asked for ${e.requestedTiming}` : ""}</span>
           </li>
         );
       })}
@@ -225,6 +234,7 @@ function Entries({ base, list }: { base: string; list: CalEntry[] }) {
 
 /** One day: its dated things, and (for editors) adding, changing, or removing the organization's own */
 function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: string; base: string; day: string; entries: CalEntry[]; events: CalEvent[]; canWrite: boolean; close: () => void }) {
+  const at = useAt();
   const [editing, setEditing] = useState<CalEvent | "new" | undefined>(entries.length ? undefined : canWrite ? "new" : undefined);
   const ask = useAsk();
   const toast = useToast();
@@ -257,7 +267,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
             return (
               <li key={i}>
                 <i className={`mark k-${e.kind}`} aria-hidden="true" />
-                <span className="t">{to ? <Link to={to}>{e.title}</Link> : e.title}<small>{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${e.time}` : " · all day"}{e.endDate ? ` · until ${short(e.endDate)}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}</small></span>
+                <span className="t">{to ? <Link to={to}>{e.title}</Link> : e.title}<small>{KIND_WORD[e.kind] ?? "Item"}{e.time ? ` · ${at(e.time)}` : " · all day"}{e.endDate ? ` · until ${short(e.endDate)}` : ""}{e.projectKey ? ` · ${e.projectKey}` : ""}{e.repeat && e.repeat !== "none" ? ` · ${REPEAT_WORD[e.repeat]!.toLowerCase()}` : ""}</small></span>
                 {ev && canWrite && <>
                   <Act icon={Pencil} label="Change" title={`Change "${ev.title}"`} run={() => setEditing(ev)} />
                   <Act icon={Trash2} label="Delete" tone="danger" title={`Delete "${ev.title}"`} run={() => void remove(ev)} />

@@ -58,7 +58,8 @@ export function timingWords(part: Pick<PartRow, "startDate" | "endDate">, today:
 
 
 /** "3 of 8 done", or "No work yet" when nothing counts */
-export const progressWords = (p: Pick<Progress, "done" | "total">): string => (p.total ? `${p.done} of ${p.total} done` : "No work yet");
+export const progressWords = (p: Pick<Progress, "done" | "total" | "carried">): string =>
+  `${p.total ? `${p.done} of ${p.total} done` : "No work yet"}${p.carried ? `, ${p.carried} carried forward` : ""}`;
 
 
 /** The bar's fill, 0 to 100 */

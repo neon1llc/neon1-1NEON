@@ -322,7 +322,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
                       <option value="">Nothing</option>
                       {PHASE_STEPS[layer].map((x) => <option key={x} value={x}>{STEP_NAMES[x]}</option>)}
                     </select>
-                    <textarea rows={1} aria-label={`Done when, for ${s.name}`} placeholder="Done when…" value={s.exit} disabled={!canEdit} onChange={(e) => setLane(s.id, { exit: e.target.value.replace(/\n/g, " ") })} maxLength={200} />
+                    <textarea rows={1} aria-label={`Move on when, for ${s.name}`} placeholder="Move on when…" value={s.exit} disabled={!canEdit} onChange={(e) => setLane(s.id, { exit: e.target.value.replace(/\n/g, " ") })} maxLength={200} />
                     <input aria-label={`Limit for ${s.name}`} placeholder="Limit" inputMode="numeric" value={s.wipLimit ?? ""} disabled={!canEdit} onChange={(e) => setLane(s.id, { wipLimit: e.target.value ? Math.max(1, Math.min(99, Number(e.target.value) || 1)) : undefined })} />
                     <span className="ctl">
                       {canEdit && (

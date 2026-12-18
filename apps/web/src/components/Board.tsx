@@ -260,7 +260,7 @@ export function Board({
             className={`col${cards.length || slot?.stageId === s.id ? "" : " empty"}${over === s.id ? " over" : ""}`}
             data-stage={s.id}
             aria-label={`${s.name}, ${cards.length} ${cards.length === 1 ? "project" : "projects"}`}
-            title={cards.length ? undefined : `${s.name}: no projects${s.exit ? `. Done when: ${s.exit}` : ""}`}
+            title={cards.length ? undefined : `${s.name}: no projects${s.exit ? `. Move on when: ${s.exit}` : ""}`}
           >
             {/* Column header: name and count against its limit */}
             <header>
@@ -268,7 +268,7 @@ export function Board({
               <span className={`n${overLimit ? " over" : ""}`}>{cards.length}{s.wipLimit ? ` · limit ${s.wipLimit}` : ""}</span>
             </header>
             {/* Always there, so every column has the same head rows to share */}
-            <div className="exit">{s.exit && `Done when: ${s.exit}`}</div>
+            <div className="exit">{s.exit && `Move on when: ${s.exit}`}</div>
             {/* Cards are held to move when the board is editable; the held one follows the pointer */}
             <div className="cards">
             {cards.map((p) => (

@@ -62,7 +62,7 @@ export function projectChanges(before: Project, after: Project, nameOf: NameOf):
   const flagged = (list: readonly string[]) => list.map((f) => FLAG[f as keyof typeof FLAG] ?? f).join(", ") || "none";
   const flagsWas = [...(before.flags ?? [])].sort(), flagsNow = [...(after.flags ?? [])].sort();
   if (flagsWas.join() !== flagsNow.join()) out.push(`sensitive data ${flagged(flagsWas)} → ${flagged(flagsNow)}`);
-  if ((before.flow ?? "") !== (after.flow ?? "")) out.push(`workflow ${before.flow ?? "default"} → ${after.flow ?? "default"}`);
+  if ((before.flow ?? "") !== (after.flow ?? "")) out.push(`workflow ${before.flow ?? "default"} → ${after.flow ?? "default"}${before.stageId !== after.stageId ? ", so it moved to the matching lane" : ""}`);
   if ((before.workflow ?? "neon") !== (after.workflow ?? "neon")) out.push(after.workflow === "bench" ? "now runs as a Workbench" : "now runs on NEON's phases");
   if (after.lens && before.lens !== after.lens) out.push(`opens on ${({ page: "the page", updates: "the updates", board: "the board", timeline: "the timeline", work: "the work", plan: "the plan", steps: "the steps" } as const)[after.lens]}`);
   // People: who joined, who left, and whose role changed (decision makers have their own event)
