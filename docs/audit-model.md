@@ -1,0 +1,50 @@
+# Audit model: log everything, in two tiers
+
+Status: spec, 2026-12-18. Extends the existing audit trail (`AuditEvent`, `repo.auditOp`, partition `T#<tid>#AUDIT`, 3-year TTL). Nothing here changes what the Activity feed shows people today.
+
+## Prior art
+
+- **AWS CloudTrail.** Management events (anything that changes a resource) are recorded by default and kept 90 days in Event history, longer in a trail. Data events (reads and object-level access) are opt-in and logged separately. We take the split: changes always, reads in their own stream.
+- **Google Workspace audit.** Drive logs views, downloads, and shares per file, and admins filter by person and event. We take per-file and per-record read events for sensitive things, filterable by person.
+- **GitHub audit log.** Organization events are kept long; high-volume git events are kept a short time. We take tiered retention by volume.
+- **Plane and Linear issue history.** Every field change on an item is listed, oldest first, beside comments. We keep `details` (one line per field change) as the item history.
+
+## Tiers
+
+| Tier | What | Where | Kept | Who sees it |
+|---|---|---|---|---|
+| Audit | Every change: create, edit, move, status, comment, upload, delete, restore, approve, sign, pay, invite, role change, setting change, sign-in, sign-out, failed sign-in, export. Plus reads of sensitive things: a file opened or downloaded, an export, an invoice or agreement opened, a project with a `pii`, `phi`, or `payment` flag opened, member list or another person's activity opened by an admin, any super action inside a client org. | `T#<tid>#AUDIT`, as today | 3 years (unchanged) | Activity feed shows changes only (as today). Org admins and super see the full tier with a filter. |
+| Access | Everything else a signed-in person does that changes nothing: page and project views, item opened, view or layout switched, filter or saved view applied, search run (query text kept), board scrolled to a lane is not logged. | `T#<tid>#ACCESS`, new partition | 90 days (TTL), like CloudTrail Event history | Never in the feed or the bell. Org admins and super see it under Activity, "Access" filter. Per-person view lists both tiers. |
+
+Rules:
+
+1. **One write path.** Every mutating route writes its audit event in the same transaction as the change (most already do). A route test fails if a mutating route commits without an audit op (see Coverage).
+2. **Reads are batched.** The web app queues access events and sends them in one `POST /t/:tid/access` per navigation or every 30 seconds, whichever comes first, max 25 per call. The server stamps time, actor, and session, and drops a repeat of the same target by the same person within 5 minutes.
+3. **Sensitive reads are audit, not access.** The server decides, from the target, which tier a read goes to. The client never chooses.
+4. **Super inside a client org** (Pradeep acting as `super`) is always audit tier, reads included, so a client can see when neon1 looked.
+5. **Nothing secret in a log.** No file contents, codes, tokens, card or bank numbers, message bodies beyond 120 characters, or search text in a sensitive project. Search queries keep the words but not results.
+6. **Same shape.** Both tiers use `AuditEvent` with two optional fields added: `tier: "audit" | "access"` (absent means audit, so old rows stay valid) and `session` (short hash of the session id, to group one sitting).
+
+## Action names
+
+`<noun>.<verb past tense>`, max 40 characters, as today. New ones this spec adds:
+
+- Access tier: `project.viewed`, `item.viewed`, `page.viewed`, `view.switched` (details: from, to), `filter.applied`, `savedview.opened`, `search.run` (details: query), `report.viewed`, `calendar.viewed`.
+- Audit tier, reads: `file.opened` (exists), `file.downloaded`, `export.downloaded`, `invoice.opened`, `agreement.opened`, `project.opened_sensitive`, `members.listed`, `activity.viewed_person`.
+- Audit tier, account: `member.signedin` (exists), `member.signedout`, `signin.failed` (counted, not per attempt: one event per 15 minutes per person with a count).
+- Audit tier, changes that today have no event: filled in by the coverage test.
+
+## Storage and cost
+
+An event is about 300 bytes. At today's size (a few orgs, under 20 people) access events are a few thousand a month: well under a cent in DynamoDB storage and writes. At 50 active people doing 500 views a day, batched to about 60 writes per person per day, that is about 90,000 writes and 7.5 MB a day, roughly $0.11 a month in writes and under $0.20 a month in storage at the 90-day cap. Logging everything is affordable at any size 1NEON will see before v2.
+
+## Coverage
+
+- `audit-coverage.test.ts`: for every route that is not GET, call it with valid input on the memory table and assert the audit partition grew by at least one event with a known action name. The list of known actions lives in `packages/domain/src/audit.ts` (new), with each action's tier and whether the feed shows it.
+- The case replayer (docs/cases/README.md) compares each case's expected events with what the API actually wrote. A missing or different event is a gap.
+
+## Surfaces (built later, by the gap work)
+
+- Activity: tier filter (Changes, Access, Sensitive reads), person filter, project filter, date range, export CSV (export is itself `export.downloaded`).
+- Per person (admin and super): both tiers for one member, newest first.
+- Item history: the item's own audit events with `details`, under its comments.
