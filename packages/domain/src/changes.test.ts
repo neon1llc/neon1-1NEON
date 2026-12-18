@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { changeRecord, dayWords, itemChanges, projectChanges, stageChanges } from "./changes.ts";
 import { occurrences, type Item, type Project } from "./model.ts";
+import { initialsWaiting } from "./decisions.ts";
 
 
 const nameOf = (id: string) => ({ u1: "Maria", u2: "Priya" })[id] ?? "someone";
@@ -89,5 +90,15 @@ describe("occurrences()", () => {
   it("keeps a monthly day, using the last day of a short month, and stops at until", () => {
     expect(occurrences({ date: "2026-01-31", repeat: "monthly" }, "2026-02-01", "2026-04-30")).toEqual(["2026-02-28", "2026-03-31", "2026-04-30"]);
     expect(occurrences({ date: "2026-01-15", repeat: "monthly", until: "2026-03-01" }, "2026-01-01", "2026-06-30")).toEqual(["2026-01-15", "2026-02-15"]);
+  });
+});
+
+
+// A change waits on the decision maker's initials only while it is still open
+describe("initialsWaiting()", () => {
+  it("drops a change once it is done, declined, or cancelled", () => {
+    const change = (status: string) => ({ kind: "change", status, fields: { time: "About a week" } }) as unknown as Item;
+    expect(initialsWaiting([change("open")])).toHaveLength(1);
+    for (const s of ["done", "declined", "cancelled"]) expect(initialsWaiting([change(s)])).toHaveLength(0);
   });
 });

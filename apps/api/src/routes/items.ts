@@ -33,6 +33,11 @@ export function replayKey(s: string): string {
 
 export function itemRoutes(app: App, k: Kit) {
   const { repo, project, activeMembers } = k;
+  // A notice to the person work was just assigned to, unless they assigned it to themselves
+  const assignedOp = (tid: string, key: string, item: Item, was: string | undefined, by: string) =>
+    item.assigneeId && item.assigneeId !== was && item.assigneeId !== by
+      ? [repo.auditOp({ tenantId: tid, actorId: by, action: `${item.kind}.assigned`, target: item.id, to: item.assigneeId, summary: `${key}: assigned you "${item.title}"` })]
+      : [];
 
   /** Keep a locked copy of a signed record; the table is the source, so a failed copy is logged, not fatal */
   async function keep(key: string, record: unknown) {
@@ -117,7 +122,7 @@ export function itemRoutes(app: App, k: Kit) {
     const health = item.kind === "update" ? (item.fields as { health?: Project["health"] }).health : undefined;
     const healthOp = health ? [repo.projectOp({ ...p, health, ...assessed(health, actorId(c), ts), version: p.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: p.version })] : [];
     try {
-      await repo.table.write([repo.itemOp(item, { create: true }), ...healthOp, ...quota, repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.created`, target: item.id, summary: `${p.key}: added ${label(item.kind)} "${item.title}"` })]);
+      await repo.table.write([repo.itemOp(item, { create: true }), ...healthOp, ...quota, repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.created`, target: item.id, summary: `${p.key}: added ${label(item.kind)} "${item.title}"` }), ...assignedOp(p.tenantId, p.key, item, undefined, actorId(c))]);
     } catch (e) {
       // Two copies of the same request racing: the one that lost answers with the winner's item
       const made = replayId ? await repo.getItem(p.tenantId, p.id, replayId) : undefined;
@@ -194,7 +199,7 @@ export function itemRoutes(app: App, k: Kit) {
     // changed nothing still saves (and moves the version on), but records no activity
     const names = new Map((await repo.listMembers(p.tenantId)).map((m) => [m.userId, m.name || m.email]));
     const record = changeRecord(`${p.key}: updated ${label(item.kind)} "${next.title}"`, itemChanges(item, next, (id) => names.get(id) ?? "someone"));
-    await repo.table.write([repo.itemOp(next, { version }), ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : [])]);
+    await repo.table.write([repo.itemOp(next, { version }), ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : []), ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
     await repo.clearEditing(p.tenantId, p.id, item.id, actorId(c));
     return c.json(next);
   });

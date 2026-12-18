@@ -36,6 +36,8 @@ export const NOTIFY_GROUPS: NotifyGroup[] = [
   { id: "workflow", label: "Workflow and lanes", hint: "A project moves lane, or the lanes change", level: "critical", email: true, match: (a) => a === "project.moved" || a === "org.stages" || a === "project.created" || a === "project.trashed" },
   // A message in a project's Updates is written to everyone on the project, so it emails by default; reply to the email to answer
   { id: "messages", label: "Project messages", hint: "Someone writes in a project's Updates", level: "normal", email: true, match: (a) => a === "message.created" },
+  // Work assigned to someone tells that person alone (the event carries who, in `to`)
+  { id: "assigned", label: "Assigned to you", hint: "Someone assigns you a task or other work", level: "normal", email: true, match: (a) => /^[a-z_]+\.assigned$/.test(a) },
   // Comments come before the item catch-all below, whose pattern would otherwise claim comment.created
   { id: "comments", label: "Comments", hint: "Someone comments on an item", level: "normal", email: false, match: (a) => a === "comment.created" },
   { id: "updates", label: "Updates and items", hint: "Status updates, requests, tasks, measures, calendar events, and other items", level: "normal", email: false, match: (a) => /^[a-z_]+\.(created|updated|deleted)$/.test(a) || a === "project.updated" },

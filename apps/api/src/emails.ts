@@ -125,6 +125,7 @@ const LABELS: Record<string, string> = {
 /** The short name for an action; an item's own kind names the rest ("task.created" is "Task added") */
 export function noticeLabel(action: string): string {
   if (LABELS[action]) return LABELS[action]!;
+  if (/^[a-z_]+\.assigned$/.test(action)) return "Assigned to you";
   const m = /^([a-z_]+)\.(created|updated|deleted)$/.exec(action);
   if (!m) return "Update";
   const kind = m[1]!.replace(/_/g, " ");
@@ -132,7 +133,7 @@ export function noticeLabel(action: string): string {
 }
 
 // First words of a summary that need the actor in front of them ("Added task" becomes "Tomas added task")
-const ACTOR_VERBS = new Set(["added", "removed", "created", "uploaded", "moved", "asked", "changed", "approved", "quoted", "issued", "drafted", "voided", "invited", "updated", "deleted", "renamed"]);
+const ACTOR_VERBS = new Set(["added", "removed", "created", "uploaded", "moved", "asked", "changed", "approved", "quoted", "issued", "drafted", "voided", "invited", "updated", "deleted", "renamed", "assigned"]);
 
 /** One plain sentence: who did what. The stored summary has the project's key in front, which the Project row carries */
 export function noticeSentence(by: string, summary: string): string {

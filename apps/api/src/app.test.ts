@@ -607,6 +607,24 @@ describe("notifications", () => {
     expect((await bell()).unread).toBe(0);
   });
 
+  it("tells only the person work is assigned to, and not when they assign it to themselves", async () => {
+    const tomas = "tomas@harborlineoutfitters.example", priya = "priya@harborlineoutfitters.example";
+    const p = (await call(priya, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");
+    const tomasId = (await repo.userIdForEmail(tomas))!, priyaId = (await repo.userIdForEmail(priya))!;
+    const before = mailer.sent.filter((m) => m.to === tomas).length;
+    await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/items`, { kind: "task", title: "Print the forms", assigneeId: tomasId });
+    const mine = await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/items`, { kind: "task", title: "Call the printer", assigneeId: priyaId });
+    await call(priya, "PATCH", `/t/${s.acme.id}/projects/${p.id}/items/${mine.json.id}`, { version: mine.json.version, assigneeId: tomasId });
+    const groups = async (who: string) => ((await call(who, "GET", `/t/${s.acme.id}/notifications`)).json.events as { group: string; summary: string }[]).filter((e) => e.group === "assigned").map((e) => e.summary);
+    expect(await groups(tomas)).toEqual(expect.arrayContaining(['FLOW-1: assigned you "Print the forms"', 'FLOW-1: assigned you "Call the printer"']));
+    expect(await groups(priya)).toEqual([]);
+    expect(await groups(OP)).toEqual([]);
+    // Assigned is on by email by default, and only Tomas hears of it
+    expect(mailer.sent.filter((m) => m.to === tomas).length - before).toBe(2);
+    // The project's activity keeps the edits, not the notices
+    expect(((await call(priya, "GET", `/t/${s.acme.id}/activity`)).json as { action: string }[]).some((a) => a.action.endsWith(".assigned"))).toBe(false);
+  });
+
   it("says where each notification leads: the item on its layer, the project, or the page", async () => {
     const list = await call("priya@harborlineoutfitters.example", "GET", `/t/${s.acme.id}/projects`);
     const p = list.json.find((x: { key: string }) => x.key === "FLOW-1");

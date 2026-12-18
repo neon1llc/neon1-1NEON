@@ -86,7 +86,7 @@ export function initialsWaiting(items: Item[]): Item[] {
   return items.filter((i) => {
     if (i.kind === "change") {
       const f = ChangeFields.safeParse(i.fields);
-      return f.success && Boolean(f.data.time || f.data.cost) && !f.data.agreed && !["done", "declined"].includes(i.status);
+      return f.success && Boolean(f.data.time || f.data.cost) && !f.data.agreed && !["done", "declined", "cancelled"].includes(i.status);
     }
     if (i.kind === "purchase" && i.status === "open") {
       const f = PurchaseFields.safeParse(i.fields);

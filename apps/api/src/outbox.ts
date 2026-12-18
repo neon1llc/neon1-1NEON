@@ -325,6 +325,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
     // neon1's working drafts reach neon1 only
     if (neon1Only(e.action) && !cfg.operatorEmails.includes(u.email)) continue;
     if (accountNotice(e.action) && m.userId !== e.target && m.access !== "admin") continue;
+    // A notice for one person (work assigned to them) reaches only them
+    if (e.to && m.userId !== e.to) continue;
     // Options reach the client when the proposal is issued, in one email, not one per edit
     if (/^option\.(created|updated|deleted|quoted)$/.test(e.action) && !cfg.operatorEmails.includes(u.email.toLowerCase())) continue;
     // A project message carries its words and a Reply-To of this person's own, so answering the email posts back

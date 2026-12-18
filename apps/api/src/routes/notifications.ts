@@ -48,7 +48,8 @@ export function notificationRoutes(app: App, k: Kit) {
     // Others' events, plus the caller's own signed records (a copy of what they agreed to, so signing
     // shows in the bell); in neon1's own organization, its billing too
     const own = isOwnOrg(t.slug);
-    const mine = events.filter((e) => (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && groupOf(e.action).level !== "info").slice(0, 40);
+    // A notice for one person reaches only them
+    const mine = events.filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && groupOf(e.action).level !== "info").slice(0, 40);
     const links = await eventLinks(repo, t.id, mine, op);
     // A quick fix's client reads a quote, so notices about its proposal revisions say "Quote" (the
     // stored record keeps its number as issued). Projects are read only when such a notice is listed

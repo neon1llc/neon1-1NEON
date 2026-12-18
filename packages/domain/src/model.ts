@@ -917,6 +917,8 @@ export const AuditEvent = z.object({
   // Each change an edit made, in words ("health At risk → On track"); missing on events from before
   // changes were recorded, and on events that are one thing (a comment, an approval)
   details: z.array(z.string().max(200)).max(12).optional(),
+  // A notice for one person only (work assigned to them): it reaches their bell and inbox, and stays out of activity
+  to: id.optional(),
 });
 export type AuditEvent = z.infer<typeof AuditEvent>;
 
