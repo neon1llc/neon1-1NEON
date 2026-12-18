@@ -13,11 +13,23 @@ const MAX_DELIVERABLES = 100;
 
 
 /** What one run changed in one organization */
-export interface Retired { benches: number; milestones: number; skipped: string[] }
+export interface Retired { benches: number; milestones: number; rules: number; skipped: string[] }
+
+// The Build lane's move-on rule from before milestones became deliverables, and its words now
+const OLD_RULE = "All milestone tasks done";
+const NEW_RULE = "All planned work done";
 
 /** Retire Workbench projects and milestones in one organization */
 export async function retireLegacy(repo: Repo, t: Tenant, actor = "script"): Promise<Retired> {
-  const out: Retired = { benches: 0, milestones: 0, skipped: [] };
+  const out: Retired = { benches: 0, milestones: 0, rules: 0, skipped: [] };
+  // Stored lanes keep the default words they were copied with: say deliverables' "planned work", not milestones
+  const swap = <S extends { exit: string }>(list: S[]) => list.map((s) => (s.exit === OLD_RULE ? (out.rules++, { ...s, exit: NEW_RULE }) : s));
+  const stages = swap(t.stages);
+  const workflows = t.workflows?.map((w) => ({ ...w, stages: swap(w.stages) }));
+  if (out.rules) {
+    const ts0 = new Date().toISOString();
+    await repo.table.write([repo.tenantOp({ ...t, stages, ...(workflows ? { workflows } : {}), version: t.version + 1, updatedAt: ts0, updatedBy: actor }, { version: t.version })]);
+  }
   const core = BUILT_IN_WORKFLOWS.find((w) => w.id === CORE)!;
   const ts = new Date().toISOString();
   for (const p of await repo.listProjects(t.id)) {

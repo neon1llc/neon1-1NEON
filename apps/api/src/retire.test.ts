@@ -1,4 +1,5 @@
-// apps/api/src/retire.test.ts - Workbench projects move to Core, and milestones become deliverables, once.
+// apps/api/src/retire.test.ts - Workbench projects move to Core, milestones become deliverables, and the Build
+// rule stops naming milestones, once.
 
 
 import { Item } from "@1neon/domain";
@@ -32,5 +33,18 @@ describe("retireLegacy", () => {
     expect((await repo.getItem(t.id, p.id, m.id))!.archivedAt).toBeTruthy();
     // A second run changes nothing
     expect(await retireLegacy(repo, t)).toMatchObject({ benches: 0, milestones: 0 });
+  });
+
+  it("rewords the stored Build rule that still names milestones, once", async () => {
+    const repo = new Repo(new MemoryTable());
+    await seed(repo);
+    const t0 = (await repo.listTenants())[0]!;
+    const stages = t0.stages.map((s) => (s.id === "build" ? { ...s, exit: "All milestone tasks done" } : s));
+    await repo.table.write([repo.tenantOp({ ...t0, stages, version: t0.version + 1 }, { version: t0.version })]);
+    const t = (await repo.listTenants())[0]!;
+    expect(await retireLegacy(repo, t)).toMatchObject({ rules: 1 });
+    const after = (await repo.listTenants())[0]!;
+    expect(after.stages.find((s) => s.id === "build")!.exit).toBe("All planned work done");
+    expect(await retireLegacy(repo, after)).toMatchObject({ rules: 0 });
   });
 });
