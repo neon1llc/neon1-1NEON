@@ -32,7 +32,8 @@ describe("contact form", () => {
   });
   it("shows the sender's local time when their browser gave a real zone, and ignores junk", async () => {
     await send({ ...good, timeZone: "America/Chicago" });
-    expect(mailer.sent[0]!.text).toMatch(/Their local time\s+\d{1,2}:\d\d [AP]M in Chicago/);
+    // The date shows too when their day differs from neon1's (late at night in Chicago, past midnight in New York)
+    expect(mailer.sent[0]!.text).toMatch(/Their local time\s+([A-Z][a-z]{2} \d{1,2}, )?\d{1,2}:\d\d [AP]M in Chicago/);
     // The sign-off to neon1 reads in New York time
     expect(mailer.sent[0]!.html).toMatch(/>Sent<\/td><td[^>]*>.+ E[SD]T \(/);
     await send({ ...good, timeZone: "Mars/Olympus" });
