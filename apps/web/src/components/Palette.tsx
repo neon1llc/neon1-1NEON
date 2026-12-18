@@ -6,7 +6,7 @@
 
 import { allowed, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { Command } from "cmdk";
+import { Command, defaultFilter } from "cmdk";
 import { ArrowLeftRight, CircleHelp, FilePlus2, FileText, Folder, FolderPlus, Home, Kanban, ListTodo, Mail, SlidersHorizontal, UserPlus, UserRound, Users } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -52,6 +52,10 @@ const matches = (words: string[], text: string) => { const t = text.toLowerCase(
 
 
 /** The palette for one organization (or none, on profile and All clients) */
+// Rank on words only: an id in a value keeps it unique, but its letters would move matches up or down
+const ID_IN_VALUE = /^(item|person|file|recent \S+) \S+ /i;
+const rank = (value: string, search: string, keywords?: string[]) => defaultFilter!(value.replace(ID_IN_VALUE, "$1 "), search, keywords);
+
 export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { me: Me; org?: OrgSummary; prospect?: boolean; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void }) {
   const nav = useNavigate();
   // Operator commands stay in the All clients frame when it owns the current page
@@ -166,7 +170,7 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   });
   return (
     <Dialog open={open} onClose={() => setOpen(false)} label="Search" className="palette">
-      <Command ref={setRoot} label="Search 1NEON" loop value={pick} onValueChange={setPick}
+      <Command ref={setRoot} label="Search 1NEON" loop value={pick} onValueChange={setPick} filter={rank}
         onKeyDown={(e) => { if (/^(Arrow(Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/i.test(e.key))) moved.current = true; }}>
         <Command.Input value={q} onValueChange={setQ} placeholder="Search projects, work, people, and files, or type a command" autoFocus />
         <Command.List onPointerMove={() => { moved.current = true; }}>
