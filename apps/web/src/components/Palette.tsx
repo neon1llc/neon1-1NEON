@@ -56,7 +56,7 @@ const matches = (words: string[], text: string) => { const t = text.toLowerCase(
 const ID_IN_VALUE = /^(item|person|file|recent \S+) \S+ /i;
 const rank = (value: string, search: string, keywords?: string[]) => defaultFilter!(value.replace(ID_IN_VALUE, "$1 "), search, keywords);
 
-export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { me: Me; org?: OrgSummary; prospect?: boolean; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void }) {
+export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; org?: OrgSummary; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void }) {
   const nav = useNavigate();
   // Operator commands stay in the All clients frame when it owns the current page
   const loc = useLocation();
@@ -153,9 +153,8 @@ export function Palette({ me, org, prospect, open, setOpen, onHelp, onTour }: { 
   const base = org ? `/o/${org.slug}` : "";
   // The caller's access here; neon1's operator can do everything
   const access = me.orgs.find((o) => o.id === org?.id)?.access ?? org?.access;
-  // A new account can't invite people, so the palette doesn't offer it
   const subject = { userId: me.user.id, operator: me.operator, access: me.operator ? "admin" as const : access };
-  const canAdmin = allowed(subject, "manage_people") && !prospect;
+  const canAdmin = allowed(subject, "manage_people");
   const canWrite = allowed(subject, "write");
   // The recents the current reads still return, in the order opened: a lost permission or a deleted item drops out
   const recentRows = last.flatMap((r) => {

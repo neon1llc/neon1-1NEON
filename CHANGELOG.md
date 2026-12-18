@@ -94,6 +94,9 @@
 - Search also finds work items by their details.
 
 ### Changed
+
+- Terms of use 1.9 and privacy policy 4.2 match free invites, the approval confirmation, and removing neon1's access; new free accounts accept terms dated 2026-12-18.
+- Search offers **Invite people** on free accounts.
 - Approving an option, a change, or a purchase, accepting a handover step, and signing the service agreement need a confirmation from the last 10 minutes. A code sent by email works for these, as do a passkey, an authenticator app, and texted codes.
 - The edit button on a project's summary says "Edit project details", since it also changes the name, target date, and sensitive-data flags.
 - A signature needs the last name and the first name or its initial.
