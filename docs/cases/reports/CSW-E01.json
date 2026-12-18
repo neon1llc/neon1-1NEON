@@ -1,0 +1,28 @@
+{
+  "case": "CSW-E01",
+  "results": [
+    {
+      "seq": 1,
+      "expected": [
+        {
+          "action": "project.created",
+          "tier": "audit"
+        }
+      ],
+      "actual": [
+        {
+          "action": "project.created",
+          "tier": "audit"
+        }
+      ],
+      "status": 201,
+      "fit": "native"
+    },
+    {
+      "seq": 2,
+      "expected": [],
+      "actual": [],
+      "fit": "gap"
+    }
+  ]
+}

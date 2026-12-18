@@ -61,6 +61,7 @@ jobs:
 
       # Exact lockfile install, then typecheck, tests, and production builds of API and web
       - run: npm ci
+      - run: npm run api:doc:check
       - run: npm run check
 
   # Keep route and shared JavaScript chunks close to today's built sizes
