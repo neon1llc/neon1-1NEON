@@ -5,6 +5,13 @@
 ## Unreleased
 
 ### Added
+- Hours can be logged at no charge, for a defect, warranty, or goodwill. They show on the bill as a no-charge line and count toward neither the bill nor the cap.
+- Billing lists approved changes that aren't in the price yet, until a revised option brings them in.
+- A measure's target can be a limit, at most or at least a number, and the card says when a reading crosses it. A reading can carry an earlier date.
+- Work moved to a later part still counts on the part it left, as carried forward.
+- Sensitive-data flags (personal, health, payment card) can be set from a project's Edit, and each change shows in the project's activity.
+- Opening a file is recorded, and appears with sign-ins in notification choices.
+- A password or key typed into an item's details or a comment brings a warning to share it in a password manager instead.
 - New organization on All clients: neon1 names it and is its only person, so it stays private and nothing is emailed until someone is invited from People. A client with no projects yet shows in the list instead of disappearing.
 - Zoom on every board (Projects, All clients, Work), beside its free pan: pinch on a phone or trackpad, Ctrl or Cmd with the wheel, or a percent menu with Fit. A mouse can drag the board by its empty space.
 - The Projects board has the search, phase, and health filters the list has. One button clears every filter, and a view with no match says so and offers the same.
@@ -85,6 +92,15 @@
 - Search also finds work items by their details.
 
 ### Changed
+- A signature needs the last name and the first name or its initial.
+- A revised option issued after the last decision, and a change or purchase waiting on initials, now get reminders.
+- Nothing falls late while a project is paused or after it ends, and an ended project takes no new work, or time after its end date.
+- Business days skip US federal holidays.
+- A second "waiting on you" or a repeat handover keeps the first date and adds its note.
+- The inactivity clock holds while a project is paused, a care plan is open, or an invoice is issued, and counts any person's activity, not only sign-ins.
+- Trin leaves out projects with sensitive-data flags and reads a project's constraints.
+- Lanes say "Move on when" for their exit rule, and calendar times show the organization's time zone.
+- A free account's item limit counts only open items.
 - The full walkthrough shows Plan, Updates, Kickoff, and the closeout record, and neon1 records the handover before the client accepts it. The demo's backup project has a plan, sub-items, a blocked item, a shared view, and call notes, and the sample project shows Plan, Kickoff, and the closeout record.
 - The ? help, the FAQs, and Neo's guide match the portal: phases and lanes, Work's five layouts, Plan, Workbench, and the words on its buttons. Notifications, the activity log, and the board say lane, not stage.
 - A filter's title stays on its button ("Health") and its list starts with "Any health", so the mark in a list always means a real choice. Prompts such as "Choose an invoice" are no longer rows either.
@@ -210,6 +226,10 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- When a decision maker is deactivated, their projects no longer name them, and the project's activity says so.
+- An invoice bills exactly the hours in its draft, and voiding it frees them for the next one.
+- A purchase with the same title as an open one isn't added twice, and a closed change can't be approved.
+- Pages save on a free account.
 - The pencil beside an unanswered Outline question covered the words around it on a phone. It sits at the row's right end now, and the layout check fails any round button on top of words.
 - The counts on Home's calendar stand a step from the month button they touched.
 - The closeout record says the client's note once when one signature accepts every handover step.
