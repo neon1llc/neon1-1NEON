@@ -99,6 +99,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- The menu-fit hook (`lib/menufit.ts`) is a copy of the pinned `@neon1llc/ui` package, checked like the shared stylesheets; no behavior change.
 - Chore: the layout pictures of the search palette are taken in the phone or desktop window itself, so a card above it growing by a pixel no longer moves the search box.
 - Chore: the layout checks sign in as the MATRIS people at their new test addresses (`matris.` tags), so the portal screens they open load again.
 - Chore: a newer push replaces the older checks on the same branch or pull request. The dev deploy already queues one at a time and production release is never cancelled.
