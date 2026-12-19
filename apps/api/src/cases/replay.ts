@@ -97,6 +97,7 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
 
       let path: string, body: unknown;
       try {
+        await freshVersions(e.call.body, bound, versions, repo);
         path = fill(e.call.path, bound, versions);
         body = e.call.body === undefined ? undefined : fill(e.call.body, bound, versions);
       } catch (err) {
@@ -265,10 +266,47 @@ function noteVersions(reply: unknown, versions: Map<string, number>, depth = 0) 
 }
 
 /** A dotted path into a reply ("project.id"); IDs only */
+/**
+ * A dotted path into a reply ("project.id"); IDs only. A list step may name the entry by a field instead
+ * of its place, which shifts as records are added: "items[title=Handover checklist].id", "items[kind=handoff].id"
+ */
 function pick(reply: unknown, path: string): string | undefined {
   let v: unknown = reply;
-  for (const part of path.split(".")) v = v && typeof v === "object" ? (v as Record<string, unknown>)[part] : undefined;
+  for (const part of path.split(/\.(?![^[]*\])/)) {
+    const m = /^([^[]+)\[([^=\]]+)=([^\]]*)\]$/.exec(part);
+    if (m) {
+      const list = v && typeof v === "object" ? (v as Record<string, unknown>)[m[1]!] : undefined;
+      v = Array.isArray(list) ? list.find((x) => x && typeof x === "object" && String((x as Record<string, unknown>)[m[2]!]) === m[3]) : undefined;
+    } else {
+      v = v && typeof v === "object" ? (v as Record<string, unknown>)[part] : undefined;
+    }
+  }
   return typeof v === "string" ? v : undefined;
+}
+
+/**
+ * The stored version of each record an edit names with {v:kind:name}, read just before the call, so side
+ * effects (a file attached, a sign-in touching a member) never leave the case holding a stale number
+ */
+async function freshVersions(value: unknown, bound: Map<string, string>, versions: Map<string, number>, repo: Repo) {
+  const tid = bound.get("org:main");
+  if (!tid) return;
+  for (const m of JSON.stringify(value ?? null).matchAll(/\{v:([a-z]+):([a-z0-9-]+)\}/g)) {
+    const id = bound.get(`${m[1]}:${m[2]}`);
+    if (!id) continue;
+    let found: { version: number } | undefined;
+    if (m[1] === "project") found = await repo.getProject(tid, id);
+    else if (m[1] === "member") found = await repo.getMember(tid, id);
+    else {
+      // Items (of any kind name) live in one of the case's projects
+      for (const [k, pid] of bound) {
+        if (!k.startsWith("project:")) continue;
+        found = await repo.getItem(tid, pid, id).catch(() => undefined);
+        if (found) break;
+      }
+    }
+    if (found) versions.set(id, found.version);
+  }
 }
 
 /** Items of `a` not matched one-for-one in `b` */
