@@ -12,6 +12,9 @@ MAP=(
   "tokens:src/styles/neon1.css:layout/site/shared/neon1.css"
   "tokens:src/styles/doc.css:layout/site/shared/doc.css"
   "ui:src/menufit.ts:apps/web/src/lib/menufit.ts"
+  "portal:src/frame.tsx:apps/web/src/lib/portal/frame.tsx"
+  "portal:src/slot.tsx:apps/web/src/lib/portal/slot.tsx"
+  "portal:src/menukeys.ts:apps/web/src/lib/portal/menukeys.ts"
 )
 mode="${1:-check}"
 case "$mode" in sync|check) ;; *) echo "usage: $0 sync|check" >&2; exit 2 ;; esac
