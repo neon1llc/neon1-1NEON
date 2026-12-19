@@ -168,6 +168,16 @@ export async function open(page, base, c) {
     await page.waitForTimeout(400);
     // A search reads every project before it lists: wait for it, so the picture holds the whole list
     await page.waitForFunction(() => !document.querySelector("[cmdk-loading]"), null, { timeout: 10_000 }).catch(() => {});
+    // Results from each project join and re-rank as they arrive: wait until the list's rows and words hold still for three readings
+    await page.evaluate(async () => {
+      for (let was = "", same = 0, i = 0; same < 3 && i < 60; i++) {
+        await new Promise((r) => setTimeout(r, 150));
+        const list = document.querySelector("[cmdk-list]");
+        const now = list ? [...list.querySelectorAll("[cmdk-item]")].map((e) => `${e.innerText}|${e.getAttribute("aria-selected")}|${e.innerHTML.length}`).join("\n") : "";
+        same = now === was ? same + 1 : 0;
+        was = now;
+      }
+    });
   }
   // A phone's keyboard takes the lower 300px of what shows; the page learns of it only through the visual viewport
   if (c.keyboard) {
