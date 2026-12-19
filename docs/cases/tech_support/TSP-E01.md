@@ -1,0 +1,257 @@
+# TSP-E01: A new director inherits a locked laptop and accounts nobody can name
+
+Prairie Hearth Family Services (9 staff, 1 office), tech support, simple, core workflow, 2027-01-11 to 2027-02-19.
+
+A family-services nonprofit in Calgary loses its volunteer IT contact just as a new executive director starts. Pradeep quotes a capped quick fix: unlock the director's laptop, find the accounts, secure the desktops. The old contact never answers, the registrar login is in his name, and the cap pushes licensing work to a later job.
+
+Replay: 150 events, 142 calls; 122 native, 1 workaround, 21 gap, 6 outside 1NEON; 10 access events not yet recorded.
+
+## People
+
+| Name | Access | Roles | Limits |
+|---|---|---|---|
+| Renata Kowalczyk, Executive Director | admin | sponsor, decision_maker | Started Jan 4. Reads mail on her phone; in the office 8:30 to 4:30, out at funder visits most Fridays; laptop is the locked one |
+| Marcus Bellefleur, Office and Program Coordinator | editor | tech_contact | Tuesday to Friday, 9 to 2, front-desk Windows PC; replies fast, writes short |
+| Inez Haldane, Board Treasurer (volunteer) | editor | stakeholder | Evenings only, from her home laptop; pays the bills by Interac e-Transfer |
+| Tobias Wren, Former volunteer IT contact | outside 1NEON | stakeholder | Left in the fall; not on 1NEON; answers nothing |
+| Pradeep Tathineni | super | lead_engineer |  |
+
+## Sources
+
+- **S1** [IBITS IT Services, case study](https://ibits.ca/how-ibits-helped-a-non-profit-recover-its-technology-after-a-difficult-transition/) (small)
+  1. "The person who had been managing their IT had left."
+  2. "no access to the laptop, no passwords, and no way to continue the work that needed to be done."
+  3. "Their computers, server, Microsoft licenses, and security setup were all a mystery."
+  4. "The previous IT person never handed over passwords, login information, or proper documentation."
+  5. "Staff were also receiving a huge amount of spam emails every day, which slowed down their work and created security risks."
+  6. "They were able to unlock the device, retrieve important data, and ensure everything was ready for the new leadership."
+  7. "IBITS performed a full assessment of all the nonprofit’s computers, devices, accounts, server, and Microsoft tools."
+  8. "the nonprofit was paying full price for Microsoft licenses instead of using TechSoup’s nonprofit discount."
+  9. "a modern VOIP system that cost only one-third of what they were previously paying"
+
+## Log
+
+### Mon, Jan 11, 2027
+
+- 10:48 AM Marcus Bellefleur: Marcus emails neon1 from the front desk: the director can't open her laptop and the volunteer who looked after the computers is gone. [S1:1]
+- 11:33 AM Pradeep Tathineni: `GET /me`
+- 11:36 AM Pradeep Tathineni: After a short reply to Marcus, Pradeep sets up the organization before the phone call. `POST /orgs`
+- 11:41 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
+- 11:53 AM Pradeep Tathineni: `POST /t/{org}/projects`
+- 11:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 12:22 PM Marcus Bellefleur: Marcus opens the invite on the front-desk PC between phone calls. `GET /me`
+- 12:24 PM Marcus Bellefleur: `GET /t/{org}/projects/{project:main}`
+- 12:37 PM Marcus Bellefleur: `POST /t/{org}/projects/{project:main}/items` [S1:2]
+- 12:46 PM Marcus Bellefleur: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` [S1:1]
+- 1:12 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments`
+
+### Tue, Jan 12, 2027
+
+- 9:52 AM Renata Kowalczyk: Renata opens the invite on her phone before her 9 o'clock staff huddle. `GET /me`
+- 9:55 AM Renata Kowalczyk: `GET /t/{org}/projects/{project:main}`
+- 10:03 AM Renata Kowalczyk: `GET /t/{org}/projects/{project:main}/items/{item:ask}/comments`
+- 10:21 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` [S1:2]
+- 11:30 AM Pradeep Tathineni: Pradeep and Marcus talk by phone for 25 minutes: one Dell laptop, three desktops, a router with a sticky note, email somewhere in Microsoft. [S1:3]
+- 11:58 AM Pradeep Tathineni: `GET /me`
+- 12:04 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:7]
+- 12:11 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:7]
+- 12:17 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:3]
+- 12:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:4]
+- 12:40 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+
+### Wed, Jan 13, 2027
+
+- 9:41 AM Marcus Bellefleur: `GET /me`
+- 9:43 AM Marcus Bellefleur: `GET /t/{org}/projects/{project:main}/items/{item:photos}/comments`
+- 9:52 AM Marcus Bellefleur: `POST /t/{org}/docs`
+- 9:54 AM Marcus Bellefleur: `POST /t/{org}/docs/{doc:labels}/done?p={project:main}` **(gap)** not recorded: doc.uploaded.
+- 10:02 AM Marcus Bellefleur: `POST /t/{org}/projects/{project:main}/items/{item:photos}/comments`
+- 11:14 AM Pradeep Tathineni: `GET /me`
+- 11:21 AM Pradeep Tathineni: From the photos and the call, Pradeep decides this fits a capped quick fix and writes the quote. `POST /t/{org}/projects/{project:main}/quote` [S1:6]
+- 11:27 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/stream`
+
+### Thu, Jan 14, 2027
+
+- 4:28 PM Renata Kowalczyk: Renata gets to the quote on Thursday afternoon, after a day of funder calls. `GET /me`
+- 4:31 PM Renata Kowalczyk: `GET /t/{org}/projects/{project:main}`
+- 4:34 PM Renata Kowalczyk: `GET /t/{org}/projects/{project:main}/items/{item:fix}/comments`
+- 4:47 PM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` [S1:8]
+- 9:40 PM Inez Haldane: Inez opens the invite from her kitchen table after supper. `GET /me`
+- 9:43 PM Inez Haldane: `GET /t/{org}/projects/{project:main}/items/{item:fix}/comments`
+- 9:58 PM Inez Haldane: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments`
+
+### Fri, Jan 15, 2027
+
+- 10:30 AM Pradeep Tathineni: `GET /me`
+- 10:41 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` **(gap)** no email to renata, inez. [S1:8]
+- 2:05 PM Renata Kowalczyk: Renata spends Friday at a funder's site visit in Airdrie and doesn't open email until the evening.
+
+### Mon, Jan 18, 2027
+
+- 10:04 AM Renata Kowalczyk: `GET /me`
+- 10:06 AM Renata Kowalczyk: `GET /t/{org}/projects/{project:main}`
+- 10:09 AM Renata Kowalczyk: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:20 AM Renata Kowalczyk: `POST /t/{org}/agreement/sign`
+- 10:27 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:fix}/approve` **(gap)** no email to op.
+- 10:34 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments`
+- 11:06 AM Pradeep Tathineni: `GET /me`
+- 11:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:12 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}`
+- 11:19 AM Pradeep Tathineni: Pradeep sees the 29th is the wrong Friday for a three-week job and corrects it. `PATCH /t/{org}/projects/{project:main}`
+
+### Tue, Jan 19, 2027
+
+- 11:02 AM Pradeep Tathineni: `GET /me`
+- 11:06 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:6]
+- 11:11 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:7]
+- 11:15 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:5]
+- 11:20 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 11:26 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:4]
+- 11:33 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:unlock}`
+
+### Wed, Jan 20, 2027
+
+- 12:15 PM Pradeep Tathineni: Pradeep drives to the office at lunch, Marcus lets him in, and he takes the laptop and the router sticky note home.
+- 3:02 PM Pradeep Tathineni: `GET /me`
+- 3:09 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 3:16 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:unlock}/comments`
+- 3:20 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:unlock}`
+- 3:28 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments`
+- 3:40 PM Pradeep Tathineni: Pradeep emails Tobias from the address on an old invoice, asking for the BitLocker key and the registrar and Microsoft logins. No reply by morning. [S1:4]
+
+### Thu, Jan 21, 2027
+
+- 9:38 AM Marcus Bellefleur: `GET /me`
+- 9:44 AM Marcus Bellefleur: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments`
+
+### Fri, Jan 22, 2027
+
+- 11:48 AM Marcus Bellefleur: `GET /me`
+- 11:52 AM Marcus Bellefleur: Cleaning out the supply closet for the board's thank-you lunch, Marcus finds a binder behind the paper towels labelled IT. `POST /t/{org}/docs`
+- 11:54 AM Marcus Bellefleur: `POST /t/{org}/docs/{doc:binder}/done?p={project:main}` **(gap)** not recorded: doc.uploaded.
+- 12:03 PM Marcus Bellefleur: `POST /t/{org}/projects/{project:main}/items/{item:unlock}/comments` **(gap)** no email to op. [S1:4]
+- 1:20 PM Pradeep Tathineni: `GET /me`
+- 1:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:unlock}/comments`
+- 1:31 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:unlock}`
+- 3:05 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:6]
+- 3:12 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:unlock}` [S1:6]
+- 3:19 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:unlock}/comments` **(gap)** no email to renata, marcus. [S1:6]
+
+### Mon, Jan 25, 2027
+
+- 9:33 AM Renata Kowalczyk: `GET /me`
+- 9:36 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:unlock}/comments`
+- 11:12 AM Pradeep Tathineni: `GET /me`
+- 11:18 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:inventory}`
+- 11:25 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:inventory}/comments`
+- 9:21 PM Inez Haldane: `GET /me`
+- 9:24 PM Inez Haldane: `GET /t/{org}/projects/{project:main}/items/{item:inventory}/comments`
+- 9:37 PM Inez Haldane: `POST /t/{org}/projects/{project:main}/items/{item:inventory}/comments` [S1:3]
+
+### Tue, Jan 26, 2027
+
+- 11:16 AM Pradeep Tathineni: `GET /me`
+- 11:22 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:3]
+- 11:35 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:m365}/comments` [S1:8]
+- 11:48 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:domain}/comments` [S1:4]
+- 12:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+
+### Wed, Jan 27, 2027
+
+- 9:50 AM Renata Kowalczyk: `GET /me`
+- 9:56 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:domain}/comments`
+- 11:30 AM Pradeep Tathineni: `GET /me`
+- 11:34 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 11:39 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:desktops}`
+
+### Thu, Jan 28, 2027
+
+- 11:10 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 11:22 AM Marcus Bellefleur: Marcus passes on that the phone bill went up again this month and asks whether the same fix covers it. `POST /t/{org}/projects/{project:main}/items/{item:m365}/comments` [S1:9]
+- 11:40 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` (workaround) A quick fix has one quote and one signature, so a follow-on job can only be recorded as a change against this one..
+- 11:51 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:techsoup}/comments` **(gap)** no email to renata.
+- 12:30 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+
+### Fri, Jan 29, 2027
+
+- 10:40 AM Tobias Wren: Pradeep's third email to Tobias comes back with an out-of-office reply that runs until February 22. [S1:1]
+- 12:20 PM Marcus Bellefleur: `GET /me`
+- 12:27 PM Marcus Bellefleur: `POST /t/{org}/docs`
+- 12:28 PM Marcus Bellefleur: `POST /t/{org}/docs/{doc:cert}/done?p={project:main}` **(gap)** not recorded: doc.uploaded.
+- 12:36 PM Marcus Bellefleur: Renata hands Marcus the signed letter on paper and he scans it on the office copier. `POST /t/{org}/docs`
+- 12:37 PM Marcus Bellefleur: `POST /t/{org}/docs/{doc:letter}/done?p={project:main}` **(gap)** not recorded: doc.uploaded.
+- 1:05 PM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:techsoup}/comments`
+- 1:22 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:techsoup}`
+- 1:30 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}`
+- 1:41 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 1:48 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/stream`
+
+### Wed, Feb 3, 2027
+
+- 5:05 PM Renata Kowalczyk: `GET /me`
+- 5:12 PM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:domain}/comments` **(gap)** no email to op.
+
+### Thu, Feb 4, 2027
+
+- 11:20 AM Pradeep Tathineni: `GET /me`
+- 11:27 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mailauth}`
+- 12:49 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:5]
+- 12:55 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mailauth}`
+- 1:03 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:mailauth}/comments` [S1:5]
+
+### Fri, Feb 5, 2027
+
+- 11:15 AM Pradeep Tathineni: `GET /me`
+- 11:24 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` [S1:7]
+- 11:52 AM Pradeep Tathineni: `POST /t/{org}/docs` [S1:7]
+- 11:53 AM Pradeep Tathineni: `POST /t/{org}/docs/{doc:writeup}/done?p={project:main}` **(gap)** not recorded: doc.uploaded.
+- 12:40 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 12:48 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:vault}`
+- 12:55 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:handover}` [S1:6]
+- 1:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+
+### Mon, Feb 8, 2027
+
+- 10:10 AM Marcus Bellefleur: On Monday morning the front-desk printer stops printing after the weekend's Windows update. `GET /me`
+- 10:14 AM Marcus Bellefleur: `POST /t/{org}/projects/{project:main}/items/{item:desktops}/comments`
+- 11:20 AM Pradeep Tathineni: `GET /me`
+- 11:26 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:desktops}/comments`
+- 11:31 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items`
+- 4:40 PM Renata Kowalczyk: `GET /me`
+- 4:43 PM Renata Kowalczyk: `GET /t/{org}/projects/{project:main}`
+- 4:51 PM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:handover}/comments`
+- 5:04 PM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/handover/accept` **(gap)** no email to op. [S1:6]
+
+### Tue, Feb 9, 2027
+
+- 11:14 AM Pradeep Tathineni: `GET /me`
+- 11:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:30 AM Pradeep Tathineni: The suggested final invoice doesn't know 5 billable hours is where the cap sits, so Pradeep sets its lines by hand. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:final}` **(gap)** not recorded: invoice.updated.
+- 11:36 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:final}/issue`
+
+### Wed, Feb 10, 2027
+
+- 9:35 PM Inez Haldane: `GET /me`
+- 9:38 PM Inez Haldane: `GET /t/{org}/projects/{project:main}/items/{invoice:final}/comments` **(gap)** not recorded: invoice.opened.
+- 9:52 PM Inez Haldane: `POST /t/{org}/projects/{project:main}/items/{invoice:final}/comments`
+
+### Thu, Feb 11, 2027
+
+- 11:10 AM Pradeep Tathineni: `GET /me`
+- 11:19 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{invoice:final}/comments` **(gap)** no email to inez.
+- 11:27 AM Pradeep Tathineni: Pradeep wants Interac e-Transfer details printed on this client's invoices, and finds 1NEON only lets him add a free-text note. **(gap)** Invoices print no payment instructions. A client paying by e-Transfer had to be emailed the address..
+
+### Tue, Feb 16, 2027
+
+- 9:30 PM Inez Haldane: After the Family Day long weekend, Inez sends the e-transfer to the corrected address. `GET /me`
+- 9:34 PM Inez Haldane: `POST /t/{org}/projects/{project:main}/items/{invoice:final}/comments`
+
+### Wed, Feb 17, 2027
+
+- 11:05 AM Pradeep Tathineni: `GET /me`
+- 11:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:final}/payments`
+- 11:20 AM Pradeep Tathineni: With the invoice paid, Pradeep moves the card to Closed by hand: a quick fix doesn't close itself when its one invoice is paid. **(gap)** Closing a paid quick fix is a manual card move..
+
+### Thu, Feb 18, 2027
+
+- 10:30 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/stream` [S1:5]
