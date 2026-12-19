@@ -99,6 +99,9 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Chore: the layout pictures of the search palette are taken in the phone or desktop window itself, so a card above it growing by a pixel no longer moves the search box.
+- Chore: the layout checks sign in as the MATRIS people at their new test addresses (`matris.` tags), so the portal screens they open load again.
+- Chore: a newer push replaces the older checks on the same branch or pull request. The dev deploy already queues one at a time and production release is never cancelled.
 - Infrastructure comments and docs name the renamed repository, `neon1-aws-core`.
 
 - Terms of use 1.9 and privacy policy 4.2 match free invites, the approval confirmation, and removing neon1's access; new free accounts accept terms dated 2026-12-18.
@@ -239,6 +242,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- A long email address in a client's people on Clients, or in the agreement's signed notice and edition history, wraps on a phone instead of running past the edge.
 - When a decision maker is deactivated, their projects no longer name them, and the project's activity says so.
 - An invoice bills exactly the hours in its draft, and voiding it frees them for the next one.
 - A purchase with the same title as an open one isn't added twice, and a closed change can't be approved.

@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a branch or pull request replaces its older checks; nothing here deploys
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   # Full history, so a secret in any commit fails the run. The image is pinned by digest
   secrets:

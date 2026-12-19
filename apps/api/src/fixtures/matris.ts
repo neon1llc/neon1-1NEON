@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.10.0";
+export const MATRIS_VERSION = "1.10.1";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -48,15 +48,15 @@ function idAt(iso: string, prefix = "") {
 /** Who signs in: the five people Pradeep named, plus a former admin and someone invited who never joined */
 export interface MatrisPerson { key: string; name: string; title: string; access: Member["access"]; status: Member["status"]; tag: string }
 export const PEOPLE: MatrisPerson[] = [
-  { key: "jorgeus", name: "Jorgeus Hittemi", title: "Chief operating officer", access: "admin", status: "joined", tag: "jhittemi" },
-  { key: "neil", name: "Neil Dojj", title: "Network operations lead", access: "admin", status: "joined", tag: "ndojj" },
-  { key: "felicity", name: "Felicity Thise-Dojj", title: "Finance director", access: "editor", status: "joined", tag: "fthise-dojj" },
-  { key: "lennon", name: "Lennon K", title: "Field systems analyst", access: "editor", status: "joined", tag: "lk" },
-  { key: "sirus", name: "Sirus Hill", title: "Contract technician", access: "viewer", status: "joined", tag: "shill" },
-  { key: "ines", name: "Ines Calderon", title: "Compliance auditor", access: "viewer", status: "joined", tag: "icalderon" },
+  { key: "jorgeus", name: "Jorgeus Hittemi", title: "Chief operating officer", access: "admin", status: "joined", tag: "matris.jhittemi" },
+  { key: "neil", name: "Neil Dojj", title: "Network operations lead", access: "admin", status: "joined", tag: "matris.ndojj" },
+  { key: "felicity", name: "Felicity Thise-Dojj", title: "Finance director", access: "editor", status: "joined", tag: "matris.fthise-dojj" },
+  { key: "lennon", name: "Lennon K", title: "Field systems analyst", access: "editor", status: "joined", tag: "matris.lk" },
+  { key: "sirus", name: "Sirus Hill", title: "Contract technician", access: "viewer", status: "joined", tag: "matris.shill" },
+  { key: "ines", name: "Ines Calderon", title: "Compliance auditor", access: "viewer", status: "joined", tag: "matris.icalderon" },
   // Edge cases: the admin who signed the 2025 agreement and left, and an invitation never accepted
-  { key: "cypher", name: "Cypher Reyes", title: "Former IT manager", access: "admin", status: "deactivated", tag: "creyes" },
-  { key: "tank", name: "Tank Ortiz", title: "Tower crew chief", access: "viewer", status: "invited", tag: "tortiz" },
+  { key: "cypher", name: "Cypher Reyes", title: "Former IT manager", access: "admin", status: "deactivated", tag: "matris.creyes" },
+  { key: "tank", name: "Tank Ortiz", title: "Tower crew chief", access: "viewer", status: "invited", tag: "matris.tortiz" },
 ];
 
 /** A test address: the operator inbox plus "+<first initial><last name>" */

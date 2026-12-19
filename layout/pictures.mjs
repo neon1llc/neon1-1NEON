@@ -34,7 +34,9 @@ async function picture(page, width, height) {
   // An invoice's record number is made from its time, to the millisecond
   await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{16}\b/g, "0".repeat(16)); });
   const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll("html, body, main, main *")].filter((e) => !e.closest("details:not([open]) > :not(summary)")).map((e) => e.scrollHeight)));
-  const grown = Math.min(Math.max(tall + 160, height), 5000);
+  // The search palette sits 12vh down, so a window grown to the page behind it would move it with every pixel the page gains
+  const still_ = await page.evaluate(() => !!document.querySelector("dialog.palette[open]"));
+  const grown = still_ ? height : Math.min(Math.max(tall + 160, height), 5000);
   // Cards are capped by the window's height, and a browser can announce the new one late or not at all, so it is asked again.
   // A case with the keyboard up holds its own visible height, so only the window's is waited for
   for (let tries = 1; ; tries++) {
