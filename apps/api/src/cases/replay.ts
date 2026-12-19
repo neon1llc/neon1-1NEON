@@ -45,6 +45,7 @@ export interface Report {
   events: EventResult[];
 }
 
+/** The store, and optionally the stand-ins whose contents the caller wants afterwards (seed-dev uploads the files) */
 export interface ReplayDeps { repo: Repo; mailer?: MemoryMailer; storage?: MemoryStorage }
 
 
@@ -130,6 +131,9 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
           const id = pick(reply, e.call.pick ?? "id");
           if (id) bound.set(e.call.bind, id);
         }
+        // A new file's upload link: send stand-in bytes of the stated size, as the browser would send the file
+        const up = reply as { doc?: { key?: string; size?: number; contentType?: string }; upload?: string } | undefined;
+        if (status < 300 && up?.upload && up.doc?.key) await storage.put(up.doc.key, new Uint8Array(up.doc.size ?? 1), up.doc.contentType ?? "application/octet-stream");
         // The latest version of anything a reply returns, for the next edit's {v:kind:name}
         if (status < 300) noteVersions(reply, versions);
       }

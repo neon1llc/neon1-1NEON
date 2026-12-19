@@ -7,7 +7,8 @@
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { BatchWriteCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
-import { CognitoDirectory } from "../services.ts";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { CognitoDirectory, MemoryStorage } from "../services.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
 import { allCaseIds, loadCase } from "./load.ts";
@@ -16,8 +17,8 @@ import type { Case } from "./schema.ts";
 
 
 // The only targets this script writes to (the same as MATRIS)
-const TO = { table: "1neon-dev", pool: "us-east-1_esCtB0X3J" };
-if (!TO.table.endsWith("-dev")) throw new Error("cases: target must be dev");
+const TO = { table: "1neon-dev", docs: "neon1-1neon-docs-dev", pool: "us-east-1_esCtB0X3J" };
+if (!TO.table.endsWith("-dev") || !TO.docs.endsWith("-dev")) throw new Error("cases: target must be dev");
 
 const args = process.argv.slice(2);
 const one = args.includes("--case") ? args[args.indexOf("--case") + 1] : undefined;
@@ -31,13 +32,17 @@ if (!ids.length || !args.includes("--yes")) {
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
 const repo = new Repo(new DynamoTable(TO.table));
 const dir = new CognitoDirectory(TO.pool);
+const s3 = new S3Client({ region: "us-east-1" });
 const LANE_TAG = (lane: string) => `case-${lane.replaceAll("_", "-")}`;
 
 for (const id of ids) {
   const c = await loadCase(id);
   await removeEarlier(id);
   const shifted = shift(c, end);
-  const report = await replayCase(shifted, { repo });
+  const storage = new MemoryStorage();
+  const report = await replayCase(shifted, { repo, storage });
+  // The stand-in bytes of every file the case uploaded, so downloads on dev work
+  for (const [key, f] of storage.files) await s3.send(new PutObjectCommand({ Bucket: TO.docs, Key: key, Body: f.bytes, ContentType: f.type }));
   // The organization the replay made: the one named in the case, newest
   const made = (await repo.listTenants()).filter((t) => t.name === c.header.org.name && !t.test).sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
   if (!made) throw new Error(`${id}: the replay made no organization named ${c.header.org.name}`);
