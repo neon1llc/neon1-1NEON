@@ -1,36 +1,42 @@
 #!/usr/bin/env bash
-# scripts/tokens.sh - Copies the shared stylesheets out of the pinned @neon1llc/tokens package, or checks that the
-# copies in this repo still match it. The pin lives in tokens/package.json (exact version, moved by Dependabot).
-#   scripts/tokens.sh sync    write the copies from the pinned package
-#   scripts/tokens.sh check   fail if a copy differs from the pinned package
-# Reading the package needs a token with read:packages: NODE_AUTH_TOKEN, else `gh auth token`.
-# TOKENS_TARBALL=path/to/neon1llc-tokens-x.y.z.tgz uses a local pack instead (testing a version before it is published).
+# scripts/tokens.sh - Copies shared files out of the pinned @neon1llc packages (tokens, ui), or checks that the
+# copies in this repo still match them. The pins live in tokens/package.json (exact versions, moved by Dependabot).
+#   scripts/tokens.sh sync    write the copies from the pinned packages
+#   scripts/tokens.sh check   fail if a copy differs from a pinned package
+# Reading a package needs a token with read:packages: NODE_AUTH_TOKEN, else `gh auth token`.
+# TOKENS_TARBALL / UI_TARBALL=path/to/neon1llc-<name>-x.y.z.tgz uses a local pack instead (testing a version before it is published).
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-# package path : repo path
+# package : path in the package : repo path
 MAP=(
-  "src/styles/neon1.css:layout/site/shared/neon1.css"
-  "src/styles/doc.css:layout/site/shared/doc.css"
+  "tokens:src/styles/neon1.css:layout/site/shared/neon1.css"
+  "tokens:src/styles/doc.css:layout/site/shared/doc.css"
+  "ui:src/menufit.ts:apps/web/src/lib/menufit.ts"
 )
 mode="${1:-check}"
 case "$mode" in sync|check) ;; *) echo "usage: $0 sync|check" >&2; exit 2 ;; esac
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-if [ -n "${TOKENS_TARBALL:-}" ]; then
-  tarball="$TOKENS_TARBALL"
-else
-  ver="$(node -p "require('$root/tokens/package.json').devDependencies['@neon1llc/tokens']")"
-  export NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN:-$(gh auth token)}"
-  (cd "$tmp" && npm pack "@neon1llc/tokens@$ver" --userconfig "$root/.npmrc" --silent >/dev/null)
-  tarball="$(ls "$tmp"/*.tgz)"
-fi
-tar -xzf "$tarball" -C "$tmp"
+unpack() { # package name -> folder with package/ unpacked
+  local name="$1" var tarball ver
+  var="$(echo "$name" | tr a-z A-Z)_TARBALL"; tarball="${!var:-}"
+  mkdir -p "$tmp/$name"
+  if [ -z "$tarball" ]; then
+    ver="$(node -p "require('$root/tokens/package.json').devDependencies['@neon1llc/$name']")"
+    export NODE_AUTH_TOKEN="${NODE_AUTH_TOKEN:-$(gh auth token)}"
+    (cd "$tmp/$name" && npm pack "@neon1llc/$name@$ver" --userconfig "$root/.npmrc" --silent >/dev/null)
+    tarball="$(ls "$tmp/$name"/*.tgz)"
+  fi
+  tar -xzf "$tarball" -C "$tmp/$name"
+}
+for name in $(printf '%s\n' "${MAP[@]}" | cut -d: -f1 | sort -u); do unpack "$name"; done
 status=0
-for pair in "${MAP[@]}"; do
-  src="$tmp/package/${pair%%:*}"; dest="$root/${pair#*:}"
+for row in "${MAP[@]}"; do
+  IFS=: read -r name path dest <<<"$row"
+  src="$tmp/$name/package/$path"
   if [ "$mode" = sync ]; then
-    cp "$src" "$dest"; echo "${pair#*:} <- @neon1llc/tokens ${pair%%:*}"
-  elif ! cmp -s "$src" "$dest"; then
-    echo "${pair#*:} differs from @neon1llc/tokens ${pair%%:*}; run scripts/tokens.sh sync" >&2; status=1
+    cp "$src" "$root/$dest"; echo "$dest <- @neon1llc/$name $path"
+  elif ! cmp -s "$src" "$root/$dest"; then
+    echo "$dest differs from @neon1llc/$name $path; run scripts/tokens.sh sync" >&2; status=1
   fi
 done
 exit $status
