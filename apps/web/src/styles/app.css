@@ -2026,6 +2026,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* Under the handover steps: how many are left, or the one signature that accepts them all */
 .handover-all { margin: var(--sp-2) 0 0; }
 .handover-all.card { padding: var(--sp-3) var(--sp-3); max-width: 640px; }
+/* A signer's address is one long word on a phone */
+.agreement :is(.notice, li) { overflow-wrap: anywhere; }
 .notice.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
 /* How a price adds up: closed to one line on an option card, open in the approval */
 .option-why { margin: 0 0 var(--sp-2); }
@@ -4010,12 +4012,13 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .ct-access.suspended { color: var(--amber); }
 .ct-access.off { color: var(--red); }
 .ct-more { display: grid; place-items: center; }
-.ct-detail { grid-column: 2 / -1; display: grid; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
+.ct-detail { grid-column: 2 / -1; min-width: 0; display: grid; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
 .ct-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--sp-2) var(--sp-4); margin: 0; }
 .ct-facts dt { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.ct-facts dd { margin: 0; }
+.ct-facts dd { margin: 0; overflow-wrap: anywhere; }
 .ct-facts .wide { grid-column: 1 / -1; }
 .ct-people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--soft); }
+.ct-people li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .ct-people li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-bottom: 1px solid var(--soft); }
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
 .alert-dots { display: inline-flex; gap: var(--sp-1); }

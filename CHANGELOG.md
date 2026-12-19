@@ -241,6 +241,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- A long email address in a client's people on Clients, or in the agreement's signed notice and edition history, wraps on a phone instead of running past the edge.
 - When a decision maker is deactivated, their projects no longer name them, and the project's activity says so.
 - An invoice bills exactly the hours in its draft, and voiding it frees them for the next one.
 - A purchase with the same title as an open one isn't added twice, and a closed change can't be approved.
