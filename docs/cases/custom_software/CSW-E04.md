@@ -144,7 +144,7 @@ Replay: 350 events, 336 calls; 323 native, 0 workaround, 15 gap, 12 outside 1NEO
 
 - 9:10 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:pt}/proposals`
 - 8:10 PM Gordon Pell: Gordon reads the proposal at the kitchen table on Thursday evening, a printout beside the laptop. `GET /me`
-- 8:22 PM Gordon Pell: `POST /t/{org}/projects/{project:pt}/items/{item:optb}/comments` "What do B and C cost over three years, counting the monthly plans? And if you are hit by a bus, who can fix it, and does B need a maintenance contract from you?"
+- 8:22 PM Gordon Pell: `POST /t/{org}/projects/{project:pt}/items/{item:optb}/comments` "Before the board sees this: is the monthly hosting on B included in your number or on top of it? Our treasurer will ask, and he will also ask what happens to..."
 
 ### Fri, Mar 12, 2027
 

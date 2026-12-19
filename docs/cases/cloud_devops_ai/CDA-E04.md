@@ -442,7 +442,7 @@ Replay: 348 events, 333 calls; 320 native, 5 workaround, 9 gap, 14 outside 1NEON
 ### Thu, Aug 19, 2027
 
 - 9:30 AM Brenda Okafor: `GET /me`
-- 9:36 AM Brenda Okafor: `POST /t/{org}/projects/{project:main}/items/{invoice:prog}/comments` "AP bounced this one. They read the top of the invoice for the PO number and yours is in the note at the bottom, same as the June deposit. I'll key it in by h..."
+- 9:36 AM Brenda Okafor: `POST /t/{org}/projects/{project:main}/items/{invoice:prog}/comments` "Payables kicked it back again. Their scanner reads the header block only, so a purchase order sitting in your note is invisible to them, same as June. I'm cl..."
 - 10:45 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{invoice:prog}/comments` "Understood. The invoice has no PO field, only that note, which is on me to fix by asking for one. It is due August 27, so a September 2 payment is five days ..." (workaround) The PO number can only ride in the invoice note, below the lines, so AP bounces the invoice and payment slips past its due date..
 - 11:20 AM Brenda Okafor: `POST /t/{org}/projects/{project:main}/items/{invoice:prog}/comments` "Yes, September 2, and thank you. Please don't let the system chase me before then, month-end is the one week I can't answer."
 
