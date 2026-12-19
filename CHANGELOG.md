@@ -99,6 +99,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Chore: a newer push replaces the older checks on the same branch or pull request. The dev deploy already queues one at a time and production release is never cancelled.
 - Infrastructure comments and docs name the renamed repository, `neon1-aws-core`.
 
 - Terms of use 1.9 and privacy policy 4.2 match free invites, the approval confirmation, and removing neon1's access; new free accounts accept terms dated 2026-12-18.
