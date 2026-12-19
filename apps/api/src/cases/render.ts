@@ -37,11 +37,21 @@ export function renderCase(c: Case, report?: Report) {
     if (d !== current) { if (current) lines.push(""); current = d; lines.push(`### ${d}`, ""); }
     const r = verdicts.get(e.seq);
     const who = e.actor === "system" ? "1NEON" : e.actor === "stripe" ? "Stripe" : nameOf.get(e.actor) ?? e.actor;
-    const what = [e.world, e.call ? `\`${e.call.method} ${e.call.path}\`` : undefined].filter(Boolean).join(" ");
+    const what = [e.world, e.call ? `\`${e.call.method} ${e.call.path}\`` : undefined, said(e.call?.body)].filter(Boolean).join(" ");
     const why = r?.reason ? ` ${r.reason}.` : e.gap ? ` ${e.gap}` : "";
     lines.push(`- ${time.format(new Date(e.at))} ${who}: ${what}${MARK[r?.verdict ?? e.fit] ?? ""}${r?.verdict === "gap" || r?.verdict === "workaround" ? why : ""}${e.src !== "fill" ? ` [${e.src}]` : ""}`);
   }
   return `${lines.join("\n")}\n`;
+}
+
+/** The words in a call a person would read: a title, a comment, a message (shortened) */
+function said(body: unknown) {
+  if (!body || typeof body !== "object") return undefined;
+  const b = body as Record<string, unknown>;
+  const text = [b.title, b.body, b.text, b.name].find((x) => typeof x === "string" && x.trim()) as string | undefined;
+  if (!text) return undefined;
+  const one = text.replace(/\s+/g, " ").trim();
+  return `"${one.length > 160 ? `${one.slice(0, 157)}..."` : `${one}"`}`;
 }
 
 /** Every case's gaps and workarounds in one list, grouped by the call that failed */
