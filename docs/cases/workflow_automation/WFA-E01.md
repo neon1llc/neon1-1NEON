@@ -1,0 +1,152 @@
+# WFA-E01: One weekly mortgage list, even when the sender adds a logo
+
+Juniper Ferry Insurance (Two agents sharing a service desk), workflow automation, simple, core workflow, 2027-01-05 to 2027-02-26.
+
+The office waits for an agent to import mortgage referrals. Bea rules out mailbox access. A trial picks up the lender’s signature image and a correction could create duplicate leads. The lender forwards only its weekly digest. Kit tests the hold queue, runs a batch alone, and takes over exceptions.
+
+Replay: 90 events, 87 calls; 73 native, 0 workaround, 14 gap, 3 outside 1NEON; 17 access events not yet recorded.
+
+## People
+
+| Name | Access | Roles | Limits |
+|---|---|---|---|
+| Bea Lowry, Agency owner | admin | decision_maker | Checks her phone between policy reviews. Gives short answers. Away January 14 and 15. |
+| Kit Pardo, Service agent | editor | process_owner | At the desk PC before lunch. Quotes counts from the import slip before calling anyone. |
+| Lou Glenn, Mortgage referral clerk | outside 1NEON | sender | Checks the batch console on Fridays and phones in corrections after release. |
+| Pradeep Tathineni, Engineer | super | lead_engineer | Eastern weekdays on a laptop. Writes the test and its stop condition together. |
+
+## Sources
+
+- **S1** [Connex Digital, case study](https://connex.digital/blog/from-outlook-to-agency-zoom-how-zapier-eliminated-manual-lead-processing/) (small)
+  1. "mortgage company partner"
+  2. "download a spreadsheet"
+  3. "wouldn't authenticate it for security reasons"
+  4. "multiple attachments"
+  5. "signature images"
+  6. "functional in 1 hour"
+  7. "weekly batches"
+
+## Log
+
+### Tue, Jan 5, 2027
+
+- 9:16 AM Pradeep Tathineni: Bea calls about referrals sitting in the lender’s email while both agents are on calls. `GET /me` **(gap)** not recorded: member.signedin. [S1:1]
+- 9:17 AM Pradeep Tathineni: `POST /orgs`
+- 9:19 AM Pradeep Tathineni: `POST /t/{org}/projects` [S1:7]
+- 9:21 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
+- 9:45 AM Kit Pardo: `GET /me` **(gap)** not recorded: member.signedin.
+- 9:45 AM Kit Pardo: `GET /t/{org}/projects/{project:p}`
+- 9:48 AM Kit Pardo: `POST /t/{org}/projects/{project:p}/items` [S1:2]
+- 9:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}/items/{item:r}/comments`
+- 9:56 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items/{item:r}/triage`
+- 10:03 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:7]
+- 10:12 AM Kit Pardo: `GET /t/{org}/projects/{project:p}/items/{item:mail}/comments` [S1:7]
+- 10:14 AM Kit Pardo: `POST /t/{org}/projects/{project:p}/items/{item:mail}/comments` [S1:7]
+- 11:23 AM Bea Lowry: `GET /me` **(gap)** not recorded: member.signedin.
+- 11:24 AM Bea Lowry: `GET /t/{org}/projects/{project:p}/items/{item:mail}/comments`
+- 11:25 AM Bea Lowry: `POST /t/{org}/projects/{project:p}/items/{item:mail}/comments` [S1:3]
+
+### Wed, Jan 6, 2027
+
+- 9:03 AM Lou Glenn: Lou can copy a dedicated agency address on the digest without changing individual loan alerts. [S1:1]
+- 9:34 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
+- 9:35 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
+- 9:39 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:3]
+- 9:40 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:p}/items/{item:mail}`
+- 9:47 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:2]
+- 9:53 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:4]
+- 10:01 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/proposals`
+
+### Fri, Jan 8, 2027
+
+- 10:42 AM Bea Lowry: Two renewal meetings ran late on Thursday. Bea reads the prices during a cancellation. `GET /me`
+- 10:43 AM Bea Lowry: `GET /t/{org}/projects/{project:p}`
+- 10:46 AM Bea Lowry: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:57 AM Bea Lowry: `POST /t/{org}/agreement/sign`
+- 10:59 AM Bea Lowry: `POST /t/{org}/projects/{project:p}/items/{item:auto}/approve` [S1:3]
+
+### Mon, Jan 11, 2027
+
+- 8:26 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
+- 8:27 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
+- 8:28 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/move`
+- 8:34 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:7]
+- 9:34 AM Pradeep Tathineni: An hour into setup, a plain three-row digest creates three test leads. `POST /t/{org}/projects/{project:p}/items/{item:route}/comments` [S1:6]
+- 9:47 AM Kit Pardo: `GET /me`
+- 9:47 AM Kit Pardo: `GET /t/{org}/projects/{project:p}/items/{item:route}/comments`
+- 9:52 AM Kit Pardo: Kit saves the attachment names alone as a test manifest. `POST /t/{org}/docs` [S1:5]
+- 9:52 AM Kit Pardo: `PUT /dev-files/t%2F{org}%2F{project:p}%2F{doc:list}%2Fdigest.json` [S1:4]
+- 9:52 AM Kit Pardo: `POST /t/{org}/docs/{doc:list}/done?p={project:p}`
+- 9:54 AM Kit Pardo: `POST /t/{org}/projects/{project:p}/items/{item:route}/comments` [S1:5]
+- 10:01 AM Pradeep Tathineni: `GET /t/{org}/docs/{doc:list}/download?p={project:p}`
+- 10:09 AM Pradeep Tathineni: The parser tries to read the logo as a table. No rows reach Leads. `PATCH /t/{org}/projects/{project:p}/items/{item:route}` [S1:5]
+- 10:15 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:4]
+- 10:32 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items/{item:route}/comments` [S1:5]
+- 10:33 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:p}/items/{item:route}`
+
+### Fri, Jan 15, 2027
+
+- 9:19 AM Lou Glenn: Lou resends Friday’s sample with a corrected branch code under the same batch number.
+- 9:26 AM Kit Pardo: `GET /me`
+- 9:27 AM Kit Pardo: `GET /t/{org}/projects/{project:p}`
+- 9:30 AM Kit Pardo: `POST /t/{org}/projects/{project:p}/items/{item:two}/comments`
+- 11:38 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
+- 11:39 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}/items/{item:two}/comments`
+- 11:46 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items`
+- 11:49 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items`
+
+### Tue, Jan 19, 2027
+
+- 1:36 PM Bea Lowry: Bea gets through the holiday weekend claims before checking Kit’s request. `GET /me`
+- 1:36 PM Bea Lowry: `GET /t/{org}/projects/{project:p}/items/{item:correction}/comments`
+- 1:38 PM Bea Lowry: `POST /t/{org}/projects/{project:p}/items/{item:correction}/comments`
+- 1:39 PM Bea Lowry: `POST /t/{org}/projects/{project:p}/items/{item:correction}/approve-change`
+
+### Fri, Jan 22, 2027
+
+- 9:06 AM Pradeep Tathineni: Kit shares the trial screen. The agency has enabled a test-only connection. `GET /me` **(gap)** not recorded: member.signedin.
+- 9:07 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
+- 9:08 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/move`
+- 9:16 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:7]
+- 9:19 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:p}/items/{item:correction}`
+- 9:21 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:p}/items/{item:two}`
+- 9:32 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` [S1:4]
+
+### Fri, Jan 29, 2027
+
+- 9:14 AM Bea Lowry: Bea enables the limited import connection herself and gives Kit the pause control. [S1:3]
+- 9:38 AM Kit Pardo: `GET /me`
+- 9:39 AM Kit Pardo: `GET /t/{org}/projects/{project:p}/items/{item:guide}/comments`
+- 9:41 AM Kit Pardo: `POST /t/{org}/projects/{project:p}/items/{item:guide}/comments` [S1:2]
+- 10:08 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
+- 10:09 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
+- 10:11 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:p}/items/{item:r}`
+- 10:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/move`
+- 10:16 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items`
+- 10:18 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/handover`
+- 10:20 AM Pradeep Tathineni: Pradeep checks the $420 final draft against the unchanged price. `GET /t/{org}/projects/{project:p}` **(gap)** not recorded: invoice.opened.
+- 10:21 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/invoices/{inv:f}/issue`
+- 10:25 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items`
+
+### Mon, Feb 1, 2027
+
+- 2:26 PM Bea Lowry: `GET /me`
+- 2:26 PM Bea Lowry: `GET /t/{org}/projects/{project:p}` **(gap)** not recorded: invoice.opened.
+- 2:34 PM Bea Lowry: `POST /t/{org}/projects/{project:p}/items/{item:h}/accept`
+- 2:36 PM Bea Lowry: `POST /t/{org}/projects/{project:p}/items/{item:h}/comments`
+
+### Fri, Feb 5, 2027
+
+- 2:53 PM Pradeep Tathineni: The agency check arrives in Friday’s mail. `GET /me` **(gap)** not recorded: member.signedin.
+- 2:53 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}` **(gap)** not recorded: invoice.opened.
+- 2:55 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/invoices/{inv:f}/payments`
+
+### Fri, Feb 26, 2027
+
+- 10:14 AM Kit Pardo: `GET /me`
+- 10:14 AM Kit Pardo: `GET /t/{org}/projects/{project:p}/items/{item:care}/comments`
+- 10:17 AM Kit Pardo: `POST /t/{org}/projects/{project:p}/items/{item:care}/comments` [S1:7]
+- 10:18 AM Kit Pardo: `PATCH /t/{org}/projects/{project:p}/items/{item:care}`
+- 3:27 PM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
+- 3:28 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
+- 3:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/move`
