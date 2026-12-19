@@ -17,7 +17,7 @@ const STEPS: [string, RegExp][] = [
   ["invoice", /invoices?/],
   ["handover or acceptance", /\/(handover\/accept|accept)$/],
 ];
-const PLACEHOLDERS = /\b(john doe|jane doe|acme|example corp|lorem|ipsum|foo|bar baz|tbd|etc\.)/i;
+const PLACEHOLDERS = /\b(john doe|jane doe|acme|example corp|lorem|ipsum|foo|bar baz|tbd|etc\.)(?![a-z])/i;
 const BANNED = /\b(robust|seamless(ly)?|leverag(e|es|ed|ing)|various)\b/i;
 
 
