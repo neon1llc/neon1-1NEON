@@ -21,17 +21,18 @@ const [base, host] = operators.find((e) => e.endsWith("@gmail.com"))!.split("@")
 const repo = new Repo(new DynamoTable(table));
 const dir = new CognitoDirectory(pool);
 const ts = new Date().toISOString();
+// Test people hang off the test inbox: neon1llc.test+<org>.<user>@gmail.com
 const alias = (tag: string) => `${base}+${tag}@${host}`;
 
 type Person = { email: string; name: string; access: "admin" | "editor" | "viewer" };
 const orgs: { slug: string; name: string; free: boolean; people: Person[] }[] = [
   // A client organization: two people, so the shared chat and the neon1 tab have more than one member
   { slug: "pickle-works-test", name: "Pickle Works", free: false, people: [
-    { email: alias("client"), name: "Casey Client", access: "admin" },
-    { email: alias("member"), name: "Morgan Member", access: "editor" },
+    { email: alias("pickle.cclient"), name: "Casey Client", access: "admin" },
+    { email: alias("pickle.mmember"), name: "Morgan Member", access: "editor" },
   ] },
   // A free (trial) account
-  { slug: "pickle-patch-test", name: "Pickle Patch", free: true, people: [{ email: alias("free"), name: "Fran Free", access: "admin" }] },
+  { slug: "pickle-patch-test", name: "Pickle Patch", free: true, people: [{ email: alias("patch.ffree"), name: "Fran Free", access: "admin" }] },
 ];
 
 async function person(email: string, name: string) {

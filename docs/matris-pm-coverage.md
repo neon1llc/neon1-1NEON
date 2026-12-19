@@ -8,7 +8,7 @@ Totals: 103 cases. Fixture 1.5.0 held 64; 1.6.0 to 1.9.0 added 38; 1 are live ac
 
 | Role | Who | Notes |
 |---|---|---|
-| Super / operator | pradeep@neon1.tech, neon1llc@gmail.com | Sees every layout and Plan, plus the triage inbox, their own saved views, and the views shared with a project (who may change any shared view) |
+| Super / operator | pradeep@neon1.tech, neon1llc.test@gmail.com | Sees every layout and Plan, plus the triage inbox, their own saved views, and the views shared with a project (who may change any shared view) |
 | Client admin | Jorgeus Hittemi, Neil Dojj | Reads and changes everything in the client's projects; no triage inbox; sees the views shared with the project as tabs to open, read-only |
 | Client editor | Felicity Thise-Dojj, Lennon K | Changes work; reads Plan; sees shared views read-only |
 | Client viewer | Ines Calderon (added in 1.7.0) | Reads everything and changes nothing, shared views included. Before 1.7.0 no viewer could sign in: Sirus is suspended and Tank never joined |
