@@ -102,6 +102,7 @@
 - Chore: the layout pictures of the search palette are taken in the phone or desktop window itself, so a card above it growing by a pixel no longer moves the search box.
 - Chore: the layout checks sign in as the MATRIS people at their new test addresses (`matris.` tags), so the portal screens they open load again.
 - Chore: a newer push replaces the older checks on the same branch or pull request. The dev deploy already queues one at a time and production release is never cancelled.
+- The layout checks' copy of the site's shared stylesheets comes from the pinned `@neon1llc/tokens` package (`scripts/tokens.sh`) and is current with the site's, replacing the hand-pinned one.
 - Infrastructure comments and docs name the renamed repository, `neon1-aws-core`.
 
 - Terms of use 1.9 and privacy policy 4.2 match free invites, the approval confirmation, and removing neon1's access; new free accounts accept terms dated 2026-12-18.

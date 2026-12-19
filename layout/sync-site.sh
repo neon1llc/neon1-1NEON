@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # layout/sync-site.sh - Copy the shared site files the portal loads (styles, scripts, fonts) from a neon1-site checkout into
 # layout/site, so a check never depends on the live site. Run it after the site's shared files change.
+# The two stylesheets (neon1.css, doc.css) are the exception: scripts/tokens.sh copies them from the pinned @neon1llc/tokens package.
 # Usage: layout/sync-site.sh <path to neon1-site> [ref, default origin/dev]
 
 
@@ -11,7 +12,7 @@ ref=${2:-origin/dev}
 out="$(cd "$(dirname "$0")" && pwd)/site"
 public=src/app/public
 files=(
-  shared/neon1.css shared/doc.css shared/not-found.css shared/not-found.js shared/chat.css shared/chat.js
+  shared/not-found.css shared/not-found.js shared/chat.css shared/chat.js
   shared/rain.js shared/motion.js shared/page-index.js
   shared/mail/neon1-mark.png shared/mail/neon1-mark-mid.png shared/mail/neon1-mark-v6-mid.png
   fonts/figtree-latin-wght-normal.woff2 fonts/figtree-latin-wght-italic.woff2 fonts/OFL-Figtree.txt
@@ -25,4 +26,6 @@ for f in "${files[@]}"; do
   git -C "$site" show "$ref:$public/$f" > "$out/$f"
 done
 git -C "$site" rev-parse "$ref" > "$out/PIN"
+# neon1.css and doc.css come from the pinned @neon1llc/tokens package, not from the site checkout
+"$(dirname "$0")/../scripts/tokens.sh" sync
 echo "layout/site is neon1-site $(cat "$out/PIN")"
