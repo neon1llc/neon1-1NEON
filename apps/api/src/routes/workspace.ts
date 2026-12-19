@@ -340,6 +340,9 @@ export function workspaceRoutes(app: App, k: Kit) {
   app.get("/t/:tid/activity", async (c) => {
     need(c, "read");
     const op = who(c).actor.operator;
-    return c.json((await repo.listAudit(c.get("tenant").id, 100)).filter((a) => !a.to && (op || !neon1Only(a.action))));
+    // One person's own: what they did, and what was done to their account (Clients, docs/clients.md)
+    const person = c.req.query("user");
+    const all = (await repo.listAudit(c.get("tenant").id, person ? 1000 : 100)).filter((a) => !a.to && (op || !neon1Only(a.action)));
+    return c.json(person ? all.filter((a) => a.actorId === person || (a.target === person && /^account\./.test(a.action))).slice(0, 100) : all);
   });
 }

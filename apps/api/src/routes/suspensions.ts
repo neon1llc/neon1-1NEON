@@ -4,7 +4,7 @@
 // for recommissioning from the banner. A suspension never deletes anything.
 
 
-import { ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
+import { AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -19,7 +19,7 @@ import { isDev, neon1Only } from "../dev-guard.ts";
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Recommission requests live under one key, so super's list is one read
 const REQ_PK = "RECOMMISSION";
-const Note = z.object({ note: z.string().trim().max(400).optional() });
+const Note = AccessInput;
 
 
 /** When anyone but super last opened the portal in this organization (Member.lastSeenAt, kept by GET /me),
@@ -49,7 +49,7 @@ const freshClock = (tid: string, at: string): WriteOp => ({ put: { PK: `T#${tid}
 
 
 /** The suspension written on an organization: free accounts keep their older mark in step, which their
- * clock and Potentials sort by */
+ * clock and Clients sort by */
 function suspendOrg(t: Tenant, s: Suspension | undefined, by: string, at: string): Tenant {
   const prospect = t.prospect ? { ...t.prospect, suspendedAt: s ? s.at : undefined } : undefined;
   return { ...t, suspended: s, dormant: undefined, ...(prospect ? { prospect } : {}), version: t.version + 1, updatedAt: at, updatedBy: by };
@@ -119,9 +119,10 @@ export function suspensionRoutes(app: App, k: Kit) {
   app.post("/orgs/:tid/suspend", async (c) => {
     const t = await org(c);
     if (suspensionOf(t)) fail(409, "already", `${t.name} is already suspended.`);
-    const { note } = await body(c, Note).catch(() => ({ note: undefined }));
+    const { note, until } = await body(c, Note).catch(() => ({ note: undefined, until: undefined }));
     const at = now();
-    const next = suspendOrg(t, { at, why: "super", by: who(c).user.id, ...(note ? { note } : {}) }, who(c).user.id, at);
+    if (until && until <= at) fail(400, "until", "Pick a date in the future.");
+    const next = suspendOrg(t, { at, why: "super", by: who(c).user.id, ...(note ? { note } : {}), ...(until ? { until } : {}) }, who(c).user.id, at);
     const saved = await save(c, t, next, "access.suspended", `${t.name} was suspended`);
     await noticeSuspension(k, "suspension-org", t.id, t.test);
     return c.json(saved);
@@ -136,7 +137,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     return c.json(await save(c, t, next, "access.recommissioned", `${t.name} was recommissioned`, [freshClock(t.id, at), ...(await closeRequests(t.id, "org", undefined, "done", at))]));
   });
 
-  // Downgrade a client to a potential: free-account limits, listed in Potentials, its client ID kept for a
+  // Downgrade a client to a potential: free-account limits, listed as Free in Clients, its client ID kept for a
   // later promotion. The free-account clock never deletes it (prospect.ts quietDeletionDue)
   app.post("/orgs/:tid/downgrade", async (c) => {
     const t = await org(c);
@@ -162,8 +163,9 @@ export function suspensionRoutes(app: App, k: Kit) {
     if (!m || m.status === "deactivated") fail(404, "not_found", "That person isn't in this organization.");
     if (k.cfg.operatorEmails.includes(m.email.toLowerCase())) fail(409, "super", "super can't be suspended.");
     if (m.suspended) fail(409, "already", `${m.name || m.email} is already suspended.`);
-    const { note } = await body(c, Note).catch(() => ({ note: undefined }));
-    const s: Suspension = { at: now(), why: "super", by: who(c).user.id, ...(note ? { note } : {}) };
+    const { note, until } = await body(c, Note).catch(() => ({ note: undefined, until: undefined }));
+    if (until && until <= now()) fail(400, "until", "Pick a date in the future.");
+    const s: Suspension = { at: now(), why: "super", by: who(c).user.id, ...(note ? { note } : {}), ...(until ? { until } : {}) };
     await suspendAccount(k, t.id, m.userId, s, who(c).user.id, `${m.name || m.email} was suspended`);
     await noticeSuspension(k, "suspension-account", `${t.id}#${m.userId}`, t.test);
     return c.json({ ok: true });
@@ -180,7 +182,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     return c.json({ ok: true });
   });
 
-  // Everything suspended and every request, for Potentials: organizations, single accounts, open requests first
+  // Everything suspended and every request, for Clients: organizations, single accounts, open requests first
   app.get("/suspensions", async (c) => {
     check(can(who(c).actor, "read", undefined, "all"));
     const tenants = (await repo.listTenants()).filter((t) => !t.test);
@@ -226,7 +228,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     const what = ask.scope === "org" ? t.name : uid === user.id ? "their account" : `${r.userName}'s account`;
     await repo.table.write([{ put: { PK: REQ_PK, SK: `${t.id}#${r.id}`, ...r }, guard: { create: true } }, repo.auditOp({ tenantId: t.id, actorId: user.id, action: "recommission.requested", target: uid ?? t.id, summary: `${r.byName} asked to recommission ${what}: ${ask.reason.slice(0, 200)}` })]);
     // super hears at once, with the reason, the way assessment and call requests arrive; a failed email
-    // leaves the request in Potentials all the same
+    // leaves the request in Clients all the same
     const mail = factMail({
       kicker: "recommission request",
       title: `Recommission ${ask.scope === "org" ? t.name : r.userName}?`,
@@ -234,7 +236,7 @@ export function suspensionRoutes(app: App, k: Kit) {
       preheader: ask.reason.slice(0, 120),
       blocks: [["", ask.reason]],
       facts: [{ k: "Asked by", v: `${r.byName} (${user.email})` }, { k: "For", v: ask.scope === "org" ? "The organization" : uid === user.id ? "Their own account" : `${r.userName}'s account` }],
-      action: { label: "Open Potentials", url: `${k.cfg.publicUrl}/1NEON/all/prospects` },
+      action: { label: "Open Clients", url: `${k.cfg.publicUrl}/1NEON/all/clients` },
       why: "You're super in 1NEON, and someone suspended asked to be recommissioned.",
     });
     const subject = subjectOf("Recommission request", t.name);

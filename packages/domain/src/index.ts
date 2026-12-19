@@ -30,3 +30,4 @@ export * from "./trin.ts";
 export * from "./suspension.ts";
 export * from "./work.ts";
 export * from "./secrets.ts";
+export * from "./clients.ts";

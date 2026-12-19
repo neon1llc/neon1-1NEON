@@ -2315,20 +2315,6 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
 .prospect-note { border-color: var(--line-strong); background: var(--accent-soft); }
 /* The free account's note is followed by one card when the place-and-link question is asked */
 .prospect-note + .card { margin-top: var(--sp-4); }
-/* The operator's list: one card each, which stacks as it is on a phone */
-.signup-switch { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); margin-bottom: var(--sp-4); }
-/* One rhythm for every card here: its parts a --card-gap apart, none with a margin of its own */
-.prospect { --card-gap: var(--sp-3); margin-bottom: var(--sp-3); display: grid; gap: var(--card-gap); }
-.prospect > * { margin: 0; }
-.prospect-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-3); min-width: 0; }
-.prospect-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-1) var(--sp-3); }
-.prospect-head h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
-.prospect-people { margin: 0; overflow-wrap: anywhere; }
-.prospect-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; }
-.prospect-facts dt { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.prospect-facts dd { margin: 0; }
-.prospect-facts .wide { grid-column: 1 / -1; }
-.prospect-facts dd { overflow-wrap: anywhere; }
 /* A link that leaves neon1: the northeast arrow, nudged further northeast on hover */
 /* Drawn exactly as the site's (css/frame.css a.ext): .7em square, 2.2/16 stroke, .18em from the words, .02em above the baseline */
 /* Whole pixels, or the mark draws a pixel smaller or larger depending on where it lands */
@@ -3999,3 +3985,83 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
   .rp.rp-wrap > .rp-more { display: flex; grid-column: 3; grid-row: 1 / span 4; align-self: center; }
 }
 @media (pointer: coarse) { :root:root .form.cp input.cp-name { font-size: var(--fs-xl); } }
+
+
+/* --- All clients: Clients (pages/Clients.tsx) and Settings (pages/AllSettings.tsx), docs/clients.md ---------------
+   One grid with a subgrid row per organization, as .ptable: pick, organization, alerts, access, people, age, last
+   active, actions. On a phone each row is the name line, then the facts in one wrapping line */
+.ctable { display: grid; grid-template-columns: var(--hit) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .5fr) minmax(0, .5fr) minmax(0, .9fr) var(--hit); column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ctr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); }
+.ctr:first-child { border-top: 0; }
+.ctr.head { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.ctr.picked { background: var(--accent-soft); }
+@media (hover: hover) { .ctr:not(.head):not(.picked):hover { background: var(--accent-soft); } }
+.ct-pick { display: grid; place-items: center; min-height: var(--hit); }
+.ct-pick label { display: grid; place-items: center; width: var(--hit); height: var(--hit); cursor: pointer; }
+.ct-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.ct-org { display: grid; gap: var(--sp-1); min-width: 0; }
+.ct-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; }
+.ct-name > a { font-weight: 500; }
+.ct-fold { display: inline-grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
+.ct-fold:hover { color: var(--accent); }
+.tag-btn { background: none; cursor: pointer; }
+.tag-btn:hover { color: var(--accent); border-color: var(--accent); }
+.ct-hit { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-access.suspended { color: var(--amber); }
+.ct-access.off { color: var(--red); }
+.ct-more { display: grid; place-items: center; }
+.ct-detail { grid-column: 2 / -1; display: grid; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
+.ct-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--sp-2) var(--sp-4); margin: 0; }
+.ct-facts dt { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.ct-facts dd { margin: 0; }
+.ct-facts .wide { grid-column: 1 / -1; }
+.ct-people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--soft); }
+.ct-people li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-bottom: 1px solid var(--soft); }
+/* The round counts: red off track or late, amber at risk, accent asking neon1 */
+.alert-dots { display: inline-flex; gap: var(--sp-1); }
+.alert-dot { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
+.alert-dot.red { background: var(--red); }
+.alert-dot.amber { background: var(--amber); }
+.alert-dot.neon1 { background: var(--accent); color: var(--accent-ink); }
+/* The selection's actions, over the list while anything is picked (Primer's ActionBar) */
+.select-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow); }
+.select-bar b { margin-inline-end: var(--sp-2); font-size: var(--fs-sm); }
+.clients-asks { margin-bottom: var(--sp-4); }
+.clients-asks ul { list-style: none; margin: 0; padding: 0; }
+.clients-asks li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
+.clients-asks li > span:first-child { display: grid; gap: var(--sp-0); }
+.clients-ask-acts { display: flex; gap: var(--sp-2); flex: none; }
+.tags-line { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; }
+.person-activity { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.person-activity li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+.timer-list { display: grid; gap: 0; margin: 0 0 var(--sp-3); }
+.timer-list > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--soft); }
+.timer-list dd { display: grid; justify-items: end; margin: 0; text-align: end; }
+@media (max-width: 640px) {
+  /* A phone: the pick box, the name (with any alerts after its tags), and the menu on the first line; access,
+     people, and last active in even columns under it, so each fact sits at the same place on every row. Age is in
+     the details */
+  .ctable { display: block; }
+  .ctr.head > :not(.ct-pick, .ct-all) { display: none; }
+  .ctr.head { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-0); }
+  .ctr:not(.head) { grid-template-columns: var(--hit) repeat(4, minmax(0, 1fr)) var(--hit); column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; }
+  .ctr > .ct-pick { grid-area: 1 / 1; }
+  .ctr > .ct-org { grid-area: 1 / 2 / 2 / 6; min-width: 0; }
+  .ctr > .ct-more { grid-area: 1 / 6; }
+  .ctr > [role="cell"]:nth-child(4) { grid-area: 2 / 2; }
+  .ctr > [role="cell"]:nth-child(5) { grid-area: 2 / 3; }
+  .ctr > [role="cell"]:nth-child(6) { display: none; }
+  .ctr > [role="cell"]:nth-child(7) { grid-area: 2 / 4 / 3 / 7; }
+  .ctr > [role="cell"]:nth-child(3) { display: none; }
+  .ct-detail { grid-area: 3 / 2 / 4 / 7; min-width: 0; padding: 0 0 var(--sp-3); }
+  .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
+  .clients-asks li { flex-direction: column; align-items: stretch; }
+}
+.all-settings :is(.card, form) { justify-items: stretch; }
+.all-settings .field { width: 100%; }
+.all-settings .field { display: grid; gap: var(--sp-1); }
+.all-settings .field > span { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.all-settings .field :is(textarea, input) { width: 100%; }
+.all-settings .field input[type="datetime-local"] { max-width: 280px; }
+.all-settings .actions { display: flex; gap: var(--sp-2); }

@@ -12,6 +12,7 @@ import {
   Part as PartSchema,
   Project as ProjectSchema,
   Tenant as TenantSchema,
+  offText,
   type User,
 } from "@1neon/domain";
 import { Hono, type Context } from "hono";
@@ -45,6 +46,8 @@ import { meRoutes } from "./routes/me.ts";
 import { neoRoutes } from "./routes/neo.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
 import { orgRoutes } from "./routes/orgs.ts";
+import { clientAdminRoutes, clientRoutes } from "./routes/clients.ts";
+import { pauseGuard } from "./lib/pause.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
 import { workspaceRoutes } from "./routes/workspace.ts";
@@ -109,6 +112,10 @@ export function createApp(d: Deps) {
 
   // Stripe's webhook: public, and checked by Stripe's signature instead of the CSRF header or a sign-in
   const pay = stripeWebhook(app, k);
+
+  // Whether 1NEON is paused and sign-up is open, for the sign-in page, neon1.tech, and the admin console. Ahead of
+  // the CSRF layer, whose no-store header would undo its short public cache (routes/clients.ts)
+  clientRoutes(app, k);
 
   // CSRF: every state-changing call must carry a custom header (plus SameSite=Strict cookies)
   app.use("*", async (c, next) => {
@@ -187,6 +194,8 @@ export function createApp(d: Deps) {
 
   // --- Operator: organizations and the All clients view --------------------
   orgRoutes(app, k);
+  // --- Operator: Clients and Settings in All clients (docs/clients.md) -------
+  clientAdminRoutes(app, k);
   // --- Operator: prospects who signed themselves up, and the sign-up switch --
   prospectRoutes(app, k);
 
@@ -200,6 +209,9 @@ export function createApp(d: Deps) {
   // A suspended organization or account reads only, beyond asking to be recommissioned (lib/guards.ts)
   app.use("/t/:tid/*", suspensionGuard);
   app.use("/t/:tid", suspensionGuard);
+  // 1NEON paused as a whole: the same reads-only rule for everyone but neon1 (lib/pause.ts)
+  app.use("/t/:tid/*", pauseGuard(k));
+  app.use("/t/:tid", pauseGuard(k));
 
   /** Resolve :tid and the caller's access, or answer 404 for non-members (the operator may enter any) */
   async function loadTenant(c: Context<Env>, next: () => Promise<void>) {
@@ -209,6 +221,13 @@ export function createApp(d: Deps) {
     const access = member && member.status !== "deactivated" ? member.access : undefined;
     // neon1 enters any organization, except one whose admins removed neon1's access
     if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
+    // Turned off, the organization or this one account: nobody but neon1 opens it. An end that has passed
+    // counts as on, ahead of the hourly pass that clears it (routes/clients.ts liftDue)
+    if (!actor.operator) {
+      const live = (o?: { until?: string }) => o && (!o.until || o.until > new Date().toISOString());
+      if (live(tenant.off)) fail(403, "off", offText(tenant.off!, "org"));
+      if (member && live(member.off)) fail(403, "off", offText(member.off!, "account"));
+    }
     c.set("tenant", tenant);
     c.set("access", access);
     c.set("member", access ? member : undefined);

@@ -40,6 +40,7 @@ const COUNTER_KEEP_S = 2 * 24 * 60 * 60;
 // The pending sign-ups, one small partition the sweep reads whole, keyed by email
 export const SIGNUP_PK = "SIGNUP";
 // neon1's switch for sign-up, kept in the table so Pradeep can pause it from the portal
+import { activePause } from "../lib/pause.ts";
 export const SIGNUP_SWITCH = { PK: "CONFIG", SK: "SIGNUP" } as const;
 // Prospect numbers (NP-0001) have their own counter, so client numbers stay for clients
 const PROSPECT_COUNTER = { PK: "COUNTER", SK: "PROSPECTID" } as const;
@@ -110,7 +111,8 @@ export async function shortHash(s: string) {
 export async function signupOpen(k: Pick<Kit, "repo" | "cfg">) {
   if (!k.cfg.signup) return false;
   const row = await k.repo.table.get(SIGNUP_SWITCH.PK, SIGNUP_SWITCH.SK);
-  return !row?.paused;
+  // 1NEON paused as a whole closes sign-up too (lib/pause.ts)
+  return !row?.paused && !(await activePause(k));
 }
 
 

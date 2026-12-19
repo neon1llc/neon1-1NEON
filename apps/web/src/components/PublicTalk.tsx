@@ -26,8 +26,8 @@ export function PublicTalk({ org, me, demo, trin = false }: { org?: ChatOrg; me:
   const navigate = useNavigate();
   const pick = (o: ChatOrg) => navigate(`/o/${o.slug}?chat=1`);
   const chatOrg = org;
-  // In Potentials, the inbox lists potentials only
-  const only = loc.pathname.startsWith("/all/prospects") ? ("potential" as const) : undefined;
+  // In Clients filtered to Free, the inbox lists potentials only
+  const only = loc.pathname.startsWith("/all/clients") && new URLSearchParams(loc.search).get("kind") === "free" ? ("potential" as const) : undefined;
   const canTalk = me.operator || Boolean(org);
 
   // Add the tabs while this is mounted, in their order after Neo: Trin (inside one organization), then the chat

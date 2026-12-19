@@ -1,12 +1,12 @@
-// apps/web/src/pages/AllWorkflow.tsx - All clients: every organization's projects in one read-only
+// apps/web/src/pages/AllWorkflow.tsx - All clients' Projects: every organization's projects in one read-only
 // view. A plain list by client (Linear's and GitHub Projects' grouped lists: one row per project under
 // its group's heading, what needs attention first), or every project on one board.
 
 
 import { type Health, type Layer, isClosed, isOwnOrg, waitingOn } from "@1neon/domain";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Board, PHASE_LANES, inPhases } from "../components/Board.tsx";
 import { ListWait } from "../components/ListWait.tsx";
 import { FilterBar } from "../components/FilterBar.tsx";
@@ -14,9 +14,7 @@ import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { BoardZoom } from "../components/BoardZoom.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
-import { Dialog, Empty, HEALTH_LABEL, inStageFor, LAYERS, layerFromSlug, layerName, layerSlug, SelectTitle, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
-import { api } from "../lib/api.ts";
-import { problem, useSubmit } from "../lib/hooks.ts";
+import { Empty, HEALTH_LABEL, inStageFor, LAYERS, layerFromSlug, layerName, layerSlug, SelectTitle, Standing, Target, WaitingOn, worstFirst } from "../components/ui.tsx";
 import { prefs } from "../lib/prefs.ts";
 import { read } from "../lib/reads.ts";
 import { projectZoom } from "../lib/zoom.ts";
@@ -27,52 +25,13 @@ import type { AllProjects } from "../lib/types.ts";
 const VIEW_KEY = "1neon.projects.view";
 
 
-// A new organization with neon1 as its only person. Name only; the address follows from it. Nobody is
-// emailed or invited: People is where invitations go out, whenever neon1 chooses. References: Linear's and
-// GitHub's create dialogs (one required field, the rest later) and Slack's "create a workspace" (private until invited)
-function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const qc = useQueryClient();
-  const nav = useNavigate();
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
-  const [pending, run] = useSubmit();
-  const create = (e: React.FormEvent) => {
-    e.preventDefault();
-    void run(async () => {
-      setError("");
-      try {
-        const t = await api<{ slug: string }>("/orgs", { method: "POST", body: { name: name.trim() } });
-        await Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: ["all-projects"] })]);
-        setName("");
-        onClose();
-        nav(`/o/${t.slug}/workspace`);
-      } catch (x) {
-        setError(problem(x));
-      }
-    });
-  };
-  return (
-    <Dialog open={open} onClose={onClose} label="New organization" className="ask">
-      <h2>New organization</h2>
-      <form onSubmit={create}>
-        <label htmlFor="org-name">Name</label>
-        <input id="org-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoComplete="off" autoFocus />
-        {error && <p className="warn" role="alert">{error}</p>}
-        <div className="actions">
-          <button className="btn btn-primary" disabled={pending || !name.trim()}>{pending ? "Creating…" : "Create"}</button>
-          <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
-        </div>
-      </form>
-    </Dialog>
-  );
-}
-
-
 // The operator's read-only board across every client, refreshed every 30 seconds
 export function AllWorkflow() {
-  const [adding, setAdding] = useState(false);
-  const all = useQuery({ queryKey: ["all-projects"], queryFn: () => read<AllProjects>("/all/projects", { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
   const [params, setParams] = useSearchParams();
+  // Test organizations (the replayed cases) show only when asked, kept in the address (?test=1)
+  const test = params.get("test") === "1";
+  const setTest = (on: boolean) => setParams((now) => { const next = new URLSearchParams(now); if (on) next.set("test", "1"); else next.delete("test"); return next; }, { replace: true });
+  const all = useQuery({ queryKey: ["all-projects", test], queryFn: () => read<AllProjects>(`/all/projects${test ? "?test=1" : ""}`, { orgs: "array", projects: "array", stages: "array" }), refetchInterval: 30_000 });
   const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
   // A list by client or one combined board. The last one picked on any list of projects opens, and ?view=board in a link wins
   const asked = (["list", "board"] as const).find((v) => v === params.get("view"));
@@ -91,7 +50,7 @@ export function AllWorkflow() {
   // The phase too, kept in the address (?layer=needs), so the filter that is on is always on screen
   const setPhase = (v: string) => setParams((now) => { const next = new URLSearchParams(now); if (v === "all") next.delete("layer"); else next.set("layer", layerSlug(v as Layer)); return next; }, { replace: true });
   const clear = phaseFilter || health !== "all" ? () => setParams((now) => { const next = new URLSearchParams(now); next.delete("layer"); next.delete("health"); return next; }, { replace: true }) : undefined;
-  useTopBar(<span>All clients</span>, []);
+  useTopBar(<span>Projects</span>, []);
   // Nothing renders from the data while the gate shows loading or a failure
   const wait = gate([all]);
   const raw = wait ? undefined : all.data;
@@ -112,8 +71,7 @@ export function AllWorkflow() {
     <>
       {/* Archived projects and inactive organizations are left out; closed projects stay */}
       <div className="page-head">
-        <h1 className="page-title">All clients</h1>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setAdding(true)}>New organization</button>
+        <h1 className="page-title">Projects</h1>
         {/* Two plain toggle buttons, as on Projects: Tab reaches each, Enter or Space picks it */}
         <div className="switch" role="group" aria-label="View">
           <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
@@ -133,8 +91,8 @@ export function AllWorkflow() {
           <option value="all">Any health</option>
           {(["off_track", "at_risk", "on_track", "not_started"] as const).map((h) => <option key={h} value={h}>{HEALTH_LABEL[h]}</option>)}
         </select>
+        <button type="button" className="chip" aria-pressed={test} data-on={test || undefined} onClick={() => setTest(!test)}>Show test</button>
       </FilterBar>
-      <NewOrg open={adding} onClose={() => setAdding(false)} />
       <Stale reads={[all]} />
       {wait && all.data === undefined && !all.isError && view === "list" ? <ListWait all heads={["Project", "Phase and lane", "Health", "Waiting on", "Target"]} /> : wait}
       {data && data.projects.length === 0 && (view === "board" || clear || data.orgs.length === 0) && <Empty text={clear ? "No project matches." : "No projects in any organization yet."} action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />}

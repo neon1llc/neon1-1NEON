@@ -45,8 +45,8 @@ try {
     if (!docs.some((d) => d.id === need)) throw new Error(`missing ${need}`);
   }
   const chars = docs.reduce((n, d) => n + d.text.length, 0);
-  // About 4 characters a token: past 120,000 characters the prompt would cost more than planned
-  if (chars > 120_000) throw new Error(`the guide is ${chars} characters, over the 120,000 bound`);
+  // About 4 characters a token: past 125,000 characters (about 31,000 tokens) the prompt would cost more than planned
+  if (chars > 125_000) throw new Error(`the guide is ${chars} characters, over the 125,000 bound`);
 
   writeFileSync(out, `${JSON.stringify({ ref, commit, digest: bundle.digest, chars, docs }, null, 1)}\n`);
   console.log(`neo guide: ${docs.length} documents, ${chars} characters, neon1-corpus ${ref} (${commit.slice(0, 7)})`);

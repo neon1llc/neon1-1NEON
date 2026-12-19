@@ -3,7 +3,7 @@
 
 
 import { keys } from "../store/repo.ts";
-import { cleanName, nameProblem, UpdateMeInput, type Member, type Tenant, type User } from "@1neon/domain";
+import { cleanName, nameProblem, offText, UpdateMeInput, type Member, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { failFields } from "../lib/vet.ts";
 import { assurance } from "../lib/assurance.ts";
@@ -57,7 +57,13 @@ export function meRoutes(app: App, k: Kit) {
       trin: Boolean(d.trin),
       orgs: tenants
         .filter((t) => t.status === "active")
-        .map((t) => ({ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, access: actor.operator ? "admin" : accessBy.get(t.id) }))
+        .map((t) => {
+          // Turned off for this person (the organization or their own account): it still lists, and opening it says so
+          const mine = active.find((m) => m.tenantId === t.id);
+          const live = (o?: { until?: string }) => Boolean(o && (!o.until || o.until > new Date().toISOString()));
+          const off = actor.operator ? undefined : live(t.off) ? offText(t.off!, "org") : live(mine?.off) ? offText(mine!.off!, "account") : undefined;
+          return { id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, access: actor.operator ? "admin" : accessBy.get(t.id), ...(off ? { off } : {}), ...(actor.operator && t.test ? { test: true } : {}) };
+        })
         .sort((a, b) => a.clientId.localeCompare(b.clientId)),
     });
   });

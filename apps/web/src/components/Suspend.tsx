@@ -11,7 +11,7 @@ import { useState } from "react";
 import { api } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
-import { ago, Dialog, useAsk, useToast } from "./ui.tsx";
+import { ago, dateLabel, Dialog, useAsk, useToast } from "./ui.tsx";
 import { Act } from "./Act.tsx";
 
 
@@ -19,7 +19,7 @@ import { Act } from "./Act.tsx";
 interface OpenAsk { id: string; scope: "org" | "account"; userId?: string; userName?: string; byName: string; at: string }
 
 
-/** Ask to recommission: the reason is required, and super reads it in Potentials */
+/** Ask to recommission: the reason is required, and super reads it in Clients */
 export function AskDialog({ open, onClose, tid, scope, userId, whose }: { open: boolean; onClose: () => void; tid: string; scope: "org" | "account"; userId?: string; whose: string }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -125,6 +125,7 @@ export function SuspendBar({ tid, name, s, operator, admin, me }: { tid: string;
     <div className="readonly-bar suspend-bar" role="status">
       <strong>Suspended.</strong>
       <span>{suspendText(s)}</span>
+      {s.until && <span>Ends {dateLabel(s.until.slice(0, 10))}.</span>}
       {operator && <Act icon={ShieldCheck} label="Recommission" run={() => void recommission()} />}
       {!operator && mine && <span>Asked {ago(mine.at)}.</span>}
       {!operator && !mine && can && <Act icon={RotateCcw} label="Ask to recommission" run={() => setAsking(true)} />}

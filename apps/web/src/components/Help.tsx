@@ -40,7 +40,7 @@ interface Guide {
 
 
 // The pages that have guidance; every signed-in route maps to one
-export type PageKey = "home" | "projects" | "project" | "newproject" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "prospects" | "needs" | "execute" | "observe" | "normalize";
+export type PageKey = "home" | "projects" | "project" | "newproject" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "clients" | "allsettings" | "needs" | "execute" | "observe" | "normalize";
 
 
 // The words come from neon1-corpus (corpus/1neon/page-help.md) through scripts/help.mjs. The tours point at
@@ -54,8 +54,8 @@ export const FREE: Partial<Record<PageKey, { purpose?: string; howto: string[] }
 /** The guide for the page at this path */
 export function pageKey(path: string): PageKey {
   if (path.startsWith("/all/me")) return "me";
-  if (path.startsWith("/all/contact")) return "contact";
-  if (path.startsWith("/all/prospects")) return "prospects";
+  if (path.startsWith("/all/clients") || path.startsWith("/all/prospects")) return "clients";
+  if (path.startsWith("/all/settings")) return "allsettings";
   if (path.startsWith("/all")) return "all";
   if (path.startsWith("/me")) return "me";
   if (path.startsWith("/contact")) return "contact";
@@ -235,7 +235,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
           <button className="btn btn-ghost" onClick={welcomeTour}>Full tour</button>
         </div>
         <ul className="howto">{g.howto.map((h) => <li key={h}>{h}</li>)}</ul>
-        <p className="small muted"><Link to="/faqs" onClick={() => setSheet(false)}>FAQs</Link> · <Link to={loc.pathname.startsWith("/all/") ? "/all/contact" : "/contact"} onClick={() => setSheet(false)}>Contact neon1</Link> · <Link to="/example" onClick={() => setSheet(false)}>Sample project</Link> · <a href="/1NEON/live">Walkthrough</a></p>
+        <p className="small muted"><Link to="/faqs" onClick={() => setSheet(false)}>FAQs</Link> · {!loc.pathname.startsWith("/all") && <><Link to="/contact" onClick={() => setSheet(false)}>Contact neon1</Link> · </>}<Link to="/example" onClick={() => setSheet(false)}>Sample project</Link> · <a href="/1NEON/live">Walkthrough</a></p>
       </Dialog>
       {/* First sign-in: offer the tour, with remind-me and skip */}
       <Dialog open={welcome} onClose={() => setWelcome(false)} label="Welcome to 1NEON">

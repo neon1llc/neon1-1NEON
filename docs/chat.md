@@ -50,7 +50,7 @@ Rules for the screen: no explanatory copy (the controls explain themselves), one
 
 ## Sending and drafts
 
-A message saves the moment Send is pressed (Enter sends, Shift Enter adds a line, as in Neo). What is typed and not sent is kept on the device in local storage (`1neon.chat.draft.<organization>`, listed in the cookie notice) and cleared once a send is accepted, so closing the page or locking a phone loses nothing. Earlier versions of an edited message are shown to neon1 only; everyone sees that it was edited. For super, the panel's inbox lists organizations that wrote, with new counts, then every other one under "No messages yet", with a search; in Potentials it lists potentials only. Choosing one opens that organization's own page (`/o/<slug>?chat=1`), so each browser tab keeps its own organization.
+A message saves the moment Send is pressed (Enter sends, Shift Enter adds a line, as in Neo). What is typed and not sent is kept on the device in local storage (`1neon.chat.draft.<organization>`, listed in the cookie notice) and cleared once a send is accepted, so closing the page or locking a phone loses nothing. Earlier versions of an edited message are shown to neon1 only; everyone sees that it was edited. For super, the panel's inbox lists organizations that wrote, with new counts, then every other one under "No messages yet", with a search; in Clients filtered to Free it lists potentials only. Choosing one opens that organization's own page (`/o/<slug>?chat=1`), so each browser tab keeps its own organization.
 
 ## Alerts
 
