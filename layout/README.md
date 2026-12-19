@@ -26,5 +26,5 @@ Run `npm run layout:build` first. Narrow a run with `--only <regex>`, `--screens
 ## Keeping it complete
 
 - A new screen or state gets a line in `cases.mjs`.
-- After neon1.tech's shared styles, scripts, or fonts change, run `layout/sync-site.sh <path to neon1-site>`. `site/PIN` is the neon1-site commit they came from.
+- After neon1.tech's shared styles, scripts, or fonts change, run `layout/sync-site.sh <path to neon1-site>`. `site/PIN` is the neon1-site commit they came from. `site/shared/neon1.css` and `doc.css` are the exception: they come from the pinned `@neon1llc/tokens` package (`scripts/tokens.sh sync`; the pin is in `tokens/package.json`).
 - Neo's panel is neon1.tech's own and is checked there.
