@@ -11,7 +11,7 @@ import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 
 
-const OPS = ["pradeep@neon1.tech", "neon1llc@gmail.com"];
+const OPS = ["pradeep@neon1.tech", "neon1llc.test@gmail.com"];
 const as = (key: string) => matrisEmail(OPS[1]!, PEOPLE.find((p) => p.key === key)!.tag);
 let repo: Repo;
 let app: ReturnType<typeof createApp>;

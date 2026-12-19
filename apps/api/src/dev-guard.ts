@@ -12,12 +12,18 @@ import type { Directory, Mailer } from "./services.ts";
 export const isDev = (cfg: Pick<Config, "env">) => cfg.env === "dev";
 
 
-/** Someone dev may sign in, mail, or create an account for: an operator, or any neon1.tech address */
+/**
+ * neon1's own test inbox (Pradeep, 2026-12-18): every test organization's people are plus-addresses of it
+ * (neon1llc.test+cedarrun.mellis@gmail.com), so their mail and codes land with neon1. Never an operator
+ */
+export const TEST_INBOXES = ["neon1llc.test@gmail.com"];
+
+/** Someone dev may sign in, mail, or create an account for: an operator, a neon1.tech address, or the test inbox */
 export function neon1Only(cfg: Pick<Config, "operatorEmails">, email: string) {
   const e = email.trim().toLowerCase();
   // An operator's plus-address (neon1llc+free@gmail.com) is theirs too: it lands in the same inbox
   const bare = e.replace(/\+[^@]*@/, "@");
-  return cfg.operatorEmails.includes(e) || cfg.operatorEmails.includes(bare) || e.endsWith("@neon1.tech");
+  return cfg.operatorEmails.includes(e) || cfg.operatorEmails.includes(bare) || TEST_INBOXES.includes(bare) || e.endsWith("@neon1.tech");
 }
 
 

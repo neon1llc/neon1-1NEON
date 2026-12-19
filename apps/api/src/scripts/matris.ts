@@ -15,7 +15,7 @@ import { Repo } from "../store/repo.ts";
 
 // The only targets this script writes to
 const TO = { table: "1neon-dev", docs: "neon1-1neon-docs-dev", pool: "us-east-1_esCtB0X3J" };
-const OPERATORS = ["pradeep@neon1.tech", "neon1llc@gmail.com"];
+const OPERATORS = ["pradeep@neon1.tech", "neon1llc.test@gmail.com"];
 if (!TO.table.endsWith("-dev") || !TO.docs.endsWith("-dev")) throw new Error("matris: target must be dev");
 if (!process.argv.includes("--yes")) {
   console.log(`MATRIS ${MATRIS_VERSION}: this deletes and rebuilds the MATRIS organization in ${TO.table} and s3://${TO.docs}. Nothing else is touched. Add --yes.`);

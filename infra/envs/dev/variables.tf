@@ -18,7 +18,7 @@ variable "zone_id" {
 variable "operator_emails" {
   description = "Comma-separated emails with the neon1 operator role."
   type        = string
-  default     = "pradeep@neon1.tech,neon1llc@gmail.com"
+  default     = "pradeep@neon1.tech,neon1llc.test@gmail.com"
 }
 
 
