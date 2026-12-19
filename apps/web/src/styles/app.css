@@ -4009,6 +4009,8 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .tag-btn { background: none; cursor: pointer; }
 .tag-btn:hover { color: var(--accent); border-color: var(--accent); }
 .ct-hit { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Results stack one per line, so on a touch screen each line is a whole 44px row and the row is the press */
+@media (pointer: coarse) { .ct-hit:has(> a) { position: relative; line-height: var(--hit); } .ct-hit > a::after { content: ""; position: absolute; inset: 0; } }
 .ct-access.suspended { color: var(--amber); }
 .ct-access.off { color: var(--red); }
 .ct-more { display: grid; place-items: center; }

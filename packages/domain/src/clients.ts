@@ -130,7 +130,7 @@ export interface ClientHit { id: string; where: string; text: string; href?: str
  * with a new edition of that page, so Settings shows it locked with its source */
 export interface Timer { id: string; group: "Free accounts" | "Clients" | "Decisions and requests" | "Agreement"; label: string; value: string; stated?: string }
 
-const days = (xs: readonly number[], unit = "days") => `${xs.join(", ").replace(/, (\d+)$/, " and $1")} ${unit}`;
+const days = (xs: readonly number[], unit = "days") => `${xs.length > 2 ? `${xs.slice(0, -1).join(", ")}, and ${xs.at(-1)}` : xs.join(" and ")} ${unit}`;
 
 export const TIMERS: Timer[] = [
   { id: "free-checkins", group: "Free accounts", label: "Check-in emails after the last change", value: days(PROSPECT_NUDGE_DAYS), stated: "Privacy policy" },

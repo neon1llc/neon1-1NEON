@@ -57,6 +57,9 @@ export function headFor(pathname: string): Head {
 // "/o/acme/projects/PRJ-1" is Projects; "/me" is Profile
 function sectionOf(rest: string) {
   const parts = rest.split("/").filter(Boolean);
+  // All clients' own pages carry their name before the area's: "Clients · All clients"
+  const ALL: Record<string, string> = { workflow: "Projects", clients: "Clients", settings: "Settings" };
+  if (parts[0] === "all" && parts[1] && ALL[parts[1]]) return `${ALL[parts[1]]} · All clients`;
   const key = parts[0] === "o" ? parts[2] : parts[0] === "all" && parts[1] === "me" ? "me" : parts[0];
   return key ? SECTIONS[key] : undefined;
 }

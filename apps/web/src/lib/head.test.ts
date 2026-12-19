@@ -34,6 +34,13 @@ describe("headFor", () => {
     for (const p of paths) expect(headFor(p).description.length).toBeGreaterThan(20);
   });
 
+  it("names All clients' pages apart from an organization's", () => {
+    expect(headFor("/1NEON/all/clients").title).toBe("Clients · All clients · 1NEON");
+    expect(headFor("/1NEON/all/settings").title).toBe("Settings · All clients · 1NEON");
+    expect(headFor("/1NEON/all/workflow").title).toBe("Projects · All clients · 1NEON");
+    expect(headFor("/1NEON/o/a/settings").title).toBe("Settings · 1NEON");
+  });
+
   it("credits the knowledge center's copy of each policy", () => {
     for (const p of ["privacy", "terms", "cookies"]) expect(headFor(`/1NEON/${p}`).canonical).toBe(`https://neon1.tech/knowledge/policies/${p}/`);
   });
