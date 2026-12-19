@@ -8,6 +8,15 @@ import type { Case } from "./schema.ts";
 export interface Finding { case: string; level: "error" | "warn"; seq?: number; message: string }
 
 const COUNTS: Record<string, [number, number]> = { simple: [80, 150], involved: [200, 350], "very involved": [400, 700], chaos: [500, 800] };
+// Below these a case can't hold a whole engagement, whatever its tier
+const FLOOR: Record<string, { events: number; comments: number }> = { simple: { events: 60, comments: 8 }, involved: { events: 150, comments: 25 }, "very involved": { events: 300, comments: 60 }, chaos: { events: 350, comments: 70 } };
+// The contract steps every engagement reaches: a call to each, or an event that says why 1NEON can't (a gap)
+const STEPS: [string, RegExp][] = [
+  ["proposal or quote", /\/(proposals|quote)(\/|$)/],
+  ["approval", /\/(approve|approve-change|agree)$/],
+  ["invoice", /invoices?/],
+  ["handover or acceptance", /\/(handover\/accept|accept)$/],
+];
 const PLACEHOLDERS = /\b(john doe|jane doe|acme|example corp|lorem|ipsum|foo|bar baz|tbd|etc\.)/i;
 const BANNED = /\b(robust|seamless(ly)?|leverag(e|es|ed|ing)|various)\b/i;
 
@@ -77,12 +86,33 @@ export function checkCase(c: Case): Finding[] {
     for (const s of h.sources) s.facts.forEach((_f, n) => { if (!cited.has(`${s.id}:${n + 1}`)) err(`${s.id}:${n + 1} is never cited`); });
     if (sourced < Math.ceil(events.length / 8)) err(`only ${sourced} of ${events.length} events cite a source (need 1 in 8)`);
   }
+  // Generated filler shows as clockwork times and templated lines; real logs have neither
+  const floor = FLOOR[h.tier]!;
+  if (!h.draft && events.length < floor.events) err(`${events.length} events; a ${h.tier} case needs at least ${floor.events}`);
+  const onHour = events.filter((e) => e.at.slice(14, 16) === "00").length;
+  if (events.length >= 20 && onHour / events.length > 0.35) err(`${Math.round((100 * onHour) / events.length)}% of events fall exactly on the hour; real activity doesn't`);
+  const gaps = events.slice(1).map((e, i) => Date.parse(e.at) - Date.parse(events[i]!.at));
+  const common = Math.max(0, ...[...count(gaps).values()]);
+  if (gaps.length >= 20 && common / gaps.length > 0.25) err("over a quarter of the events are the same interval apart; times look generated");
+  const worldList = events.flatMap((e) => (e.world ? [{ seq: e.seq, text: e.world }] : []));
+  const skeletons = count(worldList.map((w) => skeleton(w.text)));
+  for (const [shape, n] of skeletons) if (n >= 3 && shape.split(" ").length >= 4) err(`${n} world lines share the template "${shape}"`);
+  const titles = events.flatMap((e) => {
+    const b = e.call?.body as { title?: unknown } | undefined;
+    return typeof b?.title === "string" ? [b.title] : [];
+  });
+  for (const [shape, n] of count(titles.map(skeleton))) if (n >= 3 && shape.split(" ").length >= 3) err(`${n} item titles share the template "${shape}"`);
+  for (const [name, re] of STEPS) {
+    const reached = events.some((e) => (e.call && re.test(e.call.path)) || (e.fit === "gap" && re.test(`/${(e.want ?? "").toLowerCase()}`)));
+    if (!reached && !h.draft) err(`never reaches the ${name} step (call it, or record the gap)`);
+  }
   if (events.length && access / events.length > 0.4) err(`access-tier events are ${Math.round((100 * access) / events.length)}% (max 40%)`);
   const [lo, hi] = COUNTS[h.tier]!;
   if (events.length < lo || events.length > hi) warn(`${events.length} events; ${h.tier} cases usually run ${lo} to ${hi}`);
 
   // Comments: real words, never near-copies of each other
   const comments = commentsOf(c);
+  if (!h.draft && comments.length < floor.comments) err(`${comments.length} comments; a ${h.tier} case needs at least ${floor.comments}`);
   comments.forEach((x, i) => {
     if (x.text.split(/\s+/).length < 4) err("comment under four words", x.seq);
     if (PLACEHOLDERS.test(x.text)) err("placeholder wording in a comment", x.seq);
@@ -121,4 +151,18 @@ function overlap(a: string, b: string) {
   let n = 0;
   for (const w of A) if (B.has(w)) n++;
   return n / Math.min(A.size, B.size);
+}
+
+/** How many times each value occurs */
+function count<T>(xs: T[]) {
+  const m = new Map<T, number>();
+  for (const x of xs) m.set(x, (m.get(x) ?? 0) + 1);
+  return m;
+}
+
+/** A line with its specific words taken out: the fixed words of a template, in order */
+function skeleton(text: string) {
+  const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+  const glue = new Set(["records", "after", "the", "scheduled", "review", "leaves", "a", "specific", "note", "about", "reviews", "from", "her", "his", "their", "opens", "updates", "adds", "on", "for", "to", "and", "in", "of", "with", "posts", "marks", "as", "done"]);
+  return words.filter((w) => glue.has(w)).join(" ");
 }
