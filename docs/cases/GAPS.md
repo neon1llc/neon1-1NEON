@@ -1,6 +1,6 @@
 # Case replay gaps
 
-953 non-native events across 69 cases, in 339 groups, most common first.
+1022 non-native events across 70 cases, in 359 groups, most common first.
 
 ## GET /t/:id/projects/:id not recorded: project.opened_sensitive (156)
 
@@ -18,7 +18,7 @@
 - CSW-E03 #111 gap: Write project.opened_sensitive in the audit tier whenever anyone opens a project flagged pii, phi, or payment.
 - and 144 more
 
-## GET /me not recorded: member.signedin (104)
+## GET /me not recorded: member.signedin (148)
 
 - BLK-E01 #9 gap: Record the operator's return to the client workspace as member.signedin.
 - BLK-E01 #19 gap: Identify Pradeep's sign-in before reviewing the shop records.
@@ -32,9 +32,9 @@
 - CSW-E08 #470 gap
 - CSW-E08 #533 gap
 - WFA-E01 #1 gap: Record the operator’s sign-in before the first organization exists.
-- and 92 more
+- and 136 more
 
-## GET /t/:id/projects/:id not recorded: project.viewed (99)
+## GET /t/:id/projects/:id not recorded: project.viewed (100)
 
 - BLK-E01 #10 gap: Show Jo the operator's project read in the audit trail.
 - BLK-E01 #32 gap: Keep the operator's read of the approved scope in Jo's audit history.
@@ -48,9 +48,9 @@
 - BLK-E04 #6 gap: Write project.viewed in the audit tier whenever super opens a client's project, so the church can see when neon1 looked.
 - BLK-E04 #75 gap: Write project.viewed in the audit tier whenever super opens a client's project.
 - BLK-E04 #291 gap: Write project.viewed in the audit tier whenever super opens a client's project.
-- and 87 more
+- and 88 more
 
-## GET /t/:id/agreement not recorded: agreement.opened (62)
+## GET /t/:id/agreement not recorded: agreement.opened (63)
 
 - BLK-E01 #28 gap: Record which edition Jo opened before signing.
 - BLK-E03 #49 gap: Log which edition the signer opened before signing: agreement.opened, with who and when.
@@ -64,9 +64,9 @@
 - CSW-E04 #103 gap: Write agreement.opened, with who and when, in the audit tier when someone opens the agreement.
 - CSW-E05 #103 gap: Write agreement.opened, with who and when, in the audit tier when someone opens the agreement.
 - CSW-E06 #86 gap: Write agreement.opened in the audit tier when someone opens the service agreement, with the edition and hash shown.
-- and 50 more
+- and 51 more
 
-## PATCH /t/:id/projects/:id/invoices/:id not recorded: invoice.updated (49)
+## PATCH /t/:id/projects/:id/invoices/:id not recorded: invoice.updated (51)
 
 - BLK-E03 #161 gap: Draft the final invoice with every approved change as its own line, and write invoice.updated with who changed which lines and the totals before and after.
 - BLK-E04 #292 gap: Draft the final invoice with every approved change as its own line, and write invoice.updated with who changed which lines and the totals before and after.
@@ -80,7 +80,7 @@
 - CSW-E07 #538 gap: Let an invoice line point to an agreed change and carry the client's PO number as its own field.
 - WFA-E04 #109 gap: Write invoice.updated when a draft's lines, note or terms change, with who changed it.
 - WFA-E04 #336 gap: Put approved changes into the closing draft that handover creates, and write invoice.updated when a draft's lines change.
-- and 37 more
+- and 39 more
 
 ## POST /t/:id/projects/:id/pages/main/sync not recorded: page.updated (42)
 
@@ -313,6 +313,11 @@
 
 - CDA-E01 #53 gap
 - CDA-E01 #69 gap
+
+## POST /t/:id/projects/:id/items not recorded: task.assigned (2)
+
+- CDA-E03 #67 gap: Write task.assigned for every assignee, including neon1's engineer, so the activity feed shows who owns each task.
+- NET-E09 #61 gap
 
 ## GET /t/:id/projects/:id/contract not recorded: page.viewed (2)
 
@@ -846,10 +851,6 @@
 
 - CDA-E03 #52 gap: Email the sponsor about every neon1 chat message that announces a change to their account, until they have opened the chat.
 
-## POST /t/:id/projects/:id/items not recorded: task.assigned (1)
-
-- CDA-E03 #67 gap: Write task.assigned for every assignee, including neon1's engineer, so the activity feed shows who owns each task.
-
 ## PATCH /t/:id/projects/:id/items/:id The reading is one number, so the four parts of April's bill sit in a typed note (1)
 
 - CDA-E03 #171 workaround: Let a metric reading carry parts that add up to its value, and attach the source file.
@@ -1257,6 +1258,86 @@
 ## POST /t/:id/projects/:id/invoices The fixed price, what has been billed and the balance are worked out by hand and (1)
 
 - NET-E08 #623 workaround: Show the fixed price, what has been billed and the balance left when drafting a final invoice
+
+## no call: Record RF readings by floor-plan location, device and timestamp with repeat surv (1)
+
+- NET-E09 #47 gap: Record RF readings by floor-plan location, device and timestamp with repeat survey comparison.
+
+## POST /t/:id/projects/:id/items Detailed serial, firmware and port relationships remain in the client's inventor (1)
+
+- NET-E09 #48 workaround
+
+## POST /t/:id/docs expected 201, got 400: Files can only answer a "file needed" item, a purchase, o (1)
+
+- NET-E09 #92 gap: Attach a cable-trace CSV directly to its task so the report remains discoverable from that task.
+
+## POST /t/:id/docs Upload the trace to project Files after the task attachment is rejected. (1)
+
+- NET-E09 #93 workaround
+
+## POST /t/:id/docs The clearance is uploaded against the landlord file request. The related signoff (1)
+
+- NET-E09 #114 workaround
+
+## PATCH /t/:id/projects/:id/items/:id Milo attaches external consent and marks the signoff done; it cannot bind Evelyn (1)
+
+- NET-E09 #116 workaround
+
+## POST /t/:id/docs Design evidence lives in project Files because the design task cannot take a fil (1)
+
+- NET-E09 #122 workaround
+
+## no call: Track temporary equipment access, named owner, expiration, and revocation eviden (1)
+
+- NET-E09 #156 gap: Track temporary equipment access, named owner, expiration, and revocation evidence without storing the credential itself.
+
+## POST /t/:id/docs Renewed insurance is attached to the landlord file request, with signoff corresp (1)
+
+- NET-E09 #175 workaround
+
+## POST /t/:id/docs Approved route sketch goes in project Files; the change cannot hold a document l (1)
+
+- NET-E09 #191 workaround
+
+## POST /t/:id/docs Call sample sheet goes in Observe Files. There is no attachment on the metric it (1)
+
+- NET-E09 #247 workaround
+
+## POST /t/:id/docs Ground floor room results are stored in project Files; the batch task cannot hol (1)
+
+- NET-E09 #275 workaround
+
+## POST /t/:id/docs Upstairs room and port results live in project Files rather than on the batch ta (1)
+
+- NET-E09 #289 workaround
+
+## POST /t/:id/docs Redacted register is delivered through project Files because the handover step c (1)
+
+- NET-E09 #335 workaround
+
+## PATCH /t/:id/projects/:id/items/:id Inventory is a file attached to a general item. Room, hardware, warranty and por (1)
+
+- NET-E09 #338 workaround
+
+## POST /t/:id/docs Text guide is saved in project Files. The runbook item has no direct file attach (1)
+
+- NET-E09 #346 workaround
+
+## no call: Attach time-correlated external power, controller and camera service evidence to (1)
+
+- NET-E09 #354 gap: Attach time-correlated external power, controller and camera service evidence to an incident without copying secrets.
+
+## PATCH /t/:id/projects/:id/items/:id not recorded: purchase.updated (1)
+
+- NET-E09 #380 gap
+
+## POST /t/:id/docs Monthly care report is uploaded to project Files; the care item cannot hold its  (1)
+
+- NET-E09 #414 workaround
+
+## no call: Record the browser-composed export as one audit-tier export.downloaded event whe (1)
+
+- NET-E09 #421 gap: Record the browser-composed export as one audit-tier export.downloaded event when the archive finishes.
 
 ## POST /t/:id/docs expected 201, got 400: size: Too big: expected number to be <=104857600 (1)
 
