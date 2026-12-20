@@ -80,6 +80,26 @@ export class DynamoTable implements TableStore {
     }, opts.limit);
   }
 
+  // Keep Dynamo's evaluated key, including when TTL filtering removes the entire page
+  async queryPage(pk: string, prefix: string, opts: { limit: number; reverse?: boolean; after?: string }) {
+    if (!Number.isInteger(opts.limit) || opts.limit < 1) throw new RangeError("Page limit must be a positive integer.");
+    const r = await this.doc.send(new QueryCommand({
+      TableName: this.table,
+      KeyConditionExpression: prefix ? "PK = :pk AND begins_with(SK, :p)" : "PK = :pk",
+      ExpressionAttributeValues: prefix ? { ":pk": pk, ":p": prefix } : { ":pk": pk },
+      ConsistentRead: true,
+      ScanIndexForward: !opts.reverse,
+      Limit: opts.limit,
+      ...(opts.after === undefined ? {} : { ExclusiveStartKey: { PK: pk, SK: opts.after } }),
+    }));
+    const items = (r.Items ?? []) as Row[];
+    return {
+      rows: items.filter((item) => this.live(item)),
+      evaluated: items.length,
+      next: r.LastEvaluatedKey?.SK as string | undefined,
+    };
+  }
+
   // Index reads are eventually consistent (DynamoDB offers nothing else for GSIs)
   async queryIndex(index: "GSI1" | "GSI2", pk: string, prefix = "") {
     return this.all({

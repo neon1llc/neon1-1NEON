@@ -10,11 +10,24 @@ const k = (pk: string, sk: string) => `${pk}\u0000${sk}`;
 // Copies in and out, as with a real database, so callers can't mutate stored rows
 const clone = <T>(v: T): T => structuredClone(v);
 
+// Find the first key outside a sorted range
+function seek(keys: string[], before: (key: string) => boolean) {
+  let low = 0, high = keys.length;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (before(keys[mid]!)) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
 
 /** In-memory table with the same semantics as the DynamoDB backend */
 export class MemoryTable implements TableStore {
   // Every row, keyed by its PK and SK pair
   private rows = new Map<string, Row>();
+  // Paged reads reuse sorted keys until that partition changes
+  private sorted = new Map<string, string[]>();
 
   /** Every row, for the browser demo to save on the device */
   snapshot(): Row[] {
@@ -24,6 +37,7 @@ export class MemoryTable implements TableStore {
   /** Replace every row with a saved snapshot */
   restore(rows: Row[]) {
     this.rows = new Map(rows.map((r) => [k(r.PK, r.SK), clone(r)]));
+    this.sorted.clear();
   }
 
   // Single-row read; expired rows read as missing
@@ -40,6 +54,31 @@ export class MemoryTable implements TableStore {
     if (opts.reverse) out.reverse();
     if (opts.limit) out = out.slice(0, opts.limit);
     return out.map(clone);
+  }
+
+  // Advance by stored keys even when every row on a page has expired
+  async queryPage(pk: string, prefix: string, opts: { limit: number; reverse?: boolean; after?: string }) {
+    if (!Number.isInteger(opts.limit) || opts.limit < 1) throw new RangeError("Page limit must be a positive integer.");
+    let keys = this.sorted.get(pk);
+    if (!keys) {
+      keys = [...this.rows.values()].filter((r) => r.PK === pk).map((r) => r.SK).sort();
+      this.sorted.set(pk, keys);
+    }
+    const first = seek(keys, (s) => s < prefix);
+    const end = seek(keys, (s) => s < prefix || s.startsWith(prefix));
+    const after = opts.after;
+    const start = after === undefined ? (opts.reverse ? end : first)
+      : opts.reverse ? Math.min(end, seek(keys, (s) => s < after))
+      : Math.max(first, seek(keys, (s) => s <= after));
+    const page = opts.reverse ? keys.slice(Math.max(first, start - opts.limit), Math.max(first, start)).reverse()
+      : keys.slice(Math.min(end, start), Math.min(end, start + opts.limit));
+    const more = opts.reverse ? start - page.length > first : start + page.length < end;
+    const rows = page.map((sk) => this.rows.get(k(pk, sk))!);
+    return {
+      rows: rows.filter((r) => !this.expired(r)).map(clone),
+      evaluated: page.length,
+      next: more ? page.at(-1) : undefined,
+    };
   }
 
   // Indexes are scanned; fine for demo-sized data
@@ -62,6 +101,7 @@ export class MemoryTable implements TableStore {
     for (const op of ops) {
       if ("put" in op) this.rows.set(k(op.put.PK, op.put.SK), clone(op.put));
       else this.rows.delete(k(op.delete.PK, op.delete.SK));
+      this.sorted.delete("put" in op ? op.put.PK : op.delete.PK);
     }
   }
 
@@ -71,6 +111,7 @@ export class MemoryTable implements TableStore {
     const r = found && !this.expired(found) ? found : { PK: pk, SK: sk, n: 0, ...(expiresAt === undefined ? {} : { ttl: expiresAt }) };
     const n = Number(r.n ?? 0) + by;
     this.rows.set(k(pk, sk), { ...r, n });
+    this.sorted.delete(pk);
     return n;
   }
 

@@ -25,7 +25,8 @@ const Note = AccessInput;
 /** When anyone but super last opened the portal in this organization (Member.lastSeenAt, kept by GET /me),
  * changed something (T#ACTIVE), or was recommissioned; its creation if never */
 export async function lastActive(k: Pick<Kit, "repo" | "cfg">, t: Tenant): Promise<string> {
-  const [members, row, audit] = await Promise.all([k.repo.listMembers(t.id), k.repo.table.get(`T#${t.id}`, "ACTIVE"), k.repo.listAuditMatching(t.id, 1, (e) => e.actorId !== "system" && e.actorId !== "stripe" && inChangesFeed(e.action))]);
+  // Suspension and deletion decisions need the latest qualifying change, even deep in the trail
+  const [members, row, audit] = await Promise.all([k.repo.listMembers(t.id), k.repo.table.get(`T#${t.id}`, "ACTIVE"), k.repo.listAuditMatching(t.id, 1, (e) => e.actorId !== "system" && e.actorId !== "stripe" && inChangesFeed(e.action), { exact: true })]);
   const seen = members.filter((m) => !k.cfg.operatorEmails.includes(m.email.toLowerCase())).map((m) => m.lastSeenAt ?? m.joinedAt ?? "");
   // neon1's own work in the organization counts too: the latest change anyone made (sign-ins and automatic
   // notices aside), so a client neon1 is serving isn't suspended while neon1 works

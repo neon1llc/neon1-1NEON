@@ -722,15 +722,28 @@ export class Repo {
     return (await this.table.query(keys.audit(tid), "", { limit, reverse: true })).map((r) => entity<AuditEvent>(r)!);
   }
 
-  /** Read enough recent rows to keep high-volume reads from hiding older changes. */
-  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean) {
-    let take = limit;
-    for (;;) {
-      const rows = await this.listAudit(tid, take);
-      const found = rows.filter(matches);
-      if (found.length >= limit || rows.length < take) return found.slice(0, limit);
-      take *= 2;
-    }
+  /** Read newest matches once per page. Feeds may return fewer rows after 2,000 evaluations
+   * or the requested limit, whichever is larger. Exact callers continue to the end as needed. */
+  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean } = {}) {
+    const found: AuditEvent[] = [];
+    if (limit <= 0) return found;
+    const budget = opts.exact ? Infinity : Math.max(2000, limit);
+    let evaluated = 0;
+    let after: string | undefined;
+    do {
+      // Exclusive keys keep newer appends from shifting the remaining pages
+      const page = await this.table.queryPage(keys.audit(tid), "", {
+        limit: Math.min(after === undefined ? limit : 100, 100, budget - evaluated), reverse: true, after,
+      });
+      evaluated += page.evaluated;
+      for (const row of page.rows) {
+        const event = entity<AuditEvent>(row)!;
+        if (matches(event)) found.push(event);
+        if (found.length === limit) return found;
+      }
+      after = page.next;
+    } while (after !== undefined && evaluated < budget);
+    return found;
   }
 
   /** The whole audit trail, oldest first, for the admin's export (the Activity page shows the latest) */
