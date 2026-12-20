@@ -37,6 +37,7 @@ export function checkCase(c: Case): Finding[] {
   const worlds = new Set<string>();
   let prev = "", sourced = 0, access = 0;
   const [from, to] = h.span;
+  const localHour = new Intl.DateTimeFormat("en-US", { timeZone: h.org.zone, hour: "numeric", hourCycle: "h23" });
 
   events.forEach((e, i) => {
     if (e.seq !== i + 1) err(`seq ${e.seq} out of order (expected ${i + 1})`, e.seq);
@@ -75,7 +76,7 @@ export function checkCase(c: Case): Finding[] {
     if (e.call && e.call.method !== "JOB" && actorPerson && actorPerson.access === null && !actorPerson.super) err(`${e.actor} has no access but makes a call`, e.seq);
     // People act in their own waking hours (local), apart from timers and the payment processor
     if (actorPerson) {
-      const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: h.org.zone, hour: "numeric", hourCycle: "h23" }).format(new Date(e.at)));
+      const hour = Number(localHour.format(new Date(e.at)));
       if (hour < 6 || hour >= 23) warn(`${e.actor} acts at ${hour}:00 local`, e.seq);
     }
   });
@@ -116,8 +117,28 @@ export function checkCase(c: Case): Finding[] {
   comments.forEach((x, i) => {
     if (x.text.split(/\s+/).length < 4) err("comment under four words", x.seq);
     if (PLACEHOLDERS.test(x.text)) err("placeholder wording in a comment", x.seq);
-    for (const y of comments.slice(0, i)) if (overlap(x.text, y.text) > 0.6) err(`comment repeats seq ${y.seq}`, x.seq);
+    for (const y of comments.slice(0, i)) if (overlap(x.words, y.words) > 0.6) err(`comment repeats seq ${y.seq}`, x.seq);
   });
+  return out;
+}
+
+/** Compare primary sources across project types, including cases in different lanes. */
+export function checkPrimarySources(cases: Case[]): Finding[] {
+  const first = new Map<string, string>();
+  const out: Finding[] = [];
+  for (const { header } of cases) {
+    const primary = header.sources[0];
+    if (!primary) continue;
+    const url = new URL(primary.url);
+    url.hash = "";
+    url.pathname = url.pathname.replace(/\/+$/, "");
+    const previous = first.get(url.href);
+    if (previous) {
+      out.push({ case: header.case, level: "warn", message: `primary source also used by ${previous}` });
+    } else {
+      first.set(url.href, header.case);
+    }
+  }
   return out;
 }
 
@@ -127,7 +148,7 @@ export function checkLane(cases: Case[]): Finding[] {
   const all = cases.flatMap((c) => commentsOf(c).map((x) => ({ ...x, case: c.header.case })));
   for (let i = 0; i < all.length; i++) {
     for (let j = 0; j < i; j++) {
-      if (all[i]!.case !== all[j]!.case && overlap(all[i]!.text, all[j]!.text) > 0.6) {
+      if (all[i]!.case !== all[j]!.case && overlap(all[i]!.words, all[j]!.words) > 0.6) {
         out.push({ case: all[i]!.case, level: "error", seq: all[i]!.seq, message: `comment repeats ${all[j]!.case} seq ${all[j]!.seq}` });
       }
     }
@@ -135,18 +156,17 @@ export function checkLane(cases: Case[]): Finding[] {
   return out;
 }
 
+// Tokenize once per comment, since each comment is compared with every other one.
 function commentsOf(c: Case) {
   return c.events.flatMap((e) => {
     const body = e.call?.body as { body?: unknown; text?: unknown } | undefined;
     const text = body && typeof body === "object" ? (typeof body.text === "string" ? body.text : typeof body.body === "string" ? body.body : undefined) : undefined;
-    return e.call && /comments|messages|updates/.test(e.call.path) && text ? [{ seq: e.seq, text }] : [];
+    return e.call && /comments|messages|updates/.test(e.call.path) && text ? [{ seq: e.seq, text, words: new Set<string>(text.toLowerCase().match(/[a-z']+/g) ?? []) }] : [];
   });
 }
 
 /** Share of the shorter text's words found in the other */
-function overlap(a: string, b: string) {
-  const A = new Set(a.toLowerCase().match(/[a-z']+/g) ?? []);
-  const B = new Set(b.toLowerCase().match(/[a-z']+/g) ?? []);
+function overlap(A: ReadonlySet<string>, B: ReadonlySet<string>) {
   if (A.size < 5 || B.size < 5) return 0;
   let n = 0;
   for (const w of A) if (B.has(w)) n++;

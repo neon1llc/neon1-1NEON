@@ -8,7 +8,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { MemoryTable } from "../store/memory.ts";
 import { Repo } from "../store/repo.ts";
-import { checkCase, checkLane, type Finding } from "./check.ts";
+import { checkCase, checkLane, checkPrimarySources, type Finding } from "./check.ts";
 import { CASES_DIR, allCaseIds, loadCase } from "./load.ts";
 import { renderCase, renderGaps } from "./render.ts";
 import { replayCase, type Report } from "./replay.ts";
@@ -36,6 +36,7 @@ if (command === "check") {
       findings.push({ case: id, level: "error", message: (e as Error).message });
     }
   }
+  findings.push(...checkPrimarySources(loaded));
   const byLane = new Map<string, typeof loaded>();
   for (const c of loaded) byLane.set(c.header.lane, [...(byLane.get(c.header.lane) ?? []), c]);
   for (const list of byLane.values()) findings.push(...checkLane(list));
