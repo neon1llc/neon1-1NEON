@@ -135,7 +135,12 @@ export function projectRoutes(app: App, k: Kit) {
     // holds goes missing from a copy of it; ?archived=hide or only narrows the list
     const mode = c.req.query("archived");
     const shown = mode === "hide" ? drafts.filter((i) => !i.archivedAt) : mode === "only" ? drafts.filter((i) => i.archivedAt) : drafts;
-    return c.json({ project: p, items: shown.sort(byRank), docs, edits });
+    const response = c.json({ project: p, items: shown.sort(byRank), docs, edits });
+    // Record the prepared representation without copying project content into the audit trail
+    if (c.req.method === "GET" && (p.flags ?? []).some((flag) => flag === "pii" || flag === "phi" || flag === "payment")) {
+      await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.opened_sensitive", target: p.id, tier: "audit", summary: "Opened sensitive project" })]);
+    }
+    return response;
   });
 
   // Edit project fields; `targetDate: null` clears the date

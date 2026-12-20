@@ -54,3 +54,9 @@ An event is about 300 bytes. At today's size (a few orgs, under 20 people) acces
 An authorized agreement GET records `agreement.opened` with the tenant, signed-in actor, time, and the current edition and text hash. The event excludes agreement text and signature details. It records the representation prepared by the server, including repeated or prefetched GET requests. HEAD requests return no body and create no event. It cannot establish that a person read it or that the response reached their device.
 
 The changes feed and bell omit this action. The inactivity clock ignores it. A confirmed organization admin or super can request the latest 100 audit rows with `GET /t/:tid/activity?tier=audit`. The admin history export includes the complete trail. Signing remains a separate event bound to the edition and hash submitted for signature.
+
+## Sensitive project reads
+
+An authorized project GET records `project.opened_sensitive` when the stored project has a `pii`, `phi`, or `payment` flag. The event records the tenant, actor, project ID, and time without project content or flag values. HEAD, denied requests, missing projects, and unflagged projects produce no event. The event describes the representation prepared by the server and cannot establish that anyone read it.
+
+The changes feed and bell omit this action. Confirmed organization admins and super can see it in the audit tier and history export. Ordinary project views remain a separate access capability.
