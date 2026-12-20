@@ -4,7 +4,7 @@
 // Works on any Repo: the memory table for CI and reports, the dev table for seeding (seed-dev.ts).
 
 
-import type { User } from "@1neon/domain";
+import type { AuditEvent, User } from "@1neon/domain";
 import { createApp } from "../app.ts";
 import type { Config } from "../config.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "../services.ts";
@@ -31,6 +31,9 @@ export interface EventResult {
   events: { expected: string[]; actual: string[]; missing: string[]; extra: string[] };
   // Expected access-tier events that weren't written (the access tier isn't built yet), kept apart from gaps
   accessMissing: string[];
+  // Present only when a reader supplies actual access records or finds rows in the wrong partition
+  accessActual?: string[];
+  misplaced?: { action: string; tier: "audit" | "access" }[];
   notify?: { expected: string[]; actual: string[]; missing: string[] };
   authored: Event["fit"];
   verdict: Verdict;
@@ -142,13 +145,9 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
       // What 1NEON recorded for this event, against what the case expected
       const tidAfter = bound.get("org:main");
       const written = tidAfter ? (await repo.listAllAudit(tidAfter)).filter((a) => !auditBefore.has(a.id)) : [];
-      const actual = written.map((a) => a.action);
-      const expectedAll = e.expect?.events ?? [];
-      const expected = expectedAll.filter((x) => x.tier !== "access").map((x) => x.action);
-      const accessExpected = expectedAll.filter((x) => x.tier === "access").map((x) => x.action);
-      const missing = minus(expected, actual);
-      const extra = minus(actual, expected);
-      const accessMissing = minus(accessExpected, actual);
+      // Only the audit partition is available today. Access expectations remain separate.
+      const comparison = compareEvents(e.expect?.events ?? [], written);
+      const { missing } = comparison.events;
       const notifyExpected = e.expect?.notify ?? [];
       const notifyActual = [...new Set(mailer.sent.slice(sentBefore).map((m) => keyOf.get(m.to.toLowerCase()) ?? (m.to.toLowerCase() === OPERATOR ? "op" : m.to)))];
       const notifyMissing = notifyExpected.filter((k) => !notifyActual.includes(k));
@@ -157,8 +156,7 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
         ...base,
         call: `${e.call.method} ${e.call.path}`,
         status: { expected: e.expect?.status ?? 200, actual: status },
-        events: { expected, actual, missing, extra },
-        accessMissing,
+        ...comparison,
         ...(notifyExpected.length || notifyActual.length ? { notify: { expected: notifyExpected, actual: notifyActual, missing: notifyMissing } } : {}),
         verdict: "native",
       };
@@ -189,6 +187,37 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
     title: header.title,
     totals: { events: results.length, calls: results.filter((r) => r.call).length, native: count("native"), workaround: count("workaround"), gap: count("gap"), offline: count("offline"), accessMissing: results.reduce((n, r) => n + r.accessMissing.length, 0) },
     events: results,
+  };
+}
+
+
+/** Compare stored tiers within their partitions. Legacy rows without a tier belong to audit. */
+export function compareEvents(
+  expected: NonNullable<Event["expect"]>["events"],
+  auditRows: Pick<AuditEvent, "action" | "tier">[],
+  accessRows: Pick<AuditEvent, "action" | "tier">[] = [],
+) {
+  const auditActual: string[] = [];
+  const accessActual: string[] = [];
+  const misplaced: { action: string; tier: "audit" | "access" }[] = [];
+  for (const [partition, rows] of [["audit", auditRows], ["access", accessRows]] as const) {
+    for (const row of rows) {
+      const tier = row.tier ?? "audit";
+      // A row in the wrong partition cannot satisfy either expectation
+      if (tier !== partition) misplaced.push({ action: row.action, tier });
+      else (tier === "audit" ? auditActual : accessActual).push(row.action);
+    }
+  }
+  const auditExpected = expected.filter((e) => e.tier === "audit").map((e) => e.action);
+  const accessExpected = expected.filter((e) => e.tier === "access").map((e) => e.action);
+  return {
+    events: {
+      expected: auditExpected, actual: auditActual,
+      missing: minus(auditExpected, auditActual), extra: minus(auditActual, auditExpected),
+    },
+    accessMissing: minus(accessExpected, accessActual),
+    ...(accessActual.length ? { accessActual } : {}),
+    ...(misplaced.length ? { misplaced } : {}),
   };
 }
 

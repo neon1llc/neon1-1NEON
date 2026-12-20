@@ -21,7 +21,10 @@ export function renderCase(c: Case, report?: Report) {
   ];
   if (report) {
     const t = report.totals;
-    lines.push(`Replay: ${t.events} events, ${t.calls} calls; ${t.native} native, ${t.workaround} workaround, ${t.gap} gap, ${t.offline} outside 1NEON; ${t.accessMissing} access events not yet recorded.`, "");
+    const access = report.events.reduce((n, e) => n + (e.accessActual?.length ?? 0), 0);
+    const misplaced = report.events.reduce((n, e) => n + (e.misplaced?.length ?? 0), 0);
+    lines.push(`Replay: ${t.events} events, ${t.calls} calls. ${t.native} native, ${t.workaround} workaround, ${t.gap} gap, ${t.offline} outside 1NEON. ${t.accessMissing} access ${t.accessMissing === 1 ? "event" : "events"} missing.`, "");
+    if (access || misplaced) lines.push(`Access records: ${access}. Rows in the wrong partition: ${misplaced}.`, "");
   }
   lines.push("## People", "", "| Name | Access | Roles | Limits |", "|---|---|---|---|");
   for (const p of h.cast) lines.push(`| ${p.name}${p.title ? `, ${p.title}` : ""} | ${p.super ? "super" : p.access ?? "outside 1NEON"} | ${p.roles.join(", ")} | ${p.limits ?? ""} |`);

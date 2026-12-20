@@ -95,6 +95,13 @@ Then a reviewer (Opus) reads every case end to end for realism: would this clien
 - `AWS_PROFILE=neon1 npm run cases:seed -- --case CSW-E01 --yes` (or `--all`) replays against the dev table with times shifted so the case ends today (`--end` to choose), names the org `[test] CSW-E01 Cedar Run Veterinary`, sets `test: true` and tags `["test","case-custom-software"]`, and makes each person's sign-in account. Re-running replaces that org. Mail and texts stay in memory during a seed; nothing is sent.
 - The case's people sign in on dev with their `neon1llc.test+...` address; codes arrive in the neon1llc.test inbox.
 
+The replay report's `events` lists audit-tier actions only. Older stored rows without a tier count as audit.
+Matching uses both tier and action, and each stored row can satisfy one expectation. Missing access
+actions appear in `accessMissing` and the separate total, without changing the call's verdict.
+The replayer currently reads the audit partition only. It does not collect access events from a
+separate partition. `accessActual` appears only when a reader supplies access records, and
+`misplaced` identifies rows whose stored tier disagrees with their partition.
+
 ## Fixing a miss
 
 Before building anything for a gap, look at how prominent PM tools handle the same need, in this order: Plane (1NEON follows its model), then Linear, Jira, Asana, Teamwork, Productive, and Kantata. Reproduce the strongest pattern, adapted to 1NEON's words and design system. Record the reference beside the fix: in the commit body and in the gap's row of the gap matrix (tool, feature, link).
