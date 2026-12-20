@@ -4,9 +4,9 @@
  "totals": {
   "events": 350,
   "calls": 337,
-  "native": 321,
+  "native": 330,
   "workaround": 2,
-  "gap": 16,
+  "gap": 7,
   "offline": 11,
   "accessMissing": 2
  },
@@ -1222,10 +1222,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -1236,8 +1236,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 50,
@@ -2695,10 +2695,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -2708,8 +2708,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 110,
@@ -6851,10 +6850,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -6864,8 +6863,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 283,
@@ -7312,10 +7310,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7325,8 +7323,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 303,
@@ -7382,10 +7379,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7395,8 +7392,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 306,
@@ -7429,10 +7425,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7442,8 +7438,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 308,
@@ -7499,10 +7494,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7512,8 +7507,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 311,
@@ -7565,10 +7559,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7578,8 +7572,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 314,
@@ -7704,10 +7697,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7717,8 +7710,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native"
   },
   {
    "seq": 320,

@@ -167,9 +167,13 @@
    "actor": "raymond",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -2934,11 +2938,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "gap",
@@ -7624,9 +7632,13 @@
    "actor": "gwen",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"

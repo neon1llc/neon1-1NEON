@@ -144,9 +144,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -207,9 +211,13 @@
    "actor": "wendell",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -2002,9 +2010,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -7217,9 +7229,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -7261,9 +7277,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -7305,9 +7325,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -7349,9 +7373,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -7393,9 +7421,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -7439,9 +7471,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"

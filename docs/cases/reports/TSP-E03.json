@@ -1270,9 +1270,13 @@
    "actor": "inge",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -1569,11 +1573,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "gap",
@@ -2887,9 +2895,13 @@
    "actor": "odette",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -3263,9 +3275,13 @@
    "actor": "odette",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -3345,11 +3361,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "native",

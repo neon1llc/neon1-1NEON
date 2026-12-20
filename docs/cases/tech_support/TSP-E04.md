@@ -4,7 +4,7 @@ Open Door Family Ministries (12 mailboxes, 9 staff, 3 sites), tech support, invo
 
 A Joplin family-services ministry has mail on a web host that is ending the plan, a Microsoft account nobody can open, and fourteen mixed computers at three sites. Pradeep proposes three fixed-price options. The finance committee picks the largest, with hardware bought at cost. The host is slow, two more PCs fail the Windows 11 check, a counseling folder is briefly visible to everyone, and the work finishes a month late but ahead of the host's cutoff.
 
-Replay: 350 events, 335 calls; 327 native, 1 workaround, 7 gap, 15 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 335 calls; 331 native, 1 workaround, 3 gap, 15 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -221,7 +221,7 @@ Replay: 350 events, 335 calls; 327 native, 1 workaround, 7 gap, 15 outside 1NEON
 - 11:36 AM Lenore Haverstick: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 11:44 AM Lenore Haverstick: `POST /t/{org}/projects/{project:main}/items/{item:opta}/comments` "Signed. Start with the Microsoft account and the mail, and ask Joyce before you touch any computer, because she knows who is in a meeting."
 - 1:12 PM Pradeep Tathineni: `GET /me`
-- 1:15 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 1:15 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:21 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:vote1}`
 - 1:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 1:34 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:vote1}/comments` "Orville, the $3,420 deposit invoice is issued. If you ever get an email telling you my payment details changed, please ignore it and phone me, I'd rather you..."
@@ -320,7 +320,7 @@ Replay: 350 events, 335 calls; 327 native, 1 workaround, 7 gap, 15 outside 1NEON
 ### Mon, May 3, 2027
 
 - 8:02 AM Pradeep Tathineni: `GET /me`
-- 8:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive. [S1:7]
+- 8:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` [S1:7]
 - 8:14 AM Pradeep Tathineni: Pradeep orders six OptiPlex Micro desktops on neon1's Dell business account; checkout adds Missouri sales tax because Open Door's exemption certificate is not on file. [S1:7]
 - 8:20 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:pdesk}` [S1:7]
 - 8:42 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:pdesk}/comments` "Ordered today, Dell says delivery by May 17. Joyce, the checkout added Missouri sales tax; does Open Door have the state's tax-exempt certificate on file? If..."
@@ -343,7 +343,7 @@ Replay: 350 events, 335 calls; 327 native, 1 workaround, 7 gap, 15 outside 1NEON
 - 8:59 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:w1}/comments` "That's the old Outlook 2013 on your desk, Joyce. It can't do the second sign-in step. Your Premium licence includes the current Outlook, so I'll install it a..." [S1:7]
 - 9:06 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:tsec}/comments` "No smartphone needed, Cassius. I'm buying two hardware keys that plug into the pantry PC and take the place of the code, about $55 each. Lenore has to agree ..." [S1:4]
 - 9:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Two USB security keys for people who can't use a phone app" [S1:4]
-- 9:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:25 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:pbox}`
 - 9:31 AM Pradeep Tathineni: `POST /t/{org}/docs` "dell-invoice-4471-1029.pdf"
 - 9:32 AM Pradeep Tathineni: `POST /t/{org}/docs/{doc:dell}/done?p={project:main}`
@@ -475,7 +475,7 @@ Replay: 350 events, 335 calls; 327 native, 1 workaround, 7 gap, 15 outside 1NEON
 ### Wed, Jun 2, 2027
 
 - 8:20 AM Pradeep Tathineni: `GET /me`
-- 8:26 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:26 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 8:33 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:pwin}` [S1:7]
 - 3:05 PM Pradeep Tathineni: Pradeep works at the pantry on a Wednesday, the one weekday with no distribution: two new desktops in, the check-in PC upgraded, Cassius's security key registered. `POST /t/{org}/projects/{project:main}/items` "Pantry: two new desktops in, check-in PC upgraded to Pro and encrypted, Cassius's key registered" [S1:7]
 

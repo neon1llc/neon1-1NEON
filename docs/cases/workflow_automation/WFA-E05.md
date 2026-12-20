@@ -4,7 +4,7 @@ Bayline Event Staffing (30 staff, one Annapolis office, about 560 seasonal candi
 
 An Annapolis event-staffing office chases two referees for every seasonal candidate by hand, and is still living down a homemade flow that sent a professor eleven emails. Pradeep assesses the process and builds five-day chasers on a clean sheet, then mails twelve strangers himself while testing. The pilot exposes status typing, weekend sends and a 64-row burst that silently stops the chasers. Lena and Marcus take over in April; a lapsed login stops them again in May.
 
-Replay: 350 events, 330 calls; 319 native, 4 workaround, 8 gap, 19 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 330 calls; 326 native, 4 workaround, 1 gap, 19 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -159,7 +159,7 @@ Replay: 350 events, 330 calls; 319 native, 4 workaround, 8 gap, 19 outside 1NEON
 ### Tue, Feb 9, 2027
 
 - 2:33 PM Pradeep Tathineni: `GET /me`
-- 2:41 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:chain}` **(gap)** not recorded: project.opened_sensitive.
+- 2:41 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:chain}`
 - 2:48 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:chain}/move`
 - 2:55 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:chain}/invoices/{invoice:dep}/issue`
 - 3:08 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:chain}/parts` "Sheet and form"
@@ -413,7 +413,7 @@ Replay: 350 events, 330 calls; 319 native, 4 workaround, 8 gap, 19 outside 1NEON
 ### Fri, Mar 26, 2027
 
 - 10:02 AM Marcus Obi: `GET /me`
-- 10:05 AM Marcus Obi: `GET /t/{org}/projects/{project:chain}` **(gap)** not recorded: project.opened_sensitive.
+- 10:05 AM Marcus Obi: `GET /t/{org}/projects/{project:chain}`
 - 10:10 AM Marcus Obi: `POST /t/{org}/projects/{project:chain}/stream` "From Monday every new candidate goes in through the form or straight into the sheet. Personal trackers stop being updated on Friday April 9 and I will check...." [S1:2]
 
 ### Tue, Mar 30, 2027
@@ -457,7 +457,7 @@ Replay: 350 events, 330 calls; 319 native, 4 workaround, 8 gap, 19 outside 1NEON
 - 9:10 AM Dana Whitlock: `GET /me`
 - 9:16 AM Dana Whitlock: `POST /t/{org}/projects/{project:chain}/items/{item:out3}/comments` "I'll tell the three coordinators myself that they saw something they shouldn't have and ask them to keep it to themselves. Nobody touches that tab again exce..."
 - 9:40 AM Lena Brandt: `GET /me`
-- 9:44 AM Lena Brandt: `GET /t/{org}/projects/{project:chain}` **(gap)** not recorded: project.opened_sensitive.
+- 9:44 AM Lena Brandt: `GET /t/{org}/projects/{project:chain}`
 - 9:50 AM Lena Brandt: Lena blanks the names on three referee replies so Pradeep has real wording for the runbook, and uploads them to the project. `POST /t/{org}/docs` "referee-replies-sample-names-blanked.pdf"
 - 9:51 AM Lena Brandt: `POST /t/{org}/docs/{doc:rep}/done?p={project:chain}`
 - 3:20 PM Pradeep Tathineni: `GET /me`
@@ -487,13 +487,13 @@ Replay: 350 events, 330 calls; 319 native, 4 workaround, 8 gap, 19 outside 1NEON
 - 2:52 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:chain}/items` "Friday 8:00 email of every referee 15 days past their request, with the candidate's start date"
 - 5:42 PM Tomás Reyes: At the Patapsco rematch fair, 52 forms arrive from the iPad in two minutes. Zap 0 takes them one every twenty seconds and finishes in 17 minutes. [S1:9]
 - 7:08 PM Tomás Reyes: `GET /me`
-- 7:11 PM Tomás Reyes: `GET /t/{org}/projects/{project:chain}` **(gap)** not recorded: project.opened_sensitive.
+- 7:11 PM Tomás Reyes: `GET /t/{org}/projects/{project:chain}`
 - 7:14 PM Tomás Reyes: `POST /t/{org}/projects/{project:chain}/items/{item:out2}/comments` "52 forms today and Lena's count says 52 rows and 52 calendar events. Nothing lost, and I didn't have to stand there and watch it." [S1:9]
 
 ### Wed, Apr 14, 2027
 
 - 9:12 AM Dana Whitlock: `GET /me`
-- 9:14 AM Dana Whitlock: `GET /t/{org}/projects/{project:chain}` **(gap)** not recorded: project.opened_sensitive.
+- 9:14 AM Dana Whitlock: `GET /t/{org}/projects/{project:chain}`
 - 9:18 AM Dana Whitlock: `POST /t/{org}/projects/{project:chain}/items/{item:chg2}/approve-change`
 - 3:20 PM Pradeep Tathineni: `GET /me`
 - 3:34 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:chain}/items` "Friday digest: filter on 15 days open, one table, sent to Marcus and Lena"
@@ -521,10 +521,10 @@ Replay: 350 events, 330 calls; 319 native, 4 workaround, 8 gap, 19 outside 1NEON
 ### Tue, Apr 20, 2027
 
 - 2:12 PM Pradeep Tathineni: `GET /me`
-- 2:20 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:chain}` **(gap)** not recorded: project.opened_sensitive.
+- 2:20 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:chain}`
 - 2:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:chain}/items` "When a reminder doesn't go, goes twice, or the Friday list is empty" [S1:5]
 - 2:44 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:chain}/items/{item:ha}` "Sheet, clearance sheet, Zapier and the form are on Bayline's Google and Zapier accounts. Dana holds the owner login for each, and the automation@ address is ..."
-- 2:46 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:chain}` **(gap)** not recorded: project.opened_sensitive.
+- 2:46 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:chain}`
 - 2:48 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:chain}/items/{item:hb}` "Dana owns the sheets and the Zapier team. Marcus and Lena are admins on Zapier, and Wes has no Zapier access."
 - 2:50 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:chain}/items/{item:hc}` "The runbook is on this project and Lena has a printed copy by her screen. The Config tab labels every cell."
 - 2:51 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:chain}/items/{item:hd}` "Lena, Marcus and Tomás each ran their part alone on April 15: a stuck row, a wording change, a fair drop."

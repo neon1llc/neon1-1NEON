@@ -4,9 +4,9 @@
  "totals": {
   "events": 339,
   "calls": 329,
-  "native": 325,
+  "native": 327,
   "workaround": 0,
-  "gap": 4,
+  "gap": 2,
   "offline": 10,
   "accessMissing": 2
  },
@@ -2624,10 +2624,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -2638,8 +2638,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 109,
@@ -6952,11 +6952,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "gap",
@@ -7079,9 +7083,13 @@
    "actor": "dolores",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -7137,10 +7145,10 @@
     "expected": [
      "project.opened_sensitive"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.opened_sensitive"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7151,8 +7159,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.opened_sensitive"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 299,

@@ -4,7 +4,7 @@ Tri-River Emergency Communications Authority (58 staff, 2 dispatch floors, 14 me
 
 A regional 911 authority learns its prime vendor's responder alerting module is at least fifteen months late while the paging carrier's network ends December 31. Pradeep builds secondary alerting and acknowledgment beside the pagers in three phases. A Board, a county contracts officer, fourteen agencies and the vendor read the contract differently, a vendor feed change lands unannounced, and the last phase is only partly delivered, with the benefits measured.
 
-Replay: 581 events, 566 calls; 544 native, 8 workaround, 14 gap, 15 outside 1NEON; 4 access events not yet recorded.
+Replay: 581 events, 566 calls; 552 native, 8 workaround, 6 gap, 15 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -362,7 +362,7 @@ Replay: 581 events, 566 calls; 544 native, 8 workaround, 14 gap, 15 outside 1NEO
 - 7:31 AM Margo Vasquez: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve` **(gap)** no email to op.
 - 2:05 PM Lorraine Quill: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "PO 27-0415 is open for $186,000. It prints on every invoice or Accounts Payable returns it, and county warrants run on Tuesdays after the claims are signed o..."
 - 3:40 PM Pradeep Tathineni: `GET /me`
-- 3:48 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 3:48 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 4:14 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}` (workaround) The drafted invoice has no field for the buyer's PO number, so it goes in the note and Lorraine's check is by eye..
 - 4:20 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
@@ -1111,17 +1111,17 @@ Replay: 581 events, 566 calls; 544 native, 8 workaround, 14 gap, 15 outside 1NEO
 - 8:14 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}`
 - 8:16 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h4}`
 - 8:30 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
-- 9:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:42 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hd1}`
-- 9:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:46 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hd2}`
-- 9:48 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:48 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:50 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hd3}`
-- 9:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:54 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hd4}`
-- 9:56 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:56 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:58 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hd5}`
-- 10:00 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:00 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:02 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hd6}`
 - 10:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:hd5}/comments` "Cancelled, not done: the pagers are not retired. Eleven agencies leave on December 31 and Harlan Ridge, Pine Flat and Cold Spring keep theirs to March 31, so..."
 - 10:14 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:hd6}/comments` "Cancelled for now: my access stays through the free fix period and the March decision, and Margo can remove it from Members any day she chooses."
@@ -1130,7 +1130,7 @@ Replay: 581 events, 566 calls; 544 native, 8 workaround, 14 gap, 15 outside 1NEO
 
 - 7:20 AM Margo Vasquez: `GET /me`
 - 7:41 AM Margo Vasquez: `POST /t/{org}/projects/{project:main}/handover/accept` [S1:6]
-- 9:00 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:00 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:14 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` (workaround) The suggested final invoice only knows the fixed price and the approved decision, so the changes already billed and the credit have to be reconciled by hand in the lines and the note..
 - 9:22 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 

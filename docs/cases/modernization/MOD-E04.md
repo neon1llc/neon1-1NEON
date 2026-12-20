@@ -4,7 +4,7 @@ Hartsock Industrial Service (140 staff, 5 branches, Columbus HQ), modernization,
 
 A 56-year-old Ohio industrial service company is moving finance to Sage Intacct after eighteen years on one SQL Server ERP. Pradeep scopes a fixed-price data migration, rehearses it three times, and discovers that acquired-company history and a Salesforce-to-invoice hand-keying step were never in the price. Two change orders, a voided invoice, and a duplicate-order scare later, the old server is retired and billing runs from Intacct.
 
-Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 342 calls; 336 native, 4 workaround, 3 gap, 7 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -50,14 +50,14 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 - 8:53 AM Gareth Pruitt: `POST /t/{org}/docs/{doc:schema}/done?p={project:main}`
 - 9:21 AM Gareth Pruitt: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "I'll be straight: I'm nervous about this one. The sheet lists 412 tables and I can tell you what maybe forty of them do. If the move goes wrong it's the bill..." [S1:3]
 - 12:40 PM Pradeep Tathineni: `GET /me`
-- 12:44 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:44 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:ask}/triage`
 - 1:20 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "Thanks Gareth. Forty is a fine start, most of the 412 will turn out to be empty or temporary. I'll need a restored copy of last night's backup on a machine t..."
 
 ### Thu, Feb 4, 2027
 
 - 8:35 AM Tamika Oyelaran: Tamika opens her invitation at the billing desk, coffee in hand, before the clerks start. `GET /me`
-- 8:38 AM Tamika Oyelaran: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:38 AM Tamika Oyelaran: `GET /t/{org}/projects/{project:main}`
 - 8:55 AM Tamika Oyelaran: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "Here is how a bill gets made today. Priya's team closes the order in Salesforce, a clerk prints it, Dee or Marisol keys it into JobTrac, JobTrac prints the i..." [S1:7]
 - 9:20 AM Priya Raman: Priya opens her invitation on her home laptop between two Salesforce tickets. `GET /me`
 - 9:41 AM Priya Raman: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "On my side a closed-won deal makes an Order record with its lines. There's a field called JobTrac Order No that the clerks type in after they key it, so I kn..."
@@ -81,7 +81,7 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 ### Mon, Feb 8, 2027
 
 - 8:02 AM Lorraine Beck: Lorraine opens her invitation on her phone in the parking lot, before the Monday finance meeting. `GET /me`
-- 8:06 AM Lorraine Beck: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:06 AM Lorraine Beck: `GET /t/{org}/projects/{project:main}`
 - 8:21 AM Lorraine Beck: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "One rule before you price anything: I am not adding headcount for this. Tamika's two clerks can't come off the billing run for a month, so whatever you propo..." [S1:8]
 
 ### Tue, Feb 9, 2027
@@ -127,7 +127,7 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 ### Thu, Feb 18, 2027
 
 - 10:05 AM Pradeep Tathineni: `GET /me`
-- 10:09 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:09 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:15 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:mhrs}/comments` "Gareth, how many hours a month does your team spend on JobTrac itself: patches, the print server, reports that break, restoring a file for someone? I'll put ..." [S1:2]
 - 11:02 AM Gareth Pruitt: `POST /t/{org}/projects/{project:main}/items/{item:mhrs}/comments` "I went back through my timesheets for last year: 46 hours a month on average. About half is Dee's month-end reports breaking and the rest is the server and i..." [S1:2]
 - 11:20 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mhrs}`
@@ -193,7 +193,7 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 - 7:55 AM Lorraine Beck: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 8:08 AM Lorraine Beck: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Approved. Tamika is free Thursday mornings for the next two months, so use them for questions. Please keep Tuesdays for Gareth, he is out of the building on ..."
 - 8:20 AM Lorraine Beck: `POST /t/{org}/events` "Lorraine away: daughter's wedding"
-- 10:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:52 AM Pradeep Tathineni: Hartsock accounts payable pays net 30, not net 15, so Pradeep sets the draft's terms before it goes out. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}` **(gap)** not recorded: invoice.updated.
 
 ### Thu, Mar 11, 2027
@@ -548,7 +548,7 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 ### Tue, Jul 13, 2027
 
 - 9:30 AM Pradeep Tathineni: `GET /me`
-- 9:34 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:34 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:05 AM Pradeep Tathineni: `POST /t/{org}/docs` "jobtrac-archive-manifest.pdf"
 - 10:06 AM Pradeep Tathineni: `POST /t/{org}/docs/{doc:manifest}/done?p={project:main}`
 - 10:40 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "The order sync: how it runs, how to read the failed list, and what to do when Intacct is down"
@@ -557,10 +557,10 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 ### Thu, Jul 15, 2027
 
 - 8:15 AM Tamika Oyelaran: Pradeep trained Dee and Marisol in the billing room at 8 this morning: the failed list, the retry button, and what a duplicate looks like. `GET /me`
-- 8:22 AM Tamika Oyelaran: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:22 AM Tamika Oyelaran: `GET /t/{org}/projects/{project:main}`
 - 8:40 AM Tamika Oyelaran: `POST /t/{org}/projects/{project:main}/items/{item:h4}/comments` "Both clerks cleared a failed order on their own before the session ended and Dee wrote the retry steps on a sticky note. I'd say they're trained. I'm trainin..."
 - 8:50 AM Gareth Pruitt: `GET /me`
-- 8:58 AM Gareth Pruitt: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:58 AM Gareth Pruitt: `GET /t/{org}/projects/{project:main}`
 - 9:05 AM Gareth Pruitt: `POST /t/{org}/projects/{project:main}/items/{item:aerp}/comments` "JobTrac's server is off. I took one last backup this morning, copied it to the archive account, and powered it down at 6:40. The 46 hours a month I was spend..."
 - 9:40 AM Pradeep Tathineni: `GET /me`
 - 10:00 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:acopy}/comments` "Gareth, my copy of the backup is deleted: volume wiped, key destroyed, and I checked the laptop for stray restores. This note is the written line I promised ..."
@@ -569,8 +569,8 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 ### Fri, Jul 16, 2027
 
 - 9:30 AM Pradeep Tathineni: `GET /me`
-- 9:34 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 9:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:34 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 9:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:52 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
 - 9:54 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}`
 - 9:56 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h4}`
@@ -582,7 +582,7 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 ### Tue, Jul 20, 2027
 
 - 8:55 AM Lorraine Beck: `GET /me`
-- 8:59 AM Lorraine Beck: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:59 AM Lorraine Beck: `GET /t/{org}/projects/{project:main}`
 - 9:15 AM Lorraine Beck: `POST /t/{org}/projects/{project:main}/items/{item:h1}/comments` "I checked Intacct, the Salesforce integration user and the archive account myself. All three are in Hartsock's name and I'm the owner of record on each. Noth..."
 - 9:45 AM Pradeep Tathineni: `GET /me`
 - 9:50 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
@@ -593,7 +593,7 @@ Replay: 350 events, 342 calls; 324 native, 4 workaround, 15 gap, 7 outside 1NEON
 - 8:40 AM Lorraine Beck: `GET /me`
 - 8:55 AM Lorraine Beck: `POST /t/{org}/projects/{project:main}/handover/accept` [S1:8]
 - 10:10 AM Pradeep Tathineni: `GET /me`
-- 10:14 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:14 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:28 AM Pradeep Tathineni: The closing draft carries the balance of the fixed price only. The sync change, billed at hours worked, isn't on it, so Pradeep adds that line from his own hours log. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 10:34 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 

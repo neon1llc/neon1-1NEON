@@ -134,11 +134,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -179,9 +183,13 @@
    "actor": "dana",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [
     "project.viewed"
@@ -1227,11 +1235,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -2822,11 +2834,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -4477,11 +4493,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -4558,11 +4578,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -4663,11 +4687,15 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
+    "actual": [
+     "project.opened_sensitive"
+    ],
     "missing": [
      "project.viewed"
     ],
-    "extra": []
+    "extra": [
+     "project.opened_sensitive"
+    ]
    },
    "accessMissing": [],
    "authored": "native",

@@ -4,7 +4,7 @@ Tidewater Pharma Packaging (340 staff, 3 plants running 24x7), custom software, 
 
 A contract pharmaceutical packager learns that support for its 19-year-old lot trace and invoicing system ends December 31. Its operations VP commissions a replacement from Pradeep, built in two waves and cut over in one 54-hour weekend across Greensboro, Memphis and Reno. Quality validation, a lone contract database administrator, four timed rehearsals, the first at 71 hours, a night-shift login failure and a finance tie-out error test the plan before handover.
 
-Replay: 597 events, 575 calls; 559 native, 3 workaround, 14 gap, 21 outside 1NEON; 2 access events not yet recorded.
+Replay: 597 events, 575 calls; 569 native, 3 workaround, 4 gap, 21 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -146,7 +146,7 @@ Replay: 597 events, 575 calls; 559 native, 3 workaround, 14 gap, 21 outside 1NEO
 ### Tue, Mar 16, 2027
 
 - 10:30 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:tr}/items/{item:disc3}` "From the schema export and Kwame's correction: Sage 100 through a nightly flat file, the label printers at all three plants, a customer EDI feed for two whol..."
-- 10:58 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
+- 10:58 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
 - 11:20 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/items/{item:d1}/comments` "My count so far: about 140 people scan, 11 look up a lot's history, 4 post invoices, 2 reconcile shipments, and 1 restarts it. Corrections welcome from anyon..." [S1:3]
 - 11:44 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/items` "Minutes to answer a lot trace request"
 - 11:52 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/items` "Scans per outbound pallet"
@@ -285,7 +285,7 @@ Replay: 597 events, 575 calls; 559 native, 3 workaround, 14 gap, 21 outside 1NEO
 - 12:27 PM Priscilla Odom: `GET /me`
 - 12:34 PM Priscilla Odom: `POST /t/{org}/projects/{project:tr}/items/{item:optb}/comments` "PO 27-0562 is cut for the engagement at $164,500, and a second one for the scanners will follow when Dolores gives the go-ahead on that purchase. The PO numb..."
 - 2:02 PM Pradeep Tathineni: `GET /me`
-- 2:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
+- 2:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
 - 2:14 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/move`
 - 2:22 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:tr}/invoices/{invoice:dep}` (workaround) There is no field for the client's purchase order number, so it goes in the note and Priscilla's payment run cannot read it from the invoice..
 - 2:27 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/invoices/{invoice:dep}/issue`
@@ -433,7 +433,7 @@ Replay: 597 events, 575 calls; 559 native, 3 workaround, 14 gap, 21 outside 1NEO
 ### Thu, Jun 10, 2027
 
 - 6:30 PM Hector Salinas: `GET /me`
-- 6:34 PM Hector Salinas: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
+- 6:34 PM Hector Salinas: `GET /t/{org}/projects/{project:tr}`
 
 ### Fri, Jun 11, 2027
 
@@ -1001,12 +1001,12 @@ Replay: 597 events, 575 calls; 559 native, 3 workaround, 14 gap, 21 outside 1NEO
 - 9:45 AM Nadia Petrenko: `GET /me`
 - 9:50 AM Nadia Petrenko: `POST /t/{org}/projects/{project:tr}/items/{item:rb3}/comments` "Archive restore under P-05 passed on the clean machine at 8:40 this morning, 56 minutes, with Ilse watching. I am signing it, and the next one is on my calen..." [S1:4]
 - 10:30 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/move`
-- 10:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
-- 10:46 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
-- 10:48 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
-- 10:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
-- 10:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
-- 10:54 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
+- 10:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
+- 10:46 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
+- 10:48 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
+- 10:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
+- 10:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
+- 10:54 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:tr}`
 - 11:30 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/invoices`
 - 11:44 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:tr}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 12:10 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/invoices`
@@ -1018,7 +1018,7 @@ Replay: 597 events, 575 calls; 559 native, 3 workaround, 14 gap, 21 outside 1NEO
 - 9:35 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/invoices/{invoice:fin}/issue`
 - 9:50 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:tr}/items` "Fixes and questions through December 10"
 - 6:20 PM Kwame Boateng: `GET /me`
-- 6:24 PM Kwame Boateng: `GET /t/{org}/projects/{project:tr}` **(gap)** not recorded: project.opened_sensitive.
+- 6:24 PM Kwame Boateng: `GET /t/{org}/projects/{project:tr}`
 - 6:40 PM Kwame Boateng: `POST /t/{org}/projects/{project:tr}/items/{item:h1}/comments` "I opened each account myself with Gideon beside me. The cloud account, the repository and the database are under the finance mailbox, the Brightline portal i..."
 
 ### Thu, Nov 11, 2027

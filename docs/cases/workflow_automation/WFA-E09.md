@@ -4,7 +4,7 @@ Lantern Bridge Learning (14 staff, 2 offices, about 190 business partners and 31
 
 A Louisville nonprofit that pairs local businesses with schools has let its Airtable workspace grow into the system everyone depends on, built by interns who have left. With no IT staff, Pradeep inventories what runs, builds a partner self-update form, a donor-record sync and a board view, and writes it all down. A test email to real partners, a student's name typed into a partner form and a run limit that stops every automation test the work before staff take it over.
 
-Replay: 424 events, 408 calls; 395 native, 2 workaround, 14 gap, 13 outside 1NEON; 6 access events not yet recorded.
+Replay: 424 events, 408 calls; 403 native, 2 workaround, 6 gap, 13 outside 1NEON; 6 access events not yet recorded.
 
 ## People
 
@@ -237,7 +237,7 @@ Replay: 424 events, 408 calls; 395 native, 2 workaround, 14 gap, 13 outside 1NEO
 - 8:44 AM Dale Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 8:55 AM Dale Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed, with the conditions we talked about on the phone. Renata, you own this on our side and I'm in Chicago until Friday."
 - 1:30 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
-- 1:42 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 1:42 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:55 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 2:09 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 
@@ -820,20 +820,20 @@ Replay: 424 events, 408 calls; 395 native, 2 workaround, 14 gap, 13 outside 1NEO
 - 10:22 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
 - 10:30 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
 - 10:48 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
-- 11:03 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:03 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:12 AM Pradeep Tathineni: The draft final invoice holds only the fixed-price balance; the three agreed changes are billed here, as the July invoice said they would be. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 11:20 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
-- 11:34 AM Pradeep Tathineni: The project's own handover checklist still has six default lines open, so Pradeep ticks them against what was actually done. `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:34 AM Pradeep Tathineni: The project's own handover checklist still has six default lines open, so Pradeep ticks them against what was actually done. `GET /t/{org}/projects/{project:main}`
 - 11:37 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c1}` "Airtable, Zapier and the form tool are on Lantern Bridge's own shared addresses and cards, checked October 18."
-- 11:42 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:42 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:44 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c2}`
-- 11:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:54 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c3}` "The register, the guide with its new first page, the runbook and the board page's definitions are all in the project's files."
-- 12:01 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:01 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:03 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c4}` "22 of 31 liaisons were trained live on August 4 and nine watched the recording; Renata and Joanne passed the October 13 drill."
-- 12:09 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:09 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:11 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c5}` "Nine automations and the three welcome copies are gone and the Monday CSV export is retired. The old monthly confirm email is replaced by the quarterly note."
-- 12:16 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:16 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:18 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c6}` "Pradeep's admin access stays only for the thirty days of care. Each time neon1 looks inside Lantern Bridge's workspace it shows in the activity log."
 - 12:24 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 

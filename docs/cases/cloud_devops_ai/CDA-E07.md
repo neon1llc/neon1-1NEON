@@ -4,7 +4,7 @@ Northfork Regional Health Partnership (4,100 staff, five hospitals and nine clin
 
 A regional health partnership is about to move five hospitals and nine clinics onto one shared patient record, and its vendor requires a tested alternate production environment first. The board rejects a second data center. Pradeep builds the AWS side alone for a fixed fee while the vendor, the carrier, the hospital network team and clinical staff play their parts. Two disaster tests fail before the third passes, a vendor rekey stalls replication, and a cutover falls on the night the clocks go back.
 
-Replay: 650 events, 617 calls; 602 native, 3 workaround, 12 gap, 33 outside 1NEON; 87 access events not yet recorded.
+Replay: 650 events, 617 calls; 612 native, 3 workaround, 2 gap, 33 outside 1NEON; 87 access events not yet recorded.
 
 ## People
 
@@ -47,10 +47,10 @@ Replay: 650 events, 617 calls; 602 native, 3 workaround, 12 gap, 33 outside 1NEO
 - 11:31 AM Pradeep Tathineni: A 40-minute call with Gwendolyn and Tomasz settles that this is a nine-month build with dates fixed by someone else's go-live, not a quote for an assessment. `POST /orgs` "Northfork Regional Health Partnership"
 - 11:44 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
 - 12:02 PM Pradeep Tathineni: `POST /t/{org}/projects` "Alternate production for the shared patient record, on AWS"
-- 12:09 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:09 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:21 PM Pradeep Tathineni: `POST /t/{org}/chat` "Hello all. I set up the page and added you. Gwendolyn, please put the request in your own words on the project. Tomasz, Darnell, Ingrid and Odell, I will ask..."
 - 5:41 PM Gwendolyn Marsh: `GET /me`
-- 5:44 PM Gwendolyn Marsh: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 5:44 PM Gwendolyn Marsh: `GET /t/{org}/projects/{project:main}`
 - 8:01 PM Gwendolyn Marsh: `GET /me`
 - 8:07 PM Gwendolyn Marsh: `POST /t/{org}/projects/{project:main}/items` "The shared record cannot go live until we can run it from somewhere other than Eau Claire" [S1:1]
 - 8:19 PM Gwendolyn Marsh: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "Background in one line each. About 640,000 patients use these 14 sites, and today four of the five hospitals run different records, so a patient who moves be..." [S1:2]
@@ -119,7 +119,7 @@ Replay: 650 events, 617 calls; 602 native, 3 workaround, 12 gap, 33 outside 1NEO
 
 - 9:12 AM Pradeep Tathineni: `GET /me`
 - 9:26 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mcost}` "Annual cost of running the alternate environment" [S1:9]
-- 9:41 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:41 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:55 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mdown}` "Hours to run the shared record from the alternate environment" [S1:5]
 - 10:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Minutes of patient data the alternate environment can lose"
 - 10:30 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "A nurse can read current medications, allergies and the census from the alternate environment within four hours of the call"
@@ -282,7 +282,7 @@ Replay: 650 events, 617 calls; 602 native, 3 workaround, 12 gap, 33 outside 1NEO
 - 10:08 AM Marcus Delacroix: `GET /t/{org}/projects/{project:main}/items/{item:ob}/comments`
 - 10:12 AM Marcus Delacroix: `POST /t/{org}/projects/{project:main}/items/{item:ob}/comments` "Purchasing opened the PO this morning: NF-PO-77104, $140,000 ceiling, capital code NF-CAP-2027-06. Both go on every invoice, please."
 - 11:38 AM Pradeep Tathineni: `GET /me`
-- 11:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:52 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 12:03 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}`
 - 12:09 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
@@ -1128,17 +1128,17 @@ Replay: 650 events, 617 calls; 602 native, 3 workaround, 12 gap, 33 outside 1NEO
 ### Fri, Nov 19, 2027
 
 - 9:30 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "The infrastructure team runs a failover from the runbook while Pradeep only watches" [S1:5]
-- 10:02 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:02 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:10 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}` "The AWS organization belongs to the Partnership and its root login is in Lucinda's safe. The carriers' contracts and the Meridian standby agreement are in th..."
-- 10:16 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:16 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:24 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}` "Tomasz and Lucinda are the organization's administrators with hardware keys. Two of Tomasz's engineers can start a failover. Neon1's role is read-only from N..."
-- 10:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:38 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}` "The runbook, the desk page, the security design 2.1, the three test reports, Meridian's letter and the as-built drawings for all 14 sites are on this project..."
-- 10:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:52 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h4}` "Tomasz's engineers ran the failover alone on November 18. The desk's agents train on November 23 and 29 under Odell, and Ingrid walks the nurses through the ..."
-- 10:58 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:58 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:06 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h5}` "The old interface hosts are read-only at Eau Claire and Tomasz switches them off on December 20, after 30 days of the shared record running without them. Mar..." (workaround) A handover step that depends on a date after the handover has to be marked done early, or the handover cannot be accepted..
-- 11:12 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:12 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:20 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h6}` "My AWS role is read-only from Monday and my seat on this project ends January 21, when care ends. Access to break-glass keys was never mine." (workaround) Operator access has no end date in the product, so the January 21 removal depends on neon1 remembering it..
 
 ### Mon, Nov 22, 2027

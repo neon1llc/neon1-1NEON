@@ -4,7 +4,7 @@ Riverbend Opportunity Network (61 staff, 4 divisions, 1 office), custom software
 
 A Columbus workforce nonprofit that doubled in two years tracks 41 initiatives in one spreadsheet, nine with no owner, and holds three leadership meetings a week to chase status. Its COO commissions a project register, a quarterly roadmap board and a weekly digest from Pradeep, built in three increments. A finance committee delay, an outside IT vendor, two scope requests, a digest that embarrasses owners and a voided invoice test the sponsor and the budget before three staff take it over.
 
-Replay: 350 events, 337 calls; 321 native, 2 workaround, 16 gap, 11 outside 1NEON; 2 access events not yet recorded.
+Replay: 350 events, 337 calls; 330 native, 2 workaround, 7 gap, 11 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -116,7 +116,7 @@ Replay: 350 events, 337 calls; 321 native, 2 workaround, 16 gap, 11 outside 1NEO
 
 ### Tue, Sep 21, 2027
 
-- 10:05 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 10:05 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}`
 - 10:12 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:metric}` "Hours to prepare one program brief" [S1:10]
 - 10:24 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items` "Person-hours a week in leadership status meetings" [S1:9]
 - 10:31 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items` "Initiatives with no named owner" [S1:2]
@@ -236,7 +236,7 @@ Replay: 350 events, 337 calls; 321 native, 2 workaround, 16 gap, 11 outside 1NEO
 - 9:48 AM Lorraine Abernathy: `POST /t/{org}/projects/{project:reg}/items/{item:optb}/comments` "Signed. Priya will file the Brightpath ticket this afternoon and Beth has the purchase order. If anything in the first weeks needs a decision from me and I a..."
 - 1:10 PM Beth Anne Kowalski: `POST /t/{org}/projects/{project:reg}/items/{item:optb}/comments` "PO 27-118 is cut for the engagement. It needs to print on the face of every invoice, not in a note I have to find, or the payment run skips it. The deposit w..."
 - 2:20 PM Pradeep Tathineni: `GET /me`
-- 2:24 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 2:24 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}`
 - 2:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/move`
 - 2:40 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/invoices/{invoice:dep}` (workaround) There is no field for the client's purchase order number, so it goes in the note and Beth's payment run cannot read it from the invoice..
 - 2:47 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/invoices/{invoice:dep}/issue`
@@ -559,7 +559,7 @@ Replay: 350 events, 337 calls; 321 native, 2 workaround, 16 gap, 11 outside 1NEO
 ### Tue, Feb 15, 2028
 
 - 8:20 AM Priya Venkataraman: `GET /me`
-- 8:24 AM Priya Venkataraman: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 8:24 AM Priya Venkataraman: `GET /t/{org}/projects/{project:reg}`
 - 8:40 AM Priya Venkataraman: `POST /t/{org}/projects/{project:reg}/items/{item:inc2}/comments` "Most of yesterday's phone calls to me were people asking if they were in trouble. I told them the page was wrong and has been resent. I would like the next d..."
 - 9:10 AM Priya Venkataraman: `POST /t/{org}/events` "Monday status: the digest and the cycle bar"
 
@@ -603,27 +603,27 @@ Replay: 350 events, 337 calls; 321 native, 2 workaround, 16 gap, 11 outside 1NEO
 ### Wed, Mar 8, 2028
 
 - 11:10 AM Beth Anne Kowalski: `GET /me`
-- 11:14 AM Beth Anne Kowalski: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 11:14 AM Beth Anne Kowalski: `GET /t/{org}/projects/{project:reg}`
 - 11:25 AM Beth Anne Kowalski: `POST /t/{org}/projects/{project:reg}/items/{item:h5}/comments` "I froze my initiatives workbook on March 4 and moved it to the archive folder, read-only, with the register's export beside it. Nobody should be typing into ..."
 - 11:50 AM Lorraine Abernathy: `GET /me`
-- 11:55 AM Lorraine Abernathy: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 11:55 AM Lorraine Abernathy: `GET /t/{org}/projects/{project:reg}`
 - 12:10 PM Lorraine Abernathy: `POST /t/{org}/projects/{project:reg}/items/{item:metric2}/comments` "Four weeks of counting: Monday is 45 minutes with eight, Friday funder readiness is 30 with five, and the directors meet every other week for 30 with six. Th..." [S1:9]
-- 1:05 PM Priya Venkataraman: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 1:05 PM Priya Venkataraman: `GET /t/{org}/projects/{project:reg}`
 - 1:20 PM Priya Venkataraman: `POST /t/{org}/projects/{project:reg}/items/{item:h4}/comments` "I ran every step of the guide on the live register with the guide open. Everything matches the screen except the picture of the capacity bar, which still sho..."
 
 ### Thu, Mar 9, 2028
 
 - 7:24 AM Ravi Subramanian: `GET /me`
-- 7:27 AM Ravi Subramanian: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 7:27 AM Ravi Subramanian: `GET /t/{org}/projects/{project:reg}`
 - 7:40 AM Ravi Subramanian: `POST /t/{org}/projects/{project:reg}/items/{item:h3}/comments` "Walked the guide with my four managers on a real initiative each. Right except one thing: the section on putting something on hold has to say the date is req..."
 - 9:05 AM Pradeep Tathineni: `GET /me`
-- 9:09 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 9:09 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}`
 - 9:22 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:h1}`
 - 9:23 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:h2}`
 - 9:25 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:h3}`
 - 9:26 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:h4}`
 - 9:28 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:h5}`
-- 9:29 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 9:29 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}`
 - 9:31 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:h6}`
 - 9:40 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:metric2}` [S1:9]
 - 9:48 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:metric3}` [S1:2]

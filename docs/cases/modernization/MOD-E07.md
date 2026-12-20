@@ -4,7 +4,7 @@ Larkin County Fleet Services (210 staff, 3 sites (North Yard, South Yard, courth
 
 A Colorado county's cloud program lists its fleet work-order system as one of 19 legacy applications and plans to copy it to a cloud server unchanged. The fleet director hires Pradeep to move it properly while a program office, two vendors and the finance department each move their own pieces. Three garages cut over in turn, a fuel-file change, a screen-reader audit, an analyst's leave and an early October storm all land inside the plan.
 
-Replay: 575 events, 559 calls; 545 native, 2 workaround, 13 gap, 15 outside 1NEON; 3 access events not yet recorded.
+Replay: 575 events, 559 calls; 555 native, 2 workaround, 3 gap, 15 outside 1NEON; 3 access events not yet recorded.
 
 ## People
 
@@ -952,13 +952,13 @@ Replay: 575 events, 559 calls; 545 native, 2 workaround, 13 gap, 15 outside 1NEO
 - 3:15 PM Pradeep Tathineni: `GET /me`
 - 3:28 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:cknorth}` "Counted every Monday since October 25: 0.8, 0.5, 0.7 and 0.4 percent. North Yard has been under the bar for all four weeks and FleetTrack entry stops today a..." [S1:8]
 - 3:44 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
-- 3:52 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive. [S1:8]
+- 3:52 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` [S1:8]
 - 3:58 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mhrs}` [S1:8]
-- 4:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 4:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:12 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mpm}`
-- 4:20 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive. [S1:8]
+- 4:20 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` [S1:8]
 - 4:26 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:msites}`
-- 4:34 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive. [S1:8]
+- 4:34 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` [S1:8]
 - 4:40 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mdays}` [S1:8]
 - 4:55 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices`
 - 5:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:p4}/issue`
@@ -969,11 +969,11 @@ Replay: 575 events, 559 calls; 545 native, 2 workaround, 13 gap, 15 outside 1NEO
 - 8:48 AM Marisol Quintero: `POST /t/{org}/projects/{project:main}/items/{item:msites}/comments` "FleetTrack is read-only as of this morning and I have stopped the nightly jobs that fed it. Everything it used to know is now in one place, and I only have t..." [S1:8]
 - 3:50 PM Pradeep Tathineni: `GET /me`
 - 4:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "The nightly files, the morning list and the rule book: what Marisol and Abel do and who to call"
-- 4:15 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 4:15 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:21 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
-- 4:28 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 4:28 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:34 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
-- 4:41 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 4:41 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:47 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}`
 
 ### Tue, Nov 16, 2027
@@ -982,11 +982,11 @@ Replay: 575 events, 559 calls; 545 native, 2 workaround, 13 gap, 15 outside 1NEO
 - 8:34 AM Abel Tran: `POST /t/{org}/projects/{project:main}/items/{item:rb}/comments` "I walked the runbook this morning with the card I wrote in August beside it. Step 2 says call Priti's desk, but her desk number on the page is the old one fr..."
 - 3:15 PM Pradeep Tathineni: `GET /me`
 - 3:28 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:rb}` "1. Each morning open the rejected-lines list: fuel, telematics, ledger and scanner each have their own tab, with the reason beside every line. 2. If Tidewate..."
-- 3:40 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 3:40 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 3:46 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h4}`
-- 3:53 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 3:53 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 3:59 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h5}`
-- 4:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 4:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:12 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h6}`
 - 4:25 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
 

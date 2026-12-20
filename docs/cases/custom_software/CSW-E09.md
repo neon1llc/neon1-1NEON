@@ -4,7 +4,7 @@ Tres Valles Supermercados (412 supermarkets; technology division of about 1,150 
 
 A Chilean grocery chain's technology division grew sixfold in three years and nobody can say what a senior engineer is. Its new Talent area hires Pradeep to build a capability register for 17 roles in six areas. The structural questions stay open for weeks, the committee decides, and the Talent team's own lanes change mid-project when approval moves from one big sign-off to three waves. A salary file lands on the wrong page, wave two slips, and the register is handed over with measured readiness.
 
-Replay: 582 events, 569 calls; 565 native, 1 workaround, 3 gap, 13 outside 1NEON; 47 access events not yet recorded.
+Replay: 582 events, 569 calls; 566 native, 1 workaround, 2 gap, 13 outside 1NEON; 47 access events not yet recorded.
 
 ## People
 
@@ -453,7 +453,7 @@ Replay: 582 events, 569 calls; 565 native, 1 workaround, 3 gap, 13 outside 1NEON
 - 9:20 AM Valentina Rojas: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed and approved this morning. The committee decision I owed Hernán is made, ten weeks after we started. Thank you to the six heads for answering in writi..."
 - 9:34 AM Hernán Barrios: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Understood. I will read the readiness page every committee until September. If it says red I want a name next to the red."
 - 5:05 PM Pradeep Tathineni: `GET /me`
-- 5:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 5:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 
 ### Wed, Apr 21, 2027
 

@@ -4,7 +4,7 @@ Northwoods Educational Purchasing Cooperative (9 staff at one co-op office, 8 me
 
 A purchasing cooperative for eight rural school districts approves requisitions eight different ways, and an auditor's letter says three districts can't prove who approved what. Pradeep maps the real paths from a year of exports, builds one approval chain with a table of site exceptions, notifications and evidence, and pilots it at the slowest district. A board delay, a split purchase, a fiscal-year cutover and a vendor handover to the co-op's managed IT firm follow.
 
-Replay: 596 events, 572 calls; 562 native, 3 workaround, 12 gap, 19 outside 1NEON; 49 access events not yet recorded.
+Replay: 596 events, 572 calls; 569 native, 3 workaround, 5 gap, 19 outside 1NEON; 49 access events not yet recorded.
 
 ## People
 
@@ -368,7 +368,7 @@ Replay: 596 events, 572 calls; 562 native, 3 workaround, 12 gap, 19 outside 1NEO
 - 9:02 AM Renee Lindqvist: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed, with the board's resolution number 21-04 in the minutes Marguerite is attaching. Please start with the table, since she's out from the 19th."
 - 12:18 PM Pradeep Tathineni: `GET /me`
 - 12:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
-- 12:38 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:38 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:50 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 1:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 1:14 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/labels` "Pine Lake"
@@ -936,25 +936,25 @@ Replay: 596 events, 572 calls; 562 native, 3 workaround, 12 gap, 19 outside 1NEO
 ### Mon, Oct 18, 2027
 
 - 12:12 PM Pradeep Tathineni: `GET /me`
-- 12:24 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:24 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:31 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:ha}` "All nine flows, the lookup table, the approval record and the eight security groups belong to approvals@ in the co-op's tenant. Renee and Marguerite are its ..."
 
 ### Tue, Oct 19, 2027
 
-- 12:05 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:05 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:12 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hb}` "Renee and Marguerite are owners of approvals@ and the Power Automate environment. Kestrel is the managed account. Pradeep has no owner or admin rights in the..."
-- 12:25 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:25 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:32 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hc}` "The runbook is on this project and printed for the front desks at Eagle Narrows and Tamarack Bay. The Config sheet labels every cell. Ellis walked each flow ..."
-- 12:48 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:48 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:55 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hd}` "Dwayne edited a limit and Marguerite exported a month on October 5. Imogen, Hal and Cal each entered their own away dates on October 7 and 12. Pilar is on le..."
-- 1:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 1:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:17 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:he}` "Eagle Narrows' emailed Excel sheet, Pine Lake's Google Form, Loon River's sheet and Tamarack Bay's pad copy are retired. Cranberry Flats' notebook is kept as..."
 - 1:32 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hk}`
 - 1:41 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hg}`
 
 ### Wed, Oct 20, 2027
 
-- 12:30 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:30 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:45 PM Ellis Vang: Wednesday night, Ellis removes Pradeep's guest account from the co-op tenant and the Power Automate environment, and confirms by ticket that nothing stopped.
 
 ### Thu, Oct 21, 2027

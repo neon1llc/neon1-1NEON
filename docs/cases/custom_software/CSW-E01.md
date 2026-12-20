@@ -4,7 +4,7 @@ Tannery Row Paper Conservation (9 staff, 1 lab), custom software, simple, core w
 
 A nonprofit paper-conservation lab in Troy, New York tracks its objects in a registrar's intake sheet, a bench schedule and blue job folders that disagree. Pradeep builds a fixed-price searchable register with a custody log. The import finds 41 conflicting records, the bench asks for photos on every move, and the treasurer's check comes in short. The lab's two point people take it over.
 
-Replay: 181 events, 177 calls; 168 native, 1 workaround, 8 gap, 4 outside 1NEON; 4 access events not yet recorded.
+Replay: 181 events, 177 calls; 173 native, 1 workaround, 3 gap, 4 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -105,7 +105,7 @@ Replay: 181 events, 177 calls; 168 native, 1 workaround, 8 gap, 4 outside 1NEON;
 ### Tue, Jan 19, 2027
 
 - 12:20 PM Marguerite Oyelaran: Marguerite, back from Monday's holiday and a Tuesday morning in the lab, reads the proposal on her phone at lunch. `GET /me`
-- 12:24 PM Marguerite Oyelaran: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 12:24 PM Marguerite Oyelaran: `GET /t/{org}/projects/{project:reg}`
 - 12:41 PM Marguerite Oyelaran: `POST /t/{org}/projects/{project:reg}/items/{item:optb}/comments` "I like B. But the $41 a month: whose account is it, and who pays? I don't want something that only you can switch off, and I need our treasurer to see all th..."
 - 12:52 PM Marguerite Oyelaran: `POST /t/{org}/projects/{project:reg}/items/{item:d3}/comments` "Three months from now, if a client calls about their map, whoever picks up the phone can say where it is before they hang up. And when a funder asks how we k..."
 
@@ -151,7 +151,7 @@ Replay: 181 events, 177 calls; 168 native, 1 workaround, 8 gap, 4 outside 1NEON;
 ### Thu, Jan 28, 2027
 
 - 4:38 PM Marguerite Oyelaran: Marguerite is back from a funder's site visit and sets up the hosting account on the front-office laptop before she leaves. `GET /me`
-- 4:40 PM Marguerite Oyelaran: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 4:40 PM Marguerite Oyelaran: `GET /t/{org}/projects/{project:reg}`
 - 4:58 PM Marguerite Oyelaran: `POST /t/{org}/projects/{project:reg}/items/{item:t1}/comments` "Account is made, on my own Gmail because the code for office@ never arrived. The card is the lab's. I'll move it to office@ as soon as Hollis sorts out that ..." [S1:6]
 
 ### Fri, Jan 29, 2027
@@ -184,7 +184,7 @@ Replay: 181 events, 177 calls; 168 native, 1 workaround, 8 gap, 4 outside 1NEON;
 
 - 11:00 AM Pradeep Tathineni: At eleven Pradeep shares his screen on the conference room TV. Hollis, Nadia and Teo each register a pretend object and move it to the framing room. [S1:4]
 - 12:02 PM Hollis Brandt: `GET /me`
-- 12:03 PM Hollis Brandt: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 12:03 PM Hollis Brandt: `GET /t/{org}/projects/{project:reg}`
 - 12:09 PM Hollis Brandt: `POST /t/{org}/projects/{project:reg}/items/{item:ms}/comments` "Walkthrough done. Search is fast and the move note is the best part, Teo typed three lines with gloves in his other hand. The bench tag prints too small to r..."
 - 12:20 PM Hollis Brandt: `POST /t/{org}/projects/{project:reg}/items` "A condition photo on every move out of the lab" [S1:4]
 - 3:10 PM Pradeep Tathineni: `GET /me`
@@ -213,7 +213,7 @@ Replay: 181 events, 177 calls; 168 native, 1 workaround, 8 gap, 4 outside 1NEON;
 ### Wed, Feb 10, 2027
 
 - 8:48 AM Nadia Szymanski: `GET /me`
-- 8:49 AM Nadia Szymanski: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 8:49 AM Nadia Szymanski: `GET /t/{org}/projects/{project:reg}`
 - 1:00 PM Nadia Szymanski: Nadia works through the review file at her desk all morning and uploads it on her way out at one. `POST /t/{org}/docs` "import-review-nadia.xlsx"
 - 1:01 PM Nadia Szymanski: `POST /t/{org}/docs/{doc:nrev}/done?p={project:reg}`
 - 1:10 PM Nadia Szymanski: `POST /t/{org}/projects/{project:reg}/items/{item:t4}/comments` "I settled 38 of the 50. Column H says which sheet I believed and why. Twelve are about where an object physically is and I can't tell from paper, so Hollis n..." [S1:1]
@@ -236,7 +236,7 @@ Replay: 181 events, 177 calls; 168 native, 1 workaround, 8 gap, 4 outside 1NEON;
 ### Tue, Feb 16, 2027
 
 - 11:05 AM Hollis Brandt: Presidents' Day was Monday and the lab was closed. Hollis starts Tuesday testing on the staging copy with a list of real objects. `GET /me`
-- 11:06 AM Hollis Brandt: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.opened_sensitive.
+- 11:06 AM Hollis Brandt: `GET /t/{org}/projects/{project:reg}`
 - 11:40 AM Hollis Brandt: `POST /t/{org}/projects/{project:reg}/items/{item:chk}/comments` "Registered 14 real objects and moved six. Finding a specific one took 1, 2 and 1.5 minutes on three I picked cold. Two problems: the log shows every move fiv..." [S1:4]
 - 12:21 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}`
 - 12:30 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:reg}/items/{item:metric}`

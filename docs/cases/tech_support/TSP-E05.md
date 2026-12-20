@@ -4,7 +4,7 @@ Bridgeway Career Pathways (14 staff, about 30 volunteers, 1 office and 6 school 
 
 A Chicago nonprofit that places high-school students in STEM and healthcare pathways runs on Google Workspace, a closet file server and no IT owner; the managing director resets passwords herself. Pradeep maps it, proposes three options, and the executive committee picks a Microsoft 365 migration with managed devices. Priya's grants folder fights SharePoint, the website's contact form goes quiet for two days, and a volunteer-laptop change is added. The project closes into a monthly managed plan.
 
-Replay: 339 events, 329 calls; 325 native, 0 workaround, 4 gap, 10 outside 1NEON; 2 access events not yet recorded.
+Replay: 339 events, 329 calls; 327 native, 0 workaround, 2 gap, 10 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -216,7 +216,7 @@ Replay: 339 events, 329 calls; 325 native, 0 workaround, 4 gap, 10 outside 1NEON
 - 9:44 AM Dolores Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed from the car outside Harper High before my 10:30. Please start with the account and the security part; I'd like to stop being the one who gets the 'I ..."
 - 12:02 PM Pradeep Tathineni: `GET /me`
 - 12:05 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
-- 12:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:18 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:vote1}`
 - 12:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 12:34 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:vote1}/comments` "Priya, the deposit invoice for $3,360 is out. I'm paid only to the account on that invoice, so a message saying my bank changed is fake; call my cell before ..."
@@ -571,7 +571,7 @@ Replay: 339 events, 329 calls; 325 native, 0 workaround, 4 gap, 10 outside 1NEON
 - 10:02 AM Dolores Whitfield: `GET /me`
 - 10:08 AM Dolores Whitfield: `GET /t/{org}/projects/{project:main}`
 - 10:24 AM Dolores Whitfield: `POST /t/{org}/projects/{project:main}/handover/accept` [S1:7]
-- 12:40 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:40 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:46 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 12:52 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 

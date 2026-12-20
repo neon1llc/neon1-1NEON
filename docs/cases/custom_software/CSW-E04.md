@@ -4,7 +4,7 @@ Prairie Table Relief (26 staff, 1 warehouse, 58 partner organizations), custom s
 
 A Wichita nonprofit that ships fortified meal packs to partner schools and clinics abroad runs each shipment as an email thread, on an Airtable base a former consultant left behind. Pradeep rebuilds the base and builds a partner portal for accept-or-decline and compliance forms. A duplicate-notice mistake, a bank letter filed in the wrong place and a returned deposit slow the work, and staff suggestions become two paid changes before three people take it over.
 
-Replay: 350 events, 336 calls; 324 native, 0 workaround, 14 gap, 12 outside 1NEON; 6 access events not yet recorded.
+Replay: 350 events, 336 calls; 330 native, 0 workaround, 8 gap, 12 outside 1NEON; 6 access events not yet recorded.
 
 ## People
 
@@ -186,7 +186,7 @@ Replay: 350 events, 336 calls; 324 native, 0 workaround, 14 gap, 12 outside 1NEO
 - 9:31 AM Dorothea Whitfield: `POST /t/{org}/projects/{project:pt}/items/{item:optb}/approve` **(gap)** no email to op.
 - 9:40 AM Dorothea Whitfield: `POST /t/{org}/projects/{project:pt}/items/{item:optb}/comments` "Signed. Gordon has the invoice on his list for the first of April. Calvin and Imani are your two people for every question, and they can answer for me. I'm o..."
 - 3:15 PM Pradeep Tathineni: `GET /me`
-- 3:19 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:pt}` **(gap)** not recorded: project.opened_sensitive.
+- 3:19 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:pt}`
 - 3:25 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:pt}/move`
 - 3:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:pt}/invoices/{invoice:dep}/issue`
 - 3:44 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:pt}/deliverables` "A clean shipment base, loaded with the old data"
@@ -506,20 +506,20 @@ Replay: 350 events, 336 calls; 324 native, 0 workaround, 14 gap, 12 outside 1NEO
 - 10:56 AM Pradeep Tathineni: `POST /t/{org}/docs/{doc:guide}/done?p={project:pt}`
 - 11:10 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:pt}/items` "Wrote the admin guide with screenshots from the live base, and the sheet of what is safe to change"
 - 11:30 AM Dorothea Whitfield: `GET /me`
-- 11:34 AM Dorothea Whitfield: `GET /t/{org}/projects/{project:pt}` **(gap)** not recorded: project.opened_sensitive.
+- 11:34 AM Dorothea Whitfield: `GET /t/{org}/projects/{project:pt}`
 - 12:05 PM Calvin Reyes: `GET /me`
-- 12:08 PM Calvin Reyes: `GET /t/{org}/projects/{project:pt}` **(gap)** not recorded: project.opened_sensitive.
+- 12:08 PM Calvin Reyes: `GET /t/{org}/projects/{project:pt}`
 
 ### Thu, Jun 3, 2027
 
 - 9:10 AM Imani Boateng: `GET /me`
-- 9:13 AM Imani Boateng: `GET /t/{org}/projects/{project:pt}` **(gap)** not recorded: project.opened_sensitive.
+- 9:13 AM Imani Boateng: `GET /t/{org}/projects/{project:pt}`
 - 9:40 AM Imani Boateng: `POST /t/{org}/projects/{project:pt}/items/{item:h3}/comments` "I went through the guide with the live base open and every step matches the screen. I added a line about the 8 MB limit on forms, and Calvin and I can now ru..." [S1:5]
 - 10:30 AM Sunita Rao: `GET /me`
-- 10:32 AM Sunita Rao: `GET /t/{org}/projects/{project:pt}` **(gap)** not recorded: project.opened_sensitive.
+- 10:32 AM Sunita Rao: `GET /t/{org}/projects/{project:pt}`
 - 12:45 PM Marcus Treadwell: Marcus emails Calvin a last export of the old workspace, says he has ended his Airtable plan, and asks that nobody phone him about it before July. [S1:2]
 - 8:15 PM Gordon Pell: `GET /me`
-- 8:19 PM Gordon Pell: `GET /t/{org}/projects/{project:pt}` **(gap)** not recorded: project.opened_sensitive.
+- 8:19 PM Gordon Pell: `GET /t/{org}/projects/{project:pt}`
 - 8:33 PM Gordon Pell: `POST /t/{org}/projects/{project:pt}/items/{item:h5}/comments` "Marcus's $48 monthly charge stopped with the June statement and I've removed him from our vendor list. The old workspace is a zip on the finance drive and no..." [S1:2]
 
 ### Fri, Jun 4, 2027

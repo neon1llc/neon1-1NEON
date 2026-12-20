@@ -4,7 +4,7 @@ Larkfield Engineering Group (106 staff, one Portland office, 18 working from hom
 
 A civil engineering firm pays $6,917 a year for a timesheet tool and loses about 20 hours every month turning its exports into payroll. A 2023 quote said 300 to 500 hours, so the idea was shelved. Pradeep prices a 50-hour fixed build, payroll and billing files first, then leave, retainers and views by role. A missed 30-day cancellation notice, a payroll file rejected over lost leading zeros, a hole caught in review and a partner's objection to pay visibility shape it. Two approved changes bring it to $8,850.
 
-Replay: 350 events, 342 calls; 339 native, 0 workaround, 3 gap, 8 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 342 calls; 341 native, 0 workaround, 1 gap, 8 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -50,7 +50,7 @@ Replay: 350 events, 342 calls; 339 native, 0 workaround, 3 gap, 8 outside 1NEON;
 ### Mon, Feb 1, 2027
 
 - 7:09 AM Noreen Pellegrino: Noreen opens the invitation at her desk before the Monday finance huddle. `GET /me`
-- 7:12 AM Noreen Pellegrino: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 7:12 AM Noreen Pellegrino: `GET /t/{org}/projects/{project:main}`
 - 7:31 AM Noreen Pellegrino: `POST /t/{org}/projects/{project:main}/items` "Payroll prep takes me two working days a month and I still can't trust the hours" [S11:3]
 - 7:44 AM Noreen Pellegrino: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "Tallyclock costs us $6,917 a year and renews May 1. I have 106 people in it and about 20 hours of my month goes to the file for the payroll service. I'd like..." [S11:2]
 - 10:34 AM Pradeep Tathineni: Pradeep and Noreen talk for 40 minutes by phone. She walks him through a month-end from the lock to the file, with Lowell listening in for the sign-in side. [S11:3]
@@ -210,7 +210,7 @@ Replay: 350 events, 342 calls; 339 native, 0 workaround, 3 gap, 8 outside 1NEON;
 - 11:41 AM Callum Reyes-Ainsley: `POST /t/{org}/agreement/sign`
 - 11:52 AM Callum Reyes-Ainsley: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 5:10 PM Pradeep Tathineni: `GET /me`
-- 5:16 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 5:16 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 5:24 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 5:33 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:opta}`
 

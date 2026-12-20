@@ -4,7 +4,7 @@ Larkspur Window & Door (Owner, 4 office and sales staff, 6-person install crew, 
 
 A family window and door dealer in Eau Claire runs every proposal through a 2006 Windows program that crashes and is backed up by hand. After a crash costs eleven proposals, the owner signs up free. Pradeep reads the old source, finds rules nobody remembered, and proposes a staged rebuild. Stage 1 goes live in May, a price list and a tax gap cost time, and the owner holds stage 2 until after the busy season.
 
-Replay: 150 events, 143 calls; 131 native, 1 workaround, 11 gap, 7 outside 1NEON; 0 access events not yet recorded.
+Replay: 150 events, 143 calls; 139 native, 1 workaround, 3 gap, 7 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -170,7 +170,7 @@ Replay: 150 events, 143 calls; 131 native, 1 workaround, 11 gap, 7 outside 1NEON
 ### Fri, Mar 19, 2027
 
 - 8:06 AM Pradeep Tathineni: `GET /me`
-- 8:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 8:14 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 8:19 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 8:52 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/labels` "Backlog"
@@ -262,22 +262,22 @@ Replay: 150 events, 143 calls; 131 native, 1 workaround, 11 gap, 7 outside 1NEON
 ### Tue, Jun 1, 2027
 
 - 8:20 AM Kayla Reinholt: `GET /me`
-- 8:24 AM Kayla Reinholt: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:24 AM Kayla Reinholt: `GET /t/{org}/projects/{project:main}`
 - 8:51 AM Kayla Reinholt: `POST /t/{org}/projects/{project:main}/items/{item:h4}/comments` "Hollis and I ran the guide's steps on the live program: add a customer, load a price list, restore a proposal from last night's copy. Tomás did the restore f..."
 
 ### Wed, Jun 2, 2027
 
 - 12:08 PM Gene Sorensen: `GET /me`
-- 12:12 PM Gene Sorensen: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:12 PM Gene Sorensen: `GET /t/{org}/projects/{project:main}`
 - 12:20 PM Gene Sorensen: `POST /t/{org}/projects/{project:main}/items/{item:h2}/comments` "I own the hosting account and the Microsoft app now, and Pradeep is a guest on both. The second admin login is in the safe with the alarm code, in an envelop..."
 
 ### Fri, Jun 4, 2027
 
 - 9:12 AM Pradeep Tathineni: `GET /me`
-- 9:16 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 9:24 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 9:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 9:36 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:16 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 9:24 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 9:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 9:36 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:41 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
 - 9:42 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
 - 9:43 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}`
@@ -295,7 +295,7 @@ Replay: 150 events, 143 calls; 131 native, 1 workaround, 11 gap, 7 outside 1NEON
 ### Wed, Jun 9, 2027
 
 - 10:15 AM Pradeep Tathineni: `GET /me`
-- 10:19 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:19 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:26 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 10:33 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 - 10:38 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`

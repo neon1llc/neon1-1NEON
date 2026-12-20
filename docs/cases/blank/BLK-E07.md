@@ -4,7 +4,7 @@ Tamarack Youth and Family Services (58 staff, moving from one building to an adm
 
 A Portland nonprofit has outgrown its building. Administration moves to a 13,000 sq. ft. suite and after-school programming to a ground-floor site, both built by one landlord, with the old lease ending September 30. Pradeep coordinates the board committee, the landlord's property and construction teams, and the trades on one sequence. A late permit, a ceiling conflict with the cabling, a failed licensing inspection and a furniture backorder squeeze the move into the last week.
 
-Replay: 543 events, 494 calls; 474 native, 16 workaround, 4 gap, 49 outside 1NEON; 6 access events not yet recorded.
+Replay: 543 events, 494 calls; 476 native, 16 workaround, 2 gap, 49 outside 1NEON; 6 access events not yet recorded.
 
 ## People
 
@@ -416,7 +416,7 @@ Replay: 543 events, 494 calls; 474 native, 16 workaround, 4 gap, 49 outside 1NEO
 ### Thu, Apr 22, 2027
 
 - 10:10 AM Pradeep Tathineni: `GET /me`
-- 10:16 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:prog}` **(gap)** not recorded: project.opened_sensitive.
+- 10:16 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:prog}`
 - 10:24 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:prog}/invoices/{invoice:pdep}/issue`
 - 10:38 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:prog}/move`
 - 10:55 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:prog}/parts` "License and plan"
@@ -692,7 +692,7 @@ Replay: 543 events, 494 calls; 474 native, 16 workaround, 4 gap, 49 outside 1NEO
 
 ### Fri, Aug 20, 2027
 
-- 11:15 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:prog}` **(gap)** not recorded: project.opened_sensitive.
+- 11:15 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:prog}`
 - 11:30 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:prog}/items/{item:annexbuy}`
 - 4:05 PM Joon-ho Pak: The summer camp's last afternoon. Joon says goodbye to 61 children and spends the evening taping the Division floor plan on the care-room wall.
 

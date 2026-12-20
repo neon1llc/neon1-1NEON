@@ -4,7 +4,7 @@ Tallgrass Community Credit Union (86 staff, 7 branches, about 41,000 members), w
 
 A Kansas credit union keys every new membership and loan packet into its core system by hand, and an examiner's letter counted the mistakes. Pradeep follows real applications, builds two software robots that read the forms, key the core and log every step, and tests them against staff on 600 live applications. A core-system update, a locked robot login, a stray upload of real member data and a reviewer's absence test the delegated approvals before the credit union's IT manager takes over.
 
-Replay: 576 events, 544 calls; 533 native, 0 workaround, 11 gap, 32 outside 1NEON; 9 access events not yet recorded.
+Replay: 576 events, 544 calls; 542 native, 0 workaround, 2 gap, 32 outside 1NEON; 9 access events not yet recorded.
 
 ## People
 
@@ -50,7 +50,7 @@ Replay: 576 events, 544 calls; 533 native, 0 workaround, 11 gap, 32 outside 1NEO
 
 - 10:12 AM Pradeep Tathineni: On Tuesday's 40-minute call Dee says the goal is fewer keying hours and no new findings; Pradeep says he will not touch member data and will work from the desk and the exports. [S1:10]
 - 5:41 PM Deloris Hackett: Dee opens the invitation on her phone after the Tuesday staff meeting runs over. `GET /me`
-- 5:47 PM Deloris Hackett: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 5:47 PM Deloris Hackett: `GET /t/{org}/projects/{project:main}`
 - 6:06 PM Deloris Hackett: `POST /t/{org}/projects/{project:main}/items` "We key every new member and loan packet by hand, and the examiner counted what went wrong" [S1:2]
 - 6:19 PM Deloris Hackett: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "Beth Aranda's letter says that in a sample of 120 new memberships, 9 had an ID number in the core that didn't match the scan and 5 had no record that anyone ..." [S1:3]
 
@@ -323,7 +323,7 @@ Replay: 576 events, 544 calls; 533 native, 0 workaround, 11 gap, 32 outside 1NEO
 - 10:02 AM Deloris Hackett: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed with the committee's conditions. Gordon is already clearing a spot on the virtual host, and Raymond has told the branches that something is coming in ..."
 - 12:45 PM Pradeep Tathineni: `GET /me`
 - 12:58 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
-- 1:11 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 1:11 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:24 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 1:35 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 
@@ -1000,20 +1000,20 @@ Replay: 576 events, 544 calls; 533 native, 0 workaround, 11 gap, 32 outside 1NEO
 ### Tue, Oct 26, 2027
 
 - 11:30 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
-- 11:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:51 AM Pradeep Tathineni: The draft final invoice holds only the fixed-price balance; the three agreed changes are billed here, as the July invoice said they would be. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 11:58 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
-- 12:06 PM Pradeep Tathineni: The project's own handover checklist still has six default lines open, so Pradeep ticks them against what was actually done. `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:06 PM Pradeep Tathineni: The project's own handover checklist still has six default lines open, so Pradeep ticks them against what was actually done. `GET /t/{org}/projects/{project:main}`
 - 12:08 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c1}`
-- 12:12 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:12 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:13 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c2}`
-- 12:19 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:19 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:21 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c3}`
-- 12:26 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:26 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:28 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c4}`
-- 12:34 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:34 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:36 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c5}` "Nothing is retired: the shared mailbox and the paper forms stay. Raymond keeps the hand-keying steps on a card for the days a robot is held."
-- 12:42 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:42 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:44 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:c6}`
 
 ### Wed, Oct 27, 2027

@@ -4,7 +4,7 @@ Kettleman Oil Supply (210 staff, 42 depot warehouses in 11 states, HQ Kansas Cit
 
 A Kansas City fryer-oil supplier tracks oil on hand at 42 depots in an Excel master and an Access database that one departed analyst built. Pradeep sells a fixed six-week assessment, delivers a signed roadmap, then moves the depots onto a hosted inventory platform in four waves. An analyst resigns mid-build, a hauler-ticket change is added, and the old files are retired.
 
-Replay: 350 events, 334 calls; 315 native, 4 workaround, 16 gap, 15 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 334 calls; 326 native, 4 workaround, 5 gap, 15 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -375,7 +375,7 @@ Replay: 350 events, 334 calls; 315 native, 4 workaround, 16 gap, 15 outside 1NEO
 - 12:12 PM Priyanka Nair: `GET /me`
 - 12:20 PM Priyanka Nair: `POST /t/{org}/projects/{project:main}/items/{item:optf}/comments` "PO 41-2377 for the $62,000. The deposit invoice can use it and so can every progress invoice after it, as long as each one names the wave it is for."
 - 1:05 PM Pradeep Tathineni: `GET /me`
-- 1:09 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 1:09 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:14 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep2}` **(gap)** not recorded: invoice.updated.
 - 1:19 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep2}/issue`
 - 1:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
@@ -603,13 +603,13 @@ Replay: 350 events, 334 calls; 315 native, 4 workaround, 16 gap, 15 outside 1NEO
 
 - 9:30 AM Pradeep Tathineni: `GET /me`
 - 9:36 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
-- 9:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive. [S1:8]
+- 9:44 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` [S1:8]
 - 9:49 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mhrs}` [S1:8]
-- 9:56 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:56 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:01 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mdep}`
-- 10:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:12 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mdays}`
-- 10:19 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:19 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:24 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mvar}`
 
 ### Tue, Nov 9, 2027
@@ -621,20 +621,20 @@ Replay: 350 events, 334 calls; 315 native, 4 workaround, 16 gap, 15 outside 1NEO
 
 - 10:05 AM Pradeep Tathineni: `GET /me`
 - 10:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Monday tie-out: how to read an amber depot, load a Greenpath file, and add a depot"
-- 10:25 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:25 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:31 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
-- 10:38 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:38 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:44 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h4}`
-- 10:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:58 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
-- 11:06 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:06 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:11 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}`
-- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:26 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h5}`
 
 ### Mon, Nov 15, 2027
 
-- 9:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:57 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h6}`
 - 10:10 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
 

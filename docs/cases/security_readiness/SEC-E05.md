@@ -4,7 +4,7 @@ Harborlight Benefits Alliance (212 staff and 98 contract navigators at nine Ohio
 
 An Ohio benefits nonprofit must show its health-plan partner and a state foundation that an outsider has tried to reach household records. Pradeep runs a gray-box test of the eligibility app, the intranet and 43 addresses, plus a mail test of 325 mailboxes. A lockout fix fails its first retest, a security vendor blocks a test night, and one risk is accepted in writing. The funder gets its letter.
 
-Replay: 304 events, 295 calls; 279 native, 7 workaround, 9 gap, 9 outside 1NEON; 0 access events not yet recorded.
+Replay: 304 events, 295 calls; 288 native, 7 workaround, 0 gap, 9 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -47,7 +47,7 @@ Replay: 304 events, 295 calls; 279 native, 7 workaround, 9 gap, 9 outside 1NEON;
 ### Tue, Feb 9, 2027
 
 - 7:31 AM Renata Okafor: `GET /me`
-- 7:33 AM Renata Okafor: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 7:33 AM Renata Okafor: `GET /t/{org}/projects/{project:main}`
 - 7:58 AM Renata Okafor: `POST /t/{org}/projects/{project:main}/items` "Our health plan and our funder want proof that an outsider has tried to break into our systems" [S1:2]
 - 8:06 AM Renata Okafor: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "The foundation's letter says the report has to be in their hands by June 30. I have never bought one of these and I don't want to learn what it means from a ..." [S1:1]
 - 10:20 AM Pradeep Tathineni: `GET /me`
@@ -59,7 +59,7 @@ Replay: 304 events, 295 calls; 279 native, 7 workaround, 9 gap, 9 outside 1NEON;
 ### Wed, Feb 10, 2027
 
 - 7:42 AM Desmond Vaughn: `GET /me`
-- 7:44 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 7:44 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}`
 - 8:05 AM Desmond Vaughn: `POST /t/{org}/projects/{project:main}/items/{item:dnet}/comments` "Nine offices on Cardinal Managed Network's WAN, a firewall pair at Columbus, a Wi-Fi controller at every office. Tomasz has the switch list and I can have th..." [S1:4]
 - 8:41 AM Desmond Vaughn: `POST /t/{org}/docs` "network-diagram-2027-01.pdf"
 - 8:42 AM Desmond Vaughn: `POST /t/{org}/docs/{doc:diagram}/done?p={project:main}`
@@ -299,7 +299,7 @@ Replay: 304 events, 295 calls; 279 native, 7 workaround, 9 gap, 9 outside 1NEON;
 ### Thu, Apr 1, 2027
 
 - 1:50 PM Pradeep Tathineni: `GET /me`
-- 1:55 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 1:55 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 2:12 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:metric}` "Five high findings from the test: the fake sign-in page, Dayton's Smart Install port, the app's unlimited guesses, the household number in the address and th..." [S1:7]
 
 ### Mon, Apr 5, 2027
@@ -480,23 +480,23 @@ Replay: 304 events, 295 calls; 279 native, 7 workaround, 9 gap, 9 outside 1NEON;
 ### Fri, May 21, 2027
 
 - 8:50 AM Desmond Vaughn: `GET /me`
-- 8:52 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:52 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}`
 - 9:05 AM Desmond Vaughn: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
-- 9:18 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:18 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}`
 - 9:29 AM Desmond Vaughn: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
-- 11:02 AM Nadia Qureshi: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:02 AM Nadia Qureshi: `GET /t/{org}/projects/{project:main}`
 - 11:10 AM Nadia Qureshi: `PATCH /t/{org}/projects/{project:main}/items/{item:h4}`
 
 ### Mon, May 24, 2027
 
 - 9:06 AM Priya Raman: `GET /me`
-- 9:09 AM Priya Raman: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 9:09 AM Priya Raman: `GET /t/{org}/projects/{project:main}`
 - 9:41 AM Priya Raman: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}`
 - 10:30 AM Tomasz Kowalczyk: `GET /me`
-- 10:33 AM Tomasz Kowalczyk: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:33 AM Tomasz Kowalczyk: `GET /t/{org}/projects/{project:main}`
 - 10:47 AM Tomasz Kowalczyk: `PATCH /t/{org}/projects/{project:main}/items/{item:h5}`
 - 11:02 AM Desmond Vaughn: `GET /me`
-- 11:04 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 11:04 AM Desmond Vaughn: `GET /t/{org}/projects/{project:main}`
 - 11:12 AM Desmond Vaughn: `PATCH /t/{org}/projects/{project:main}/items/{item:h6}`
 - 3:08 PM Pradeep Tathineni: `GET /me`
 - 3:14 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover` [S1:8]

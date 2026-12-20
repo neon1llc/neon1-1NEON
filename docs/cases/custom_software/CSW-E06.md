@@ -4,7 +4,7 @@ Pell Agile Training (Principal trainer, a part-time bookkeeper, a part-time coor
 
 A solo Certified Scrum Trainer teaches fourteen courses a year in other people's cities and holds them together with five subscriptions and her own Sunday nights. She signs up free, tries a cheaper fix, becomes a client, and signs a fixed price built in three slices with Xero kept as the book. A late deposit, nine test invoices in her real books, a wrong invoice amount and three misprinted certificates later, her coordinator and bookkeeper run it without her.
 
-Replay: 350 events, 341 calls; 324 native, 4 workaround, 13 gap, 9 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 341 calls; 332 native, 4 workaround, 5 gap, 9 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -551,7 +551,7 @@ Replay: 350 events, 341 calls; 324 native, 4 workaround, 13 gap, 9 outside 1NEON
 ### Fri, Oct 1, 2027
 
 - 10:20 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
-- 10:31 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:31 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:44 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:m1}` [S1:8]
 - 10:52 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:m2}`
 - 10:58 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:m3}` [S1:10]
@@ -584,12 +584,12 @@ Replay: 350 events, 341 calls; 324 native, 4 workaround, 13 gap, 9 outside 1NEON
 ### Fri, Oct 22, 2027
 
 - 10:05 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
-- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 10:26 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 10:33 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 10:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 10:48 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
-- 10:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 10:26 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 10:33 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 10:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 10:48 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
+- 10:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:10 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
 - 11:11 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
 - 11:13 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}`
@@ -603,7 +603,7 @@ Replay: 350 events, 341 calls; 324 native, 4 workaround, 13 gap, 9 outside 1NEON
 
 - 10:02 AM Marisol Pell: Monday desk day, back from Amsterdam since Friday night. Lucille walked her through the guide Thursday and Pilar on Friday morning, each over a call. `GET /me`
 - 10:20 AM Marisol Pell: `POST /t/{org}/projects/{project:main}/handover/accept` [S1:5]
-- 4:30 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 4:30 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:42 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 4:48 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 - 4:55 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`

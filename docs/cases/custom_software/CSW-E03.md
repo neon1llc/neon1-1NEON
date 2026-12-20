@@ -4,7 +4,7 @@ Aldous & Daughter Jewelers (Owner, 3 staff, 1 part-time bookkeeper, 1 shop), cus
 
 A family jewelry shop in Portland, Maine runs on one 47-tab workbook. A deleted commission formula goes unnoticed for three weeks and the file freezes on Saturdays. The owner signs up free, weighs locking the workbook against a small console, and tries the cheap fix first. Mother's Day Saturday ends that. After promotion she signs and approves a fixed-price four-screen console, which Pradeep builds, hands over, and looks after through the defect period.
 
-Replay: 149 events, 138 calls; 125 native, 0 workaround, 13 gap, 11 outside 1NEON; 0 access events not yet recorded.
+Replay: 149 events, 138 calls; 133 native, 0 workaround, 5 gap, 11 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -204,7 +204,7 @@ Replay: 149 events, 138 calls; 125 native, 0 workaround, 13 gap, 11 outside 1NEO
 ### Wed, May 26, 2027
 
 - 8:25 PM Delphine Aldous: `GET /me`
-- 8:27 PM Delphine Aldous: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:27 PM Delphine Aldous: `GET /t/{org}/projects/{project:main}`
 - 8:35 PM Delphine Aldous: `POST /t/{org}/projects/{project:main}/items/{item:host}/comments` "Wes made me owner of the mailbox and the registrar this afternoon and took himself off both. It slipped a week because he had to recover an old Gmail first. ..."
 - 8:49 PM Delphine Aldous: `POST /t/{org}/projects/{project:main}/items/{item:rules}/comments` "Rafael and I went through these on the phone Sunday night, from my sister's driveway after the graduation, and we agree. A joint sale is entered by whoever r..."
 
@@ -225,7 +225,7 @@ Replay: 149 events, 138 calls; 125 native, 0 workaround, 13 gap, 11 outside 1NEO
 
 - 12:40 PM Pradeep Tathineni: First demo on the bench PC at lunch, the repairs board and customer lookup only. Noor drives, Rafael watches over her shoulder and asks whether a customer can be found by first name. [S1:7]
 - 1:05 PM Noor Haddad: `GET /me`
-- 1:07 PM Noor Haddad: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 1:07 PM Noor Haddad: `GET /t/{org}/projects/{project:main}`
 - 1:12 PM Noor Haddad: `POST /t/{org}/projects/{project:main}/items/{item:board}/comments` "The board is right and I like that the number appears by itself. Three things: the promised date lands on a Sunday when we are closed, the tag prints too sma..."
 - 7:30 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:board}/comments` "Fixing all three: promised dates skip Sunday and Monday, the tag prints at double size, and weight gets its own field on intake. First-name search for custom..."
 
@@ -245,13 +245,13 @@ Replay: 149 events, 138 calls; 125 native, 0 workaround, 13 gap, 11 outside 1NEO
 - 12:12 PM Noor Haddad: `GET /me`
 - 12:20 PM Noor Haddad: `POST /t/{org}/projects/{project:main}/items/{item:chg}/comments` "I went through the 31 at lunch. 24 are the same person, 5 are a mother and daughter at one address, and 2 I can't tell. Leave those two as separate people an..."
 - 3:35 PM Rafael Quintero: `GET /me`
-- 3:37 PM Rafael Quintero: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 3:37 PM Rafael Quintero: `GET /t/{org}/projects/{project:main}`
 - 3:44 PM Rafael Quintero: `POST /t/{org}/projects/{project:main}/items/{item:rules}/comments` "Back from the flu today. I ran the last two weeks through the statement screen and my number matches my receipt to the cent, and Tamsin's no longer has my sa..."
 
 ### Mon, Jun 21, 2027
 
 - 10:22 AM Delphine Aldous: Monday desk day and go-live. At nine she turns the old workbook read-only and puts a note on each of the 19 live tabs saying where the console took over. `GET /me`
-- 10:24 AM Delphine Aldous: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:24 AM Delphine Aldous: `GET /t/{org}/projects/{project:main}`
 
 ### Tue, Jun 22, 2027
 
@@ -260,13 +260,13 @@ Replay: 149 events, 138 calls; 125 native, 0 workaround, 13 gap, 11 outside 1NEO
 ### Wed, Jun 23, 2027
 
 - 12:14 PM Noor Haddad: `GET /me`
-- 12:16 PM Noor Haddad: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 12:16 PM Noor Haddad: `GET /t/{org}/projects/{project:main}`
 - 12:23 PM Noor Haddad: `POST /t/{org}/projects/{project:main}/items/{item:board}/comments` "Twelve repairs on the board since yesterday morning and I haven't typed an envelope number once. One thing: when a customer exists twice, the older phone num..."
 
 ### Thu, Jun 24, 2027
 
 - 10:35 AM Pradeep Tathineni: `GET /me`
-- 10:37 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:37 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:55 AM Pradeep Tathineni: `POST /t/{org}/docs` "console-admin-guide.pdf"
 - 10:55 AM Pradeep Tathineni: `POST /t/{org}/docs/{doc:guide}/done?p={project:main}`
 - 11:02 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
@@ -284,13 +284,13 @@ Replay: 149 events, 138 calls; 125 native, 0 workaround, 13 gap, 11 outside 1NEO
 ### Mon, Jun 28, 2027
 
 - 8:40 PM Delphine Aldous: `GET /me`
-- 8:43 PM Delphine Aldous: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 8:43 PM Delphine Aldous: `GET /t/{org}/projects/{project:main}`
 - 8:58 PM Delphine Aldous: `POST /t/{org}/projects/{project:main}/handover/accept` [S1:10]
 
 ### Tue, Jun 29, 2027
 
 - 10:10 AM Pradeep Tathineni: `GET /me`
-- 10:13 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.opened_sensitive.
+- 10:13 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:24 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:metric}` [S1:10]
 - 10:36 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 10:41 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`

@@ -1,22 +1,6 @@
 # Case replay gaps
 
-959 non-native events across 70 cases, in 358 groups, most common first.
-
-## GET /t/:id/projects/:id not recorded: project.opened_sensitive (156)
-
-- BLK-E05 #7 gap: Write project.opened_sensitive in the audit tier when anyone opens a project flagged pii, phi or payment.
-- BLK-E05 #113 gap: Write project.opened_sensitive in the audit tier whenever neon1 opens a project flagged pii, phi or payment, so Larkfield can see when neon1 looked.
-- BLK-E07 #218 gap: Write project.opened_sensitive in the audit tier whenever neon1 or anyone opens a project flagged pii, phi or payment.
-- BLK-E07 #350 gap: Write project.opened_sensitive in the audit tier whenever anyone opens a project flagged pii, phi or payment.
-- CSW-E01 #57 gap: Write project.opened_sensitive in the audit tier when anyone opens a project flagged pii, phi or payment, and keep it apart from ordinary views.
-- CSW-E01 #88 gap
-- CSW-E01 #106 gap
-- CSW-E01 #126 gap
-- CSW-E01 #140 gap
-- CSW-E03 #91 gap: Write project.opened_sensitive in the audit tier whenever anyone opens a project flagged pii, phi, or payment.
-- CSW-E03 #100 gap: Write project.opened_sensitive in the audit tier whenever anyone opens a project flagged pii, phi, or payment.
-- CSW-E03 #111 gap: Write project.opened_sensitive in the audit tier whenever anyone opens a project flagged pii, phi, or payment.
-- and 144 more
+803 non-native events across 70 cases, in 357 groups, most common first.
 
 ## GET /me not recorded: member.signedin (148)
 
