@@ -4,7 +4,7 @@ Aldous & Daughter Jewelers (Owner, 3 staff, 1 part-time bookkeeper, 1 shop), cus
 
 A family jewelry shop in Portland, Maine runs on one 47-tab workbook. A deleted commission formula goes unnoticed for three weeks and the file freezes on Saturdays. The owner signs up free, weighs locking the workbook against a small console, and tries the cheap fix first. Mother's Day Saturday ends that. After promotion she signs and approves a fixed-price four-screen console, which Pradeep builds, hands over, and looks after through the defect period.
 
-Replay: 149 events, 138 calls; 124 native, 0 workaround, 14 gap, 11 outside 1NEON; 0 access events not yet recorded.
+Replay: 149 events, 138 calls; 125 native, 0 workaround, 13 gap, 11 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -160,7 +160,7 @@ Replay: 149 events, 138 calls; 124 native, 0 workaround, 14 gap, 11 outside 1NEO
 ### Wed, May 12, 2027
 
 - 7:55 PM Delphine Aldous: `GET /me`
-- 7:58 PM Delphine Aldous: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 7:58 PM Delphine Aldous: `GET /t/{org}/agreement`
 - 8:15 PM Delphine Aldous: `POST /t/{org}/agreement/sign`
 - 8:24 PM Delphine Aldous: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve` [S1:9]
 - 8:40 PM Delphine Aldous: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed. Rafael, please read this page before Friday and tell me if the four screens are the right four. Vera will want the commission statement final by noon..."

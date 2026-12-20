@@ -4,7 +4,7 @@ Briar Patch Relief Exchange (6 paid staff and 34 volunteers across six divisions
 
 A thrift store leak sends two volunteers through three conflicting contractor lists. Briar Patch commissions a request form and a vendor history in its existing maintenance account. An old address sends the first alert to an empty office. After a routing fix and a volunteer drill, the director can trace 47 completed jobs back to their orders at the nine month review.
 
-Replay: 86 events, 83 calls; 69 native, 0 workaround, 14 gap, 3 outside 1NEON; 10 access events not yet recorded.
+Replay: 86 events, 83 calls; 70 native, 0 workaround, 13 gap, 3 outside 1NEON; 10 access events not yet recorded.
 
 ## People
 
@@ -68,7 +68,7 @@ Replay: 86 events, 83 calls; 69 native, 0 workaround, 14 gap, 3 outside 1NEON; 1
 - 11:47 AM Jo Leland: Friday's produce delivery ran late. Jo finally gets the office to herself. `GET /me`
 - 11:48 AM Jo Leland: `GET /t/{org}/projects/{project:p}`
 - 11:54 AM Jo Leland: `POST /t/{org}/projects/{project:p}/items/{item:o}/comments` "Six employees. Nobody can sit at that desk all week. Use the phone form." [S2:1]
-- 11:55 AM Jo Leland: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 11:55 AM Jo Leland: `GET /t/{org}/agreement`
 - 12:14 PM Jo Leland: `POST /t/{org}/agreement/sign`
 - 12:18 PM Jo Leland: `POST /t/{org}/projects/{project:p}/items/{item:o}/approve`
 

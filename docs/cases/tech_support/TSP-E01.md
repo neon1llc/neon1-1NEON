@@ -4,7 +4,7 @@ Prairie Hearth Family Services (9 staff, 1 office), tech support, simple, core w
 
 A family-services nonprofit in Calgary loses its volunteer IT contact just as a new executive director starts. Pradeep quotes a capped quick fix: unlock the director's laptop, find the accounts, secure the desktops. The old contact never answers, the registrar login is in his name, and the cap pushes licensing work to a later job.
 
-Replay: 150 events, 142 calls; 127 native, 1 workaround, 16 gap, 6 outside 1NEON; 10 access events not yet recorded.
+Replay: 150 events, 142 calls; 128 native, 1 workaround, 15 gap, 6 outside 1NEON; 10 access events not yet recorded.
 
 ## People
 
@@ -90,7 +90,7 @@ Replay: 150 events, 142 calls; 127 native, 1 workaround, 16 gap, 6 outside 1NEON
 
 - 9:04 AM Renata Kowalczyk: `GET /me`
 - 9:06 AM Renata Kowalczyk: `GET /t/{org}/projects/{project:main}`
-- 9:09 AM Renata Kowalczyk: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:09 AM Renata Kowalczyk: `GET /t/{org}/agreement`
 - 9:20 AM Renata Kowalczyk: `POST /t/{org}/agreement/sign`
 - 9:27 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:fix}/approve` **(gap)** no email to op.
 - 9:34 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` "Signed. Please start with the laptop, that's what's stopping me. Marcus can bring it to you whenever suits."

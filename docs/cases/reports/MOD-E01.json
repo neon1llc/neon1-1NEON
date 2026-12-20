@@ -4,9 +4,9 @@
  "totals": {
   "events": 81,
   "calls": 81,
-  "native": 64,
+  "native": 65,
   "workaround": 0,
-  "gap": 17,
+  "gap": 16,
   "offline": 0,
   "accessMissing": 5
  },
@@ -646,10 +646,10 @@
     "expected": [
      "agreement.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "agreement.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -660,8 +660,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: agreement.opened"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 29,

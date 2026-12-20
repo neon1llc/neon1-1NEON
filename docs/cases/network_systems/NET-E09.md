@@ -4,7 +4,7 @@ Lantern Yard (13 staff, 90 active members, two floors), network systems, very in
 
 A coworking business hires neon1 for a staged network refresh after member calls and front desk terminals repeatedly drop. Its own clearance and pilot gates prevent a premature rollout. An incumbent's withheld configuration, an AP return, a missed cable route, and a payment-terminal failure require a revised schedule. The team accepts the segmented network, learns to operate it, and retains an unfunded cable drop as an explicit exception.
 
-Replay: 453 events, 418 calls; 353 native, 14 workaround, 55 gap, 31 outside 1NEON; 4 access events not yet recorded.
+Replay: 453 events, 418 calls; 354 native, 14 workaround, 54 gap, 31 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -156,7 +156,7 @@ Replay: 453 events, 418 calls; 353 native, 14 workaround, 55 gap, 31 outside 1NE
 ### Thu, Jan 28, 2027
 
 - 9:06 AM Ada Bell: `GET /me`
-- 9:09 AM Ada Bell: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:09 AM Ada Bell: `GET /t/{org}/agreement`
 - 9:24 AM Ada Bell: `POST /t/{org}/agreement/sign`
 - 9:29 AM Ada Bell: `POST /t/{org}/projects/{project:main}/items/{item:managed}/approve` [S1:4]
 - 11:18 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.

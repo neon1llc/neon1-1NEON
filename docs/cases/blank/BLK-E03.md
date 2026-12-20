@@ -4,7 +4,7 @@ Lantern Street Health Foundation (1 full-time employee, a volunteer gala chair, 
 
 A Kansas City charity that brings health care to people living without housing runs one black-tie gala a year on one employee and volunteers. The director signs up free, gets a scoped guest journey map and digital plan, then chooses a paid build. A tax-season treasurer, a board that loses its quorum, a lapsed price check, a text-to-give number that never clears and a wrong file slow it down, but the gala beats last year's attendance by 15 percent.
 
-Replay: 173 events, 167 calls; 160 native, 0 workaround, 7 gap, 6 outside 1NEON; 2 access events not yet recorded.
+Replay: 173 events, 167 calls; 161 native, 0 workaround, 6 gap, 6 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -115,7 +115,7 @@ Replay: 173 events, 167 calls; 160 native, 0 workaround, 7 gap, 6 outside 1NEON;
 - 9:10 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:ball}/items/{item:opta}/comments` "Wanda, you do. The map, the plan and the budget sheet are files in the foundation's account, and none of them needs me to read them. What stays with me is ho..."
 - 12:36 PM Ruth Ann Delgado: `GET /me`
 - 12:38 PM Ruth Ann Delgado: `GET /t/{org}/projects/{project:ball}`
-- 12:41 PM Ruth Ann Delgado: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 12:41 PM Ruth Ann Delgado: `GET /t/{org}/agreement`
 - 12:58 PM Ruth Ann Delgado: `POST /t/{org}/agreement/sign`
 - 1:06 PM Ruth Ann Delgado: `POST /t/{org}/projects/{project:ball}/items/{item:opta}/approve`
 

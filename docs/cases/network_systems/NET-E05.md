@@ -4,7 +4,7 @@ Alder Mill Hosting (22 staff, about 380 business customers, 2 data centers), net
 
 A Wisconsin hosting provider has outgrown a network its one network engineer types in by hand, and new customers wait three weeks. Pradeep designs a spine-and-leaf fabric under a controller, builds a lab, and moves both data centers in nightly windows with the systems administrator at the keyboard. A missed customer router, a late shipment and a purchase-order snag slow it, and the network ends documented and runnable by two people.
 
-Replay: 280 events, 273 calls; 268 native, 1 workaround, 5 gap, 6 outside 1NEON; 10 access events not yet recorded.
+Replay: 280 events, 273 calls; 269 native, 1 workaround, 4 gap, 6 outside 1NEON; 10 access events not yet recorded.
 
 ## People
 
@@ -204,7 +204,7 @@ Replay: 280 events, 273 calls; 268 native, 1 workaround, 5 gap, 6 outside 1NEON;
 - 8:20 AM Pradeep Tathineni: `GET /me`
 - 8:28 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
 - 9:34 AM Marguerite Oyelaran: `GET /me`
-- 9:39 AM Marguerite Oyelaran: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:39 AM Marguerite Oyelaran: `GET /t/{org}/agreement`
 - 9:52 AM Marguerite Oyelaran: `POST /t/{org}/agreement/sign`
 - 10:04 AM Marguerite Oyelaran: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve` **(gap)** no email to op.
 - 10:12 AM Marguerite Oyelaran: `POST /t/{org}/projects/{project:main}/items/{item:opta}/comments` "Signed. Ruth, please cut the PO for Pradeep today so the deposit is not waiting on a Friday run."

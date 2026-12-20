@@ -4,7 +4,7 @@ Kettleman Oil Supply (210 staff, 42 depot warehouses in 11 states, HQ Kansas Cit
 
 A Kansas City fryer-oil supplier tracks oil on hand at 42 depots in an Excel master and an Access database that one departed analyst built. Pradeep sells a fixed six-week assessment, delivers a signed roadmap, then moves the depots onto a hosted inventory platform in four waves. An analyst resigns mid-build, a hauler-ticket change is added, and the old files are retired.
 
-Replay: 350 events, 334 calls; 314 native, 4 workaround, 17 gap, 15 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 334 calls; 315 native, 4 workaround, 16 gap, 15 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -151,7 +151,7 @@ Replay: 350 events, 334 calls; 314 native, 4 workaround, 17 gap, 15 outside 1NEO
 
 - 9:02 AM 1NEON: Three business days after the proposal went out, the decision reminder pass runs and Dee, named the decision maker, is still unanswered. `JOB reminders`
 - 9:10 AM Dolores Marchetti: `GET /me`
-- 9:22 AM Dolores Marchetti: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:22 AM Dolores Marchetti: `GET /t/{org}/agreement`
 - 9:51 AM Dolores Marchetti: `POST /t/{org}/agreement/sign`
 - 10:03 AM Dolores Marchetti: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 10:12 AM Dolores Marchetti: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed. I want the depots seen in the order of how much oil moves through them, not in the order that is easiest for you to drive."

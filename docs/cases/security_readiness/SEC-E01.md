@@ -4,7 +4,7 @@ Copper Fern Growers (46 staff at two yards), security readiness, simple, core wo
 
 A paid backup stopped running before ransomware hit both yards. A recovery crew rebuilt the servers. Pradeep helped dispatch prove which orders survived and test a fresh restore. A second yard missed the first alert. Both now get a daily check, and sales still has to chase the missing mail.
 
-Replay: 83 events, 78 calls; 65 native, 0 workaround, 13 gap, 5 outside 1NEON; 9 access events not yet recorded.
+Replay: 83 events, 78 calls; 66 native, 0 workaround, 12 gap, 5 outside 1NEON; 9 access events not yet recorded.
 
 ## People
 
@@ -56,7 +56,7 @@ Replay: 83 events, 78 calls; 65 native, 0 workaround, 13 gap, 5 outside 1NEON; 9
 - 9:47 AM Jo Greer: `GET /t/{org}/projects/{project:yard}`
 - 9:52 AM Jo Greer: `POST /t/{org}/projects/{project:yard}/items/{item:both}/comments` "Bev has my purchase order for all 36 drives. Is $940 everything else on this page?" [S1:5]
 - 9:56 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:yard}/items/{item:both}/comments` "Yes. One bill at delivery covers both checks and the shift instructions."
-- 9:57 AM Jo Greer: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:57 AM Jo Greer: `GET /t/{org}/agreement`
 - 10:13 AM Jo Greer: `POST /t/{org}/agreement/sign`
 - 10:16 AM Jo Greer: `POST /t/{org}/projects/{project:yard}/items/{item:both}/approve`
 - 10:21 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:yard}/move`

@@ -4,7 +4,7 @@ Smoky Hill Equipment Co. (62 staff, 3 yards, a 3-person parts desk), workflow au
 
 A Kansas farm and construction equipment dealer has three people reading about 46 supplier PDFs a day and typing each into Excel and then the dealer system. Pradeep builds a mailbox-to-exception-queue flow, pilots it beside the old way through planting and wheat harvest, and survives a silent credit cutoff, an expired login and a supplier's new invoice layout. An approval hold and an audit export for the auditor are added by change, and the desk hands over in September.
 
-Replay: 350 events, 330 calls; 323 native, 2 workaround, 8 gap, 17 outside 1NEON; 5 access events not yet recorded.
+Replay: 350 events, 330 calls; 324 native, 2 workaround, 7 gap, 17 outside 1NEON; 5 access events not yet recorded.
 
 ## People
 
@@ -178,7 +178,7 @@ Replay: 350 events, 330 calls; 323 native, 2 workaround, 8 gap, 17 outside 1NEON
 ### Thu, Mar 25, 2027
 
 - 9:25 AM Marguerite Teller: `GET /me`
-- 9:30 AM Marguerite Teller: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:30 AM Marguerite Teller: `GET /t/{org}/agreement`
 - 9:44 AM Marguerite Teller: `POST /t/{org}/agreement/sign`
 - 9:58 AM Marguerite Teller: `POST /t/{org}/projects/{project:inv}/items/{item:opta}/approve`
 - 10:04 AM Marguerite Teller: `POST /t/{org}/projects/{project:inv}/items/{item:opta}/comments` "Signed for A. The owner saw it Tuesday and said go. Dale, Imani, Bao: Pradeep's test on the worst invoices happens before the pilot starts, and that is my co..."

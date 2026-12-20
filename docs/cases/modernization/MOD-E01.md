@@ -4,7 +4,7 @@ Shale Brook Excavating (14 staff, one yard), modernization, simple, core workflo
 
 Shale Brook wanted the switch off an open shelf before winter deliveries picked up. A single visit put the office on a protected rack. Fuel entries still stalled over the tunnel. A separate remote test traced the delay to one workstation setting. Dispatch kept its cloud connection and took over the port map.
 
-Replay: 81 events, 81 calls; 64 native, 0 workaround, 17 gap, 0 outside 1NEON; 5 access events not yet recorded.
+Replay: 81 events, 81 calls; 65 native, 0 workaround, 16 gap, 0 outside 1NEON; 5 access events not yet recorded.
 
 ## People
 
@@ -60,7 +60,7 @@ Replay: 81 events, 81 calls; 64 native, 0 workaround, 17 gap, 0 outside 1NEON; 5
 
 - 9:47 AM Jo Dunley: `GET /me`
 - 9:48 AM Jo Dunley: `GET /t/{org}/projects/{p:yard}`
-- 9:50 AM Jo Dunley: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:50 AM Jo Dunley: `GET /t/{org}/agreement`
 - 10:06 AM Jo Dunley: `POST /t/{org}/agreement/sign`
 - 10:08 AM Jo Dunley: `POST /t/{org}/projects/{p:yard}/items/{i:rack}/approve`
 

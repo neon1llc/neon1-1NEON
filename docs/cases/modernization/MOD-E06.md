@@ -4,7 +4,7 @@ Tamarack Industrial Resale (58 staff, HQ and warehouse in Painesville OH, second
 
 A surplus-equipment dealer in Ohio runs purchasing, inventory, sales and accounting on one program from 2011 that only one Brisbane contractor can support. Pradeep assesses it free as a prospect, proposes five fixed phases with a way back for each user group, advises against swapping the database, and moves one group at a time over a year. A bad backup, a failed cutover, a year-end freeze and three change orders follow. A care plan covers the backlog.
 
-Replay: 350 events, 337 calls; 330 native, 1 workaround, 7 gap, 12 outside 1NEON; 2 access events not yet recorded.
+Replay: 350 events, 337 calls; 331 native, 1 workaround, 6 gap, 12 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -191,7 +191,7 @@ Replay: 350 events, 337 calls; 330 native, 1 workaround, 7 gap, 12 outside 1NEON
 - 8:55 AM Garrett Lindahl: Garrett names the people on the project before Dennis signs, since only the decision maker the project names can approve. `PATCH /t/{org}/projects/{project:main}`
 - 5:48 PM Dennis Okafor: `GET /me`
 - 5:53 PM Dennis Okafor: `GET /t/{org}/projects/{project:main}`
-- 5:58 PM Dennis Okafor: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 5:58 PM Dennis Okafor: `GET /t/{org}/agreement`
 - 6:12 PM Dennis Okafor: `POST /t/{org}/agreement/sign`
 - 6:21 PM Dennis Okafor: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 

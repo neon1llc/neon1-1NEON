@@ -4,7 +4,7 @@ Tri-River Emergency Communications Authority (58 staff, 2 dispatch floors, 14 me
 
 A regional 911 authority learns its prime vendor's responder alerting module is at least fifteen months late while the paging carrier's network ends December 31. Pradeep builds secondary alerting and acknowledgment beside the pagers in three phases. A Board, a county contracts officer, fourteen agencies and the vendor read the contract differently, a vendor feed change lands unannounced, and the last phase is only partly delivered, with the benefits measured.
 
-Replay: 581 events, 566 calls; 543 native, 8 workaround, 15 gap, 15 outside 1NEON; 4 access events not yet recorded.
+Replay: 581 events, 566 calls; 544 native, 8 workaround, 14 gap, 15 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -357,7 +357,7 @@ Replay: 581 events, 566 calls; 543 native, 8 workaround, 15 gap, 15 outside 1NEO
 ### Mon, Apr 12, 2027
 
 - 6:40 AM Margo Vasquez: `GET /me`
-- 6:46 AM Margo Vasquez: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 6:46 AM Margo Vasquez: `GET /t/{org}/agreement`
 - 7:12 AM Margo Vasquez: `POST /t/{org}/agreement/sign`
 - 7:31 AM Margo Vasquez: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve` **(gap)** no email to op.
 - 2:05 PM Lorraine Quill: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "PO 27-0415 is open for $186,000. It prints on every invoice or Accounts Payable returns it, and county warrants run on Tuesdays after the claims are signed o..."

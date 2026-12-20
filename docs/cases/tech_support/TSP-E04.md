@@ -4,7 +4,7 @@ Open Door Family Ministries (12 mailboxes, 9 staff, 3 sites), tech support, invo
 
 A Joplin family-services ministry has mail on a web host that is ending the plan, a Microsoft account nobody can open, and fourteen mixed computers at three sites. Pradeep proposes three fixed-price options. The finance committee picks the largest, with hardware bought at cost. The host is slow, two more PCs fail the Windows 11 check, a counseling folder is briefly visible to everyone, and the work finishes a month late but ahead of the host's cutoff.
 
-Replay: 350 events, 335 calls; 326 native, 1 workaround, 8 gap, 15 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 335 calls; 327 native, 1 workaround, 7 gap, 15 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -216,7 +216,7 @@ Replay: 350 events, 335 calls; 326 native, 1 workaround, 8 gap, 15 outside 1NEON
 ### Wed, Apr 14, 2027
 
 - 11:20 AM Lenore Haverstick: `GET /me`
-- 11:24 AM Lenore Haverstick: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 11:24 AM Lenore Haverstick: `GET /t/{org}/agreement`
 - 11:31 AM Lenore Haverstick: `POST /t/{org}/agreement/sign`
 - 11:36 AM Lenore Haverstick: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 11:44 AM Lenore Haverstick: `POST /t/{org}/projects/{project:main}/items/{item:opta}/comments` "Signed. Start with the Microsoft account and the mail, and ask Joyce before you touch any computer, because she knows who is in a meeting."

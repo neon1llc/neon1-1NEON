@@ -4,7 +4,7 @@ Brennan Ashworth Engineering Group (7,400 staff, engineering and construction, a
 
 After a Gulf Coast project office sat compromised for eleven days, a Houston engineering group wants one security operation that watches around the clock. Pradeep reviews the threat landscape, roadmaps in sprints, then builds the CISO dashboard, device onboarding and behaviour analytics, threat hunting, and response automation, each with its own acceptance. A rule disables an executive's account, field laptops go dark, and a change fight over licensing follows. Detection time falls from days to hours.
 
-Replay: 588 events, 572 calls; 532 native, 0 workaround, 40 gap, 16 outside 1NEON; 34 access events not yet recorded.
+Replay: 588 events, 572 calls; 533 native, 0 workaround, 39 gap, 16 outside 1NEON; 34 access events not yet recorded.
 
 ## People
 
@@ -226,7 +226,7 @@ Replay: 588 events, 572 calls; 532 native, 0 workaround, 40 gap, 16 outside 1NEO
 - 8:48 AM Lowell Pritchard: `POST /t/{org}/projects/{project:main}/items/{item:optc}/approve` **(gap)** expected 201, got 403: Only this project's decision maker can approve. An admin can name one on the project..
 - 9:03 AM Lowell Pritchard: `POST /t/{org}/projects/{project:main}/items/{item:optc}/comments` "It would not take my signature, which is probably right. For the record I approve C at $214,500 under PO 4500218831, and Margo's signature is the one that co..."
 - 10:02 AM Margo Haldane: `GET /t/{org}/projects/{project:main}`
-- 10:11 AM Margo Haldane: Margo signs from her desk right after the Thursday risk meeting, with a coffee going cold. `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:11 AM Margo Haldane: Margo signs from her desk right after the Thursday risk meeting, with a coffee going cold. `GET /t/{org}/agreement`
 - 10:28 AM Margo Haldane: `POST /t/{org}/agreement/sign`
 - 10:34 AM Margo Haldane: `POST /t/{org}/projects/{project:main}/items/{item:optc}/approve`
 - 11:02 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`

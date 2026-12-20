@@ -4,7 +4,7 @@ Tres Valles Supermercados (412 supermarkets; technology division of about 1,150 
 
 A Chilean grocery chain's technology division grew sixfold in three years and nobody can say what a senior engineer is. Its new Talent area hires Pradeep to build a capability register for 17 roles in six areas. The structural questions stay open for weeks, the committee decides, and the Talent team's own lanes change mid-project when approval moves from one big sign-off to three waves. A salary file lands on the wrong page, wave two slips, and the register is handed over with measured readiness.
 
-Replay: 582 events, 569 calls; 564 native, 1 workaround, 4 gap, 13 outside 1NEON; 47 access events not yet recorded.
+Replay: 582 events, 569 calls; 565 native, 1 workaround, 3 gap, 13 outside 1NEON; 47 access events not yet recorded.
 
 ## People
 
@@ -446,7 +446,7 @@ Replay: 582 events, 569 calls; 564 native, 1 workaround, 4 gap, 13 outside 1NEON
 ### Tue, Apr 20, 2027
 
 - 8:10 AM Matías Echeverría: Tuesday on the road to the Antofagasta centre, Matías reads the revised proposal on his phone and signs it at a service stop. `GET /me`
-- 8:14 AM Matías Echeverría: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:14 AM Matías Echeverría: `GET /t/{org}/agreement`
 - 8:31 AM Matías Echeverría: `POST /t/{org}/agreement/sign`
 - 8:36 AM Matías Echeverría: `GET /t/{org}/projects/{project:main}/items/{item:optb}/comments`
 - 8:41 AM Matías Echeverría: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve` **(gap)** no email to op.

@@ -4,7 +4,7 @@ Tallgrass Community Credit Union (86 staff, 7 branches, about 41,000 members), w
 
 A Kansas credit union keys every new membership and loan packet into its core system by hand, and an examiner's letter counted the mistakes. Pradeep follows real applications, builds two software robots that read the forms, key the core and log every step, and tests them against staff on 600 live applications. A core-system update, a locked robot login, a stray upload of real member data and a reviewer's absence test the delegated approvals before the credit union's IT manager takes over.
 
-Replay: 576 events, 544 calls; 532 native, 0 workaround, 12 gap, 32 outside 1NEON; 9 access events not yet recorded.
+Replay: 576 events, 544 calls; 533 native, 0 workaround, 11 gap, 32 outside 1NEON; 9 access events not yet recorded.
 
 ## People
 
@@ -317,7 +317,7 @@ Replay: 576 events, 544 calls; 532 native, 0 workaround, 12 gap, 32 outside 1NEO
 
 - 9:10 AM Deloris Hackett: `GET /me`
 - 9:14 AM Deloris Hackett: `GET /t/{org}/projects/{project:main}/contract`
-- 9:20 AM Deloris Hackett: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:20 AM Deloris Hackett: `GET /t/{org}/agreement`
 - 9:38 AM Deloris Hackett: `POST /t/{org}/agreement/sign`
 - 9:51 AM Deloris Hackett: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 10:02 AM Deloris Hackett: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed with the committee's conditions. Gordon is already clearing a spot on the virtual host, and Raymond has told the branches that something is coming in ..."

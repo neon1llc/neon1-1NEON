@@ -4,7 +4,7 @@ Sebago Packaging Supply (104 staff, 55 PC users, 3 sites), network systems, simp
 
 A Maine packaging distributor waits four days on a ticket for dead warehouse scanners and learns its provider of 21 years keeps the diagram and every admin login. Three weeks before the renewal notice date, the operations manager signs up free to compare providers. Pradeep walks both buildings, proposes a takeover with a staged switch and wireless refresh, and the president signs. Cutover, a stubborn circuit transfer, two build weekends, a change order, handover and a monthly care plan follow.
 
-Replay: 150 events, 144 calls; 138 native, 2 workaround, 4 gap, 6 outside 1NEON; 11 access events not yet recorded.
+Replay: 150 events, 144 calls; 139 native, 2 workaround, 3 gap, 6 outside 1NEON; 11 access events not yet recorded.
 
 ## People
 
@@ -116,7 +116,7 @@ Replay: 150 events, 144 calls; 138 native, 2 workaround, 4 gap, 6 outside 1NEON;
 ### Mon, Apr 26, 2027
 
 - 6:02 AM Ray Cormier: `GET /me`
-- 6:06 AM Ray Cormier: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 6:06 AM Ray Cormier: `GET /t/{org}/agreement`
 - 6:14 AM Ray Cormier: `POST /t/{org}/agreement/sign`
 - 6:20 AM Ray Cormier: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve` (workaround) Ray is told the option changed after it was issued, and can't sign until Pradeep issues the next revision; his flight leaves at 9 and the notice is due Friday..
 - 6:24 AM Ray Cormier: `POST /t/{org}/projects/{project:main}/items/{item:opta}/comments` "It won't let me approve. It says the option changed after it was issued. I leave for the airport at 7:45 and land at 11, so someone needs to tell me what to do." **(gap)** no email to op.

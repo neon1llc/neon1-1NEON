@@ -4,7 +4,7 @@ Northfork Regional Health Partnership (4,100 staff, five hospitals and nine clin
 
 A regional health partnership is about to move five hospitals and nine clinics onto one shared patient record, and its vendor requires a tested alternate production environment first. The board rejects a second data center. Pradeep builds the AWS side alone for a fixed fee while the vendor, the carrier, the hospital network team and clinical staff play their parts. Two disaster tests fail before the third passes, a vendor rekey stalls replication, and a cutover falls on the night the clocks go back.
 
-Replay: 650 events, 617 calls; 601 native, 3 workaround, 13 gap, 33 outside 1NEON; 87 access events not yet recorded.
+Replay: 650 events, 617 calls; 602 native, 3 workaround, 12 gap, 33 outside 1NEON; 87 access events not yet recorded.
 
 ## People
 
@@ -268,7 +268,7 @@ Replay: 650 events, 617 calls; 601 native, 3 workaround, 13 gap, 33 outside 1NEO
 ### Fri, Mar 19, 2027
 
 - 9:02 AM Rutger Halvorsen: `GET /me`
-- 9:06 AM Rutger Halvorsen: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:06 AM Rutger Halvorsen: `GET /t/{org}/agreement`
 - 9:21 AM Rutger Halvorsen: `POST /t/{org}/agreement/sign`
 - 9:33 AM Rutger Halvorsen: `POST /t/{org}/projects/{project:main}/items/{item:ob}/approve`
 - 9:41 AM Rutger Halvorsen: `POST /t/{org}/projects/{project:main}/items/{item:ob}/comments` "Signed and approved. Marcus will send you the PO number Monday, once purchasing has opened it, and please wait for that before you invoice. Gwendolyn and Tom..."

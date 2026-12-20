@@ -4,7 +4,7 @@ Lantern Bridge Learning (14 staff, 2 offices, about 190 business partners and 31
 
 A Louisville nonprofit that pairs local businesses with schools has let its Airtable workspace grow into the system everyone depends on, built by interns who have left. With no IT staff, Pradeep inventories what runs, builds a partner self-update form, a donor-record sync and a board view, and writes it all down. A test email to real partners, a student's name typed into a partner form and a run limit that stops every automation test the work before staff take it over.
 
-Replay: 424 events, 408 calls; 394 native, 2 workaround, 15 gap, 13 outside 1NEON; 6 access events not yet recorded.
+Replay: 424 events, 408 calls; 395 native, 2 workaround, 14 gap, 13 outside 1NEON; 6 access events not yet recorded.
 
 ## People
 
@@ -232,7 +232,7 @@ Replay: 424 events, 408 calls; 394 native, 2 workaround, 15 gap, 13 outside 1NEO
 
 - 8:08 AM Dale Whitfield: `GET /me`
 - 8:12 AM Dale Whitfield: `GET /t/{org}/projects/{project:main}/contract`
-- 8:17 AM Dale Whitfield: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:17 AM Dale Whitfield: `GET /t/{org}/agreement`
 - 8:31 AM Dale Whitfield: Dale signs from his hotel room in Columbus before a breakfast with a funder. `POST /t/{org}/agreement/sign`
 - 8:44 AM Dale Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 8:55 AM Dale Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed, with the conditions we talked about on the phone. Renata, you own this on our side and I'm in Chicago until Friday."

@@ -4,7 +4,7 @@ Marlowe Bid Desk (38 staff, Columbus OH), cloud devops ai, involved, established
 
 A 38-person software vendor that sends public construction bid notices to subscribers still deploys by hand every Tuesday night from rented servers. Pradeep maps the estate, prices three options, and moves it to Google Cloud for a fixed price with Marisol, their senior engineer. A table without a primary key, an exposed staging database, a June notice surge, an overlooked notice period and a mistimed morning digest all cost weeks or money before the cost target is nearly met.
 
-Replay: 350 events, 326 calls; 320 native, 5 workaround, 2 gap, 23 outside 1NEON; 10 access events not yet recorded.
+Replay: 350 events, 326 calls; 321 native, 5 workaround, 1 gap, 23 outside 1NEON; 10 access events not yet recorded.
 
 ## People
 
@@ -171,7 +171,7 @@ Replay: 350 events, 326 calls; 320 native, 5 workaround, 2 gap, 23 outside 1NEON
 ### Wed, Mar 17, 2027
 
 - 9:40 AM Dara Whitlock: `GET /me`
-- 9:44 AM Dara Whitlock: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:44 AM Dara Whitlock: `GET /t/{org}/agreement`
 - 9:58 AM Dara Whitlock: `POST /t/{org}/agreement/sign`
 - 10:06 AM Dara Whitlock: `POST /t/{org}/projects/{project:main}/items/{item:ob}/approve`
 - 10:12 AM Dara Whitlock: `POST /t/{org}/projects/{project:main}/items/{item:ob}/comments` "Signed. Hollis, the deposit invoice should be on this page today. Wendell, Marisol, Pradeep needs your time before he needs anything else from me."

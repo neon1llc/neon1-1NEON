@@ -4,7 +4,7 @@ Harbor Ledger Software (310 staff, online bookkeeping for small businesses in 94
 
 A small-business bookkeeping company runs its .NET Framework application on 187 Windows servers that take nearly an hour to add under load, so engineers pay for capacity they do not need. Pradeep builds the move to Windows containers alone, ring by ring, while the platform, reliability, security, support and finance teams, an acquired payroll product and an AWS architect play their parts. A bad base image, a leaking component that forces a six-minute rollback, and a payroll freeze shape the rollout.
 
-Replay: 530 events, 512 calls; 504 native, 7 workaround, 2 gap, 17 outside 1NEON; 13 access events not yet recorded.
+Replay: 530 events, 512 calls; 505 native, 7 workaround, 1 gap, 17 outside 1NEON; 13 access events not yet recorded.
 
 ## People
 
@@ -245,7 +245,7 @@ Replay: 530 events, 512 calls; 504 native, 7 workaround, 2 gap, 17 outside 1NEON
 ### Tue, May 18, 2027
 
 - 8:12 AM Hollis Brandt: `GET /me`
-- 8:19 AM Hollis Brandt: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:19 AM Hollis Brandt: `GET /t/{org}/agreement`
 - 8:41 AM Hollis Brandt: `POST /t/{org}/agreement/sign`
 - 8:58 AM Hollis Brandt: `POST /t/{org}/projects/{project:main}/items/{item:ob}/approve`
 - 9:14 AM Hollis Brandt: `POST /t/{org}/projects/{project:main}/items/{item:ob}/comments` "Signed and approved. The purchase order is HL-PO-27-0518 and the budget code is ENG-PLAT-27, please put both on every invoice. I will pay the deposit on the ..."

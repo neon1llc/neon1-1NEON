@@ -4,7 +4,7 @@ Tidewell Housing Alliance (41 staff, remote in 14 states, 12 board members), sec
 
 A national housing nonprofit pays $48,600 to a forged bank-change email; $11,200 comes back. Its fractional CFO calls Pradeep. After a wait for the board's executive committee, a fixed-price plan covers mail filtering, a second pair of eyes on payment changes, patching, tested backups and phishing training. The old IT provider holds the keys and slows every step, a mail rule breaks donor receipts, and a ceiling forces a second vote.
 
-Replay: 350 events, 335 calls; 328 native, 2 workaround, 6 gap, 14 outside 1NEON; 11 access events not yet recorded.
+Replay: 350 events, 335 calls; 329 native, 2 workaround, 5 gap, 14 outside 1NEON; 11 access events not yet recorded.
 
 ## People
 
@@ -219,7 +219,7 @@ Replay: 350 events, 335 calls; 328 native, 2 workaround, 6 gap, 14 outside 1NEON
 
 - 8:02 AM Gwen Okafor: `GET /me`
 - 8:03 AM Gwen Okafor: `GET /t/{org}/projects/{project:tide}/items/{item:opta}/comments`
-- 8:06 AM Gwen Okafor: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:06 AM Gwen Okafor: `GET /t/{org}/agreement`
 - 8:19 AM Gwen Okafor: `POST /t/{org}/agreement/sign`
 - 8:27 AM Gwen Okafor: `POST /t/{org}/projects/{project:tide}/items/{item:opta}/approve`
 - 8:34 AM Gwen Okafor: `POST /t/{org}/projects/{project:tide}/items/{item:opta}/comments` "Signed from the airport. I'm in Denver until Tuesday and reading on my phone, so ask Raymond or Hector for anything that can't wait. Please start with the pe..."

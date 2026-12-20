@@ -4,7 +4,7 @@ Tamarack Hill Fellowship (17 staff, about 60 volunteers, 3 buildings), blank, in
 
 A rural Oregon church runs maintenance from a pastor's memory, a part-time coordinator's truck clipboard and one spreadsheet, until a ceiling tile drops in the nursery. Pradeep builds a request desk with a priority step, vendor records and printed room cards. Easter, a roof leak, a trustee's spending limit, an unpaid change order and a worn-out volunteer slow it, but by October 13 of 18 requests are closed, 11 with a vendor and a cost on them, and a furnace is voted with two quotes on the table.
 
-Replay: 349 events, 333 calls; 322 native, 3 workaround, 10 gap, 14 outside 1NEON; 2 access events not yet recorded.
+Replay: 349 events, 333 calls; 323 native, 3 workaround, 9 gap, 14 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -148,7 +148,7 @@ Replay: 349 events, 333 calls; 322 native, 3 workaround, 10 gap, 14 outside 1NEO
 ### Fri, Mar 12, 2027
 
 - 9:44 AM Gil Ostrander: `GET /me`
-- 9:48 AM Gil Ostrander: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:48 AM Gil Ostrander: `GET /t/{org}/agreement`
 - 10:02 AM Gil Ostrander: `POST /t/{org}/agreement/sign`
 - 10:09 AM Gil Ostrander: `POST /t/{org}/projects/{project:desk}/items/{item:opta}/approve`
 - 10:17 AM Gil Ostrander: `POST /t/{org}/projects/{project:desk}/items/{item:opta}/comments` "Signed. The week of the 22nd is Holy Week and we are open every night, so please don't ask Tomás or me for anything that week. Start Monday."

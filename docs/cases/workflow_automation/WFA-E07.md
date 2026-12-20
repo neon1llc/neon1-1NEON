@@ -4,7 +4,7 @@ Northwoods Educational Purchasing Cooperative (9 staff at one co-op office, 8 me
 
 A purchasing cooperative for eight rural school districts approves requisitions eight different ways, and an auditor's letter says three districts can't prove who approved what. Pradeep maps the real paths from a year of exports, builds one approval chain with a table of site exceptions, notifications and evidence, and pilots it at the slowest district. A board delay, a split purchase, a fiscal-year cutover and a vendor handover to the co-op's managed IT firm follow.
 
-Replay: 596 events, 572 calls; 561 native, 3 workaround, 13 gap, 19 outside 1NEON; 49 access events not yet recorded.
+Replay: 596 events, 572 calls; 562 native, 3 workaround, 12 gap, 19 outside 1NEON; 49 access events not yet recorded.
 
 ## People
 
@@ -362,7 +362,7 @@ Replay: 596 events, 572 calls; 561 native, 3 workaround, 13 gap, 19 outside 1NEO
 ### Mon, Apr 12, 2027
 
 - 8:12 AM Renee Lindqvist: `GET /t/{org}/projects/{project:main}/contract`
-- 8:20 AM Renee Lindqvist: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:20 AM Renee Lindqvist: `GET /t/{org}/agreement`
 - 8:34 AM Renee Lindqvist: `POST /t/{org}/agreement/sign`
 - 8:49 AM Renee Lindqvist: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 9:02 AM Renee Lindqvist: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed, with the board's resolution number 21-04 in the minutes Marguerite is attaching. Please start with the table, since she's out from the 19th."

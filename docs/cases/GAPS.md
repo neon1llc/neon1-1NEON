@@ -1,6 +1,6 @@
 # Case replay gaps
 
-1022 non-native events across 70 cases, in 359 groups, most common first.
+959 non-native events across 70 cases, in 358 groups, most common first.
 
 ## GET /t/:id/projects/:id not recorded: project.opened_sensitive (156)
 
@@ -49,22 +49,6 @@
 - BLK-E04 #75 gap: Write project.viewed in the audit tier whenever super opens a client's project.
 - BLK-E04 #291 gap: Write project.viewed in the audit tier whenever super opens a client's project.
 - and 88 more
-
-## GET /t/:id/agreement not recorded: agreement.opened (63)
-
-- BLK-E01 #28 gap: Record which edition Jo opened before signing.
-- BLK-E03 #49 gap: Log which edition the signer opened before signing: agreement.opened, with who and when.
-- BLK-E04 #68 gap: Write agreement.opened with the edition and hash when a person opens the agreement before signing it.
-- BLK-E05 #109 gap: Write agreement.opened with the edition and hash when a person opens the agreement.
-- BLK-E06 #69 gap: Log agreement.opened with the edition and the person, so a signature can be matched to what was on screen.
-- BLK-E07 #124 gap: Write agreement.opened with the edition and hash when a person opens the agreement.
-- BLK-E08 #69 gap: Log agreement.opened with the edition and the person, so a signature can be matched to what was on screen.
-- CSW-E01 #68 gap: Write agreement.opened with the edition and hash when a person opens the agreement.
-- CSW-E03 #68 gap: Write agreement.opened in the audit tier when someone opens the service agreement, with the edition and hash shown.
-- CSW-E04 #103 gap: Write agreement.opened, with who and when, in the audit tier when someone opens the agreement.
-- CSW-E05 #103 gap: Write agreement.opened, with who and when, in the audit tier when someone opens the agreement.
-- CSW-E06 #86 gap: Write agreement.opened in the audit tier when someone opens the service agreement, with the edition and hash shown.
-- and 51 more
 
 ## PATCH /t/:id/projects/:id/invoices/:id not recorded: invoice.updated (51)
 

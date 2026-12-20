@@ -4,7 +4,7 @@ Coquina Cove Outfitters (6 staff, 1 shop), network systems, simple, core workflo
 
 A kayak and beach-gear shop in Dunedin, Florida has power strips daisy-chained across its back room and a phone company that is retiring its copper lines. Pradeep quotes a capped quick fix: wall rack, UPS, managed network, and a phone move to VoIP on the shop's closed Mondays. The number transfer is rejected over an old business name and slips three weeks.
 
-Replay: 207 events, 197 calls; 177 native, 4 workaround, 16 gap, 10 outside 1NEON; 5 access events not yet recorded.
+Replay: 207 events, 197 calls; 178 native, 4 workaround, 15 gap, 10 outside 1NEON; 5 access events not yet recorded.
 
 ## People
 
@@ -103,7 +103,7 @@ Replay: 207 events, 197 calls; 177 native, 4 workaround, 16 gap, 10 outside 1NEO
 - 9:58 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` "The old lines stay live until the new service has your numbers, so there's no day without phones. The only gap is a few minutes on a Monday morning when the ..." [S1:5]
 - 12:20 PM Dana Pruitt: On her lunch break Dana texts Ted Hollis at Gulfview Plaza asking permission to mount a small rack on the back-room wall and run white conduit to the front counter, as Pradeep's two sentences say.
 - 9:08 PM Dana Pruitt: Friday night after closing, Dana sits in the stockroom with her phone and the quote. `GET /me`
-- 9:12 PM Dana Pruitt: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:12 PM Dana Pruitt: `GET /t/{org}/agreement`
 - 9:24 PM Dana Pruitt: `POST /t/{org}/agreement/sign`
 - 9:31 PM Dana Pruitt: `POST /t/{org}/projects/{project:main}/items/{item:fix}/approve` **(gap)** no email to op.
 - 9:36 PM Dana Pruitt: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` "Signed and approved. Ted hasn't answered yet. I'll go through the equipment items on Sunday night, I want to see what each one is before I put my initials on..."

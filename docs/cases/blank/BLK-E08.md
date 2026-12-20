@@ -4,7 +4,7 @@ Marrow Creek Nuclear Group (1,140 staff at three sites after a merger of three e
 
 Three nuclear-services companies merged into one group, each at its own site, each with its own way of keeping procedures, one still on paper. Pradeep runs the program that replaces roughly 3,000 documents with one system: six weeks of interviews, a vendor choice, an inventory, a documentation standard, waves of migrated procedures, learning rooms and a single go-live Monday. Scope grows twice, a readiness check comes back amber, and Monday is kept.
 
-Replay: 549 events, 509 calls; 504 native, 0 workaround, 8 gap, 37 outside 1NEON; 21 access events not yet recorded.
+Replay: 549 events, 509 calls; 505 native, 0 workaround, 7 gap, 37 outside 1NEON; 21 access events not yet recorded.
 
 ## People
 
@@ -152,7 +152,7 @@ Replay: 549 events, 509 calls; 504 native, 0 workaround, 8 gap, 37 outside 1NEON
 - 12:00 PM Harriet Voss: Integration steering committee, Monday at noon by video. Five of six vote yes on Option A. Dwayne abstains and asks that Tidewater's shift supervisors are heard before anything is decided for them.
 - 12:48 PM Harriet Voss: `GET /me`
 - 12:49 PM Harriet Voss: `GET /t/{org}/projects/{project:prog}`
-- 12:52 PM Harriet Voss: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 12:52 PM Harriet Voss: `GET /t/{org}/agreement`
 - 1:06 PM Harriet Voss: `POST /t/{org}/agreement/sign`
 - 1:14 PM Harriet Voss: `POST /t/{org}/projects/{project:prog}/items/{item:opta}/approve` **(gap)** no email to op.
 - 5:45 PM Pradeep Tathineni: `GET /me`

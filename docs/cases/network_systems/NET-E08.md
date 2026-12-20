@@ -4,7 +4,7 @@ Prairie Crown Brands (11 brands, 1,900 staff, nine leased server rooms in KS, MO
 
 A Kansas holding company of eleven brands runs nine server rooms, three on leases that end this year. Its architect had started Cisco ACI but could not say that Multi-Pod in Kansas City and Multi-Site to Omaha would work together. Pradeep designs it, proves it in a reseller's lab, supervises the build and four migration waves, writes the runbooks and trains the staff. A carrier MTU limit, a tenth room, a freight peak and a typo'd PO bend the plan.
 
-Replay: 643 events, 621 calls; 608 native, 7 workaround, 6 gap, 22 outside 1NEON; 13 access events not yet recorded.
+Replay: 643 events, 621 calls; 609 native, 7 workaround, 5 gap, 22 outside 1NEON; 13 access events not yet recorded.
 
 ## People
 
@@ -332,7 +332,7 @@ Replay: 643 events, 621 calls; 608 native, 7 workaround, 6 gap, 22 outside 1NEON
 
 - 9:11 AM Ruth Kessler: `GET /me`
 - 9:20 AM Ruth Kessler: `POST /t/{org}/projects/{project:main}/move`
-- 9:41 AM Ruth Kessler: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:41 AM Ruth Kessler: `GET /t/{org}/agreement`
 - 9:58 AM Ruth Kessler: `POST /t/{org}/agreement/sign`
 - 10:12 AM Ruth Kessler: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 5:08 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`

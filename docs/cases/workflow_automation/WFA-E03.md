@@ -4,7 +4,7 @@ Brightwater Event Co. (11 staff plus seasonal crews, Asheville), workflow automa
 
 An event producer signs up as a prospect after a retreat went out with no vendor folder and an invoice three weeks late. A paid discovery maps the handoff and Gordon corrects what counts as signed. The build ties Pipedrive, Dropbox, Trello and QuickBooks together, then double-creates a board on its first live deal.
 
-Replay: 150 events, 147 calls; 142 native, 2 workaround, 3 gap, 3 outside 1NEON; 11 access events not yet recorded.
+Replay: 150 events, 147 calls; 143 native, 2 workaround, 2 gap, 3 outside 1NEON; 11 access events not yet recorded.
 
 ## People
 
@@ -93,7 +93,7 @@ Replay: 150 events, 147 calls; 142 native, 2 workaround, 3 gap, 3 outside 1NEON;
 ### Mon, Feb 22, 2027
 
 - 9:33 AM Marisol Teague: Marisol finally has a Monday morning at her desk, three days after promotion, with no event until Thursday. `GET /me`
-- 9:36 AM Marisol Teague: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:36 AM Marisol Teague: `GET /t/{org}/agreement`
 - 9:52 AM Marisol Teague: `POST /t/{org}/agreement/sign`
 - 9:58 AM Marisol Teague: `POST /t/{org}/projects/{project:disc}/items/{item:opt}/approve`
 - 2:44 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:disc}`

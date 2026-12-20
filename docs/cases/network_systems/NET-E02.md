@@ -4,7 +4,7 @@ Oshiro Law Office (3 staff, 2 part-time law clerks, 8 computers, 1 suite), netwo
 
 A Honolulu attorney's internet drops mid-motion and only unplugging a gray router fixes it. She signs up for a free account and keeps one shared page with her paralegal and receptionist: a log, a cable-company visit that misses its window, and a client's name on a screenshot. After seven weeks she buys a fixed-price assessment. A week of logging finds overloaded backups and a switch loop.
 
-Replay: 150 events, 145 calls; 137 native, 0 workaround, 8 gap, 5 outside 1NEON; 3 access events not yet recorded.
+Replay: 150 events, 145 calls; 138 native, 0 workaround, 7 gap, 5 outside 1NEON; 3 access events not yet recorded.
 
 ## People
 
@@ -229,7 +229,7 @@ Replay: 150 events, 145 calls; 137 native, 0 workaround, 8 gap, 5 outside 1NEON;
 
 ### Thu, May 27, 2027
 
-- 9:02 AM Kimberly Oshiro: Thursday, 9:02. Kimberly signs the agreement at her desk between a client call and the 10 o'clock. `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:02 AM Kimberly Oshiro: Thursday, 9:02. Kimberly signs the agreement at her desk between a client call and the 10 o'clock. `GET /t/{org}/agreement`
 - 9:21 AM Kimberly Oshiro: `POST /t/{org}/agreement/sign`
 - 9:30 AM Kimberly Oshiro: `POST /t/{org}/projects/{project:net}/items/{item:opta}/approve`
 - 12:10 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:net}/move`

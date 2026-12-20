@@ -4,9 +4,9 @@
  "totals": {
   "events": 207,
   "calls": 197,
-  "native": 177,
+  "native": 178,
   "workaround": 4,
-  "gap": 16,
+  "gap": 15,
   "offline": 10,
   "accessMissing": 5
  },
@@ -1374,10 +1374,10 @@
     "expected": [
      "agreement.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "agreement.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -1387,8 +1387,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: agreement.opened"
+   "verdict": "native"
   },
   {
    "seq": 60,

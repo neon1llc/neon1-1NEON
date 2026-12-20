@@ -4,7 +4,7 @@ Kestrel Ridge Home Health (240 staff, seven branch offices in Montana and Wyomin
 
 A regional home-care agency lifted most of its systems to Google Cloud years ago and left the hard parts behind: an AWS router nobody can read, family-portal files on a CDN, and a leftover Azure archive of scanned intake forms. Pradeep finds the gaps, prices three options, and carries the rest across for a fixed fee. A pharmacy partner's rekey fails the first cutover, and a public prefix holding care plans forces a privacy review before the CDN moves.
 
-Replay: 287 events, 270 calls; 258 native, 1 workaround, 11 gap, 17 outside 1NEON; 4 access events not yet recorded.
+Replay: 287 events, 270 calls; 259 native, 1 workaround, 10 gap, 17 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -160,7 +160,7 @@ Replay: 287 events, 270 calls; 258 native, 1 workaround, 11 gap, 17 outside 1NEO
 
 ### Thu, Apr 1, 2027
 
-- 8:32 AM Colleen Vandermeer: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:32 AM Colleen Vandermeer: `GET /t/{org}/agreement`
 - 8:51 AM Colleen Vandermeer: `POST /t/{org}/agreement/sign`
 - 9:04 AM Colleen Vandermeer: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 5:20 PM Pradeep Tathineni: `GET /me`

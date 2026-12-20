@@ -4,7 +4,7 @@ Calloway Restoration Contractors (26 staff: 9 in the office, 17 in the field), m
 
 The Access estimator Calloway has bid from since 1998 saves one person's work over another's, and a bid nearly goes out $11,300 low. The office manager signs up for a free account and writes what a replacement must do on one shared page with the senior estimator and a project manager. The three-seat limit keeps the owner off the page. She asks neon1 for help, the account becomes a client, and the owner buys a requirements pack.
 
-Replay: 150 events, 146 calls; 138 native, 0 workaround, 8 gap, 4 outside 1NEON; 2 access events not yet recorded.
+Replay: 150 events, 146 calls; 139 native, 0 workaround, 7 gap, 4 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -249,7 +249,7 @@ Replay: 150 events, 146 calls; 138 native, 0 workaround, 8 gap, 4 outside 1NEON;
 
 ### Tue, May 11, 2027
 
-- 8:58 AM Rodney Calloway: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:58 AM Rodney Calloway: `GET /t/{org}/agreement`
 - 9:20 AM Rodney Calloway: Wendy stands beside his desk while Rodney types his name on the agreement, his thumbs slow, reading each line aloud. `POST /t/{org}/agreement/sign`
 - 9:31 AM Rodney Calloway: `POST /t/{org}/projects/{project:est}/items/{item:pack}/approve`
 - 9:48 AM Pradeep Tathineni: Pradeep sees Rodney's approval come in and moves the project out of Needs, so the hours he logs have a lane to land in. `POST /t/{org}/projects/{project:est}/move`

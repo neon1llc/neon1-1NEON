@@ -4,7 +4,7 @@ Juniper Ferry Insurance (Two agents sharing a service desk), workflow automation
 
 The office waits for an agent to import mortgage referrals. Bea rules out mailbox access. A trial picks up the lender’s signature image and a correction could create duplicate leads. The lender forwards only its weekly digest. Kit tests the hold queue, runs a batch alone, and takes over exceptions.
 
-Replay: 90 events, 87 calls; 73 native, 0 workaround, 14 gap, 3 outside 1NEON; 17 access events not yet recorded.
+Replay: 90 events, 87 calls; 74 native, 0 workaround, 13 gap, 3 outside 1NEON; 17 access events not yet recorded.
 
 ## People
 
@@ -61,7 +61,7 @@ Replay: 90 events, 87 calls; 73 native, 0 workaround, 14 gap, 3 outside 1NEON; 1
 
 - 10:42 AM Bea Lowry: Two renewal meetings ran late on Thursday. Bea reads the prices during a cancellation. `GET /me`
 - 10:43 AM Bea Lowry: `GET /t/{org}/projects/{project:p}`
-- 10:46 AM Bea Lowry: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:46 AM Bea Lowry: `GET /t/{org}/agreement`
 - 10:57 AM Bea Lowry: `POST /t/{org}/agreement/sign`
 - 10:59 AM Bea Lowry: `POST /t/{org}/projects/{project:p}/items/{item:auto}/approve` [S1:3]
 

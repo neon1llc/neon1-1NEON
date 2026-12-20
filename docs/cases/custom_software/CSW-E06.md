@@ -4,7 +4,7 @@ Pell Agile Training (Principal trainer, a part-time bookkeeper, a part-time coor
 
 A solo Certified Scrum Trainer teaches fourteen courses a year in other people's cities and holds them together with five subscriptions and her own Sunday nights. She signs up free, tries a cheaper fix, becomes a client, and signs a fixed price built in three slices with Xero kept as the book. A late deposit, nine test invoices in her real books, a wrong invoice amount and three misprinted certificates later, her coordinator and bookkeeper run it without her.
 
-Replay: 350 events, 341 calls; 323 native, 4 workaround, 14 gap, 9 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 341 calls; 324 native, 4 workaround, 13 gap, 9 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -185,7 +185,7 @@ Replay: 350 events, 341 calls; 323 native, 4 workaround, 14 gap, 9 outside 1NEON
 ### Fri, Mar 26, 2027
 
 - 10:08 AM Marisol Pell: Friday desk day, back in Asheville since Thursday night. She reads the proposal at the kitchen counter with Priscilla's note beside her. `GET /me`
-- 10:19 AM Marisol Pell: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:19 AM Marisol Pell: `GET /t/{org}/agreement`
 - 10:41 AM Marisol Pell: `POST /t/{org}/agreement/sign`
 - 10:53 AM Marisol Pell: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 11:12 AM Marisol Pell: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed. Pilar and Lucille, please read this page before Monday and tell Pradeep if a slice is in the wrong order for you. The deposit check will come from my..."

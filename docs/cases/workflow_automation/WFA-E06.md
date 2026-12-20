@@ -4,7 +4,7 @@ Pinecone Library Fund (6 staff, about 170 partner libraries, three funding cycle
 
 A six-person fund that pays small gifts and grants to rural libraries runs intake in a vendor product, records in a volunteer-built Airtable base and payments by retyping. Pradeep assesses it as a prospect, then converts to a paid build: linked records, an eligibility gate, two-round scoring, signed award terms and disbursements pulled from approved records. The gate blocks the wrong library, a batch pays three tiers wrongly, and DocuSign routes to the wrong signer first.
 
-Replay: 350 events, 338 calls; 332 native, 0 workaround, 9 gap, 9 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 338 calls; 333 native, 0 workaround, 8 gap, 9 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -178,7 +178,7 @@ Replay: 350 events, 338 calls; 332 native, 0 workaround, 9 gap, 9 outside 1NEON;
 ### Fri, Apr 16, 2027
 
 - 8:22 AM Imogen Strand: `GET /me`
-- 8:25 AM Imogen Strand: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:25 AM Imogen Strand: `GET /t/{org}/agreement`
 - 8:41 AM Imogen Strand: `POST /t/{org}/agreement/sign`
 - 8:50 AM Imogen Strand: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 4:36 PM Pradeep Tathineni: `GET /me`

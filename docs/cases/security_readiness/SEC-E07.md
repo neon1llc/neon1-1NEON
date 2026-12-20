@@ -4,7 +4,7 @@ Harlan Basin Energy Partners (11 operating companies, about 1,400 staff; five lo
 
 A Tulsa energy group cannot tell its insurer or audit committee which sites could be knocked offline. Pradeep assesses a gas peaker, pipeline compressors, a product terminal, a wind farm and headquarters the same way, writes a remediation plan per site, carries the IT-side fixes, and builds the KPI board and governance register the committee reads. A firewall rule breaks a pipeline poll, a vendor modem surprises one site, and owning each accepted risk takes longer than fixing it.
 
-Replay: 507 events, 486 calls; 430 native, 1 workaround, 60 gap, 16 outside 1NEON; 13 access events not yet recorded.
+Replay: 507 events, 486 calls; 431 native, 1 workaround, 59 gap, 16 outside 1NEON; 13 access events not yet recorded.
 
 ## People
 
@@ -209,7 +209,7 @@ Replay: 507 events, 486 calls; 430 native, 1 workaround, 60 gap, 16 outside 1NEO
 
 ### Tue, Mar 16, 2027
 
-- 10:02 AM Dolores Whitcombe: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:02 AM Dolores Whitcombe: `GET /t/{org}/agreement`
 - 10:19 AM Dolores Whitcombe: `POST /t/{org}/agreement/sign`
 - 10:33 AM Dolores Whitcombe: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 10:41 AM Dolores Whitcombe: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed, with Walter's approval above as the second name. I want Cottonwood first because dispatch is where the money is, and I'll tell Lena this afternoon."

@@ -4,7 +4,7 @@ Larkspur Hill Day School (31 staff, 2 buildings), tech support, simple, establis
 
 A K-8 day school in Duluth tracks tech help in the business manager's notebook, three inboxes and the hallway. He signs the school up as a prospect, Pradeep sorts 212 old requests into the repeats, and the head of school needs the finance committee's vote before signing. One shared queue goes live in three stages around the first day of school, with a care month and a quarterly plan after.
 
-Replay: 150 events, 144 calls; 137 native, 2 workaround, 7 gap, 4 outside 1NEON; 4 access events not yet recorded.
+Replay: 150 events, 144 calls; 138 native, 2 workaround, 6 gap, 4 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -118,7 +118,7 @@ Replay: 150 events, 144 calls; 137 native, 2 workaround, 7 gap, 4 outside 1NEON;
 ### Thu, Aug 19, 2027
 
 - 6:25 AM Odette Marchetti: `GET /me`
-- 6:27 AM Odette Marchetti: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 6:27 AM Odette Marchetti: `GET /t/{org}/agreement`
 - 6:41 AM Odette Marchetti: `POST /t/{org}/agreement/sign`
 - 6:53 AM Odette Marchetti: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 7:04 AM Odette Marchetti: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed. Ben's committee said yes three to nothing last night. Luis and Inge, please read this page before Monday. Calvin is back from his trip Sunday night, ..."

@@ -4,7 +4,7 @@ Brule River Outfitters (41 staff, 3 stores, a warehouse and a web store), securi
 
 A Duluth outdoor retailer's cyber insurer will not renew without an independent penetration test. The owner signs up free, and Pradeep scopes ten internet addresses. Six more turn up that nobody listed. The first night finds a forgotten port at the Grand Marais store, closed by morning. A hosting contractor holds up one test, the report has a mistyped address, and one risk is accepted in writing. The insurer gets its letter on time, and the owner approves a monthly test.
 
-Replay: 150 events, 141 calls; 131 native, 7 workaround, 4 gap, 8 outside 1NEON; 9 access events not yet recorded.
+Replay: 150 events, 141 calls; 132 native, 7 workaround, 3 gap, 8 outside 1NEON; 9 access events not yet recorded.
 
 ## People
 
@@ -109,7 +109,7 @@ Replay: 150 events, 141 calls; 131 native, 7 workaround, 4 gap, 8 outside 1NEON;
 ### Tue, Sep 21, 2027
 
 - 8:52 AM Joanne Halvorsen: `GET /me`
-- 8:56 AM Joanne Halvorsen: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:56 AM Joanne Halvorsen: `GET /t/{org}/agreement`
 - 9:09 AM Joanne Halvorsen: `POST /t/{org}/agreement/sign`
 - 9:14 AM Joanne Halvorsen: `POST /t/{org}/projects/{project:test}/items/{item:oa}/approve` [S1:2]
 - 1:30 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:test}`

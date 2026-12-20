@@ -4,7 +4,7 @@ Kestrel Hill Supported Living (141 staff, three group homes and a day program, a
 
 A Wisconsin charity that holds care plans and medication records for 190 adults must answer its audit committee and a cyber insurer. Pradeep assesses it as a prospect, then converts to a fixed-price review of fourteen control areas, nine suppliers and a response-plan outline. A phished mailbox lands mid-review, two suppliers stall, and one finding is argued down. The board gets a ranked plan.
 
-Replay: 350 events, 327 calls; 314 native, 0 workaround, 13 gap, 23 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 327 calls; 315 native, 0 workaround, 12 gap, 23 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -159,7 +159,7 @@ Replay: 350 events, 327 calls; 314 native, 0 workaround, 13 gap, 23 outside 1NEO
 ### Thu, Oct 14, 2027
 
 - 8:20 AM Margit Halvorsen: `GET /me`
-- 8:24 AM Margit Halvorsen: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:24 AM Margit Halvorsen: `GET /t/{org}/agreement`
 - 8:38 AM Margit Halvorsen: `POST /t/{org}/agreement/sign`
 - 8:52 AM Margit Halvorsen: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 3:48 PM Pradeep Tathineni: `GET /me`

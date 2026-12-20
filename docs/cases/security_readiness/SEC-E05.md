@@ -4,7 +4,7 @@ Harborlight Benefits Alliance (212 staff and 98 contract navigators at nine Ohio
 
 An Ohio benefits nonprofit must show its health-plan partner and a state foundation that an outsider has tried to reach household records. Pradeep runs a gray-box test of the eligibility app, the intranet and 43 addresses, plus a mail test of 325 mailboxes. A lockout fix fails its first retest, a security vendor blocks a test night, and one risk is accepted in writing. The funder gets its letter.
 
-Replay: 304 events, 295 calls; 278 native, 7 workaround, 10 gap, 9 outside 1NEON; 0 access events not yet recorded.
+Replay: 304 events, 295 calls; 279 native, 7 workaround, 9 gap, 9 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -146,7 +146,7 @@ Replay: 304 events, 295 calls; 278 native, 7 workaround, 10 gap, 9 outside 1NEON
 ### Thu, Mar 4, 2027
 
 - 7:21 AM Renata Okafor: `GET /me`
-- 7:24 AM Renata Okafor: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 7:24 AM Renata Okafor: `GET /t/{org}/agreement`
 - 7:41 AM Renata Okafor: `POST /t/{org}/agreement/sign`
 - 7:47 AM Renata Okafor: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 2:12 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`

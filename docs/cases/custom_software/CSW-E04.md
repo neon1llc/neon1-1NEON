@@ -4,7 +4,7 @@ Prairie Table Relief (26 staff, 1 warehouse, 58 partner organizations), custom s
 
 A Wichita nonprofit that ships fortified meal packs to partner schools and clinics abroad runs each shipment as an email thread, on an Airtable base a former consultant left behind. Pradeep rebuilds the base and builds a partner portal for accept-or-decline and compliance forms. A duplicate-notice mistake, a bank letter filed in the wrong place and a returned deposit slow the work, and staff suggestions become two paid changes before three people take it over.
 
-Replay: 350 events, 336 calls; 323 native, 0 workaround, 15 gap, 12 outside 1NEON; 6 access events not yet recorded.
+Replay: 350 events, 336 calls; 324 native, 0 workaround, 14 gap, 12 outside 1NEON; 6 access events not yet recorded.
 
 ## People
 
@@ -177,7 +177,7 @@ Replay: 350 events, 336 calls; 323 native, 0 workaround, 15 gap, 12 outside 1NEO
 ### Mon, Mar 22, 2027
 
 - 9:30 AM Dorothea Whitfield: Dory has the printed agreement beside her laptop and Gordon's note on top of it saying the finance committee is satisfied. `GET /me`
-- 9:36 AM Dorothea Whitfield: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:36 AM Dorothea Whitfield: `GET /t/{org}/agreement`
 - 9:52 AM Dorothea Whitfield: `POST /t/{org}/agreement/sign`
 
 ### Wed, Mar 24, 2027

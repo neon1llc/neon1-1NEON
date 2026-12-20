@@ -4,7 +4,7 @@ Tioga Valley Family Services (82 staff, about 100 Windows computers, 3 sites in 
 
 A Central New York family-services agency runs email, files, sign-in and its case-management app in its managed-service provider's datacenter. Pradeep assesses it, prices three exits, and carries the agency out in three phases: servers in one long Saturday, Microsoft 365 over eight weeks, then device management. A lost voicemail relay, a stalled domain transfer, an old-computer count and an unplanned fee fight make it harder than the plan.
 
-Replay: 350 events, 332 calls; 325 native, 2 workaround, 7 gap, 16 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 332 calls; 326 native, 2 workaround, 6 gap, 16 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -196,7 +196,7 @@ Replay: 350 events, 332 calls; 325 native, 2 workaround, 7 gap, 16 outside 1NEON
 ### Tue, Mar 30, 2027
 
 - 7:41 AM Maureen Sciortino: `GET /me`
-- 7:44 AM Maureen Sciortino: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 7:44 AM Maureen Sciortino: `GET /t/{org}/agreement`
 - 7:52 AM Maureen Sciortino: `POST /t/{org}/agreement/sign`
 - 7:58 AM Maureen Sciortino: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 8:06 AM Maureen Sciortino: `POST /t/{org}/projects/{project:main}/items/{item:opta}/comments` "Signed from my car in the Albany garage before a nine o'clock. Raymond and Dennis can tell you the rest of my week is meetings, so write things down and I wi..."

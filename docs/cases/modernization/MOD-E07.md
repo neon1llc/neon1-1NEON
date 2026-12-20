@@ -4,7 +4,7 @@ Larkin County Fleet Services (210 staff, 3 sites (North Yard, South Yard, courth
 
 A Colorado county's cloud program lists its fleet work-order system as one of 19 legacy applications and plans to copy it to a cloud server unchanged. The fleet director hires Pradeep to move it properly while a program office, two vendors and the finance department each move their own pieces. Three garages cut over in turn, a fuel-file change, a screen-reader audit, an analyst's leave and an early October storm all land inside the plan.
 
-Replay: 575 events, 559 calls; 544 native, 2 workaround, 14 gap, 15 outside 1NEON; 3 access events not yet recorded.
+Replay: 575 events, 559 calls; 545 native, 2 workaround, 13 gap, 15 outside 1NEON; 3 access events not yet recorded.
 
 ## People
 
@@ -371,7 +371,7 @@ Replay: 575 events, 559 calls; 544 native, 2 workaround, 14 gap, 15 outside 1NEO
 ### Wed, Apr 21, 2027
 
 - 8:15 AM Renee Castellano: `GET /me`
-- 8:26 AM Renee Castellano: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:26 AM Renee Castellano: `GET /t/{org}/agreement`
 - 8:48 AM Renee Castellano: `POST /t/{org}/agreement/sign`
 - 9:02 AM Renee Castellano: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve` [S1:5]
 - 9:12 AM Renee Castellano: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed. The commissioners passed it yesterday with the culverts and nobody asked a question, which tells me they did not read it. I will be reading every sta..."

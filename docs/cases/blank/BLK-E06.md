@@ -4,7 +4,7 @@ Bellmeade Community Action Commission (62 staff, five service sites), blank, inv
 
 A rural action agency signs up with one federal deadline and no drawings for five aging service buildings. Pradeep acts as owner's representative: three architect bids, consultant studies, a 28-day clock that is 21 days for the architect, and a submission on a day the federal registration lapsed. Funding comes in June. A second phase bids the work, takes one change order and one credit under a total that cannot move, and closes in December.
 
-Replay: 350 events, 315 calls; 302 native, 5 workaround, 8 gap, 35 outside 1NEON; 7 access events not yet recorded.
+Replay: 350 events, 315 calls; 303 native, 5 workaround, 7 gap, 35 outside 1NEON; 7 access events not yet recorded.
 
 ## People
 
@@ -139,7 +139,7 @@ Replay: 350 events, 315 calls; 302 native, 5 workaround, 8 gap, 35 outside 1NEON
 - 12:00 PM Walter Pruitt: Executive committee by phone at noon: four of five on the line vote yes to Option A and give Marjorie authority to sign the agreement. Walter calls Marjorie from the car afterward.
 - 12:42 PM Marjorie Teague: `GET /me`
 - 12:44 PM Marjorie Teague: `GET /t/{org}/projects/{project:app}`
-- 12:49 PM Marjorie Teague: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 12:49 PM Marjorie Teague: `GET /t/{org}/agreement`
 - 1:04 PM Marjorie Teague: `POST /t/{org}/agreement/sign`
 - 1:12 PM Marjorie Teague: `POST /t/{org}/projects/{project:app}/items/{item:opta}/approve` [S8:4]
 - 6:08 PM Pradeep Tathineni: `GET /me`

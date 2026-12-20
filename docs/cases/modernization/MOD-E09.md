@@ -4,7 +4,7 @@ Plainsway Dispatch Software (41 staff, one office in Kansas City, 124 carrier cu
 
 A Kansas City maker of a 20-year-old transportation management product asks Pradeep to find out what can be touched. A small reporting service turns out to hold billing math that exports, dashboards and reconciliation all lean on. The company's own lanes order the work: assess, map dependencies, contain, sequence, approve, build. Some components are left alone and written up instead.
 
-Replay: 457 events, 436 calls; 420 native, 15 workaround, 8 gap, 14 outside 1NEON; 26 access events not yet recorded.
+Replay: 457 events, 436 calls; 421 native, 15 workaround, 7 gap, 14 outside 1NEON; 26 access events not yet recorded.
 
 ## People
 
@@ -262,7 +262,7 @@ Replay: 457 events, 436 calls; 420 native, 15 workaround, 8 gap, 14 outside 1NEO
 ### Tue, Apr 20, 2027
 
 - 10:08 AM Dana Whitlock: `GET /me`
-- 10:44 AM Dana Whitlock: Beth signed the purchase order for $52,800 that morning, number PO-27-0418, and Dana carries it to her desk with the legal name Plainsway's contracts use. `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:44 AM Dana Whitlock: Beth signed the purchase order for $52,800 that morning, number PO-27-0418, and Dana carries it to her desk with the legal name Plainsway's contracts use. `GET /t/{org}/agreement`
 - 10:52 AM Dana Whitlock: `POST /t/{org}/agreement/sign`
 - 11:01 AM Dana Whitlock: `PATCH /t/{org}/projects/{project:main}`
 - 11:12 AM Dana Whitlock: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`

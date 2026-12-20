@@ -4,7 +4,7 @@ Parcelwright Software (41 staff, remote-first, office in Raleigh), cloud devops 
 
 A land-records software company needs sales to double, but only one developer can ship a release, by hand, from his laptop. Pradeep quotes a capped fix: one build pipeline, an approval before production, a tested way back. The first real release rolls back, a switched-off key breaks a county export, and a forgotten monthly job turns up after the build box is retired.
 
-Replay: 149 events, 142 calls; 122 native, 0 workaround, 23 gap, 4 outside 1NEON; 0 access events not yet recorded.
+Replay: 149 events, 142 calls; 123 native, 0 workaround, 22 gap, 4 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -87,7 +87,7 @@ Replay: 149 events, 142 calls; 122 native, 0 workaround, 23 gap, 4 outside 1NEON
 ### Mon, Mar 8, 2027
 
 - 8:02 AM Dana Whitfield: `GET /me`
-- 8:05 AM Dana Whitfield: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:05 AM Dana Whitfield: `GET /t/{org}/agreement`
 - 8:19 AM Dana Whitfield: `POST /t/{org}/agreement/sign`
 - 8:26 AM Dana Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:fix}/approve` **(gap)** no email to op.
 - 10:40 AM Pradeep Tathineni: `GET /me`

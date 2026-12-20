@@ -4,7 +4,7 @@ Bayline Event Staffing (30 staff, one Annapolis office, about 560 seasonal candi
 
 An Annapolis event-staffing office chases two referees for every seasonal candidate by hand, and is still living down a homemade flow that sent a professor eleven emails. Pradeep assesses the process and builds five-day chasers on a clean sheet, then mails twelve strangers himself while testing. The pilot exposes status typing, weekend sends and a 64-row burst that silently stops the chasers. Lena and Marcus take over in April; a lapsed login stops them again in May.
 
-Replay: 350 events, 330 calls; 318 native, 4 workaround, 9 gap, 19 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 330 calls; 319 native, 4 workaround, 8 gap, 19 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -151,7 +151,7 @@ Replay: 350 events, 330 calls; 318 native, 4 workaround, 9 gap, 19 outside 1NEON
 ### Mon, Feb 8, 2027
 
 - 8:02 AM Dana Whitlock: `GET /me`
-- 8:06 AM Dana Whitlock: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 8:06 AM Dana Whitlock: `GET /t/{org}/agreement`
 - 8:31 AM Dana Whitlock: `POST /t/{org}/agreement/sign`
 - 8:42 AM Dana Whitlock: `POST /t/{org}/projects/{project:chain}/items/{item:opta}/comments` "Marcus, I hear you, and I'm still going with A. I want your name next to the test plan before anything touches a real referee."
 - 8:47 AM Dana Whitlock: `POST /t/{org}/projects/{project:chain}/items/{item:opta}/approve` [S1:6]

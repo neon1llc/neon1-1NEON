@@ -4,7 +4,7 @@ Prairie Basin Gas Company (410 staff, 212,000 meters, an IT team of five), cloud
 
 A regulated gas distributor in central Illinois loses its outsourced data center on December 31 and has an IT team of five. Pradeep runs the move to AWS alone on lanes that copy the utility's own tender and approval steps. Five unlisted applications, an exit fee, a bank that needs ten days for new addresses, a failed billing rehearsal and a cold snap push the cutover. All 54 applications move; the team then runs them.
 
-Replay: 442 events, 430 calls; 429 native, 0 workaround, 7 gap, 6 outside 1NEON; 10 access events not yet recorded.
+Replay: 442 events, 430 calls; 430 native, 0 workaround, 6 gap, 6 outside 1NEON; 10 access events not yet recorded.
 
 ## People
 
@@ -294,7 +294,7 @@ Replay: 442 events, 430 calls; 429 native, 0 workaround, 7 gap, 6 outside 1NEON;
 
 ### Wed, Aug 25, 2027
 
-- 9:16 AM Rosalind Achebe: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:16 AM Rosalind Achebe: `GET /t/{org}/agreement`
 - 9:37 AM Rosalind Achebe: `POST /t/{org}/agreement/sign`
 - 9:52 AM Rosalind Achebe: `POST /t/{org}/projects/{project:main}/items/{item:ob}/approve` [S1:2]
 - 10:20 AM Rosalind Achebe: `POST /t/{org}/projects/{project:main}/items/{item:ob}/comments` "Signed and approved. Teo has the purchase order. Please put cost center 4410 on the deposit and the landing zone milestone, and 6120 on anything for runbooks..."

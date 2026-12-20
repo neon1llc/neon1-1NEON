@@ -4,7 +4,7 @@ Bridgeway Career Pathways (14 staff, about 30 volunteers, 1 office and 6 school 
 
 A Chicago nonprofit that places high-school students in STEM and healthcare pathways runs on Google Workspace, a closet file server and no IT owner; the managing director resets passwords herself. Pradeep maps it, proposes three options, and the executive committee picks a Microsoft 365 migration with managed devices. Priya's grants folder fights SharePoint, the website's contact form goes quiet for two days, and a volunteer-laptop change is added. The project closes into a monthly managed plan.
 
-Replay: 339 events, 329 calls; 324 native, 0 workaround, 5 gap, 10 outside 1NEON; 2 access events not yet recorded.
+Replay: 339 events, 329 calls; 325 native, 0 workaround, 4 gap, 10 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -210,7 +210,7 @@ Replay: 339 events, 329 calls; 324 native, 0 workaround, 5 gap, 10 outside 1NEON
 ### Thu, Mar 25, 2027
 
 - 9:20 AM Dolores Whitfield: `GET /me`
-- 9:24 AM Dolores Whitfield: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:24 AM Dolores Whitfield: `GET /t/{org}/agreement`
 - 9:31 AM Dolores Whitfield: `POST /t/{org}/agreement/sign`
 - 9:38 AM Dolores Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 9:44 AM Dolores Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed from the car outside Harper High before my 10:30. Please start with the account and the security part; I'd like to stop being the one who gets the 'I ..."

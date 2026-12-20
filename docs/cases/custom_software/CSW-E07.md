@@ -4,7 +4,7 @@ Tidewater Pharma Packaging (340 staff, 3 plants running 24x7), custom software, 
 
 A contract pharmaceutical packager learns that support for its 19-year-old lot trace and invoicing system ends December 31. Its operations VP commissions a replacement from Pradeep, built in two waves and cut over in one 54-hour weekend across Greensboro, Memphis and Reno. Quality validation, a lone contract database administrator, four timed rehearsals, the first at 71 hours, a night-shift login failure and a finance tie-out error test the plan before handover.
 
-Replay: 597 events, 575 calls; 558 native, 3 workaround, 15 gap, 21 outside 1NEON; 2 access events not yet recorded.
+Replay: 597 events, 575 calls; 559 native, 3 workaround, 14 gap, 21 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -279,7 +279,7 @@ Replay: 597 events, 575 calls; 558 native, 3 workaround, 15 gap, 21 outside 1NEO
 ### Thu, Apr 22, 2027
 
 - 7:52 AM Dolores Marchetti: `GET /me`
-- 7:57 AM Dolores Marchetti: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 7:57 AM Dolores Marchetti: `GET /t/{org}/agreement`
 - 8:20 AM Dolores Marchetti: `POST /t/{org}/agreement/sign`
 - 8:31 AM Dolores Marchetti: `POST /t/{org}/projects/{project:tr}/items/{item:optb}/approve` **(gap)** no email to op.
 - 12:27 PM Priscilla Odom: `GET /me`

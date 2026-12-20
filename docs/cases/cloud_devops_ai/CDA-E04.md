@@ -4,7 +4,7 @@ Lantern Row Media (118 staff, 6 local news sites, 14 podcasts), cloud devops ai,
 
 A regional news and podcast company, spun out of its parent in March, must leave the parent's AWS Organization by December 31. Pradeep assesses the portfolio, finds three workloads nobody listed, builds a new landing zone as code with Entra sign-in, then moves the newsroom CMS. One cutover is called off at 3 a.m., the retry works, and an ad exchange blocks the new addresses on a Sunday morning.
 
-Replay: 348 events, 333 calls; 320 native, 5 workaround, 9 gap, 14 outside 1NEON; 1 access events not yet recorded.
+Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -145,7 +145,7 @@ Replay: 348 events, 333 calls; 320 native, 5 workaround, 9 gap, 14 outside 1NEON
 ### Wed, May 19, 2027
 
 - 11:51 AM Odette Varga: `GET /me`
-- 11:53 AM Odette Varga: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 11:53 AM Odette Varga: `GET /t/{org}/agreement`
 - 12:08 PM Odette Varga: `POST /t/{org}/agreement/sign`
 - 12:14 PM Odette Varga: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 3:26 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.

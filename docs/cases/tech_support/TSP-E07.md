@@ -4,7 +4,7 @@ Marrow Creek Equipment, North America (421 staff, 3 sites in 3 countries), tech 
 
 A farm-equipment maker's North American arm must move support for Moline, Saskatoon and Monterrey off two incumbent vendors and into its parent Group's new operating model. Pradeep runs the site layer: baselines, options, a phased cutover, vendor exits, and the numbers. A vendor's notice clause, a mis-routed shop-floor ticket, and Spanish-language support push the plan. It ends in a handover and a monthly care plan.
 
-Replay: 455 events, 432 calls; 429 native, 0 workaround, 10 gap, 16 outside 1NEON; 31 access events not yet recorded.
+Replay: 455 events, 432 calls; 430 native, 0 workaround, 9 gap, 16 outside 1NEON; 31 access events not yet recorded.
 
 ## People
 
@@ -236,7 +236,7 @@ Replay: 455 events, 432 calls; 429 native, 0 workaround, 10 gap, 16 outside 1NEO
 ### Thu, Apr 15, 2027
 
 - 8:25 AM Dana Whitcombe: `POST /t/{org}/projects/{project:main}/items/{item:vote1}/comments` "The committee voted 6 to 1 for B with a $75,000 ceiling for fees and changes. The one no wanted Option C. Conditions: Tamsin signs every readiness gate, and ..."
-- 10:02 AM Dana Whitcombe: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 10:02 AM Dana Whitcombe: `GET /t/{org}/agreement`
 - 10:14 AM Dana Whitcombe: `POST /t/{org}/agreement/sign`
 - 10:21 AM Dana Whitcombe: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 10:33 AM Dana Whitcombe: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed from the plant before the 11:30 maintenance review. Start with the categories; Tamsin has been asking for them since January."

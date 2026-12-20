@@ -4,7 +4,7 @@ Tannery Row Paper Conservation (9 staff, 1 lab), custom software, simple, core w
 
 A nonprofit paper-conservation lab in Troy, New York tracks its objects in a registrar's intake sheet, a bench schedule and blue job folders that disagree. Pradeep builds a fixed-price searchable register with a custody log. The import finds 41 conflicting records, the bench asks for photos on every move, and the treasurer's check comes in short. The lab's two point people take it over.
 
-Replay: 181 events, 177 calls; 167 native, 1 workaround, 9 gap, 4 outside 1NEON; 4 access events not yet recorded.
+Replay: 181 events, 177 calls; 168 native, 1 workaround, 8 gap, 4 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -125,7 +125,7 @@ Replay: 181 events, 177 calls; 167 native, 1 workaround, 9 gap, 4 outside 1NEON;
 ### Tue, Jan 26, 2027
 
 - 9:05 AM Marguerite Oyelaran: Marguerite sits down at the front-office laptop before the lab opens, with the printed proposal beside her. `GET /me`
-- 9:11 AM Marguerite Oyelaran: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:11 AM Marguerite Oyelaran: `GET /t/{org}/agreement`
 - 9:24 AM Marguerite Oyelaran: `POST /t/{org}/agreement/sign`
 - 9:32 AM Marguerite Oyelaran: `POST /t/{org}/projects/{project:reg}/items/{item:optb}/approve` **(gap)** no email to op.
 - 9:40 AM Marguerite Oyelaran: `POST /t/{org}/projects/{project:reg}/items/{item:optb}/comments` "Signed. Walter says the finance committee is comfortable as long as the account stays ours and the guide is part of the handover. Hollis and Nadia are your t..."

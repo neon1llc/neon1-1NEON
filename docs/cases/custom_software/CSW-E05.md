@@ -4,7 +4,7 @@ Riverbend Opportunity Network (61 staff, 4 divisions, 1 office), custom software
 
 A Columbus workforce nonprofit that doubled in two years tracks 41 initiatives in one spreadsheet, nine with no owner, and holds three leadership meetings a week to chase status. Its COO commissions a project register, a quarterly roadmap board and a weekly digest from Pradeep, built in three increments. A finance committee delay, an outside IT vendor, two scope requests, a digest that embarrasses owners and a voided invoice test the sponsor and the budget before three staff take it over.
 
-Replay: 350 events, 337 calls; 320 native, 2 workaround, 17 gap, 11 outside 1NEON; 2 access events not yet recorded.
+Replay: 350 events, 337 calls; 321 native, 2 workaround, 16 gap, 11 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -230,7 +230,7 @@ Replay: 350 events, 337 calls; 320 native, 2 workaround, 17 gap, 11 outside 1NEO
 
 ### Thu, Oct 28, 2027
 
-- 9:05 AM Lorraine Abernathy: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 9:05 AM Lorraine Abernathy: `GET /t/{org}/agreement`
 - 9:22 AM Lorraine Abernathy: `POST /t/{org}/agreement/sign`
 - 9:34 AM Lorraine Abernathy: `POST /t/{org}/projects/{project:reg}/items/{item:optb}/approve` **(gap)** no email to op.
 - 9:48 AM Lorraine Abernathy: `POST /t/{org}/projects/{project:reg}/items/{item:optb}/comments` "Signed. Priya will file the Brightpath ticket this afternoon and Beth has the purchase order. If anything in the first weeks needs a decision from me and I a..."

@@ -4,7 +4,7 @@ Larkspur Window & Door (Owner, 4 office and sales staff, 6-person install crew, 
 
 A family window and door dealer in Eau Claire runs every proposal through a 2006 Windows program that crashes and is backed up by hand. After a crash costs eleven proposals, the owner signs up free. Pradeep reads the old source, finds rules nobody remembered, and proposes a staged rebuild. Stage 1 goes live in May, a price list and a tax gap cost time, and the owner holds stage 2 until after the busy season.
 
-Replay: 150 events, 143 calls; 130 native, 1 workaround, 12 gap, 7 outside 1NEON; 0 access events not yet recorded.
+Replay: 150 events, 143 calls; 131 native, 1 workaround, 11 gap, 7 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -162,7 +162,7 @@ Replay: 150 events, 143 calls; 130 native, 1 workaround, 12 gap, 7 outside 1NEON
 ### Thu, Mar 18, 2027
 
 - 5:22 PM Gene Sorensen: Thursday after closing Gene reads the proposal on his phone at the kitchen counter, then signs from the laptop he brought home. `GET /me`
-- 5:26 PM Gene Sorensen: `GET /t/{org}/agreement` **(gap)** not recorded: agreement.opened.
+- 5:26 PM Gene Sorensen: `GET /t/{org}/agreement`
 - 5:44 PM Gene Sorensen: `POST /t/{org}/agreement/sign`
 - 5:53 PM Gene Sorensen: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 6:01 PM Gene Sorensen: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed for stage 1. Kayla and Tomás, tell me if it's the right first half. And if anybody loses the Kvam code on the way across, Dale will notice before I do."
