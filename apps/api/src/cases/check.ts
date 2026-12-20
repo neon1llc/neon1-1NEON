@@ -3,6 +3,7 @@
 
 
 import type { Case } from "./schema.ts";
+import { checkLedger } from "./ledger.ts";
 
 
 export interface Finding { case: string; level: "error" | "warn"; seq?: number; message: string }
@@ -119,6 +120,8 @@ export function checkCase(c: Case): Finding[] {
     if (PLACEHOLDERS.test(x.text)) err("placeholder wording in a comment", x.seq);
     for (const y of comments.slice(0, i)) if (overlap(x.words, y.words) > 0.6) err(`comment repeats seq ${y.seq}`, x.seq);
   });
+  // Historical logs can describe inconsistent bills. Keep these visible for review.
+  for (const f of checkLedger(c)) warn(f.message, f.seq);
   return out;
 }
 
