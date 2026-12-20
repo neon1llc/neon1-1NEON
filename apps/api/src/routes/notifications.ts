@@ -2,7 +2,7 @@
 // marking them read, one at a time or all at once. Sending notices is the outbox's job (lib/transactions.ts, outbox.ts).
 
 
-import { actorHears, groupOf, isOwnOrg, isQuickFix, neon1Only, noticeSummary } from "@1neon/domain";
+import { actorHears, inChangesFeed, groupOf, isOwnOrg, isQuickFix, neon1Only, noticeSummary } from "@1neon/domain";
 import { actorId, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -42,7 +42,7 @@ export function notificationRoutes(app: App, k: Kit) {
     need(c, "read");
     const t = c.get("tenant");
     const me = actorId(c);
-    const [events, state] = await Promise.all([repo.listAudit(t.id, 60), readState(t.id, me)]);
+    const [events, state] = await Promise.all([repo.listAuditMatching(t.id, 60, (e) => inChangesFeed(e.action)), readState(t.id, me)]);
     const opened = new Set(state.ids);
     const op = who(c).actor.operator;
     // Others' events, plus the caller's own signed records (a copy of what they agreed to, so signing
@@ -70,7 +70,7 @@ export function notificationRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const id = c.req.param("id");
     // Only ids still in the recent list are kept, so the record stays small
-    const recent = new Set((await repo.listAudit(t.id, 60)).map((e) => e.id));
+    const recent = new Set((await repo.listAuditMatching(t.id, 60, (e) => inChangesFeed(e.action))).map((e) => e.id));
     if (recent.has(id)) await write(t.id, actorId(c), (b) => ({ allAt: b.allAt, ids: [...new Set([...b.ids.filter((x) => recent.has(x)), id])] }));
     return c.body(null, 204);
   });

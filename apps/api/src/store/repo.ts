@@ -722,6 +722,17 @@ export class Repo {
     return (await this.table.query(keys.audit(tid), "", { limit, reverse: true })).map((r) => entity<AuditEvent>(r)!);
   }
 
+  /** Read enough recent rows to keep high-volume reads from hiding older changes. */
+  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean) {
+    let take = limit;
+    for (;;) {
+      const rows = await this.listAudit(tid, take);
+      const found = rows.filter(matches);
+      if (found.length >= limit || rows.length < take) return found.slice(0, limit);
+      take *= 2;
+    }
+  }
+
   /** The whole audit trail, oldest first, for the admin's export (the Activity page shows the latest) */
   async listAllAudit(tid: string) {
     return (await this.table.query(keys.audit(tid))).map((r) => entity<AuditEvent>(r)!);

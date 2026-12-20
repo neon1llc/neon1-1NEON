@@ -187,3 +187,9 @@ export const AUDIT_CATALOG = [
   { name: "system", tier: "audit", feed: true, meaning: "System" },
   { name: "view.switched", tier: "access", feed: false, meaning: "View Switched" },
 ] as const;
+
+// Older actions outside the catalog remain visible in the changes feed.
+const feedByAction = new Map<string, boolean>(AUDIT_CATALOG.map((entry) => [entry.name, entry.feed]));
+
+/** Whether an action belongs in the ordinary changes feed. */
+export const inChangesFeed = (action: string) => feedByAction.get(action) ?? true;

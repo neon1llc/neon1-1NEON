@@ -48,3 +48,9 @@ An event is about 300 bytes. At today's size (a few orgs, under 20 people) acces
 - Activity: tier filter (Changes, Access, Sensitive reads), person filter, project filter, date range, export CSV (export is itself `export.downloaded`).
 - Per person (admin and super): both tiers for one member, newest first.
 - Item history: the item's own audit events with `details`, under its comments.
+
+## Agreement reads
+
+An authorized agreement GET records `agreement.opened` with the tenant, signed-in actor, time, and the current edition and text hash. The event excludes agreement text and signature details. It records the representation prepared by the server, including repeated or prefetched GET requests. HEAD requests return no body and create no event. It cannot establish that a person read it or that the response reached their device.
+
+The changes feed and bell omit this action. The inactivity clock ignores it. A confirmed organization admin or super can request the latest 100 audit rows with `GET /t/:tid/activity?tier=audit`. The admin history export includes the complete trail. Signing remains a separate event bound to the edition and hash submitted for signature.

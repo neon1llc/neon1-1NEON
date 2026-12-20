@@ -65,7 +65,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/suspensions` | Signed-in tenant member (route permission applies) | - | recommission.requested |
 | GET | `/t/:tid` | Signed-in tenant member (route permission applies) | - | org.profile, org.stages |
 | GET | `/t/:tid/activity` | Signed-in tenant member (route permission applies) | - | none detected |
-| GET | `/t/:tid/agreement` | Signed-in tenant member (route permission applies) | - | agreement.signed, agreement.choices |
+| GET | `/t/:tid/agreement` | Signed-in tenant member (route permission applies) | - | agreement.opened, agreement.signed, agreement.choices |
 | PUT | `/t/:tid/agreement/choices` | Signed-in tenant member (route permission applies) | none detected | agreement.choices, invoice.drafted |
 | POST | `/t/:tid/agreement/sign` | Signed-in tenant member (route permission applies) | none detected | agreement.signed, agreement.choices |
 | GET | `/t/:tid/calendar` | Signed-in tenant member (route permission applies) | - | calendar.created |

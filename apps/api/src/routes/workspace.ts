@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -131,7 +131,7 @@ export function workspaceRoutes(app: App, k: Kit) {
   app.get("/t/:tid/workspace", async (c) => {
     need(c, "read");
     const t = c.get("tenant");
-    const [projects, members, activity] = await Promise.all([repo.listProjects(t.id), repo.listMembers(t.id), repo.listAudit(t.id, 16)]);
+    const [projects, members, activity] = await Promise.all([repo.listProjects(t.id), repo.listMembers(t.id), repo.listAuditMatching(t.id, 16, (a) => !a.to && inChangesFeed(a.action) && (who(c).actor.operator || !neon1Only(a.action)))]);
     // Members by id, to name who did what
     const names = new Map(members.map((m) => [m.userId, m.name || m.email]));
     const live = projects.filter((p) => !p.archived);
@@ -233,7 +233,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       // What people did: sign-ins aren't doing anything, so the feed leaves them out (the
       // notification for them still goes to whoever asked for it). Each row names who did it
       // neon1's own records (drafts, how it handles a prospect) stay neon1's
-      activity: activity.filter((a) => !a.to && a.action !== "member.signedin" && a.action !== "file.opened" && (who(c).actor.operator || !neon1Only(a.action))).map((a) => ({ ...a, by: names.get(a.actorId) ?? (a.actorId === "system" ? "" : "neon1") })),
+      activity: activity.map((a) => ({ ...a, by: names.get(a.actorId) ?? (a.actorId === "system" ? "" : "neon1") })),
     });
   });
 
@@ -340,9 +340,15 @@ export function workspaceRoutes(app: App, k: Kit) {
   app.get("/t/:tid/activity", async (c) => {
     need(c, "read");
     const op = who(c).actor.operator;
-    // One person's own: what they did, and what was done to their account (Clients, docs/clients.md)
+    // Full and per-person audit views expose sensitive reads and require an admin's confirmed session.
     const person = c.req.query("user");
-    const all = (await repo.listAudit(c.get("tenant").id, person ? 1000 : 100)).filter((a) => !a.to && (op || !neon1Only(a.action)));
+    const full = c.req.query("tier") === "audit" || Boolean(person);
+    if (full) need(c, "manage_settings");
+    const tid = c.get("tenant").id;
+    const visible = (a: { to?: string; action: string }) => !a.to && (op || !neon1Only(a.action));
+    const all = full
+      ? (await repo.listAudit(tid, person ? 1000 : 100)).filter(visible)
+      : await repo.listAuditMatching(tid, 100, (a) => visible(a) && inChangesFeed(a.action));
     return c.json(person ? all.filter((a) => a.actorId === person || (a.target === person && /^account\./.test(a.action))).slice(0, 100) : all);
   });
 }
