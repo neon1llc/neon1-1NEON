@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor } from "@1neon/domain";
+import { CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isOwnOrg, isProspect } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -136,9 +136,17 @@ export function projectRoutes(app: App, k: Kit) {
     const mode = c.req.query("archived");
     const shown = mode === "hide" ? drafts.filter((i) => !i.archivedAt) : mode === "only" ? drafts.filter((i) => i.archivedAt) : drafts;
     const response = c.json({ project: p, items: shown.sort(byRank), docs, edits });
-    // Record the prepared representation without copying project content into the audit trail
-    if (c.req.method === "GET" && (p.flags ?? []).some((flag) => flag === "pii" || flag === "phi" || flag === "payment")) {
-      await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.opened_sensitive", target: p.id, tier: "audit", summary: "Opened sensitive project" })]);
+    // Sensitive reads take precedence over operator reads, so each GET records at most one event
+    if (c.req.method === "GET") {
+      const sensitive = (p.flags ?? []).some((flag) => flag === "pii" || flag === "phi" || flag === "payment");
+      const operatorInClient = who(c).actor.operator && !isOwnOrg(t.slug) && !isProspect(t);
+      if (sensitive || operatorInClient) {
+        await repo.table.write([repo.auditOp({
+          tenantId: t.id, actorId: actorId(c), target: p.id, tier: "audit",
+          action: sensitive ? "project.opened_sensitive" : "project.viewed",
+          summary: sensitive ? "Opened sensitive project" : "Viewed project",
+        })]);
+      }
     }
     return response;
   });
