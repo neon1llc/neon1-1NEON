@@ -4,9 +4,9 @@
  "totals": {
   "events": 350,
   "calls": 315,
-  "native": 303,
+  "native": 307,
   "workaround": 5,
-  "gap": 7,
+  "gap": 3,
   "offline": 35,
   "accessMissing": 7
  },
@@ -1815,10 +1815,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -1829,8 +1829,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 74,
@@ -6670,10 +6670,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -6684,8 +6684,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 283,
@@ -7302,10 +7302,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7316,8 +7316,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 307,
@@ -8261,10 +8261,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -8275,8 +8275,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 344,

@@ -4,7 +4,7 @@ Harbor Ledger Software (310 staff, online bookkeeping for small businesses in 94
 
 A small-business bookkeeping company runs its .NET Framework application on 187 Windows servers that take nearly an hour to add under load, so engineers pay for capacity they do not need. Pradeep builds the move to Windows containers alone, ring by ring, while the platform, reliability, security, support and finance teams, an acquired payroll product and an AWS architect play their parts. A bad base image, a leaking component that forces a six-minute rollback, and a payroll freeze shape the rollout.
 
-Replay: 530 events, 512 calls; 505 native, 7 workaround, 1 gap, 17 outside 1NEON; 13 access events not yet recorded.
+Replay: 530 events, 512 calls; 505 native, 7 workaround, 1 gap, 17 outside 1NEON; 7 access events not yet recorded.
 
 ## People
 

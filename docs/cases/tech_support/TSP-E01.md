@@ -4,7 +4,7 @@ Prairie Hearth Family Services (9 staff, 1 office), tech support, simple, core w
 
 A family-services nonprofit in Calgary loses its volunteer IT contact just as a new executive director starts. Pradeep quotes a capped quick fix: unlock the director's laptop, find the accounts, secure the desktops. The old contact never answers, the registrar login is in his name, and the cap pushes licensing work to a later job.
 
-Replay: 150 events, 142 calls; 128 native, 1 workaround, 15 gap, 6 outside 1NEON; 10 access events not yet recorded.
+Replay: 150 events, 142 calls; 131 native, 1 workaround, 12 gap, 6 outside 1NEON; 10 access events not yet recorded.
 
 ## People
 
@@ -38,7 +38,7 @@ Replay: 150 events, 142 calls; 128 native, 1 workaround, 15 gap, 6 outside 1NEON
 - 10:36 AM Pradeep Tathineni: After a short reply to Marcus, Pradeep sets up the organization before the phone call. `POST /orgs` "Prairie Hearth Family Services"
 - 10:41 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
 - 10:53 AM Pradeep Tathineni: `POST /t/{org}/projects` "Locked laptop and unknown accounts"
-- 10:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:22 AM Marcus Bellefleur: Marcus opens the invite on the front-desk PC between phone calls. `GET /me`
 - 11:24 AM Marcus Bellefleur: `GET /t/{org}/projects/{project:main}`
 - 11:37 AM Marcus Bellefleur: `POST /t/{org}/projects/{project:main}/items` "Renata can't get into her laptop and nobody has any passwords" [S1:2]
@@ -95,7 +95,7 @@ Replay: 150 events, 142 calls; 128 native, 1 workaround, 15 gap, 6 outside 1NEON
 - 9:27 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:fix}/approve` **(gap)** no email to op.
 - 9:34 AM Renata Kowalczyk: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` "Signed. Please start with the laptop, that's what's stopping me. Marcus can bring it to you whenever suits."
 - 10:06 AM Pradeep Tathineni: `GET /me`
-- 10:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:12 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}`
 - 10:19 AM Pradeep Tathineni: Pradeep sees the 29th is the wrong Friday for a three-week job and corrects it. `PATCH /t/{org}/projects/{project:main}`
 
@@ -225,7 +225,7 @@ Replay: 150 events, 142 calls; 128 native, 1 workaround, 15 gap, 6 outside 1NEON
 ### Tue, Feb 9, 2027
 
 - 10:14 AM Pradeep Tathineni: `GET /me`
-- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:30 AM Pradeep Tathineni: The suggested final invoice doesn't know 5 billable hours is where the cap sits, so Pradeep sets its lines by hand. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:final}` **(gap)** not recorded: invoice.updated.
 - 10:36 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:final}/issue`
 

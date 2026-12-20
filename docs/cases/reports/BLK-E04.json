@@ -4,9 +4,9 @@
  "totals": {
   "events": 349,
   "calls": 333,
-  "native": 323,
+  "native": 326,
   "workaround": 3,
-  "gap": 9,
+  "gap": 6,
   "offline": 14,
   "accessMissing": 2
  },
@@ -146,10 +146,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -160,8 +160,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 7,
@@ -1822,10 +1822,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -1836,8 +1836,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 76,
@@ -6948,10 +6948,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -6962,8 +6962,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 292,

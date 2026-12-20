@@ -4,7 +4,7 @@ Kestrel Ridge Home Health (240 staff, seven branch offices in Montana and Wyomin
 
 A regional home-care agency lifted most of its systems to Google Cloud years ago and left the hard parts behind: an AWS router nobody can read, family-portal files on a CDN, and a leftover Azure archive of scanned intake forms. Pradeep finds the gaps, prices three options, and carries the rest across for a fixed fee. A pharmacy partner's rekey fails the first cutover, and a public prefix holding care plans forces a privacy review before the CDN moves.
 
-Replay: 287 events, 270 calls; 259 native, 1 workaround, 10 gap, 17 outside 1NEON; 4 access events not yet recorded.
+Replay: 287 events, 270 calls; 268 native, 1 workaround, 1 gap, 17 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -45,7 +45,7 @@ Replay: 287 events, 270 calls; 259 native, 1 workaround, 10 gap, 17 outside 1NEO
 - 10:52 AM Colleen Vandermeer: `POST /t/{org}/docs/{doc:diagram}/done?p={project:main}`
 - 11:17 AM Colleen Vandermeer: `POST /t/{org}/projects/{project:main}/items` "What runs where, as far as I can tell" [S1:1]
 - 5:03 PM Pradeep Tathineni: `GET /me`
-- 5:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 5:06 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 5:21 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:ask}/triage`
 - 5:33 PM Pradeep Tathineni: `POST /t/{org}/chat` "Colleen, Pradeep at neon1. This page is free while we find out whether I fit: three people, 50 items, 10 files. Could Ibrahim and Francine come on a call Thu..."
 
@@ -164,7 +164,7 @@ Replay: 287 events, 270 calls; 259 native, 1 workaround, 10 gap, 17 outside 1NEO
 - 8:51 AM Colleen Vandermeer: `POST /t/{org}/agreement/sign`
 - 9:04 AM Colleen Vandermeer: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 5:20 PM Pradeep Tathineni: `GET /me`
-- 5:23 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 5:23 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 5:30 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 5:38 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 
@@ -536,17 +536,17 @@ Replay: 287 events, 270 calls; 259 native, 1 workaround, 10 gap, 17 outside 1NEO
 - 6:52 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 7:03 AM Pradeep Tathineni: `POST /t/{org}/docs` "runbook-and-rehearsal-notes-v1.pdf"
 - 7:03 AM Pradeep Tathineni: `POST /t/{org}/docs/{doc:runbook}/done?p={project:main}`
-- 7:13 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 7:13 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 7:16 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}` "The Google organization, the billing account and the support contract are in Kestrel Ridge Home Health's name, with Walt as billing contact, and the commitme..."
-- 7:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 7:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 7:23 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}` "Ibrahim and Walt are organization administrators with their own security keys, and Kayla has the support role. Colleen holds the recovery contact and Francin..."
-- 7:27 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 7:27 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 7:30 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h3}` "Both runbooks, the screenshots, the closure record and Brightpath's signed-link page are in Files and on the project page. Ibrahim ran the tunnel page alone ..."
-- 7:34 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 7:34 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 7:37 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h4}` "Ibrahim took the Cody tunnel down and brought it back in six minutes; Kayla restored a care plan in three after the runbook's bucket name was corrected. Fran..."
-- 7:42 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 7:42 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 7:45 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h5}` "The AWS router and its gateway, the S3 bucket and CloudFront, the Azure storage account and the Azure VM are gone. Three scans damaged in 2018 are listed by ..." [S1:8]
-- 7:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 7:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 7:53 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h6}` "My Google role is read-only from today and my seat on this project ends October 15, when the free-fix window closes. No Kestrel Ridge patient data was ever c..."
 - 4:44 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Runbooks, rehearsals with Ibrahim and Kayla, handoff pages and the closing notes"
 
@@ -554,7 +554,7 @@ Replay: 287 events, 270 calls; 259 native, 1 workaround, 10 gap, 17 outside 1NEO
 
 - 6:04 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 6:14 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
-- 6:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 6:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 6:36 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 6:44 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 - 10:02 AM Ibrahim Soto: `POST /t/{org}/projects/{project:main}/items/{item:h3}/comments` "I ran the tunnel page from the runbook on my own this morning with the Casper alert as the test, and it did what it said. I would add a line for who calls Ri..."

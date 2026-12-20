@@ -4,9 +4,9 @@
  "totals": {
   "events": 453,
   "calls": 418,
-  "native": 354,
+  "native": 355,
   "workaround": 14,
-  "gap": 54,
+  "gap": 53,
   "offline": 31,
   "accessMissing": 4
  },
@@ -345,10 +345,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -358,8 +358,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 16,
@@ -1920,9 +1919,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -7864,9 +7867,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -7906,9 +7913,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -8553,9 +8564,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -8595,9 +8610,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -8637,9 +8656,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -8679,9 +8702,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -8923,9 +8950,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -10227,9 +10258,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -10269,9 +10304,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -10311,9 +10350,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -10353,9 +10396,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",

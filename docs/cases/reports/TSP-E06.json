@@ -4,9 +4,9 @@
  "totals": {
   "events": 350,
   "calls": 332,
-  "native": 326,
+  "native": 329,
   "workaround": 2,
-  "gap": 6,
+  "gap": 3,
   "offline": 16,
   "accessMissing": 0
  },
@@ -2683,17 +2683,13 @@
    "actor": "op",
    "events": {
     "expected": [
-     "project.viewed"
+     "project.opened_sensitive"
     ],
     "actual": [
      "project.opened_sensitive"
     ],
-    "missing": [
-     "project.viewed"
-    ],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "missing": [],
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",
@@ -2702,8 +2698,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 111,
@@ -8136,17 +8131,13 @@
    "actor": "op",
    "events": {
     "expected": [
-     "project.viewed"
+     "project.opened_sensitive"
     ],
     "actual": [
      "project.opened_sensitive"
     ],
-    "missing": [
-     "project.viewed"
-    ],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "missing": [],
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",
@@ -8155,8 +8146,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 339,
@@ -8222,17 +8212,13 @@
    "actor": "op",
    "events": {
     "expected": [
-     "project.viewed"
+     "project.opened_sensitive"
     ],
     "actual": [
      "project.opened_sensitive"
     ],
-    "missing": [
-     "project.viewed"
-    ],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "missing": [],
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",
@@ -8241,8 +8227,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 342,

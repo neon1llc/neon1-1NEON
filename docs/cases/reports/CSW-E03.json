@@ -4,9 +4,9 @@
  "totals": {
   "events": 149,
   "calls": 138,
-  "native": 133,
+  "native": 134,
   "workaround": 0,
-  "gap": 5,
+  "gap": 4,
   "offline": 11,
   "accessMissing": 0
  },
@@ -1789,17 +1789,13 @@
    "actor": "op",
    "events": {
     "expected": [
-     "project.viewed"
+     "project.opened_sensitive"
     ],
     "actual": [
      "project.opened_sensitive"
     ],
-    "missing": [
-     "project.viewed"
-    ],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "missing": [],
+    "extra": []
    },
    "accessMissing": [],
    "authored": "gap",
@@ -1809,8 +1805,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 74,

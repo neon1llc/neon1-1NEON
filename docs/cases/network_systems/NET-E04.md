@@ -4,7 +4,7 @@ Penwick Savings Bank (310 staff, 27 offices in southwest Virginia), network syst
 
 A Virginia savings bank must move 27 offices to new SD-WAN edge devices before its MPLS contract ends June 30. Its managed-service provider cannot price the field work to that date. Pradeep coordinates: a capped estimate, a vetted technician pool from a staffing firm, a window and an evidence packet for every office. A quarter-end freeze, a bad firmware image, three late carrier circuits and an invoice without a PO slow it, and all 27 offices close with proof.
 
-Replay: 350 events, 337 calls; 333 native, 0 workaround, 5 gap, 12 outside 1NEON; 11 access events not yet recorded.
+Replay: 350 events, 337 calls; 334 native, 0 workaround, 4 gap, 12 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -126,7 +126,7 @@ Replay: 350 events, 337 calls; 333 native, 0 workaround, 5 gap, 12 outside 1NEON
 - 9:17 AM Renata Okafor: `POST /t/{org}/agreement/sign`
 - 9:24 AM Renata Okafor: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 12:42 PM Pradeep Tathineni: `GET /me`
-- 12:46 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 12:46 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:58 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 
 ### Fri, Feb 19, 2027

@@ -1,8 +1,8 @@
 # Case replay gaps
 
-803 non-native events across 70 cases, in 357 groups, most common first.
+732 non-native events across 71 cases, in 369 groups, most common first.
 
-## GET /me not recorded: member.signedin (148)
+## GET /me not recorded: member.signedin (153)
 
 - BLK-E01 #9 gap: Record the operator's return to the client workspace as member.signedin.
 - BLK-E01 #19 gap: Identify Pradeep's sign-in before reviewing the shop records.
@@ -16,25 +16,9 @@
 - CSW-E08 #470 gap
 - CSW-E08 #533 gap
 - WFA-E01 #1 gap: Record the operator’s sign-in before the first organization exists.
-- and 136 more
+- and 141 more
 
-## GET /t/:id/projects/:id not recorded: project.viewed (100)
-
-- BLK-E01 #10 gap: Show Jo the operator's project read in the audit trail.
-- BLK-E01 #32 gap: Keep the operator's read of the approved scope in Jo's audit history.
-- BLK-E01 #48 gap: Include the operator in the list of people who read Repair desk.
-- BLK-E01 #58 gap: Retain the operator read before handover.
-- BLK-E03 #9 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project.
-- BLK-E03 #53 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project.
-- BLK-E03 #94 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project.
-- BLK-E03 #123 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project.
-- BLK-E03 #160 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project.
-- BLK-E04 #6 gap: Write project.viewed in the audit tier whenever super opens a client's project, so the church can see when neon1 looked.
-- BLK-E04 #75 gap: Write project.viewed in the audit tier whenever super opens a client's project.
-- BLK-E04 #291 gap: Write project.viewed in the audit tier whenever super opens a client's project.
-- and 88 more
-
-## PATCH /t/:id/projects/:id/invoices/:id not recorded: invoice.updated (51)
+## PATCH /t/:id/projects/:id/invoices/:id not recorded: invoice.updated (53)
 
 - BLK-E03 #161 gap: Draft the final invoice with every approved change as its own line, and write invoice.updated with who changed which lines and the totals before and after.
 - BLK-E04 #292 gap: Draft the final invoice with every approved change as its own line, and write invoice.updated with who changed which lines and the totals before and after.
@@ -48,7 +32,7 @@
 - CSW-E07 #538 gap: Let an invoice line point to an agreed change and carry the client's PO number as its own field.
 - WFA-E04 #109 gap: Write invoice.updated when a draft's lines, note or terms change, with who changed it.
 - WFA-E04 #336 gap: Put approved changes into the closing draft that handover creates, and write invoice.updated when a draft's lines change.
-- and 39 more
+- and 41 more
 
 ## POST /t/:id/projects/:id/pages/main/sync not recorded: page.updated (42)
 
@@ -106,6 +90,18 @@
 - SEC-E07 #490 gap: Let the person a handover step is assigned to accept it, with their own signature, even when they are an editor.
 - SEC-E08 #567 gap: Let the person a handoff item names as its owner accept it, in addition to the decision maker.
 - SEC-E08 #568 gap: Let the person a handoff item names as its owner accept it, in addition to the decision maker.
+
+## GET /t/:id/projects/:id not recorded: project.viewed (9)
+
+- BLK-E03 #9 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project.
+- BLK-E06 #9 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project.
+- CSW-E03 #12 gap: Write project.viewed in the audit tier whenever super opens a prospect or client project, so the owner can see when neon1 looked.
+- CSW-E06 #12 gap: Write project.viewed in the audit tier whenever super opens a prospect or client project, so the owner can see when neon1 looked.
+- WFA-E06 #9 gap
+- MOD-E03 #11 gap: Write project.viewed in the audit tier whenever super opens a prospect's project, so its owner can see when neon1 looked.
+- MOD-E06 #9 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project
+- NET-E06 #9 gap: Write project.viewed in the audit tier whenever super opens a prospect's or client's project
+- TSP-E03 #8 gap: Write project.viewed in the audit tier whenever super opens a prospect or client project, so the owner can see when neon1 looked.
 
 ## POST /t/:id/docs expected 201, got 400: A new account can add PDFs, pictures, text, CSV, and Word (9)
 
@@ -306,6 +302,11 @@
 
 - SEC-E07 #103 gap: Let a named second approver, such as the CFO, co-sign an option over a set amount before the decision takes effect.
 - SEC-E08 #108 gap: Let a named second approver, such as the VP Finance, co-sign an option above a set amount before the decision takes effect.
+
+## PATCH /t/:id/projects/:id/items/:id not recorded: file_request.updated (2)
+
+- SEC-E09 #34 gap
+- SEC-E09 #39 gap
 
 ## POST /t/:id/projects/:id/move The first lane of Core waits on an approved option, which a self-run plan never  (1)
 
@@ -1446,6 +1447,50 @@
 ## no call: Recurring review items: a task or acceptance that reopens itself each quarter or (1)
 
 - SEC-E07 #496 gap: Recurring review items: a task or acceptance that reopens itself each quarter or year with its owner, and a reminder before it is due.
+
+## no call: Store dated control definitions linked to owners, evidence editions, review resu (1)
+
+- SEC-E09 #47 gap: Store dated control definitions linked to owners, evidence editions, review results and reviewer-specific question IDs.
+
+## no call: Flag the sensitive-data discovery with affected file inventory, classification h (1)
+
+- SEC-E09 #98 gap: Flag the sensitive-data discovery with affected file inventory, classification history and restriction on recipient access; review all earlier attachments for accidental inclusion.
+
+## POST /t/:id/projects/:id/invoices/:id/pay expected 200, got 503: Online payment isn't set up yet. Pay by check, Zelle, or  (1)
+
+- SEC-E09 #156 gap: Represent the checkout and declined card history without exposing payment details; memory replay has no online payment provider.
+
+## no call: Track policy edition acknowledgment by staff and contractor cohort, due dates, e (1)
+
+- SEC-E09 #172 gap: Track policy edition acknowledgment by staff and contractor cohort, due dates, exceptions and completion without storing private learner data in shared files.
+
+## POST /t/:id/projects/:id/items Reviewer finding and signed rejection remain in assurance portal; task holds rem (1)
+
+- SEC-E09 #184 workaround
+
+## no call: Link the board's dated delegation decision to sponsor succession, retain predece (1)
+
+- SEC-E09 #222 gap: Link the board's dated delegation decision to sponsor succession, retain predecessor authority and show which approval remains in force.
+
+## POST /t/:id/projects/:id/items Incident task tracks coordination; original evidence and chain of custody remain (1)
+
+- SEC-E09 #226 workaround
+
+## no call: Maintain immutable incident evidence references, timestamps, custody transfers a (1)
+
+- SEC-E09 #230 gap: Maintain immutable incident evidence references, timestamps, custody transfers and restricted recipient exports without copying raw mail into the workspace.
+
+## no call: Record residual risk acceptance as a signed, expiring decision linked to the ris (1)
+
+- SEC-E09 #305 gap: Record residual risk acceptance as a signed, expiring decision linked to the risk, independent of task completion.
+
+## no call: Schedule recurring control attestations and evidence expiry reminders with owner (1)
+
+- SEC-E09 #308 gap: Schedule recurring control attestations and evidence expiry reminders with owner changes and overdue exceptions; the external evidence index remains authoritative.
+
+## GET /t/:id/export/history not recorded: export.downloaded (1)
+
+- SEC-E09 #410 gap
 
 ## POST /t/:id/projects/:id/items/:id/comments no email to renata, inez (1)
 

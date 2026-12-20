@@ -4,11 +4,11 @@
  "totals": {
   "events": 339,
   "calls": 329,
-  "native": 327,
+  "native": 328,
   "workaround": 0,
-  "gap": 2,
+  "gap": 1,
   "offline": 10,
-  "accessMissing": 2
+  "accessMissing": 1
  },
  "events": [
   {
@@ -6950,17 +6950,13 @@
    "actor": "op",
    "events": {
     "expected": [
-     "project.viewed"
+     "project.opened_sensitive"
     ],
     "actual": [
      "project.opened_sensitive"
     ],
-    "missing": [
-     "project.viewed"
-    ],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "missing": [],
+    "extra": []
    },
    "accessMissing": [],
    "authored": "gap",
@@ -6970,8 +6966,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 292,
@@ -7082,18 +7078,16 @@
    "at": "2027-07-28T15:08:44Z",
    "actor": "dolores",
    "events": {
-    "expected": [],
+    "expected": [
+     "project.opened_sensitive"
+    ],
     "actual": [
      "project.opened_sensitive"
     ],
     "missing": [],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {

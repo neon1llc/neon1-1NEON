@@ -4,7 +4,7 @@ Brule River Outfitters (41 staff, 3 stores, a warehouse and a web store), securi
 
 A Duluth outdoor retailer's cyber insurer will not renew without an independent penetration test. The owner signs up free, and Pradeep scopes ten internet addresses. Six more turn up that nobody listed. The first night finds a forgotten port at the Grand Marais store, closed by morning. A hosting contractor holds up one test, the report has a mistyped address, and one risk is accepted in writing. The insurer gets its letter on time, and the owner approves a monthly test.
 
-Replay: 150 events, 141 calls; 132 native, 7 workaround, 3 gap, 8 outside 1NEON; 9 access events not yet recorded.
+Replay: 150 events, 141 calls; 132 native, 7 workaround, 3 gap, 8 outside 1NEON; 6 access events not yet recorded.
 
 ## People
 

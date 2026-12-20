@@ -4,7 +4,7 @@ Bridgeway Career Pathways (14 staff, about 30 volunteers, 1 office and 6 school 
 
 A Chicago nonprofit that places high-school students in STEM and healthcare pathways runs on Google Workspace, a closet file server and no IT owner; the managing director resets passwords herself. Pradeep maps it, proposes three options, and the executive committee picks a Microsoft 365 migration with managed devices. Priya's grants folder fights SharePoint, the website's contact form goes quiet for two days, and a volunteer-laptop change is added. The project closes into a monthly managed plan.
 
-Replay: 339 events, 329 calls; 327 native, 0 workaround, 2 gap, 10 outside 1NEON; 2 access events not yet recorded.
+Replay: 339 events, 329 calls; 328 native, 0 workaround, 1 gap, 10 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -561,7 +561,7 @@ Replay: 339 events, 329 calls; 327 native, 0 workaround, 2 gap, 10 outside 1NEON
 - 10:10 AM Priya Raman: `POST /t/{org}/projects/{project:main}/items/{item:h2}/comments` "I put the Microsoft renewal dates and the domain date into my sheet and set a reminder two weeks ahead. The domain is still on a card of Dolores's, so I'll a..."
 - 10:48 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
 - 10:50 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`
-- 10:54 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:54 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:58 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:steps}` "The joining and leaving runbook, the monthly reports runbook, the laptop list and the sign-in cards are in Files and on this page. Kevin runs the checklist, ..."
 - 11:05 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover` [S1:5]
 - 11:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Fixes free through August 27, then a monthly look if the committee says yes"

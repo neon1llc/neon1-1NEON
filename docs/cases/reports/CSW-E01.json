@@ -4,9 +4,9 @@
  "totals": {
   "events": 181,
   "calls": 177,
-  "native": 173,
+  "native": 174,
   "workaround": 1,
-  "gap": 3,
+  "gap": 2,
   "offline": 4,
   "accessMissing": 4
  },
@@ -232,10 +232,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -246,8 +246,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 11,
@@ -1744,14 +1744,14 @@
    "at": "2027-01-27T14:33:00Z",
    "actor": "op",
    "events": {
-    "expected": [],
+    "expected": [
+     "project.opened_sensitive"
+    ],
     "actual": [
      "project.opened_sensitive"
     ],
     "missing": [],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",
@@ -2944,14 +2944,14 @@
    "at": "2027-02-09T15:01:00Z",
    "actor": "op",
    "events": {
-    "expected": [],
+    "expected": [
+     "project.opened_sensitive"
+    ],
     "actual": [
      "project.opened_sensitive"
     ],
     "missing": [],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",
@@ -3410,14 +3410,14 @@
    "at": "2027-02-16T17:21:00Z",
    "actor": "op",
    "events": {
-    "expected": [],
+    "expected": [
+     "project.opened_sensitive"
+    ],
     "actual": [
      "project.opened_sensitive"
     ],
     "missing": [],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",
@@ -3590,14 +3590,14 @@
    "at": "2027-02-26T15:09:00Z",
    "actor": "op",
    "events": {
-    "expected": [],
+    "expected": [
+     "project.opened_sensitive"
+    ],
     "actual": [
      "project.opened_sensitive"
     ],
     "missing": [],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",

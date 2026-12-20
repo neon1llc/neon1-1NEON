@@ -8,7 +8,7 @@
   "workaround": 16,
   "gap": 2,
   "offline": 49,
-  "accessMissing": 6
+  "accessMissing": 2
  },
  "events": [
   {
@@ -3178,13 +3178,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:hq}",
    "status": {
@@ -7089,13 +7091,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:hq}",
    "status": {
@@ -8031,13 +8035,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:hq}",
    "status": {
@@ -8075,13 +8081,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:hq}",
    "status": {

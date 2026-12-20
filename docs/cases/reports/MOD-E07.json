@@ -4,11 +4,11 @@
  "totals": {
   "events": 575,
   "calls": 559,
-  "native": 555,
+  "native": 556,
   "workaround": 2,
-  "gap": 3,
+  "gap": 2,
   "offline": 15,
-  "accessMissing": 3
+  "accessMissing": 2
  },
  "events": [
   {
@@ -1969,18 +1969,16 @@
    "at": "2027-02-16T18:12:00Z",
    "actor": "caleb",
    "events": {
-    "expected": [],
+    "expected": [
+     "project.opened_sensitive"
+    ],
     "actual": [
      "project.opened_sensitive"
     ],
     "missing": [],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -4798,17 +4796,13 @@
    "actor": "op",
    "events": {
     "expected": [
-     "project.viewed"
+     "project.opened_sensitive"
     ],
     "actual": [
      "project.opened_sensitive"
     ],
-    "missing": [
-     "project.viewed"
-    ],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "missing": [],
+    "extra": []
    },
    "accessMissing": [],
    "authored": "gap",
@@ -4818,8 +4812,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 202,

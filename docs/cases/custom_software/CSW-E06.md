@@ -4,7 +4,7 @@ Pell Agile Training (Principal trainer, a part-time bookkeeper, a part-time coor
 
 A solo Certified Scrum Trainer teaches fourteen courses a year in other people's cities and holds them together with five subscriptions and her own Sunday nights. She signs up free, tries a cheaper fix, becomes a client, and signs a fixed price built in three slices with Xero kept as the book. A late deposit, nine test invoices in her real books, a wrong invoice amount and three misprinted certificates later, her coordinator and bookkeeper run it without her.
 
-Replay: 350 events, 341 calls; 332 native, 4 workaround, 5 gap, 9 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 341 calls; 333 native, 4 workaround, 4 gap, 9 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -190,7 +190,7 @@ Replay: 350 events, 341 calls; 332 native, 4 workaround, 5 gap, 9 outside 1NEON;
 - 10:53 AM Marisol Pell: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 11:12 AM Marisol Pell: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed. Pilar and Lucille, please read this page before Monday and tell Pradeep if a slice is in the wrong order for you. The deposit check will come from my..."
 - 4:30 PM Pradeep Tathineni: `GET /me`
-- 4:36 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 4:36 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:44 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 4:46 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:opta}`
 - 4:48 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:optc}`

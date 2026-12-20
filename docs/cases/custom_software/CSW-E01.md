@@ -4,7 +4,7 @@ Tannery Row Paper Conservation (9 staff, 1 lab), custom software, simple, core w
 
 A nonprofit paper-conservation lab in Troy, New York tracks its objects in a registrar's intake sheet, a bench schedule and blue job folders that disagree. Pradeep builds a fixed-price searchable register with a custody log. The import finds 41 conflicting records, the bench asks for photos on every move, and the treasurer's check comes in short. The lab's two point people take it over.
 
-Replay: 181 events, 177 calls; 173 native, 1 workaround, 3 gap, 4 outside 1NEON; 4 access events not yet recorded.
+Replay: 181 events, 177 calls; 174 native, 1 workaround, 2 gap, 4 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -43,7 +43,7 @@ Replay: 181 events, 177 calls; 173 native, 1 workaround, 3 gap, 4 outside 1NEON;
 - 12:53 PM Marguerite Oyelaran: `GET /t/{org}/projects/{project:reg}`
 - 1:09 PM Marguerite Oyelaran: `POST /t/{org}/projects/{project:reg}/items` "One list that says where every object is" [S1:1]
 - 2:02 PM Pradeep Tathineni: `GET /me`
-- 2:04 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.viewed.
+- 2:04 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}`
 - 2:14 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items/{item:ask}/triage`
 - 2:20 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items/{item:ask}/comments` "Thanks, Marguerite. Before I talk to Hollis and Nadia tomorrow, could each of them upload the sheet they keep, exactly as it is today? I'll work from copies ..."
 - 2:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items` "Both spreadsheets, exactly as they are today"

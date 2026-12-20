@@ -4,7 +4,7 @@ Copper Fern Growers (46 staff at two yards), security readiness, simple, core wo
 
 A paid backup stopped running before ransomware hit both yards. A recovery crew rebuilt the servers. Pradeep helped dispatch prove which orders survived and test a fresh restore. A second yard missed the first alert. Both now get a daily check, and sales still has to chase the missing mail.
 
-Replay: 83 events, 78 calls; 66 native, 0 workaround, 12 gap, 5 outside 1NEON; 9 access events not yet recorded.
+Replay: 83 events, 78 calls; 68 native, 0 workaround, 10 gap, 5 outside 1NEON; 9 access events not yet recorded.
 
 ## People
 
@@ -86,7 +86,7 @@ Replay: 83 events, 78 calls; 66 native, 0 workaround, 12 gap, 5 outside 1NEON; 9
 - 9:39 AM Ian Vale: `POST /t/{org}/projects/{project:yard}/items/{item:restore}/comments` "Both test tickets opened during screen share. West got a warning in six minutes. East still points to the old mailbox." [S1:3]
 - 9:42 AM Ian Vale: `PATCH /t/{org}/projects/{project:yard}/items/{item:restore}`
 - 9:45 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 9:45 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:yard}` **(gap)** not recorded: project.viewed.
+- 9:45 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:yard}`
 - 9:49 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:yard}/move`
 - 9:53 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:yard}/items` "Repeat the alert with Monday's new duty lead"
 - 10:27 AM Jo Greer: `GET /me`
@@ -104,7 +104,7 @@ Replay: 83 events, 78 calls; 66 native, 0 workaround, 12 gap, 5 outside 1NEON; 9
 ### Tue, Jun 8, 2027
 
 - 9:06 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 9:06 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:yard}` **(gap)** not recorded: project.viewed.
+- 9:06 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:yard}`
 - 9:09 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:yard}/items/{item:delay}`
 - 9:11 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:yard}/items/{item:ask}`
 - 9:16 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:yard}/move`

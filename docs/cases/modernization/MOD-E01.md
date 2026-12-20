@@ -4,7 +4,7 @@ Shale Brook Excavating (14 staff, one yard), modernization, simple, core workflo
 
 Shale Brook wanted the switch off an open shelf before winter deliveries picked up. A single visit put the office on a protected rack. Fuel entries still stalled over the tunnel. A separate remote test traced the delay to one workstation setting. Dispatch kept its cloud connection and took over the port map.
 
-Replay: 81 events, 81 calls; 65 native, 0 workaround, 16 gap, 0 outside 1NEON; 5 access events not yet recorded.
+Replay: 81 events, 81 calls; 67 native, 0 workaround, 14 gap, 0 outside 1NEON; 5 access events not yet recorded.
 
 ## People
 
@@ -37,7 +37,7 @@ Replay: 81 events, 81 calls; 65 native, 0 workaround, 16 gap, 0 outside 1NEON; 5
 - 9:20 AM Jo Dunley: `POST /t/{org}/docs` "before.json" [S1:1]
 - 9:20 AM Jo Dunley: `PUT /dev-files/t%2F{org}%2F{p:yard}%2F{d:before}%2Fbefore.json` [S1:1]
 - 9:20 AM Jo Dunley: `POST /t/{org}/docs/{d:before}/done?p={p:yard}`
-- 9:37 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}` **(gap)** not recorded: project.viewed.
+- 9:37 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}`
 - 9:38 AM Pradeep Tathineni: `GET /t/{org}/docs/{d:before}/download?p={p:yard}`
 - 9:44 AM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/items/{i:move}/triage`
 - 9:48 AM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/items` "Will the 24-port switch fit with the door shut?" [S1:3]
@@ -67,7 +67,7 @@ Replay: 81 events, 81 calls; 65 native, 0 workaround, 16 gap, 0 outside 1NEON; 5
 ### Thu, Jan 7, 2027
 
 - 2:28 PM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 2:29 PM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}` **(gap)** not recorded: project.viewed.
+- 2:29 PM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}`
 - 2:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/move`
 - 2:36 PM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/items` "Trace six copper drops and switch dispatch over" [S1:2]
 - 2:37 PM Pradeep Tathineni: The calendar landed one Friday late. `PATCH /t/{org}/projects/{p:yard}/items/{i:trace}`

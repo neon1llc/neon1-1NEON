@@ -4,7 +4,7 @@ Coquina Cove Outfitters (6 staff, 1 shop), network systems, simple, core workflo
 
 A kayak and beach-gear shop in Dunedin, Florida has power strips daisy-chained across its back room and a phone company that is retiring its copper lines. Pradeep quotes a capped quick fix: wall rack, UPS, managed network, and a phone move to VoIP on the shop's closed Mondays. The number transfer is rejected over an old business name and slips three weeks.
 
-Replay: 207 events, 197 calls; 178 native, 4 workaround, 15 gap, 10 outside 1NEON; 5 access events not yet recorded.
+Replay: 207 events, 197 calls; 184 native, 4 workaround, 9 gap, 10 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -38,7 +38,7 @@ Replay: 207 events, 197 calls; 178 native, 4 workaround, 15 gap, 10 outside 1NEO
 - 11:04 AM Pradeep Tathineni: Pradeep calls Dana back for ten minutes, hears the story, and sets the shop up before he forgets who said what. `POST /orgs` "Coquina Cove Outfitters"
 - 11:11 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
 - 11:19 AM Pradeep Tathineni: `POST /t/{org}/projects` "Back-room rack, power and phone move"
-- 11:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:41 PM Dana Pruitt: Dana opens the invitation on her phone at the kitchen table, shop closed as it is every Monday. `GET /me`
 - 12:44 PM Dana Pruitt: `GET /t/{org}/projects/{project:main}`
 - 12:58 PM Dana Pruitt: `POST /t/{org}/projects/{project:main}/items` "Power strips keep tripping and our phone lines are going away" [S1:1]
@@ -93,7 +93,7 @@ Replay: 207 events, 197 calls; 178 native, 4 workaround, 15 gap, 10 outside 1NEO
 - 1:55 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Four desk phones and a cordless handset, from Kestrel Voice"
 - 2:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` "Marguerite, my estimate for the five equipment items is about $1,380, so roughly $1,260 of labor plus $1,380 of parts is the most this should cost, around $2..."
 - 8:35 PM Dana Pruitt: Dana gets to the quote Thursday night after cashing out, the shop's busiest week since March. `GET /me`
-- 8:38 PM Dana Pruitt: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 8:38 PM Dana Pruitt: `GET /t/{org}/projects/{project:main}`
 - 8:41 PM Dana Pruitt: `GET /t/{org}/projects/{project:main}/items/{item:fix}/comments`
 - 8:57 PM Dana Pruitt: `POST /t/{org}/projects/{project:main}/items/{item:fix}/comments` "The numbers make sense to me and to Marguerite. What I can't have is no phones for a day, even a Monday, because tour bookings come in by voicemail all week...."
 
@@ -187,7 +187,7 @@ Replay: 207 events, 197 calls; 178 native, 4 workaround, 15 gap, 10 outside 1NEO
 - 8:13 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:mount}`
 - 8:21 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:install}/comments` "Thanks Luis. I'll leave the register PC on its strip until the very last step and move it myself, so the shop never has to guess which plug is which."
 - 11:42 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:mount}/comments` "The block is harder than it looked in the photo, four anchors in and the rack is level. The conduit elbows I bought don't mate with the couplings, so I'm goi..." [S1:7]
-- 12:44 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 12:44 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:48 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:conduit}`
 - 12:55 PM Pradeep Tathineni: Running the new cable to the front counter, Pradeep finds the rental counter's card reader is still hanging on the Wi-Fi extender Luis mentioned. `POST /t/{org}/projects/{project:main}/items` "Wire the rental counter's card reader instead of leaving it on Wi-Fi"
 - 12:58 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "50 ft Cat6, a keystone jack and a wall plate for the rental counter"
@@ -286,17 +286,17 @@ Replay: 207 events, 197 calls; 178 native, 4 workaround, 15 gap, 10 outside 1NEO
 - 10:58 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Rack and port write-up, 20 minute app walkthrough with Dana and Luis, not billed so the job stays within what was approved"
 - 11:10 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:docs}`
 - 11:16 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:handover}` "The rack, UPS and network are in and labeled. All five phones and the three numbers work on VoIP, and the alarm reports over cellular. Dana and Luis can see ..."
-- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:26 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
 - 8:30 PM Dana Pruitt: Wednesday evening, after closing the register, Dana goes through Pradeep's handover list at the stockroom desk, then walks into the back room with her phone to check each item. `GET /me`
-- 8:34 PM Dana Pruitt: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 8:34 PM Dana Pruitt: `GET /t/{org}/projects/{project:main}`
 - 8:52 PM Dana Pruitt: `POST /t/{org}/projects/{project:main}/items/{item:handover}/comments` "I called the shop number from my cell and all five phones rang, and I can see every device in the app from the stockroom. The alarm was on me too, I told you..."
 - 9:01 PM Dana Pruitt: `POST /t/{org}/projects/{project:main}/handover/accept` **(gap)** no email to op. [S1:8]
 
 ### Fri, Jun 11, 2027
 
 - 1:10 PM Pradeep Tathineni: `GET /me`
-- 1:14 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 1:14 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:28 PM Pradeep Tathineni: The suggested final invoice stops at 12 hours, the quote's top, and leaves out the 1.25 hours of the counter drop Dana approved. Pradeep rewrites the line by hand. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:final}` **(gap)** not recorded: invoice.updated.
 - 1:36 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:final}/issue`
 

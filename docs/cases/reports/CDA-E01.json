@@ -4,9 +4,9 @@
  "totals": {
   "events": 149,
   "calls": 142,
-  "native": 123,
+  "native": 127,
   "workaround": 0,
-  "gap": 22,
+  "gap": 18,
   "offline": 4,
   "accessMissing": 0
  },
@@ -142,10 +142,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -155,8 +155,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 7,
@@ -1099,10 +1098,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -1112,8 +1111,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 46,
@@ -3176,10 +3174,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -3189,8 +3187,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 133,
@@ -3371,10 +3368,10 @@
     "expected": [
      "project.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "project.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -3384,8 +3381,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: project.viewed"
+   "verdict": "native"
   },
   {
    "seq": 141,

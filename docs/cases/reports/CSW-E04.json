@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 8,
   "offline": 12,
-  "accessMissing": 6
+  "accessMissing": 4
  },
  "events": [
   {
@@ -304,13 +304,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
@@ -1069,13 +1071,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
@@ -7234,14 +7238,14 @@
    "at": "2027-06-04T14:09:00Z",
    "actor": "op",
    "events": {
-    "expected": [],
+    "expected": [
+     "project.opened_sensitive"
+    ],
     "actual": [
      "project.opened_sensitive"
     ],
     "missing": [],
-    "extra": [
-     "project.opened_sensitive"
-    ]
+    "extra": []
    },
    "accessMissing": [],
    "authored": "native",

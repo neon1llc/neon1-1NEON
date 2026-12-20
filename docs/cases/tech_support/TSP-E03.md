@@ -4,7 +4,7 @@ Larkspur Hill Day School (31 staff, 2 buildings), tech support, simple, establis
 
 A K-8 day school in Duluth tracks tech help in the business manager's notebook, three inboxes and the hallway. He signs the school up as a prospect, Pradeep sorts 212 old requests into the repeats, and the head of school needs the finance committee's vote before signing. One shared queue goes live in three stages around the first day of school, with a care month and a quarterly plan after.
 
-Replay: 150 events, 144 calls; 138 native, 2 workaround, 6 gap, 4 outside 1NEON; 4 access events not yet recorded.
+Replay: 150 events, 144 calls; 140 native, 2 workaround, 4 gap, 4 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 
@@ -125,7 +125,7 @@ Replay: 150 events, 144 calls; 138 native, 2 workaround, 6 gap, 4 outside 1NEON;
 - 6:48 PM Dale Whitcomb: After Luis calls the shop line three times, Dale emails a read-only controller login and says the lease settings are 'whatever the box came with'. Nine days since Luis first texted him on August 10.
 - 10:10 PM Pradeep Tathineni: `GET /me`
 - 10:16 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
-- 10:21 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:21 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 10:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 10:48 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/labels` "Wi-Fi and network"
@@ -253,7 +253,7 @@ Replay: 150 events, 144 calls; 138 native, 2 workaround, 6 gap, 4 outside 1NEON;
 ### Wed, Oct 6, 2027
 
 - 1:22 PM Pradeep Tathineni: `GET /me`
-- 1:26 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 1:26 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:34 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 1:41 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 

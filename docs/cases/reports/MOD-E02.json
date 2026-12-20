@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 7,
   "offline": 4,
-  "accessMissing": 2
+  "accessMissing": 1
  },
  "events": [
   {
@@ -3515,13 +3515,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:est}",
    "status": {

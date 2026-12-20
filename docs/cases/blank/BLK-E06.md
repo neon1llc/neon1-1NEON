@@ -4,7 +4,7 @@ Bellmeade Community Action Commission (62 staff, five service sites), blank, inv
 
 A rural action agency signs up with one federal deadline and no drawings for five aging service buildings. Pradeep acts as owner's representative: three architect bids, consultant studies, a 28-day clock that is 21 days for the architect, and a submission on a day the federal registration lapsed. Funding comes in June. A second phase bids the work, takes one change order and one credit under a total that cannot move, and closes in December.
 
-Replay: 350 events, 315 calls; 303 native, 5 workaround, 7 gap, 35 outside 1NEON; 7 access events not yet recorded.
+Replay: 350 events, 315 calls; 307 native, 5 workaround, 3 gap, 35 outside 1NEON; 7 access events not yet recorded.
 
 ## People
 
@@ -143,7 +143,7 @@ Replay: 350 events, 315 calls; 303 native, 5 workaround, 7 gap, 35 outside 1NEON
 - 1:04 PM Marjorie Teague: `POST /t/{org}/agreement/sign`
 - 1:12 PM Marjorie Teague: `POST /t/{org}/projects/{project:app}/items/{item:opta}/approve` [S8:4]
 - 6:08 PM Pradeep Tathineni: `GET /me`
-- 6:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:app}` **(gap)** not recorded: project.viewed.
+- 6:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:app}`
 - 6:16 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:app}/move`
 - 6:21 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:app}/invoices/{invoice:dep}/issue`
 - 6:34 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:app}/parts` "Procure"
@@ -454,7 +454,7 @@ Replay: 350 events, 315 calls; 303 native, 5 workaround, 7 gap, 35 outside 1NEON
 - 6:27 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:app}/items` "The funder's reporting dates and who owes each one"
 - 6:34 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:app}/move`
 - 6:41 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:app}/handover`
-- 6:49 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:app}` **(gap)** not recorded: project.viewed.
+- 6:49 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:app}`
 - 6:58 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:app}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 7:04 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:app}/invoices/{invoice:fin}/issue`
 
@@ -493,7 +493,7 @@ Replay: 350 events, 315 calls; 303 native, 5 workaround, 7 gap, 35 outside 1NEON
 - 1:10 PM Marjorie Teague: `GET /me`
 - 1:18 PM Marjorie Teague: The executive committee votes five to nothing for Option A at noon by phone. Walter tells Marjorie that the vote is on the minutes and she may sign. `POST /t/{org}/projects/{project:build}/items/{item:bopa}/approve`
 - 7:10 PM Pradeep Tathineni: `GET /me`
-- 7:14 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}` **(gap)** not recorded: project.viewed.
+- 7:14 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}`
 - 7:21 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:build}/invoices/{invoice:bdep}` **(gap)** not recorded: invoice.updated.
 - 7:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/invoices/{invoice:bdep}/issue`
 - 7:33 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/move`
@@ -563,7 +563,7 @@ Replay: 350 events, 315 calls; 303 native, 5 workaround, 7 gap, 35 outside 1NEON
 - 5:12 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/items` "Manuals, warranties, as-builts and the closed punch lists for all five sites"
 - 5:25 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/move`
 - 5:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/handover`
-- 5:40 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}` **(gap)** not recorded: project.viewed.
+- 5:40 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}`
 - 5:46 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/invoices/{invoice:bfin}/issue`
 
 ### Tue, Dec 7, 2027

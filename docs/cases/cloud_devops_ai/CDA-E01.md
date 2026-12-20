@@ -4,7 +4,7 @@ Parcelwright Software (41 staff, remote-first, office in Raleigh), cloud devops 
 
 A land-records software company needs sales to double, but only one developer can ship a release, by hand, from his laptop. Pradeep quotes a capped fix: one build pipeline, an approval before production, a tested way back. The first real release rolls back, a switched-off key breaks a county export, and a forgotten monthly job turns up after the build box is retired.
 
-Replay: 149 events, 142 calls; 123 native, 0 workaround, 22 gap, 4 outside 1NEON; 0 access events not yet recorded.
+Replay: 149 events, 142 calls; 127 native, 0 workaround, 18 gap, 4 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -40,7 +40,7 @@ Replay: 149 events, 142 calls; 123 native, 0 workaround, 22 gap, 4 outside 1NEON
 - 10:26 AM Pradeep Tathineni: After a short reply to Dana, Pradeep opens an organization for her 41-person company before Colm's afternoon. `POST /orgs` "Parcelwright Software" [S1:1]
 - 10:34 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
 - 10:47 AM Pradeep Tathineni: `POST /t/{org}/projects` "One release pipeline, with a way back"
-- 10:49 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:49 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 12:06 PM Dana Whitfield: Dana opens the invite on her phone in the car park after a lunch meeting. `GET /me`
 - 12:19 PM Dana Whitfield: `POST /t/{org}/projects/{project:main}/items` "Releases take two days and nobody can undo one" [S1:3]
 - 12:33 PM Dana Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:ask}/comments` "Sales wants to double this year and I can't promise a customer a ship date. Last Thursday's county demo ran on the previous build because the deploy stalled ..."
@@ -91,7 +91,7 @@ Replay: 149 events, 142 calls; 123 native, 0 workaround, 22 gap, 4 outside 1NEON
 - 8:19 AM Dana Whitfield: `POST /t/{org}/agreement/sign`
 - 8:26 AM Dana Whitfield: `POST /t/{org}/projects/{project:main}/items/{item:fix}/approve` **(gap)** no email to op.
 - 10:40 AM Pradeep Tathineni: `GET /me`
-- 10:46 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:46 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:50 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}`
 - 10:58 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "One pipeline that builds a numbered image on every merge"
 - 11:03 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Staging deploy, then a production approval someone has to click"
@@ -220,7 +220,7 @@ Replay: 149 events, 142 calls; 123 native, 0 workaround, 22 gap, 4 outside 1NEON
 - 10:15 AM Pradeep Tathineni: `GET /me`
 - 10:25 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:retire}` [S1:5]
 - 10:31 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:key}/comments` "ezra-deploy is deleted. The credential report now lists only Colm's own key, and the pipeline, the export and the monthly mailing all use scoped roles. The M..." [S1:5]
-- 10:36 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:36 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:40 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}`
 - 10:55 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Key deleted, Mini powered off, credential report checked"
 - 11:05 AM Pradeep Tathineni: Pradeep removes himself from the client's GitHub org and AWS roles, then looks for a way to end his own access to the 1NEON workspace on a date. **(gap)** neon1's access to a client workspace has no end date, so Pradeep's super role stays until someone remembers to reduce it..
@@ -237,7 +237,7 @@ Replay: 149 events, 142 calls; 123 native, 0 workaround, 22 gap, 4 outside 1NEON
 
 ### Wed, Apr 7, 2027
 
-- 11:03 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:03 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:12 AM Pradeep Tathineni: The suggested invoice doesn't know the hours past the first cap were approved, so Pradeep sets its line by hand. `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:final}` **(gap)** not recorded: invoice.updated. [S1:8]
 - 11:18 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:final}/issue`
 

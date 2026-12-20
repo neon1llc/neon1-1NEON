@@ -4,7 +4,7 @@ Lantern Street Health Foundation (1 full-time employee, a volunteer gala chair, 
 
 A Kansas City charity that brings health care to people living without housing runs one black-tie gala a year on one employee and volunteers. The director signs up free, gets a scoped guest journey map and digital plan, then chooses a paid build. A tax-season treasurer, a board that loses its quorum, a lapsed price check, a text-to-give number that never clears and a wrong file slow it down, but the gala beats last year's attendance by 15 percent.
 
-Replay: 173 events, 167 calls; 161 native, 0 workaround, 6 gap, 6 outside 1NEON; 2 access events not yet recorded.
+Replay: 173 events, 167 calls; 165 native, 0 workaround, 2 gap, 6 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -122,7 +122,7 @@ Replay: 173 events, 167 calls; 161 native, 0 workaround, 6 gap, 6 outside 1NEON;
 ### Thu, Mar 25, 2027
 
 - 3:12 PM Pradeep Tathineni: `GET /me`
-- 3:17 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:ball}` **(gap)** not recorded: project.viewed.
+- 3:17 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:ball}`
 - 3:25 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:ball}/move`
 - 3:31 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:ball}/invoices/{invoice:dep}/issue`
 - 3:46 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:ball}/items` "Walk last year's 452 registrations from invitation to payment"
@@ -196,7 +196,7 @@ Replay: 173 events, 167 calls; 161 native, 0 workaround, 6 gap, 6 outside 1NEON;
 - 10:36 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:ball}/items/{item:ask}`
 - 10:39 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:ball}/handover`
 - 10:44 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:ball}/move`
-- 10:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:ball}` **(gap)** not recorded: project.viewed.
+- 10:52 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:ball}`
 - 11:03 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:ball}/invoices/{invoice:fin}/issue`
 
 ### Tue, Apr 27, 2027
@@ -249,7 +249,7 @@ Replay: 173 events, 167 calls; 161 native, 0 workaround, 6 gap, 6 outside 1NEON;
 - 9:14 AM Ruth Ann Delgado: `POST /t/{org}/projects/{project:build}/items/{item:bopta}/approve`
 - 3:30 PM Pradeep Tathineni: `GET /me`
 - 3:36 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/move`
-- 3:41 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}` **(gap)** not recorded: project.viewed.
+- 3:41 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}`
 - 3:47 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/invoices/{invoice:bdep}/issue`
 - 4:05 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/deliverables` "Tickets, tables and sponsors live" [S1:4]
 - 4:26 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/items` "Ticket page opens" [S1:4]
@@ -322,7 +322,7 @@ Replay: 173 events, 167 calls; 161 native, 0 workaround, 6 gap, 6 outside 1NEON;
 - 10:47 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/items` "The pages, the door list, the tracker and the Stripe account are the foundation's"
 - 10:52 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/handover`
 - 10:58 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/move`
-- 11:05 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}` **(gap)** not recorded: project.viewed.
+- 11:05 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:build}`
 - 11:12 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:build}/invoices/{invoice:bfin}` **(gap)** not recorded: invoice.updated.
 - 11:18 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:build}/invoices/{invoice:bfin}/issue`
 

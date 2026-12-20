@@ -4,7 +4,7 @@ Riverbend Opportunity Network (61 staff, 4 divisions, 1 office), custom software
 
 A Columbus workforce nonprofit that doubled in two years tracks 41 initiatives in one spreadsheet, nine with no owner, and holds three leadership meetings a week to chase status. Its COO commissions a project register, a quarterly roadmap board and a weekly digest from Pradeep, built in three increments. A finance committee delay, an outside IT vendor, two scope requests, a digest that embarrasses owners and a voided invoice test the sponsor and the budget before three staff take it over.
 
-Replay: 350 events, 337 calls; 330 native, 2 workaround, 7 gap, 11 outside 1NEON; 2 access events not yet recorded.
+Replay: 350 events, 337 calls; 331 native, 2 workaround, 6 gap, 11 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -70,7 +70,7 @@ Replay: 350 events, 337 calls; 330 native, 2 workaround, 7 gap, 11 outside 1NEON
 ### Mon, Sep 13, 2027
 
 - 8:50 AM Pradeep Tathineni: `GET /me`
-- 8:56 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}` **(gap)** not recorded: project.viewed.
+- 8:56 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}`
 - 9:20 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items/{item:ask}/triage`
 - 9:26 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items/{item:rrav}/triage`
 - 9:31 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:reg}/items/{item:rpri}/triage`

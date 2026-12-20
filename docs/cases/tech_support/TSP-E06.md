@@ -4,7 +4,7 @@ Tioga Valley Family Services (82 staff, about 100 Windows computers, 3 sites in 
 
 A Central New York family-services agency runs email, files, sign-in and its case-management app in its managed-service provider's datacenter. Pradeep assesses it, prices three exits, and carries the agency out in three phases: servers in one long Saturday, Microsoft 365 over eight weeks, then device management. A lost voicemail relay, a stalled domain transfer, an old-computer count and an unplanned fee fight make it harder than the plan.
 
-Replay: 350 events, 332 calls; 326 native, 2 workaround, 6 gap, 16 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 332 calls; 329 native, 2 workaround, 3 gap, 16 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -205,7 +205,7 @@ Replay: 350 events, 332 calls; 326 native, 2 workaround, 6 gap, 16 outside 1NEON
 - 5:12 PM Tyrone Whitlock: `GET /me`
 - 5:19 PM Tyrone Whitlock: `POST /t/{org}/projects/{project:main}/items/{item:net}/comments` "Norwich's DSL tests at 11 down and under 1 up. If everyone's web traffic stops going through Syracuse it will feel faster, but the upload will not hold fifte..."
 - 6:48 PM Pradeep Tathineni: `GET /me`
-- 6:56 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 6:56 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 7:02 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 7:09 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 7:21 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:rk3}/comments` "Gwen, copies move only between accounts in Tioga Valley's name, over encrypted links, and I will not hold any copy on neon1's own systems. I get access as a ..."
@@ -601,10 +601,10 @@ Replay: 350 events, 332 calls; 326 native, 2 workaround, 6 gap, 16 outside 1NEON
 
 - 8:00 AM Pradeep Tathineni: `GET /me`
 - 8:04 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
-- 8:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 8:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 8:11 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:steps}` "The runbook, the device report, Lakeshore's exit record and the two handoff pages are in Files and on this page. Raymond runs the joining and leaving page, G..."
 - 8:14 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
-- 8:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 8:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 8:36 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 8:44 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 

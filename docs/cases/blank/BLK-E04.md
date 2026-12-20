@@ -4,7 +4,7 @@ Tamarack Hill Fellowship (17 staff, about 60 volunteers, 3 buildings), blank, in
 
 A rural Oregon church runs maintenance from a pastor's memory, a part-time coordinator's truck clipboard and one spreadsheet, until a ceiling tile drops in the nursery. Pradeep builds a request desk with a priority step, vendor records and printed room cards. Easter, a roof leak, a trustee's spending limit, an unpaid change order and a worn-out volunteer slow it, but by October 13 of 18 requests are closed, 11 with a vendor and a cost on them, and a furnace is voted with two quotes on the table.
 
-Replay: 349 events, 333 calls; 323 native, 3 workaround, 9 gap, 14 outside 1NEON; 2 access events not yet recorded.
+Replay: 349 events, 333 calls; 326 native, 3 workaround, 6 gap, 14 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -44,7 +44,7 @@ Replay: 349 events, 333 calls; 323 native, 3 workaround, 9 gap, 14 outside 1NEON
 - 10:51 AM Pradeep Tathineni: `POST /orgs` "Tamarack Hill Fellowship"
 - 10:58 AM Pradeep Tathineni: `POST /t/{org}/members/invite` [S1:10]
 - 11:14 AM Pradeep Tathineni: `POST /t/{org}/projects` "Facilities request desk" [S1:7]
-- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:desk}` **(gap)** not recorded: project.viewed.
+- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:desk}`
 
 ### Wed, Feb 24, 2027
 
@@ -158,7 +158,7 @@ Replay: 349 events, 333 calls; 323 native, 3 workaround, 9 gap, 14 outside 1NEON
 - 9:10 AM Pradeep Tathineni: `GET /me`
 - 9:17 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:desk}`
 - 9:24 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:desk}/move`
-- 9:31 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:desk}` **(gap)** not recorded: project.viewed.
+- 9:31 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:desk}`
 - 9:38 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:desk}/invoices/{invoice:dep}/issue`
 - 9:46 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:desk}/items/{item:opta}/comments` "Priscilla, the $1,260 deposit invoice is issued today so it makes your April 8 check run. Gil has it as the decision maker; I've left it to you to say if it ..."
 - 10:02 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:desk}/parts` "Build the desk"
@@ -554,7 +554,7 @@ Replay: 349 events, 333 calls; 323 native, 3 workaround, 9 gap, 14 outside 1NEON
 ### Mon, Jun 28, 2027
 
 - 9:30 AM Pradeep Tathineni: `GET /me`
-- 9:37 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:desk}` **(gap)** not recorded: project.viewed.
+- 9:37 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:desk}`
 - 9:52 AM Pradeep Tathineni: The suggested final invoice only knows the balance on the $4,200. Pradeep writes the two approved changes in as lines so the total is the $5,180 Gil and Lorna's committee signed off. `PATCH /t/{org}/projects/{project:desk}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 10:04 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:desk}/invoices/{invoice:fin}/issue`
 

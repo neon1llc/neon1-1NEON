@@ -4,7 +4,7 @@ Lantern Yard (13 staff, 90 active members, two floors), network systems, very in
 
 A coworking business hires neon1 for a staged network refresh after member calls and front desk terminals repeatedly drop. Its own clearance and pilot gates prevent a premature rollout. An incumbent's withheld configuration, an AP return, a missed cable route, and a payment-terminal failure require a revised schedule. The team accepts the segmented network, learns to operate it, and retains an unfunded cable drop as an explicit exception.
 
-Replay: 453 events, 418 calls; 354 native, 14 workaround, 54 gap, 31 outside 1NEON; 4 access events not yet recorded.
+Replay: 453 events, 418 calls; 355 native, 14 workaround, 53 gap, 31 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 
@@ -50,7 +50,7 @@ Replay: 453 events, 418 calls; 354 native, 14 workaround, 54 gap, 31 outside 1NE
 
 - 10:11 AM Pradeep Tathineni: The free introductory call confirms a 500 Mbps circuit, one location, and a board ceiling of $8,500 for hardware and cabling.
 - 10:44 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 10:51 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:51 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:59 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:ask}/triage`
 - 11:03 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move` [S1:4]
 - 11:11 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Current ISP handoff and incumbent topology" [S1:2]

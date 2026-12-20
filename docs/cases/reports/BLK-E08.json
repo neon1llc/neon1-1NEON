@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 7,
   "offline": 37,
-  "accessMissing": 21
+  "accessMissing": 19
  },
  "events": [
   {
@@ -357,13 +357,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "gap",
    "want": "Write project.viewed in the audit tier when super opens a client's project.",
    "call": "GET /t/{org}/projects/{project:prog}",
@@ -4886,13 +4888,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:prog}",
    "status": {

@@ -4,7 +4,7 @@ Harlan Basin Energy Partners (11 operating companies, about 1,400 staff; five lo
 
 A Tulsa energy group cannot tell its insurer or audit committee which sites could be knocked offline. Pradeep assesses a gas peaker, pipeline compressors, a product terminal, a wind farm and headquarters the same way, writes a remediation plan per site, carries the IT-side fixes, and builds the KPI board and governance register the committee reads. A firewall rule breaks a pipeline poll, a vendor modem surprises one site, and owning each accepted risk takes longer than fixing it.
 
-Replay: 507 events, 486 calls; 431 native, 1 workaround, 59 gap, 16 outside 1NEON; 13 access events not yet recorded.
+Replay: 507 events, 486 calls; 434 native, 1 workaround, 56 gap, 16 outside 1NEON; 13 access events not yet recorded.
 
 ## People
 
@@ -215,7 +215,7 @@ Replay: 507 events, 486 calls; 431 native, 1 workaround, 59 gap, 16 outside 1NEO
 - 10:41 AM Dolores Whitcombe: `POST /t/{org}/projects/{project:main}/items/{item:optb}/comments` "Signed, with Walter's approval above as the second name. I want Cottonwood first because dispatch is where the money is, and I'll tell Lena this afternoon."
 - 12:30 PM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
 - 12:41 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
-- 12:52 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 12:52 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 1:04 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}` **(gap)** not recorded: invoice.updated.
 - 1:10 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 1:22 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
@@ -880,9 +880,9 @@ Replay: 507 events, 486 calls; 431 native, 1 workaround, 59 gap, 16 outside 1NEO
 ### Wed, Dec 1, 2027
 
 - 9:31 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 9:38 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 9:38 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:42 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:t5}`
-- 9:49 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 9:49 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:53 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:t6}`
 - 10:12 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
 

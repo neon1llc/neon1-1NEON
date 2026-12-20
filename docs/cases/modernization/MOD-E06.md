@@ -4,7 +4,7 @@ Tamarack Industrial Resale (58 staff, HQ and warehouse in Painesville OH, second
 
 A surplus-equipment dealer in Ohio runs purchasing, inventory, sales and accounting on one program from 2011 that only one Brisbane contractor can support. Pradeep assesses it free as a prospect, proposes five fixed phases with a way back for each user group, advises against swapping the database, and moves one group at a time over a year. A bad backup, a failed cutover, a year-end freeze and three change orders follow. A care plan covers the backlog.
 
-Replay: 350 events, 337 calls; 331 native, 1 workaround, 6 gap, 12 outside 1NEON; 2 access events not yet recorded.
+Replay: 350 events, 337 calls; 333 native, 1 workaround, 4 gap, 12 outside 1NEON; 2 access events not yet recorded.
 
 ## People
 
@@ -198,7 +198,7 @@ Replay: 350 events, 337 calls; 331 native, 1 workaround, 6 gap, 12 outside 1NEON
 ### Tue, Mar 2, 2027
 
 - 7:48 AM Pradeep Tathineni: `GET /me`
-- 7:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 7:55 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 8:06 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:opta}/comments` "Thank you, Dennis. The deposit bill is drafted at $27,600. Beth Ann, does your payables run need a purchase order number on it, and which Thursday would it g..."
 - 8:41 AM Beth Ann Corley: `GET /me`
 - 8:52 AM Beth Ann Corley: `POST /t/{org}/projects/{project:main}/items/{item:opta}/comments` "Put PO TIR-27-0098 on every bill for this job. The March 11 run closed yesterday, so a bill dated today goes out on the 25th. I do not pay without the number."
@@ -666,7 +666,7 @@ Replay: 350 events, 337 calls; 331 native, 1 workaround, 6 gap, 12 outside 1NEON
 ### Tue, Mar 7, 2028
 
 - 8:15 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Garrett restores a backup and adds a user on his own, with Priscilla and Beth Ann watching"
-- 11:05 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:05 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:20 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 11:28 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
 - 5:20 PM Dennis Okafor: `GET /me`

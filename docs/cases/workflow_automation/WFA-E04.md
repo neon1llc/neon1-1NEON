@@ -4,7 +4,7 @@ Smoky Hill Equipment Co. (62 staff, 3 yards, a 3-person parts desk), workflow au
 
 A Kansas farm and construction equipment dealer has three people reading about 46 supplier PDFs a day and typing each into Excel and then the dealer system. Pradeep builds a mailbox-to-exception-queue flow, pilots it beside the old way through planting and wheat harvest, and survives a silent credit cutoff, an expired login and a supplier's new invoice layout. An approval hold and an audit export for the auditor are added by change, and the desk hands over in September.
 
-Replay: 350 events, 330 calls; 324 native, 2 workaround, 7 gap, 17 outside 1NEON; 5 access events not yet recorded.
+Replay: 350 events, 330 calls; 326 native, 2 workaround, 5 gap, 17 outside 1NEON; 5 access events not yet recorded.
 
 ## People
 
@@ -186,7 +186,7 @@ Replay: 350 events, 330 calls; 324 native, 2 workaround, 7 gap, 17 outside 1NEON
 ### Fri, Mar 26, 2027
 
 - 3:48 PM Pradeep Tathineni: `GET /me`
-- 3:55 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:inv}` **(gap)** not recorded: project.viewed.
+- 3:55 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:inv}`
 - 4:03 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:inv}/move`
 - 4:12 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:inv}/parts` "Map and train"
 - 4:15 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:inv}/parts` "Build the flow"
@@ -603,7 +603,7 @@ Replay: 350 events, 330 calls; 324 native, 2 workaround, 7 gap, 17 outside 1NEON
 - 9:05 AM Pradeep Tathineni: `GET /me`
 - 9:12 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:inv}/items/{item:mmin}`
 - 9:19 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:inv}/items/{item:mdays}`
-- 9:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:inv}` **(gap)** not recorded: project.viewed.
+- 9:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:inv}`
 - 9:42 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:inv}/items` "Running, fixing and retraining the invoice flow" [S1:9]
 - 9:58 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:inv}/items` "Imani retrains a supplier's layout alone, Bao reads the credit pool, Kofi rotates the password" [S1:8]
 - 10:08 AM Pradeep Tathineni: `POST /t/{org}/docs` "invoice-flow-runbook-v1.pdf"

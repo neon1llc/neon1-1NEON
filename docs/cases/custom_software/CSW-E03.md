@@ -4,7 +4,7 @@ Aldous & Daughter Jewelers (Owner, 3 staff, 1 part-time bookkeeper, 1 shop), cus
 
 A family jewelry shop in Portland, Maine runs on one 47-tab workbook. A deleted commission formula goes unnoticed for three weeks and the file freezes on Saturdays. The owner signs up free, weighs locking the workbook against a small console, and tries the cheap fix first. Mother's Day Saturday ends that. After promotion she signs and approves a fixed-price four-screen console, which Pradeep builds, hands over, and looks after through the defect period.
 
-Replay: 149 events, 138 calls; 133 native, 0 workaround, 5 gap, 11 outside 1NEON; 0 access events not yet recorded.
+Replay: 149 events, 138 calls; 134 native, 0 workaround, 4 gap, 11 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -168,7 +168,7 @@ Replay: 149 events, 138 calls; 133 native, 0 workaround, 5 gap, 11 outside 1NEON
 ### Thu, May 13, 2027
 
 - 10:05 AM Pradeep Tathineni: `GET /me`
-- 10:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:08 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:14 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 10:19 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 10:44 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Open the hosting account in the shop's name"

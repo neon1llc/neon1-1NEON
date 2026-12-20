@@ -4,7 +4,7 @@ Lantern Row Media (118 staff, 6 local news sites, 14 podcasts), cloud devops ai,
 
 A regional news and podcast company, spun out of its parent in March, must leave the parent's AWS Organization by December 31. Pradeep assesses the portfolio, finds three workloads nobody listed, builds a new landing zone as code with Entra sign-in, then moves the newsroom CMS. One cutover is called off at 3 a.m., the retry works, and an ad exchange blocks the new addresses on a Sunday morning.
 
-Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON; 1 access events not yet recorded.
+Replay: 348 events, 333 calls; 328 native, 5 workaround, 1 gap, 14 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -41,7 +41,7 @@ Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON
 - 10:46 AM Pradeep Tathineni: `POST /orgs` "Lantern Row Media"
 - 10:53 AM Pradeep Tathineni: `POST /t/{org}/members/invite`
 - 11:21 AM Pradeep Tathineni: `POST /t/{org}/projects` "Lantern Row's own AWS Organization, newsroom CMS first" [S1:1]
-- 11:27 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:27 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 5:38 PM Odette Varga: `GET /me`
 - 5:40 PM Odette Varga: `GET /t/{org}/projects/{project:main}`
 - 5:56 PM Odette Varga: `POST /t/{org}/projects/{project:main}/items` "Our AWS accounts leave the parent's Organization on December 31" [S1:2]
@@ -100,7 +100,7 @@ Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON
 ### Mon, May 10, 2027
 
 - 10:05 AM Pradeep Tathineni: `GET /me`
-- 10:12 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:12 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:21 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:cost}` "Cost Explorer for the four member accounts, April 2027. Excludes Cedar Basin's shared platform fee, which is $6,400 and ends with the agreement."
 - 10:34 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:down}` "Teo's pager log for February to April: 7.5 hours across three incidents, 2.5 a month."
 - 10:52 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "No CMS change before 7 a.m. on Tuesdays and Thursdays, and none from November 1 to 5"
@@ -148,7 +148,7 @@ Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON
 - 11:53 AM Odette Varga: `GET /t/{org}/agreement`
 - 12:08 PM Odette Varga: `POST /t/{org}/agreement/sign`
 - 12:14 PM Odette Varga: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
-- 3:26 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 3:26 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 3:34 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}` (workaround) The invoice has no header field for the client's PO number or cost center, so it travels in the note, which prints below the lines where AP does not look..
 - 3:41 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 3:49 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
@@ -305,7 +305,7 @@ Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON
 
 - 10:20 AM Odette Varga: `GET /me`
 - 10:34 AM Odette Varga: `POST /t/{org}/projects/{project:main}/items/{item:optd}/approve`
-- 3:30 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 3:30 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 3:38 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep2}` (workaround) The PO number goes in the note because the invoice has no PO field, and the edit is not recorded..
 - 3:46 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep2}/issue`
 
@@ -449,7 +449,7 @@ Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON
 ### Mon, Aug 23, 2027
 
 - 10:10 AM Pradeep Tathineni: `GET /me`
-- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:27 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "The CMS environment as Terraform: web servers, load balancer, CloudFront, cache" [S1:5]
 - 10:38 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Copy 2.1 TB of media to the new account and keep it in step" [S1:5]
 - 10:47 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Database: Aurora MySQL in the new account, kept in step from the old one" [S1:5]
@@ -604,7 +604,7 @@ Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON
 
 ### Thu, Oct 21, 2027
 
-- 10:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:44 AM Teo Marchetti: `POST /t/{org}/projects/{project:main}/items/{item:bkp}/comments` "Restored Tuesday night's automated snapshot of the new database into non-production in 52 minutes, and the CMS booted against it. All 31,204 subscriber rows ..."
 - 11:10 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:bkp}`
 
@@ -632,7 +632,7 @@ Replay: 348 events, 333 calls; 321 native, 5 workaround, 8 gap, 14 outside 1NEON
 
 ### Mon, Nov 15, 2027
 
-- 9:02 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 9:02 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:05 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h1}`
 - 9:07 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:10 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:h2}`

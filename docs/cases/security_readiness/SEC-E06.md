@@ -4,7 +4,7 @@ Kestrel Hill Supported Living (141 staff, three group homes and a day program, a
 
 A Wisconsin charity that holds care plans and medication records for 190 adults must answer its audit committee and a cyber insurer. Pradeep assesses it as a prospect, then converts to a fixed-price review of fourteen control areas, nine suppliers and a response-plan outline. A phished mailbox lands mid-review, two suppliers stall, and one finding is argued down. The board gets a ranked plan.
 
-Replay: 350 events, 327 calls; 315 native, 0 workaround, 12 gap, 23 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 327 calls; 324 native, 0 workaround, 3 gap, 23 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -45,7 +45,7 @@ Replay: 350 events, 327 calls; 315 native, 0 workaround, 12 gap, 23 outside 1NEO
 - 11:41 AM Margit Halvorsen: `POST /t/{org}/docs/{doc:ins}/done?p={project:main}`
 - 12:08 PM Margit Halvorsen: `POST /t/{org}/projects/{project:main}/items` "Pelican Care Records: care plans, medication charts and incident reports" [S1:2]
 - 3:14 PM Pradeep Tathineni: `GET /me`
-- 3:17 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 3:17 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 3:36 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:ask}/triage`
 - 3:51 PM Pradeep Tathineni: `POST /t/{org}/chat` "Margit, Pradeep at neon1. You have marked the project as holding personal and health information, which is right, so please keep resident names and records o..."
 
@@ -163,7 +163,7 @@ Replay: 350 events, 327 calls; 315 native, 0 workaround, 12 gap, 23 outside 1NEO
 - 8:38 AM Margit Halvorsen: `POST /t/{org}/agreement/sign`
 - 8:52 AM Margit Halvorsen: `POST /t/{org}/projects/{project:main}/items/{item:optb}/approve`
 - 3:48 PM Pradeep Tathineni: `GET /me`
-- 3:50 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 3:50 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 3:56 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}` **(gap)** not recorded: invoice.updated.
 - 3:59 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 4:08 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
@@ -552,7 +552,7 @@ Replay: 350 events, 327 calls; 315 native, 0 workaround, 12 gap, 23 outside 1NEO
 - 10:20 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Keeping the review true: what Odalys and Dale check each quarter"
 - 10:34 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "Free questions and corrections through February 25, then $140 an hour"
 - 3:00 PM Pradeep Tathineni: The last Thursday meeting is the walk-through of the final report: Margit, Dale, Odalys and Joelle go through each finding and the order of the plan, and Renee joins for the first twenty minutes. [S1:8]
-- 4:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 4:10 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 4:18 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsdocs}` "The final report, the ranked plan, the response-plan outline and the quarterly check page are in Files and with Margit. Walked through on January 20 with the..."
 
 ### Fri, Jan 21, 2028
@@ -560,18 +560,18 @@ Replay: 350 events, 327 calls; 315 native, 0 workaround, 12 gap, 23 outside 1NEO
 - 9:12 AM Pradeep Tathineni: `GET /me`
 - 9:20 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
 - 9:34 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/handover`
-- 9:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 9:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 9:49 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}` **(gap)** not recorded: invoice.updated.
 - 9:55 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue`
-- 10:02 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:02 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:07 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsaccounts}` "No accounts were opened for this review in my name or in a vendor's. The page, its files and the report belong to Kestrel Hill, and Margit and Dale are its a..."
-- 10:14 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:14 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:18 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsadmin}` "Margit and Dale are admins here and Odalys edits. Nothing that Kestrel Hill owns sits under my login."
-- 10:26 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:26 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:31 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hstrained}` "Walked through on January 20 with Margit, Dale, Odalys, Joelle and Renee. Odalys and Dale each ran the quarterly check page once on a copy."
-- 10:38 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:38 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:43 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsolder}` "Nothing replaced. The six leaver accounts that waited on HR were closed on January 12, and the 2022 policy binder is kept as an appendix to the new set."
-- 10:51 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:51 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:56 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsaccess}` "My access ends March 3, after the free window closes on February 25. Nothing of Kestrel Hill's is held anywhere else, and no resident record was kept by me."
 
 ### Wed, Jan 26, 2028

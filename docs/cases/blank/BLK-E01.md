@@ -4,7 +4,7 @@ Briar Patch Relief Exchange (6 paid staff and 34 volunteers across six divisions
 
 A thrift store leak sends two volunteers through three conflicting contractor lists. Briar Patch commissions a request form and a vendor history in its existing maintenance account. An old address sends the first alert to an empty office. After a routing fix and a volunteer drill, the director can trace 47 completed jobs back to their orders at the nine month review.
 
-Replay: 86 events, 83 calls; 70 native, 0 workaround, 13 gap, 3 outside 1NEON; 10 access events not yet recorded.
+Replay: 86 events, 83 calls; 74 native, 0 workaround, 9 gap, 3 outside 1NEON; 10 access events not yet recorded.
 
 ## People
 
@@ -44,7 +44,7 @@ Replay: 86 events, 83 calls; 70 native, 0 workaround, 13 gap, 3 outside 1NEON; 1
 ### Wed, Jan 6, 2027
 
 - 9:19 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 9:19 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}` **(gap)** not recorded: project.viewed.
+- 9:19 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
 - 9:23 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items/{item:r}/triage` [S2:2]
 - 9:31 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` "Can Vic match the last drain job to a paid receipt?" [S2:4]
 
@@ -75,7 +75,7 @@ Replay: 86 events, 83 calls; 70 native, 0 workaround, 13 gap, 3 outside 1NEON; 1
 ### Tue, Jan 12, 2027
 
 - 9:51 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 9:51 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}` **(gap)** not recorded: project.viewed.
+- 9:51 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
 - 9:54 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/move`
 - 9:58 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` "Send one practice ticket to both duty readers" [S2:5]
 - 10:28 AM Bea Niles: Bea finds a canceled check for the warehouse plumber. The date matches the refit, a different job from the drain repair. [S2:2]
@@ -94,7 +94,7 @@ Replay: 86 events, 83 calls; 70 native, 0 workaround, 13 gap, 3 outside 1NEON; 1
 - 9:18 AM Vic Mori: `POST /t/{org}/projects/{project:p}/items/{item:mail}/comments` "Loading bay test came through here. Jo read me the same ticket number over the radio." [S2:5]
 - 9:19 AM Vic Mori: `PATCH /t/{org}/projects/{project:p}/items/{item:mail}`
 - 10:21 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 10:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}` **(gap)** not recorded: project.viewed.
+- 10:22 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
 - 10:26 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items/{item:c}/comments` "Same price. Use the back of the card for the ticket number so the next shift can check before filing twice."
 - 10:53 AM Pradeep Tathineni: Jo prints both sides at the pantry and reads back the prompts. `PATCH /t/{org}/projects/{project:p}/items/{item:c}`
 - 11:03 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` "Both duty readers got the test" [S2:6]
@@ -110,7 +110,7 @@ Replay: 86 events, 83 calls; 70 native, 0 workaround, 13 gap, 3 outside 1NEON; 1
 ### Thu, Jan 21, 2027
 
 - 10:31 AM Pradeep Tathineni: At the desk drill, Vic teaches a substitute how to enter a paper card. Jo removes the practice records. `GET /me` **(gap)** not recorded: member.signedin.
-- 10:32 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}` **(gap)** not recorded: project.viewed.
+- 10:32 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:p}`
 - 10:36 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/move`
 - 10:39 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:p}/items` "Jo owns the duty group and the desk cards" [S2:5]
 - 10:43 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:p}/items/{item:r}`

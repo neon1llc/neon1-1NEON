@@ -4,7 +4,7 @@ Prairie Table Relief (26 staff, 1 warehouse, 58 partner organizations), custom s
 
 A Wichita nonprofit that ships fortified meal packs to partner schools and clinics abroad runs each shipment as an email thread, on an Airtable base a former consultant left behind. Pradeep rebuilds the base and builds a partner portal for accept-or-decline and compliance forms. A duplicate-notice mistake, a bank letter filed in the wrong place and a returned deposit slow the work, and staff suggestions become two paid changes before three people take it over.
 
-Replay: 350 events, 336 calls; 330 native, 0 workaround, 8 gap, 12 outside 1NEON; 6 access events not yet recorded.
+Replay: 350 events, 336 calls; 330 native, 0 workaround, 8 gap, 12 outside 1NEON; 4 access events not yet recorded.
 
 ## People
 

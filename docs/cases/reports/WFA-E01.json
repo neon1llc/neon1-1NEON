@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 13,
   "offline": 3,
-  "accessMissing": 17
+  "accessMissing": 12
  },
  "events": [
   {
@@ -425,13 +425,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -727,13 +729,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -1371,13 +1375,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -1621,13 +1627,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -1755,11 +1763,15 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [
      "invoice.opened"
     ],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -1966,11 +1978,15 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [
      "invoice.opened"
     ],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
    "accessMissing": [],
    "authored": "native",
@@ -2138,13 +2154,15 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "project.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "project.viewed"
+    ]
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {

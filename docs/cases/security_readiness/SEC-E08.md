@@ -4,7 +4,7 @@ Brennan Ashworth Engineering Group (7,400 staff, engineering and construction, a
 
 After a Gulf Coast project office sat compromised for eleven days, a Houston engineering group wants one security operation that watches around the clock. Pradeep reviews the threat landscape, roadmaps in sprints, then builds the CISO dashboard, device onboarding and behaviour analytics, threat hunting, and response automation, each with its own acceptance. A rule disables an executive's account, field laptops go dark, and a change fight over licensing follows. Detection time falls from days to hours.
 
-Replay: 588 events, 572 calls; 533 native, 0 workaround, 39 gap, 16 outside 1NEON; 34 access events not yet recorded.
+Replay: 588 events, 572 calls; 541 native, 0 workaround, 31 gap, 16 outside 1NEON; 34 access events not yet recorded.
 
 ## People
 
@@ -230,7 +230,7 @@ Replay: 588 events, 572 calls; 533 native, 0 workaround, 39 gap, 16 outside 1NEO
 - 10:28 AM Margo Haldane: `POST /t/{org}/agreement/sign`
 - 10:34 AM Margo Haldane: `POST /t/{org}/projects/{project:main}/items/{item:optc}/approve`
 - 11:02 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/waiting/clear`
-- 11:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:24 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}` **(gap)** not recorded: invoice.updated.
 - 11:29 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 - 11:48 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/move`
@@ -1181,19 +1181,19 @@ Replay: 588 events, 572 calls; 533 native, 0 workaround, 39 gap, 16 outside 1NEO
 
 - 9:40 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
 - 10:06 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "What worked and what I would do differently on the 24x7 program"
-- 10:21 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:21 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:24 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsdocs}` "The dashboard guide, thirteen playbook pages, the runbook, nine hunt reports and the committee page are in Files, and Tobias, Yuki, Priyanka and Fatima walke..."
-- 10:31 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:31 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:34 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsacc}` "The platform, the dashboard and the forwarder accounts are registered to Brennan Ashworth. Nothing runs under my login or a personal address, and Priyanka ho..."
-- 10:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:40 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:42 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsadm}` "Priyanka and Tobias hold admin on the SIEM and the response platform, and Gordon holds it on the endpoint console. My accounts there are read-only until Apri..."
-- 10:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 10:50 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 10:53 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsold}` "Sentrix was cancelled at term and Corvane ends in March. The three antivirus consoles are down to one, and the 29 retired printer records and 41 dormant acco..."
-- 11:01 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:01 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:04 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hstrain}` "Six analysts and two Nightwatch night leads ran eight scenarios on March 7, and Yuki ran a hunt from the runbook by herself in January."
-- 11:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:10 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 11:12 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:hsacs}` "My administrator rights are gone and my access is read-only through April 14, for the free questions. It is removed on April 15."
-- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 11:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 
 ### Tue, Mar 14, 2028
 

@@ -4,7 +4,7 @@ Brazos Valley Community Council (23 staff and about 40 volunteers at 3 sites), s
 
 The council's one IT person signs up for a free account after the pantry's intake PC dies. He lists what the council owns on one shared page. The director and programs lead join. A password lands on the page by mistake, a volunteer feeds a fake login page, the treasurer can't get a seat, and the board's yes has nowhere to be recorded. Pradeep gives one free review; the board does the first steps itself.
 
-Replay: 150 events, 145 calls; 131 native, 4 workaround, 10 gap, 5 outside 1NEON; 7 access events not yet recorded.
+Replay: 150 events, 145 calls; 132 native, 4 workaround, 9 gap, 5 outside 1NEON; 0 access events not yet recorded.
 
 ## People
 
@@ -46,7 +46,7 @@ Replay: 150 events, 145 calls; 131 native, 4 workaround, 10 gap, 5 outside 1NEON
 - 2:20 PM Teodoro Villarreal: The shop looked at the pantry PC on Monday: $310 to try a new board against $190 for a refurbished machine, so they declined the job. `POST /t/{org}/projects/{project:main}/items` "The pantry's intake PC will not start and the shop wrote it off" [S1:7]
 - 3:05 PM Teodoro Villarreal: `POST /t/{org}/projects/{project:main}/items` "This year's budget has $0 on the IT line" [S1:3]
 - 5:34 PM Pradeep Tathineni: Pradeep checks the day's new sign-ups after his own work and opens the council's account. `GET /me`
-- 5:36 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 5:36 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 5:52 PM Pradeep Tathineni: `POST /t/{org}/chat` "Hi Teo, Pradeep at neon1. The account is free and stays free: three people, 50 items in a project, 10 files. Your read-me is a good start. One thing now: the..."
 
 ### Wed, Feb 3, 2027

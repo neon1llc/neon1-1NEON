@@ -4,7 +4,7 @@ Tidewater Pharma Packaging (340 staff, 3 plants running 24x7), custom software, 
 
 A contract pharmaceutical packager learns that support for its 19-year-old lot trace and invoicing system ends December 31. Its operations VP commissions a replacement from Pradeep, built in two waves and cut over in one 54-hour weekend across Greensboro, Memphis and Reno. Quality validation, a lone contract database administrator, four timed rehearsals, the first at 71 hours, a night-shift login failure and a finance tie-out error test the plan before handover.
 
-Replay: 597 events, 575 calls; 569 native, 3 workaround, 4 gap, 21 outside 1NEON; 2 access events not yet recorded.
+Replay: 597 events, 575 calls; 569 native, 3 workaround, 4 gap, 21 outside 1NEON; 1 access events not yet recorded.
 
 ## People
 

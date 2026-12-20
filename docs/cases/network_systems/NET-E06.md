@@ -4,7 +4,7 @@ Copperline Hosting (34 staff, three sites: Raleigh NC, Ashburn VA, Charlotte NC)
 
 A Mac build-farm host in North Carolina runs 41 Nexus switches at three sites, every one configured by hand by a single network engineer. Pradeep scopes it free as a prospect, then proposes templates, a Git history and misconfiguration alerts, built Charlotte first, then Raleigh, then Ashburn. A pilot port-channel drop, three unlisted switches, a backordered spare and a mistyped PO slow it. Care covers the next quarter.
 
-Replay: 350 events, 342 calls; 334 native, 5 workaround, 3 gap, 8 outside 1NEON; 14 access events not yet recorded.
+Replay: 350 events, 342 calls; 335 native, 5 workaround, 2 gap, 8 outside 1NEON; 14 access events not yet recorded.
 
 ## People
 
@@ -212,7 +212,7 @@ Replay: 350 events, 342 calls; 334 native, 5 workaround, 3 gap, 8 outside 1NEON;
 - 9:21 AM Dana Whitcomb: `POST /t/{org}/agreement/sign`
 - 9:27 AM Dana Whitcomb: `POST /t/{org}/projects/{project:main}/items/{item:opta}/approve`
 - 5:45 PM Pradeep Tathineni: `GET /me`
-- 5:52 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}` **(gap)** not recorded: project.viewed.
+- 5:52 PM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}`
 - 6:05 PM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}` **(gap)** not recorded: invoice.updated.
 - 6:11 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue`
 
