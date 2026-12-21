@@ -23,7 +23,8 @@
     "FilterBar": 11184,
     "ids": 459,
     "index": 1626503,
-    "Invoice": 12535,
+    "InvitePeople": 3323,
+    "Invoice": 14746,
     "jszip.min": 97147,
     "layout": 380,
     "Legal": 33794,
@@ -36,7 +37,7 @@
     "OrgFace": 4748,
     "PageEditor": 45371,
     "PageIndex": 576,
-    "People": 12088,
+    "People": 11139,
     "PlanLens": 12597,
     "play": 224,
     "player": 23838,
@@ -60,7 +61,8 @@
     "where": 51687,
     "Workspace": 56974,
     "WorkView": 43647,
-    "yjs": 86311
+    "yjs": 86311,
+    "secrets": 434
   },
   "notes": {
     "_review": "2026-12-15, engagement + Work/Plan merge (land/pm). Each changed baseline below was traced with source maps against a build of origin/dev 2d8251b; growth that was accidental was split out first (the page editor, Work's four non-list layouts, and Plan now load on demand; Billing no longer pulls in the item panel).",
@@ -80,6 +82,7 @@
     "dev 2026-12-16 access": "The portal's controls now read the permission table (domain access.ts) from the entry, so Rollup no longer splits it into its own 1,340-byte chunk; the access baseline is removed and the entry grows by about that much.",
     "dev 2026-12-16 polish": "Work moved out of the project page into its own chunk, loaded once the page settles: WorkView (43,647) is new and Project's baseline comes down from 229,476 to 196,580. Updates and FilterBar are parts the project views and the lists now share. Contact holds its six ways in and the week's hours (lib/hours.ts). DocTools holds the one toolbar and the one sheet every document uses, and takes the place of ReportFrame. BoardLayout, SheetLayout, TimelineLayout, and AllWorkflow grew by their phone layouts and level columns. where holds the mail the in-browser demo writes, which grew with the new email layout. circle, list, and message are icons Rollup split out. ban, BoardBy, printer, RowMenu, and sliders now sit inside chunks that use them. The whole build grew 1.7%.",
     "dev 2026-12-17 board zoom": "BoardZoom is new: the percent menu and gestures both boards share (lib/zoom.ts). plus is an icon Rollup split out with it.",
-    "dev 2026-12-17 new organization": "AllWorkflow holds the New organization dialog."
+    "dev 2026-12-17 new organization": "AllWorkflow holds the New organization dialog.",
+    "dev 2026-12-21 invoice discussion": "Invoice adds the existing-authorized comment list, composer, deletion confirmation, and secret warning (+2,211 raw bytes). Rollup extracts the shared secret detector into a 434-byte group. The total build remains below its existing cap."
   }
 }

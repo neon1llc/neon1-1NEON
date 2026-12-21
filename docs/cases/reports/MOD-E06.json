@@ -1,0 +1,8564 @@
+{
+ "case": "MOD-E06",
+ "title": "A 2011 trading platform that only runs in Internet Explorer moves in five phases, and every group keeps a way back",
+ "totals": {
+  "events": 350,
+  "calls": 337,
+  "native": 333,
+  "workaround": 1,
+  "gap": 4,
+  "offline": 12,
+  "accessMissing": 0
+ },
+ "events": [
+  {
+   "seq": 1,
+   "at": "2027-02-02T14:08:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "prospect.signedup"
+    ],
+    "actual": [
+     "prospect.signedup"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /auth/signup",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 2,
+   "at": "2027-02-02T14:19:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 3,
+   "at": "2027-02-02T14:36:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "project.created"
+    ],
+    "actual": [
+     "project.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 4,
+   "at": "2027-02-02T14:49:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "request.created"
+    ],
+    "actual": [
+     "request.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 5,
+   "at": "2027-02-02T15:02:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:ask}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 6,
+   "at": "2027-02-02T15:21:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 7,
+   "at": "2027-02-02T15:21:40Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "doc.uploaded"
+    ],
+    "actual": [
+     "doc.uploaded"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs/{doc:ie}/done?p={project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 8,
+   "at": "2027-02-02T22:38:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 9,
+   "at": "2027-02-02T22:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.viewed"
+    ],
+    "actual": [],
+    "missing": [
+     "project.viewed"
+    ],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "gap",
+   "want": "Write project.viewed in the audit tier whenever super opens a prospect's or client's project",
+   "call": "GET /t/{org}/projects/{project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "accessActual": [
+    "project.viewed"
+   ],
+   "verdict": "gap",
+   "reason": "not recorded: project.viewed"
+  },
+  {
+   "seq": 10,
+   "at": "2027-02-02T23:02:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "request.triaged"
+    ],
+    "actual": [
+     "request.triaged"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:ask}/triage",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 11,
+   "at": "2027-02-02T23:09:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/chat",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 12,
+   "at": "2027-02-03T15:30:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 13,
+   "at": "2027-02-03T16:52:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.invited",
+     "member.invited"
+    ],
+    "actual": [
+     "member.invited",
+     "member.invited"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/members/invite",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [
+     "dennis",
+     "priscilla"
+    ],
+    "actual": [
+     "op",
+     "dennis",
+     "priscilla"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 14,
+   "at": "2027-02-03T17:41:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 15,
+   "at": "2027-02-03T17:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "discovery.created"
+    ],
+    "actual": [
+     "discovery.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 16,
+   "at": "2027-02-03T18:03:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "asset.created"
+    ],
+    "actual": [
+     "asset.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 17,
+   "at": "2027-02-03T18:11:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "asset.created"
+    ],
+    "actual": [
+     "asset.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 18,
+   "at": "2027-02-03T22:48:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.joined"
+    ],
+    "actual": [
+     "member.joined"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 19,
+   "at": "2027-02-03T22:55:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:disc1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 20,
+   "at": "2027-02-04T11:15:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 21,
+   "at": "2027-02-04T21:47:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.joined"
+    ],
+    "actual": [
+     "member.joined"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "priscilla",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 22,
+   "at": "2027-02-04T21:55:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:ask}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 23,
+   "at": "2027-02-05T14:20:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 24,
+   "at": "2027-02-05T14:31:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 25,
+   "at": "2027-02-05T14:31:50Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "doc.uploaded"
+    ],
+    "actual": [
+     "doc.uploaded"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs/{doc:listing}/done?p={project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "dennis",
+     "priscilla",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 26,
+   "at": "2027-02-05T14:44:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:arch}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 27,
+   "at": "2027-02-08T12:42:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 28,
+   "at": "2027-02-08T12:51:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 29,
+   "at": "2027-02-08T12:51:40Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "doc.uploaded"
+    ],
+    "actual": [
+     "doc.uploaded"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs/{doc:terms}/done?p={project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 30,
+   "at": "2027-02-08T13:06:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:disc1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 31,
+   "at": "2027-02-08T22:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 32,
+   "at": "2027-02-08T22:31:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 33,
+   "at": "2027-02-08T22:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "discovery.created"
+    ],
+    "actual": [
+     "discovery.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 34,
+   "at": "2027-02-08T22:58:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "discovery.created"
+    ],
+    "actual": [
+     "discovery.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 35,
+   "at": "2027-02-09T17:20:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 36,
+   "at": "2027-02-09T17:34:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:disc2}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 37,
+   "at": "2027-02-10T11:35:00Z",
+   "actor": "callum",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 38,
+   "at": "2027-02-10T12:41:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 39,
+   "at": "2027-02-10T12:49:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "incident.created"
+    ],
+    "actual": [
+     "incident.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 40,
+   "at": "2027-02-10T12:58:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 41,
+   "at": "2027-02-10T13:03:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 42,
+   "at": "2027-02-10T14:30:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 43,
+   "at": "2027-02-10T17:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 44,
+   "at": "2027-02-10T17:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 45,
+   "at": "2027-02-11T20:30:00Z",
+   "actor": "ivan",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 46,
+   "at": "2027-02-11T22:10:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 47,
+   "at": "2027-02-11T22:17:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:ask}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 48,
+   "at": "2027-02-12T17:25:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 49,
+   "at": "2027-02-12T17:36:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "metric.created"
+    ],
+    "actual": [
+     "metric.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 50,
+   "at": "2027-02-12T17:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "metric.created"
+    ],
+    "actual": [
+     "metric.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 51,
+   "at": "2027-02-12T17:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "metric.created"
+    ],
+    "actual": [
+     "metric.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 52,
+   "at": "2027-02-12T18:01:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 53,
+   "at": "2027-02-16T12:34:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 54,
+   "at": "2027-02-16T12:46:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "requirement.created"
+    ],
+    "actual": [
+     "requirement.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 55,
+   "at": "2027-02-16T12:58:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "requirement.created"
+    ],
+    "actual": [
+     "requirement.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 56,
+   "at": "2027-02-16T13:09:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "constraint.created"
+    ],
+    "actual": [
+     "constraint.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 57,
+   "at": "2027-02-16T13:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "risk.created"
+    ],
+    "actual": [
+     "risk.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 58,
+   "at": "2027-02-16T13:31:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "risk.created"
+    ],
+    "actual": [
+     "risk.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 59,
+   "at": "2027-02-16T13:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "risk.created"
+    ],
+    "actual": [
+     "risk.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 60,
+   "at": "2027-02-16T13:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 61,
+   "at": "2027-02-17T22:26:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 62,
+   "at": "2027-02-17T22:41:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "option.created"
+    ],
+    "actual": [
+     "option.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 63,
+   "at": "2027-02-17T22:58:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "option.created"
+    ],
+    "actual": [
+     "option.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 64,
+   "at": "2027-02-17T23:14:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "option.created"
+    ],
+    "actual": [
+     "option.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 65,
+   "at": "2027-02-18T22:05:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 66,
+   "at": "2027-02-18T22:12:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /t/{org}/projects/{project:main}/items/{item:optc}/comments",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "accessActual": [
+    "item.viewed"
+   ],
+   "verdict": "native"
+  },
+  {
+   "seq": 67,
+   "at": "2027-02-18T22:31:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:optc}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 68,
+   "at": "2027-02-19T17:18:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 69,
+   "at": "2027-02-19T17:33:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:optc}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 70,
+   "at": "2027-02-19T20:40:00Z",
+   "actor": "ivan",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 71,
+   "at": "2027-02-22T13:15:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 72,
+   "at": "2027-02-22T13:24:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 73,
+   "at": "2027-02-22T17:40:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 74,
+   "at": "2027-02-22T22:08:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 75,
+   "at": "2027-02-23T22:20:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 76,
+   "at": "2027-02-23T22:34:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 77,
+   "at": "2027-02-24T17:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 78,
+   "at": "2027-02-24T17:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 79,
+   "at": "2027-02-24T17:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "prospect.promoted"
+    ],
+    "actual": [
+     "prospect.promoted"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /prospects/{org}/promote",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 80,
+   "at": "2027-02-24T17:31:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 81,
+   "at": "2027-02-24T17:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "proposal.issued"
+    ],
+    "actual": [
+     "proposal.issued"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/proposals",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [
+     "garrett"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 82,
+   "at": "2027-02-25T12:20:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 83,
+   "at": "2027-02-25T12:28:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.invited",
+     "member.invited",
+     "member.invited"
+    ],
+    "actual": [
+     "member.invited",
+     "member.invited",
+     "member.invited"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/members/invite",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [
+     "tomasz",
+     "bethann",
+     "jerome"
+    ],
+    "actual": [
+     "dennis",
+     "priscilla",
+     "op",
+     "tomasz",
+     "bethann",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 84,
+   "at": "2027-02-25T12:36:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.updated"
+    ],
+    "actual": [
+     "member.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/members/{member:dennis}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "dennis",
+     "priscilla",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 85,
+   "at": "2027-02-25T13:34:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.joined"
+    ],
+    "actual": [
+     "member.joined"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 86,
+   "at": "2027-02-25T13:41:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:req2}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 87,
+   "at": "2027-02-25T19:12:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "member.joined"
+    ],
+    "actual": [
+     "member.joined"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 88,
+   "at": "2027-02-25T19:20:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 89,
+   "at": "2027-02-25T22:45:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 90,
+   "at": "2027-02-25T22:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 91,
+   "at": "2027-02-26T23:10:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "member.joined"
+    ],
+    "actual": [
+     "member.joined"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 92,
+   "at": "2027-02-26T23:18:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 93,
+   "at": "2027-03-01T13:25:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 94,
+   "at": "2027-03-01T13:34:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 95,
+   "at": "2027-03-01T13:42:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 96,
+   "at": "2027-03-01T13:47:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 97,
+   "at": "2027-03-01T13:55:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "project.updated"
+    ],
+    "actual": [
+     "project.decider_changed",
+     "project.updated"
+    ],
+    "missing": [],
+    "extra": [
+     "project.decider_changed"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 98,
+   "at": "2027-03-01T22:48:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 99,
+   "at": "2027-03-01T22:53:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /t/{org}/projects/{project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "accessActual": [
+    "project.viewed"
+   ],
+   "verdict": "native"
+  },
+  {
+   "seq": 100,
+   "at": "2027-03-01T22:58:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "agreement.opened"
+    ],
+    "actual": [
+     "agreement.opened"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "gap",
+   "want": "Log agreement.opened with the edition and the person, so a signature can be matched to what was on screen",
+   "call": "GET /t/{org}/agreement",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
+  },
+  {
+   "seq": 101,
+   "at": "2027-03-01T23:12:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "agreement.signed"
+    ],
+    "actual": [
+     "agreement.signed"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/agreement/sign",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 102,
+   "at": "2027-03-01T23:21:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "decision.approved"
+    ],
+    "actual": [
+     "decision.approved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/approve",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [
+     "op"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 103,
+   "at": "2027-03-02T12:48:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 104,
+   "at": "2027-03-02T12:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.viewed"
+    ],
+    "actual": [
+     "project.viewed"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "gap",
+   "want": "Write project.viewed in the audit tier whenever super opens a prospect's or client's project",
+   "call": "GET /t/{org}/projects/{project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
+  },
+  {
+   "seq": 105,
+   "at": "2027-03-02T13:06:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 106,
+   "at": "2027-03-02T13:41:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 107,
+   "at": "2027-03-02T13:52:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:opta}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 108,
+   "at": "2027-03-02T17:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.updated"
+    ],
+    "actual": [],
+    "missing": [
+     "invoice.updated"
+    ],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "gap",
+   "want": "Write invoice.updated with the changed fields whenever a draft invoice is edited",
+   "call": "PATCH /t/{org}/projects/{project:main}/invoices/{invoice:dep}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "gap",
+   "reason": "not recorded: invoice.updated"
+  },
+  {
+   "seq": 109,
+   "at": "2027-03-02T17:36:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.issued"
+    ],
+    "actual": [
+     "invoice.issued"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/issue",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [
+     "bethann"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 110,
+   "at": "2027-03-02T17:50:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 111,
+   "at": "2027-03-03T17:15:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.created"
+    ],
+    "actual": [
+     "part.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/parts",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 112,
+   "at": "2027-03-03T17:21:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.created"
+    ],
+    "actual": [
+     "part.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/parts",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 113,
+   "at": "2027-03-03T17:26:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.created"
+    ],
+    "actual": [
+     "part.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/parts",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 114,
+   "at": "2027-03-03T17:31:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.created"
+    ],
+    "actual": [
+     "part.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/parts",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 115,
+   "at": "2027-03-03T17:36:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.created"
+    ],
+    "actual": [
+     "part.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/parts",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 116,
+   "at": "2027-03-03T17:41:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.created"
+    ],
+    "actual": [
+     "part.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/parts",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 117,
+   "at": "2027-03-03T17:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.created"
+    ],
+    "actual": [
+     "deliverable.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/deliverables",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 118,
+   "at": "2027-03-03T17:57:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.created"
+    ],
+    "actual": [
+     "deliverable.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/deliverables",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 119,
+   "at": "2027-03-03T18:03:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.created"
+    ],
+    "actual": [
+     "deliverable.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/deliverables",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 120,
+   "at": "2027-03-03T18:08:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.created"
+    ],
+    "actual": [
+     "deliverable.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/deliverables",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 121,
+   "at": "2027-03-03T18:13:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.created"
+    ],
+    "actual": [
+     "deliverable.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/deliverables",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 122,
+   "at": "2027-03-03T18:22:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "label.created"
+    ],
+    "actual": [
+     "label.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/labels",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 123,
+   "at": "2027-03-03T18:24:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "label.created"
+    ],
+    "actual": [
+     "label.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/labels",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 124,
+   "at": "2027-03-03T18:26:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "label.created"
+    ],
+    "actual": [
+     "label.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/labels",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 125,
+   "at": "2027-03-03T18:29:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "label.created"
+    ],
+    "actual": [
+     "label.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/labels",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 126,
+   "at": "2027-03-03T18:31:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "label.created"
+    ],
+    "actual": [
+     "label.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/labels",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 127,
+   "at": "2027-03-03T18:33:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "label.created"
+    ],
+    "actual": [
+     "label.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/labels",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 128,
+   "at": "2027-03-03T18:42:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "calendar.created"
+    ],
+    "actual": [
+     "calendar.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/events",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 129,
+   "at": "2027-03-03T18:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created",
+     "task.assigned"
+    ],
+    "actual": [
+     "task.created",
+     "task.assigned"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 130,
+   "at": "2027-03-03T19:03:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 131,
+   "at": "2027-03-03T19:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 132,
+   "at": "2027-03-03T19:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 133,
+   "at": "2027-03-03T19:27:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "relation.created"
+    ],
+    "actual": [
+     "relation.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/relations",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 134,
+   "at": "2027-03-03T19:29:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "relation.created"
+    ],
+    "actual": [
+     "relation.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/relations",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 135,
+   "at": "2027-03-03T19:40:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 136,
+   "at": "2027-03-04T12:00:00Z",
+   "actor": "callum",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 137,
+   "at": "2027-03-04T17:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 138,
+   "at": "2027-03-04T17:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:risk1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 139,
+   "at": "2027-03-04T17:58:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 140,
+   "at": "2027-03-04T20:08:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 141,
+   "at": "2027-03-04T20:15:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:risk1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 142,
+   "at": "2027-03-08T11:52:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 143,
+   "at": "2027-03-08T12:04:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "task.updated"
+    ],
+    "actual": [
+     "task.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:taws}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 144,
+   "at": "2027-03-08T12:09:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:taws}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 145,
+   "at": "2027-03-08T22:38:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 146,
+   "at": "2027-03-08T22:46:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.updated"
+    ],
+    "actual": [
+     "task.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:tarch}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 147,
+   "at": "2027-03-08T22:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:tarch}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 148,
+   "at": "2027-03-12T17:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.updated"
+    ],
+    "actual": [
+     "task.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:tarch}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 149,
+   "at": "2027-03-15T13:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 150,
+   "at": "2027-03-15T13:34:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "incident.created"
+    ],
+    "actual": [
+     "incident.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 151,
+   "at": "2027-03-15T20:48:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc2}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 152,
+   "at": "2027-03-16T16:10:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 153,
+   "at": "2027-03-16T16:18:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc2}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 154,
+   "at": "2027-03-16T21:55:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc2}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 155,
+   "at": "2027-03-17T11:40:00Z",
+   "actor": "callum",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 156,
+   "at": "2027-03-17T16:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 157,
+   "at": "2027-03-17T16:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "change.created"
+    ],
+    "actual": [
+     "change.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 158,
+   "at": "2027-03-17T17:04:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:chg1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 159,
+   "at": "2027-03-17T22:20:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 160,
+   "at": "2027-03-17T22:31:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "change.agreed"
+    ],
+    "actual": [
+     "change.agreed"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:chg1}/approve-change",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 161,
+   "at": "2027-03-18T16:02:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.updated"
+    ],
+    "actual": [
+     "part.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/parts/{part:p1}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 162,
+   "at": "2027-03-18T16:07:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "part.updated"
+    ],
+    "actual": [
+     "part.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/parts/{part:p0}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 163,
+   "at": "2027-03-18T16:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.updated"
+    ],
+    "actual": [
+     "deliverable.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/deliverables/{deliverable:d0}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 164,
+   "at": "2027-03-18T17:40:00Z",
+   "actor": "ivan",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 165,
+   "at": "2027-03-19T16:25:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "incident.created"
+    ],
+    "actual": [
+     "incident.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 166,
+   "at": "2027-03-19T16:41:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 167,
+   "at": "2027-03-19T21:50:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc3}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 168,
+   "at": "2027-03-22T12:15:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 169,
+   "at": "2027-03-22T12:28:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc3}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 170,
+   "at": "2027-03-25T13:10:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 171,
+   "at": "2027-03-25T21:15:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "payment.received"
+    ],
+    "actual": [
+     "payment.received"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/payments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 172,
+   "at": "2027-03-29T14:20:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 173,
+   "at": "2027-03-29T14:31:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:chg1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 174,
+   "at": "2027-04-01T16:45:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 175,
+   "at": "2027-04-06T21:40:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:chg1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 176,
+   "at": "2027-04-06T21:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 177,
+   "at": "2027-04-07T16:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 178,
+   "at": "2027-04-07T16:12:40Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "doc.uploaded"
+    ],
+    "actual": [
+     "doc.uploaded"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs/{doc:loss}/done?p={project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 179,
+   "at": "2027-04-07T16:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "metric.updated"
+    ],
+    "actual": [
+     "metric.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:m1}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 180,
+   "at": "2027-04-07T16:31:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.updated"
+    ],
+    "actual": [
+     "task.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:trestore}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 181,
+   "at": "2027-04-10T23:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.updated"
+    ],
+    "actual": [
+     "task.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:tcloud}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 182,
+   "at": "2027-04-11T01:48:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:tcloud}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 183,
+   "at": "2027-04-11T13:20:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 184,
+   "at": "2027-04-11T13:34:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:tcloud}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 185,
+   "at": "2027-04-12T22:18:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 186,
+   "at": "2027-04-12T22:26:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:tcloud}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 187,
+   "at": "2027-04-13T11:42:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:tcloud}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 188,
+   "at": "2027-04-13T17:08:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 189,
+   "at": "2027-04-13T17:16:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.updated"
+    ],
+    "actual": [
+     "task.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:tcloud}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 190,
+   "at": "2027-04-20T16:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "update.created"
+    ],
+    "actual": [
+     "update.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 191,
+   "at": "2027-04-21T22:40:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 192,
+   "at": "2027-04-21T22:50:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc2}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 193,
+   "at": "2027-04-23T16:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 194,
+   "at": "2027-04-26T12:25:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 195,
+   "at": "2027-04-26T12:36:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 196,
+   "at": "2027-04-26T12:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 197,
+   "at": "2027-04-26T12:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 198,
+   "at": "2027-04-26T13:01:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "check.created"
+    ],
+    "actual": [
+     "check.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 199,
+   "at": "2027-04-26T13:07:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "relation.created"
+    ],
+    "actual": [
+     "relation.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/relations",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 200,
+   "at": "2027-04-29T11:50:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 201,
+   "at": "2027-04-29T12:02:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1po}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 202,
+   "at": "2027-04-29T17:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1po}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 203,
+   "at": "2027-04-30T23:10:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 204,
+   "at": "2027-05-04T11:30:00Z",
+   "actor": "callum",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 205,
+   "at": "2027-05-12T16:40:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "check.updated"
+    ],
+    "actual": [
+     "check.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:p1check}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 206,
+   "at": "2027-05-12T21:35:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 207,
+   "at": "2027-05-13T13:20:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 208,
+   "at": "2027-05-13T13:32:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 209,
+   "at": "2027-05-17T17:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 210,
+   "at": "2027-05-17T17:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "check.updated"
+    ],
+    "actual": [
+     "check.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:p1check}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 211,
+   "at": "2027-05-17T17:34:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "milestone.created"
+    ],
+    "actual": [
+     "milestone.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 212,
+   "at": "2027-05-24T21:05:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1go}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 213,
+   "at": "2027-05-25T11:40:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 214,
+   "at": "2027-05-25T12:20:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1go}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 215,
+   "at": "2027-05-25T21:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "update.created"
+    ],
+    "actual": [
+     "update.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 216,
+   "at": "2027-05-28T19:44:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1po}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 217,
+   "at": "2027-06-01T11:55:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 218,
+   "at": "2027-06-01T12:03:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1go}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 219,
+   "at": "2027-06-01T12:40:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 220,
+   "at": "2027-06-01T12:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "gap",
+   "want": "Record a group's cutover and fall-back as an event on the phase: group, date, reason, entries to carry back, and the date it moves again",
+   "verdict": "gap",
+   "reason": "The purchasing group's fall-back to YardLedger lives only in these comments and a text message. Nothing records which group went back, when, why, or which entries must be carried over"
+  },
+  {
+   "seq": 221,
+   "at": "2027-06-01T13:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "incident.created"
+    ],
+    "actual": [
+     "incident.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 222,
+   "at": "2027-06-01T13:18:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.updated"
+    ],
+    "actual": [
+     "deliverable.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/deliverables/{deliverable:d1}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 223,
+   "at": "2027-06-01T22:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 224,
+   "at": "2027-06-02T11:34:00Z",
+   "actor": "callum",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 225,
+   "at": "2027-06-02T16:15:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc4}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 226,
+   "at": "2027-06-02T18:10:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc4}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 227,
+   "at": "2027-06-04T17:42:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p1check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 228,
+   "at": "2027-06-07T12:05:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 229,
+   "at": "2027-06-07T12:14:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:inc4}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 230,
+   "at": "2027-06-08T11:38:00Z",
+   "actor": "priscilla",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 231,
+   "at": "2027-06-08T20:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "update.created"
+    ],
+    "actual": [
+     "update.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 232,
+   "at": "2027-06-08T20:45:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 233,
+   "at": "2027-06-23T13:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 234,
+   "at": "2027-06-23T13:18:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "incident.updated"
+    ],
+    "actual": [
+     "incident.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:inc4}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 235,
+   "at": "2027-06-23T13:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.drafted"
+    ],
+    "actual": [
+     "invoice.drafted"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "workaround",
+   "want": "Let an option state each bill's trigger and earliest date, and draft the invoice when that trigger is met",
+   "call": "POST /t/{org}/projects/{project:main}/invoices",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "workaround",
+   "reason": "The ten-working-day hold before each phase's bill lives in the approval's conditions and in the invoice note. 1NEON cannot hold the invoice until the group has stayed on the new system, so Pradeep drafts each one by hand on the day"
+  },
+  {
+   "seq": 236,
+   "at": "2027-06-23T13:36:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.issued"
+    ],
+    "actual": [
+     "invoice.issued"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p1}/issue",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [
+     "bethann"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 237,
+   "at": "2027-07-06T12:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 238,
+   "at": "2027-07-06T12:41:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 239,
+   "at": "2027-07-06T12:52:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 240,
+   "at": "2027-07-06T13:03:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 241,
+   "at": "2027-07-06T13:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "purchase.created"
+    ],
+    "actual": [
+     "purchase.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 242,
+   "at": "2027-07-07T16:20:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 243,
+   "at": "2027-07-07T16:31:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "purchase.updated"
+    ],
+    "actual": [
+     "purchase.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:buy1}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 244,
+   "at": "2027-07-08T18:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "payment.received"
+    ],
+    "actual": [
+     "payment.received"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p1}/payments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 245,
+   "at": "2027-07-13T14:00:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 246,
+   "at": "2027-07-13T19:12:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 247,
+   "at": "2027-07-13T19:20:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2tab}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 248,
+   "at": "2027-07-14T01:10:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 249,
+   "at": "2027-07-27T16:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2tab}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 250,
+   "at": "2027-08-05T21:15:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 251,
+   "at": "2027-08-05T21:24:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2tab}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 252,
+   "at": "2027-08-05T21:40:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "calendar.created"
+    ],
+    "actual": [
+     "calendar.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/events",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 253,
+   "at": "2027-08-05T21:46:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "calendar.created"
+    ],
+    "actual": [
+     "calendar.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/events",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 254,
+   "at": "2027-08-17T15:35:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2inv}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 255,
+   "at": "2027-08-17T22:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2inv}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 256,
+   "at": "2027-08-24T13:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2tab}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 257,
+   "at": "2027-08-27T13:05:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 258,
+   "at": "2027-08-27T17:44:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2tab}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 259,
+   "at": "2027-08-27T20:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "incident.created"
+    ],
+    "actual": [
+     "incident.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 260,
+   "at": "2027-09-02T14:10:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 261,
+   "at": "2027-09-02T14:10:40Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "doc.uploaded"
+    ],
+    "actual": [
+     "doc.uploaded"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/docs/{doc:wrong}/done?p={project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 262,
+   "at": "2027-09-02T14:18:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2tab}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 263,
+   "at": "2027-09-02T14:21:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "doc.deleted"
+    ],
+    "actual": [
+     "doc.deleted"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "DELETE /t/{org}/docs/{doc:wrong}?p={project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 264,
+   "at": "2027-09-07T11:45:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 265,
+   "at": "2027-09-07T18:20:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2tab}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 266,
+   "at": "2027-09-14T10:40:00Z",
+   "actor": "tomasz",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 267,
+   "at": "2027-09-14T21:50:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "update.created"
+    ],
+    "actual": [
+     "update.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 268,
+   "at": "2027-09-16T22:05:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 269,
+   "at": "2027-09-16T22:14:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2inv}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 270,
+   "at": "2027-09-17T12:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2inv}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 271,
+   "at": "2027-09-28T13:02:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.drafted"
+    ],
+    "actual": [
+     "invoice.drafted"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 272,
+   "at": "2027-09-28T13:09:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.issued"
+    ],
+    "actual": [
+     "invoice.issued"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p2}/issue",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [
+     "bethann"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 273,
+   "at": "2027-09-30T14:20:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 274,
+   "at": "2027-09-30T14:41:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2inv}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 275,
+   "at": "2027-09-30T21:42:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 276,
+   "at": "2027-09-30T21:50:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "invoice.disputed"
+    ],
+    "actual": [
+     "invoice.disputed"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p2}/dispute",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 277,
+   "at": "2027-10-05T12:35:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 278,
+   "at": "2027-10-05T12:46:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 279,
+   "at": "2027-10-05T12:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 280,
+   "at": "2027-10-05T13:04:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "check.created"
+    ],
+    "actual": [
+     "check.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 281,
+   "at": "2027-10-07T23:10:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 282,
+   "at": "2027-10-07T23:22:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p3q}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 283,
+   "at": "2027-10-08T13:15:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p3q}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 284,
+   "at": "2027-10-08T21:20:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 285,
+   "at": "2027-10-08T21:29:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p3q}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 286,
+   "at": "2027-10-14T17:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "payment.received"
+    ],
+    "actual": [
+     "payment.received"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p2}/payments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 287,
+   "at": "2027-10-19T13:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "change.created"
+    ],
+    "actual": [
+     "change.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 288,
+   "at": "2027-10-19T13:50:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 289,
+   "at": "2027-10-19T22:05:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 290,
+   "at": "2027-10-19T22:13:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "change.agreed"
+    ],
+    "actual": [
+     "change.agreed"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:chg2}/approve-change",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 291,
+   "at": "2027-10-20T14:15:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p2inv}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 292,
+   "at": "2027-10-21T12:40:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.dispute_resolved"
+    ],
+    "actual": [
+     "invoice.dispute_resolved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p2}/dispute/resolve",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 293,
+   "at": "2027-10-21T23:40:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p3q}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 294,
+   "at": "2027-10-28T17:25:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "payment.received"
+    ],
+    "actual": [
+     "payment.received"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p2}/payments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 295,
+   "at": "2027-11-09T17:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p3check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 296,
+   "at": "2027-11-09T17:36:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "check.updated"
+    ],
+    "actual": [
+     "check.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:p3check}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 297,
+   "at": "2027-11-16T13:05:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 298,
+   "at": "2027-11-16T22:50:00Z",
+   "actor": "jerome",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p3q}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 299,
+   "at": "2027-11-16T23:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "update.created"
+    ],
+    "actual": [
+     "update.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 300,
+   "at": "2027-11-18T17:05:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p3s}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 301,
+   "at": "2027-12-03T14:10:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.drafted"
+    ],
+    "actual": [
+     "invoice.drafted"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 302,
+   "at": "2027-12-03T14:17:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.issued"
+    ],
+    "actual": [
+     "invoice.issued"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p3}/issue",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [
+     "bethann"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 303,
+   "at": "2027-12-07T13:00:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 304,
+   "at": "2027-12-07T13:12:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 305,
+   "at": "2027-12-07T13:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "task.created"
+    ],
+    "actual": [
+     "task.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 306,
+   "at": "2027-12-07T13:28:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "check.created"
+    ],
+    "actual": [
+     "check.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 307,
+   "at": "2027-12-08T14:05:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 308,
+   "at": "2027-12-08T14:18:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p4check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 309,
+   "at": "2027-12-08T17:10:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "constraint.created"
+    ],
+    "actual": [
+     "constraint.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 310,
+   "at": "2027-12-08T17:21:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "deliverable.updated"
+    ],
+    "actual": [
+     "deliverable.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/deliverables/{deliverable:d4}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 311,
+   "at": "2027-12-09T18:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "payment.received"
+    ],
+    "actual": [
+     "payment.received"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:p3}/payments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 312,
+   "at": "2028-01-18T11:20:00Z",
+   "actor": "callum",
+   "events": {
+    "expected": [],
+    "actual": [],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "verdict": "offline"
+  },
+  {
+   "seq": 313,
+   "at": "2028-01-18T16:30:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 314,
+   "at": "2028-01-18T16:41:00Z",
+   "actor": "garrett",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:risk1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 315,
+   "at": "2028-01-18T22:15:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:risk1}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 316,
+   "at": "2028-01-20T14:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "change.created"
+    ],
+    "actual": [
+     "change.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 317,
+   "at": "2028-01-20T15:10:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:chg3}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 318,
+   "at": "2028-01-20T22:40:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 319,
+   "at": "2028-01-20T22:48:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "change.agreed"
+    ],
+    "actual": [
+     "change.agreed"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:chg3}/approve-change",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 320,
+   "at": "2028-02-04T23:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "time.created"
+    ],
+    "actual": [
+     "time.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 321,
+   "at": "2028-02-11T13:20:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 322,
+   "at": "2028-02-11T20:15:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p4check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 323,
+   "at": "2028-02-14T12:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p4check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 324,
+   "at": "2028-02-14T14:02:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p4check}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 325,
+   "at": "2028-02-14T14:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "check.updated"
+    ],
+    "actual": [
+     "check.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:p4check}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 326,
+   "at": "2028-02-15T13:10:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 327,
+   "at": "2028-02-15T21:30:00Z",
+   "actor": "bethann",
+   "events": {
+    "expected": [
+     "comment.created"
+    ],
+    "actual": [
+     "comment.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items/{item:p4ar}/comments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 328,
+   "at": "2028-03-03T14:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": [
+     "member.signedin"
+    ]
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 329,
+   "at": "2028-03-03T14:44:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 330,
+   "at": "2028-03-03T15:02:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "metric.updated"
+    ],
+    "actual": [
+     "metric.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:m2}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 331,
+   "at": "2028-03-03T15:09:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "metric.updated"
+    ],
+    "actual": [
+     "metric.updated"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "PATCH /t/{org}/projects/{project:main}/items/{item:m3}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 332,
+   "at": "2028-03-06T13:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 333,
+   "at": "2028-03-06T13:48:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "handoff.created"
+    ],
+    "actual": [
+     "handoff.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 334,
+   "at": "2028-03-06T13:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "handoff.created"
+    ],
+    "actual": [
+     "handoff.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 335,
+   "at": "2028-03-06T14:10:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 336,
+   "at": "2028-03-06T14:18:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.handed_over"
+    ],
+    "actual": [
+     "project.handed_over"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/handover",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 337,
+   "at": "2028-03-07T13:15:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "training.created"
+    ],
+    "actual": [
+     "training.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 338,
+   "at": "2028-03-07T16:05:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.viewed"
+    ],
+    "actual": [
+     "project.viewed"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "gap",
+   "want": "Write project.viewed in the audit tier whenever super opens a prospect's or client's project",
+   "call": "GET /t/{org}/projects/{project:main}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
+  },
+  {
+   "seq": 339,
+   "at": "2028-03-07T16:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.updated"
+    ],
+    "actual": [],
+    "missing": [
+     "invoice.updated"
+    ],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "gap",
+   "want": "Write invoice.updated with the changed fields whenever a draft invoice is edited",
+   "call": "PATCH /t/{org}/projects/{project:main}/invoices/{invoice:fin}",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "gap",
+   "reason": "not recorded: invoice.updated"
+  },
+  {
+   "seq": 340,
+   "at": "2028-03-07T16:28:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.issued"
+    ],
+    "actual": [
+     "invoice.issued"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/issue",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [
+     "bethann"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 341,
+   "at": "2028-03-07T22:20:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "member.signedin"
+    ],
+    "actual": [
+     "member.signedin"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "GET /me",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 342,
+   "at": "2028-03-07T22:34:00Z",
+   "actor": "dennis",
+   "events": {
+    "expected": [
+     "handoff.accepted"
+    ],
+    "actual": [
+     "handoff.accepted"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/handover/accept",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome",
+     "op"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 343,
+   "at": "2028-03-08T13:30:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 344,
+   "at": "2028-03-09T18:10:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "care.created"
+    ],
+    "actual": [
+     "care.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 345,
+   "at": "2028-03-23T17:40:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "payment.received"
+    ],
+    "actual": [
+     "payment.received"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:fin}/payments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 346,
+   "at": "2028-03-23T17:55:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.drafted"
+    ],
+    "actual": [
+     "invoice.drafted"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 347,
+   "at": "2028-03-23T18:02:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "invoice.issued"
+    ],
+    "actual": [
+     "invoice.issued"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:care}/issue",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [
+     "bethann"
+    ],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 348,
+   "at": "2028-03-30T17:10:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "payment.received"
+    ],
+    "actual": [
+     "payment.received"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/invoices/{invoice:care}/payments",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 349,
+   "at": "2028-03-31T13:20:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "retro.created"
+    ],
+    "actual": [
+     "retro.created"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/items",
+   "status": {
+    "expected": 201,
+    "actual": 201
+   },
+   "verdict": "native"
+  },
+  {
+   "seq": 350,
+   "at": "2028-03-31T13:34:00Z",
+   "actor": "op",
+   "events": {
+    "expected": [
+     "project.moved"
+    ],
+    "actual": [
+     "project.moved"
+    ],
+    "missing": [],
+    "extra": []
+   },
+   "accessMissing": [],
+   "authored": "native",
+   "call": "POST /t/{org}/projects/{project:main}/move",
+   "status": {
+    "expected": 200,
+    "actual": 200
+   },
+   "notify": {
+    "expected": [],
+    "actual": [
+     "garrett",
+     "dennis",
+     "priscilla",
+     "bethann",
+     "tomasz",
+     "jerome"
+    ],
+    "missing": []
+   },
+   "verdict": "native"
+  }
+ ]
+}

@@ -949,6 +949,10 @@ export const AuditEvent = z.object({
   details: z.array(z.string().max(200)).max(12).optional(),
   // A notice for one person only (work assigned to them): it reaches their bell and inbox, and stays out of activity
   to: id.optional(),
+  // Access-tier rows live in the separate access partition; older rows are audit tier.
+  tier: z.enum(["audit", "access"]).optional(),
+  // Short hash that groups events from one signed-in session.
+  session: z.string().max(64).optional(),
 });
 export type AuditEvent = z.infer<typeof AuditEvent>;
 

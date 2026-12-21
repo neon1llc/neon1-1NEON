@@ -14,11 +14,11 @@ variable "zone_id" {
 }
 
 
-# Who runs the dev portal: the same people as production
+# Dev operators include the dedicated test inbox; participant aliases have no operator role
 variable "operator_emails" {
   description = "Comma-separated emails with the neon1 operator role."
   type        = string
-  default     = "pradeep@neon1.tech,neon1llc.test@gmail.com"
+  default     = "pradeep@neon1.tech,neon1.test@gmail.com,neon1llc.test@gmail.com"
 }
 
 

@@ -82,6 +82,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const onLambda = Boolean(env.AWS_LAMBDA_FUNCTION_NAME);
   const devAuth = env.DEV_AUTH === "1";
   if (devAuth && onLambda) throw new Error("DEV_AUTH must never be set on Lambda");
+  // A dev build that reached production refuses to start, instead of offering machine sign-in there
+  if (process.env.MACHINE_SIGNIN === "1" && env.APP_ENV === "prod") throw new Error("MACHINE_SIGNIN builds must never run in prod");
   // Scanning is skipped only where Terraform says "off", and never in production
   // dev never has the GuardDuty scanner (infra/envs/dev), so an unset value there means off; anywhere else unset means on
   const scanSetting = env.MALWARE_SCAN?.trim().toLowerCase() ?? (env.APP_ENV === "dev" ? "off" : "on");

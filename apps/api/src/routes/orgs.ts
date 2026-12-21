@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { CreateTenantInput, DEFAULT_STAGES, can, formatClientId, isProspect, newId, slugify, type Tenant, flowOf, placeIn } from "@1neon/domain";
+import { CreateTenantInput, DEFAULT_STAGES, can, formatClientId, isOwnOrg, isProspect, newId, slugify, type Tenant, flowOf, placeIn } from "@1neon/domain";
 import { body, check, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -17,14 +17,17 @@ export function orgRoutes(app: App, k: Kit) {
     const { actor, user } = who(c);
     check(can(actor, "manage_orgs", undefined));
     const input = await body(c, CreateTenantInput);
+    const slug = input.slug ?? slugify(input.name);
+    if (input.test && isOwnOrg(slug)) fail(409, "own_org", "neon1's own organization can't be a test organization.");
     input.place = await checkFace(d.vetting, input.place, input.link);
     const n = await repo.nextClientNumber();
     const t = now();
     const tenant: Tenant = {
       id: newId("t"),
-      slug: input.slug ?? slugify(input.name),
+      slug,
       clientId: formatClientId(n),
       name: input.name,
+      ...(input.test ? { test: true, tags: ["test"] } : {}),
       ...(input.place ? { place: input.place } : {}),
       ...(input.link ? { link: input.link } : {}),
       status: "active",

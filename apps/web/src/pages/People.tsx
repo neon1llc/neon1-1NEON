@@ -8,14 +8,18 @@ import { OwnLinks } from "../components/OrgFace.tsx";
 import { AskDialog, useSuperAct } from "../components/Suspend.tsx";
 import { RowMenu, type RowAction } from "../components/RowMenu.tsx";
 import { MemberActDialog, type MemberAct } from "../components/MemberActs.tsx";
-import { useState } from "react";
-import { gate, Stale } from "../components/Reads.tsx";
+import { lazy, Suspense, useState } from "react";
+import { gate, Loading, Stale } from "../components/Reads.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { dots } from "../lib/dots.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
+
+
+// Invitations load only when an admin opens the form
+const InvitePeople = lazy(() => import("./InvitePeople.tsx").then((m) => ({ default: m.InvitePeople })));
 
 
 // Plain descriptions of each access level, used in the invite form and the legend
@@ -108,7 +112,7 @@ export function People() {
         {canAdmin && !inviting && <button type="button" className="btn btn-primary" data-tour="invite" onClick={() => setInviting(true)}>Invite people</button>}
       </div>
       <p className="lead">Everyone here sees the same projects.</p>
-      {canAdmin && inviting && <Invite onClose={() => setInviting(false)} free={prospect} />}
+      {canAdmin && inviting && <Suspense fallback={<Loading what="Loading invitations…" />}><InvitePeople onClose={() => setInviting(false)} free={prospect} accessLabels={ACCESS} /></Suspense>}
       <Stale reads={[members]} />
       {/* Until the list answers, no empty table */}
       {gate([members]) ?? (
@@ -175,58 +179,5 @@ export function People() {
       <h2 className="section-h">What each access level can do</h2>
       <ul className="small muted">{Object.values(ACCESS).map((a) => <li key={a}>{a}</li>)}</ul>
     </>
-  );
-}
-
-
-/** Admins invite one or more people by email with one access level */
-function Invite({ onClose, free }: { onClose: () => void; free?: boolean }) {
-  const { org } = useOrg();
-  const refresh = useRefresh(org.id);
-  const toast = useToast();
-  const [emails, setEmails] = useState("");
-  const [access, setAccess] = useState<AccessLevel>("editor");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  // Accept commas, semicolons, spaces, or new lines between addresses
-  const list = emails.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean);
-  // One request for every address; the API emails each person
-  const submit = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      // Say what actually happened: sent now, or queued to retry (People shows when it goes out)
-      const out = await api<MemberRow[]>(`/t/${org.id}/members/invite`, { method: "POST", body: { people: list.map((email) => ({ email, access })) } });
-      const sent = out.filter((m) => m.invite?.state === "sent").length;
-      toast(sent === out.length ? (out.length === 1 ? `Invitation sent to ${list[0]}` : `${out.length} invitations sent`) : `${out.length === 1 ? "Invitation" : "Invitations"} queued. People shows when ${out.length === 1 ? "it goes" : "they go"} out.`);
-      setEmails("");
-      onClose();
-    } catch (e) {
-      setError(problem(e));
-    }
-    setBusy(false);
-    refresh();
-  };
-  return (
-    <form className="card form" style={{ marginBottom: "var(--sp-5)" }} onSubmit={(e) => { e.preventDefault(); if (list.length) void submit(); }}>
-      {/* Addresses, then the access level they all get */}
-      <div>
-        <label htmlFor="emails">Email addresses</label>
-        <textarea id="emails" value={emails} onChange={(e) => setEmails(e.target.value)} placeholder="e.g. dana@example.com, lee@example.com" style={{ minHeight: 64 }} autoFocus />
-        <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>They get an email from neon1 with a link to sign in. Only invited emails can sign in.</p>
-      </div>
-      <div>
-        <label htmlFor="acc">Access</label>
-        <select id="acc" value={access} onChange={(e) => setAccess(e.target.value as AccessLevel)} style={{ maxWidth: 360 }}>
-          {(Object.keys(ACCESS) as AccessLevel[]).filter((a) => !free || a !== "admin").map((a) => <option key={a} value={a}>{ACCESS[a]}</option>)}
-        </select>
-        {free && <p className="muted small" style={{ margin: "var(--sp-1) 0 0" }}>A free account has you and up to two more people.</p>}
-      </div>
-      {error && <p className="notice" role="alert">{error}</p>}
-      <div className="actions">
-        <button className="btn btn-primary" disabled={!list.length || busy}>{busy ? "Sending…" : `Send ${list.length > 1 ? `${list.length} invitations` : "invitation"}`}</button>
-        <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
-      </div>
-    </form>
   );
 }

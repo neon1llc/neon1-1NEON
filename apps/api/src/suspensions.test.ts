@@ -175,6 +175,26 @@ describe("the inactivity pass", () => {
     expect((await json(await as(PRIYA, `/t/${s.acme.id}`))).suspension).toMatchObject({ why: "inactive" });
   });
 
+  it("does not suspend an active organization behind a long trail of reads", async () => {
+    await quiet(INACTIVE_DAYS + 10);
+    const t = (await repo.getTenant(s.acme.id))!;
+    const noticeAt = new Date(Date.now() - 8 * DAY).toISOString();
+    await repo.saveTenant({ ...t, dormant: { notices: 3, noticeAt }, version: t.version + 1 }, t.version);
+    const changeAt = new Date(Date.now() - 2 * DAY).toISOString();
+    const readAt = new Date(Date.now() - DAY).toISOString();
+    await repo.table.write([
+      repo.auditOp({ tenantId: t.id, actorId: s.raj.id, action: "org.profile", target: t.id, summary: "Updated profile" }, changeAt),
+      ...Array.from({ length: 2100 }, (_, i) => ({
+        put: { PK: `T#${t.id}#AUDIT`, SK: `${readAt}#${i}`, type: "audit", id: String(i), tenantId: t.id, actorId: s.raj.id, action: "agreement.opened", target: t.id, at: readAt, summary: "Opened" },
+        guard: { always: true as const },
+      })),
+    ]);
+    await sweepDormant(kit(), new Date());
+    const current = (await repo.getTenant(t.id))!;
+    expect(current.suspended).toBeUndefined();
+    expect(current.dormant).toBeUndefined();
+  });
+
   it("holds the clock while work is under way, such as an open invoice", async () => {
     await quiet(INACTIVE_DAYS + 5);
     const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "SEC-1")!;

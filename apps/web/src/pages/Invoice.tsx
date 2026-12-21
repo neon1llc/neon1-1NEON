@@ -7,6 +7,7 @@ import { InvoiceFields, PaymentFields, balanceOf, currentDecision, failedOn, hou
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
+import { InvoiceComments } from "../components/InvoiceComments.tsx";
 import { InvoiceDispute } from "../components/Dispute.tsx";
 import { gate } from "../components/Reads.tsx";
 import { longDate, Part, Sheet } from "../components/Sheet.tsx";
@@ -159,6 +160,7 @@ export function InvoicePage() {
         )}
         <p className="sh-note">Under neon1's service agreement. Purchases are billed at cost, as the receipt shows, with no markup.{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
       </Sheet>
+      <InvoiceComments projectId={pid!} invoiceId={it.id} />
     </>
   );
 }

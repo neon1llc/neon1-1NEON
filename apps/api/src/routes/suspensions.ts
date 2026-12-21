@@ -4,7 +4,7 @@
 // for recommissioning from the banner. A suspension never deletes anything.
 
 
-import { AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
+import { inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -25,11 +25,12 @@ const Note = AccessInput;
 /** When anyone but super last opened the portal in this organization (Member.lastSeenAt, kept by GET /me),
  * changed something (T#ACTIVE), or was recommissioned; its creation if never */
 export async function lastActive(k: Pick<Kit, "repo" | "cfg">, t: Tenant): Promise<string> {
-  const [members, row, audit] = await Promise.all([k.repo.listMembers(t.id), k.repo.table.get(`T#${t.id}`, "ACTIVE"), k.repo.listAudit(t.id, 20)]);
+  // Suspension and deletion decisions need the latest qualifying change, even deep in the trail
+  const [members, row, audit] = await Promise.all([k.repo.listMembers(t.id), k.repo.table.get(`T#${t.id}`, "ACTIVE"), k.repo.listAuditMatching(t.id, 1, (e) => e.actorId !== "system" && e.actorId !== "stripe" && inChangesFeed(e.action), { exact: true })]);
   const seen = members.filter((m) => !k.cfg.operatorEmails.includes(m.email.toLowerCase())).map((m) => m.lastSeenAt ?? m.joinedAt ?? "");
   // neon1's own work in the organization counts too: the latest change anyone made (sign-ins and automatic
   // notices aside), so a client neon1 is serving isn't suspended while neon1 works
-  const worked = audit.find((e) => e.actorId !== "system" && e.actorId !== "stripe" && e.action !== "member.signedin" && e.action !== "file.opened")?.at ?? "";
+  const worked = audit[0]?.at ?? "";
   return [t.createdAt, row?.at ? String(row.at) : "", worked, ...seen].filter(Boolean).sort().at(-1)!;
 }
 

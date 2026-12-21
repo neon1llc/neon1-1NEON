@@ -14,6 +14,10 @@ describe("dev guard", () => {
     expect(neon1Only(dev, "neon1llc+client@gmail.com")).toBe(true);
     expect(neon1Only(dev, "other+client@gmail.com")).toBe(false);
     expect(neon1Only(dev, "neon1llc.test+cedarrun.mellis@gmail.com")).toBe(true);
+    expect(neon1Only(dev, "neon1.test+briar.jolson@gmail.com")).toBe(true);
+    expect(neon1Only(dev, "NEON1.TEST@gmail.com ")).toBe(true);
+    expect(neon1Only(dev, "neon1.test.evil@gmail.com")).toBe(false);
+    expect(neon1Only(dev, "neon1.test+briar.jolson@gmail.com.evil.example")).toBe(false);
     expect(neon1Only(dev, "neon1llc.test.evil@gmail.com")).toBe(false);
     expect(neon1Only(dev, "client@example.com")).toBe(false);
     expect(neon1Only(dev, "x@neon1.tech.evil.example")).toBe(false);
@@ -25,7 +29,8 @@ describe("dev guard", () => {
     await m.send("client@example.com", "s", "t", "h");
     await m.send("neon1llc@gmail.com", "s", "t", "h");
     await m.send("hello@neon1.tech", "s", "t", "h");
-    expect(inner.sent.map((x) => x.to)).toEqual(["neon1llc@gmail.com", "hello@neon1.tech"]);
+    await m.send("neon1.test+briar.jolson@gmail.com", "s", "t", "h");
+    expect(inner.sent.map((x) => x.to)).toEqual(["neon1llc@gmail.com", "hello@neon1.tech", "neon1.test+briar.jolson@gmail.com"]);
   });
 
   it("creates dev accounts for neon1 only", async () => {
@@ -35,7 +40,9 @@ describe("dev guard", () => {
     const d = guardDirectory(dev, inner);
     await d.ensureUser("client@example.com");
     await d.ensureUser("pradeep@neon1.tech");
-    expect(made).toEqual(["pradeep@neon1.tech"]);
+    await d.ensureUser("neon1.test+briar.jolson@gmail.com");
+    await d.ensureUser("neon1.test.evil@gmail.com");
+    expect(made).toEqual(["pradeep@neon1.tech", "neon1.test+briar.jolson@gmail.com"]);
   });
 
   it("leaves production alone", async () => {

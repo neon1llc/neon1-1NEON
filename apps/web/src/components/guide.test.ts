@@ -12,6 +12,11 @@ const NOW = new Date("2026-11-10T15:00:00Z");
 
 
 describe("request timing", () => {
+  it("preserves custom request titles and still composes a title from guided answers", () => {
+    expect(draftOf(need({ title: "  Give the six desks one way to ask for repairs  " }), NOW).title).toBe("Give the six desks one way to ask for repairs");
+    expect(draftOf(need({ title: "Ask for repairs", goals: [] }), NOW).title).toBe("Ask for repairs");
+    expect(draftOf(need({ title: " " }), NOW).title).toBe("Save time for synthetic orders");
+  });
   it("resolves this month and this quarter to an absolute due date with the words kept", () => {
     const month = draftOf(need({ due: "soon" }), NOW);
     expect(month.dueDate).toBe("2026-11-30");

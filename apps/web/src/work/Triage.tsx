@@ -14,7 +14,7 @@ import { Pop } from "./Pop.tsx";
 import { useReport } from "./report.ts";
 
 
-type Ask = "snooze" | "duplicate" | "decline";
+type Ask = "accept" | "snooze" | "duplicate" | "decline";
 
 /** The decision as the person who asked reads it, or nothing while it is pending */
 export function triageLine(item: Item, items: readonly Item[], today: string) {
@@ -50,12 +50,17 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
   const busy = writes.triage.isPending;
   const pop = (id: Ask, label: string, body: ReactNode) => (
     <Pop open={ask === id} onClose={close} label={label} className="pl-pop" trigger={
-      <button type="button" className="btn btn-ghost btn-sm" aria-haspopup="true" aria-expanded={ask === id} disabled={busy} onClick={() => (ask === id ? close() : setAsk(id))}>{label}</button>
+      <button type="button" className={`btn ${id === "accept" ? "btn-primary" : "btn-ghost"} btn-sm`} aria-haspopup="true" aria-expanded={ask === id} disabled={busy} onClick={() => (ask === id ? close() : setAsk(id))}>{label}</button>
     }>{body}</Pop>
   );
   return (
     <div className="pl-acts" role="group" aria-label={`Triage: ${item.title}`}>
-      <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={() => void send({ state: "accepted" }, "Accepted")}>Accept</button>
+      {pop("accept", "Accept", (
+        <form className="pl-pick" onSubmit={(e) => { e.preventDefault(); void send({ state: "accepted", note: why.trim() }, "Accepted"); }}>
+          <label>Acceptance note (optional)<textarea value={why} maxLength={500} onChange={(e) => setWhy(e.target.value)} /></label>
+          <button type="submit" className="btn btn-primary btn-sm" disabled={busy}>Accept request</button>
+        </form>
+      ))}
       {pop("snooze", "Snooze", (
         <form className="pl-pick" onSubmit={(e) => { e.preventDefault(); if (until) void send({ state: "snoozed", until }, "Snoozed"); }}>
           <label>Back on<input type="date" min={dayAfter(today)} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
@@ -73,7 +78,7 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
       ))}
       {pop("decline", "Decline", (
         <form className="pl-pick" onSubmit={(e) => { e.preventDefault(); if (why.trim()) void send({ state: "declined", note: why.trim() }, "Declined"); }}>
-          <input aria-label="Reason" placeholder="Reason" value={why} maxLength={140} onChange={(e) => setWhy(e.target.value)} />
+          <label>Reason<textarea value={why} maxLength={500} rows={3} onChange={(e) => setWhy(e.target.value)} /></label>
           <button type="submit" className="btn btn-danger btn-sm" disabled={!why.trim() || busy}>Decline</button>
         </form>
       ))}

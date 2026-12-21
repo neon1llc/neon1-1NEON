@@ -24,12 +24,22 @@ export interface Row {
 export type Guard = { create: true } | { version: number; id?: string } | { always: true };
 
 
+/** One partition page, including the number of rows examined before TTL filtering. */
+export interface QueryPage {
+  rows: Row[];
+  evaluated: number;
+  next?: string;
+}
+
+
 /** The storage operations the repository needs, nothing more */
 export interface TableStore {
   // One row by its full key, or undefined if missing or expired
   get(pk: string, sk: string): Promise<Row | undefined>;
   /** Rows in one partition whose SK starts with `prefix`, ascending */
   query(pk: string, prefix?: string, opts?: { limit?: number; reverse?: boolean }): Promise<Row[]>;
+  /** Continue after an exclusive sort key. The limit counts rows before TTL filtering. */
+  queryPage(pk: string, prefix: string, opts: { limit: number; reverse?: boolean; after?: string }): Promise<QueryPage>;
   /** Rows in a GSI partition whose sort key starts with `prefix` */
   queryIndex(index: "GSI1" | "GSI2", pk: string, prefix?: string): Promise<Row[]>;
   /** Writes are all-or-nothing; a failed guard throws ConflictError with the current row */

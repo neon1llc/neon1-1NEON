@@ -102,6 +102,12 @@ data "aws_ssm_parameter" "gate_client_id" {
 }
 
 
+# Bright's sign-in client on this pool (neon1-bright infra/envs/dev, applied after this stack)
+data "aws_ssm_parameter" "bright_client_id" {
+  name = "/bright/dev/client_id"
+}
+
+
 # The API and the Cognito trigger
 module "api" {
   source                  = "../../modules/api"
@@ -117,6 +123,7 @@ module "api" {
   records_bucket_arn      = module.records.bucket_arn
   public_url              = local.public_url
   gate_client_id          = data.aws_ssm_parameter.gate_client_id.value
+  bright_client_id        = data.aws_ssm_parameter.bright_client_id.value
   auth_domain             = local.auth_domain
   mail_from               = local.mail_from
   ses_identity_arn        = local.ses_identity_arn
@@ -171,8 +178,22 @@ module "auth" {
   ses_configuration_set          = aws_sesv2_configuration_set.dev.configuration_set_name
   mail_from                      = local.security_from
   pre_sign_up_arn                = module.api.trigger_arn
+  machine_auth_arn               = module.machine_auth.arn
   google_client_id               = ""
   google_client_secret_parameter = "/1neon/dev/google_client_secret"
+}
+
+
+# Automation signs in as a listed test identity with the dev machine key (/1neon/dev/machine_key, set by
+# hand) instead of an email code or passkey. Dev only: production has no such module, trigger, or flow
+module "machine_auth" {
+  source    = "../../modules/machine-auth"
+  name      = local.name
+  boundary  = local.boundary
+  pool_arns = [module.auth.user_pool_arn]
+  key_param = "/1neon/dev/machine_key"
+  # neon1's test inboxes and the dev operator's own inbox: these and their plus-aliases, nobody else
+  test_identities = ["neon1llc.test@gmail.com", "neon1.test@gmail.com", "neon1llc@gmail.com"]
 }
 
 

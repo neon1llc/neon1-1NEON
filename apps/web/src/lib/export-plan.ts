@@ -244,7 +244,7 @@ export function readme(m: Manifest): string {
     "- items.csv: every record on every project (requests, questions, requirements, options, tasks, updates,\n  checks, handover steps, and the rest), one row each.",
     ...(m.history === "included" ? [
       "- comments.csv: every comment on every record, with who wrote it and when.",
-      "- activity.csv and activity.json: the organization's activity history (who did what, and when), oldest\n  first, as far back as 1NEON keeps it.",
+      "- activity.csv and activity.json: the organization's activity and retained access history (who did what, and when), oldest\n  first, as far back as 1NEON keeps it.",
     ] : []),
     "- <project key>/project.json: that project's complete record, every field, as 1NEON stores it, with its\n  comments. Issued proposals are in it as \"proposal\" items, each with the exact snapshot the client approved.",
     "- <project key>/files/: the files uploaded to that project, as uploaded.",

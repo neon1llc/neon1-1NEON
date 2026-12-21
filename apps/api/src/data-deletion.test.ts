@@ -106,6 +106,20 @@ describe("deleting a client on request", () => {
     expect(await table.get("DELETED", tid)).toMatchObject({ reason: "request", request: { note: "asked by email" } });
   });
 
+  it("removes access records and repeat markers, including reads during the drain", async () => {
+    const tid = s.harbor.id;
+    const view = { tenantId: tid, actorId: s.pradeep.id, action: "project.viewed", target: "p_example", summary: "Viewed project" };
+    await repo.recordAccess(view);
+    await repo.recordAccess({ ...view, tenantId: s.acme.id });
+    const at = new Date();
+    await startPurge(kit(), tid, { at, request: { note: "asked by email", by: s.pradeep.id } });
+    await repo.recordAccess({ ...view, target: "p_late" });
+    expect(await finishPurge(kit(), tid, later(at))).toEqual({ deleted: true });
+    expect(await table.query(keys.access(tid))).toEqual([]);
+    expect(await table.query(`T#${tid}`, "ACCESSSEEN#")).toEqual([]);
+    expect(await repo.listAllAccess(s.acme.id)).toHaveLength(1);
+  });
+
   it("never deletes a client without a request", async () => {
     await expect(startPurge(kit(), s.harbor.id)).rejects.toThrow();
   });

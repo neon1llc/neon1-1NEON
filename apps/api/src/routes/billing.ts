@@ -126,7 +126,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const hash = await currentHash();
     const textOf = (h: { hash: string }) => (h.hash === hash ? AGREEMENT_TEXT : EARLIER_AGREEMENTS.find((e) => e.hash === h.hash)?.text);
     const history = (t.agreements ?? []).map((h) => ({ ...h, text: textOf(h) }));
-    return c.json({ edition: AGREEMENT_EDITION, text: AGREEMENT_TEXT, hash, signed, history, choices: t.choices ?? [], required: !isOwnOrg(t.slug) });
+    const response = c.json({ edition: AGREEMENT_EDITION, text: AGREEMENT_TEXT, hash, signed, history, choices: t.choices ?? [], required: !isOwnOrg(t.slug) });
+    // HEAD returns no representation. GET records the edition even for prefetches, without signature data.
+    if (c.req.method === "GET") {
+      await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "agreement.opened", target: t.id, tier: "audit", summary: `Opened service agreement edition ${AGREEMENT_EDITION} (SHA-256 ${hash})` })]);
+    }
+    return response;
   });
 
   /** A client admin signs the current edition for the organization, once */

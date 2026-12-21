@@ -68,6 +68,24 @@ describe("the Clients list", () => {
     expect((await json<{ orgs: { id: string }[] }>(await as(OP, "/all/projects"))).orgs.some((o) => o.id === s.acme.id)).toBe(false);
   });
 
+  it("creates test organizations without exposing them in the regular client lists", async () => {
+    const input = { name: "Practice organization", test: true };
+    expect((await as(PRIYA, "/orgs", "POST", input)).status).toBe(403);
+    const created = await as(OP, "/orgs", "POST", input);
+    expect(created.status).toBe(201);
+    const { id } = await json<{ id: string }>(created);
+    expect(await repo.getTenant(id)).toMatchObject({ test: true, tags: ["test"] });
+    expect((await json<{ clients: Row[] }>(await as(OP, "/clients"))).clients.some((c) => c.id === id)).toBe(false);
+    expect((await json<{ clients: Row[] }>(await as(OP, "/clients?test=1"))).clients.find((c) => c.id === id)).toMatchObject({ kind: "test", tags: ["test"] });
+    expect((await json<{ orgs: { id: string }[] }>(await as(OP, "/all/projects"))).orgs.some((o) => o.id === id)).toBe(false);
+    const normal = await as(OP, "/orgs", "POST", { name: "Regular organization" });
+    expect(normal.status).toBe(201);
+    const regular = await json<{ id: string; test?: boolean }>(normal);
+    expect(regular.test).toBeUndefined();
+    expect((await json<{ clients: Row[] }>(await as(OP, "/clients"))).clients.some((c) => c.id === regular.id)).toBe(true);
+    expect((await as(OP, "/orgs", "POST", { name: "neon1", test: true })).status).toBe(409);
+  });
+
   it("finds words inside an organization's work and answers with a snippet and where it is", async () => {
     const { clients } = await json<{ clients: Row[] }>(await as(OP, "/clients"));
     const name = clients.find((c) => c.id === s.acme.id)!.name;

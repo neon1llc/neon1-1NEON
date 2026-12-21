@@ -7,7 +7,7 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, newId, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
+import { actionOn, can, inChangesFeed, newId, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -32,7 +32,7 @@ const quiet = (action: string) => QUIET.has(action) || action.startsWith("commen
 /** Everything said and changed on one project, newest first, at most `limit` entries */
 export async function projectStream(repo: Repo, p: Project, limit = 80): Promise<StreamEntry[]> {
   const [items, members, audit, thread] = await Promise.all([
-    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAudit(p.tenantId, 600), repo.listComments(p.tenantId, p.id, THREAD),
+    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAuditMatching(p.tenantId, 600, (e) => inChangesFeed(e.action)), repo.listComments(p.tenantId, p.id, THREAD),
   ]);
   const name = (id: string) => members.find((m) => m.userId === id)?.name || (id === "stripe" ? "Stripe" : "");
   // Comments on the project's items, read together (a project holds tens of items, not thousands)

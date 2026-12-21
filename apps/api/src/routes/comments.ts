@@ -2,31 +2,44 @@
 // add (with its audit event in the same transaction), and remove.
 
 
-import { actionOn, newId } from "@1neon/domain";
+import { actionOn, inChangesFeed, neon1Only, newId, type Project } from "@1neon/domain";
+import type { Context } from "hono";
 import { z } from "zod";
-import { actorId, body, fail, need, now, who } from "../lib/http.ts";
+import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { recordView } from "../lib/read-access.ts";
 
 
 export function commentRoutes(app: App, k: Kit) {
   const { repo, project } = k;
+
+  /** Invoice drafts and their discussions are visible only to neon1. */
+  async function visibleItem(c: Context<Env>, p: Project) {
+    const item = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
+    if (!item || (item.kind === "invoice" && item.status === "draft" && !who(c).actor.operator)) fail(404, "not_found", "That item no longer exists.");
+    return item;
+  }
 
   // Comments and history on one item. Anyone who can comment may add one; authors and admins remove them
   app.get("/t/:tid/projects/:pid/items/:iid/comments", async (c) => {
     need(c, "read");
     const p = await project(c);
     const iid = c.req.param("iid")!;
-    const [comments, audit, items] = await Promise.all([repo.listComments(p.tenantId, p.id, iid), repo.listAudit(p.tenantId, 1000), repo.listItems(p.tenantId, p.id)]);
+    const item = await visibleItem(c, p);
+    const [comments, items] = await Promise.all([repo.listComments(p.tenantId, p.id, iid), repo.listItems(p.tenantId, p.id)]);
     // An option's history includes its decisions (approved, changed) as well as its own edits
     const related = new Set([iid, ...items.filter((i) => i.kind === "decision" && i.fields.optionId === iid).map((i) => i.id)]);
-    return c.json({ comments, history: audit.filter((e) => !e.to && e.target !== undefined && related.has(e.target)).slice(0, 40) });
+    const history = await repo.listAuditMatching(p.tenantId, 40, (e) =>
+      !e.to && inChangesFeed(e.action) && (who(c).actor.operator || !neon1Only(e.action)) && related.has(e.target));
+    const response = c.json({ comments, history });
+    await recordView(c, repo, item.kind === "invoice" ? "invoice.opened" : "item.viewed", item.id);
+    return response;
   });
 
   app.post("/t/:tid/projects/:pid/items/:iid/comments", async (c) => {
     need(c, "comment");
     const p = await project(c);
-    const item = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
-    if (!item) fail(404, "not_found", "That item no longer exists.");
+    const item = await visibleItem(c, p);
     const { body: text } = await body(c, z.object({ body: z.string().trim().min(1).max(4000) }));
     const u = who(c).user;
     const comment = { tenantId: p.tenantId, projectId: p.id, itemId: item.id, id: newId("c"), at: now(), authorId: u.id, authorName: u.name || u.email, body: text };
@@ -37,6 +50,7 @@ export function commentRoutes(app: App, k: Kit) {
 
   app.delete("/t/:tid/projects/:pid/items/:iid/comments/:cid", async (c) => {
     const p = await project(c);
+    await visibleItem(c, p);
     const list = await repo.listComments(p.tenantId, p.id, c.req.param("iid")!);
     const cm = list.find((x) => x.id === c.req.param("cid"));
     if (!cm) fail(404, "not_found", "That comment no longer exists.");

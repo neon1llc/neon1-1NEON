@@ -185,7 +185,7 @@ async function take(k: PurgeKit, t: Tenant): Promise<Inventory> {
   const { repo, cfg } = k;
   const tid = t.id;
   const projects = await repo.listProjectsWithTrash(tid);
-  const pks = [`T#${tid}`, `T#${tid}#AUDIT`, `T#${tid}#P#_`, `T#${tid}#TRIN`, ...projects.map((p) => `T#${tid}#P#${p.id}`), keys.chat(tid).PK];
+  const pks = [`T#${tid}`, keys.audit(tid), keys.access(tid), `T#${tid}#P#_`, `T#${tid}#TRIN`, ...projects.map((p) => `T#${tid}#P#${p.id}`), keys.chat(tid).PK];
   const globalRows = await globalRowsOf(repo, tid);
   const files: string[] = [];
   for (const pid of [undefined, ...projects.map((p) => p.id)]) files.push(...(await repo.listDocs(tid, pid)).map((x) => x.key));

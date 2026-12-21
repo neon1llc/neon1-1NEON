@@ -125,6 +125,7 @@ const GOAL_WORDS = new Map<string, string>(GOALS);
 /** One need as tapped and typed. Goals hold preset keys and the person's own words */
 export interface Need {
   goals: string[];
+  title?: string;
   who: string;
   now: string;
   often: (typeof OFTEN)[number][0] | "";
@@ -165,11 +166,17 @@ export function dueOf(n: Pick<Need, "due" | "from" | "to">, now = new Date(), ti
 }
 
 
-/** One need in words: the title reads as the sentence's start, the details as the rest */
-export function draftOf(n: Need, now = new Date(), timeZone?: string): RequestDraft {
+/** Compose the title from the selected goals unless the person writes their own */
+function suggestedTitle(n: Need) {
   const goals = n.goals.map((g) => GOAL_WORDS.get(g) ?? g);
   const said = list(goals);
-  const title = `${said[0]!.toUpperCase()}${said.slice(1)}${n.who.trim() ? ` for ${n.who.trim()}` : ""}`.slice(0, 160);
+  return said ? `${said[0]!.toUpperCase()}${said.slice(1)}${n.who.trim() ? ` for ${n.who.trim()}` : ""}`.slice(0, 160) : "";
+}
+
+
+/** One need in words: the title reads as the sentence's start, the details as the rest */
+export function draftOf(n: Need, now = new Date(), timeZone?: string): RequestDraft {
+  const title = n.title?.trim() || suggestedTitle(n);
   const dueDate = dueOf(n, now, timeZone);
   // The words say both what was asked and the date it was resolved to, so they read the same later
   const range = n.from && n.to && n.to !== n.from ? `${n.from} to ${n.to}` : !n.from && n.to ? `by ${n.to}` : n.from || n.to;
@@ -223,7 +230,7 @@ export function RequestBuilder({ onSubmit, onCancel, busy, timeZone }: { onSubmi
   const [needs, setNeeds] = useState<Need[]>([blankNeed()]);
   // Change one field of one need
   const set = (i: number, patch: Partial<Need>) => setNeeds(needs.map((n, j) => (j === i ? { ...n, ...patch } : n)));
-  const ready = needs.filter((n) => n.goals.length);
+  const ready = needs.filter((n) => n.title?.trim() || n.goals.length);
 
   return (
     <form className="card sentence" onSubmit={(e) => { e.preventDefault(); if (ready.length) onSubmit(ready.map((n) => draftOf(n, new Date(), timeZone))); }}>
@@ -239,6 +246,7 @@ export function RequestBuilder({ onSubmit, onCancel, busy, timeZone }: { onSubmi
           {/* Each line reads as part of one sentence; blanks are chips or short fields */}
           <div className="line"><span>I'd like to</span><Goals value={n.goals} onChange={(goals) => set(i, { goals })} /></div>
           <div className="line"><span>for</span><input aria-label="Who or what it's for" value={n.who} onChange={(e) => set(i, { who: e.target.value })} maxLength={80} placeholder="your workflow, system, or space" /></div>
+          <div className="line"><span>Request title</span><input aria-label="Request title" value={n.title ?? ""} onChange={(e) => set(i, { title: e.target.value })} maxLength={160} placeholder={suggestedTitle(n) || "Describe what you need"} /></div>
           <div className="line"><span>Currently,</span><textarea rows={1} aria-label="What happens now" value={n.now} onChange={(e) => set(i, { now: e.target.value.replace(/\n/g, " ") })} maxLength={300} placeholder="e.g. counts differ between two systems" /></div>
           <div className="line"><span>It happens</span><Pick label="How often" options={OFTEN} value={n.often} onChange={(often) => set(i, { often })} /></div>
           <div className="line">

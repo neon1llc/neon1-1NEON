@@ -50,9 +50,11 @@
 .wk-sh-table { border-collapse: separate; border-spacing: 0; min-width: 100%; font-size: var(--fs-ui); }
 .wk-sh-table th, .wk-sh-table td { padding: var(--sp-1) var(--sp-3); border-bottom: 1px solid var(--line); text-align: start; vertical-align: middle; white-space: nowrap; background: var(--panel); }
 .wk-sh-table thead th { position: sticky; top: 0; z-index: 3; border-bottom-color: var(--line-strong); font: var(--fs-xs) var(--mono); font-weight: 400; color: var(--muted); }
-.wk-sh-table th.wk-sh-title { position: sticky; inset-inline-start: 0; z-index: 2; min-width: calc(var(--sp-7) * 4); max-width: calc(var(--sp-7) * 6); border-inline-end: 1px solid var(--line); font: var(--fs-ui) var(--sans); font-weight: 400; color: var(--text); white-space: normal; }
+.wk-sh-table th.wk-sh-title { position: sticky; inset-inline-start: 0; z-index: 2; width: calc(var(--sp-7) * 6); min-width: calc(var(--sp-7) * 4); max-width: calc(var(--sp-7) * 6); border-inline-end: 1px solid var(--line); font: var(--fs-ui) var(--sans); font-weight: 400; color: var(--text); white-space: normal; }
 .wk-sh-table thead th.wk-sh-title { z-index: 4; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-sh-title .wk-title { overflow-wrap: anywhere; text-align: start; }
+/* Decision notes stay within the pinned title column, including on phones */
+.wk-sh-title .pl-decision { display: block; width: fit-content; max-width: 100%; border-radius: var(--r-sm); overflow: visible; white-space: normal; overflow-wrap: anywhere; }
 .wk-sh-row.is-done .wk-title { color: var(--muted); text-decoration: line-through; }
 /* A sub-item under the row above it sits one step in, in the title column and the timeline's name column */
 .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-5); }
@@ -236,7 +238,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
   .wk-cal-ag.is-today .section-h { color: var(--accent); }
   .wk-tl { --tl-title: calc(var(--sp-7) * 3); }
   .wk-tl-title { padding-inline: var(--sp-2); }
-  .wk-sh-table th.wk-sh-title { min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
+  .wk-sh-table th.wk-sh-title { width: calc(var(--sp-7) * 3); min-width: calc(var(--sp-7) * 2.5); max-width: calc(var(--sp-7) * 3); }
   .wk-sh-table .wk-sh-row.is-child th.wk-sh-title { padding-inline-start: var(--sp-4); }
   /* The name gets the whole column, over two lines, and the dates are set from the item's panel */
   .wk-tl-row.is-child .wk-tl-title { padding-inline-start: var(--sp-2); }

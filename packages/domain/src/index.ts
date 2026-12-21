@@ -3,6 +3,7 @@
 
 
 export * from "./model.ts";
+export * from "./audit.ts";
 export * from "./defaults.ts";
 export * from "./workflows.ts";
 export * from "./pairings.ts";

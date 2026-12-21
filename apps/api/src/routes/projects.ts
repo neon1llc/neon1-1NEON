@@ -7,6 +7,7 @@ import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { projectQuota } from "../lib/guards.ts";
+import { recordView } from "../lib/read-access.ts";
 import { ConflictError } from "../store/types.ts";
 
 
@@ -135,7 +136,18 @@ export function projectRoutes(app: App, k: Kit) {
     // holds goes missing from a copy of it; ?archived=hide or only narrows the list
     const mode = c.req.query("archived");
     const shown = mode === "hide" ? drafts.filter((i) => !i.archivedAt) : mode === "only" ? drafts.filter((i) => i.archivedAt) : drafts;
-    return c.json({ project: p, items: shown.sort(byRank), docs, edits });
+    const response = c.json({ project: p, items: shown.sort(byRank), docs, edits });
+    // Sensitive reads take precedence over ordinary views
+    if (c.req.method === "GET") {
+      const sensitive = (p.flags ?? []).some((flag) => flag === "pii" || flag === "phi" || flag === "payment");
+      if (sensitive) {
+        await repo.table.write([repo.auditOp({
+          tenantId: t.id, actorId: actorId(c), target: p.id, tier: "audit",
+          action: "project.opened_sensitive", summary: "Opened sensitive project",
+        })]);
+      } else await recordView(c, repo, "project.viewed", p.id);
+    }
+    return response;
   });
 
   // Edit project fields; `targetDate: null` clears the date

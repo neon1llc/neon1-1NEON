@@ -47,11 +47,12 @@ export function exportRoutes(app: App, k: Kit) {
       const hidden = new Set(items.filter((i) => i.kind === "invoice" && i.status === "draft").map((i) => i.id));
       return list.filter((x) => !hidden.has(x.itemId));
     };
-    const [comments, audit] = await Promise.all([
+    const [comments, audit, access] = await Promise.all([
       Promise.all(all.map((p) => onProject(p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),
       repo.listAllAudit(t.id),
+      repo.listAllAccess(t.id),
     ]);
-    return c.json({ comments, audit });
+    return c.json({ comments, audit, access });
   });
 
   // A file in a trashed project: the same signed link and malware checks as any download
