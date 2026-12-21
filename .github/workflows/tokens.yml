@@ -2,10 +2,10 @@ name: tokens
 # The shared stylesheets in this repo must match the pinned @neon1llc/tokens version
 on:
   pull_request:
-    paths: ["tokens/**", "scripts/tokens.sh", "layout/site/shared/*.css", "apps/web/src/lib/menufit.ts"]
+    paths: ["tokens/**", "scripts/tokens.sh", "layout/site/shared/*.css", "apps/web/src/lib/menufit.ts", "apps/web/src/lib/portal/*"]
   push:
     branches: [dev]
-    paths: ["tokens/**", "scripts/tokens.sh", "layout/site/shared/*.css", "apps/web/src/lib/menufit.ts"]
+    paths: ["tokens/**", "scripts/tokens.sh", "layout/site/shared/*.css", "apps/web/src/lib/menufit.ts", "apps/web/src/lib/portal/*"]
   workflow_dispatch:
 permissions:
   contents: read
