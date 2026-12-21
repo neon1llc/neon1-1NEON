@@ -60,3 +60,11 @@ The changes feed and bell omit this action. The inactivity clock ignores it. A c
 An authorized project GET records `project.opened_sensitive` when the stored project has a `pii`, `phi`, or `payment` flag. The event records the tenant, actor, project ID, and time without project content or flag values. HEAD, denied requests, missing projects, and unflagged projects produce no event. The event describes the representation prepared by the server and cannot establish that anyone read it.
 
 The changes feed and bell omit this action. Confirmed organization admins and super can see it in the audit tier and history export. Ordinary project views remain a separate access capability.
+
+## Project and item views
+
+Successful project and item discussion GETs record the tenant, actor, target, and time. Ordinary views go to the access partition for 90 days. The same person's repeat view of the same target is suppressed for five minutes. A session, when available, is represented by a short hash. HEAD, missing targets, and denied requests produce no view record.
+
+Sensitive project reads retain `project.opened_sensitive` in the audit tier. Super views inside a client organization also use the audit tier. An invoice discussion records `invoice.opened` in the audit tier, and clients cannot open or comment on draft invoices.
+
+Confirmed admins and super can request access records with `GET /t/:tid/activity?tier=access`. The per-person filter includes both tiers unless a tier is specified. History export includes a separate `access` collection. Views stay out of the changes feed, bell, and inactivity clock. The record shows what the server prepared, including prefetches, and cannot establish that a person read it.

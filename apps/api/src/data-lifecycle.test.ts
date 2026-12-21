@@ -18,6 +18,8 @@ const REVIEWED = [
   "tenant", "slug", "clientCounter", "proposalCounter", "user", "email", "subject", "session", "totp",
   "totpPending", "assurance", "smsChallenge", "smsOwner", "phoneHold", "smsInbound", "sessionRef", "subjectRef", "replyToken", "replyPointer", "smsSent", "security", "member", "bell",
   "project", "projectCounter", "membershipRev", "idempotency", "item", "doc", "page", "edit", "comment", "audit",
+  // Access events and their repeat markers are removed with the tenant
+  "access", "accessSeen",
   "calEvent", "chat", "chatMessage", "chatSeen", "chatBlock", "chatLast",
   // Labels, relations, deliverables, and parts live in their project's partition, and views in the organization's: all leave with a purge
   "label", "relation", "deliverable", "part", "view",

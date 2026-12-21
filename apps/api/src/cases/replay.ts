@@ -29,7 +29,7 @@ export interface EventResult {
   call?: string;
   status?: { expected: number; actual: number };
   events: { expected: string[]; actual: string[]; missing: string[]; extra: string[] };
-  // Expected access-tier events that weren't written (the access tier isn't built yet), kept apart from gaps
+  // Expected access-tier events that weren't written, kept apart from audit gaps
   accessMissing: string[];
   // Present only when a reader supplies actual access records or finds rows in the wrong partition
   accessActual?: string[];
@@ -109,6 +109,7 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
       }
       const tid = bound.get("org:main");
       const auditBefore = tid ? new Set((await repo.listAllAudit(tid)).map((a) => a.id)) : new Set<string>();
+      const accessBefore = tid ? new Set((await repo.listAllAccess(tid)).map((a) => a.id)) : new Set<string>();
       const sentBefore = mailer.sent.length;
       let status = 200, reply: unknown;
 
@@ -145,8 +146,8 @@ export async function replayCase(c: Case, deps: ReplayDeps, opts: { tag?: string
       // What 1NEON recorded for this event, against what the case expected
       const tidAfter = bound.get("org:main");
       const written = tidAfter ? (await repo.listAllAudit(tidAfter)).filter((a) => !auditBefore.has(a.id)) : [];
-      // Only the audit partition is available today. Access expectations remain separate.
-      const comparison = compareEvents(e.expect?.events ?? [], written);
+      const accessed = tidAfter ? (await repo.listAllAccess(tidAfter)).filter((a) => !accessBefore.has(a.id)) : [];
+      const comparison = compareEvents(e.expect?.events ?? [], written, accessed);
       const { missing } = comparison.events;
       const notifyExpected = e.expect?.notify ?? [];
       const notifyActual = [...new Set(mailer.sent.slice(sentBefore).map((m) => keyOf.get(m.to.toLowerCase()) ?? (m.to.toLowerCase() === OPERATOR ? "op" : m.to)))];

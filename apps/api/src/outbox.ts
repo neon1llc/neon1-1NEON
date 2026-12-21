@@ -63,9 +63,13 @@ export function outboxOp(id: string, payload: OutboxPayload): WriteOp {
 }
 
 
-/** Outbox rows for every audit event in a batch of writes (the event's own ID names its row) */
+// Project, item, and invoice views stay in history even when an operator's view uses the audit tier.
+const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened"]);
+
+
+/** Outbox rows for audit events that can notify people. */
 export function outboxForAudit(ops: WriteOp[]): WriteOp[] {
-  return ops.flatMap((o) => ("put" in o && o.put.type === "audit" ? [outboxOp(`E#${String(o.put.id)}`, { kind: "event", event: o.put as unknown as AuditEvent })] : []));
+  return ops.flatMap((o) => ("put" in o && o.put.type === "audit" && !silentViews.has(String(o.put.action)) ? [outboxOp(`E#${String(o.put.id)}`, { kind: "event", event: o.put as unknown as AuditEvent })] : []));
 }
 
 

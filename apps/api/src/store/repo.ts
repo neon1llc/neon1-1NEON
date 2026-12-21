@@ -75,6 +75,11 @@ export const keys = {
   // Comments on one item, in time order
   comment: (tid: string, pid: string, iid: string, at: string, cid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `COMMENT#${iid}#${at}#${cid}` }),
   audit: (tid: string) => `T#${tid}#AUDIT`,
+  access: (tid: string) => `T#${tid}#ACCESS`,
+  // The marker expires independently of the access event it suppresses
+  accessSeen: (tid: string, uid: string, action: string, target: string) => ({
+    PK: `T#${tid}`, SK: `ACCESSSEEN#${uid}#${action}#${target}`,
+  }),
   // The organization's own calendar events, in its partition beside its projects
   calEvent: (tid: string, eid: string) => ({ PK: `T#${tid}`, SK: `CAL#${eid}` }),
   // One chat per organization: its summary row, its messages in time order (the ID sorts by time), and
@@ -749,6 +754,55 @@ export class Repo {
   /** The whole audit trail, oldest first, for the admin's export (the Activity page shows the latest) */
   async listAllAudit(tid: string) {
     return (await this.table.query(keys.audit(tid))).map((r) => entity<AuditEvent>(r)!);
+  }
+
+  /** Access reads expire after 90 days and never enter the notification outbox. */
+  accessOp(e: Omit<AuditEvent, "id" | "at" | "tier">, at = new Date().toISOString()): WriteOp {
+    const id = newId();
+    const ttl = Math.floor(Date.now() / 1000) + 90 * 24 * 3600;
+    return { put: { PK: keys.access(e.tenantId), SK: `${at}#${id}`, type: "access", id, at, ttl, ...e, tier: "access" }, guard: { always: true } };
+  }
+
+  /** Atomically suppress repeated reads of the same target by the same person for five minutes. */
+  async recordAccess(e: Omit<AuditEvent, "id" | "at" | "tier">) {
+    const marker = keys.accessSeen(e.tenantId, e.actorId, e.action, e.target);
+    if (await this.table.get(marker.PK, marker.SK)) return;
+    try {
+      await this.table.write([
+        { put: { ...marker, ttl: Math.floor(Date.now() / 1000) + 300 }, guard: { create: true } },
+        this.accessOp(e),
+      ]);
+    } catch (err) {
+      // A concurrent read already recorded this target
+      if (!(err instanceof ConflictError)) throw err;
+    }
+  }
+
+  /** Newest live access records, separate from the three-year audit trail. */
+  async listAccess(tid: string, limit = 100) {
+    return this.listAccessMatching(tid, limit, () => true);
+  }
+
+  /** Find the newest matching access records even when expired or unrelated rows fill a page. */
+  async listAccessMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean) {
+    const found: AuditEvent[] = [];
+    let after: string | undefined;
+    while (found.length < limit) {
+      const page = await this.table.queryPage(keys.access(tid), "", { limit: 100, reverse: true, after });
+      for (const row of page.rows) {
+        const event = entity<AuditEvent>(row)!;
+        if (matches(event)) found.push(event);
+        if (found.length === limit) return found;
+      }
+      after = page.next;
+      if (after === undefined) break;
+    }
+    return found;
+  }
+
+  /** Every live access record for export and local case comparison. */
+  async listAllAccess(tid: string) {
+    return (await this.table.query(keys.access(tid))).map((r) => entity<AuditEvent>(r)!);
   }
 
   // --- Organization chat ----------------------------------------------------

@@ -342,13 +342,19 @@ export function workspaceRoutes(app: App, k: Kit) {
     const op = who(c).actor.operator;
     // Full and per-person audit views expose sensitive reads and require an admin's confirmed session.
     const person = c.req.query("user");
-    const full = c.req.query("tier") === "audit" || Boolean(person);
+    const tier = c.req.query("tier");
+    const full = tier === "audit" || tier === "access" || Boolean(person);
     if (full) need(c, "manage_settings");
     const tid = c.get("tenant").id;
     const visible = (a: { to?: string; action: string }) => !a.to && (op || !neon1Only(a.action));
+    const matches = (a: Parameters<typeof visible>[0] & { actorId: string; target: string }) =>
+      visible(a) && (!person || a.actorId === person || (a.target === person && /^account\./.test(a.action)));
     const all = full
-      ? (await repo.listAudit(tid, person ? 1000 : 100)).filter(visible)
+      ? (await Promise.all([
+        ...(tier !== "access" ? [repo.listAuditMatching(tid, 100, matches, { exact: Boolean(person) })] : []),
+        ...(tier === "access" || (person && tier !== "audit") ? [repo.listAccessMatching(tid, 100, matches)] : []),
+      ])).flat().sort((a, b) => b.at.localeCompare(a.at) || b.id.localeCompare(a.id)).slice(0, 100)
       : await repo.listAuditMatching(tid, 100, (a) => visible(a) && inChangesFeed(a.action));
-    return c.json(person ? all.filter((a) => a.actorId === person || (a.target === person && /^account\./.test(a.action))).slice(0, 100) : all);
+    return c.json(all);
   });
 }
