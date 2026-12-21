@@ -23,6 +23,7 @@ import { kit, type Deps } from "./lib/kit.ts";
 import { fromEdge } from "./lib/edge.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { devMailRoutes } from "./devmail.ts";
 import { signupRoutes } from "./routes/signup.ts";
 import { keepRoutes, prospectRoutes } from "./routes/prospects.ts";
 import { suspensionRoutes } from "./routes/suspensions.ts";
@@ -181,6 +182,9 @@ export function createApp(d: Deps) {
 
   // Everyone's change counter, and no costly requests (Neo, texts) from prospect-only accounts
   app.use("*", accountGuard(k));
+
+  // --- Dev automation reads the mail its test identities were sent (dev builds only; devmail.ts) ---
+  if (process.env.MACHINE_SIGNIN === "1" && cfg.env === "dev") devMailRoutes(app, k);
 
   // --- The signed-in person: profile, number check, and second steps -------
   meRoutes(app, k);

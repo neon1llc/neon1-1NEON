@@ -29,6 +29,7 @@ import { bedrockTrin } from "../trin/bedrock.ts";
 import { DEFAULT_BUDGET, priceFor } from "../routes/neo.ts";
 import { RealVetting } from "../vetting/real.ts";
 import { guardDirectory, guardMailer } from "../dev-guard.ts";
+import { sinkMailer } from "../devmail.ts";
 import { handleInboundSms, type InboundSms } from "../sms-inbound.ts";
 import { e164 } from "../sms.ts";
 
@@ -43,8 +44,10 @@ if (!cfg.table || !cfg.userPoolId || !cfg.clientId || !cfg.authDomain || !cfg.ma
 
 // Production wiring: DynamoDB, Cognito, SES, and S3 behind the same interfaces tests use
 const repo = new Repo(new DynamoTable(cfg.table));
-// In dev (made-up sample data) mail reaches neon1 only; see dev-guard.ts
-const mailer = guardMailer(cfg, new SesMailer(cfg.mailFrom, cfg.sesConfigSet, cfg.env === "dev"));
+// In dev (made-up sample data) mail reaches neon1 only; see dev-guard.ts. Dev builds also keep mail to test
+// aliases in the table for automation instead of sending it (devmail.ts); MACHINE_SIGNIN is a build literal
+const ses = new SesMailer(cfg.mailFrom, cfg.sesConfigSet, cfg.env === "dev");
+const mailer = guardMailer(cfg, process.env.MACHINE_SIGNIN === "1" && cfg.env === "dev" ? sinkMailer(repo.table, ses) : ses);
 // Texts only once the toll-free number is set up
 const texter = cfg.smsFrom ? new AwsTexter(cfg.smsFrom) : undefined;
 const storage = new S3Storage(cfg.docsBucket, cfg.malwareScan !== false);
