@@ -8,6 +8,7 @@ import { fail, now, type Env } from "./http.ts";
 import { viewerIp } from "./edge.ts";
 import type { Kit } from "./kit.ts";
 import { outboxOp } from "../outbox.ts";
+import { replayExempt } from "../replay.ts";
 
 
 // Counters only need to outlive the day they count
@@ -94,19 +95,23 @@ export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Cont
   const mine = (await repo.chatMessages(tenant.id, 30)).filter((m) => m.authorId === user.id).at(-1);
   if (mine && norm(mine.body) === norm(text) && Date.now() - Date.parse(mine.at) < CHAT_DUPLICATE_MS) await refuse(409, "duplicate", "You already sent that.");
 
+  // Dev scenario replays (replay.ts) skip the pacing below; content rules above still apply
+  const paced = !(process.env.MACHINE_SIGNIN === "1" && (await replayExempt(k, c, tenant)));
+
   // Too fast: only asks for a moment
   const last = await repo.chatLastSent(tenant.id, user.id);
-  if (last && Date.now() - last < CHAT_COOLDOWN_MS) fail(429, "slow_down", "Give it a moment before sending another.");
+  if (paced && last && Date.now() - last < CHAT_COOLDOWN_MS) fail(429, "slow_down", "Give it a moment before sending another.");
 
   // An account minutes old gets a few messages until neon1 has read them
   const born = Date.parse(user.createdAt);
-  if (Number.isFinite(born) && Date.now() - born < CHAT_NEW_ACCOUNT.ageMs) {
+  if (paced && Number.isFinite(born) && Date.now() - born < CHAT_NEW_ACCOUNT.ageMs) {
     const n = await repo.table.increment("COUNTER", `CHATNEW#${user.id}`, 1, until());
     if (n > CHAT_NEW_ACCOUNT.max) await refuse(429, "new_account", "Give me a little time to read these before you send more.");
   }
 
   // This person's hourly and daily allowance; a free account's is smaller
   const limit = CHAT_LIMITS[free ? "free" : "client"];
+  if (paced) {
   const h = await repo.table.increment("COUNTER", `CHAT#${user.id}#${hour()}`, 1, until());
   const d = await repo.table.increment("COUNTER", `CHAT#${user.id}#${day()}`, 1, until());
   if (h > limit.hourly || d > limit.daily) await refuse(429, "too_many_messages", "That's a lot of messages for now. I'll read what's here and answer when I can.");
@@ -116,6 +121,7 @@ export async function guardChat(k: Pick<Kit, "repo" | "d" | "drainNow">, c: Cont
   const ih = await repo.table.increment("COUNTER", `CHATIP#${ip}#${hour()}`, 1, until());
   const id = await repo.table.increment("COUNTER", `CHATIP#${ip}#${day()}`, 1, until());
   if (ih > CHAT_IP_LIMITS.hourly || id > CHAT_IP_LIMITS.daily) await refuse(429, "busy_network", "Chat is busy from your network. Try again in a while, or email hello@neon1.tech.");
+  }
 
   await repo.table.write([repo.chatLastOp(tenant.id, user.id, Date.now())]);
 

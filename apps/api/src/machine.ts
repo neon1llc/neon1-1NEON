@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { CognitoAuth, Verified } from "./auth.ts";
 import { machineInbox } from "./devmail.ts";
 import { checkSignUp, pend, SignUpBody } from "./routes/signup.ts";
+import { markMachineSession } from "./replay.ts";
 import { body, fail } from "./lib/http.ts";
 import type { App, Kit } from "./lib/kit.ts";
 
@@ -45,13 +46,16 @@ export function machineRoutes(app: App, k: Kit, auth: CognitoAuth, admit: (r: Ve
     if (form?.data) {
       const f = { ...form.data, name: cleanName(form.data.name) };
       const { place } = await checkSignUp(k.d.vetting, f, false);
-      await pend(k, f, f.kind === "individual" || !f.org ? f.name : f.org, place, "machine");
+      await pend(k, f, f.kind === "individual" || !f.org ? f.name : f.org, place, "machine", { test: true });
     }
-    const result = await admit(await auth.adopt(c, "machine", r.AuthenticationResult, b.remember));
+    const v = await auth.adopt(c, "machine", r.AuthenticationResult, b.remember);
+    const result = await admit(v);
     if (result !== "ok") {
       await auth.logout(c);
       return c.json({ step: result }, 403);
     }
+    // Replays of this session may skip pacing limits in test organizations (replay.ts)
+    if (v?.jti) await markMachineSession(k, v.jti);
     return c.json({ step: "done" });
   });
 }
