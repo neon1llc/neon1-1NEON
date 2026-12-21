@@ -13,6 +13,7 @@
 // used gets the first answer back, and a send that fails gives the week back.
 
 
+import { testRun } from "../dev-guard.ts";
 import { CALL_RESEND_DAYS, isClosed, isProspect, MIN_ASSESSMENT_NOTE, requestAgainAt, assessmentNoteProblem, OUTLINE_PARTS, outlineOf, readinessOf, type Outline, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
@@ -146,7 +147,7 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
   }
   const updated = Boolean(row.sentAt);
   const mail = requestEmail({ kind: "assessment", what: REQUEST_KINDS.assessment, updated, note: row.note ?? "", who: user.name, email: user.email, org: t.name, ref: t.clientId, free: isProspect(t), place: t.place, link: t.link, projects: chosen.map(projectLine).join("\n"), url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace`, at: new Date(row.editedAt ?? at) });
-  await alertNeon1(d, { severity: "important", title: "Assessment request", text: updated ? "An assessment request was updated." : "Someone asked for an assessment.", source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } });
+  if (!testRun(cfg, t, user.email)) await alertNeon1(d, { severity: "important", title: `Assessment request: ${t.name}`, text: `${user.name || "Someone"} ${updated ? "updated a request to assess" : "asked for an assessment of"} ${chosen.map((p) => `${p.key} ${p.name}`).join(", ")}.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } });
   const iso = at.toISOString();
   for (const p of chosen) history[p.key] = iso;
   const audit = repo.auditOp({ tenantId: tid, actorId: row.by ?? "system", action: "request.assessment", target: tid, summary: `${updated ? "Updated the assessment request" : "Asked neon1 for an assessment"} (${chosen.map((p) => p.key).join(", ")})${row.note ? `: ${row.note.slice(0, 140)}` : ""}` });
@@ -305,7 +306,7 @@ export function requestRoutes(app: App, k: Kit) {
     }
     const mail = requestEmail({ kind: "call", what: REQUEST_KINDS.call, note: input.note, who: user.name, email: user.email, org: t.name, ref: t.clientId, free: isProspect(t), place: t.place, link: t.link, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace`, at });
     try {
-      await alertNeon1(d, { severity: "important", title: "Call request", text: "Someone asked for a call.", source: "request-call", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } });
+      if (!testRun(cfg, t, user.email)) await alertNeon1(d, { severity: "important", title: `Call request: ${t.name}`, text: `${user.name || "Someone"} asked for a call.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-call", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } });
     } catch (e) {
       // A request that never left doesn't cost the person their week
       await repo.table.write([{ delete: lock }, ...(keyRow ? [{ delete: keyRow }] : [])]).catch(() => undefined);

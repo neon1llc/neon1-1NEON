@@ -2,6 +2,7 @@
 // One public route with the bug form's gates (a hidden field, per-sender and daily counters, a real email when one
 // is given) and no screenshots, so there is no upload step: it answers with a reference and mails neon1 at once.
 //   POST /feedback   the feedback as JSON; answers with a reference to quote
+import { testRun } from "../dev-guard.ts";
 import { messageProblem } from "@1neon/domain";
 import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
@@ -97,7 +98,7 @@ export function feedbackRoutes(app: App, k: Kit) {
     const ref = `FDB-${[...bytes].map((b) => REF_CHARS[b % REF_CHARS.length]).join("")}`;
     const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };
     const { text, html } = feedbackMail(fb);
-    await alertNeon1(d, { severity: "info", title: "New feedback", text: "Feedback arrived.", source: "feedback", to: [d.cfg.feedbackTo ?? CONTACT_TO], mail: { subject: feedbackSubject(fb), text, html, replyTo: fb.email || undefined, as: "feedback" } });
+    if (!testRun(d.cfg, undefined, fb.email)) await alertNeon1(d, { severity: "info", title: `New feedback: ${fb.kind}`, text: `About ${fb.where}. It is in your email.`, source: "feedback", to: [d.cfg.feedbackTo ?? CONTACT_TO], mail: { subject: feedbackSubject(fb), text, html, replyTo: fb.email || undefined, as: "feedback" } });
     return c.json({ ok: true, ref });
   });
 }

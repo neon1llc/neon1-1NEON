@@ -117,7 +117,7 @@ export interface Texter {
 }
 
 
-/** What neon1's alert service is asked to send. The title and text reach third parties (push, text), so they never name a client or quote one; any detail rides in `email`, which only neon1's own addresses receive */
+/** What neon1's alert service is asked to send. The title and text reach third parties (push, text), so they say who and what but never quote anyone's message; the rest rides in `email`, which only neon1's own addresses receive */
 export interface NotifyRequest {
   severity: "critical" | "important" | "info";
   title: string;

@@ -2,6 +2,7 @@
 // message to neon1, with the sender as Reply-To. It mails only neon1's own inbox, never the address a
 // visitor types, so it can't be used to send mail to anyone else. A hidden field catches simple bots,
 // and counters cap messages per sender each hour and in total each day. The counters expire after a day.
+import { testRun } from "../dev-guard.ts";
 import { DEFAULT_TIME_ZONE, FOUND_KEYS, foundLabel, messageProblem, MIN_TEXT } from "@1neon/domain";
 import { emailProblem, failFields, nameProblem, textProblem, type FieldProblems } from "../lib/vet.ts";
 import { z } from "zod";
@@ -111,7 +112,7 @@ export function contactRoutes(app: App, k: Kit) {
       zone: DEFAULT_TIME_ZONE, // goes to neon1, so the sent time reads in neon1's zone
     });
     // From "neon1 Reach" (the website's contact form); dev's mailer marks the sender name itself
-    await alertNeon1(d, { severity: "important", title: "New contact message", text: "Someone wrote through the contact form.", source: "contact-form", to: [CONTACT_TO], mail: { subject: contactSubject({ name: m.name, company: m.company }), text, html, replyTo: m.email, as: "requests" } });
+    if (!testRun(d.cfg, undefined, m.email)) await alertNeon1(d, { severity: "important", title: `Contact: ${m.company || m.name}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: contactSubject({ name: m.name, company: m.company }), text, html, replyTo: m.email, as: "requests" } });
     return c.json({ ok: true });
   });
 }

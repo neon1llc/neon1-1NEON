@@ -1,6 +1,7 @@
 // apps/api/src/sms-text.test.ts - What a notice text says, and what it leaves out.
 import { describe, expect, it } from "vitest";
-import { testActor, textNotice, textSummary } from "./sms.ts";
+import { testActor } from "./dev-guard.ts";
+import { textNotice, textSummary } from "./sms.ts";
 
 
 describe("text notices", () => {

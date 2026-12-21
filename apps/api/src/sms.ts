@@ -140,13 +140,6 @@ export async function shortCode(id: string) {
 }
 
 
-// Dev's automation signs in as these inboxes and their plus-aliases, the list infra/envs/dev gives Cognito
-const TEST_ACTOR = /^(neon1llc\.test|neon1\.test|neon1llc)(\+[^@]*)?@gmail\.com$|@example\.(com|org|net)$/i;
-
-/** Whether a dev event came from automation, which never texts anyone */
-export const testActor = (email: string | undefined) => TEST_ACTOR.test(email ?? "");
-
-
 /** The verification text */
 export function codeText(code: string) {
   return `1NEON code: ${code}. It expires in 10 minutes. If you didn't ask for it, ignore this text. Reply STOP to opt out.`;

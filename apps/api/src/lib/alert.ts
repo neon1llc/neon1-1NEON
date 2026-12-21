@@ -1,6 +1,7 @@
 // apps/api/src/lib/alert.ts - How mail that only neon1 receives (the contact form, bug and feedback reports, assessment
 // and call requests, chat alerts) leaves the API: through neon1's alert service when one is set up, else straight
-// out, as before. The service adds a phone push by severity; its title and text never name a client.
+// out, as before. The service adds a phone push by severity; its title and text say who,
+// which organization, and what, with a link, and never carry anyone's message.
 import type { Deps } from "./kit.ts";
 import type { SenderKind } from "../mail.ts";
 import type { Attachment } from "./mime.ts";
@@ -9,7 +10,7 @@ import type { Attachment } from "./mime.ts";
 /** One alert to neon1: what its email says, who gets it, and how loud it is */
 export interface Alert {
   severity: "important" | "info";
-  // Words for the phone push: no client or sender names, no message text
+  // Words for the phone push: who and what, never anyone's message text
   title: string;
   text: string;
   source: string;

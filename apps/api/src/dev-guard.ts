@@ -27,6 +27,16 @@ export function neon1Only(cfg: Pick<Config, "operatorEmails">, email: string) {
 }
 
 
+/** Dev's automation: its inboxes and their plus-aliases, operators' plus-aliases, and made-up domains */
+export function testActor(email: string | undefined) {
+  const e = (email ?? "").trim().toLowerCase();
+  return TEST_INBOXES.includes(e.replace(/\+[^@]*@/, "@")) || /^neon1llc\+[^@]*@gmail\.com$|@example\.(com|org|net)$/.test(e);
+}
+
+/** A test run, which never alerts neon1: a test organization anywhere, or dev's automation acting */
+export const testRun = (cfg: Pick<Config, "env">, tenant?: { test?: boolean }, email?: string) => Boolean(tenant?.test) || (isDev(cfg) && testActor(email));
+
+
 /** One log line for what dev held back; the domain only, never the address */
 function held(what: string, email: string) {
   console.log(JSON.stringify({ level: "info", message: `dev: ${what} held back`, domain: email.split("@")[1] ?? "" }));

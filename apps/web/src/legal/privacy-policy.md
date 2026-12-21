@@ -99,6 +99,7 @@ I use a small number of service providers, all based in the United States, each 
 | Provider | What it does for neon1 | What it receives |
 |---|---|---|
 | Amazon Web Services | Hosts the website, the portal, and Neo; stores portal data and files; scans uploads; handles sign-in; sends emails and texts; runs Neo's and Trin's models (Amazon Bedrock) | Everything in the portal, website requests, contact form messages on their way to me, and questions sent to Neo |
+| Pushover | Delivers alerts to my phone | Your name, your organization's name, and what kind of request or project it concerns, never your message |
 | Stripe | Takes online payments | Your payment details, which you enter on Stripe's page, plus the amount, invoice number, a short description, and your email address |
 | Google (Google Workspace) | My business email and calendar | Emails you send me, contact form messages, and bookings |
 | Calendly | Booking calls from the website | What you enter when you book |

@@ -17,8 +17,9 @@ import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
 import { alertNeon1 } from "./lib/alert.ts";
+import { testRun } from "./dev-guard.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "./lib/chatmail.ts";
-import { smsReady, smsSendAllowed, textNotice, shortCode, testActor, welcomeText, confirmedText, isOptOut } from "./sms.ts";
+import { smsReady, smsSendAllowed, textNotice, shortCode, welcomeText, confirmedText, isOptOut } from "./sms.ts";
 import { keys, type Repo } from "./store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "./store/types.ts";
 import { optionsEmail } from "./routes/reminders.ts";
@@ -295,8 +296,9 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const quick = key && e.action.startsWith("proposal.") ? (await io(repo.listProjects(e.tenantId))).some((p) => p.key === key && isQuickFix(p)) : false;
   const summary = noticeSummary(e.summary, quick);
   const targets: Target[] = [];
-  // Test runs never text: not about their own events on dev, and not to neon1 about a test organization
-  const automated = cfg.env === "dev" && testActor(actor?.email);
+  // A test run alerts nobody at neon1, and on dev its events text nobody
+  const tested = testRun(cfg, tenant, actor?.email);
+  const automated = testRun(cfg, undefined, actor?.email);
   const path = `/t/${await shortCode(e.id)}`;
   const who = e.actorId === "stripe" || e.actorId === "system" ? undefined : actor?.name || undefined;
   const text = textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary, by: who, link: `${cfg.publicUrl}/1NEON${path}` });
@@ -343,7 +345,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
     // A project message carries its words and a Reply-To of this person's own, so answering the email posts back
     if (e.action === "message.created" && wants(u.notify, e.action, "email")) {
       // As with every notice, a test organization's messages stay out of neon1's inbox
-      if (tenant?.test && cfg.operatorEmails.includes(u.email.toLowerCase())) continue;
+      if (tested && cfg.operatorEmails.includes(u.email.toLowerCase())) continue;
       const project = key ? (await io(repo.listProjects(e.tenantId))).find((p) => p.key === key) : undefined;
       const msg = project ? (await io(repo.listComments(e.tenantId, project.id, THREAD))).find((c) => c.id === e.target) : undefined;
       if (project && msg) {
@@ -355,8 +357,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       const operator = cfg.operatorEmails.includes(u.email.toLowerCase());
       // neon1 already got the request itself, with the person as Reply-To (routes/requests.ts)
       if (operator && e.action.startsWith("request.")) continue;
-      // A test organization's notices stay out of neon1's inbox
-      if (operator && tenant?.test) continue;
+      // A test run's notices stay out of neon1's inbox
+      if (operator && tested) continue;
       const mail = review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
@@ -371,7 +373,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       targets.push({ key: u.id, channel: "email", send: (signal) => d.mailer.send(u.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as) });
     }
     // Texts only to a verified number the person still has, within the budgets
-    if (d.texter && !automated && !(tenant?.test && cfg.operatorEmails.includes(u.email.toLowerCase())) && smsReady(u, cfg.smsAllowedDestinations) && wants(u.notify, e.action, "sms")) {
+    if (d.texter && !automated && !(tested && cfg.operatorEmails.includes(u.email.toLowerCase())) && smsReady(u, cfg.smsAllowedDestinations) && wants(u.notify, e.action, "sms")) {
       const texter = d.texter;
       targets.push({
         key: u.id,
@@ -416,22 +418,23 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
   }
   const last = recent[recent.length - 1]!;
   if (thread.ownerUnread === 0 || last.from !== "member") return [];
-  const author = await repo.getUser(last.authorId);
+  const [author, tenant] = await Promise.all([repo.getUser(last.authorId), repo.getTenant(p.tenantId)]);
+  if (testRun(cfg, tenant, author?.email)) return [];
   const mail = chatAlertMail({ name: last.authorName, email: author?.email ?? "", org: thread.orgName, free: thread.free, body: last.body, private: Boolean(last.privateWith), replyable: Boolean(d.notifier), unread: thread.ownerUnread, url, at: new Date(last.at) });
   // Through the alert service one call carries the email and the push, and the email gets a signed Reply-To so a reply
-  // from the inbox lands in this chat. The push says nothing of who wrote
+  // from the inbox lands in this chat. The push names who wrote, never what
   if (d.notifier) {
     const notifier = d.notifier;
     return [{
       key: "owner",
       channel: "email",
-      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { severity: "important", title: "1NEON chat", text: `${thread.free ? "A free account" : "A client"} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, replyThread: { kind: "chat", ref: p.tenantId } } }, signal),
+      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { severity: "important", title: `Chat: ${thread.orgName}`, text: `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, replyThread: { kind: "chat", ref: p.tenantId } } }, signal),
     }];
   }
   const targets: Target[] = cfg.operatorEmails.map((to) => ({ key: to, channel: "email" as const, send: (signal: AbortSignal) => d.mailer.send(to, mail.subject, mail.text, mail.html, undefined, signal, undefined, mail.as) }));
   if (d.pusher) {
     const pusher = d.pusher;
-    targets.push({ key: "owner", channel: "push", send: (signal) => pusher.send(`Chat: ${thread.orgName}`, `${thread.free ? "A free account" : "A client"} wrote in 1NEON.`, { url, quiet: !replyOpen(), signal }) });
+    targets.push({ key: "owner", channel: "push", send: (signal) => pusher.send(`Chat: ${thread.orgName}`, `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, { url, quiet: !replyOpen(), signal }) });
   }
   return targets;
 }
@@ -548,6 +551,9 @@ async function chatFlagTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: 
   const [thread, tenant] = await Promise.all([repo.getChat(p.tenantId), repo.getTenant(p.tenantId)]);
   const org = thread ? { name: thread.orgName, slug: thread.orgSlug, free: thread.free } : tenant ? { name: tenant.name, slug: tenant.slug, free: isProspect(tenant) } : undefined;
   if (!org) return [];
+  // A flag names the person in its reason or name, so their address says whether this is a test
+  const who = (await repo.listMembers(p.tenantId)).find((m) => m.name === p.name || m.email === p.name);
+  if (testRun(cfg, tenant, who?.email)) return [];
   const message = p.messageId ? await repo.getChatMessage(p.tenantId, p.messageId) : undefined;
   const url = `${cfg.publicUrl}/1NEON/o/${org.slug}/workspace?chat=1`;
   const mail = chatFlagMail({ name: p.name, org: org.name, free: org.free, reason: p.reason, body: message?.body, url, at: new Date(p.at) });
@@ -555,6 +561,6 @@ async function chatFlagTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: 
   return [{
     key: "owner",
     channel: "email",
-    send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { severity: "important", title: "1NEON chat flagged", text: p.reason, source: "chat", url, quiet: true, to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as } }, signal),
+    send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { severity: "important", title: `Chat flagged: ${org.name}`, text: `${p.name}: ${p.reason}`.replace(/\S+@\S+\.\w+/g, "an address"), source: "chat", url, quiet: true, to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as } }, signal),
   }];
 }

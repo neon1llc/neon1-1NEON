@@ -1,5 +1,5 @@
 // apps/api/src/notify.test.ts - neon1's own alerts through the alert service: the chat alert carries a signed reply
-// thread and a push that names no one, other mail only neon1 receives goes through it, and an emailed reply posts
+// thread and a push that says who without quoting them, other mail only neon1 receives goes through it, and an emailed reply posts
 // into the chat as neon1 only when an operator sent it.
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ChatView } from "@1neon/domain";
@@ -36,18 +36,29 @@ const as = (email: string, path: string, method = "GET", b?: unknown) =>
 
 
 describe("chat alerts through the service", () => {
-  it("sends one notice with the email, a signed reply thread and a push that names no one", async () => {
+  it("sends one notice with the email, a signed reply thread and a push that quotes no one", async () => {
     await as(PRIYA, `/t/${s.acme.id}/chat`, "POST", { text: "Can you look at the restore results?" });
     expect(notifier.sent).toHaveLength(1);
     const n = notifier.sent[0]!;
     expect(n).toMatchObject({ severity: "important", source: "chat", email: { to: [OP], as: "reach", replyThread: { kind: "chat", ref: s.acme.id } } });
     expect(n.email!.text).toContain("restore results");
     expect(n.email!.text).toContain("Reply to this email");
-    // What reaches the push provider names no client and quotes no one
-    expect(`${n.title} ${n.text}`).not.toMatch(/Harborline|Priya|restore/);
+    // What reaches the push provider says who and which organization, and quotes no one
+    expect(n.title).toBe("Chat: Harborline Outfitters");
+    expect(n.text).toContain("Priya");
+    expect(`${n.title} ${n.text}`).not.toMatch(/restore/);
     // Nothing is also sent directly
     expect(mailer.sent.filter((m) => m.to === OP)).toHaveLength(0);
     expect(pusher.sent).toHaveLength(0);
+  });
+
+  it("alerts nobody about a test organization", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
+    await as(PRIYA, `/t/${s.acme.id}/chat`, "POST", { text: "Scenario replay." });
+    expect(notifier.sent).toHaveLength(0);
+    expect(pusher.sent).toHaveLength(0);
+    expect(mailer.sent.filter((m) => m.to === OP)).toHaveLength(0);
   });
 });
 

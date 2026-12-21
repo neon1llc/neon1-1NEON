@@ -10,6 +10,7 @@
 // here deletes a screenshot. The report itself is the email: a report with screenshots waits in the table, at
 // most 15 minutes, until each is scanned clean, then goes out with them attached (a scheduled pass does this once a
 // minute), and the waiting rows are removed. Otherwise the table keeps counters and a two-hour upload session.
+import { testRun } from "../dev-guard.ts";
 import { messageProblem } from "@1neon/domain";
 import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
@@ -195,7 +196,7 @@ async function deliver(d: Pick<Deps, "mailer" | "pusher" | "notifier" | "cfg">, 
   const attach: Attachment[] = files.map((f, i) => ({ ...f, cid: `shot${i + 1}@neon1` }));
   const shots: Shot[] = attach.map((a) => ({ name: a.name, type: a.type, size: a.bytes.length, cid: a.cid! }));
   const { text, html } = bugMail(r, shots, notes);
-  await alertNeon1(d, { severity: "info", title: "New bug report", text: "A bug report arrived.", source: "bug-report", to: [d.cfg.bugTo ?? CONTACT_TO], mail: { subject: bugSubject(r), text, html, replyTo: r.email || undefined, as: "bugs", attachments: attach } });
+  if (!testRun(d.cfg, undefined, r.email)) await alertNeon1(d, { severity: "info", title: "New bug report", text: `${r.email ? "A visitor who left an email" : "A visitor"} reported a bug. It is in your email.`, source: "bug-report", to: [d.cfg.bugTo ?? CONTACT_TO], mail: { subject: bugSubject(r), text, html, replyTo: r.email || undefined, as: "bugs", attachments: attach } });
 }
 
 /**
