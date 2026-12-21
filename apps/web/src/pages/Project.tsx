@@ -529,6 +529,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   // A closed project's header says so; its health stops being a live assessment
   const ended = isClosed(stagesFor(org, p), p.stageId);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
+  // With no project roles set, the members who last changed its work, most recent first
+  const took = [...new Set([...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((i) => i.updatedBy))].filter((id) => names.has(id)).slice(0, 8);
 
   // Save project fields against `version`; a 409 opens the conflict dialog with the newer version
   const save = async (version: number, patch: Record<string, unknown>) => {
@@ -684,7 +686,18 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         <section className="card" id="people">
           <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
           {!isBench(p) && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
-          {p.people.length === 0 ? <p className="muted small">No one on this project yet.</p> : (
+          {p.people.length === 0 ? (took.length === 0 ? <p className="muted small">No one on this project yet.</p> : <>
+            {/* No roles set: who has worked on it, as GitHub lists an issue's participants */}
+            <div className="rows rows-people">
+              {took.map((id) => (
+                <div className="row" key={id}>
+                  <Avatar id={id} name={names.get(id)!} />
+                  <span>{names.get(id)}</span>
+                  <span className="s">Took part</span>
+                </div>
+              ))}
+            </div>
+          </>) : (
             <div className="rows rows-people">
               {p.people.map((x) => (
                 <div className="row" key={x.userId}>
