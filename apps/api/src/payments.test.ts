@@ -18,7 +18,7 @@ describe("Stripe Checkout", () => {
       return new Response(JSON.stringify({ id: "cs_1", url: "https://checkout.stripe.com/c/1" }));
     });
     expect(await new StripePayments("sk_x", "whsec_x").checkout(REQ as never)).toEqual({ id: "cs_1", url: "https://checkout.stripe.com/c/1" });
-    expect(sent[0]!.getAll("payment_method_types[]")).toEqual(["us_bank_account", "card"]);
+    expect(sent[0]!.getAll("allowed_payment_method_types[]")).toEqual(["us_bank_account", "card"]);
     expect(sent[0]!.get("payment_intent_data[statement_descriptor_suffix]")).toBe("INV003901");
   });
 
@@ -27,11 +27,11 @@ describe("Stripe Checkout", () => {
     vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
       sent.push(init.body as URLSearchParams);
       return sent.length === 1
-        ? new Response(JSON.stringify({ error: { message: "The payment method type \"us_bank_account\" is invalid." } }), { status: 400 })
+        ? new Response(JSON.stringify({ error: { message: "Invalid allowed_payment_method_types[0]: must be one of card, us_bank_account, or link" } }), { status: 400 })
         : new Response(JSON.stringify({ id: "cs_2", url: "https://checkout.stripe.com/c/2" }));
     });
     expect((await new StripePayments("sk_x", "whsec_x").checkout(REQ as never)).id).toBe("cs_2");
-    expect(sent[1]!.getAll("payment_method_types[]")).toEqual(["card"]);
+    expect(sent[1]!.getAll("allowed_payment_method_types[]")).toEqual(["card"]);
   });
 
   it("doesn't retry other failures", async () => {

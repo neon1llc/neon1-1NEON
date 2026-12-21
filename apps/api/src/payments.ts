@@ -105,7 +105,8 @@ export class StripePayments implements Payments {
   private async session(r: CheckoutRequest, methods: string[]) {
     const f = new URLSearchParams();
     f.set("mode", "payment");
-    for (const m of methods) f.append("payment_method_types[]", m);
+    // Stripe dropped payment_method_types for Checkout Sessions in API 2026-09-30; allowed_ limits the dashboard defaults
+    for (const m of methods) f.append("allowed_payment_method_types[]", m);
     f.set("line_items[0][quantity]", "1");
     f.set("line_items[0][price_data][currency]", "usd");
     f.set("line_items[0][price_data][unit_amount]", String(r.amountCents));
