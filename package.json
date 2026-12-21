@@ -17,7 +17,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run typecheck && npm run test && npm run build",
+    "check": "npm run typecheck && npm run test && npm run build && node scripts/check-prod-build.mjs",
     "a11y": "node a11y/portal.mjs",
     "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
     "layout": "node layout/check.mjs",

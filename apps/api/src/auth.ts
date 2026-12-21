@@ -46,7 +46,8 @@ export interface Verified {
 
 
 // The ways a sign-in can finish
-export type Method = "passkey" | "code" | "totp" | "hosted";
+// "machine" is dev automation (machine.ts), which no production build contains
+export type Method = "passkey" | "code" | "totp" | "hosted" | "machine";
 
 
 // A verified caller: the Cognito subject, plus the email when the ID token supplied it
@@ -127,6 +128,17 @@ export class CognitoAuth {
     // The renewed access cookie is session-only, like the first; Remember me rides on the refresh cookie alone
     setCookie(c, COOKIE.access, tokens.access_token, this.sessionOnly());
     return { sub: p.sub, jti: p.origin_jti as string | undefined };
+  }
+
+  /** The pool's API client and app client, for sign-in steps kept outside this class (machine.ts) */
+  get cognito() {
+    return { idp: this.idp, clientId: this.cfg.clientId };
+  }
+
+  /** Sets the session cookies from a finished Cognito sign-in, as the on-page steps do */
+  adopt(c: Context, method: Method, r: AuthenticationResultType, remember = true) {
+    setCookie(c, COOKIE.remember, remember ? "1" : "0", this.cookieOpts(300));
+    return this.finish(c, method, r.AccessToken, r.IdToken, r.RefreshToken);
   }
 
   /** The caller's current access token, for Cognito calls made on their behalf (passkeys) */

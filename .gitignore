@@ -10,6 +10,7 @@ dist-layout/
 .terraform/
 *.tfstate*
 infra/**/.placeholder-*.zip
+infra/**/.machine-auth.zip
 
 # Screenshots the walkthrough check leaves when a run fails
 walkthrough-failure-*.png

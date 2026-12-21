@@ -14,6 +14,8 @@ export default defineConfig({
   // Asset URLs and the router both live under /1NEON/ on neon1.tech
   base: "/1NEON/",
   plugins: [react()],
+  // The demo engine bundles the API's routes; dev machine sign-in (apps/api/src/machine.ts) never belongs in a browser
+  define: { "process.env.MACHINE_SIGNIN": JSON.stringify("") },
   // Same-origin in dev too: the API proxy keeps cookies and paths identical to production
   // The site's shared files come from the site, as they do in production
   server: {

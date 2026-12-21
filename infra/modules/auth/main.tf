@@ -13,6 +13,11 @@ variable "ses_identity_arn" { type = string }
 variable "ses_configuration_set" { type = string }
 variable "mail_from" { type = string }
 variable "pre_sign_up_arn" { type = string }
+variable "machine_auth_arn" {
+  description = "Dev only: the machine sign-in function (modules/machine-auth). Empty keeps CUSTOM_AUTH off entirely."
+  type        = string
+  default     = ""
+}
 variable "google_client_id" {
   type    = string
   default = ""
@@ -82,6 +87,10 @@ resource "aws_cognito_user_pool" "main" {
   lambda_config {
     pre_sign_up    = var.pre_sign_up_arn
     custom_message = var.pre_sign_up_arn
+    # Dev only: the machine sign-in challenge; null everywhere else
+    define_auth_challenge          = var.machine_auth_arn != "" ? var.machine_auth_arn : null
+    create_auth_challenge          = var.machine_auth_arn != "" ? var.machine_auth_arn : null
+    verify_auth_challenge_response = var.machine_auth_arn != "" ? var.machine_auth_arn : null
   }
 
   # An email change takes effect only after the new address is verified
@@ -127,9 +136,10 @@ resource "aws_cognito_user_pool_client" "web" {
   callback_urls                        = ["${var.public_url}/1NEON/api/auth/callback"]
   logout_urls                          = ["${var.public_url}/1NEON/"]
   supported_identity_providers         = concat(["COGNITO"], aws_cognito_identity_provider.google[*].provider_name)
-  explicit_auth_flows                  = ["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
-  prevent_user_existence_errors        = "ENABLED"
-  enable_token_revocation              = true
+  # CUSTOM_AUTH only where the dev machine sign-in is wired in
+  explicit_auth_flows           = concat(["ALLOW_USER_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"], var.machine_auth_arn != "" ? ["ALLOW_CUSTOM_AUTH"] : [])
+  prevent_user_existence_errors = "ENABLED"
+  enable_token_revocation       = true
   # Short-lived access and ID tokens; the refresh token keeps people signed in for 30 days
   access_token_validity  = 15
   id_token_validity      = 15
