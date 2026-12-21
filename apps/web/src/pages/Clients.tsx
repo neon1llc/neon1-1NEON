@@ -12,6 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { FilterBar } from "../components/FilterBar.tsx";
+import { ArchivedList, EndDialog } from "../components/Archive.tsx";
 import { RowMenu, type RowAction } from "../components/RowMenu.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
@@ -170,8 +171,7 @@ function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
 
 type Pending =
   | { kind: "access"; mode: "suspend" | "off"; ids: string[]; what: string; person?: { tid: string; userId: string } }
-  | { kind: "tag"; remove?: boolean; ids: string[]; what: string }
-  | { kind: "delete"; row: ClientRow };
+  | { kind: "tag"; remove?: boolean; ids: string[]; what: string };
 
 
 export function Clients() {
@@ -205,7 +205,7 @@ export function Clients() {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [adding, setAdding] = useState(false);
   const [pending, setPending] = useState<Pending>();
-  const [typed, setTyped] = useState("");
+  const [ending, setEnding] = useState<{ mode: "delete" | "reset"; row: ClientRow }>();
   const [person, setPerson] = useState<{ tid: string; userId: string; name: string; org: string }>();
   const [busy, run] = useSubmit();
 
@@ -288,7 +288,6 @@ export function Clients() {
         p.prospect.heldAt
           ? { label: "Stop keeping", run: () => void call(`Stopped keeping ${r.name}`, `/prospects/${r.id}/release`).catch(() => undefined) }
           : { label: "Keep", run: () => void call(`Keeping ${r.name}`, `/prospects/${r.id}/hold`).catch(() => undefined) },
-        { label: "Delete", run: () => { setTyped(""); setPending({ kind: "delete", row: r }); }, danger: true, reason: deleting ? "Being deleted" : undefined },
       );
     } else if (r.kind === "client") {
       acts.push(
@@ -296,6 +295,10 @@ export function Clients() {
         { label: "Make potential", run: () => void downgrade(r) },
       );
     }
+    acts.push(
+      { label: "Reset", run: () => setEnding({ mode: "reset", row: r }), danger: true, reason: deleting ? "Being deleted" : undefined },
+      { label: "Delete", run: () => setEnding({ mode: "delete", row: r }), danger: true, reason: deleting ? "Being deleted" : undefined },
+    );
     return acts;
   };
 
@@ -329,6 +332,7 @@ export function Clients() {
         <button type="button" className="chip" aria-pressed={test} onClick={() => setParam("test", test ? undefined : "1")}>Show test</button>
       </FilterBar>
 
+      <ArchivedList />
       {requests.length > 0 && (
         <section className="card clients-asks" aria-label="Requests">
           <h2 className="card-h">Asked to recommission</h2>
@@ -440,22 +444,7 @@ export function Clients() {
       <AccessDialog open={pending?.kind === "access"} onClose={() => setPending(undefined)} what={pending?.kind === "access" ? pending.what : ""} mode={pending?.kind === "access" ? pending.mode : "suspend"} go={(note, until) => accessGo(pending as Extract<Pending, { kind: "access" }>, note, until)} />
       <TagDialog open={pending?.kind === "tag"} onClose={() => setPending(undefined)} what={pending?.kind === "tag" ? pending.what : ""} remove={pending?.kind === "tag" && pending.remove} known={list.data?.tags ?? []} go={(tags) => tagGo(pending as Extract<Pending, { kind: "tag" }>, tags)} />
       <PersonActivity who={person} onClose={() => setPerson(undefined)} />
-      <Dialog open={pending?.kind === "delete"} onClose={() => setPending(undefined)} label="Delete organization" className="ask">
-        {pending?.kind === "delete" && (
-          <>
-            <h2>Delete {pending.row.name}?</h2>
-            <p>Its people are shut out at once, and its work and files are deleted. This can't be undone.</p>
-            <form onSubmit={(e) => { e.preventDefault(); const r = pending.row; if (typed.trim() !== r.name) return; setPending(undefined); void call((x) => ((x as { deleted?: boolean } | undefined)?.deleted ? `${r.name} is deleted` : `${r.name} is shut out and will be gone within a few minutes`), `/prospects/${r.id}/delete`, { confirm: typed.trim() }).catch(() => undefined); }}>
-              <label htmlFor="del-name">Type its name to delete it</label>
-              <input id="del-name" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={pending.row.name} autoComplete="off" autoFocus />
-              <div className="actions">
-                <button className="btn btn-danger" disabled={typed.trim() !== pending.row.name}>Delete</button>
-                <button type="button" className="btn btn-ghost" onClick={() => setPending(undefined)}>Cancel</button>
-              </div>
-            </form>
-          </>
-        )}
-      </Dialog>
+      {ending && <EndDialog mode={ending.mode} org={{ id: ending.row.id, name: ending.row.name, test: ending.row.kind === "test" }} open onClose={() => setEnding(undefined)} />}
     </>
   );
 }
