@@ -12,7 +12,7 @@ function setup(marked: string[], orgs: { test?: boolean }[]) {
     membershipsOf: async () => orgs.map((_, i) => ({ tenantId: `t${i}`, status: "joined" })),
     getTenant: async (id: string) => orgs[Number(id.slice(1))],
   };
-  const ctx = (jti?: string, path = "/me") => ({ get: () => ({ jti, user: { id: "u1" } }), req: { path } });
+  const ctx = (jti?: string, path = "/me", method = "GET", body: unknown = {}) => ({ get: () => ({ jti, user: { id: "u1" } }), req: { path, method, json: async () => body } });
   return { k: { repo } as never, ctx };
 }
 
@@ -42,5 +42,12 @@ describe("replay exemption", () => {
     expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/t/t1/chat") as never)).toBe(true);
     expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/t/t0/chat") as never)).toBe(false);
     expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/me") as never)).toBe(false);
+  });
+
+  it("lets a machine session make test organizations without counting, and only test ones", async () => {
+    const op = setup(["j1"], [{}]);
+    expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/orgs", "POST", { name: "Case", test: true }) as never)).toBe(true);
+    expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/orgs", "POST", { name: "Case" }) as never)).toBe(false);
+    expect(await replayExempt(op.k, op.ctx("j2", "/1NEON/api/orgs", "POST", { name: "Case", test: true }) as never)).toBe(false);
   });
 });
