@@ -17,6 +17,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import type { Row, WriteOp } from "../store/types.ts";
 import { copyRecords, startPurge } from "./prospects.ts";
+import { writeQuietly } from "../lib/transactions.ts";
 
 
 const ARCHIVE_PK = "ARCHIVE";
@@ -49,8 +50,8 @@ interface ArchiveRow {
 }
 
 
-async function writeAll(k: ArchiveKit, ops: WriteOp[]) {
-  for (let i = 0; i < ops.length; i += 25) await k.repo.table.write(ops.slice(i, i + 25));
+async function writeAll(k: ArchiveKit, ops: WriteOp[], quiet = false) {
+  for (let i = 0; i < ops.length; i += 25) await (quiet ? writeQuietly(k.repo.table, ops.slice(i, i + 25)) : k.repo.table.write(ops.slice(i, i + 25)));
 }
 
 const summary = (a: ArchiveRow, held: boolean): ArchiveSummary => ({
@@ -188,7 +189,8 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     ops.push({ put: r, guard: { create: true } });
     restored++;
   }
-  await writeAll(k, ops);
+  // Restored activity records already sent their notices, so none are queued again
+  await writeAll(k, ops, true);
   const fresh = (await repo.getTenant(tid))!;
   const old = a.meta as Partial<Tenant> | undefined;
   const settings = !a.keep?.settings && old ? Object.fromEntries(SETTINGS.map((f) => [f, old[f]])) : {};

@@ -11,6 +11,12 @@ import type { Deps } from "./kit.ts";
 const rawWrites = new WeakMap<object, (ops: WriteOp[]) => Promise<void>>();
 
 
+/** Write without queueing notices: for putting back rows that already sent theirs (routes/archive.ts restore) */
+export function writeQuietly(table: { write: (ops: WriteOp[]) => Promise<void> }, ops: WriteOp[]) {
+  return (rawWrites.get(table) ?? table.write.bind(table))(ops);
+}
+
+
 /**
  * Wrap the table's write so notifications ride on the audit trail, and return the inline sender.
  *
