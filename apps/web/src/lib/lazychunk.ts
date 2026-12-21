@@ -12,4 +12,4 @@ export function lazyChunk<T extends ComponentType<any>>(load: () => Promise<{ de
 }
 
 /** Whether an error is a screen's code failing to download: only a reload asks for it again */
-export const chunkFailed = (e: unknown) => /Importing a module script failed|dynamically imported module|Loading chunk|Failed to fetch dynamically/i.test(String((e as Error | undefined)?.message ?? e));
+export const chunkFailed = (e: unknown) => /Importing a module script failed|dynamically imported module|Loading chunk|Failed to fetch dynamically|Unable to preload CSS/i.test(String((e as Error | undefined)?.message ?? e));

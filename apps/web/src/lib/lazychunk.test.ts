@@ -5,6 +5,7 @@ describe("chunkFailed", () => {
   it("knows a screen's code failing to download, in each browser's words", () => {
     expect(chunkFailed(new TypeError("Importing a module script failed."))).toBe(true);
     expect(chunkFailed(new TypeError("Failed to fetch dynamically imported module: https://x/a.js"))).toBe(true);
+    expect(chunkFailed(new Error("Unable to preload CSS for /1NEON/assets/WorkView-x.css"))).toBe(true);
     expect(chunkFailed(new Error("Cannot read properties of undefined"))).toBe(false);
   });
 });
