@@ -494,6 +494,14 @@
   function overflow() {
     const wide = document.documentElement;
     if (wide.scrollWidth > wide.clientWidth) note("page-scrolls-sideways", document.body, `${wide.scrollWidth}px of content in ${wide.clientWidth}px`);
+    // Sticky title cells can cover the next column even when the page itself fits
+    for (const decision of all(".wk-sh-title .pl-decision")) {
+      if (!visible(decision)) continue;
+      const cell = rect(decision.closest("th")), label = rect(decision);
+      if (label.left < cell.left - 0.5 || label.right > cell.right + 0.5) {
+        note("past-its-cell", decision, `${r2(Math.max(cell.left - label.left, label.right - cell.right))}px outside the title cell`);
+      }
+    }
     // A part of a wrapping row may not stick out of it sideways (cards and grids pull their heads out on purpose, so they are not
     // held to this). The window-edge test above misses a part that is past its
     // column's edge but still inside the window (a switch 100% wide with a margin, 8px into the gutter)
