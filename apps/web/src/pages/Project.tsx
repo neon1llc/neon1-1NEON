@@ -265,8 +265,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
         {!h.empty && (
           <dl className="handover-list">
             {(h.agreed || h.changes.length > 0) && <><dt>What changed</dt><dd>{h.agreed && <b>{h.agreed}</b>}{h.agreed && h.changes.length > 0 && ". "}{h.changes.join(", ")}{h.changes.length > 0 && "."}</dd></>}
-            {h.results.length > 0 && <><dt>The result</dt><dd>{h.results.map((r, n) => <span key={r.title}>{n > 0 && "; "}{r.title}: {r.before && r.now ? <>{r.before} to <b>{r.now}</b></> : <b>{r.now ?? r.before}</b>}{r.target && ` (target ${r.target}${r.reached ? ", reached" : ""})`}</span>)}.</dd></>}
-            {h.owners.length > 0 && <><dt>Who owns what</dt><dd>{h.owners.map((o, n) => <span key={o.title}>{n > 0 && "; "}{o.title}: {o.owner ?? "no owner named yet"}</span>)}.</dd></>}
+            {h.results.length > 0 && <><dt>The result</dt><dd>{h.results.map((r, n) => <span key={r.title}>{n > 0 && "; "}{r.title}: {r.before && r.now ? <>{r.before} to <b>{r.now}</b></> : r.now ? <b>{r.now}</b> : <>{r.before} at the start, no reading since</>}{r.target && ` (target ${r.target}${r.reached ? ", reached" : ""})`}</span>)}.</dd></>}
+            {h.owners.length > 0 && <><dt>Who owns what</dt><dd>{[...h.owners.filter((o) => o.owner).map((o) => `${o.title}: ${o.owner}`), ...(h.owners.some((o) => !o.owner) ? [`No owner named yet: ${h.owners.filter((o) => !o.owner).map((o) => o.title).join("; ")}`] : [])].join(". ")}.</dd></>}
             {allSteps > 0 && <><dt>Handover checklist</dt><dd>{doneSteps} of {allSteps} done.</dd></>}
           </dl>
         )}
@@ -462,7 +462,8 @@ function Presence({ edits }: { edits: EditMarker[] }) {
 function InMotion({ project: p, items, base }: { project: Project; items: Item[]; base: string }) {
   const { org } = useOrg();
   const today = clockDay(p, todayIn(org.timeZone));
-  const due = items
+  // A closed project has nothing coming due: its open items wait on the project until it reopens
+  const due = isClosed(stagesFor(org, p), p.stageId) ? [] : items
     .filter((i) => i.dueDate && !isFinished(i.status) && !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase", "update"].includes(i.kind))
     .sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))
     .slice(0, 5);
@@ -525,7 +526,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
   const metrics = items.filter((i) => i.kind === "metric");
   const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
-  const update = items.filter((i) => i.kind === "update").at(-1);
+  // A closed project's header says so; its health stops being a live assessment
+  const ended = isClosed(stagesFor(org, p), p.stageId);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
 
   // Save project fields against `version`; a 409 opens the conflict dialog with the newer version
@@ -624,10 +626,11 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {!editing && decision && <DecisionCard d={decision} names={names} />}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
       </section>
-      {/* Side column: health, dates, latest update, flags, people, measures, project files, and archiving */}
+      {/* Side column: health, dates, flags, people, measures, project files, and archiving */}
       <aside>
         <div className="card stack-tight project-status">
           <h2 className="card-h">Status</h2>
+          {!ended && <>
           <div className="fact-line">
             <span className="small muted">Health</span>
             {canWrite ? (
@@ -642,6 +645,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               ? <>Assessed by {p.assessedBy ? names.get(p.assessedBy) ?? "a former member" : "someone"}, {ago(p.assessedAt)}</>
               : p.health === "not_started" ? "Nobody has assessed health yet." : "Assessed before assessments were recorded."}
           </p>
+          </>}
           {/* The target date: editors change it in place; clearing it leaves the project open-ended */}
           <div className="fact-line">
             <span className="small muted">Target date</span>
@@ -668,7 +672,6 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             </div>
           )}
           {!isBench(p) && running && me.operator && canWrite && !p.archived && workflowsOf(org).length > 1 && <p className="helper">A change moves it to the matching lane.</p>}
-          {update && <div className="small"><span className="muted">Latest update ({ago(update.updatedAt)})</span><br />{update.title}</div>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
           <div className="actions">
             {!p.archived && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>Post an update</Link>}
