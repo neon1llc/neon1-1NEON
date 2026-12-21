@@ -10,6 +10,7 @@ import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { claimSignup } from "./signup.ts";
+import { machineRoutes } from "../machine.ts";
 
 
 export function authRoutes(app: App, k: Kit) {
@@ -28,7 +29,8 @@ export function authRoutes(app: App, k: Kit) {
     // Remember which Cognito identity (email code, passkey, or Google) maps to this person
     await repo.linkSubject(r.sub, uid);
     // Admin actions trust this session only if it signed in with a passkey, and only for a while
-    if (r.jti) await repo.saveSession(r.jti, uid, r.method === "passkey");
+    // A machine sign-in (dev only) proved a 256-bit key, at least as strong as a passkey
+    if (r.jti) await repo.saveSession(r.jti, uid, r.method === "passkey" || r.method === "machine");
     const user = await repo.getUser(uid);
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment
@@ -66,6 +68,10 @@ export function authRoutes(app: App, k: Kit) {
     if (result !== "ok") await d.auth.logout(c);
     return c.json(result === "ok" ? { step: "done" } : { step: result });
   });
+
+  // Dev automation's sign-in. The build writes MACHINE_SIGNIN in as a literal (build.mjs, vite.config.ts), so
+  // every build but dev's folds this to false and drops machine.ts (scripts/check-prod-build.mjs checks)
+  if (process.env.MACHINE_SIGNIN === "1" && isDev(cfg) && d.auth) machineRoutes(app, d.auth, admit);
 
   // Revoke the refresh token, clear cookies, and send the browser to Cognito's logout
   app.post("/auth/logout", async (c) => {

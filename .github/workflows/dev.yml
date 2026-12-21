@@ -54,10 +54,11 @@ jobs:
 
       - run: npm ci
       - run: npm run typecheck
-      # Dev also builds the design prototypes under /1NEON/lab
+      # Dev also builds the design prototypes under /1NEON/lab, and the machine sign-in automation uses
       - run: npm run build
         env:
           VITE_LAB: "1"
+          MACHINE_SIGNIN: "1"
 
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
