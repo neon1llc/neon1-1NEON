@@ -27,6 +27,8 @@ export async function replayExempt(k: Pick<Kit, "repo">, c: Context, tenant?: Pi
   // The account-wide counter runs before the organization is loaded: a request inside one is judged by that one
   const tid = /\/t\/([^/]+)/.exec(c.req.path)?.[1];
   if (tid) return (await k.repo.getTenant(tid))?.test === true;
+  // Making an organization: judged by the one it makes, which must be a test one (the route reads the same body)
+  if (c.req.method === "POST" && /\/orgs$/.test(c.req.path)) return ((await c.req.json().catch(() => ({}))) as { test?: unknown }).test === true;
   const uid = (c.get("who") as { user: { id: string } }).user.id;
   const active = (await k.repo.membershipsOf(uid)).filter((m) => m.status !== "deactivated");
   if (!active.length) return false;
