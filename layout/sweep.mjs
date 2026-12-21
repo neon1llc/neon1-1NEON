@@ -123,7 +123,17 @@ async function filters(screen) {
       const choices = (label) => page.locator(`select[aria-label="${label}"]`).evaluateAll((s) => s.flatMap((x) => [...x.options].filter((o) => !o.hidden).map((o) => o.value)));
       // Safari allows 100 changes of address in 10 seconds, and a filter is kept in the address
       const set = {};
-      const pick = async (label, value) => { if (set[label] === value) return; set[label] = value; await page.locator(`select[aria-label="${label}"]`).first().selectOption(value); if (SCREENS[screen].engine.name() === "webkit" && label !== "Sort by") await page.waitForTimeout(105); };
+      const pick = async (label, value) => {
+        if (set[label] === value) return;
+        await page.locator(`select[aria-label="${label}"]`).first().selectOption(value);
+        // Router transitions may commit after the native select changes; wait for its rendered filter mark
+        await page.waitForFunction(([label, value]) => {
+          const select = document.querySelector(`select[aria-label="${label}"]`);
+          return select?.value === value && select.hasAttribute("data-on") === (value !== (label === "Sort by" ? "stage" : "all"));
+        }, [label, value], { timeout: 5000 });
+        set[label] = value;
+        if (SCREENS[screen].engine.name() === "webkit" && label !== "Sort by") await page.waitForTimeout(105);
+      };
       const check = async (where) => {
         await frame(page); states++;
         const got = await page.evaluate(read);
