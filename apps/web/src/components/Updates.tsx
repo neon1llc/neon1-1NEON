@@ -34,6 +34,17 @@ const withoutName = (summary: string, by: string) => {
 };
 
 
+/** Runs of FOLD_AT or more changes in a row become one entry; shorter runs stay as they are */
+const FOLD_AT = 4;
+function foldRuns<T extends { type: string; id: string; at: string }>(entries: T[]): (T | { run: (T & { type: "event" })[] })[] {
+  const out: (T | { run: (T & { type: "event" })[] })[] = [];
+  let run: (T & { type: "event" })[] = [];
+  const flush = () => { if (run.length >= FOLD_AT) out.push({ run }); else out.push(...run); run = []; };
+  for (const e of entries) { if (e.type === "event") run.push(e as T & { type: "event" }); else { flush(); out.push(e); } }
+  flush();
+  return out;
+}
+
 export function UpdatesLens({ project: p, base }: { project: Project; base: string }) {
   const { org, canWrite, mayOn } = useOrg();
   const toast = useToast();
@@ -88,6 +99,8 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
   // An item's comment opens that item on its layer's tab
   const itemLink = (id: string, kind: string) => `${base}/${layerSlug(KIND_LAYER[kind as ItemKind] ?? "needs")}#item-${id}`;
 
+  type Change = Extract<NonNullable<typeof stream.data>["entries"][number], { type: "event" }>;
+  const line = (x: Change) => <><span>{x.by && <b>{x.by}</b>} {withoutName(x.summary, x.by)}</span><time dateTime={x.at}>{ago(x.at)}</time></>;
   return (
     <section className="lens-updates" aria-label="Updates">
       {/* Anyone who may comment may write here, viewers included, as on an item */}
@@ -109,9 +122,19 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
       {gate([stream], { compact: true, what: "Loading updates…" })}
       {stream.data && stream.data.entries.length === 0 && <p className="empty-line">No updates yet. Write the first one.</p>}
       <ol className="stream">
-        {stream.data?.entries.map((e) => {
+        {foldRuns(stream.data?.entries ?? []).map((e) => {
+          // A long run of field and status changes folds to one line, so comments and updates stay readable
+          // (GitHub and Linear fold system events the same way)
+          if ("run" in e) return (
+            <li key={e.run[0]!.id} className="s-event s-fold">
+              <details>
+                <summary>{e.run.length} changes<time dateTime={e.run[0]!.at}>{ago(e.run[0]!.at)}</time></summary>
+                <ol className="stream">{e.run.map((x) => <li key={x.id} className="s-event">{line(x)}</li>)}</ol>
+              </details>
+            </li>
+          );
           if (e.type === "event") return (
-            <li key={e.id} className="s-event"><span>{e.by && <b>{e.by}</b>} {withoutName(e.summary, e.by)}</span><time dateTime={e.at}>{ago(e.at)}</time></li>
+            <li key={e.id} className="s-event">{line(e)}</li>
           );
           return (
             <li key={e.id} className={`s-${e.type}`}>

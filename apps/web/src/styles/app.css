@@ -3639,6 +3639,10 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .stream .s-message .s-body, .stream .s-update .s-body { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
 .stream .s-event { grid-template-columns: minmax(0, 1fr) auto; padding-left: calc(28px + var(--sp-3)); color: var(--muted); font-size: var(--fs-sm); }
 .stream .s-event b { color: var(--text); font-weight: 600; }
+.stream .s-fold { display: block; }
+.stream .s-fold summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+.stream .s-fold > details > .stream { margin-top: var(--sp-2); gap: var(--sp-2); }
+.stream .s-fold > details > .stream > .s-event { padding-left: 0; }
 .stream time { white-space: nowrap; }
 
 /* The project page reads as a document: one card at a reading measure */
