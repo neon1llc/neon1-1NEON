@@ -30,15 +30,15 @@ Anyone can make a free account from neon1.tech to describe their projects' needs
 - **Who sees it.** Only you and I see what you put in a free account.
 - **Quiet accounts.** I may email you to check in, and send a final notice, before an account with no changes is deleted along with its projects and files, on the schedule in the [privacy policy](https://neon1.tech/1NEON/privacy). Working together, or my telling you I'm keeping it, stops the deletion. **Keep it** on Home extends the date once. You can sign up again any time.
 - **Becoming a client.** If we agree to work together, I convert your account into a client account. Your content stays, and these terms' client sections apply.
-- **Suspension.** I may pause or delete a free account that breaks these terms, looks automated, or puts the portal or others at risk, without notice where security requires it. A suspended account isn't deleted on that schedule. It waits until I've reviewed it.
+- **Suspension.** I may pause, turn off, or delete a free account that breaks these terms, looks automated, or puts the portal or others at risk, without notice where security requires it. A suspended account isn't deleted on that schedule. It waits until I've reviewed it.
 
 ## 4. Availability and changes
 
-I work to keep the portal available and secure, but it's provided "as is" and may sometimes be unavailable for maintenance or reasons beyond my control. I may improve or change the portal. If a change materially reduces what you can do, I'll tell you first. Any service levels are set out in your project or care agreement.
+I work to keep the portal available and secure, but it's provided "as is" and may sometimes be unavailable or read only for maintenance or reasons beyond my control. I may improve or change the portal. If a change materially reduces what you can do, I'll tell you first. Any service levels are set out in your project or care agreement.
 
 ## 5. Ending access
 
-Your organization can stop using 1NEON at any time, and anyone with a free account can ask me to delete it. An admin can download all of its data from Settings (Download everything) at any time, or ask me for it. neon1 keeps access to your organization while work is under way; once every project is closed, an admin can remove that access from People, and give it back later. I may suspend an account that breaks these terms or puts others at risk, and I'll tell you why unless the law or a security reason prevents it. Data is retained and deleted as described in the [privacy policy](https://neon1.tech/1NEON/privacy).
+Your organization can stop using 1NEON at any time, and anyone with a free account can ask me to delete it. An admin can download all of its data from Settings (Download everything) at any time, or ask me for it. neon1 keeps access to your organization while work is under way; once every project is closed, an admin can remove that access from People, and give it back later. I may suspend or turn off an account that breaks these terms or puts others at risk, and I'll tell you why unless the law or a security reason prevents it. Data is retained and deleted as described in the [privacy policy](https://neon1.tech/1NEON/privacy).
 
 ## 6. Liability
 
