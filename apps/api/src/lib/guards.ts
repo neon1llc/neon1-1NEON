@@ -9,6 +9,7 @@ import type { Context } from "hono";
 import { fail, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
 import type { WriteOp } from "../store/types.ts";
+import { replayExempt } from "../replay.ts";
 
 
 // Changes one person may make, for everyone and, tighter, for a prospect's own people
@@ -60,7 +61,8 @@ export function accountGuard(k: Pick<Kit, "repo">) {
   return async (c: Context<Env>, next: () => Promise<void>) => {
     const { user, actor } = who(c);
     if (changes(c)) {
-      await countChange(k, "ALL", user.id, WRITE_LIMITS.everyone);
+      // Dev scenario replays (replay.ts) skip the pacing; the literal drops this from other builds
+      if (!(process.env.MACHINE_SIGNIN === "1" && (await replayExempt(k, c)))) await countChange(k, "ALL", user.id, WRITE_LIMITS.everyone);
       if (COSTLY.some(([m, re]) => m === c.req.method && re.test(c.req.path)) && (await prospectOnly(k, user.id, actor.operator))) {
         fail(403, "prospect_limit", "That opens once we're working together. Email hello@neon1.tech, or keep adding your needs here.");
       }
@@ -88,7 +90,7 @@ export function prospectGuard(k: Pick<Kit, "repo">) {
       // The path after /t/:tid, which the allowlist is written against
       const rest = c.req.path.replace(/^.*?\/t\/[^/]+/, "");
       if (!prospectMay(c.req.method, rest)) fail(403, "prospect_limit", "That opens once we're working together. Email hello@neon1.tech, or keep adding your needs here.");
-      if (changes(c)) await countChange(k, "PROSPECT", user.id, WRITE_LIMITS.prospect);
+      if (changes(c) && !(process.env.MACHINE_SIGNIN === "1" && (await replayExempt(k, c, tenant)))) await countChange(k, "PROSPECT", user.id, WRITE_LIMITS.prospect);
       await next();
       // A real change that landed starts the quiet-prospect clock again (routes/prospects.ts). Marking
       // reading notifications and edit markers don't count

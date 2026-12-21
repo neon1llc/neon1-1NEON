@@ -22,6 +22,7 @@ import { ConflictError } from "../store/types.ts";
 import { requestEmail } from "../emails.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
+import { replayExempt } from "../replay.ts";
 
 
 // What can be asked for, as the email and the activity name it
@@ -217,7 +218,7 @@ export function requestRoutes(app: App, k: Kit) {
     const { list } = await projectsOf(repo, t, prior.history ?? {});
     for (const key of keys) if (!list.some((p) => p.key === key && !p.decided)) fail(400, "projects", `${key} isn't a project waiting for an assessment here.`);
     const hour = Math.floor(at.getTime() / 3_600_000);
-    if ((await repo.table.increment("COUNTER", `REQSAVE#${t.id}#${hour}`, 1, hour * 3600 + 7200)) > SAVES_HOURLY) {
+    if (!(process.env.MACHINE_SIGNIN === "1" && (await replayExempt(k, c, t))) && (await repo.table.increment("COUNTER", `REQSAVE#${t.id}#${hour}`, 1, hour * 3600 + 7200)) > SAVES_HOURLY) {
       fail(429, "too_many", "That's a lot of changes this hour. What's saved is kept. Try again soon.");
     }
     // Written over the row as read, so a save never undoes an email the pass recorded meanwhile; a save

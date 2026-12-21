@@ -176,14 +176,15 @@ export function signupRoutes(app: App, k: Kit) {
 /** The pending sign-up: what they typed, which terms they accepted, and whether this sign-up made the sign-in
  * account (only then may the sweep remove it). Nothing for someone who already has an account. It expires on
  * its own after three days; the code, or dev's machine sign-in (machine.ts), turns it into the prospect */
-export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpBody>, org: string, place: string, who: string) {
+// `test` (dev machine sign-ups only) makes the organization a test one when it is claimed
+export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpBody>, org: string, place: string, who: string, opts: { test?: boolean } = {}) {
   const { repo, d } = k;
   if (await repo.userIdForEmail(b.email)) return;
   const before = await repo.table.get(SIGNUP_PK, b.email);
   const made = (await d.directory.ensureUser(b.email)) === true;
   await repo.table.write([{
     put: {
-      PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who,
+      PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who, ...(opts.test ? { test: true } : {}),
       made: made || Boolean(before?.made), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + 3 * 24 * 3600,
     },
     guard: { always: true },
@@ -232,6 +233,7 @@ export async function claimSignup(k: Pick<Kit, "repo" | "cfg">, email: string): 
     ...(pending.place ? { place: String(pending.place).slice(0, 80) } : {}),
     ...(pending.link ? { link: String(pending.link).slice(0, 200) } : {}),
     status: "active",
+    ...(pending.test === true ? { test: true } : {}),
     stages: DEFAULT_STAGES,
     prospect: { since: ts, terms: String(pending.terms ?? PORTAL_TERMS_EDITION).slice(0, 20), from: pending.from ? String(pending.from).slice(0, 64) : undefined, ...prospectAnswers(pending) },
     version: 1,

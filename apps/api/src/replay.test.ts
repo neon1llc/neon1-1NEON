@@ -1,0 +1,39 @@
+// apps/api/src/replay.test.ts - Which requests may skip pacing limits: machine sessions, in test organizations only.
+
+
+import { describe, expect, it } from "vitest";
+import { machineSessionKey, replayExempt } from "./replay.ts";
+
+
+// A request context holding `jti`, a table with the machine rows in `marked`, and the person's organizations
+function setup(marked: string[], orgs: { test?: boolean }[]) {
+  const repo = {
+    table: { get: async (PK: string, SK: string) => (marked.some((j) => machineSessionKey(j).PK === PK && SK === "MACHINE#") ? { PK, SK } : undefined) },
+    membershipsOf: async () => orgs.map((_, i) => ({ tenantId: `t${i}`, status: "joined" })),
+    getTenant: async (id: string) => orgs[Number(id.slice(1))],
+  };
+  const ctx = (jti?: string) => ({ get: () => ({ jti, user: { id: "u1" } }) });
+  return { k: { repo } as never, ctx };
+}
+
+
+describe("replay exemption", () => {
+  it("lets a machine session skip pacing in a test organization only", async () => {
+    const { k, ctx } = setup(["j1"], [{ test: true }]);
+    expect(await replayExempt(k, ctx("j1") as never, { test: true })).toBe(true);
+    expect(await replayExempt(k, ctx("j1") as never, {})).toBe(false);
+  });
+
+  it("holds any other session to the limits, even in a test organization", async () => {
+    const { k, ctx } = setup(["j1"], [{ test: true }]);
+    expect(await replayExempt(k, ctx("j2") as never, { test: true })).toBe(false);
+    expect(await replayExempt(k, ctx(undefined) as never, { test: true })).toBe(false);
+  });
+
+  it("skips the account-wide counter only when every organization is a test one", async () => {
+    const all = setup(["j1"], [{ test: true }, { test: true }]);
+    expect(await replayExempt(all.k, all.ctx("j1") as never)).toBe(true);
+    const mixed = setup(["j1"], [{ test: true }, {}]);
+    expect(await replayExempt(mixed.k, mixed.ctx("j1") as never)).toBe(false);
+  });
+});

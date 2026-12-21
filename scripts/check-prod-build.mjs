@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 
 // Strings only machine sign-in code contains (the AWS SDK itself names CUSTOM_AUTH, so that can't be one)
-const MARKERS = ["/auth/machine", "machine_refused", "machine-signin", "/dev/mail", "DEVMAIL#"];
+const MARKERS = ["/auth/machine", "machine_refused", "machine-signin", "/dev/mail", "DEVMAIL#", "MACHINE#"];
 // What ships to production, and the production stack with every module it can reach
 const BUILDS = ["apps/api/dist", "apps/web/dist"];
 const PROD_STACK = ["infra/envs/prod"];
