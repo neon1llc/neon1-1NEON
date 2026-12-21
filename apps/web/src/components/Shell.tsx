@@ -5,7 +5,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
-import { menuArrows } from "../lib/menukeys.ts";
+import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
 import { type Action, actionOn, allowed, isOwnOrg, mayNameDecider, menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
@@ -655,13 +655,9 @@ export function useTopBar(node: ReactNode, deps: unknown[]) {
 /** One menu entry: its icon box and label line up with every other entry; picking it closes the full menu */
 function Item({ to, icon, label, sub, end, tour }: { to: string; icon: ReactNode; label: string; sub?: string; end?: boolean; tour?: string }) {
   return (
-    <li>
-      <NavLink to={to} end={end} title={sub ? `${label}: ${sub}` : label} data-tour={tour}>
-        {icon}
-        {/* A layer's plain subtitle rides on the same row, so every row keeps its height */}
-        <span className="lbl">{label}{sub && <small className="sub"><span className="sr">, </span>{sub}</small>}</span>
-      </NavLink>
-    </li>
+    <MenuRow asChild icon={icon} title={sub ? `${label}: ${sub}` : label} label={<>{label}{/* A layer's plain subtitle rides on the same row, so every row keeps its height */}{sub && <small className="sub"><span className="sr">, </span>{sub}</small>}</>}>
+      <NavLink to={to} end={end} data-tour={tour} />
+    </MenuRow>
   );
 }
 
@@ -1040,24 +1036,22 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // Home: the organization's Home, All clients' board for an operator there, or the app's landing
   const home = navOrg ? `${base}/workspace` : all ? "/all/workflow" : "/";
   return (
-    <div className={`shell${mini ? " mini" : ""}`}>
+    <Shell mini={mini}>
       {/* First stop for the keyboard: straight to the page, past the menu and top bar. Focus moves in
           code, so the address never gains a #main that pages would read as a link to an item */}
-      <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to content</a>
+      <SkipLink />
       {IN_DEMO && !IN_LIVE && <DemoBar />}
       {/* Scrim behind the full menu; a tap outside closes it */}
-      {(open || scrimVisible) && <div className={`scrim${open ? "" : " closing"}`} onClick={shut} aria-hidden="true" />}
+      {(open || scrimVisible) && <Scrim open={open} onClose={shut} />}
       {/* Start the drawer's exit on the selecting tap, before the route commits; modifier clicks keep this tab open */}
-      <aside ref={side} onClickCapture={(event) => {
+      <Side ref={side} onClickCapture={(event) => {
         const target = event.target;
         const link = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
         if (open && link && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && link.target !== "_blank") shut();
       }} onTransitionEnd={(event) => {
         if (!open && event.target === event.currentTarget && ["width", "transform", "clip-path"].includes(event.propertyName)) setScrimVisible(false);
-      }} onKeyDown={menuArrows} className={`side${open ? " open" : ""}${leaving ? " leaving" : ""}`} aria-label="Menu" inert={tucked}>
-        {/* The mark and name lead Home, from the open menu and the Mini rail alike. It sits exactly where
-            the top bar's own mark sits, so opening the menu covers one with the other */}
-        <div className="side-head">
+      }} open={open} leaving={leaving} inert={tucked}
+        head={<>
           <Link className="brand" to={home} onClick={shut} title="Home" aria-label="1NEON, Home">
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
@@ -1065,41 +1059,15 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           {/* The way out, then the light or dark switch at the row's end (in line with the look switch below): a round control the
               toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
           {open && <span className="head-acts"><SignOutButton /><MenuThemeControls theme={me.user.theme} kind="mode" /></span>}
-        </div>
-        {/* Edge to edge, exactly on the top bar's bottom edge: the mark row above is the top bar's own height */}
-        <div className="edge edge-top" aria-hidden="true" />
-        <div className="side-scroll" ref={scroller} onScroll={keepRail}>
-        {/* Organization: the full chooser when there's room for labels, its initials otherwise */}
+        </>}
+        switcher={<>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
         <button className="org-mini" type="button" onClick={() => setOpen(true)} title={all ? "All clients" : navOrg?.name ?? "Choose an organization"}>
           <span className={all ? "ico three" : "ico"}>{all ? "All" : navOrg ? initials(navOrg.name) : "?"}</span>
           <span className="lbl">{all ? "All clients" : navOrg?.name ?? "Organizations"}</span>
         </button>
-        {/* Organization pages get the main places and the four layers; All clients gets only its board */}
-        {(navOrg || all) && <ul className="nav">
-          {navOrg ? (
-            <>
-              <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
-              <Item to={`${base}/projects`} icon={<Icon name="projects" />} label="Projects" end={false} tour="nav-projects" />
-              <Item to={`${base}/documents`} icon={<Icon name="documents" />} label="Files" tour="nav-files" />
-              <li className="sep"><span className="lbl gl"><span className="gt">Organization</span></span></li>
-              <Item to={`${base}/people`} icon={<Icon name="people" />} label="People" />
-              <Item to={`${base}/settings`} icon={<Icon name="settings" />} label="Settings" />
-            </>
-          ) : (
-            <>
-              <Item to="/all/workflow" icon={<Icon name="projects" />} label="Projects" />
-              <Item to="/all/clients" icon={<Icon name="people" />} label="Clients" />
-              <Item to="/all/settings" icon={<Icon name="settings" />} label="Settings" />
-            </>
-          )}
-        </ul>}
-        {/* Every way to reach neon1, for every account, new ones included */}
-        {/* super is neon1, so All clients has no way to reach it */}
-        {!all && <ul className="nav contact-nav">
-          <li className="sep"><span className="lbl gl"><span className="gt">Account</span></span></li>
-          <Item to="/contact" icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
-        </ul>}
+        </>}
+        foot={<>
         {/* The menu's foot: the signed-in person (their profile; the way out lives in the top row), then under one line the
             links out of 1NEON, the way to say something is broken and the way to say anything else (both in a new tab).
             The account sits at the foot of the menu, where GitHub, Linear, and Slack keep it */}
@@ -1118,9 +1086,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <li><ReportBug kind="feedbackRow" /></li>
           </ul>
         </div>
-        </div>
-        {/* The footer's top border is the edge above its 60px row, aligned with the mobile tab bar */}
-        <div className="menu-footer">
+        </>}
+        footer={<>
           <a className="site-link site-end" href="/" title="neon1.tech">
             {/* The site logo's mark (v5 set), drawn in the theme's accent inside a round border */}
             <span className="ico site-mark" aria-hidden="true">
@@ -1129,19 +1096,42 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="lbl"><Wm /></span>
           </a>
           {open && <MenuThemeControls theme={me.user.theme} kind="family" />}
-        </div>
-      </aside>
+        </>}
+      >
+        {(navOrg || all) && <MenuList>
+          {navOrg ? (
+            <>
+              <Item to={`${base}/workspace`} icon={<Icon name="workspace" />} label="Home" tour="nav-home" />
+              <Item to={`${base}/projects`} icon={<Icon name="projects" />} label="Projects" end={false} tour="nav-projects" />
+              <Item to={`${base}/documents`} icon={<Icon name="documents" />} label="Files" tour="nav-files" />
+              <MenuSep>Organization</MenuSep>
+              <Item to={`${base}/people`} icon={<Icon name="people" />} label="People" />
+              <Item to={`${base}/settings`} icon={<Icon name="settings" />} label="Settings" />
+            </>
+          ) : (
+            <>
+              <Item to="/all/workflow" icon={<Icon name="projects" />} label="Projects" />
+              <Item to="/all/clients" icon={<Icon name="people" />} label="Clients" />
+              <Item to="/all/settings" icon={<Icon name="settings" />} label="Settings" />
+            </>
+          )}
+        </MenuList>}
+        {/* super is neon1, so All clients has no way to reach it */}
+        {!all && <MenuList className="contact-nav">
+          <MenuSep>Account</MenuSep>
+          <Item to="/contact" icon={<Icon name="contact" />} label="Contact neon1" tour="nav-contact" />
+        </MenuList>}
+      </Side>
       <div className="main" inert={behind}>
         {/* 1NEON paused as a whole (components/PauseBar.tsx), then a suspension's banner (components/Suspend.tsx) */}
         <PauseBar operator={me.operator} />
         {banner}
         {/* Top bar: the menu button (always: it costs no room), the page's crumbs, then the page's own buttons, search, and help */}
-        <header className="top">
-          {/* The mark and name, Home's way in, before the menu button; in Mini the rail shows the mark instead */}
-          {!mini && <Link className="top-brand" to={home} title="Home" aria-label="1NEON, Home"><span className="mark-box" aria-hidden="true"><Rings /></span><span className="lbl">1NEON</span></Link>}
-          <button className="icon-btn menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open} aria-label="Menu" title="Menu" data-tour="menu"><MenuIcon size={18} /></button>
-          <div className="crumb">{top}</div>
-          <span className="spacer" />
+        <Top
+          brand={!mini ? <Link className="top-brand" to={home} title="Home" aria-label="1NEON, Home"><span className="mark-box" aria-hidden="true"><Rings /></span><span className="lbl">1NEON</span></Link> : undefined}
+          menuButton={<button className="icon-btn menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open} aria-label="Menu" title="Menu" data-tour="menu"><MenuIcon size={18} /></button>}
+          crumbs={top}
+        >
           {pen}
           {org && <Bell tid={org.id} slug={org.slug} />}
           <button className="search-btn" aria-haspopup="dialog" onClick={() => { setNeoOpen(false); setSearch(true); }} data-tour="search" aria-label={`Search ${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}`}>
@@ -1151,16 +1141,16 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="kbd hide-sm" aria-hidden="true">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</span>
           </button>
           <button className="icon-btn help-btn" onClick={help.open} data-tour="help" aria-label="Help for this page" title="Help for this page"><svg className="help-mark" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></svg></button>
-        </header>
+        </Top>
         <Crumbs.Provider value={setTop}>
-          <main className="content" id="main" tabIndex={-1}>
+          <Content>
             <Stale reads={[meRead, ...reads]} />
             <div className="page-in" key={section}>{children}</div>
-          </main>
+          </Content>
         </Crumbs.Provider>
       </div>
       {/* Phones: the main places as a tab bar at the bottom, within thumb reach */}
-      <nav className="tabbar" aria-label="Main" inert={behind}>
+      <TabBar inert={behind}>
         {navOrg ? (
           <>
             <NavLink to={`${base}/workspace`} data-tour="nav-home"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
@@ -1178,14 +1168,14 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           <NavLink to="/"><HomeIcon size={20} aria-hidden="true" /><span>Home</span></NavLink>
         )}
         <button type="button" className="menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open}><MenuIcon size={20} aria-hidden="true" /><span>Menu</span></button>
-      </nav>
+      </TabBar>
       <Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} />
       <ConfirmDialog me={me} />
       {/* Neo for signed-in people, where a model is wired; elsewhere the public Neo stays */}
       {/* The signed-in Neo (two tabs, and plans it can run) where it's on; everywhere else the public Neo, with the chat as a second tab */}
       {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={Boolean(me.trin) && !held} />}
       {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} />}
-    </div>
+    </Shell>
   );
 }
 
