@@ -93,7 +93,11 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
   async function activeMembers(tid: string, uids: string[]) {
     for (const uid of new Set(uids)) {
       const m = await repo.getMember(tid, uid);
-      if (!m || m.status === "deactivated") fail(400, "not_member", "Choose someone who is in this organization.");
+      if (m && m.status !== "deactivated") continue;
+      // neon1's own people serve every client organization, so they can be given work without a seat
+      const u = await repo.getUser(uid);
+      if (u && cfg.operatorEmails.includes(u.email.toLowerCase())) continue;
+      fail(400, "not_member", "Choose someone who is in this organization.");
     }
   }
 
