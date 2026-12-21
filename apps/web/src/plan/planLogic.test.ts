@@ -5,7 +5,7 @@
 import { Item } from "@1neon/domain";
 import { describe, expect, it } from "vitest";
 import type { DeliverableRow, PartRow } from "../lib/work.ts";
-import { addDays, dayWords, dueWords, fillOf, isComplete, itemsIn, lateWords, nearestDeliverable, nextPartDates, orderDeliverables, orderParts, partNumber, pickable, progressWords, rangeWords, summaryLine, timingWords, unassignedCount } from "./planLogic.ts";
+import { addDays, dayWords, dueWords, fillOf, isComplete, itemsIn, lateWords, nearestDeliverable, nextPartDates, orderDeliverables, orderParts, overWords, partNumber, pickable, progressWords, rangeWords, summaryLine, timingWords, unassignedCount } from "./planLogic.ts";
 
 
 const TODAY = "2026-12-14";
@@ -166,5 +166,22 @@ describe("parts finished early", () => {
     const { upcoming, past } = orderParts([later, open]);
     expect(upcoming.map((p) => p.id)).toEqual(["open"]);
     expect(past.map((p) => p.id)).toEqual(["later"]);
+  });
+});
+
+
+describe("a closed project's parts", () => {
+  const later = part("later", "2099-01-01", "2099-02-01", 5, 5);
+  const open = part("open", "2099-03-01", "2099-04-01", 1, 4);
+  it("are all over, and nothing is next", () => {
+    const { current, upcoming, past } = orderParts([later, open], true);
+    expect([current, upcoming.length, past.length]).toEqual([undefined, 0, 2]);
+    expect(summaryLine([], [later, open], "2026-12-21", true)).toBe("");
+  });
+  it("say how each one ended", () => {
+    expect(overWords(later, true)).toBe("Done early");
+    expect(overWords(open, true)).toBe("Project closed first");
+    expect(overWords(open)).toBeUndefined();
+    expect(overWords(later)).toBe("Done early");
   });
 });

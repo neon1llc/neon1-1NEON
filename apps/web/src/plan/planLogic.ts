@@ -42,6 +42,15 @@ export function dayWords(iso: string, today: string): string {
 export const rangeWords = (part: Pick<PartRow, "startDate" | "endDate">, today: string): string => `${dayWords(part.startDate, today)} to ${dayWords(part.endDate, today)}`;
 
 
+/** Where a part that is over before its dates ran out stands: its work finished early, or the project closed first.
+ * Undefined for a part that ended on its dates, or one still to come or running */
+export function overWords(part: Pick<PartRow, "state" | "progress">, ended = false): string | undefined {
+  if (part.state === "past") return undefined;
+  if (isComplete(part.progress) && (ended || part.state === "upcoming")) return "Done early";
+  return ended ? "Project closed first" : undefined;
+}
+
+
 /** Where a part is in time, in words: "5 days left", "Last day", "Starts tomorrow", "Ended 3 days ago" */
 export function timingWords(part: Pick<PartRow, "startDate" | "endDate">, today: string): string {
   if (today < part.startDate) {
@@ -96,12 +105,13 @@ export function nearestDeliverable(list: readonly DeliverableRow[]): Deliverable
 
 
 /** A project's parts by where they stand: the one running now, those to come (soonest first), and those over (latest
- * first). A part to come whose work is all finished early is over too: it no longer "starts in 126 days" */
-export function orderParts(list: readonly PartRow[]): { current: PartRow | undefined; upcoming: PartRow[]; past: PartRow[] } {
+ * first). A part to come whose work is all finished early is over too: it no longer "starts in 126 days". Once the project
+ * is closed, every part is over */
+export function orderParts(list: readonly PartRow[], ended = false): { current: PartRow | undefined; upcoming: PartRow[]; past: PartRow[] } {
   const byStart = (a: PartRow, b: PartRow) => a.startDate.localeCompare(b.startDate);
-  const early = (p: PartRow) => p.state === "upcoming" && isComplete(p.progress);
+  const early = (p: PartRow) => ended || (p.state === "upcoming" && isComplete(p.progress));
   return {
-    current: list.find((p) => p.state === "current"),
+    current: ended ? undefined : list.find((p) => p.state === "current"),
     upcoming: list.filter((p) => p.state === "upcoming" && !early(p)).sort(byStart),
     past: list.filter((p) => p.state === "past" || early(p)).sort((a, b) => byStart(b, a)),
   };
@@ -116,10 +126,10 @@ export function partNumber(list: readonly PartRow[], id: string): { n: number; o
 
 
 /** The quiet line above both sections: "Deliverables 3 of 8 done · Part 2 of 4". Empty when nothing is planned */
-export function summaryLine(deliverables: readonly DeliverableRow[], parts: readonly PartRow[], today: string): string {
+export function summaryLine(deliverables: readonly DeliverableRow[], parts: readonly PartRow[], today: string, ended = false): string {
   const out: string[] = [];
   if (deliverables.length) out.push(`Deliverables ${deliverables.filter((d) => isComplete(d.progress)).length} of ${deliverables.length} done`);
-  const { current, upcoming } = orderParts(parts);
+  const { current, upcoming } = orderParts(parts, ended);
   if (current) {
     const { n, of } = partNumber(parts, current.id);
     out.push(`Part ${n} of ${of}`);

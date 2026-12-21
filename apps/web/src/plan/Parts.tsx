@@ -10,12 +10,14 @@ import { RowMenu } from "../components/RowMenu.tsx";
 import { useAsk } from "../components/ui.tsx";
 import type { PartRow } from "../lib/work.ts";
 import { Bar, Fold } from "./bits.tsx";
-import { isComplete, orderParts, partNumber, progressWords, rangeWords, timingWords } from "./planLogic.ts";
+import { orderParts, overWords, partNumber, progressWords, rangeWords, timingWords } from "./planLogic.ts";
 
 
 export interface PartsProps {
   rows: PartRow[];
   items: Item[];
+  // The project is closed: every part is over, and nothing is upcoming
+  ended?: boolean;
   today: string;
   editable: boolean;
   onAdd: () => void;
@@ -45,24 +47,24 @@ function PartActs({ part, items, onEdit, onRemove, onAddWork, addWork = true }: 
 
 
 /** A part as a compact row, laid out as the running part's card is: name and actions, then its dates and count, then its bar */
-function PartRowView({ part, today, ...rest }: { part: PartRow; today: string; items: Item[]; editable: boolean; onEdit: PartsProps["onEdit"]; onRemove: PartsProps["onRemove"]; onAddWork: PartsProps["onAddWork"] }) {
+function PartRowView({ part, today, ended, ...rest }: { part: PartRow; today: string; ended?: boolean; items: Item[]; editable: boolean; onEdit: PartsProps["onEdit"]; onRemove: PartsProps["onRemove"]; onAddWork: PartsProps["onAddWork"] }) {
   return (
     <li className="plan-part" aria-labelledby={`pp-${part.id}`}>
       <div className="plan-head">
         <h4 id={`pp-${part.id}`}>{part.name}</h4>
         {rest.editable && <PartActs part={part} items={rest.items} onEdit={rest.onEdit} onRemove={rest.onRemove} onAddWork={rest.onAddWork} addWork={part.state !== "past"} />}
       </div>
-      <p className="plan-meta small"><span className="muted">{rangeWords(part, today)} · {part.state === "upcoming" && isComplete(part.progress) ? "Done early" : timingWords(part, today)}</span><span className="mono">{progressWords(part.progress)}</span></p>
+      <p className="plan-meta small"><span className="muted">{rangeWords(part, today)} · {overWords(part, ended) ?? timingWords(part, today)}</span><span className="mono">{progressWords(part.progress)}</span></p>
       <Bar progress={part.progress} />
     </li>
   );
 }
 
 
-export function Parts({ rows, items, today, editable, onAdd, onEdit, onRemove, onAddWork }: PartsProps) {
+export function Parts({ rows, items, today, ended, editable, onAdd, onEdit, onRemove, onAddWork }: PartsProps) {
   if (!editable && rows.length === 0) return null;
-  const { current, upcoming, past } = orderParts(rows);
-  const row = { today, items, editable, onEdit, onRemove, onAddWork };
+  const { current, upcoming, past } = orderParts(rows, ended);
+  const row = { today, ended, items, editable, onEdit, onRemove, onAddWork };
   return (
     <section className="plan-sec" aria-labelledby="plan-p">
       <h2 className="section-h" id="plan-p">Parts{rows.length > 0 && <small>{rows.length}</small>}{editable && <button type="button" className="btn btn-ghost btn-sm plan-add" onClick={onAdd}><Plus size={14} aria-hidden="true" />Add part</button>}</h2>

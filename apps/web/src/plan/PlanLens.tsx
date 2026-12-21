@@ -4,7 +4,7 @@
 // It reads the project's own items, so an item opens from here through its address (#item-<id>) like anywhere else.
 
 
-import { todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
+import { isClosed, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { ItemPanel, statusWord } from "../components/ItemPanel.tsx";
@@ -105,7 +105,9 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
     return failed.length ? `${failed.length === 1 ? `"${failed[0]}"` : `${failed.length} items`} couldn't be added. ${why}` : undefined;
   };
 
-  const line = summaryLine(deliverables, parts, today);
+  // A closed project's parts are all over: nothing "starts" or is "now"
+  const ended = isClosed(stagesFor(org, p), p.stageId);
+  const line = summaryLine(deliverables, parts, today, ended);
   const nothing = deliverables.length === 0 && parts.length === 0;
   const fresh = nextPartDates(parts, today);
   return (
@@ -115,7 +117,7 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
       <Deliverables rows={deliverables} items={items} today={today} editable={editable} onOpen={open} statusOf={statusOf}
         onAdd={() => setDlg({ kind: "deliverable" })} onEdit={(d) => setDlg({ kind: "deliverable", at: d })}
         onRemove={(d) => void remove(d.name, () => dw.remove.mutateAsync({ id: d.id, version: d.version }))} />
-      <Parts rows={parts} items={items} today={today} editable={editable}
+      <Parts rows={parts} items={items} today={today} ended={ended} editable={editable}
         onAdd={() => setDlg({ kind: "part" })} onEdit={(s) => setDlg({ kind: "part", at: s })} onAddWork={(s) => setDlg({ kind: "pick", at: s })}
         onRemove={(s) => void remove(s.name, () => pw.remove.mutateAsync({ id: s.id, version: s.version }))} />
       {editable && <>
