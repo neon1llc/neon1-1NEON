@@ -261,6 +261,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     return (
       <div className="next-step handover" data-tour="next-step" role="status">
         <span className="eyebrow">{h.empty ? "Closed" : "Handed over"}</span>
+        {p.handover?.note && <p className="handover-note">{p.handover.note}</p>}
         {!h.empty && (
           <dl className="handover-list">
             {(h.agreed || h.changes.length > 0) && <><dt>What changed</dt><dd>{h.agreed && <b>{h.agreed}</b>}{h.agreed && h.changes.length > 0 && ". "}{h.changes.join(", ")}{h.changes.length > 0 && "."}</dd></>}
@@ -679,7 +680,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Project roles, with a fallback for people who left the organization */}
         <section className="card" id="people">
           <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
-          {!isBench(p) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
+          {!isBench(p) && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
           {p.people.length === 0 ? <p className="muted small">No one on this project yet.</p> : (
             <div className="rows rows-people">
               {p.people.map((x) => (
@@ -848,8 +849,8 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
       <div className="range">{latest ? `Latest, ${dateLabel(latest.at)}` : "Where it starts. No readings yet"}</div>
       <div className="range">
         {m.limit
-          ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {m.target ?? "?"} {m.unit}</>
-          : <>{latest && <>From {m.baseline ?? "?"} · </>}Target {m.target ?? "?"} {m.unit} · {betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
+          ? m.target !== undefined ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {m.target} {m.unit}</> : <>No limit set yet</>
+          : <>{latest && m.baseline !== undefined && <>From {m.baseline} · </>}{m.target !== undefined ? <>Target {m.target} {m.unit} · </> : <>No target yet · </>}{betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
       </div>
       {limitBreached(m) && <div className="small warn-text" role="status">{m.limit === "max" ? "Over" : "Under"} the limit</div>}
       {/* The trend once there's something to trend; a lone starting dot says nothing */}

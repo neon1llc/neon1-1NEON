@@ -926,6 +926,7 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .next-step .handover-list { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); margin: var(--sp-1) 0 var(--sp-1); }
 .next-step .handover-list dt { font-weight: 600; }
 .next-step .handover-list dd { margin: 0; }
+.next-step .handover-note { grid-column: 1 / -1; margin: var(--sp-1) 0 0; }
 @media (max-width: 520px) { .next-step .handover-list { grid-template-columns: 1fr; gap: var(--sp-0); } .next-step .handover-list dd { margin-bottom: var(--sp-1); } }
 @media (max-width: 520px) { .next-step { grid-template-columns: 1fr; } .next-step .btn { justify-self: start; margin-top: var(--sp-2); } }
 .meter { grid-template-columns: 58px 84px 1fr; }

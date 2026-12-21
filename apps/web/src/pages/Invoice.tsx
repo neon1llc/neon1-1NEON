@@ -158,7 +158,7 @@ export function InvoicePage() {
             <p className="sh-note">Put {f.number} in the memo or the note.</p>
           </Part>
         )}
-        <p className="sh-note">Under neon1's service agreement. Purchases are billed at cost, as the receipt shows, with no markup.{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
+        <p className="sh-note">Under neon1's service agreement.{f.lines.some((l) => items.find((i) => i.id === l.ref)?.kind === "purchase") ? " Purchases are billed at cost, as the receipt shows, with no markup." : ""}{f.hash ? ` Record ${f.hash.slice(0, 16)}.` : ""}</p>
       </Sheet>
       <InvoiceComments projectId={pid!} invoiceId={it.id} />
     </>
