@@ -71,7 +71,7 @@ export function authRoutes(app: App, k: Kit) {
 
   // Dev automation's sign-in. The build writes MACHINE_SIGNIN in as a literal (build.mjs, vite.config.ts), so
   // every build but dev's folds this to false and drops machine.ts (scripts/check-prod-build.mjs checks)
-  if (process.env.MACHINE_SIGNIN === "1" && isDev(cfg) && d.auth) machineRoutes(app, d.auth, admit);
+  if (process.env.MACHINE_SIGNIN === "1" && isDev(cfg) && d.auth) machineRoutes(app, k, d.auth, admit);
 
   // Revoke the refresh token, clear cookies, and send the browser to Cognito's logout
   app.post("/auth/logout", async (c) => {

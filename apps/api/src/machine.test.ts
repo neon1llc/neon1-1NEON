@@ -27,10 +27,17 @@ function build(script: (Record<string, unknown> | Error)[], admitted = "ok") {
   // Token checks need the real pool, so adoption is stood in for
   auth.adopt = async (_c, method) => ({ sub: "s1", email: "test+a@example.com", emailVerified: true, accessToken: "at", jti: "j1", method });
   auth.logout = async () => { loggedOut = true; return "/"; };
+  // The sign-up pieces: who has an account, the table's pending rows, and the sign-in accounts made
+  const made: string[] = [];
+  const rows: Record<string, unknown>[] = [];
+  const k = {
+    repo: { userIdForEmail: async () => undefined, table: { get: async () => undefined, write: async (ops: { put?: Record<string, unknown> }[]) => { for (const o of ops) if (o.put) rows.push(o.put); } } },
+    d: { directory: { ensureUser: async (e: string) => { made.push(e); return true; } } },
+  };
   const app = new Hono();
-  machineRoutes(app as never, auth, async (r) => { seen.push(r); return admitted; });
+  machineRoutes(app as never, k as never, auth, async (r) => { seen.push(r); return admitted; });
   const post = (b: unknown) => app.request("/auth/machine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
-  return { post, calls, seen, loggedOut: () => loggedOut };
+  return { post, calls, seen, made, rows, loggedOut: () => loggedOut };
 }
 
 const refused = (name: string) => Object.assign(new Error(name), { name });
@@ -80,5 +87,28 @@ describe("machine sign-in", () => {
     const res = await post({ op: "answer", email: "test+a@example.com", session: "s", answer: "guess" });
     expect(res.status).toBe(400);
     expect(calls).toHaveLength(0);
+  });
+
+  it("makes a test alias's sign-in account before a sign-up's challenge, and no one else's", async () => {
+    const ok = { ChallengeName: "CUSTOM_CHALLENGE", Session: "s", ChallengeParameters: { nonce: "n", pool: "p", scheme: "machine-signin-v1" } };
+    const { post, made } = build([ok, ok]);
+    await post({ op: "start", email: "neon1llc.test+free.one@gmail.com", signup: true });
+    await post({ op: "start", email: "someone@example.com", signup: true });
+    expect(made).toEqual(["neon1llc.test+free.one@gmail.com"]);
+  });
+
+  it("keeps a sign-up's form as the pending row before admission claims it", async () => {
+    const { post, rows, seen } = build([{ AuthenticationResult: { AccessToken: "a", IdToken: "i", RefreshToken: "r" } }]);
+    const res = await post({ op: "answer", email: "neon1llc.test+free.one@gmail.com", session: "s", answer: ANSWER, signup: { name: "Free One", kind: "individual" } });
+    expect(await res.json()).toEqual({ step: "done" });
+    expect(rows[0]).toMatchObject({ PK: "SIGNUP", SK: "neon1llc.test+free.one@gmail.com", name: "Free One", org: "Free One", from: "machine", made: true });
+    expect(seen).toHaveLength(1);
+  });
+
+  it("turns down a sign-up form that the public form would", async () => {
+    const { post, seen } = build([{ AuthenticationResult: { AccessToken: "a", IdToken: "i", RefreshToken: "r" } }]);
+    const res = await post({ op: "answer", email: "neon1llc.test+free.one@gmail.com", session: "s", answer: ANSWER, signup: { name: "Free One", kind: "business" } });
+    expect(res.status).toBe(400);
+    expect(seen).toHaveLength(0);
   });
 });

@@ -50,7 +50,7 @@ const PROSPECT_COUNTER = { PK: "COUNTER", SK: "PROSPECTID" } as const;
 // individual names its organization ("Something else" may leave it out: their own words say what it is). Where the business is based and a link to it are optional, so
 // someone who'd rather stay private can still start. The fields' own checks (vet.ts) run after the bot
 // check and answer field by field
-const SignUpBody = z.object({
+export const SignUpBody = z.object({
   email: z.string().trim().toLowerCase().max(254),
   name: z.string().trim().max(80),
   // They said they go by one name, so a last name isn't asked for
@@ -76,7 +76,7 @@ const SignUpBody = z.object({
 
 /** Every field's own check, run together: the person sees each problem beside its field at once.
  * Returns the place in its proper spelling */
-async function checkSignUp(v: Vetting | undefined, b: z.infer<typeof SignUpBody>, ours: boolean): Promise<{ place: string }> {
+export async function checkSignUp(v: Vetting | undefined, b: z.infer<typeof SignUpBody>, ours: boolean): Promise<{ place: string }> {
   const problems: FieldProblems = {};
   const [email, link, place] = await Promise.all([emailProblem(v, b.email), linkProblem(v, b.link), placeCheck(v, b.place)]);
   if (email) problems.email = email;
@@ -163,25 +163,31 @@ export function signupRoutes(app: App, k: Kit) {
     if (isDev(cfg) && !neon1Only(cfg, b.email)) fail(403, "dev_only", "Dev takes neon1.tech addresses only.");
 
     // Someone who already has an account just signs in; nothing new is made for them
-    if (!(await repo.userIdForEmail(b.email))) {
-      const before = await repo.table.get(SIGNUP_PK, b.email);
-      const made = (await d.directory.ensureUser(b.email)) === true;
-      // The pending row: what they typed, which terms they accepted, and whether this sign-up made the
-      // sign-in account (only then may the sweep remove it). It expires on its own after three days
-      await repo.table.write([{
-        put: {
-          PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who,
-          made: made || Boolean(before?.made), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + 3 * 24 * 3600,
-        },
-        guard: { always: true },
-      }]);
-    }
+    await pend(k, b, org, place, who);
 
     // The same email-code sign-in everyone uses; the code proves the address
     if (!d.auth) return c.json({ step: "code" });
     const r = await d.auth.start(c, b.email, b.remember);
     return c.json(r.next);
   });
+}
+
+
+/** The pending sign-up: what they typed, which terms they accepted, and whether this sign-up made the sign-in
+ * account (only then may the sweep remove it). Nothing for someone who already has an account. It expires on
+ * its own after three days; the code, or dev's machine sign-in (machine.ts), turns it into the prospect */
+export async function pend(k: Pick<Kit, "repo" | "d">, b: z.infer<typeof SignUpBody>, org: string, place: string, who: string) {
+  const { repo, d } = k;
+  if (await repo.userIdForEmail(b.email)) return;
+  const before = await repo.table.get(SIGNUP_PK, b.email);
+  const made = (await d.directory.ensureUser(b.email)) === true;
+  await repo.table.write([{
+    put: {
+      PK: SIGNUP_PK, SK: b.email, email: b.email, name: b.name, org, kind: b.kind, kindOther: b.kind === "other" ? b.kindOther : undefined, place, link: b.link, found: b.found, foundOther: b.found === "other" ? b.foundOther : undefined, terms: PORTAL_TERMS_EDITION, from: who,
+      made: made || Boolean(before?.made), at: new Date().toISOString(), ttl: Math.floor(Date.now() / 1000) + 3 * 24 * 3600,
+    },
+    guard: { always: true },
+  }]);
 }
 
 
