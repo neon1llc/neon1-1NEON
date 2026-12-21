@@ -108,6 +108,7 @@ describe("triage", () => {
     const say = (t?: Record<string, unknown>) => work.triageWords(req("x", t), T, names);
     expect(say()).toBeUndefined();
     expect(say({ state: "accepted", note: "" })).toBe("Accepted");
+    expect(say({ state: "accepted", note: " Intake and history only " })).toBe("Accepted: Intake and history only");
     expect(say({ state: "declined", note: " Out of scope " })).toBe("Declined: Out of scope");
     expect(say({ state: "snoozed", until: "2026-12-20", note: "" })).toBe("Snoozed until on 2026-12-20");
     expect(say({ state: "snoozed", until: "2026-12-14", note: "" })).toBeUndefined();

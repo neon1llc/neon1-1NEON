@@ -258,7 +258,7 @@ export function triageWords(i: Pick<Item, "kind" | "triage">, today: string, nam
   const state = triageOf(i, today);
   const t = i.triage;
   if (!state || state === "pending" || !t) return undefined;
-  if (state === "accepted") return "Accepted";
+  if (state === "accepted") return t.note.trim() ? `Accepted: ${t.note.trim()}` : "Accepted";
   if (state === "declined") return t.note.trim() ? `Declined: ${t.note.trim()}` : "Declined";
   if (state === "snoozed") return t.until ? `Snoozed until ${names.date(t.until)}` : "Snoozed";
   const of = t.duplicateOf ? names.item(t.duplicateOf) : undefined;

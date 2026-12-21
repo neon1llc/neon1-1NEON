@@ -27,7 +27,7 @@ export function Pop({ open, onClose, trigger, children, className, label }: { op
     };
     addEventListener("keydown", key, true);
     // The first control takes focus, so the keyboard can go straight on
-    wrap.current?.querySelector<HTMLElement>(".wk-pop :is(input, button):not(:disabled)")?.focus();
+    wrap.current?.querySelector<HTMLElement>(".wk-pop :is(input, textarea, button):not(:disabled)")?.focus();
     return () => { removeEventListener("keydown", key, true); };
   }, [open, onClose]);
   return (
