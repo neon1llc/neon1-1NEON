@@ -2628,8 +2628,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []

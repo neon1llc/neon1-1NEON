@@ -349,8 +349,8 @@
     "expected": [],
     "actual": [
      "marcus",
-     "lena",
-     "dana"
+     "dana",
+     "lena"
     ],
     "missing": []
    },
@@ -672,8 +672,8 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "dana"
+     "dana",
+     "tomas"
     ],
     "missing": []
    },
@@ -768,9 +768,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -1422,9 +1422,9 @@
     ],
     "actual": [
      "marcus",
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -1725,9 +1725,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -1781,9 +1781,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -1858,9 +1858,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -1893,9 +1893,9 @@
     ],
     "actual": [
      "marcus",
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -2210,8 +2210,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2265,8 +2265,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2435,8 +2435,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2643,8 +2643,8 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena"
+     "lena",
+     "tomas"
     ],
     "missing": []
    },
@@ -2696,9 +2696,9 @@
     ],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -2730,9 +2730,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -2786,9 +2786,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
+     "dana",
      "lena",
-     "dana"
+     "tomas"
     ],
     "missing": []
    },
@@ -2995,8 +2995,8 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
      "dana",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -3398,9 +3398,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -3474,9 +3474,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -3842,9 +3842,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -3945,9 +3945,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -5379,9 +5379,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -5548,9 +5548,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -6221,8 +6221,8 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
      "dana",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -6273,9 +6273,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -6683,9 +6683,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7258,9 +7258,9 @@
     ],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7292,9 +7292,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7326,9 +7326,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7383,9 +7383,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7436,9 +7436,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7493,9 +7493,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7589,9 +7589,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -7840,9 +7840,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []
@@ -8117,9 +8117,9 @@
     "expected": [],
     "actual": [
      "marcus",
-     "tomas",
-     "lena",
      "dana",
+     "lena",
+     "tomas",
      "jaylen"
     ],
     "missing": []

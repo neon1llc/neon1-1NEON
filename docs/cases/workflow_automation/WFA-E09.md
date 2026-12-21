@@ -4,7 +4,7 @@ Lantern Bridge Learning (14 staff, 2 offices, about 190 business partners and 31
 
 A Louisville nonprofit that pairs local businesses with schools has let its Airtable workspace grow into the system everyone depends on, built by interns who have left. With no IT staff, Pradeep inventories what runs, builds a partner self-update form, a donor-record sync and a board view, and writes it all down. A test email to real partners, a student's name typed into a partner form and a run limit that stops every automation test the work before staff take it over.
 
-Replay: 424 events, 408 calls; 403 native, 2 workaround, 6 gap, 13 outside 1NEON; 6 access events not yet recorded.
+Replay: 424 events, 408 calls. 403 native, 2 workaround, 6 gap, 13 outside 1NEON. 6 access events missing.
 
 ## People
 

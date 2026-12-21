@@ -346,8 +346,8 @@
      "milestone.assigned"
     ],
     "actual": [
-     "milestone.created",
-     "milestone.assigned"
+     "milestone.assigned",
+     "milestone.created"
     ],
     "missing": [],
     "extra": []
@@ -824,8 +824,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -894,8 +894,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hollis",
      "joaquin",
+     "hollis",
      "op"
     ],
     "missing": []
@@ -1877,8 +1877,8 @@
     ],
     "actual": [
      "teddy",
-     "hollis",
-     "joaquin"
+     "joaquin",
+     "hollis"
     ],
     "missing": []
    },
@@ -2044,8 +2044,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hollis",
      "joaquin",
+     "hollis",
      "op"
     ],
     "missing": []
@@ -2261,8 +2261,8 @@
     ],
     "actual": [
      "teddy",
-     "hollis",
-     "joaquin"
+     "joaquin",
+     "hollis"
     ],
     "missing": []
    },
@@ -2293,8 +2293,8 @@
     ],
     "actual": [
      "teddy",
-     "hollis",
-     "joaquin"
+     "joaquin",
+     "hollis"
     ],
     "missing": []
    },
@@ -2325,8 +2325,8 @@
     ],
     "actual": [
      "teddy",
-     "hollis",
-     "joaquin"
+     "joaquin",
+     "hollis"
     ],
     "missing": []
    },

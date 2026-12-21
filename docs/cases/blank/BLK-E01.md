@@ -4,7 +4,7 @@ Briar Patch Relief Exchange (6 paid staff and 34 volunteers across six divisions
 
 A thrift store leak sends two volunteers through three conflicting contractor lists. Briar Patch commissions a request form and a vendor history in its existing maintenance account. An old address sends the first alert to an empty office. After a routing fix and a volunteer drill, the director can trace 47 completed jobs back to their orders at the nine month review.
 
-Replay: 86 events, 83 calls; 74 native, 0 workaround, 9 gap, 3 outside 1NEON; 10 access events not yet recorded.
+Replay: 86 events, 83 calls. 74 native, 0 workaround, 9 gap, 3 outside 1NEON. 10 access events missing.
 
 ## People
 

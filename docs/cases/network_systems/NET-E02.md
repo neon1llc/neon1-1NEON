@@ -4,7 +4,7 @@ Oshiro Law Office (3 staff, 2 part-time law clerks, 8 computers, 1 suite), netwo
 
 A Honolulu attorney's internet drops mid-motion and only unplugging a gray router fixes it. She signs up for a free account and keeps one shared page with her paralegal and receptionist: a log, a cable-company visit that misses its window, and a client's name on a screenshot. After seven weeks she buys a fixed-price assessment. A week of logging finds overloaded backups and a switch loop.
 
-Replay: 150 events, 145 calls; 138 native, 0 workaround, 7 gap, 5 outside 1NEON; 3 access events not yet recorded.
+Replay: 150 events, 145 calls. 138 native, 0 workaround, 7 gap, 5 outside 1NEON. 3 access events missing.
 
 ## People
 

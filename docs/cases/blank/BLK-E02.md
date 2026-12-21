@@ -4,7 +4,7 @@ Redbud Hollow Arts Foundation (3 staff, 2 summer interns, about 200 volunteers o
 
 A thirty-year-old world music festival loses the manager who ran it and is left with a 167-row sheet and 58 pages of notes. The executive director signs up for a free account and builds the plan as one shared page. A 50-item cap, a three-person limit, a visa that never arrives, and a quiet spring that nearly deletes the account force workarounds. After the festival the Streets chair writes down what the notes never held.
 
-Replay: 155 events, 152 calls; 138 native, 4 workaround, 11 gap, 2 outside 1NEON; 4 access events not yet recorded.
+Replay: 155 events, 152 calls. 138 native, 4 workaround, 11 gap, 2 outside 1NEON. 4 access events missing.
 
 ## People
 

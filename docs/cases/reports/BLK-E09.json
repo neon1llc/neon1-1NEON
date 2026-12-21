@@ -560,8 +560,8 @@
      "milestone.created"
     ],
     "actual": [
-     "milestone.created",
-     "milestone.assigned"
+     "milestone.assigned",
+     "milestone.created"
     ],
     "missing": [],
     "extra": [
@@ -710,8 +710,8 @@
     ],
     "actual": [
      "project.moved",
-     "project.moved",
-     "org.stages"
+     "org.stages",
+     "project.moved"
     ],
     "missing": [],
     "extra": []
@@ -5958,8 +5958,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -6844,8 +6844,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [

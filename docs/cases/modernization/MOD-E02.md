@@ -4,7 +4,7 @@ Calloway Restoration Contractors (26 staff: 9 in the office, 17 in the field), m
 
 The Access estimator Calloway has bid from since 1998 saves one person's work over another's, and a bid nearly goes out $11,300 low. The office manager signs up for a free account and writes what a replacement must do on one shared page with the senior estimator and a project manager. The three-seat limit keeps the owner off the page. She asks neon1 for help, the account becomes a client, and the owner buys a requirements pack.
 
-Replay: 150 events, 146 calls; 139 native, 0 workaround, 7 gap, 4 outside 1NEON; 1 access events not yet recorded.
+Replay: 150 events, 146 calls. 139 native, 0 workaround, 7 gap, 4 outside 1NEON. 2 access events missing.
 
 ## People
 

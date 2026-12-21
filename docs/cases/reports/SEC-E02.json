@@ -705,8 +705,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "imani",
      "ruth",
+     "imani",
      "op"
     ],
     "missing": []
@@ -1109,8 +1109,8 @@
     ],
     "actual": [
      "teo",
-     "imani",
-     "ruth"
+     "ruth",
+     "imani"
     ],
     "missing": []
    },
@@ -1305,8 +1305,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "imani",
      "ruth",
+     "imani",
      "op"
     ],
     "missing": []
@@ -1909,8 +1909,8 @@
     ],
     "actual": [
      "teo",
-     "imani",
-     "ruth"
+     "ruth",
+     "imani"
     ],
     "missing": []
    },
@@ -2354,8 +2354,8 @@
     ],
     "actual": [
      "teo",
-     "imani",
-     "ruth"
+     "ruth",
+     "imani"
     ],
     "missing": []
    },
@@ -2504,8 +2504,8 @@
     "expected": [],
     "actual": [
      "teo",
-     "imani",
-     "ruth"
+     "ruth",
+     "imani"
     ],
     "missing": []
    },
@@ -2955,8 +2955,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "imani",
      "ruth",
+     "imani",
      "op"
     ],
     "missing": []
@@ -3487,8 +3487,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "imani",
      "ruth",
+     "imani",
      "op"
     ],
     "missing": []

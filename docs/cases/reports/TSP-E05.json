@@ -420,8 +420,8 @@
      "file_request.assigned"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": []
@@ -708,8 +708,8 @@
     "actual": [
      "kevin",
      "dolores",
-     "priya",
-     "gus"
+     "gus",
+     "priya"
     ],
     "missing": []
    },
@@ -783,8 +783,8 @@
     "actual": [
      "kevin",
      "dolores",
-     "tomasz",
-     "gus"
+     "gus",
+     "tomasz"
     ],
     "missing": []
    },
@@ -858,9 +858,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -1002,9 +1002,9 @@
     "expected": [],
     "actual": [
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -1835,9 +1835,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -1869,9 +1869,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2179,9 +2179,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2324,9 +2324,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2498,9 +2498,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2532,9 +2532,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2608,9 +2608,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2693,9 +2693,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2771,9 +2771,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -2805,9 +2805,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -3191,8 +3191,8 @@
     "actual": [
      "kevin",
      "dolores",
-     "tomasz",
-     "gus"
+     "gus",
+     "tomasz"
     ],
     "missing": []
    },
@@ -3930,9 +3930,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -4093,9 +4093,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -4661,9 +4661,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -4721,8 +4721,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4790,9 +4790,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -4916,9 +4916,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -5249,9 +5249,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -5308,9 +5308,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -5368,8 +5368,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -5617,9 +5617,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -5677,9 +5677,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -5851,9 +5851,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -5996,9 +5996,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -6262,9 +6262,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -6366,9 +6366,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
-     "priya",
-     "gus"
+     "priya"
     ],
     "missing": []
    },
@@ -6820,9 +6820,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7018,9 +7018,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7122,9 +7122,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7210,9 +7210,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7264,9 +7264,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7485,9 +7485,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7638,9 +7638,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7788,9 +7788,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7941,9 +7941,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -7979,9 +7979,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -8039,9 +8039,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -8168,9 +8168,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []
@@ -8226,9 +8226,9 @@
     "actual": [
      "kevin",
      "dolores",
+     "gus",
      "tomasz",
      "priya",
-     "gus",
      "shaundra"
     ],
     "missing": []

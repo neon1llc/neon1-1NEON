@@ -4,7 +4,7 @@ Mid-Continent Radiologic Technologists Society (14 staff, 6,300 members, 11 stat
 
 A professional society in Omaha runs members, dues, continuing-education credits, insurance enrollment and its books on an Oracle Forms system from 2005 that costs $41,800 a year to keep supported. The finance director, membership manager, treasurer and a retired contract developer each own a piece. Pradeep reverse engineers it, then moves finance, integrations and members in turn, through a surgery, a wrong upload of member data, a duplicate renewal run and a support renewal deadline.
 
-Replay: 553 events, 536 calls; 525 native, 6 workaround, 6 gap, 16 outside 1NEON; 9 access events not yet recorded.
+Replay: 553 events, 536 calls. 525 native, 6 workaround, 6 gap, 16 outside 1NEON. 15 access events missing.
 
 ## People
 

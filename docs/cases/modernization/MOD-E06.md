@@ -4,7 +4,7 @@ Tamarack Industrial Resale (58 staff, HQ and warehouse in Painesville OH, second
 
 A surplus-equipment dealer in Ohio runs purchasing, inventory, sales and accounting on one program from 2011 that only one Brisbane contractor can support. Pradeep assesses it free as a prospect, proposes five fixed phases with a way back for each user group, advises against swapping the database, and moves one group at a time over a year. A bad backup, a failed cutover, a year-end freeze and three change orders follow. A care plan covers the backlog.
 
-Replay: 350 events, 337 calls; 333 native, 1 workaround, 4 gap, 12 outside 1NEON; 2 access events not yet recorded.
+Replay: 350 events, 337 calls. 333 native, 1 workaround, 4 gap, 12 outside 1NEON. 2 access events missing.
 
 ## People
 

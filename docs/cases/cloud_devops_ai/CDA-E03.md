@@ -4,7 +4,7 @@ Quillmark Learning (14 staff, 3 engineers, Madison), cloud devops ai, simple, es
 
 An EdTech startup's hosting bill passed $5,000 a month, mostly file writes, and only one engineer could ship a release. Renata signs up as a prospect, weighs three options, and approves a fixed-price move of storage, containers and releases to AWS, storage first. Accented file names break the first copy, the classroom server refuses the new addresses at cutover, and April's bill misses its target by $340 until two cost leaks are closed.
 
-Replay: 180 events, 171 calls; 166 native, 2 workaround, 3 gap, 9 outside 1NEON; 6 access events not yet recorded.
+Replay: 180 events, 171 calls. 166 native, 2 workaround, 3 gap, 9 outside 1NEON. 12 access events missing.
 
 ## People
 

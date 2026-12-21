@@ -4,7 +4,7 @@ Prairie Hearth Family Services (9 staff, 1 office), tech support, simple, core w
 
 A family-services nonprofit in Calgary loses its volunteer IT contact just as a new executive director starts. Pradeep quotes a capped quick fix: unlock the director's laptop, find the accounts, secure the desktops. The old contact never answers, the registrar login is in his name, and the cap pushes licensing work to a later job.
 
-Replay: 150 events, 142 calls; 131 native, 1 workaround, 12 gap, 6 outside 1NEON; 10 access events not yet recorded.
+Replay: 150 events, 142 calls. 131 native, 1 workaround, 12 gap, 6 outside 1NEON. 10 access events missing.
 
 ## People
 

@@ -475,8 +475,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
      "rodrigo",
+     "matias",
      "camila",
      "valentina"
     ],
@@ -719,8 +719,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -853,10 +853,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
-     "camila"
+     "matias",
+     "camila",
+     "daniela"
     ],
     "missing": []
    },
@@ -905,10 +905,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
-     "camila"
+     "matias",
+     "camila",
+     "daniela"
     ],
     "missing": []
    },
@@ -1003,10 +1003,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
-     "valentina"
+     "matias",
+     "valentina",
+     "daniela"
     ],
     "missing": []
    },
@@ -1237,11 +1237,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
-     "valentina"
+     "valentina",
+     "daniela"
     ],
     "missing": []
    },
@@ -1428,10 +1428,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
-     "valentina"
+     "matias",
+     "valentina",
+     "daniela"
     ],
     "missing": []
    },
@@ -1523,11 +1523,11 @@
      "hernan"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
+     "daniela",
      "ignacio",
      "francisca",
      "paula",
@@ -1562,9 +1562,9 @@
      "matias"
     ],
     "actual": [
+     "rodrigo",
      "matias",
-     "daniela",
-     "rodrigo"
+     "daniela"
     ],
     "missing": []
    },
@@ -1594,11 +1594,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
-     "valentina"
+     "valentina",
+     "daniela"
     ],
     "missing": []
    },
@@ -1674,11 +1674,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
+     "daniela",
      "ignacio"
     ],
     "missing": []
@@ -1815,13 +1815,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "ignacio",
-     "soledad"
+     "daniela",
+     "soledad",
+     "ignacio"
     ],
     "missing": []
    },
@@ -1897,14 +1897,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "ignacio",
+     "daniela",
      "soledad",
-     "francisca"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -1957,15 +1957,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
-     "ignacio",
+     "daniela",
      "soledad",
-     "francisca"
+     "paula",
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -2152,16 +2152,16 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
-     "ignacio",
+     "daniela",
      "soledad",
+     "paula",
+     "tomas",
      "francisca",
-     "tomas"
+     "ignacio"
     ],
     "missing": []
    },
@@ -2684,8 +2684,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.assigned",
-     "risk.created"
+     "risk.created",
+     "risk.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2716,8 +2716,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.created",
-     "risk.assigned"
+     "risk.assigned",
+     "risk.created"
     ],
     "missing": [],
     "extra": []
@@ -2938,8 +2938,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3034,8 +3034,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3144,17 +3144,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
-     "ignacio",
+     "daniela",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -3244,8 +3244,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3818,17 +3818,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
-     "ignacio",
+     "daniela",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -4234,8 +4234,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4266,8 +4266,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4298,8 +4298,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4330,8 +4330,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4450,16 +4450,16 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
-     "ignacio",
+     "daniela",
      "soledad",
+     "paula",
+     "gabriel",
      "francisca",
-     "gabriel"
+     "ignacio"
     ],
     "missing": []
    },
@@ -4600,17 +4600,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
-     "ignacio",
+     "daniela",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -4749,17 +4749,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca"
     ],
     "missing": []
    },
@@ -4854,17 +4854,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "ignacio"
     ],
     "missing": []
    },
@@ -5257,17 +5257,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -5362,17 +5362,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
+     "paula",
+     "tomas",
      "francisca",
-     "tomas"
+     "ignacio"
     ],
     "missing": []
    },
@@ -5444,17 +5444,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -5687,18 +5687,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -6118,18 +6118,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -6457,18 +6457,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -6551,8 +6551,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": []
@@ -6704,18 +6704,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -6807,18 +6807,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -6872,18 +6872,18 @@
      "op"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": [
      "op"
@@ -7076,18 +7076,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -7366,18 +7366,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -7854,18 +7854,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -7943,18 +7943,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -8463,17 +8463,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "ignacio"
     ],
     "missing": []
    },
@@ -8614,18 +8614,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -8766,17 +8766,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -8959,17 +8959,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -9221,17 +9221,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -9349,18 +9349,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -9409,18 +9409,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -9623,8 +9623,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9701,18 +9701,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -10037,18 +10037,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -10283,18 +10283,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -10393,18 +10393,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -10877,18 +10877,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -10918,18 +10918,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -10985,18 +10985,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -11054,8 +11054,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -11377,18 +11377,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -11552,17 +11552,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -12021,18 +12021,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -12340,18 +12340,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -12406,18 +12406,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -12473,18 +12473,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -12533,18 +12533,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -12615,8 +12615,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -13106,18 +13106,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -13147,18 +13147,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -13568,18 +13568,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -13611,18 +13611,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -13724,18 +13724,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -14037,18 +14037,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -14123,18 +14123,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -14187,18 +14187,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -14389,18 +14389,18 @@
      "valentina"
     ],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -14430,18 +14430,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },
@@ -14471,18 +14471,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
-     "daniela",
      "rodrigo",
+     "matias",
      "camila",
      "valentina",
-     "paula",
+     "daniela",
      "hernan",
-     "ignacio",
      "soledad",
-     "francisca",
+     "paula",
+     "gabriel",
      "tomas",
-     "gabriel"
+     "francisca",
+     "ignacio"
     ],
     "missing": []
    },

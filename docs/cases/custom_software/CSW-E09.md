@@ -4,7 +4,7 @@ Tres Valles Supermercados (412 supermarkets; technology division of about 1,150 
 
 A Chilean grocery chain's technology division grew sixfold in three years and nobody can say what a senior engineer is. Its new Talent area hires Pradeep to build a capability register for 17 roles in six areas. The structural questions stay open for weeks, the committee decides, and the Talent team's own lanes change mid-project when approval moves from one big sign-off to three waves. A salary file lands on the wrong page, wave two slips, and the register is handed over with measured readiness.
 
-Replay: 582 events, 569 calls; 566 native, 1 workaround, 2 gap, 13 outside 1NEON; 34 access events not yet recorded.
+Replay: 582 events, 569 calls. 566 native, 1 workaround, 2 gap, 13 outside 1NEON. 34 access events missing.
 
 ## People
 

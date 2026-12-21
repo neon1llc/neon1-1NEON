@@ -457,8 +457,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "gil",
-     "tomas"
+     "tomas",
+     "gil"
     ],
     "missing": []
    },
@@ -507,8 +507,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "gil",
-     "tomas"
+     "tomas",
+     "gil"
     ],
     "missing": []
    },
@@ -561,9 +561,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "gil",
      "tomas",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -616,10 +616,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
-     "priscilla"
+     "lorna",
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -886,9 +886,9 @@
     "expected": [],
     "actual": [
      "lorna",
-     "gil",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -1371,11 +1371,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -1474,11 +1474,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -1671,11 +1671,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -1705,11 +1705,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -1804,11 +1804,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -1865,11 +1865,11 @@
      "gil"
     ],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -2184,8 +2184,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2501,11 +2501,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -2568,11 +2568,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -3042,11 +3042,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -3216,11 +3216,11 @@
      "walt"
     ],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -3276,11 +3276,11 @@
      "gil"
     ],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -3439,11 +3439,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
-     "priscilla"
+     "priscilla",
+     "gil"
     ],
     "missing": []
    },
@@ -3626,11 +3626,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -3842,8 +3842,8 @@
      "walt"
     ],
     "actual": [
-     "lorna",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
      "walt"
@@ -3975,8 +3975,8 @@
      "request.assigned"
     ],
     "actual": [
-     "request.updated",
-     "request.assigned"
+     "request.assigned",
+     "request.updated"
     ],
     "missing": [],
     "extra": []
@@ -4768,10 +4768,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -4928,9 +4928,9 @@
     "expected": [],
     "actual": [
      "lorna",
-     "gil",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -5080,11 +5080,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -5260,8 +5260,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -5294,8 +5294,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -5328,8 +5328,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -5837,11 +5837,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -6586,11 +6586,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -6690,11 +6690,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -6840,11 +6840,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -6875,11 +6875,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -6910,11 +6910,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -7016,11 +7016,11 @@
      "gil"
     ],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -7191,11 +7191,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -7396,8 +7396,8 @@
      "request.assigned"
     ],
     "actual": [
-     "request.updated",
-     "request.assigned"
+     "request.assigned",
+     "request.updated"
     ],
     "missing": [],
     "extra": []
@@ -7598,11 +7598,11 @@
      "gil"
     ],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -7764,11 +7764,11 @@
      "gil"
     ],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []
@@ -8329,11 +8329,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorna",
-     "gil",
      "tomas",
+     "lorna",
      "marcia",
      "priscilla",
+     "gil",
      "walt"
     ],
     "missing": []

@@ -4,7 +4,7 @@ Pinecone Library Fund (6 staff, about 170 partner libraries, three funding cycle
 
 A six-person fund that pays small gifts and grants to rural libraries runs intake in a vendor product, records in a volunteer-built Airtable base and payments by retyping. Pradeep assesses it as a prospect, then converts to a paid build: linked records, an eligibility gate, two-round scoring, signed award terms and disbursements pulled from approved records. The gate blocks the wrong library, a batch pays three tiers wrongly, and DocuSign routes to the wrong signer first.
 
-Replay: 350 events, 338 calls; 335 native, 0 workaround, 6 gap, 9 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 338 calls. 335 native, 0 workaround, 6 gap, 9 outside 1NEON. 1 access event missing.
 
 ## People
 

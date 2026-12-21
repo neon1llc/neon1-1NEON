@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 8,
   "offline": 12,
-  "accessMissing": 4
+  "accessMissing": 6
  },
  "events": [
   {
@@ -312,7 +312,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
@@ -562,8 +564,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "imani",
      "dory",
+     "imani",
      "calvin"
     ],
     "missing": []
@@ -637,8 +639,8 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "dory"
+     "dory",
+     "imani"
     ],
     "missing": []
    },
@@ -734,8 +736,8 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
      "dory",
+     "imani",
      "calvin"
     ],
     "missing": []
@@ -1001,9 +1003,9 @@
     "expected": [],
     "actual": [
      "sunita",
+     "dory",
      "imani",
-     "gordon",
-     "dory"
+     "gordon"
     ],
     "missing": []
    },
@@ -1079,7 +1081,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
@@ -1924,10 +1928,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -2407,10 +2411,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -2467,10 +2471,10 @@
     ],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": [
      "op"
@@ -2571,10 +2575,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -2605,10 +2609,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -2904,8 +2908,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3005,8 +3009,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3741,10 +3745,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -4227,10 +4231,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -4395,9 +4399,9 @@
     "expected": [],
     "actual": [
      "sunita",
-     "gordon",
      "dory",
-     "calvin"
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -4493,10 +4497,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -4681,10 +4685,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -4801,10 +4805,10 @@
     ],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": [
      "op"
@@ -4861,10 +4865,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -5116,10 +5120,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -5360,10 +5364,10 @@
     ],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": [
      "op"
@@ -6015,10 +6019,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -6806,10 +6810,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -6882,10 +6886,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -7467,10 +7471,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -7501,10 +7505,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -7584,10 +7588,10 @@
     ],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": [
      "op"
@@ -7850,10 +7854,10 @@
     ],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": [
      "op"
@@ -7906,10 +7910,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -8032,10 +8036,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -8177,10 +8181,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },
@@ -8257,10 +8261,10 @@
     "expected": [],
     "actual": [
      "sunita",
-     "imani",
-     "gordon",
      "dory",
-     "calvin"
+     "imani",
+     "calvin",
+     "gordon"
     ],
     "missing": []
    },

@@ -167,8 +167,8 @@
      "project.decider_changed"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.created"
+     "project.created",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": []
@@ -352,8 +352,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "cara",
-     "omar"
+     "omar",
+     "cara"
     ],
     "missing": []
    },
@@ -591,9 +591,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara"
     ],
     "missing": []
    },
@@ -725,9 +725,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara"
     ],
     "missing": []
    },
@@ -951,9 +951,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "omar",
      "cara",
-     "omar"
+     "jae"
     ],
     "missing": []
    },
@@ -1430,10 +1430,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -1463,10 +1463,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -1748,10 +1748,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -1873,9 +1873,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "rae",
      "cara",
-     "rae"
+     "jae"
     ],
     "missing": []
    },
@@ -1928,10 +1928,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -1961,10 +1961,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -2063,10 +2063,10 @@
      "omar"
     ],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -2304,8 +2304,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -2498,10 +2498,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -2531,10 +2531,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -3347,9 +3347,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "omar",
      "cara",
-     "omar"
+     "jae"
     ],
     "missing": []
    },
@@ -4118,8 +4118,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -4362,8 +4362,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": [
@@ -4813,9 +4813,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "rae",
      "omar",
-     "rae"
+     "jae"
     ],
     "missing": []
    },
@@ -4941,8 +4941,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -5379,9 +5379,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "rae",
      "omar",
-     "rae"
+     "jae"
     ],
     "missing": []
    },
@@ -6043,9 +6043,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "rae",
      "omar",
-     "rae"
+     "jae"
     ],
     "missing": []
    },
@@ -6720,9 +6720,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "rae",
      "omar",
-     "rae"
+     "jae"
     ],
     "missing": []
    },
@@ -6974,10 +6974,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -7076,10 +7076,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -7109,10 +7109,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -7232,10 +7232,10 @@
      "omar"
     ],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -7601,10 +7601,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -8102,10 +8102,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -8476,9 +8476,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
+     "omar",
      "cara",
-     "omar"
+     "jae"
     ],
     "missing": []
    },
@@ -8816,10 +8816,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -8918,8 +8918,8 @@
      "training.created"
     ],
     "actual": [
-     "training.created",
-     "training.assigned"
+     "training.assigned",
+     "training.created"
     ],
     "missing": [],
     "extra": [
@@ -9492,10 +9492,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -9908,10 +9908,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -9941,10 +9941,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -10068,10 +10068,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -10122,10 +10122,10 @@
      "omar"
     ],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -10155,10 +10155,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -10313,10 +10313,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },
@@ -10896,10 +10896,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jae",
-     "cara",
+     "rae",
      "omar",
-     "rae"
+     "cara",
+     "jae"
     ],
     "missing": []
    },

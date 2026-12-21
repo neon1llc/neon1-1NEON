@@ -4,7 +4,7 @@ Finch Residential (44 households, 3 building managers, 1 owner, 4 buildings), te
 
 Omar Finch wants his managers to handle technology requests consistently across four occupied buildings. A pilot exposes unrecorded vendor handoffs, unreliable closure times, and a shared boiler connection. neon1 helps the managers recover service, set workable response targets, check vendor charges against evidence, and take over the queue. Omar authorizes a larger support phase and accepts the handover, with two buildings' coverage improvements deferred.
 
-Replay: 479 events, 455 calls; 437 native, 9 workaround, 15 gap, 18 outside 1NEON; 28 access events not yet recorded.
+Replay: 479 events, 455 calls. 437 native, 9 workaround, 15 gap, 18 outside 1NEON. 28 access events missing.
 
 ## People
 

@@ -8,7 +8,7 @@
   "workaround": 3,
   "gap": 4,
   "offline": 21,
-  "accessMissing": 1
+  "accessMissing": 2
  },
  "events": [
   {
@@ -375,8 +375,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "nadia",
      "dee",
+     "nadia",
      "kwame"
     ],
     "missing": []
@@ -454,8 +454,8 @@
     "expected": [],
     "actual": [
      "priscilla",
-     "nadia",
      "dee",
+     "nadia",
      "kwame"
     ],
     "missing": []
@@ -509,11 +509,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
      "priscilla",
-     "nadia",
      "dee",
-     "kwame"
+     "nadia",
+     "kwame",
+     "hector"
     ],
     "missing": []
    },
@@ -566,12 +566,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
-     "nadia",
      "dee",
-     "kwame"
+     "nadia",
+     "kwame",
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -624,13 +624,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
-     "nadia",
      "vern",
      "dee",
-     "kwame"
+     "nadia",
+     "kwame",
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -692,7 +692,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tr}",
    "status": {
@@ -858,8 +860,8 @@
      "file_request.assigned"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": []
@@ -922,8 +924,8 @@
      "file_request.assigned"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": []
@@ -1010,13 +1012,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
-     "gideon"
+     "nadia",
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -1111,13 +1113,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
+     "gideon",
      "vern",
      "dee",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -1230,14 +1232,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -1332,13 +1334,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
+     "gideon",
      "vern",
      "dee",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -1433,13 +1435,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -1552,14 +1554,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -1658,14 +1660,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -1760,14 +1762,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector"
     ],
     "missing": []
    },
@@ -2783,8 +2785,8 @@
      "project.decider_changed"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.updated"
+     "project.updated",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": []
@@ -3015,15 +3017,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -3338,8 +3340,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3384,15 +3386,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -3422,15 +3424,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -3640,14 +3642,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
+     "gideon",
      "vern",
      "dee",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -3994,15 +3996,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -4035,15 +4037,15 @@
      "op"
     ],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": [
      "op"
@@ -4166,15 +4168,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -4225,15 +4227,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -4925,15 +4927,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -5294,8 +5296,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5386,15 +5388,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -5682,15 +5684,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -5881,14 +5883,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "leila"
     ],
     "missing": []
    },
@@ -6550,15 +6552,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -6657,15 +6659,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -6718,15 +6720,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -6779,15 +6781,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -6849,8 +6851,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6881,8 +6883,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6913,8 +6915,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6945,8 +6947,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7636,15 +7638,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -7928,15 +7930,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -8165,15 +8167,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -8420,15 +8422,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -9236,15 +9238,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -9711,8 +9713,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": []
@@ -9849,15 +9851,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -10016,15 +10018,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -10100,15 +10102,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -11069,15 +11071,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -11319,14 +11321,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "leila"
     ],
     "missing": []
    },
@@ -11356,15 +11358,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -12178,15 +12180,15 @@
      "priscilla"
     ],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -12262,15 +12264,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -12374,15 +12376,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -12711,15 +12713,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -12818,15 +12820,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -13077,15 +13079,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -13115,15 +13117,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -13153,15 +13155,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -13746,14 +13748,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -13830,15 +13832,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -13940,15 +13942,15 @@
      "op"
     ],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": [
      "op"
@@ -13981,15 +13983,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -14065,15 +14067,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -14103,15 +14105,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },
@@ -14486,15 +14488,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hector",
-     "leila",
      "tamsin",
      "priscilla",
-     "nadia",
+     "gideon",
      "vern",
      "dee",
+     "nadia",
      "kwame",
-     "gideon"
+     "hector",
+     "leila"
     ],
     "missing": []
    },

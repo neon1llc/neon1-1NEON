@@ -4,7 +4,7 @@ Lantern Row Media (118 staff, 6 local news sites, 14 podcasts), cloud devops ai,
 
 A regional news and podcast company, spun out of its parent in March, must leave the parent's AWS Organization by December 31. Pradeep assesses the portfolio, finds three workloads nobody listed, builds a new landing zone as code with Entra sign-in, then moves the newsroom CMS. One cutover is called off at 3 a.m., the retry works, and an ad exchange blocks the new addresses on a Sunday morning.
 
-Replay: 348 events, 333 calls; 328 native, 5 workaround, 1 gap, 14 outside 1NEON; 0 access events not yet recorded.
+Replay: 348 events, 333 calls. 328 native, 5 workaround, 1 gap, 14 outside 1NEON. 0 access events missing.
 
 ## People
 

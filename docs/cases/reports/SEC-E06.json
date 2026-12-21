@@ -508,8 +508,8 @@
      "discovery.assigned"
     ],
     "actual": [
-     "discovery.assigned",
-     "discovery.created"
+     "discovery.created",
+     "discovery.assigned"
     ],
     "missing": [],
     "extra": []
@@ -540,8 +540,8 @@
      "discovery.assigned"
     ],
     "actual": [
-     "discovery.created",
-     "discovery.assigned"
+     "discovery.assigned",
+     "discovery.created"
     ],
     "missing": [],
     "extra": []
@@ -2875,8 +2875,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -7450,8 +7450,8 @@
      "signoff.created"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": [

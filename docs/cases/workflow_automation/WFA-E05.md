@@ -4,7 +4,7 @@ Bayline Event Staffing (30 staff, one Annapolis office, about 560 seasonal candi
 
 An Annapolis event-staffing office chases two referees for every seasonal candidate by hand, and is still living down a homemade flow that sent a professor eleven emails. Pradeep assesses the process and builds five-day chasers on a clean sheet, then mails twelve strangers himself while testing. The pilot exposes status typing, weekend sends and a 64-row burst that silently stops the chasers. Lena and Marcus take over in April; a lapsed login stops them again in May.
 
-Replay: 350 events, 330 calls; 326 native, 4 workaround, 1 gap, 19 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 330 calls. 326 native, 4 workaround, 1 gap, 19 outside 1NEON. 0 access events missing.
 
 ## People
 

@@ -2230,8 +2230,8 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -2334,9 +2334,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -2374,8 +2374,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.updated"
+     "project.updated",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": [
@@ -2487,9 +2487,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -2525,9 +2525,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -2705,9 +2705,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -2740,9 +2740,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -3172,8 +3172,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3893,9 +3893,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -4150,9 +4150,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -4319,9 +4319,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -4676,9 +4676,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -5656,9 +5656,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -5852,9 +5852,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -6242,8 +6242,8 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -6300,8 +6300,8 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -6521,9 +6521,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -6624,9 +6624,9 @@
     "actual": [
      "garrett",
      "priscilla",
-     "bethann",
      "jerome",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -6867,9 +6867,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -6971,9 +6971,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -7030,9 +7030,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -7088,9 +7088,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -7286,9 +7286,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -7505,9 +7505,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -7692,9 +7692,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -7935,9 +7935,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8016,9 +8016,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8097,9 +8097,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8132,9 +8132,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8242,9 +8242,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8300,9 +8300,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
      "tomasz",
+     "bethann",
      "op"
     ],
     "missing": []
@@ -8336,9 +8336,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8394,9 +8394,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8454,9 +8454,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8489,9 +8489,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },
@@ -8547,9 +8547,9 @@
      "garrett",
      "priscilla",
      "dennis",
-     "bethann",
      "jerome",
-     "tomasz"
+     "tomasz",
+     "bethann"
     ],
     "missing": []
    },

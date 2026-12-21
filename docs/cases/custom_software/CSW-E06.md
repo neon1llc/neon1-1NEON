@@ -4,7 +4,7 @@ Pell Agile Training (Principal trainer, a part-time bookkeeper, a part-time coor
 
 A solo Certified Scrum Trainer teaches fourteen courses a year in other people's cities and holds them together with five subscriptions and her own Sunday nights. She signs up free, tries a cheaper fix, becomes a client, and signs a fixed price built in three slices with Xero kept as the book. A late deposit, nine test invoices in her real books, a wrong invoice amount and three misprinted certificates later, her coordinator and bookkeeper run it without her.
 
-Replay: 350 events, 341 calls; 333 native, 4 workaround, 4 gap, 9 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 341 calls. 333 native, 4 workaround, 4 gap, 9 outside 1NEON. 0 access events missing.
 
 ## People
 

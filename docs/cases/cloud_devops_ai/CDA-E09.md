@@ -4,7 +4,7 @@ Prairie Basin Gas Company (410 staff, 212,000 meters, an IT team of five), cloud
 
 A regulated gas distributor in central Illinois loses its outsourced data center on December 31 and has an IT team of five. Pradeep runs the move to AWS alone on lanes that copy the utility's own tender and approval steps. Five unlisted applications, an exit fee, a bank that needs ten days for new addresses, a failed billing rehearsal and a cold snap push the cutover. All 54 applications move; the team then runs them.
 
-Replay: 442 events, 430 calls; 430 native, 0 workaround, 6 gap, 6 outside 1NEON; 9 access events not yet recorded.
+Replay: 442 events, 430 calls. 430 native, 0 workaround, 6 gap, 6 outside 1NEON. 10 access events missing.
 
 ## People
 

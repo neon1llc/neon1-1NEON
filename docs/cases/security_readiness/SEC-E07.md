@@ -4,7 +4,7 @@ Harlan Basin Energy Partners (11 operating companies, about 1,400 staff; five lo
 
 A Tulsa energy group cannot tell its insurer or audit committee which sites could be knocked offline. Pradeep assesses a gas peaker, pipeline compressors, a product terminal, a wind farm and headquarters the same way, writes a remediation plan per site, carries the IT-side fixes, and builds the KPI board and governance register the committee reads. A firewall rule breaks a pipeline poll, a vendor modem surprises one site, and owning each accepted risk takes longer than fixing it.
 
-Replay: 507 events, 486 calls; 434 native, 1 workaround, 56 gap, 16 outside 1NEON; 13 access events not yet recorded.
+Replay: 507 events, 486 calls. 434 native, 1 workaround, 56 gap, 16 outside 1NEON. 13 access events missing.
 
 ## People
 

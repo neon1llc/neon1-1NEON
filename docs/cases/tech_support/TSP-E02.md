@@ -4,7 +4,7 @@ Brandywine Medical Relief (7 staff, 1 office and warehouse, Coatesville PA), tec
 
 A medical-supply nonprofit has had no email since its reseller's data center crashed, and no IT support. The office manager signs up for a free account the day after a friend mentions neon1, keeps one shared page for the outage, and chases the data center herself with Pradeep advising in comments. Mail returns in a week, then a paid monitoring proposal gets the board chair's yes by email, which the free account cannot record.
 
-Replay: 162 events, 155 calls; 142 native, 0 workaround, 14 gap, 6 outside 1NEON; 1 access events not yet recorded.
+Replay: 162 events, 155 calls. 142 native, 0 workaround, 14 gap, 6 outside 1NEON. 1 access event missing.
 
 ## People
 

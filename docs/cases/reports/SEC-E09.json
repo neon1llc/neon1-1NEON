@@ -332,8 +332,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "mateo"
+     "mateo",
+     "asha"
     ],
     "missing": []
    },
@@ -409,9 +409,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "mateo",
      "asha",
-     "nia",
-     "mateo"
+     "nia"
     ],
     "missing": []
    },
@@ -464,10 +464,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
+     "mateo",
      "omar",
-     "mateo"
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -613,11 +613,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -804,10 +804,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "mateo",
-     "tara"
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -926,10 +926,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha"
     ],
     "missing": []
    },
@@ -1254,11 +1254,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -1334,11 +1334,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -1460,10 +1460,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "nia"
     ],
     "missing": []
    },
@@ -1581,11 +1581,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -1615,11 +1615,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -1722,11 +1722,11 @@
      "asha"
     ],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -1794,11 +1794,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -1828,11 +1828,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -1867,8 +1867,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -1899,8 +1899,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -1931,8 +1931,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2767,10 +2767,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "mateo",
-     "tara"
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -3372,11 +3372,11 @@
      "asha"
     ],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -3475,10 +3475,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "nia"
     ],
     "missing": []
    },
@@ -3573,11 +3573,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -3607,11 +3607,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -3627,8 +3627,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3659,8 +3659,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3985,11 +3985,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -4225,10 +4225,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha"
     ],
     "missing": []
    },
@@ -4959,11 +4959,11 @@
      "asha"
     ],
     "actual": [
-     "asha",
-     "nia",
-     "omar",
      "mateo",
-     "tara"
+     "omar",
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -5064,10 +5064,10 @@
      "ruth"
     ],
     "actual": [
-     "nia",
-     "omar",
      "mateo",
+     "omar",
      "tara",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -5098,9 +5098,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "nia",
      "omar",
-     "tara"
+     "tara",
+     "nia"
     ],
     "missing": []
    },
@@ -5130,10 +5130,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
-     "tara"
+     "tara",
+     "asha",
+     "nia"
     ],
     "missing": []
    },
@@ -5566,10 +5566,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -5776,10 +5776,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -5986,8 +5986,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6325,10 +6325,10 @@
      "asha"
     ],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -6489,10 +6489,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -6764,9 +6764,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "tara",
      "asha",
      "nia",
-     "tara",
      "ruth"
     ],
     "missing": []
@@ -6904,10 +6904,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -7682,10 +7682,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -7783,10 +7783,10 @@
      "asha"
     ],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -7840,9 +7840,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "nia",
      "omar",
      "tara",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -7961,9 +7961,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
      "omar",
      "tara",
+     "asha",
      "ruth"
     ],
     "missing": []
@@ -8055,10 +8055,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -8856,10 +8856,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -8890,10 +8890,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -8973,10 +8973,10 @@
      "asha"
     ],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -9053,10 +9053,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -9073,8 +9073,8 @@
      "care.assigned"
     ],
     "actual": [
-     "care.assigned",
-     "care.created"
+     "care.created",
+     "care.assigned"
     ],
     "missing": [],
     "extra": []
@@ -9119,10 +9119,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -9172,10 +9172,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []
@@ -9543,10 +9543,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "asha",
-     "nia",
      "omar",
      "tara",
+     "asha",
+     "nia",
      "ruth"
     ],
     "missing": []

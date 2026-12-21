@@ -2253,8 +2253,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.updated"
+     "project.updated",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": [

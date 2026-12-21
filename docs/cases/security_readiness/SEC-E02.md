@@ -4,7 +4,7 @@ Brazos Valley Community Council (23 staff and about 40 volunteers at 3 sites), s
 
 The council's one IT person signs up for a free account after the pantry's intake PC dies. He lists what the council owns on one shared page. The director and programs lead join. A password lands on the page by mistake, a volunteer feeds a fake login page, the treasurer can't get a seat, and the board's yes has nowhere to be recorded. Pradeep gives one free review; the board does the first steps itself.
 
-Replay: 150 events, 145 calls; 132 native, 4 workaround, 9 gap, 5 outside 1NEON; 0 access events not yet recorded.
+Replay: 150 events, 145 calls. 132 native, 4 workaround, 9 gap, 5 outside 1NEON. 0 access events missing.
 
 ## People
 

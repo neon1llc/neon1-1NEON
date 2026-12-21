@@ -4,7 +4,7 @@ Cinder Row Finance (54 staff, 1 office and remote workers), security readiness, 
 
 A processor renewal and enterprise customer's security review expose gaps in a fintech's evidence. Cinder Row commissions a threat-led assessment and builds its own delivery workflow. A sensitive export, an auditor's rejected sample, an executive departure, and an attempted payment diversion change the work. The client accepts a bounded readiness package with retained risks and takes ownership of recurring checks. This is a fictional engagement inspired by published risk-assessment practice.
 
-Replay: 411 events, 388 calls; 375 native, 2 workaround, 18 gap, 16 outside 1NEON; 0 access events not yet recorded.
+Replay: 411 events, 388 calls. 375 native, 2 workaround, 18 gap, 16 outside 1NEON. 0 access events missing.
 
 ## People
 

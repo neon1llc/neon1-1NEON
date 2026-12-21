@@ -4,7 +4,7 @@ Harrowgate Media Group, Americas (11,400 staff, 46 offices in 9 countries (Group
 
 A global media and advertising group moves support to one worldwide model run by an outside provider. Its Americas arm, 46 offices in nine countries, runs on three siloed desks with no shared measures. Pradeep is the region's own transition lead: baselines, service model, language queues, zero-touch devices, monitoring, automation and change, wave by wave. A Quebec language rule, a locked-out office and a missed ticket target shape it. It ends in a handover and a care plan.
 
-Replay: 638 events, 620 calls; 620 native, 0 workaround, 9 gap, 9 outside 1NEON; 41 access events not yet recorded.
+Replay: 638 events, 620 calls. 620 native, 0 workaround, 9 gap, 9 outside 1NEON. 41 access events missing.
 
 ## People
 

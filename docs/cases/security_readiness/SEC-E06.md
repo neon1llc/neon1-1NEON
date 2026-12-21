@@ -4,7 +4,7 @@ Kestrel Hill Supported Living (141 staff, three group homes and a day program, a
 
 A Wisconsin charity that holds care plans and medication records for 190 adults must answer its audit committee and a cyber insurer. Pradeep assesses it as a prospect, then converts to a fixed-price review of fourteen control areas, nine suppliers and a response-plan outline. A phished mailbox lands mid-review, two suppliers stall, and one finding is argued down. The board gets a ranked plan.
 
-Replay: 350 events, 327 calls; 324 native, 0 workaround, 3 gap, 23 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 327 calls. 324 native, 0 workaround, 3 gap, 23 outside 1NEON. 0 access events missing.
 
 ## People
 

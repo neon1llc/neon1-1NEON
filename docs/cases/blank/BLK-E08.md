@@ -4,7 +4,7 @@ Marrow Creek Nuclear Group (1,140 staff at three sites after a merger of three e
 
 Three nuclear-services companies merged into one group, each at its own site, each with its own way of keeping procedures, one still on paper. Pradeep runs the program that replaces roughly 3,000 documents with one system: six weeks of interviews, a vendor choice, an inventory, a documentation standard, waves of migrated procedures, learning rooms and a single go-live Monday. Scope grows twice, a readiness check comes back amber, and Monday is kept.
 
-Replay: 549 events, 509 calls; 505 native, 0 workaround, 7 gap, 37 outside 1NEON; 19 access events not yet recorded.
+Replay: 549 events, 509 calls. 505 native, 0 workaround, 7 gap, 37 outside 1NEON. 21 access events missing.
 
 ## People
 

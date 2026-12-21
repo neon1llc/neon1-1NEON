@@ -4,7 +4,7 @@ Okafor Agile Training (1 trainer, 1 part-time operations assistant, 1 contract b
 
 A solo Certified Scrum Trainer who teaches in a different city almost every week runs her practice from five subscriptions and a spreadsheet. After 19 wrong certificates her assistant opens a free account, and the three of them spend a spring writing the console down as requirements on one shared page. Files hit limits, the account sits in the assistant's name, and she leaves in August. Renata ends by asking neon1 for help.
 
-Replay: 159 events, 155 calls; 131 native, 3 workaround, 21 gap, 4 outside 1NEON; 0 access events not yet recorded.
+Replay: 159 events, 155 calls. 131 native, 3 workaround, 21 gap, 4 outside 1NEON. 0 access events missing.
 
 ## People
 

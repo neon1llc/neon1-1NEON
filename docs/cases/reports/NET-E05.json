@@ -8,7 +8,7 @@
   "workaround": 1,
   "gap": 4,
   "offline": 6,
-  "accessMissing": 1
+  "accessMissing": 10
  },
  "events": [
   {
@@ -338,8 +338,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tobias",
      "anjali",
+     "tobias",
      "marguerite"
     ],
     "missing": []
@@ -478,8 +478,8 @@
     "expected": [],
     "actual": [
      "cal",
-     "tobias",
      "anjali",
+     "tobias",
      "marguerite"
     ],
     "missing": []
@@ -1151,8 +1151,8 @@
     "expected": [],
     "actual": [
      "cal",
-     "tobias",
      "anjali",
+     "tobias",
      "marguerite"
     ],
     "missing": []
@@ -1583,9 +1583,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -1705,9 +1705,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -1742,9 +1742,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -2077,9 +2077,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -2111,9 +2111,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -2275,9 +2275,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -2357,9 +2357,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -2393,9 +2393,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": [
@@ -2461,7 +2461,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -2520,9 +2522,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -2646,9 +2648,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -2900,8 +2902,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2932,8 +2934,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3092,9 +3094,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -3384,9 +3386,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -3571,9 +3573,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -3651,9 +3653,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -3896,9 +3898,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -4141,8 +4143,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4205,8 +4207,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4404,9 +4406,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -4664,9 +4666,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -4890,7 +4892,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -5018,9 +5022,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -5119,9 +5123,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -5178,9 +5182,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -5445,9 +5449,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -5594,9 +5598,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -5689,9 +5693,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -5758,7 +5762,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -5804,7 +5810,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -5850,7 +5858,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -5896,7 +5906,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -5942,7 +5954,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -5988,7 +6002,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -6034,7 +6050,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -6133,9 +6151,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6171,9 +6189,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6274,9 +6292,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6353,9 +6371,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6387,9 +6405,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6488,9 +6506,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6635,9 +6653,9 @@
     ],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6734,9 +6752,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []
@@ -6768,9 +6786,9 @@
     "expected": [],
     "actual": [
      "cal",
-     "ruth",
-     "tobias",
      "anjali",
+     "tobias",
+     "ruth",
      "marguerite"
     ],
     "missing": []

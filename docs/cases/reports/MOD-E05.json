@@ -301,8 +301,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell"
+     "wendell",
+     "priyanka"
     ],
     "missing": []
    },
@@ -443,9 +443,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell"
+     "wendell",
+     "priyanka"
     ],
     "missing": []
    },
@@ -540,9 +540,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "dee"
+     "dee",
+     "priyanka"
     ],
     "missing": []
    },
@@ -614,9 +614,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
+     "dee",
      "wendell",
-     "dee"
+     "priyanka"
     ],
     "missing": []
    },
@@ -693,10 +693,10 @@
      "gretchen"
     ],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
+     "wendell",
+     "priyanka",
      "luis",
      "gretchen"
     ],
@@ -728,10 +728,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
+     "dee",
      "wendell",
-     "dee"
+     "priyanka"
     ],
     "missing": []
    },
@@ -899,10 +899,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
+     "dee",
      "wendell",
-     "dee"
+     "priyanka"
     ],
     "missing": []
    },
@@ -955,10 +955,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
+     "wendell",
+     "priyanka",
      "luis"
     ],
     "missing": []
@@ -1043,8 +1043,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.updated",
-     "project.decider_changed"
+     "project.decider_changed",
+     "project.updated"
     ],
     "missing": [],
     "extra": [
@@ -1343,12 +1343,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -1466,12 +1466,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -1504,12 +1504,12 @@
      "dee"
     ],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -1546,12 +1546,12 @@
      "gretchen"
     ],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -1798,12 +1798,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -1833,12 +1833,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -2025,12 +2025,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -2060,12 +2060,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -2889,10 +2889,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
+     "wendell",
+     "priyanka",
      "gretchen"
     ],
     "missing": []
@@ -3132,10 +3132,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
+     "wendell",
+     "priyanka",
      "luis"
     ],
     "missing": []
@@ -3235,12 +3235,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -3405,12 +3405,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -3638,12 +3638,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -3794,12 +3794,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4024,12 +4024,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4078,12 +4078,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4482,12 +4482,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4630,12 +4630,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4666,12 +4666,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4771,12 +4771,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4809,12 +4809,12 @@
      "wendell"
     ],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4851,12 +4851,12 @@
      "gretchen"
     ],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -4979,12 +4979,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -5153,12 +5153,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -5188,12 +5188,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -5393,8 +5393,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -5632,12 +5632,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -5705,12 +5705,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -5848,12 +5848,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -6092,12 +6092,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -6159,8 +6159,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": []
@@ -6253,12 +6253,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -6625,12 +6625,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -6702,11 +6702,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -6801,12 +6801,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -6838,12 +6838,12 @@
      "hamid"
     ],
     "actual": [
-     "priyanka",
      "faye",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -6874,10 +6874,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
      "dee",
-     "gretchen",
-     "luis"
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -6907,11 +6907,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
-     "luis"
+     "wendell",
+     "priyanka",
+     "luis",
+     "gretchen"
     ],
     "missing": []
    },
@@ -7006,11 +7006,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -7050,8 +7050,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7227,11 +7227,11 @@
      "dee"
     ],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -7262,11 +7262,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -7320,11 +7320,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -7355,11 +7355,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -7474,11 +7474,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -7509,11 +7509,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -7609,11 +7609,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -8212,11 +8212,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -8270,11 +8270,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -8347,11 +8347,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -8516,11 +8516,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []
@@ -8551,11 +8551,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priyanka",
-     "wendell",
      "dee",
-     "gretchen",
+     "wendell",
+     "priyanka",
      "luis",
+     "gretchen",
      "hamid"
     ],
     "missing": []

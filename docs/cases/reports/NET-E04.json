@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 4,
   "offline": 12,
-  "accessMissing": 1
+  "accessMissing": 11
  },
  "events": [
   {
@@ -357,8 +357,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
      "renata",
+     "priya",
      "marcus"
     ],
     "missing": []
@@ -412,9 +412,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "renata",
      "gwen",
+     "renata",
+     "priya",
      "marcus"
     ],
     "missing": []
@@ -575,10 +575,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tom",
+     "gwen",
      "renata",
-     "gwen"
+     "priya",
+     "tom"
     ],
     "missing": []
    },
@@ -1162,10 +1162,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1281,10 +1281,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1315,10 +1315,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1393,10 +1393,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1452,10 +1452,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1507,10 +1507,10 @@
      "josie"
     ],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -1565,10 +1565,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1618,10 +1618,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1717,10 +1717,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1862,10 +1862,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -1942,10 +1942,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -2216,7 +2216,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -2291,10 +2293,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -2344,8 +2346,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2408,8 +2410,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2440,8 +2442,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2472,8 +2474,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2504,8 +2506,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2536,8 +2538,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2650,7 +2652,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -2942,10 +2946,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -3053,10 +3057,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -3244,10 +3248,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -3458,10 +3462,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -3568,10 +3572,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -3667,10 +3671,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -3835,10 +3839,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -4174,10 +4178,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -4227,8 +4231,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4259,8 +4263,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4323,8 +4327,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4387,8 +4391,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4419,8 +4423,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4483,8 +4487,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4611,8 +4615,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4675,8 +4679,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4919,10 +4923,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -4973,10 +4977,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -5054,10 +5058,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -5112,10 +5116,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -5324,10 +5328,10 @@
      "renata"
     ],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -5793,10 +5797,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -5929,10 +5933,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -6369,10 +6373,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -6449,10 +6453,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -6517,10 +6521,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -6662,10 +6666,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -6709,7 +6713,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -6765,10 +6771,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -6865,10 +6871,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -6923,10 +6929,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -7004,10 +7010,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -7100,10 +7106,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -7157,10 +7163,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -7225,10 +7231,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -7416,10 +7422,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -7525,10 +7531,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -7707,7 +7713,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -7730,7 +7738,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -7753,7 +7763,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -7776,7 +7788,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -7799,7 +7813,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -7822,7 +7838,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -7993,10 +8011,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8095,10 +8113,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8130,10 +8148,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8197,7 +8215,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -8255,10 +8275,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8290,10 +8310,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8325,10 +8345,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8471,10 +8491,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus"
     ],
     "missing": []
@@ -8528,10 +8548,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8651,10 +8671,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
+     "renata",
      "priya",
      "tom",
-     "renata",
-     "gwen",
      "marcus",
      "josie"
     ],
@@ -8686,9 +8706,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gwen",
      "priya",
      "tom",
-     "gwen",
      "marcus",
      "josie"
     ],

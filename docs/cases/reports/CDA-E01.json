@@ -716,9 +716,9 @@
      "proposal.issued"
     ],
     "actual": [
+     "proposal.issued",
      "option.quoted",
-     "project.moved",
-     "proposal.issued"
+     "project.moved"
     ],
     "missing": [],
     "extra": [
@@ -737,8 +737,8 @@
      "dana"
     ],
     "actual": [
-     "priya",
      "dana",
+     "priya",
      "colm"
     ],
     "missing": []
@@ -769,8 +769,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
      "dana",
+     "priya",
      "colm"
     ],
     "missing": []
@@ -870,8 +870,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
      "dana",
+     "priya",
      "colm"
     ],
     "missing": []
@@ -1022,10 +1022,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
+     "hollis",
      "dana",
-     "colm",
-     "hollis"
+     "priya",
+     "colm"
     ],
     "missing": []
    },
@@ -1041,8 +1041,8 @@
      "project.moved"
     ],
     "actual": [
-     "decision.approved",
-     "project.moved"
+     "project.moved",
+     "decision.approved"
     ],
     "missing": [],
     "extra": []
@@ -1059,10 +1059,10 @@
      "op"
     ],
     "actual": [
+     "hollis",
      "priya",
-     "dana",
      "colm",
-     "hollis"
+     "dana"
     ],
     "missing": [
      "op"
@@ -2259,10 +2259,10 @@
      "op"
     ],
     "actual": [
-     "priya",
+     "hollis",
      "dana",
-     "colm",
-     "hollis"
+     "priya",
+     "colm"
     ],
     "missing": [
      "op"
@@ -3046,10 +3046,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
+     "hollis",
      "dana",
-     "colm",
-     "hollis"
+     "priya",
+     "colm"
     ],
     "missing": []
    },
@@ -3330,8 +3330,8 @@
      "project.moved"
     ],
     "actual": [
-     "project.moved",
-     "handoff.accepted"
+     "handoff.accepted",
+     "project.moved"
     ],
     "missing": [],
     "extra": []
@@ -3348,10 +3348,10 @@
      "op"
     ],
     "actual": [
-     "priya",
-     "colm",
      "hollis",
-     "dana"
+     "dana",
+     "priya",
+     "colm"
     ],
     "missing": [
      "op"
@@ -3434,10 +3434,10 @@
      "hollis"
     ],
     "actual": [
-     "priya",
+     "hollis",
      "dana",
-     "colm",
-     "hollis"
+     "priya",
+     "colm"
     ],
     "missing": []
    },
@@ -3558,10 +3558,10 @@
      "hollis"
     ],
     "actual": [
-     "priya",
+     "hollis",
      "dana",
-     "colm",
-     "hollis"
+     "priya",
+     "colm"
     ],
     "missing": []
    },
@@ -3591,10 +3591,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
+     "hollis",
      "dana",
-     "colm",
-     "hollis"
+     "priya",
+     "colm"
     ],
     "missing": []
    },
@@ -3624,9 +3624,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hollis",
      "priya",
-     "colm",
-     "hollis"
+     "colm"
     ],
     "missing": []
    },

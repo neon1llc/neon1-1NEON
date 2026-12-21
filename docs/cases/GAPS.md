@@ -1,8 +1,8 @@
 # Case replay gaps
 
-732 non-native events across 71 cases, in 369 groups, most common first.
+756 non-native events across 72 cases, in 385 groups, most common first.
 
-## GET /me not recorded: member.signedin (153)
+## GET /me not recorded: member.signedin (157)
 
 - BLK-E01 #9 gap: Record the operator's return to the client workspace as member.signedin.
 - BLK-E01 #19 gap: Identify Pradeep's sign-in before reviewing the shop records.
@@ -16,9 +16,9 @@
 - CSW-E08 #470 gap
 - CSW-E08 #533 gap
 - WFA-E01 #1 gap: Record the operator’s sign-in before the first organization exists.
-- and 141 more
+- and 145 more
 
-## PATCH /t/:id/projects/:id/invoices/:id not recorded: invoice.updated (53)
+## PATCH /t/:id/projects/:id/invoices/:id not recorded: invoice.updated (55)
 
 - BLK-E03 #161 gap: Draft the final invoice with every approved change as its own line, and write invoice.updated with who changed which lines and the totals before and after.
 - BLK-E04 #292 gap: Draft the final invoice with every approved change as its own line, and write invoice.updated with who changed which lines and the totals before and after.
@@ -32,7 +32,7 @@
 - CSW-E07 #538 gap: Let an invoice line point to an agreed change and carry the client's PO number as its own field.
 - WFA-E04 #109 gap: Write invoice.updated when a draft's lines, note or terms change, with who changed it.
 - WFA-E04 #336 gap: Put approved changes into the closing draft that handover creates, and write invoice.updated when a draft's lines change.
-- and 41 more
+- and 43 more
 
 ## POST /t/:id/projects/:id/pages/main/sync not recorded: page.updated (42)
 
@@ -156,6 +156,15 @@
 - SEC-E02 #142 gap: Let a free account's editor accept a handover step with a typed name and a note, so a training sign-off has a signature and a date.
 - TSP-E02 #161 gap: Let a member accept a handover step on a free account, with a typed name and a date: POST /t/{org}/projects/{pid}/items/{iid}/accept.
 
+## GET /t/:id/projects/:id/items/:id/comments not recorded: item.viewed (6)
+
+- CSW-E05 #48 gap: Write item.viewed (access tier for members, audit tier for a super) when an item's comments are opened.
+- MOD-E01 #21 gap: Keep the operator read of Jo's measurements in the audit trail.
+- MOD-E01 #38 gap: Record access to the cable plan.
+- MOD-E01 #56 gap: Audit the operator opening the fuel issue.
+- SEC-E01 #11 gap: Show Jo when neon1 opened her request.
+- TSP-E09 #149 gap
+
 ## POST /t/:id/docs expected 201, got 409: A new account holds up to 10 files. Email hello@neon1.tec (5)
 
 - BLK-E09 #281 gap: Let a free account keep a few more files, or let it replace a superseded file in place, since a year of budgets and contracts is more than ten.
@@ -179,14 +188,6 @@
 - CSW-E04 #334 gap: Email neon1 when a change is agreed, with who approved it, the cost and the date it moves to.
 - CDA-E01 #93 gap
 - NET-E01 #125 gap
-
-## GET /t/:id/projects/:id/items/:id/comments not recorded: item.viewed (5)
-
-- CSW-E05 #48 gap: Write item.viewed (access tier for members, audit tier for a super) when an item's comments are opened.
-- MOD-E01 #21 gap: Keep the operator read of Jo's measurements in the audit trail.
-- MOD-E01 #38 gap: Record access to the cable plan.
-- MOD-E01 #56 gap: Audit the operator opening the fuel issue.
-- SEC-E01 #11 gap: Show Jo when neon1 opened her request.
 
 ## POST /t/:id/projects/:id/items/:id/comments no email to op (5)
 
@@ -307,6 +308,11 @@
 
 - SEC-E09 #34 gap
 - SEC-E09 #39 gap
+
+## GET /t/:id/export/history not recorded: export.downloaded (2)
+
+- SEC-E09 #410 gap
+- TSP-E09 #478 gap
 
 ## POST /t/:id/projects/:id/move The first lane of Core waits on an approved option, which a self-run plan never  (1)
 
@@ -1488,10 +1494,6 @@
 
 - SEC-E09 #308 gap: Schedule recurring control attestations and evidence expiry reminders with owner changes and overdue exceptions; the external evidence index remains authoritative.
 
-## GET /t/:id/export/history not recorded: export.downloaded (1)
-
-- SEC-E09 #410 gap
-
 ## POST /t/:id/projects/:id/items/:id/comments no email to renata, inez (1)
 
 - TSP-E01 #39 gap
@@ -1631,3 +1633,67 @@
 ## no call: Let the person a handover step is assigned to accept it with a typed signature,  (1)
 
 - TSP-E08 #597 gap: Let the person a handover step is assigned to accept it with a typed signature, so each language owner signs for their own pack and the decision maker accepts the handover as a whole.
+
+## POST /t/:id/projects/:id/items Manager transcribes a resident call; the caller has no limited-access request re (1)
+
+- TSP-E09 #11 workaround
+
+## no call: Inspect and quarantine accidental resident identifiers before shared attachments (1)
+
+- TSP-E09 #37 gap: Inspect and quarantine accidental resident identifiers before shared attachments become available; retain redacted evidence of removal.
+
+## no call: Calculate acknowledgement and escalation clocks from original phone or email rec (1)
+
+- TSP-E09 #46 gap: Calculate acknowledgement and escalation clocks from original phone or email receipt, with office-hours calendar and auditable pauses for resident or vendor access.
+
+## PATCH /t/:id/projects/:id/items/:id Operator records Omar’s explicit decline after his attempted status change was r (1)
+
+- TSP-E09 #70 workaround
+
+## PATCH /t/:id/projects/:id/items/:id Operator applies the second decline from the decision maker’s written direction. (1)
+
+- TSP-E09 #71 workaround
+
+## GET /t/:id/projects/:id/invoices/:id expected 200, got 404 (1)
+
+- TSP-E09 #91 gap: Record an invoice.opened event when Omar views this specific issued invoice; the current project read has no invoice-level access evidence.
+
+## POST /t/:id/projects/:id/items Office-hours start and actual receipt/acknowledgement are prose; no separate ser (1)
+
+- TSP-E09 #115 workaround
+
+## POST /t/:id/projects/:id/items Location and service history are in descriptive text; no structured building rel (1)
+
+- TSP-E09 #128 workaround
+
+## POST /t/:id/projects/:id/items Asset descriptions have no floor or building dimension for location searches. (1)
+
+- TSP-E09 #150 workaround
+
+## no call: Link the shared switch to the boiler maintenance record and every supported serv (1)
+
+- TSP-E09 #159 gap: Link the shared switch to the boiler maintenance record and every supported service across projects; surface the dependency before any restart.
+
+## no call: Offer a resident-facing receipt and updates through an accessible phone or print (1)
+
+- TSP-E09 #173 gap: Offer a resident-facing receipt and updates through an accessible phone or print channel, with access limited to that request.
+
+## no call: Retain original receipt time plus corrected value, editor, reason and effect on  (1)
+
+- TSP-E09 #199 gap: Retain original receipt time plus corrected value, editor, reason and effect on SLA calculation; make revised closure reports comparable to the original.
+
+## POST /t/:id/projects/:id/items/:id/comments Client-direct purchase authority is documented in a comment; no structured vendo (1)
+
+- TSP-E09 #268 workaround
+
+## POST /t/:id/projects/:id/items Original voicemail receipt and next callback are recorded as text rather than ti (1)
+
+- TSP-E09 #338 workaround
+
+## no call: Route urgent tickets to the currently designated manager, enforce acknowledgemen (1)
+
+- TSP-E09 #356 gap: Route urgent tickets to the currently designated manager, enforce acknowledgement and next update, and alert the alternate if a shift ends with no response.
+
+## POST /t/:id/projects/:id/items/:id/comments Manual inventory review cannot certify scoped resident-data deletion or detect u (1)
+
+- TSP-E09 #454 workaround

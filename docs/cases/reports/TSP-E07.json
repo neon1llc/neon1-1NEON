@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 9,
   "offline": 16,
-  "accessMissing": 27
+  "accessMissing": 31
  },
  "events": [
   {
@@ -390,9 +390,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "rafael",
      "dana",
-     "everett",
-     "rafael"
+     "everett"
     ],
     "missing": []
    },
@@ -518,10 +518,10 @@
      "tamsin"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
      "ines",
      "brent",
      "tamsin"
@@ -604,8 +604,8 @@
      "file_request.assigned"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": []
@@ -636,8 +636,8 @@
      "file_request.assigned"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": []
@@ -682,10 +682,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
+     "rafael",
      "dana",
-     "everett",
-     "rafael"
+     "joanne",
+     "everett"
     ],
     "missing": []
    },
@@ -757,10 +757,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
+     "rafael",
      "dana",
-     "everett",
-     "rafael"
+     "joanne",
+     "everett"
     ],
     "missing": []
    },
@@ -809,10 +809,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
+     "rafael",
      "dana",
-     "everett",
-     "rafael"
+     "joanne",
+     "everett"
     ],
     "missing": []
    },
@@ -911,10 +911,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
      "ines"
     ],
     "missing": []
@@ -968,12 +968,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
-     "tamsin",
-     "ines"
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
+     "tamsin"
     ],
     "missing": []
    },
@@ -1045,12 +1045,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
      "dana",
+     "joanne",
      "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -1122,12 +1122,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
      "dana",
+     "joanne",
      "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -1190,12 +1190,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "rafael",
      "dana",
      "everett",
-     "rafael",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -1267,12 +1267,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
      "rafael",
+     "dana",
+     "joanne",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -1358,12 +1358,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
      "rafael",
+     "dana",
+     "joanne",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -1441,7 +1441,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -1474,13 +1476,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2164,13 +2166,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2200,13 +2202,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2652,13 +2654,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2688,13 +2690,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2795,13 +2797,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2831,13 +2833,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2909,13 +2911,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -2935,7 +2937,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -3109,13 +3113,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -3145,13 +3149,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -3535,8 +3539,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3567,8 +3571,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4050,13 +4054,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -4109,13 +4113,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -4251,8 +4255,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5011,13 +5015,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -5209,13 +5213,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -5291,13 +5295,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -5353,13 +5357,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -5544,12 +5548,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
      "rafael",
+     "dana",
+     "joanne",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -5579,13 +5583,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -5824,8 +5828,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -6154,12 +6158,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
      "rafael",
+     "dana",
+     "joanne",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -6254,13 +6258,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -6292,13 +6296,13 @@
      "lorna"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -6329,13 +6333,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
-     "brent",
-     "ines"
+     "brent"
     ],
     "missing": []
    },
@@ -6561,13 +6565,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -6598,13 +6602,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -6753,13 +6757,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -7034,13 +7038,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -7131,13 +7135,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -7154,8 +7158,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -7186,8 +7190,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -7555,13 +7559,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -7618,13 +7622,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -7745,13 +7749,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -8481,13 +8485,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -8527,8 +8531,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -8582,8 +8586,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -8614,8 +8618,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -8646,8 +8650,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -8957,13 +8961,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -9089,13 +9093,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -9956,13 +9960,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10012,13 +10016,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10068,13 +10072,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10197,13 +10201,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10293,7 +10297,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -10393,13 +10399,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10420,7 +10426,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -10481,13 +10489,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10518,13 +10526,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10604,13 +10612,13 @@
      "ines"
     ],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10641,13 +10649,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -10678,13 +10686,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -11003,13 +11011,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -11063,13 +11071,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []
@@ -11100,13 +11108,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joanne",
-     "dana",
-     "everett",
      "rafael",
+     "dana",
+     "joanne",
+     "everett",
+     "ines",
      "tamsin",
      "brent",
-     "ines",
      "lorna"
     ],
     "missing": []

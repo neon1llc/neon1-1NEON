@@ -162,8 +162,8 @@
      "project.created"
     ],
     "actual": [
-     "project.created",
-     "project.decider_changed"
+     "project.decider_changed",
+     "project.created"
     ],
     "missing": [],
     "extra": [
@@ -407,8 +407,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
-     "ada"
+     "ada",
+     "milo"
     ],
     "missing": []
    },
@@ -539,8 +539,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
-     "ada"
+     "ada",
+     "milo"
     ],
     "missing": []
    },
@@ -1485,9 +1485,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -1702,9 +1702,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -1849,9 +1849,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -1881,9 +1881,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -1987,9 +1987,9 @@
      "ada"
     ],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -2043,9 +2043,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -2278,9 +2278,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -2864,9 +2864,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -3123,8 +3123,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -3293,9 +3293,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -4331,9 +4331,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -4421,9 +4421,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -4697,8 +4697,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -5702,8 +5702,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
-     "ada"
+     "ada",
+     "milo"
     ],
     "missing": []
    },
@@ -5873,9 +5873,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -5930,9 +5930,9 @@
      "ada"
     ],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -6032,9 +6032,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -6864,9 +6864,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -7060,9 +7060,9 @@
      "ada"
     ],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -7130,9 +7130,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -7662,9 +7662,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -8044,9 +8044,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -8323,9 +8323,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -8836,9 +8836,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -8912,9 +8912,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -9018,9 +9018,9 @@
      "ada"
     ],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -9073,9 +9073,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -9221,9 +9221,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },
@@ -10506,9 +10506,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "milo",
      "ada",
-     "tessa"
+     "tessa",
+     "milo"
     ],
     "missing": []
    },

@@ -4,7 +4,7 @@ Lantern Street Health Foundation (1 full-time employee, a volunteer gala chair, 
 
 A Kansas City charity that brings health care to people living without housing runs one black-tie gala a year on one employee and volunteers. The director signs up free, gets a scoped guest journey map and digital plan, then chooses a paid build. A tax-season treasurer, a board that loses its quorum, a lapsed price check, a text-to-give number that never clears and a wrong file slow it down, but the gala beats last year's attendance by 15 percent.
 
-Replay: 173 events, 167 calls; 165 native, 0 workaround, 2 gap, 6 outside 1NEON; 0 access events not yet recorded.
+Replay: 173 events, 167 calls. 165 native, 0 workaround, 2 gap, 6 outside 1NEON. 0 access events missing.
 
 ## People
 

@@ -8,7 +8,7 @@
   "workaround": 6,
   "gap": 6,
   "offline": 16,
-  "accessMissing": 9
+  "accessMissing": 15
  },
  "events": [
   {
@@ -297,8 +297,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "calvin",
-     "marguerite"
+     "marguerite",
+     "calvin"
     ],
     "missing": []
    },
@@ -398,9 +398,9 @@
      "teodora"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora"
     ],
@@ -501,9 +501,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
-     "calvin",
-     "marguerite"
+     "calvin"
     ],
     "missing": []
    },
@@ -577,9 +577,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent"
     ],
     "missing": []
@@ -836,9 +836,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "teodora"
     ],
     "missing": []
@@ -985,9 +985,9 @@
      "hollis"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
      "anika",
@@ -1132,9 +1132,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora"
     ],
@@ -1189,9 +1189,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
      "anika"
@@ -1389,12 +1389,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -1826,13 +1826,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -1927,13 +1927,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -2457,13 +2457,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -2832,13 +2832,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -2868,13 +2868,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -2929,13 +2929,13 @@
      "marguerite"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -3263,13 +3263,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -3303,8 +3303,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.updated"
+     "project.updated",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": [
@@ -3344,13 +3344,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -3380,13 +3380,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -3416,13 +3416,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -3477,13 +3477,13 @@
      "marguerite"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -3532,13 +3532,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -3971,8 +3971,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4035,8 +4035,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4138,8 +4138,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4169,8 +4169,8 @@
      "signoff.created"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": [
@@ -4468,13 +4468,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -4546,12 +4546,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -4604,13 +4604,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -4774,12 +4774,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -5100,13 +5100,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -5270,13 +5270,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -5370,8 +5370,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -5550,13 +5550,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -5902,13 +5902,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -6781,13 +6781,13 @@
      "calvin"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -6868,8 +6868,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -6900,8 +6900,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -6988,12 +6988,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joy",
      "marguerite",
+     "joy",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -7240,13 +7240,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -7635,13 +7635,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -8016,13 +8016,13 @@
      "marguerite"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -8052,13 +8052,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -8945,13 +8945,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -9006,13 +9006,13 @@
      "marguerite"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -9391,8 +9391,8 @@
      "signoff.created"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": [
@@ -10036,8 +10036,8 @@
      "calvin",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -10068,13 +10068,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -10610,8 +10610,8 @@
      "calvin",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -10701,13 +10701,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -10737,13 +10737,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -10957,13 +10957,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -12167,13 +12167,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -12193,7 +12193,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -12239,7 +12241,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -12285,7 +12289,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -12331,7 +12337,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -12377,7 +12385,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -12448,7 +12458,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
@@ -12550,13 +12562,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -12586,13 +12598,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -12645,13 +12657,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -12683,13 +12695,13 @@
      "marguerite"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -12811,13 +12823,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -12978,13 +12990,13 @@
      "marguerite"
     ],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -13120,12 +13132,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joy",
      "marguerite",
+     "joy",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -13155,13 +13167,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -13191,13 +13203,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },
@@ -13273,13 +13285,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "joy",
      "calvin",
-     "marguerite",
      "brent",
      "teodora",
-     "hollis",
-     "anika"
+     "anika",
+     "hollis"
     ],
     "missing": []
    },

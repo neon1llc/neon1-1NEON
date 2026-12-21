@@ -4,7 +4,7 @@ Larkspur Window & Door (Owner, 4 office and sales staff, 6-person install crew, 
 
 A family window and door dealer in Eau Claire runs every proposal through a 2006 Windows program that crashes and is backed up by hand. After a crash costs eleven proposals, the owner signs up free. Pradeep reads the old source, finds rules nobody remembered, and proposes a staged rebuild. Stage 1 goes live in May, a price list and a tax gap cost time, and the owner holds stage 2 until after the busy season.
 
-Replay: 150 events, 143 calls; 139 native, 1 workaround, 3 gap, 7 outside 1NEON; 0 access events not yet recorded.
+Replay: 150 events, 143 calls. 139 native, 1 workaround, 3 gap, 7 outside 1NEON. 0 access events missing.
 
 ## People
 

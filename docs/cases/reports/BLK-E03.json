@@ -949,8 +949,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -981,8 +981,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -1061,8 +1061,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -1093,8 +1093,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -1288,8 +1288,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -1323,8 +1323,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -1404,8 +1404,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -1438,8 +1438,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -1511,8 +1511,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -1728,8 +1728,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2166,8 +2166,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2217,8 +2217,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2320,8 +2320,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2352,8 +2352,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2411,8 +2411,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2466,8 +2466,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -2522,8 +2522,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2602,8 +2602,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2634,8 +2634,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2689,8 +2689,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2721,8 +2721,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2836,8 +2836,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -2925,8 +2925,8 @@
      "op"
     ],
     "actual": [
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -2983,8 +2983,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -3015,8 +3015,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -3072,8 +3072,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -3128,8 +3128,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -3187,8 +3187,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -3314,8 +3314,8 @@
      "milestone.assigned"
     ],
     "actual": [
-     "milestone.assigned",
-     "milestone.created"
+     "milestone.created",
+     "milestone.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3377,8 +3377,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -3504,8 +3504,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -3583,8 +3583,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -3869,8 +3869,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -4018,8 +4018,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -4050,8 +4050,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -4134,8 +4134,8 @@
     ],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -4212,8 +4212,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
      "wanda",
+     "gordon",
      "op"
     ],
     "missing": []
@@ -4314,8 +4314,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },
@@ -4415,8 +4415,8 @@
     "expected": [],
     "actual": [
      "ruth",
-     "gordon",
-     "wanda"
+     "wanda",
+     "gordon"
     ],
     "missing": []
    },

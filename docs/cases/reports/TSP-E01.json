@@ -654,9 +654,9 @@
      "proposal.issued"
     ],
     "actual": [
-     "proposal.issued",
      "option.quoted",
-     "project.moved"
+     "project.moved",
+     "proposal.issued"
     ],
     "missing": [],
     "extra": [
@@ -675,8 +675,8 @@
      "renata"
     ],
     "actual": [
-     "renata",
-     "marcus"
+     "marcus",
+     "renata"
     ],
     "missing": []
    },
@@ -706,8 +706,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renata",
-     "marcus"
+     "marcus",
+     "renata"
     ],
     "missing": []
    },
@@ -825,8 +825,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renata",
-     "marcus"
+     "marcus",
+     "renata"
     ],
     "missing": []
    },
@@ -1035,8 +1035,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renata",
      "marcus",
+     "renata",
      "inez"
     ],
     "missing": []
@@ -2571,8 +2571,8 @@
      "inez"
     ],
     "actual": [
-     "renata",
      "marcus",
+     "renata",
      "inez"
     ],
     "missing": []
@@ -2831,8 +2831,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renata",
      "marcus",
+     "renata",
      "inez"
     ],
     "missing": []
@@ -3241,8 +3241,8 @@
      "inez"
     ],
     "actual": [
-     "renata",
      "marcus",
+     "renata",
      "inez"
     ],
     "missing": []
@@ -3478,8 +3478,8 @@
      "inez"
     ],
     "actual": [
-     "renata",
      "marcus",
+     "renata",
      "inez"
     ],
     "missing": []

@@ -4,7 +4,7 @@ Kettleman Oil Supply (210 staff, 42 depot warehouses in 11 states, HQ Kansas Cit
 
 A Kansas City fryer-oil supplier tracks oil on hand at 42 depots in an Excel master and an Access database that one departed analyst built. Pradeep sells a fixed six-week assessment, delivers a signed roadmap, then moves the depots onto a hosted inventory platform in four waves. An analyst resigns mid-build, a hauler-ticket change is added, and the old files are retired.
 
-Replay: 350 events, 334 calls; 327 native, 4 workaround, 4 gap, 15 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 334 calls. 327 native, 4 workaround, 4 gap, 15 outside 1NEON. 1 access event missing.
 
 ## People
 

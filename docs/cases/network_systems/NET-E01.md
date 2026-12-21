@@ -4,7 +4,7 @@ Coquina Cove Outfitters (6 staff, 1 shop), network systems, simple, core workflo
 
 A kayak and beach-gear shop in Dunedin, Florida has power strips daisy-chained across its back room and a phone company that is retiring its copper lines. Pradeep quotes a capped quick fix: wall rack, UPS, managed network, and a phone move to VoIP on the shop's closed Mondays. The number transfer is rejected over an old business name and slips three weeks.
 
-Replay: 207 events, 197 calls; 184 native, 4 workaround, 9 gap, 10 outside 1NEON; 4 access events not yet recorded.
+Replay: 207 events, 197 calls. 184 native, 4 workaround, 9 gap, 10 outside 1NEON. 4 access events missing.
 
 ## People
 

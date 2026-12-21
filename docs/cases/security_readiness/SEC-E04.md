@@ -4,7 +4,7 @@ Tidewell Housing Alliance (41 staff, remote in 14 states, 12 board members), sec
 
 A national housing nonprofit pays $48,600 to a forged bank-change email; $11,200 comes back. Its fractional CFO calls Pradeep. After a wait for the board's executive committee, a fixed-price plan covers mail filtering, a second pair of eyes on payment changes, patching, tested backups and phishing training. The old IT provider holds the keys and slows every step, a mail rule breaks donor receipts, and a ceiling forces a second vote.
 
-Replay: 350 events, 335 calls; 330 native, 2 workaround, 4 gap, 14 outside 1NEON; 9 access events not yet recorded.
+Replay: 350 events, 335 calls. 330 native, 2 workaround, 4 gap, 14 outside 1NEON. 9 access events missing.
 
 ## People
 

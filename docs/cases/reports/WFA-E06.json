@@ -503,8 +503,8 @@
      "discovery.assigned"
     ],
     "actual": [
-     "discovery.created",
-     "discovery.assigned"
+     "discovery.assigned",
+     "discovery.created"
     ],
     "missing": [],
     "extra": []
@@ -535,8 +535,8 @@
      "discovery.assigned"
     ],
     "actual": [
-     "discovery.assigned",
-     "discovery.created"
+     "discovery.created",
+     "discovery.assigned"
     ],
     "missing": [],
     "extra": []
@@ -582,8 +582,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
-     "nadia"
+     "nadia",
+     "hollis"
     ],
     "missing": []
    },
@@ -1374,8 +1374,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
-     "nadia"
+     "nadia",
+     "hollis"
     ],
     "missing": []
    },
@@ -1521,8 +1521,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
-     "nadia"
+     "nadia",
+     "hollis"
     ],
     "missing": []
    },
@@ -1783,8 +1783,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
-     "nadia"
+     "nadia",
+     "hollis"
     ],
     "missing": []
    },
@@ -1820,8 +1820,8 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
+     "hollis",
      "tobias",
      "walt"
     ],
@@ -1854,8 +1854,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
-     "nadia"
+     "nadia",
+     "hollis"
     ],
     "missing": []
    },
@@ -1888,8 +1888,8 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
-     "nadia"
+     "nadia",
+     "hollis"
     ],
     "missing": []
    },
@@ -1920,8 +1920,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
-     "nadia"
+     "nadia",
+     "hollis"
     ],
     "missing": []
    },
@@ -1952,8 +1952,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
+     "hollis",
      "op"
     ],
     "missing": []
@@ -2008,8 +2008,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
+     "hollis",
      "tobias",
      "op"
     ],
@@ -2125,10 +2125,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
+     "hollis",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -2162,10 +2162,10 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
+     "hollis",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -2269,10 +2269,10 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -2303,10 +2303,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -2472,8 +2472,8 @@
     "actual": [
      "imogen",
      "nadia",
-     "walt",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -2933,8 +2933,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
+     "hollis",
      "walt",
      "op"
     ],
@@ -2990,8 +2990,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
+     "hollis",
      "walt",
      "op"
     ],
@@ -3043,8 +3043,8 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
+     "hollis",
      "walt",
      "op"
     ],
@@ -3192,10 +3192,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -3502,10 +3502,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
+     "hollis",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -4140,10 +4140,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -4378,8 +4378,8 @@
     "actual": [
      "imogen",
      "nadia",
-     "walt",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -4442,8 +4442,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5009,10 +5009,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
+     "hollis",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -5541,10 +5541,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -5752,8 +5752,8 @@
     "actual": [
      "imogen",
      "nadia",
-     "walt",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -5854,10 +5854,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -5936,10 +5936,10 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -6064,10 +6064,10 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
+     "hollis",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -6168,10 +6168,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -6544,10 +6544,10 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -7070,10 +7070,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -8031,10 +8031,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -8065,10 +8065,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -8099,10 +8099,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -8182,10 +8182,10 @@
     ],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -8260,10 +8260,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
+     "hollis",
      "tobias",
+     "walt",
      "op"
     ],
     "missing": []
@@ -8364,10 +8364,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },
@@ -8467,10 +8467,10 @@
     "expected": [],
     "actual": [
      "imogen",
-     "hollis",
      "nadia",
-     "walt",
-     "tobias"
+     "hollis",
+     "tobias",
+     "walt"
     ],
     "missing": []
    },

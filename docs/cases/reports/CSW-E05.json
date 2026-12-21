@@ -367,9 +367,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "priya",
      "lorraine",
-     "ravi",
-     "priya"
+     "ravi"
     ],
     "missing": []
    },
@@ -422,10 +422,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "beth"
+     "lorraine",
+     "beth",
+     "ravi"
     ],
     "missing": []
    },
@@ -478,11 +478,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
+     "lorraine",
+     "beth",
      "terrance",
-     "beth"
+     "ravi"
     ],
     "missing": []
    },
@@ -512,11 +512,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -808,11 +808,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
+     "lorraine",
      "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -950,11 +950,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
+     "lorraine",
      "beth",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -1054,12 +1054,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -1155,11 +1155,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
      "margo"
     ],
     "missing": []
@@ -1571,8 +1571,8 @@
      "project.decider_changed"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.updated"
+     "project.updated",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": []
@@ -1794,12 +1794,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -1899,12 +1899,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -2004,12 +2004,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -2040,12 +2040,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -2165,10 +2165,10 @@
     "expected": [],
     "actual": [
      "lorraine",
-     "ravi",
-     "edmund",
-     "terrance",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -2393,11 +2393,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
+     "lorraine",
      "beth",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -2568,12 +2568,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -2607,12 +2607,12 @@
      "op"
     ],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": [
@@ -2734,12 +2734,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -2791,12 +2791,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -3546,12 +3546,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -3582,12 +3582,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -3660,12 +3660,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -3848,12 +3848,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -4689,8 +4689,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4721,8 +4721,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4860,12 +4860,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -5288,12 +5288,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -5449,11 +5449,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -5880,12 +5880,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -6206,12 +6206,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -6288,12 +6288,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -6347,12 +6347,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -6807,12 +6807,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -7129,12 +7129,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -7221,12 +7221,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -7876,12 +7876,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -7912,12 +7912,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -7997,12 +7997,12 @@
      "op"
     ],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": [
@@ -8036,12 +8036,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -8141,12 +8141,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -8269,12 +8269,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -8305,12 +8305,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -8387,12 +8387,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -8446,12 +8446,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []
@@ -8505,12 +8505,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lorraine",
-     "ravi",
      "priya",
-     "edmund",
-     "terrance",
+     "lorraine",
      "beth",
+     "terrance",
+     "edmund",
+     "ravi",
      "margo"
     ],
     "missing": []

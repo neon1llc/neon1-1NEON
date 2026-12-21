@@ -4,7 +4,7 @@ Hartsock Industrial Service (140 staff, 5 branches, Columbus HQ), modernization,
 
 A 56-year-old Ohio industrial service company is moving finance to Sage Intacct after eighteen years on one SQL Server ERP. Pradeep scopes a fixed-price data migration, rehearses it three times, and discovers that acquired-company history and a Salesforce-to-invoice hand-keying step were never in the price. Two change orders, a voided invoice, and a duplicate-order scare later, the old server is retired and billing runs from Intacct.
 
-Replay: 350 events, 342 calls; 336 native, 4 workaround, 3 gap, 7 outside 1NEON; 1 access events not yet recorded.
+Replay: 350 events, 342 calls. 336 native, 4 workaround, 3 gap, 7 outside 1NEON. 1 access event missing.
 
 ## People
 

@@ -4,7 +4,7 @@ Brightwater Event Co. (11 staff plus seasonal crews, Asheville), workflow automa
 
 An event producer signs up as a prospect after a retreat went out with no vendor folder and an invoice three weeks late. A paid discovery maps the handoff and Gordon corrects what counts as signed. The build ties Pipedrive, Dropbox, Trello and QuickBooks together, then double-creates a board on its first live deal.
 
-Replay: 150 events, 147 calls; 143 native, 2 workaround, 2 gap, 3 outside 1NEON; 7 access events not yet recorded.
+Replay: 150 events, 147 calls. 143 native, 2 workaround, 2 gap, 3 outside 1NEON. 11 access events missing.
 
 ## People
 

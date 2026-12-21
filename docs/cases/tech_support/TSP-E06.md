@@ -4,7 +4,7 @@ Tioga Valley Family Services (82 staff, about 100 Windows computers, 3 sites in 
 
 A Central New York family-services agency runs email, files, sign-in and its case-management app in its managed-service provider's datacenter. Pradeep assesses it, prices three exits, and carries the agency out in three phases: servers in one long Saturday, Microsoft 365 over eight weeks, then device management. A lost voicemail relay, a stalled domain transfer, an old-computer count and an unplanned fee fight make it harder than the plan.
 
-Replay: 350 events, 332 calls; 329 native, 2 workaround, 3 gap, 16 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 332 calls. 329 native, 2 workaround, 3 gap, 16 outside 1NEON. 0 access events missing.
 
 ## People
 

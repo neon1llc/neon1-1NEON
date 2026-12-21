@@ -8,7 +8,7 @@
   "workaround": 7,
   "gap": 3,
   "offline": 8,
-  "accessMissing": 6
+  "accessMissing": 9
  },
  "events": [
   {
@@ -1196,7 +1196,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
@@ -1327,8 +1329,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -1998,8 +2000,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.assigned",
-     "risk.created"
+     "risk.created",
+     "risk.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2053,8 +2055,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.assigned",
-     "risk.created"
+     "risk.created",
+     "risk.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2212,8 +2214,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.created",
-     "risk.assigned"
+     "risk.assigned",
+     "risk.created"
     ],
     "missing": [],
     "extra": []
@@ -2898,7 +2900,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
@@ -3130,7 +3134,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {

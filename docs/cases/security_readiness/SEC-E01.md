@@ -4,7 +4,7 @@ Copper Fern Growers (46 staff at two yards), security readiness, simple, core wo
 
 A paid backup stopped running before ransomware hit both yards. A recovery crew rebuilt the servers. Pradeep helped dispatch prove which orders survived and test a fresh restore. A second yard missed the first alert. Both now get a daily check, and sales still has to chase the missing mail.
 
-Replay: 83 events, 78 calls; 68 native, 0 workaround, 10 gap, 5 outside 1NEON; 9 access events not yet recorded.
+Replay: 83 events, 78 calls. 68 native, 0 workaround, 10 gap, 5 outside 1NEON. 9 access events missing.
 
 ## People
 

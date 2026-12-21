@@ -517,8 +517,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -653,8 +653,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "raymond",
      "hector",
+     "raymond",
      "gwen"
     ],
     "missing": []
@@ -708,9 +708,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen"
     ],
     "missing": []
@@ -1153,8 +1153,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -1446,8 +1446,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.updated"
+     "project.updated",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": [
@@ -1625,8 +1625,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -1729,8 +1729,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "raymond",
      "hector",
+     "raymond",
      "gwen",
      "lionel"
     ],
@@ -1823,9 +1823,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -2085,9 +2085,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -2318,9 +2318,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "lionel"
     ],
     "missing": []
@@ -2796,9 +2796,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -2830,9 +2830,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -2979,9 +2979,9 @@
      "gwen"
     ],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -3410,9 +3410,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -3453,8 +3453,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3632,8 +3632,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3957,9 +3957,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -4052,9 +4052,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -4220,9 +4220,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -4344,9 +4344,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -4684,9 +4684,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -5317,9 +5317,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -5649,8 +5649,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -5981,9 +5981,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -6089,8 +6089,8 @@
      "check.assigned"
     ],
     "actual": [
-     "check.created",
-     "check.assigned"
+     "check.assigned",
+     "check.created"
     ],
     "missing": [],
     "extra": []
@@ -6524,9 +6524,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -6739,9 +6739,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7106,9 +7106,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7201,9 +7201,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7277,9 +7277,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7447,9 +7447,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7587,9 +7587,9 @@
      "gwen"
     ],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7667,9 +7667,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7701,9 +7701,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7825,9 +7825,9 @@
      "gwen"
     ],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -7924,9 +7924,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -8113,9 +8113,9 @@
      "gwen"
     ],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -8166,9 +8166,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],
@@ -8200,9 +8200,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "hector",
      "tasha",
      "raymond",
-     "hector",
      "gwen",
      "lionel"
     ],

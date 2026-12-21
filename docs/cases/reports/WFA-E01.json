@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 13,
   "offline": 3,
-  "accessMissing": 12
+  "accessMissing": 17
  },
  "events": [
   {
@@ -433,7 +433,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -561,8 +563,8 @@
      "bea"
     ],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -660,8 +662,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -691,8 +693,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -737,7 +739,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -770,8 +774,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -1337,8 +1341,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -1383,7 +1387,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -1416,8 +1422,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -1635,7 +1641,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -1691,8 +1699,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -1748,8 +1756,8 @@
      "bea"
     ],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -1811,8 +1819,8 @@
      "bea"
     ],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -1915,8 +1923,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -2026,8 +2034,8 @@
      "bea"
     ],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },
@@ -2162,7 +2170,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
@@ -2195,8 +2205,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "kit",
-     "bea"
+     "bea",
+     "kit"
     ],
     "missing": []
    },

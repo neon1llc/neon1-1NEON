@@ -1846,8 +1846,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
      "kayla",
+     "walt",
      "op"
     ],
     "missing": []
@@ -1883,8 +1883,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
      "kayla",
+     "walt",
      "op"
     ],
     "missing": []
@@ -1966,8 +1966,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -2002,8 +2002,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -2409,8 +2409,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -2442,8 +2442,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -2580,8 +2580,8 @@
     "actual": [
      "colleen",
      "francine",
-     "walt",
      "kayla",
+     "walt",
      "op"
     ],
     "missing": []
@@ -2688,8 +2688,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -2881,8 +2881,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
      "kayla",
+     "walt",
      "op"
     ],
     "missing": []
@@ -3119,8 +3119,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
      "kayla",
+     "walt",
      "op"
     ],
     "missing": []
@@ -3154,8 +3154,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -3303,8 +3303,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -3356,8 +3356,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -3482,8 +3482,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -3993,8 +3993,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -4253,8 +4253,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -4406,8 +4406,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -4466,8 +4466,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -4523,8 +4523,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -5031,8 +5031,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
      "kayla",
+     "walt",
      "op"
     ],
     "missing": []
@@ -5066,8 +5066,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -5119,8 +5119,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -5199,8 +5199,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -5238,8 +5238,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -5819,8 +5819,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -5936,8 +5936,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -6154,8 +6154,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -6207,8 +6207,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -6552,8 +6552,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -6586,8 +6586,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -6673,8 +6673,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -6866,8 +6866,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
      "kayla",
+     "walt",
      "op"
     ],
     "missing": []
@@ -6947,8 +6947,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },
@@ -7004,8 +7004,8 @@
      "colleen",
      "ibrahim",
      "francine",
-     "walt",
-     "kayla"
+     "kayla",
+     "walt"
     ],
     "missing": []
    },

@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 7,
   "offline": 4,
-  "accessMissing": 1
+  "accessMissing": 2
  },
  "events": [
   {
@@ -892,8 +892,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3523,7 +3523,9 @@
      "project.viewed"
     ]
    },
-   "accessMissing": [],
+   "accessMissing": [
+    "project.viewed"
+   ],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:est}",
    "status": {

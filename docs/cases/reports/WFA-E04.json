@@ -373,8 +373,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
+     "bao",
      "dale"
     ],
     "missing": []
@@ -428,10 +428,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
-     "imani"
+     "bao",
+     "imani",
+     "dale"
     ],
     "missing": []
    },
@@ -683,10 +683,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
-     "kofi"
+     "bao",
+     "kofi",
+     "dale"
     ],
     "missing": []
    },
@@ -735,10 +735,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
-     "kofi"
+     "bao",
+     "kofi",
+     "dale"
     ],
     "missing": []
    },
@@ -903,10 +903,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
-     "kofi"
+     "bao",
+     "kofi",
+     "dale"
     ],
     "missing": []
    },
@@ -979,9 +979,9 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "dale",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -1598,11 +1598,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -2101,11 +2101,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -2135,11 +2135,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -2236,11 +2236,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -2571,11 +2571,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -2632,8 +2632,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -3192,11 +3192,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -3397,11 +3397,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -3496,11 +3496,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -4075,11 +4075,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -4531,11 +4531,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -4565,11 +4565,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -4821,11 +4821,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -4993,11 +4993,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -5440,11 +5440,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -5964,10 +5964,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "kofi",
-     "imani"
+     "bao",
+     "imani",
+     "kofi"
     ],
     "missing": []
    },
@@ -6177,11 +6177,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -6552,11 +6552,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -6739,11 +6739,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -6773,11 +6773,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -7018,11 +7018,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -7283,11 +7283,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -7340,11 +7340,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -7702,11 +7702,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -7803,11 +7803,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -7837,11 +7837,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -7871,11 +7871,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -8066,11 +8066,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },
@@ -8146,11 +8146,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bao",
      "marguerite",
-     "dale",
+     "bao",
+     "imani",
      "kofi",
-     "imani"
+     "dale"
     ],
     "missing": []
    },

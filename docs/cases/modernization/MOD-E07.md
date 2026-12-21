@@ -4,7 +4,7 @@ Larkin County Fleet Services (210 staff, 3 sites (North Yard, South Yard, courth
 
 A Colorado county's cloud program lists its fleet work-order system as one of 19 legacy applications and plans to copy it to a cloud server unchanged. The fleet director hires Pradeep to move it properly while a program office, two vendors and the finance department each move their own pieces. Three garages cut over in turn, a fuel-file change, a screen-reader audit, an analyst's leave and an early October storm all land inside the plan.
 
-Replay: 575 events, 559 calls; 556 native, 2 workaround, 2 gap, 15 outside 1NEON; 2 access events not yet recorded.
+Replay: 575 events, 559 calls. 556 native, 2 workaround, 2 gap, 15 outside 1NEON. 2 access events missing.
 
 ## People
 

@@ -4,7 +4,7 @@ Smoky Hill Equipment Co. (62 staff, 3 yards, a 3-person parts desk), workflow au
 
 A Kansas farm and construction equipment dealer has three people reading about 46 supplier PDFs a day and typing each into Excel and then the dealer system. Pradeep builds a mailbox-to-exception-queue flow, pilots it beside the old way through planting and wheat harvest, and survives a silent credit cutoff, an expired login and a supplier's new invoice layout. An approval hold and an audit export for the auditor are added by change, and the desk hands over in September.
 
-Replay: 350 events, 330 calls; 326 native, 2 workaround, 5 gap, 17 outside 1NEON; 5 access events not yet recorded.
+Replay: 350 events, 330 calls. 326 native, 2 workaround, 5 gap, 17 outside 1NEON. 5 access events missing.
 
 ## People
 

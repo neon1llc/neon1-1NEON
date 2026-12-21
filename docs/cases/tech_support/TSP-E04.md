@@ -4,7 +4,7 @@ Open Door Family Ministries (12 mailboxes, 9 staff, 3 sites), tech support, invo
 
 A Joplin family-services ministry has mail on a web host that is ending the plan, a Microsoft account nobody can open, and fourteen mixed computers at three sites. Pradeep proposes three fixed-price options. The finance committee picks the largest, with hardware bought at cost. The host is slow, two more PCs fail the Windows 11 check, a counseling folder is briefly visible to everyone, and the work finishes a month late but ahead of the host's cutoff.
 
-Replay: 350 events, 335 calls; 331 native, 1 workaround, 3 gap, 15 outside 1NEON; 0 access events not yet recorded.
+Replay: 350 events, 335 calls. 331 native, 1 workaround, 3 gap, 15 outside 1NEON. 0 access events missing.
 
 ## People
 

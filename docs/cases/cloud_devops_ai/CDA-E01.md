@@ -4,7 +4,7 @@ Parcelwright Software (41 staff, remote-first, office in Raleigh), cloud devops 
 
 A land-records software company needs sales to double, but only one developer can ship a release, by hand, from his laptop. Pradeep quotes a capped fix: one build pipeline, an approval before production, a tested way back. The first real release rolls back, a switched-off key breaks a county export, and a forgotten monthly job turns up after the build box is retired.
 
-Replay: 149 events, 142 calls; 127 native, 0 workaround, 18 gap, 4 outside 1NEON; 0 access events not yet recorded.
+Replay: 149 events, 142 calls. 127 native, 0 workaround, 18 gap, 4 outside 1NEON. 0 access events missing.
 
 ## People
 
