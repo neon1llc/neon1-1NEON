@@ -2,7 +2,7 @@
 // and project, with one place to upload from a phone or a browser.
 
 
-import { atEnd, fileState, priceCheckDue, todayIn, type DocumentRecord, type Layer } from "@1neon/domain";
+import { atEnd, fileState, PROSPECT_LIMITS, priceCheckDue, todayIn, type DocumentRecord, type Layer } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -26,9 +26,12 @@ interface DocsResponse {
 }
 
 
+/** Megabytes in words, one decimal under 10 */
+const mbText = (bytes: number) => { const m = bytes / 1024 / 1024; return `${m < 10 ? Math.round(m * 10) / 10 : Math.round(m)} MB`; };
+
 /** Upload with a project and layer chosen up front; browse by layer below */
 export function Documents() {
-  const { org } = useOrg();
+  const { org, prospect } = useOrg();
   useTopBar(<Trail full={<>{org.name} · Files</>} short={org.name} />, [org.name]);
   // While any file is still being received or checked, ask again on a backoff (3s, growing to 30s) so a
   // file turns ready without a reload; it stops once every file has settled (AUTH-P02). The download
@@ -71,6 +74,8 @@ export function Documents() {
     <>
       <h1 className="page-title">Files</h1>
       <p className="lead">Private to {atEnd(org.name)} Every file is checked for viruses before anyone can download it.</p>
+      {/* A free account's room, before an upload is refused: how much is used, and what it takes */}
+      {prospect && q.data && <p className="small muted" data-testid="file-room">{docs.length} of {PROSPECT_LIMITS.files} files, {mbText(docs.reduce((n, d) => n + (d.size ?? 0), 0))} of {PROSPECT_LIMITS.totalBytes / 1024 / 1024} MB used. PDFs, pictures, text, CSV, and Office files, up to {PROSPECT_LIMITS.fileBytes / 1024 / 1024} MB each.</p>}
       {/* One strip: drop or choose, and where the files go ("into" the project, and its phase once one is chosen) */}
       <DropZone target={{ layer: projectId && layer ? layer : undefined, projectId: projectId || undefined }} into={
         <span className="drop-into">

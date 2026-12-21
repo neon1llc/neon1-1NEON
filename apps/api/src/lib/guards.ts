@@ -177,7 +177,7 @@ export async function fileQuota(k: Pick<Kit, "repo">, c: Context<Env>, f: { name
   const projects = await k.repo.listProjectsWithTrash(tid);
   // Every file record counts, uploading or failed included, so starting many at once can't slip past
   const docs = (await Promise.all([k.repo.listDocs(tid, undefined), ...projects.map((p) => k.repo.listDocs(tid, p.id))])).flat();
-  if (docs.length >= PROSPECT_LIMITS.files) fail(409, "quota_files", `A new account holds up to ${PROSPECT_LIMITS.files} files. ${QUOTA_NEXT}`);
+  if (docs.length >= PROSPECT_LIMITS.files) fail(409, "quota_files", `A new account holds up to ${PROSPECT_LIMITS.files} files, and all ${PROSPECT_LIMITS.files} are in use. Delete one under Files to add this one, or email hello@neon1.tech, and we'll make room once we're working together.`);
   const total = docs.reduce((n, x) => n + (x.size ?? 0), 0);
   if (total + f.size > PROSPECT_LIMITS.totalBytes) fail(409, "quota_bytes", `A new account holds up to ${PROSPECT_LIMITS.totalBytes / 1024 / 1024} MB of files. ${QUOTA_NEXT}`);
   return [op];
