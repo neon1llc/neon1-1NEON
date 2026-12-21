@@ -803,8 +803,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
      "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -1052,9 +1052,9 @@
      "lorraine"
     ],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -1326,8 +1326,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
      "lorraine",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -1745,9 +1745,9 @@
      "lorraine"
     ],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -1783,9 +1783,9 @@
      "priya"
     ],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -2199,9 +2199,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -2232,9 +2232,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -2360,9 +2360,9 @@
      "lorraine"
     ],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -2393,9 +2393,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -2642,8 +2642,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2697,8 +2697,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2729,8 +2729,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3043,9 +3043,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -3443,9 +3443,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -3837,9 +3837,9 @@
      "gareth"
     ],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -4332,9 +4332,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -4545,9 +4545,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -4603,9 +4603,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -5191,9 +5191,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -5751,9 +5751,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -6489,9 +6489,9 @@
      "lorraine"
     ],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -6527,8 +6527,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": []
@@ -6866,9 +6866,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -7144,9 +7144,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -7238,9 +7238,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -7700,9 +7700,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -7867,9 +7867,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -7923,9 +7923,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -8025,9 +8025,9 @@
      "lorraine"
     ],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -8100,9 +8100,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []
@@ -8152,9 +8152,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tamika",
      "lorraine",
+     "tamika",
+     "priya",
      "gareth"
     ],
     "missing": []

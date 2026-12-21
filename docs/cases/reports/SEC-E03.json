@@ -8,7 +8,7 @@
   "workaround": 7,
   "gap": 3,
   "offline": 8,
-  "accessMissing": 9
+  "accessMissing": 3
  },
  "events": [
   {
@@ -258,15 +258,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1329,8 +1330,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -1819,8 +1820,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.created",
-     "risk.assigned"
+     "risk.assigned",
+     "risk.created"
     ],
     "missing": [],
     "extra": []
@@ -2133,15 +2134,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2366,15 +2368,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2541,15 +2544,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2645,15 +2649,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2850,15 +2855,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:test}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {

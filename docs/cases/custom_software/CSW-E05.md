@@ -4,7 +4,9 @@ Riverbend Opportunity Network (61 staff, 4 divisions, 1 office), custom software
 
 A Columbus workforce nonprofit that doubled in two years tracks 41 initiatives in one spreadsheet, nine with no owner, and holds three leadership meetings a week to chase status. Its COO commissions a project register, a quarterly roadmap board and a weekly digest from Pradeep, built in three increments. A finance committee delay, an outside IT vendor, two scope requests, a digest that embarrasses owners and a voided invoice test the sponsor and the budget before three staff take it over.
 
-Replay: 350 events, 337 calls. 331 native, 2 workaround, 6 gap, 11 outside 1NEON. 2 access events missing.
+Replay: 350 events, 337 calls. 332 native, 2 workaround, 5 gap, 11 outside 1NEON. 0 access events missing.
+
+Access records: 2. Rows in the wrong partition: 0.
 
 ## People
 
@@ -112,7 +114,7 @@ Replay: 350 events, 337 calls. 331 native, 2 workaround, 6 gap, 11 outside 1NEON
 - 8:10 AM Ravi Subramanian: `POST /t/{org}/docs` "pathways-funder-brief-FY27-redacted.pdf"
 - 8:11 AM Ravi Subramanian: `POST /t/{org}/docs/{doc:brief}/done?p={project:reg}`
 - 8:18 AM Ravi Subramanian: `POST /t/{org}/projects/{project:reg}/items/{item:fr3}/comments` "Redacted brief attached. Eleven pages, three days of mine and Priya's. Funder wants outcomes by quarter, board wants risks, Beth wants budget lines. Same pro..." [S1:7]
-- 9:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}/items/{item:fr3}/comments` **(gap)** not recorded: item.viewed.
+- 9:30 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:reg}/items/{item:fr3}/comments`
 
 ### Tue, Sep 21, 2027
 

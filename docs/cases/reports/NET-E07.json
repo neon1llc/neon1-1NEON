@@ -4,11 +4,11 @@
  "totals": {
   "events": 595,
   "calls": 572,
-  "native": 565,
+  "native": 566,
   "workaround": 3,
-  "gap": 4,
+  "gap": 3,
   "offline": 23,
-  "accessMissing": 37
+  "accessMissing": 9
  },
  "events": [
   {
@@ -342,8 +342,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
      "teo",
+     "garrett",
      "dmitri"
     ],
     "missing": []
@@ -397,9 +397,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "teo",
      "beverly",
+     "teo",
+     "garrett",
      "dmitri"
     ],
     "missing": []
@@ -453,11 +453,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "curtis"
     ],
     "missing": []
    },
@@ -575,12 +575,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -665,15 +665,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -719,11 +720,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
+     "beverly",
      "teo",
-     "beverly"
+     "garrett",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -799,11 +800,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
+     "beverly",
      "teo",
-     "beverly"
+     "garrett",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -852,11 +853,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
+     "beverly",
      "teo",
-     "beverly"
+     "garrett",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -1075,15 +1076,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1129,11 +1131,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
      "teo",
-     "dmitri"
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -1385,11 +1387,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "curtis"
     ],
     "missing": []
    },
@@ -1677,15 +1679,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:r1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1800,8 +1803,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -1879,12 +1882,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -2274,12 +2277,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -2397,12 +2400,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -2435,12 +2438,12 @@
      "beverly"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -2567,15 +2570,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2703,15 +2707,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2826,12 +2831,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -2921,15 +2926,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3004,12 +3010,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -3042,12 +3048,12 @@
      "op"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": [
      "op"
@@ -3172,12 +3178,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -3621,12 +3627,12 @@
      "beverly"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -3890,15 +3896,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tcirc}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4041,12 +4048,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -4183,12 +4190,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -4250,15 +4257,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tpol}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4474,15 +4482,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rk2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4551,11 +4560,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina"
     ],
     "missing": []
    },
@@ -4912,8 +4921,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5000,8 +5009,8 @@
      "check.assigned"
     ],
     "actual": [
-     "check.assigned",
-     "check.created"
+     "check.created",
+     "check.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5032,8 +5041,8 @@
      "check.assigned"
     ],
     "actual": [
-     "check.assigned",
-     "check.created"
+     "check.created",
+     "check.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5064,8 +5073,8 @@
      "check.assigned"
     ],
     "actual": [
-     "check.assigned",
-     "check.created"
+     "check.created",
+     "check.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5133,15 +5142,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5387,15 +5397,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:win1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5613,8 +5624,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6104,15 +6115,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6194,15 +6206,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6685,15 +6698,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sotcl}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6879,12 +6893,12 @@
      "beverly"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -7015,15 +7029,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7129,8 +7144,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7396,15 +7411,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7454,12 +7470,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -7757,15 +7773,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7884,12 +7901,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -7998,11 +8015,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
+     "beverly",
      "teo",
-     "beverly"
+     "garrett",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -8267,15 +8284,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8445,15 +8463,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sow1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8708,12 +8727,12 @@
      "beverly"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -8752,15 +8771,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8880,8 +8900,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -8912,8 +8932,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -8944,8 +8964,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9114,15 +9134,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:wslt}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9320,12 +9341,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -9618,15 +9639,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:wgrr}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9783,12 +9805,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -9873,15 +9895,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10247,15 +10270,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:wslt}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10695,12 +10719,12 @@
      "beverly"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -10737,10 +10761,10 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "invoice.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -10751,8 +10775,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: invoice.opened"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 462,
@@ -10825,11 +10849,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -10879,12 +10903,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -11061,8 +11085,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -11093,8 +11117,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -11125,8 +11149,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -11387,15 +11411,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:wb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11565,8 +11590,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -11634,12 +11659,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -11964,12 +11989,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -12175,11 +12200,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
+     "beverly",
      "teo",
-     "beverly"
+     "garrett",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -12394,12 +12419,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -12530,15 +12555,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tdisc}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12712,15 +12738,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sow3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12812,12 +12839,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -13135,12 +13162,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -13173,12 +13200,12 @@
      "dmitri"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -13305,15 +13332,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13340,12 +13368,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -13400,12 +13428,12 @@
      "beverly"
     ],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -13435,12 +13463,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -13729,12 +13757,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },
@@ -13986,12 +14014,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "garrett",
-     "curtis",
-     "gina",
-     "teo",
      "beverly",
-     "dmitri"
+     "teo",
+     "garrett",
+     "dmitri",
+     "gina",
+     "curtis"
     ],
     "missing": []
    },

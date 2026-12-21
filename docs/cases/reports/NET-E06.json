@@ -8,7 +8,7 @@
   "workaround": 5,
   "gap": 2,
   "offline": 8,
-  "accessMissing": 14
+  "accessMissing": 0
  },
  "events": [
   {
@@ -234,6 +234,9 @@
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "gap",
    "reason": "not recorded: project.viewed"
   },
@@ -378,15 +381,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -849,8 +853,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
-     "keisha"
+     "keisha",
+     "luis"
     ],
     "missing": []
    },
@@ -1027,15 +1031,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1086,8 +1091,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
-     "keisha"
+     "keisha",
+     "luis"
     ],
     "missing": []
    },
@@ -1310,15 +1315,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1392,8 +1398,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
-     "keisha"
+     "keisha",
+     "luis"
     ],
     "missing": []
    },
@@ -1501,15 +1507,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1568,15 +1575,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1862,8 +1870,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
-     "keisha"
+     "keisha",
+     "luis"
     ],
     "missing": []
    },
@@ -1894,8 +1902,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
-     "keisha"
+     "keisha",
+     "luis"
     ],
     "missing": []
    },
@@ -1928,8 +1936,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
-     "keisha"
+     "keisha",
+     "luis"
     ],
     "missing": []
    },
@@ -1964,8 +1972,8 @@
      "ines"
     ],
     "actual": [
-     "luis",
      "keisha",
+     "luis",
      "op",
      "walt",
      "ines"
@@ -1999,8 +2007,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "op"
     ],
     "missing": []
@@ -2017,15 +2025,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2076,8 +2085,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "ines",
      "op"
     ],
@@ -2095,15 +2104,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2295,8 +2305,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -2337,15 +2347,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2398,8 +2409,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines",
      "op"
@@ -2435,8 +2446,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines",
      "op"
@@ -2545,8 +2556,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -2602,8 +2613,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -3165,8 +3176,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -3230,15 +3241,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:t2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3289,8 +3301,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -3437,15 +3449,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:t4}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3603,15 +3616,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:co1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3685,8 +3699,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines",
      "op"
@@ -4003,8 +4017,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -4237,8 +4251,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -5080,8 +5094,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -5622,8 +5636,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines",
      "op"
@@ -5786,8 +5800,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -6054,8 +6068,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -6157,8 +6171,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -6236,15 +6250,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:aw1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7049,8 +7064,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -7082,8 +7097,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines",
      "op"
@@ -7140,8 +7155,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -7312,8 +7327,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines",
      "op"
@@ -7508,8 +7523,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -7703,8 +7718,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -7745,15 +7760,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8006,8 +8022,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8040,8 +8056,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8074,8 +8090,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8135,8 +8151,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8177,15 +8193,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:h3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8213,8 +8230,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines",
      "op"
@@ -8248,8 +8265,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8330,8 +8347,8 @@
     ],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8364,8 +8381,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8398,8 +8415,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8432,8 +8449,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],
@@ -8535,8 +8552,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "luis",
      "keisha",
+     "luis",
      "walt",
      "ines"
     ],

@@ -98,9 +98,10 @@ Then a reviewer (Opus) reads every case end to end for realism: would this clien
 The replay report's `events` lists audit-tier actions only. Older stored rows without a tier count as audit.
 Matching uses both tier and action, and each stored row can satisfy one expectation. Missing access
 actions appear in `accessMissing` and the separate total, without changing the call's verdict.
-The replayer currently reads the audit partition only. It does not collect access events from a
-separate partition. `accessActual` appears only when a reader supplies access records, and
-`misplaced` identifies rows whose stored tier disagrees with their partition.
+The replayer reads both the audit and access partitions. `accessActual` records newly stored access
+events, and `misplaced` identifies rows whose stored tier disagrees with their partition. Ordinary
+participant project and item reads are retained for 90 days. Operator reads in client organizations
+use the audit tier.
 
 ## Fixing a miss
 

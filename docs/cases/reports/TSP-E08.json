@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 9,
   "offline": 9,
-  "accessMissing": 41
+  "accessMissing": 0
  },
  "events": [
   {
@@ -299,8 +299,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "vivian",
-     "desmond"
+     "desmond",
+     "vivian"
     ],
     "missing": []
    },
@@ -438,9 +438,9 @@
      "harlan"
     ],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "prisha",
      "tomasz",
      "lucia",
@@ -615,9 +615,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
-     "bryce",
-     "desmond"
+     "bryce"
     ],
     "missing": []
    },
@@ -670,9 +670,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "prisha"
     ],
     "missing": []
@@ -726,11 +726,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
-     "tomasz",
-     "prisha"
+     "prisha",
+     "tomasz"
     ],
     "missing": []
    },
@@ -783,11 +783,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
-     "tomasz",
      "prisha",
+     "tomasz",
      "lucia"
     ],
     "missing": []
@@ -841,12 +841,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "thiago",
-     "tomasz",
      "prisha",
+     "tomasz",
      "lucia"
     ],
     "missing": []
@@ -900,13 +900,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
      "thiago",
-     "tomasz",
      "prisha",
+     "tomasz",
      "lucia"
     ],
     "missing": []
@@ -1052,14 +1052,14 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
      "harlan",
-     "tomasz",
+     "thiago",
      "prisha",
+     "tomasz",
      "lucia"
     ],
     "missing": []
@@ -1118,16 +1118,16 @@
      "yusuf"
     ],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
      "corinne",
      "yusuf"
     ],
@@ -1251,16 +1251,16 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
+     "ngozi",
      "harlan",
-     "tomasz",
+     "thiago",
      "prisha",
-     "lucia",
-     "ngozi"
+     "tomasz",
+     "lucia"
     ],
     "missing": []
    },
@@ -1391,15 +1391,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fr1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1449,16 +1450,16 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
+     "ngozi",
      "harlan",
-     "tomasz",
+     "thiago",
      "prisha",
-     "lucia",
-     "ngozi"
+     "tomasz",
+     "lucia"
     ],
     "missing": []
    },
@@ -1507,16 +1508,16 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
+     "ngozi",
      "harlan",
-     "tomasz",
+     "thiago",
      "prisha",
-     "lucia",
-     "ngozi"
+     "tomasz",
+     "lucia"
     ],
     "missing": []
    },
@@ -1592,16 +1593,16 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
      "corinne"
     ],
     "missing": []
@@ -1680,15 +1681,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1780,16 +1782,16 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
+     "ngozi",
      "harlan",
-     "tomasz",
+     "thiago",
      "prisha",
-     "lucia",
-     "ngozi"
+     "tomasz",
+     "lucia"
     ],
     "missing": []
    },
@@ -1819,16 +1821,16 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
      "corinne"
     ],
     "missing": []
@@ -2075,15 +2077,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fr1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2221,17 +2224,17 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -2326,17 +2329,17 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -2375,15 +2378,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fr1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2433,18 +2437,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -2516,17 +2520,17 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -2736,17 +2740,17 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -2867,14 +2871,14 @@
      "vivian",
      "bryce",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -3199,17 +3203,17 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
+     "ngozi",
      "harlan",
+     "thiago",
      "prisha",
      "lucia",
-     "ngozi",
-     "yusuf",
-     "corinne"
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -3262,18 +3266,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -3450,15 +3454,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:m2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3517,15 +3522,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:m2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3837,15 +3843,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:upd1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3918,18 +3925,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -4152,15 +4159,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4265,15 +4273,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4332,15 +4341,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4399,15 +4409,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4466,15 +4477,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4570,18 +4582,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -4611,18 +4623,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -4767,18 +4779,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -4827,18 +4839,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -4891,18 +4903,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -5022,18 +5034,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -5109,18 +5121,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -5176,18 +5188,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -5217,18 +5229,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -5281,18 +5293,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -5384,18 +5396,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -5976,8 +5988,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6008,8 +6020,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6040,8 +6052,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6256,18 +6268,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -6458,18 +6470,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -6568,18 +6580,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -6669,18 +6681,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -6834,15 +6846,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sgmodel}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6984,18 +6997,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -7034,15 +7047,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tpilot}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7134,18 +7148,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -7198,18 +7212,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -7524,15 +7538,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tfr}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7614,15 +7629,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7681,15 +7697,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7762,18 +7779,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -7803,18 +7820,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -8037,15 +8054,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:au3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8187,15 +8205,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tnotice}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8254,15 +8273,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tnotice}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8531,17 +8551,17 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -8594,18 +8614,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -8658,18 +8678,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -8708,15 +8728,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tpriv}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8904,18 +8925,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -9092,15 +9113,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ckeng}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9482,15 +9504,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ckeng}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9586,18 +9609,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -9673,18 +9696,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -9737,18 +9760,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -9801,18 +9824,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -9881,18 +9904,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -10200,15 +10223,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tpilot}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10405,15 +10429,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tes}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10597,15 +10622,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ckspa}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10733,15 +10759,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:au1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10961,15 +10988,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc5}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11373,15 +11401,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ckpor}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11463,15 +11492,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11675,18 +11705,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -11716,18 +11746,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -11757,18 +11787,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -11853,15 +11883,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ckpor}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11966,15 +11997,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:con1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12024,18 +12056,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -12263,18 +12295,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -12405,15 +12437,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ckzt}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12463,18 +12496,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -12831,18 +12864,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -12987,18 +13020,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -13083,15 +13116,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13265,15 +13299,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:trn1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13346,18 +13381,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -13640,18 +13675,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -13704,18 +13739,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -13754,15 +13789,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13913,15 +13949,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:m1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14118,15 +14155,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rb1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14207,8 +14245,8 @@
      "handoff.created"
     ],
     "actual": [
-     "handoff.created",
-     "handoff.assigned"
+     "handoff.assigned",
+     "handoff.created"
     ],
     "missing": [],
     "extra": [
@@ -14240,8 +14278,8 @@
      "handoff.created"
     ],
     "actual": [
-     "handoff.assigned",
-     "handoff.created"
+     "handoff.created",
+     "handoff.assigned"
     ],
     "missing": [],
     "extra": [
@@ -14273,8 +14311,8 @@
      "handoff.created"
     ],
     "actual": [
-     "handoff.assigned",
-     "handoff.created"
+     "handoff.created",
+     "handoff.assigned"
     ],
     "missing": [],
     "extra": [
@@ -14354,18 +14392,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -14604,15 +14642,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:hf1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14685,18 +14724,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -14726,18 +14765,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -14767,18 +14806,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -14808,18 +14847,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15072,18 +15111,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15113,18 +15152,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15200,18 +15239,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15241,18 +15280,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15328,18 +15367,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15378,15 +15417,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:trn1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -15459,18 +15499,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15523,18 +15563,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15679,18 +15719,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15720,18 +15760,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15761,18 +15801,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15825,18 +15865,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15875,15 +15915,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:retro}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -15933,18 +15974,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },
@@ -15997,18 +16038,18 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "vivian",
      "bryce",
-     "desmond",
      "genevieve",
-     "thiago",
-     "harlan",
-     "tomasz",
-     "prisha",
-     "lucia",
      "ngozi",
-     "yusuf",
-     "corinne"
+     "harlan",
+     "thiago",
+     "prisha",
+     "tomasz",
+     "lucia",
+     "corinne",
+     "yusuf"
     ],
     "missing": []
    },

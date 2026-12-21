@@ -8,7 +8,7 @@
   "workaround": 8,
   "gap": 8,
   "offline": 39,
-  "accessMissing": 18
+  "accessMissing": 0
  },
  "events": [
   {
@@ -227,15 +227,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -395,15 +396,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:afterburn}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -471,15 +473,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -560,8 +563,8 @@
      "milestone.created"
     ],
     "actual": [
-     "milestone.assigned",
-     "milestone.created"
+     "milestone.created",
+     "milestone.assigned"
     ],
     "missing": [],
     "extra": [
@@ -710,8 +713,8 @@
     ],
     "actual": [
      "project.moved",
-     "org.stages",
-     "project.moved"
+     "project.moved",
+     "org.stages"
     ],
     "missing": [],
     "extra": []
@@ -728,8 +731,8 @@
     "expected": [],
     "actual": [
      "wren",
-     "beck",
-     "corinne"
+     "corinne",
+     "beck"
     ],
     "missing": []
    },
@@ -756,8 +759,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "beck",
-     "corinne"
+     "corinne",
+     "beck"
     ],
     "missing": []
    },
@@ -796,15 +799,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1001,15 +1005,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:books}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1395,15 +1400,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1812,15 +1818,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:leads}/items/{item:dpwretro}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2031,15 +2038,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:budget}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2165,8 +2173,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "beck",
      "corinne",
+     "beck",
      "op"
     ],
     "missing": []
@@ -2349,15 +2357,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:insurance}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2661,8 +2670,8 @@
     ],
     "actual": [
      "wren",
-     "beck",
-     "corinne"
+     "corinne",
+     "beck"
     ],
     "missing": []
    },
@@ -3208,8 +3217,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "beck",
      "corinne",
+     "beck",
      "op"
     ],
     "missing": []
@@ -3272,15 +3281,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:leasesign}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3547,8 +3557,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "beck",
      "corinne",
+     "beck",
      "op"
     ],
     "missing": []
@@ -3740,15 +3750,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:theft}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4135,8 +4146,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "beck",
      "corinne",
+     "beck",
      "op"
     ],
     "missing": []
@@ -4190,8 +4201,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "beck",
      "corinne",
+     "beck",
      "op"
     ],
     "missing": []
@@ -4535,15 +4546,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:leads}/items/{item:dpwretro}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4747,15 +4759,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:leads}/items/{item:dpwhand}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6811,8 +6824,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -6844,8 +6857,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -8634,15 +8647,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:leads}/items/{item:dpwhand}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8892,15 +8906,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10150,15 +10165,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11615,15 +11631,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:closing}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11659,15 +11676,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {

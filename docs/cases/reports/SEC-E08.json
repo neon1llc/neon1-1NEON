@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 31,
   "offline": 16,
-  "accessMissing": 34
+  "accessMissing": 0
  },
  "events": [
   {
@@ -151,15 +151,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -248,15 +249,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -785,15 +787,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fr}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1109,8 +1112,8 @@
     "actual": [
      "margo",
      "tobias",
-     "gordon",
      "yuki",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -1166,9 +1169,9 @@
     "actual": [
      "margo",
      "tobias",
-     "gordon",
      "fatima",
      "yuki",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -1224,10 +1227,10 @@
     "actual": [
      "margo",
      "tobias",
-     "gordon",
      "fatima",
      "yuki",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -1244,15 +1247,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1555,11 +1559,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -1622,15 +1626,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:asoc}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1689,15 +1694,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rsoc}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1774,11 +1780,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -1830,10 +1836,10 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2218,11 +2224,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2370,11 +2376,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2410,11 +2416,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2518,11 +2524,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2670,11 +2676,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2762,15 +2768,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2824,11 +2831,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2861,11 +2868,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2898,11 +2905,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -2988,11 +2995,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -3025,11 +3032,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -3062,11 +3069,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -3423,11 +3430,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -3490,8 +3497,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3683,15 +3690,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tint}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3773,15 +3781,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:w1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3971,15 +3980,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tint}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4087,11 +4097,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -4467,11 +4477,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -4534,15 +4544,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tagent}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4617,11 +4628,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -4790,11 +4801,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -4857,15 +4868,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tls}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5074,11 +5086,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -5164,15 +5176,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5266,11 +5279,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -5310,15 +5323,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:so1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5400,15 +5414,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:so1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5523,11 +5538,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -5982,11 +5997,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -6084,11 +6099,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -6344,11 +6359,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -6436,15 +6451,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6765,8 +6781,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": []
@@ -6907,11 +6923,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -6928,15 +6944,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6990,11 +7007,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -7052,11 +7069,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -7174,8 +7191,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7312,15 +7329,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:w1on}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7450,15 +7468,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:w1on}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8080,11 +8099,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -8117,11 +8136,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -8439,15 +8458,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:w4on}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8621,15 +8641,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chgfield}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8665,15 +8686,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chgfield}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8702,11 +8724,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -9380,8 +9402,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": []
@@ -9412,15 +9434,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:so3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9520,11 +9543,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -9557,11 +9580,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -9601,8 +9624,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9633,8 +9656,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9665,8 +9688,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -9916,11 +9939,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -10031,8 +10054,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.assigned",
-     "risk.created"
+     "risk.created",
+     "risk.assigned"
     ],
     "missing": [],
     "extra": []
@@ -10086,8 +10109,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -10327,8 +10350,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -10490,11 +10513,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -10704,15 +10727,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:mttd}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10794,15 +10818,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:mttd}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10907,8 +10932,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -10939,15 +10964,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:h7}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11291,11 +11317,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -11454,11 +11480,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -11491,11 +11517,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -11870,11 +11896,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -11960,15 +11986,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:soauth}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12119,15 +12146,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:incsoar}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12209,8 +12237,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.created",
-     "risk.assigned"
+     "risk.assigned",
+     "risk.created"
     ],
     "missing": [],
     "extra": []
@@ -12432,11 +12460,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -12568,8 +12596,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": []
@@ -12600,15 +12628,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:so5}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12708,11 +12737,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -12770,11 +12799,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -12837,15 +12866,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:t6a}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12973,15 +13003,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:t6a}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13167,11 +13198,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -13223,11 +13254,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -13306,11 +13337,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -13359,15 +13390,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:train}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13511,11 +13543,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -13548,11 +13580,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -13585,11 +13617,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -14040,15 +14072,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:hand3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14125,11 +14158,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -14162,11 +14195,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -14199,11 +14232,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -14236,11 +14269,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -14301,11 +14334,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -14476,11 +14509,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []
@@ -14497,15 +14530,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14580,11 +14614,11 @@
     "actual": [
      "margo",
      "tobias",
-     "lowell",
-     "gordon",
      "fatima",
      "yuki",
+     "lowell",
      "dwayne",
+     "gordon",
      "priyanka"
     ],
     "missing": []

@@ -4,7 +4,9 @@ Bridgeway Career Pathways (14 staff, about 30 volunteers, 1 office and 6 school 
 
 A Chicago nonprofit that places high-school students in STEM and healthcare pathways runs on Google Workspace, a closet file server and no IT owner; the managing director resets passwords herself. Pradeep maps it, proposes three options, and the executive committee picks a Microsoft 365 migration with managed devices. Priya's grants folder fights SharePoint, the website's contact form goes quiet for two days, and a volunteer-laptop change is added. The project closes into a monthly managed plan.
 
-Replay: 339 events, 329 calls. 328 native, 0 workaround, 1 gap, 10 outside 1NEON. 1 access event missing.
+Replay: 339 events, 329 calls. 328 native, 0 workaround, 1 gap, 10 outside 1NEON. 0 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

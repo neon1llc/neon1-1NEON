@@ -4,7 +4,7 @@ Open Door Family Ministries (12 mailboxes, 9 staff, 3 sites), tech support, invo
 
 A Joplin family-services ministry has mail on a web host that is ending the plan, a Microsoft account nobody can open, and fourteen mixed computers at three sites. Pradeep proposes three fixed-price options. The finance committee picks the largest, with hardware bought at cost. The host is slow, two more PCs fail the Windows 11 check, a counseling folder is briefly visible to everyone, and the work finishes a month late but ahead of the host's cutoff.
 
-Replay: 350 events, 335 calls. 331 native, 1 workaround, 3 gap, 15 outside 1NEON. 0 access events missing.
+Replay: 350 events, 335 calls. 332 native, 1 workaround, 2 gap, 15 outside 1NEON. 0 access events missing.
 
 ## People
 
@@ -352,7 +352,7 @@ Replay: 350 events, 335 calls. 331 native, 1 workaround, 3 gap, 15 outside 1NEON
 - 9:47 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices`
 - 9:53 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:hw1}/issue`
 - 8:02 PM Orville Tamblyn: `GET /me`
-- 8:06 PM Orville Tamblyn: `GET /t/{org}/projects/{project:main}/items/{invoice:hw1}/comments` **(gap)** not recorded: invoice.opened.
+- 8:06 PM Orville Tamblyn: `GET /t/{org}/projects/{project:main}/items/{invoice:hw1}/comments`
 - 8:14 PM Orville Tamblyn: `POST /t/{org}/projects/{project:main}/items/{invoice:hw1}/comments` "The Dell tax line shouldn't be there, we're exempt, so I'll hold the check for the credit rather than pay tax and chase a refund. Rotary needs the order numb..."
 
 ### Thu, May 6, 2027

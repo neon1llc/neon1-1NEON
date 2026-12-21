@@ -4,9 +4,9 @@
  "totals": {
   "events": 149,
   "calls": 142,
-  "native": 127,
+  "native": 128,
   "workaround": 0,
-  "gap": 18,
+  "gap": 17,
   "offline": 4,
   "accessMissing": 0
  },
@@ -738,8 +738,8 @@
     ],
     "actual": [
      "dana",
-     "priya",
-     "colm"
+     "colm",
+     "priya"
     ],
     "missing": []
    },
@@ -770,8 +770,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "priya",
-     "colm"
+     "colm",
+     "priya"
     ],
     "missing": []
    },
@@ -871,8 +871,8 @@
     "expected": [],
     "actual": [
      "dana",
-     "priya",
-     "colm"
+     "colm",
+     "priya"
     ],
     "missing": []
    },
@@ -1022,10 +1022,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hollis",
      "dana",
+     "colm",
      "priya",
-     "colm"
+     "hollis"
     ],
     "missing": []
    },
@@ -1059,9 +1059,9 @@
      "op"
     ],
     "actual": [
-     "hollis",
-     "priya",
      "colm",
+     "priya",
+     "hollis",
      "dana"
     ],
     "missing": [
@@ -2259,10 +2259,10 @@
      "op"
     ],
     "actual": [
-     "hollis",
      "dana",
+     "colm",
      "priya",
-     "colm"
+     "hollis"
     ],
     "missing": [
      "op"
@@ -3046,10 +3046,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hollis",
      "dana",
+     "colm",
      "priya",
-     "colm"
+     "hollis"
     ],
     "missing": []
    },
@@ -3330,8 +3330,8 @@
      "project.moved"
     ],
     "actual": [
-     "handoff.accepted",
-     "project.moved"
+     "project.moved",
+     "handoff.accepted"
     ],
     "missing": [],
     "extra": []
@@ -3348,10 +3348,10 @@
      "op"
     ],
     "actual": [
-     "hollis",
-     "dana",
+     "colm",
      "priya",
-     "colm"
+     "hollis",
+     "dana"
     ],
     "missing": [
      "op"
@@ -3434,10 +3434,10 @@
      "hollis"
     ],
     "actual": [
-     "hollis",
      "dana",
+     "colm",
      "priya",
-     "colm"
+     "hollis"
     ],
     "missing": []
    },
@@ -3474,10 +3474,10 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "invoice.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -3487,8 +3487,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: invoice.opened"
+   "verdict": "native"
   },
   {
    "seq": 145,
@@ -3558,10 +3557,10 @@
      "hollis"
     ],
     "actual": [
-     "hollis",
      "dana",
+     "colm",
      "priya",
-     "colm"
+     "hollis"
     ],
     "missing": []
    },
@@ -3591,10 +3590,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hollis",
      "dana",
+     "colm",
      "priya",
-     "colm"
+     "hollis"
     ],
     "missing": []
    },
@@ -3624,9 +3623,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "hollis",
+     "colm",
      "priya",
-     "colm"
+     "hollis"
     ],
     "missing": []
    },

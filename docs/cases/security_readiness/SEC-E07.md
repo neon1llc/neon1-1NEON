@@ -4,7 +4,9 @@ Harlan Basin Energy Partners (11 operating companies, about 1,400 staff; five lo
 
 A Tulsa energy group cannot tell its insurer or audit committee which sites could be knocked offline. Pradeep assesses a gas peaker, pipeline compressors, a product terminal, a wind farm and headquarters the same way, writes a remediation plan per site, carries the IT-side fixes, and builds the KPI board and governance register the committee reads. A firewall rule breaks a pipeline poll, a vendor modem surprises one site, and owning each accepted risk takes longer than fixing it.
 
-Replay: 507 events, 486 calls. 434 native, 1 workaround, 56 gap, 16 outside 1NEON. 13 access events missing.
+Replay: 507 events, 486 calls. 435 native, 1 workaround, 55 gap, 16 outside 1NEON. 0 access events missing.
+
+Access records: 13. Rows in the wrong partition: 0.
 
 ## People
 
@@ -279,7 +281,7 @@ Replay: 507 events, 486 calls. 434 native, 1 workaround, 56 gap, 16 outside 1NEO
 
 ### Tue, Mar 30, 2027
 
-- 10:18 AM Walter Pruitt: Walter's AP run on the 30th picks up the invoice that names its milestone. He pays by ACH and forwards the confirmation to Pradeep. `GET /t/{org}/projects/{project:main}/items/{invoice:dep}/comments` **(gap)** not recorded: invoice.opened.
+- 10:18 AM Walter Pruitt: Walter's AP run on the 30th picks up the invoice that names its milestone. He pays by ACH and forwards the confirmation to Pradeep. `GET /t/{org}/projects/{project:main}/items/{invoice:dep}/comments`
 - 4:36 PM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/invoices/{invoice:dep}/payments`
 
 ### Wed, Mar 31, 2027

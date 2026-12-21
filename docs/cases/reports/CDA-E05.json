@@ -8,7 +8,7 @@
   "workaround": 5,
   "gap": 1,
   "offline": 23,
-  "accessMissing": 1
+  "accessMissing": 0
  },
  "events": [
   {
@@ -719,8 +719,8 @@
     "expected": [],
     "actual": [
      "dara",
-     "hollis",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -923,8 +923,8 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -956,8 +956,8 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -1271,9 +1271,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -1458,9 +1458,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -1494,9 +1494,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -1535,15 +1535,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ob}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1935,9 +1936,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -1969,9 +1970,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -2049,9 +2050,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -2104,9 +2105,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -2122,8 +2123,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2541,9 +2542,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -2670,8 +2671,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2968,9 +2969,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -3297,9 +3298,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -3437,9 +3438,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -3582,9 +3583,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -4469,8 +4470,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5347,9 +5348,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -5446,9 +5447,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -5507,9 +5508,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -5675,9 +5676,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -5776,9 +5777,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -6966,9 +6967,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7088,9 +7089,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7521,9 +7522,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7603,9 +7604,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7637,9 +7638,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7692,9 +7693,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7749,9 +7750,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7783,9 +7784,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -7838,9 +7839,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },
@@ -8110,9 +8111,9 @@
     "actual": [
      "dara",
      "marisol",
-     "hollis",
      "neve",
-     "wendell"
+     "wendell",
+     "hollis"
     ],
     "missing": []
    },

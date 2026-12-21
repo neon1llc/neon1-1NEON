@@ -8,7 +8,7 @@
   "workaround": 15,
   "gap": 7,
   "offline": 14,
-  "accessMissing": 14
+  "accessMissing": 0
  },
  "events": [
   {
@@ -200,8 +200,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomasz",
-     "dana"
+     "dana",
+     "tomasz"
     ],
     "missing": []
    },
@@ -281,9 +281,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "dana",
      "priya",
-     "tomasz",
-     "dana"
+     "tomasz"
     ],
     "missing": []
    },
@@ -428,9 +428,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "dana",
      "priya",
-     "tomasz",
-     "dana"
+     "tomasz"
     ],
     "missing": []
    },
@@ -483,9 +483,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "dana",
      "priya",
-     "tomasz",
-     "dana"
+     "tomasz"
     ],
     "missing": []
    },
@@ -515,10 +515,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priya",
-     "tomasz",
+     "lorraine",
      "dana",
-     "lorraine"
+     "priya",
+     "tomasz"
     ],
     "missing": []
    },
@@ -534,15 +534,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -592,11 +593,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "lorraine",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -612,15 +613,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -849,8 +851,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -915,8 +917,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -977,12 +979,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -1044,15 +1046,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fr2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1099,11 +1102,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
-     "beth",
-     "priya",
      "dana",
-     "lorraine"
+     "beth",
+     "priya"
     ],
     "missing": []
    },
@@ -1176,11 +1179,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
-     "beth",
-     "tomasz",
      "dana",
-     "lorraine"
+     "beth",
+     "tomasz"
     ],
     "missing": []
    },
@@ -1414,11 +1417,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
      "beth",
      "priya",
-     "tomasz",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -1535,11 +1538,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -1595,12 +1598,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -1673,11 +1676,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -1844,12 +1847,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -2284,11 +2287,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
      "beth",
      "priya",
-     "tomasz",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -2319,12 +2322,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -2561,8 +2564,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2721,8 +2724,8 @@
      "signoff.created"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": [
@@ -2817,12 +2820,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3061,12 +3064,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3122,12 +3125,12 @@
     ],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3143,15 +3146,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3210,15 +3214,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3384,12 +3389,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3446,12 +3451,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3482,12 +3487,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3566,12 +3571,12 @@
     ],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3641,12 +3646,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -3957,8 +3962,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4012,8 +4017,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4151,12 +4156,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -4379,15 +4384,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rzero}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4459,10 +4465,10 @@
     "actual": [
      "neil",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana"
+     "tomasz"
     ],
     "missing": []
    },
@@ -4623,12 +4629,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -5130,12 +5136,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -5319,12 +5325,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -5425,15 +5431,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:qwb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5515,15 +5522,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rwb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5772,12 +5780,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -6056,12 +6064,12 @@
     ],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -6111,12 +6119,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -6155,15 +6163,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chk2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6260,12 +6269,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -6297,8 +6306,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6361,8 +6370,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6574,11 +6583,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
-     "beth",
-     "tomasz",
      "dana",
-     "lorraine"
+     "beth",
+     "tomasz"
     ],
     "missing": []
    },
@@ -6632,12 +6641,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -7319,12 +7328,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -7515,15 +7524,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tinv}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7693,15 +7703,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tstmt}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7844,12 +7855,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -8427,12 +8438,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -8563,15 +8574,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8607,15 +8619,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8707,12 +8720,12 @@
     ],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -8882,12 +8895,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -9097,8 +9110,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9230,8 +9243,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9346,12 +9359,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -9474,12 +9487,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -9494,8 +9507,8 @@
      "signoff.created"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": [
@@ -9614,12 +9627,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -9876,12 +9889,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -9931,12 +9944,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -9986,12 +9999,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -10415,12 +10428,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -10582,12 +10595,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -10620,12 +10633,12 @@
     ],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -10656,12 +10669,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -10853,11 +10866,11 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
      "beth",
      "priya",
-     "tomasz",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -10888,12 +10901,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -10947,12 +10960,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -11014,15 +11027,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:hfbill}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11073,12 +11087,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },
@@ -11201,12 +11215,12 @@
     "expected": [],
     "actual": [
      "neil",
+     "lorraine",
      "hector",
+     "dana",
      "beth",
      "priya",
-     "tomasz",
-     "dana",
-     "lorraine"
+     "tomasz"
     ],
     "missing": []
    },

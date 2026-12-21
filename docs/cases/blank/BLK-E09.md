@@ -4,7 +4,9 @@ Juniper Flats Arts Society (about 25 volunteer leads, roughly 300 shift voluntee
 
 A volunteer-run regional arts gathering ends its year with 20 of 25 leads staying and five jobs empty. The president signs up for a free account and builds the whole next year there: three projects, a lane set Pradeep saves for them, and three seats that keep changing hands as leads quit. A storage theft, a medical contract, fire restrictions, the 50-item cap, and a 10-file ceiling push the work into chat and workarounds. After the gathering, the leads write down what only they knew.
 
-Replay: 507 events, 465 calls. 452 native, 8 workaround, 8 gap, 39 outside 1NEON. 18 access events missing.
+Replay: 507 events, 465 calls. 452 native, 8 workaround, 8 gap, 39 outside 1NEON. 0 access events missing.
+
+Access records: 18. Rows in the wrong partition: 0.
 
 ## People
 

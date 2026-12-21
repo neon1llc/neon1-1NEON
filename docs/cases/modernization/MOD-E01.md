@@ -4,7 +4,9 @@ Shale Brook Excavating (14 staff, one yard), modernization, simple, core workflo
 
 Shale Brook wanted the switch off an open shelf before winter deliveries picked up. A single visit put the office on a protected rack. Fuel entries still stalled over the tunnel. A separate remote test traced the delay to one workstation setting. Dispatch kept its cloud connection and took over the port map.
 
-Replay: 81 events, 81 calls. 67 native, 0 workaround, 14 gap, 0 outside 1NEON. 5 access events missing.
+Replay: 81 events, 81 calls. 72 native, 0 workaround, 9 gap, 0 outside 1NEON. 1 access event missing.
+
+Access records: 4. Rows in the wrong partition: 0.
 
 ## People
 
@@ -50,7 +52,7 @@ Replay: 81 events, 81 calls. 67 native, 0 workaround, 14 gap, 0 outside 1NEON. 5
 - 8:56 AM Jo Dunley: `POST /t/{org}/projects/{p:yard}/items/{i:depth}/comments` "Sixteen inches clear. Switch is nine deep. Cabinet's bolted up." [S1:3]
 - 8:58 AM Jo Dunley: `POST /t/{org}/projects/{p:yard}/items/{i:move}/comments` "Friday between 9 and noon works. Need load slips by lunch."
 - 10:19 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 10:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{i:depth}/comments` **(gap)** not recorded: item.viewed.
+- 10:20 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{i:depth}/comments`
 - 10:22 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{p:yard}/items/{i:depth}`
 - 10:28 AM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/items` "Trace and label the existing drops only" [S1:2]
 - 10:36 AM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/items` "Trace the drops and move dispatch to the protected rack" [S1:4]
@@ -76,7 +78,7 @@ Replay: 81 events, 81 calls. 67 native, 0 workaround, 14 gap, 0 outside 1NEON. 5
 ### Fri, Jan 8, 2027
 
 - 9:02 AM Pradeep Tathineni: The last salt truck clears the scale. `GET /me` **(gap)** not recorded: member.signedin.
-- 9:03 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{i:trace}/comments` **(gap)** not recorded: item.viewed.
+- 9:03 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{i:trace}/comments`
 - 9:04 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{p:yard}/items/{i:trace}` [S1:2]
 - 9:48 AM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/items/{i:trace}/comments` "Six runs pass. The jack marked Scale goes to the break room. I've corrected both ends." [S1:2]
 - 10:29 AM Pradeep Tathineni: Pradeep moves the firewall and modem beside the new 24-port switch and locks the rack. `PATCH /t/{org}/projects/{p:yard}/items/{i:trace}` [S1:3]
@@ -97,7 +99,7 @@ Replay: 81 events, 81 calls. 67 native, 0 workaround, 14 gap, 0 outside 1NEON. 5
 - 9:30 AM Jo Dunley: `POST /t/{org}/projects/{p:yard}/items` "Use the remote hour on fuel entry"
 - 9:32 AM Jo Dunley: `POST /t/{org}/projects/{p:yard}/items/{i:fuel}/approve-change`
 - 10:17 AM Pradeep Tathineni: `GET /me` **(gap)** not recorded: member.signedin.
-- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{i:fuel}/comments` **(gap)** not recorded: item.viewed.
+- 10:18 AM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{i:fuel}/comments`
 - 10:31 AM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/items/{i:fuel}/comments` "Only East uses SMB Multichannel. I'll compare the same ticket with that setting off and put it back if nothing changes." [S1:5]
 - 10:53 AM Pradeep Tathineni: Re-enabling the second channel brings back the delay. Jo agrees to leave it off on East. `POST /t/{org}/projects/{p:yard}/items` "Replay one ticket after restart with VPN connected" [S1:5]
 - 10:56 AM Jo Dunley: `POST /t/{org}/projects/{p:yard}/items/{i:fuel}/comments` "Back to normal here. Still in the cloud folder." [S1:6]
@@ -121,13 +123,13 @@ Replay: 81 events, 81 calls. 67 native, 0 workaround, 14 gap, 0 outside 1NEON. 5
 ### Thu, Jan 14, 2027
 
 - 3:16 PM Jo Dunley: `GET /me`
-- 3:16 PM Jo Dunley: Jo opens the bill at her desk before printing checks. `GET /t/{org}/projects/{p:yard}/items/{bill:end}/comments` **(gap)** not recorded: invoice.opened.
+- 3:16 PM Jo Dunley: Jo opens the bill at her desk before printing checks. `GET /t/{org}/projects/{p:yard}/items/{bill:end}/comments`
 - 3:22 PM Jo Dunley: `POST /t/{org}/projects/{p:yard}/items/{bill:end}/comments` "Mailing $540 with today's checks."
 
 ### Wed, Jan 20, 2027
 
 - 1:26 PM Pradeep Tathineni: The envelope arrives after the holiday weekend. `GET /me` **(gap)** not recorded: member.signedin.
-- 1:27 PM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{bill:end}/comments` **(gap)** not recorded: invoice.opened.
+- 1:27 PM Pradeep Tathineni: `GET /t/{org}/projects/{p:yard}/items/{bill:end}/comments`
 - 1:29 PM Pradeep Tathineni: `POST /t/{org}/projects/{p:yard}/invoices/{bill:end}/payments`
 
 ### Fri, Feb 12, 2027

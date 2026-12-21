@@ -4,7 +4,9 @@ Copper Fern Growers (46 staff at two yards), security readiness, simple, core wo
 
 A paid backup stopped running before ransomware hit both yards. A recovery crew rebuilt the servers. Pradeep helped dispatch prove which orders survived and test a fresh restore. A second yard missed the first alert. Both now get a daily check, and sales still has to chase the missing mail.
 
-Replay: 83 events, 78 calls. 68 native, 0 workaround, 10 gap, 5 outside 1NEON. 9 access events missing.
+Replay: 83 events, 78 calls. 70 native, 0 workaround, 8 gap, 5 outside 1NEON. 1 access event missing.
+
+Access records: 8. Rows in the wrong partition: 0.
 
 ## People
 
@@ -42,7 +44,7 @@ Replay: 83 events, 78 calls. 68 native, 0 workaround, 10 gap, 5 outside 1NEON. 9
 - 8:46 AM Jo Greer: `GET /me`
 - 8:47 AM Jo Greer: `GET /t/{org}/projects/{project:yard}`
 - 8:51 AM Jo Greer: `POST /t/{org}/projects/{project:yard}/items` "Can dispatch trust the April list?" [S1:3]
-- 8:54 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:yard}/items/{item:ask}/comments` **(gap)** not recorded: item.viewed.
+- 8:54 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:yard}/items/{item:ask}/comments`
 - 8:55 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:yard}/items/{item:ask}/triage` [S1:2]
 - 9:02 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:yard}/items` "Which paper records cover the gap since April?" [S1:3]
 - 9:11 AM Ian Vale: `GET /me`
@@ -120,7 +122,7 @@ Replay: 83 events, 78 calls. 68 native, 0 workaround, 10 gap, 5 outside 1NEON. 9
 - 8:21 AM Jo Greer: `GET /me`
 - 8:22 AM Jo Greer: `GET /t/{org}/projects/{project:yard}`
 - 8:29 AM Jo Greer: `POST /t/{org}/projects/{project:yard}/items/{item:key}/accept`
-- 8:32 AM Jo Greer: `GET /t/{org}/projects/{project:yard}/items/{bill:yard}/comments` **(gap)** not recorded: invoice.opened.
+- 8:32 AM Jo Greer: `GET /t/{org}/projects/{project:yard}/items/{bill:yard}/comments`
 
 ### Fri, Jun 11, 2027
 

@@ -294,8 +294,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
-     "dana"
+     "dana",
+     "marcus"
     ],
     "missing": []
    },
@@ -348,9 +348,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
-     "lena"
+     "lena",
+     "marcus"
     ],
     "missing": []
    },
@@ -671,8 +671,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -1421,9 +1421,9 @@
      "dana"
     ],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -1724,9 +1724,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -1780,9 +1780,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -1857,9 +1857,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -1892,9 +1892,9 @@
      "dana"
     ],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -2210,8 +2210,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2435,8 +2435,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2642,8 +2642,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -2695,9 +2695,9 @@
      "jaylen"
     ],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -2729,9 +2729,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -2785,9 +2785,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas"
     ],
     "missing": []
@@ -2994,8 +2994,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -3397,9 +3397,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -3473,9 +3473,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -3841,9 +3841,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -3944,9 +3944,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -5378,9 +5378,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -6220,8 +6220,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -6272,9 +6272,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -6682,9 +6682,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7257,9 +7257,9 @@
      "dana"
     ],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7291,9 +7291,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7325,9 +7325,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7382,9 +7382,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7435,9 +7435,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7492,9 +7492,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7588,9 +7588,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -7839,9 +7839,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],
@@ -8116,9 +8116,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "dana",
      "lena",
+     "marcus",
      "tomas",
      "jaylen"
     ],

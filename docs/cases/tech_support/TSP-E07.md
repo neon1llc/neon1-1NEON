@@ -4,7 +4,9 @@ Marrow Creek Equipment, North America (421 staff, 3 sites in 3 countries), tech 
 
 A farm-equipment maker's North American arm must move support for Moline, Saskatoon and Monterrey off two incumbent vendors and into its parent Group's new operating model. Pradeep runs the site layer: baselines, options, a phased cutover, vendor exits, and the numbers. A vendor's notice clause, a mis-routed shop-floor ticket, and Spanish-language support push the plan. It ends in a handover and a monthly care plan.
 
-Replay: 455 events, 432 calls. 430 native, 0 workaround, 9 gap, 16 outside 1NEON. 31 access events missing.
+Replay: 455 events, 432 calls. 430 native, 0 workaround, 9 gap, 16 outside 1NEON. 4 access events missing.
+
+Access records: 27. Rows in the wrong partition: 0.
 
 ## People
 

@@ -4,7 +4,9 @@ Alder Mill Hosting (22 staff, about 380 business customers, 2 data centers), net
 
 A Wisconsin hosting provider has outgrown a network its one network engineer types in by hand, and new customers wait three weeks. Pradeep designs a spine-and-leaf fabric under a controller, builds a lab, and moves both data centers in nightly windows with the systems administrator at the keyboard. A missed customer router, a late shipment and a purchase-order snag slow it, and the network ends documented and runnable by two people.
 
-Replay: 280 events, 273 calls. 269 native, 1 workaround, 4 gap, 6 outside 1NEON. 10 access events missing.
+Replay: 280 events, 273 calls. 269 native, 1 workaround, 4 gap, 6 outside 1NEON. 9 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

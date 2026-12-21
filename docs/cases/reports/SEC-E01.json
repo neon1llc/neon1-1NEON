@@ -4,11 +4,11 @@
  "totals": {
   "events": 83,
   "calls": 78,
-  "native": 68,
+  "native": 70,
   "workaround": 0,
-  "gap": 10,
+  "gap": 8,
   "offline": 5,
-  "accessMissing": 9
+  "accessMissing": 1
  },
  "events": [
   {
@@ -193,15 +193,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -235,10 +236,10 @@
     "expected": [
      "item.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "item.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -249,8 +250,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: item.viewed"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 12,
@@ -338,15 +339,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}/items/{item:paper}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -479,8 +481,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -496,15 +498,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -602,8 +605,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -633,8 +636,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -664,8 +667,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -773,15 +776,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}/items/{item:match}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1025,15 +1029,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1179,8 +1184,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -1242,15 +1247,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}/items/{item:delay}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1300,8 +1306,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -1340,15 +1346,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}/items/{item:restore}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1517,8 +1524,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -1557,8 +1564,8 @@
      "care.assigned"
     ],
     "actual": [
-     "care.assigned",
-     "care.created"
+     "care.created",
+     "care.assigned"
     ],
     "missing": [],
     "extra": []
@@ -1649,8 +1656,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -1682,8 +1689,8 @@
      "jo"
     ],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -1722,15 +1729,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:yard}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1757,8 +1765,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -1772,10 +1780,10 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "invoice.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -1786,8 +1794,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: invoice.opened"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 75,
@@ -1867,8 +1875,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },
@@ -2015,8 +2023,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "jo",
-     "ian"
+     "ian",
+     "jo"
     ],
     "missing": []
    },

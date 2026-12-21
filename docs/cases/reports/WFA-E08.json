@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 2,
   "offline": 32,
-  "accessMissing": 9
+  "accessMissing": 3
  },
  "events": [
   {
@@ -314,8 +314,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dee",
-     "raymond"
+     "raymond",
+     "dee"
     ],
     "missing": []
    },
@@ -368,9 +368,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
      "dee",
-     "priya",
-     "raymond"
+     "priya"
     ],
     "missing": []
    },
@@ -488,10 +488,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dee",
-     "priya",
+     "raymond",
      "gordon",
-     "raymond"
+     "dee",
+     "priya"
     ],
     "missing": []
    },
@@ -645,15 +645,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:forms}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -699,9 +700,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dee",
+     "raymond",
      "gordon",
-     "raymond"
+     "dee"
     ],
     "missing": []
    },
@@ -750,9 +751,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dee",
+     "raymond",
      "gordon",
-     "raymond"
+     "dee"
     ],
     "missing": []
    },
@@ -832,10 +833,10 @@
      "ximena"
     ],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "lucinda",
      "annette",
      "ximena"
@@ -868,10 +869,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dee",
-     "priya",
+     "raymond",
      "gordon",
-     "raymond"
+     "dee",
+     "priya"
     ],
     "missing": []
    },
@@ -901,10 +902,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dee",
-     "priya",
+     "raymond",
      "gordon",
-     "raymond"
+     "dee",
+     "priya"
     ],
     "missing": []
    },
@@ -957,10 +958,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette"
     ],
     "missing": []
@@ -1014,10 +1015,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
      "ximena"
     ],
@@ -1318,12 +1319,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "dee",
      "priya",
-     "gordon",
      "annette",
-     "ximena",
-     "lucinda"
+     "lucinda",
+     "ximena"
     ],
     "missing": []
    },
@@ -1442,13 +1443,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
-     "lucinda"
+     "lucinda",
+     "ximena"
     ],
     "missing": []
    },
@@ -1996,15 +1997,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rk1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2493,13 +2495,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
-     "lucinda"
+     "lucinda",
+     "ximena"
     ],
     "missing": []
    },
@@ -2548,13 +2550,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -2585,13 +2587,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
-     "lucinda"
+     "lucinda",
+     "ximena"
     ],
     "missing": []
    },
@@ -2713,13 +2715,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
-     "lucinda"
+     "lucinda",
+     "ximena"
     ],
     "missing": []
    },
@@ -2735,15 +2737,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3038,13 +3041,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3077,13 +3080,13 @@
      "dee"
     ],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3290,13 +3293,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3327,13 +3330,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3508,13 +3511,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3545,13 +3548,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3582,12 +3585,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dee",
-     "gordon",
      "raymond",
+     "gordon",
+     "dee",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3618,13 +3621,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3720,15 +3723,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:u2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3884,13 +3888,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -3921,13 +3925,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -4000,13 +4004,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -4064,13 +4068,13 @@
      "dee"
     ],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -4101,13 +4105,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -4460,8 +4464,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -4577,13 +4581,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -4623,15 +4627,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tf}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5028,13 +5033,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -5199,13 +5204,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -5633,13 +5638,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -5908,13 +5913,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -7903,13 +7908,13 @@
      "dee"
     ],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -7940,13 +7945,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -8824,13 +8829,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -8949,15 +8954,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tlrev}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9911,13 +9917,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -9994,13 +10000,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -10501,13 +10507,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -11378,13 +11384,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -11622,13 +11628,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -11711,13 +11717,13 @@
      "dee"
     ],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -12129,13 +12135,13 @@
      "op"
     ],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": [
@@ -12169,13 +12175,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -12225,13 +12231,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -12714,13 +12720,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -12881,13 +12887,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -12904,8 +12910,8 @@
      "care.assigned"
     ],
     "actual": [
-     "care.assigned",
-     "care.created"
+     "care.created",
+     "care.assigned"
     ],
     "missing": [],
     "extra": []
@@ -13268,13 +13274,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []
@@ -13428,13 +13434,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "raymond",
+     "gordon",
      "dee",
      "priya",
-     "gordon",
-     "raymond",
      "annette",
-     "ximena",
      "lucinda",
+     "ximena",
      "walter"
     ],
     "missing": []

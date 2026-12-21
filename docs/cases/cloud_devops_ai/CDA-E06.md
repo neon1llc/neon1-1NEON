@@ -4,7 +4,9 @@ Kestrel Ridge Home Health (240 staff, seven branch offices in Montana and Wyomin
 
 A regional home-care agency lifted most of its systems to Google Cloud years ago and left the hard parts behind: an AWS router nobody can read, family-portal files on a CDN, and a leftover Azure archive of scanned intake forms. Pradeep finds the gaps, prices three options, and carries the rest across for a fixed fee. A pharmacy partner's rekey fails the first cutover, and a public prefix holding care plans forces a privacy review before the CDN moves.
 
-Replay: 287 events, 270 calls. 268 native, 1 workaround, 1 gap, 17 outside 1NEON. 2 access events missing.
+Replay: 287 events, 270 calls. 268 native, 1 workaround, 1 gap, 17 outside 1NEON. 1 access event missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

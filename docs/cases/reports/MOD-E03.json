@@ -281,6 +281,9 @@
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "gap",
    "reason": "not recorded: project.viewed"
   },
@@ -1151,8 +1154,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -1335,8 +1338,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -1390,8 +1393,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -1422,8 +1425,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -1502,8 +1505,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
      "tomas",
+     "kayla",
      "op"
     ],
     "missing": []
@@ -1535,8 +1538,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
      "tomas",
+     "kayla",
      "op"
     ],
     "missing": []
@@ -1639,8 +1642,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -1671,8 +1674,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -1759,8 +1762,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -1967,8 +1970,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -2289,8 +2292,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
      "tomas",
+     "kayla",
      "op"
     ],
     "missing": []
@@ -2686,8 +2689,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -3121,8 +3124,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -3199,8 +3202,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
      "tomas",
+     "kayla",
      "op"
     ],
     "missing": []
@@ -3305,8 +3308,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -3337,8 +3340,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -3392,8 +3395,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },
@@ -3631,8 +3634,8 @@
     "expected": [],
     "actual": [
      "gene",
-     "kayla",
-     "tomas"
+     "tomas",
+     "kayla"
     ],
     "missing": []
    },

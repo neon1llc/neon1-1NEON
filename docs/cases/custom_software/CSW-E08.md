@@ -4,7 +4,9 @@ Tri-River Emergency Communications Authority (58 staff, 2 dispatch floors, 14 me
 
 A regional 911 authority learns its prime vendor's responder alerting module is at least fifteen months late while the paging carrier's network ends December 31. Pradeep builds secondary alerting and acknowledgment beside the pagers in three phases. A Board, a county contracts officer, fourteen agencies and the vendor read the contract differently, a vendor feed change lands unannounced, and the last phase is only partly delivered, with the benefits measured.
 
-Replay: 581 events, 566 calls. 552 native, 8 workaround, 6 gap, 15 outside 1NEON. 3 access events missing.
+Replay: 581 events, 566 calls. 552 native, 8 workaround, 6 gap, 15 outside 1NEON. 2 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

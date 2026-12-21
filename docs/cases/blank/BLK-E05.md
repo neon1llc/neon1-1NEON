@@ -4,7 +4,9 @@ Larkfield Engineering Group (106 staff, one Portland office, 18 working from hom
 
 A civil engineering firm pays $6,917 a year for a timesheet tool and loses about 20 hours every month turning its exports into payroll. A 2023 quote said 300 to 500 hours, so the idea was shelved. Pradeep prices a 50-hour fixed build, payroll and billing files first, then leave, retainers and views by role. A missed 30-day cancellation notice, a payroll file rejected over lost leading zeros, a hole caught in review and a partner's objection to pay visibility shape it. Two approved changes bring it to $8,850.
 
-Replay: 350 events, 342 calls. 341 native, 0 workaround, 1 gap, 8 outside 1NEON. 1 access event missing.
+Replay: 350 events, 342 calls. 341 native, 0 workaround, 1 gap, 8 outside 1NEON. 0 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

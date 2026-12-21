@@ -4,7 +4,9 @@ Larkspur Hill Day School (31 staff, 2 buildings), tech support, simple, establis
 
 A K-8 day school in Duluth tracks tech help in the business manager's notebook, three inboxes and the hallway. He signs the school up as a prospect, Pradeep sorts 212 old requests into the repeats, and the head of school needs the finance committee's vote before signing. One shared queue goes live in three stages around the first day of school, with a care month and a quarterly plan after.
 
-Replay: 150 events, 144 calls. 140 native, 2 workaround, 4 gap, 4 outside 1NEON. 1 access event missing.
+Replay: 150 events, 144 calls. 140 native, 2 workaround, 4 gap, 4 outside 1NEON. 0 access events missing.
+
+Access records: 2. Rows in the wrong partition: 0.
 
 ## People
 

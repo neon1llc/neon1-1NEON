@@ -4,7 +4,9 @@ Tamarack Youth and Family Services (58 staff, moving from one building to an adm
 
 A Portland nonprofit has outgrown its building. Administration moves to a 13,000 sq. ft. suite and after-school programming to a ground-floor site, both built by one landlord, with the old lease ending September 30. Pradeep coordinates the board committee, the landlord's property and construction teams, and the trades on one sequence. A late permit, a ceiling conflict with the cabling, a failed licensing inspection and a furniture backorder squeeze the move into the last week.
 
-Replay: 543 events, 494 calls. 476 native, 16 workaround, 2 gap, 49 outside 1NEON. 6 access events missing.
+Replay: 543 events, 494 calls. 476 native, 16 workaround, 2 gap, 49 outside 1NEON. 5 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

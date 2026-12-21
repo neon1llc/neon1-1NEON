@@ -4,7 +4,9 @@ Tamarack Hill Fellowship (17 staff, about 60 volunteers, 3 buildings), blank, in
 
 A rural Oregon church runs maintenance from a pastor's memory, a part-time coordinator's truck clipboard and one spreadsheet, until a ceiling tile drops in the nursery. Pradeep builds a request desk with a priority step, vendor records and printed room cards. Easter, a roof leak, a trustee's spending limit, an unpaid change order and a worn-out volunteer slow it, but by October 13 of 18 requests are closed, 11 with a vendor and a cost on them, and a furnace is voted with two quotes on the table.
 
-Replay: 349 events, 333 calls. 326 native, 3 workaround, 6 gap, 14 outside 1NEON. 2 access events missing.
+Replay: 349 events, 333 calls. 327 native, 3 workaround, 5 gap, 14 outside 1NEON. 0 access events missing.
+
+Access records: 2. Rows in the wrong partition: 0.
 
 ## People
 
@@ -561,7 +563,7 @@ Replay: 349 events, 333 calls. 326 native, 3 workaround, 6 gap, 14 outside 1NEON
 ### Tue, Jun 29, 2027
 
 - 8:42 AM Priscilla Hahn: `GET /me`
-- 8:47 AM Priscilla Hahn: `GET /t/{org}/projects/{project:desk}/items/{invoice:fin}/comments` **(gap)** not recorded: invoice.opened.
+- 8:47 AM Priscilla Hahn: `GET /t/{org}/projects/{project:desk}/items/{invoice:fin}/comments`
 - 8:55 AM Priscilla Hahn: `POST /t/{org}/projects/{project:desk}/items/{invoice:fin}/comments` "Invoice is $3,920 with the two changes on it. It will go in the July 8 run, because June's run was the 10th and I had already closed it. I'll mail the check ..."
 - 9:30 AM Tomás Reyes: `POST /t/{org}/events` "Tomás out: daughter's wedding in Boise"
 - 10:02 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:desk}/items` "When Tomás is away"

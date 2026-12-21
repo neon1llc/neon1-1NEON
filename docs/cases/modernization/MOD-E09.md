@@ -4,7 +4,9 @@ Plainsway Dispatch Software (41 staff, one office in Kansas City, 124 carrier cu
 
 A Kansas City maker of a 20-year-old transportation management product asks Pradeep to find out what can be touched. A small reporting service turns out to hold billing math that exports, dashboards and reconciliation all lean on. The company's own lanes order the work: assess, map dependencies, contain, sequence, approve, build. Some components are left alone and written up instead.
 
-Replay: 457 events, 436 calls. 421 native, 15 workaround, 7 gap, 14 outside 1NEON. 14 access events missing.
+Replay: 457 events, 436 calls. 421 native, 15 workaround, 7 gap, 14 outside 1NEON. 0 access events missing.
+
+Access records: 14. Rows in the wrong partition: 0.
 
 ## People
 

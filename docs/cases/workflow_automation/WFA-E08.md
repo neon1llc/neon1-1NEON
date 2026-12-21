@@ -4,7 +4,9 @@ Tallgrass Community Credit Union (86 staff, 7 branches, about 41,000 members), w
 
 A Kansas credit union keys every new membership and loan packet into its core system by hand, and an examiner's letter counted the mistakes. Pradeep follows real applications, builds two software robots that read the forms, key the core and log every step, and tests them against staff on 600 live applications. A core-system update, a locked robot login, a stray upload of real member data and a reviewer's absence test the delegated approvals before the credit union's IT manager takes over.
 
-Replay: 576 events, 544 calls. 542 native, 0 workaround, 2 gap, 32 outside 1NEON. 9 access events missing.
+Replay: 576 events, 544 calls. 542 native, 0 workaround, 2 gap, 32 outside 1NEON. 3 access events missing.
+
+Access records: 6. Rows in the wrong partition: 0.
 
 ## People
 

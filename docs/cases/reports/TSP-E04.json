@@ -4,9 +4,9 @@
  "totals": {
   "events": 350,
   "calls": 335,
-  "native": 331,
+  "native": 332,
   "workaround": 1,
-  "gap": 3,
+  "gap": 2,
   "offline": 15,
   "accessMissing": 0
  },
@@ -378,8 +378,8 @@
      "cassius"
     ],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
      "yolanda",
      "cassius"
@@ -536,8 +536,8 @@
      "file_request.assigned"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": []
@@ -568,8 +568,8 @@
      "file_request.assigned"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": []
@@ -709,8 +709,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
-     "lenore"
+     "lenore",
+     "joyce"
     ],
     "missing": []
    },
@@ -851,8 +851,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "yolanda"
     ],
     "missing": []
@@ -906,8 +906,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
      "yolanda"
     ],
@@ -1495,11 +1495,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -1738,11 +1738,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -1906,11 +1906,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -2256,8 +2256,8 @@
     "actual": [
      "lenore",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -2394,11 +2394,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -2495,8 +2495,8 @@
     "actual": [
      "lenore",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -2611,11 +2611,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -2645,11 +2645,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -2769,11 +2769,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -3167,11 +3167,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -3233,8 +3233,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4643,11 +4643,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -4696,11 +4696,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -4753,11 +4753,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -4794,10 +4794,10 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "invoice.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -4808,8 +4808,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: invoice.opened"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 209,
@@ -4881,11 +4881,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -5286,11 +5286,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -5658,11 +5658,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -5924,11 +5924,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -6109,11 +6109,11 @@
      "joyce"
     ],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -6334,11 +6334,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -6369,11 +6369,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -6423,11 +6423,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -6964,11 +6964,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7021,11 +7021,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7074,11 +7074,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7108,11 +7108,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7530,11 +7530,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7652,11 +7652,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7705,11 +7705,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7785,11 +7785,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7842,11 +7842,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -7895,11 +7895,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -8082,11 +8082,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },
@@ -8158,11 +8158,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "joyce",
      "lenore",
+     "joyce",
      "orville",
-     "yolanda",
-     "cassius"
+     "cassius",
+     "yolanda"
     ],
     "missing": []
    },

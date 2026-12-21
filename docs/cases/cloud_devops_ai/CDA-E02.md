@@ -4,7 +4,9 @@ Plover Street Software (4 people and one contract engineer, about 410 music-scho
 
 The founder of a small attendance-and-billing product sees her Cloudflare invoice more than double in a year and cannot read it. She signs up for a free account and runs the review herself, with her contract engineer and her bookkeeper, as one shared page. A forgotten trial add-on explains most of it. Moving delivery to Google Cloud one subdomain at a time halves the bill, and an apostrophe breaks check-ins on the way.
 
-Replay: 161 events, 154 calls. 143 native, 3 workaround, 11 gap, 4 outside 1NEON. 5 access events missing.
+Replay: 161 events, 154 calls. 143 native, 3 workaround, 11 gap, 4 outside 1NEON. 0 access events missing.
+
+Access records: 5. Rows in the wrong partition: 0.
 
 ## People
 

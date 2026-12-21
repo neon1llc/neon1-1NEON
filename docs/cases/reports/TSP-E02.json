@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 14,
   "offline": 6,
-  "accessMissing": 1
+  "accessMissing": 0
  },
  "events": [
   {
@@ -2963,15 +2963,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {

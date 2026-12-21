@@ -4,7 +4,9 @@ Penwick Savings Bank (310 staff, 27 offices in southwest Virginia), network syst
 
 A Virginia savings bank must move 27 offices to new SD-WAN edge devices before its MPLS contract ends June 30. Its managed-service provider cannot price the field work to that date. Pradeep coordinates: a capped estimate, a vetted technician pool from a staffing firm, a window and an evidence packet for every office. A quarter-end freeze, a bad firmware image, three late carrier circuits and an invoice without a PO slow it, and all 27 offices close with proof.
 
-Replay: 350 events, 337 calls. 334 native, 0 workaround, 4 gap, 12 outside 1NEON. 11 access events missing.
+Replay: 350 events, 337 calls. 334 native, 0 workaround, 4 gap, 12 outside 1NEON. 10 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

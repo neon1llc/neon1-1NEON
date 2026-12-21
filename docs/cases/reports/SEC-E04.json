@@ -8,7 +8,7 @@
   "workaround": 2,
   "gap": 4,
   "offline": 14,
-  "accessMissing": 9
+  "accessMissing": 0
  },
  "events": [
   {
@@ -346,15 +346,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -404,8 +405,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "raymond",
-     "gwen"
+     "gwen",
+     "raymond"
     ],
     "missing": []
    },
@@ -459,8 +460,8 @@
     "expected": [],
     "actual": [
      "tasha",
-     "raymond",
-     "gwen"
+     "gwen",
+     "raymond"
     ],
     "missing": []
    },
@@ -517,8 +518,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": [
@@ -654,8 +655,8 @@
     "expected": [],
     "actual": [
      "hector",
-     "raymond",
-     "gwen"
+     "gwen",
+     "raymond"
     ],
     "missing": []
    },
@@ -710,8 +711,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
-     "gwen"
+     "gwen",
+     "raymond"
     ],
     "missing": []
    },
@@ -1153,8 +1154,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": [
@@ -1304,8 +1305,8 @@
     "expected": [],
     "actual": [
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -1446,8 +1447,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.updated",
-     "project.decider_changed"
+     "project.decider_changed",
+     "project.updated"
     ],
     "missing": [],
     "extra": [
@@ -1625,8 +1626,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": [
@@ -1730,8 +1731,8 @@
     "expected": [],
     "actual": [
      "hector",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -1825,8 +1826,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -1958,15 +1959,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2087,8 +2089,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -2128,15 +2130,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2195,15 +2198,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2406,15 +2410,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2736,15 +2741,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2798,8 +2804,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -2832,8 +2838,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -2981,8 +2987,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -3412,8 +3418,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -3453,8 +3459,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3632,8 +3638,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3781,8 +3787,8 @@
     "expected": [],
     "actual": [
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -3959,8 +3965,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -4054,8 +4060,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -4222,8 +4228,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -4309,15 +4315,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:chg1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4346,8 +4353,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -4686,8 +4693,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -4976,15 +4983,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:ttune}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5319,8 +5327,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -5946,15 +5954,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:tide}/items/{item:chg2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5983,8 +5992,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -6526,8 +6535,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -6632,8 +6641,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -6741,8 +6750,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7108,8 +7117,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7203,8 +7212,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7279,8 +7288,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7449,8 +7458,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7589,8 +7598,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7669,8 +7678,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7703,8 +7712,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7827,8 +7836,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -7926,8 +7935,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -8115,8 +8124,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -8168,8 +8177,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []
@@ -8202,8 +8211,8 @@
     "actual": [
      "hector",
      "tasha",
-     "raymond",
      "gwen",
+     "raymond",
      "lionel"
     ],
     "missing": []

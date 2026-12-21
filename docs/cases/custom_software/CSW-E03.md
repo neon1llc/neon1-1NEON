@@ -6,6 +6,8 @@ A family jewelry shop in Portland, Maine runs on one 47-tab workbook. A deleted 
 
 Replay: 149 events, 138 calls. 134 native, 0 workaround, 4 gap, 11 outside 1NEON. 0 access events missing.
 
+Access records: 1. Rows in the wrong partition: 0.
+
 ## People
 
 | Name | Access | Roles | Limits |

@@ -8,7 +8,7 @@
   "workaround": 1,
   "gap": 4,
   "offline": 12,
-  "accessMissing": 2
+  "accessMissing": 0
  },
  "events": [
   {
@@ -234,6 +234,9 @@
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "gap",
    "reason": "not recorded: project.viewed"
   },
@@ -618,8 +621,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priscilla",
      "dennis",
+     "priscilla",
      "op"
     ],
     "missing": []
@@ -794,8 +797,8 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
-     "dennis"
+     "dennis",
+     "priscilla"
     ],
     "missing": []
    },
@@ -1245,8 +1248,8 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
-     "dennis"
+     "dennis",
+     "priscilla"
     ],
     "missing": []
    },
@@ -1438,8 +1441,8 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
-     "dennis"
+     "dennis",
+     "priscilla"
     ],
     "missing": []
    },
@@ -1570,15 +1573,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optc}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1873,8 +1877,8 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
-     "dennis"
+     "dennis",
+     "priscilla"
     ],
     "missing": []
    },
@@ -1905,8 +1909,8 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
-     "dennis"
+     "dennis",
+     "priscilla"
     ],
     "missing": []
    },
@@ -1939,8 +1943,8 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
-     "dennis"
+     "dennis",
+     "priscilla"
     ],
     "missing": []
    },
@@ -2001,8 +2005,8 @@
      "jerome"
     ],
     "actual": [
-     "priscilla",
      "dennis",
+     "priscilla",
      "op",
      "tomasz",
      "bethann",
@@ -2036,8 +2040,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "priscilla",
      "dennis",
+     "priscilla",
      "op"
     ],
     "missing": []
@@ -2069,8 +2073,8 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
+     "priscilla",
      "op"
     ],
     "missing": []
@@ -2125,8 +2129,8 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
+     "priscilla",
      "bethann",
      "op"
     ],
@@ -2228,10 +2232,10 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "tomasz",
+     "priscilla",
      "bethann",
+     "tomasz",
      "op"
     ],
     "missing": []
@@ -2332,11 +2336,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -2374,8 +2378,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.updated",
-     "project.decider_changed"
+     "project.decider_changed",
+     "project.updated"
     ],
     "missing": [],
     "extra": [
@@ -2424,15 +2428,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2485,11 +2490,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
-     "tomasz",
+     "priscilla",
      "bethann",
+     "tomasz",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -2523,11 +2528,11 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
-     "tomasz",
+     "priscilla",
      "bethann",
+     "tomasz",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -2703,11 +2708,11 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -2738,11 +2743,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -3172,8 +3177,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3891,11 +3896,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
-     "tomasz",
+     "priscilla",
      "bethann",
+     "tomasz",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -4148,11 +4153,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -4317,11 +4322,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -4674,11 +4679,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -5654,11 +5659,11 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -5850,11 +5855,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -6240,10 +6245,10 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
      "bethann",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -6298,10 +6303,10 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
      "bethann",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -6519,11 +6524,11 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -6624,9 +6629,9 @@
     "actual": [
      "garrett",
      "priscilla",
-     "jerome",
-     "tomasz",
      "bethann",
+     "tomasz",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -6865,11 +6870,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -6969,11 +6974,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
-     "tomasz",
+     "priscilla",
      "bethann",
+     "tomasz",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -7028,11 +7033,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -7086,11 +7091,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -7284,11 +7289,11 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -7503,11 +7508,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -7690,11 +7695,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
-     "tomasz",
+     "priscilla",
      "bethann",
+     "tomasz",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -7933,11 +7938,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8014,11 +8019,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8095,11 +8100,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8130,11 +8135,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8240,11 +8245,11 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8298,11 +8303,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
-     "tomasz",
+     "priscilla",
      "bethann",
+     "tomasz",
+     "jerome",
      "op"
     ],
     "missing": []
@@ -8334,11 +8339,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8392,11 +8397,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8452,11 +8457,11 @@
     ],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8487,11 +8492,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },
@@ -8545,11 +8550,11 @@
     "expected": [],
     "actual": [
      "garrett",
-     "priscilla",
      "dennis",
-     "jerome",
+     "priscilla",
+     "bethann",
      "tomasz",
-     "bethann"
+     "jerome"
     ],
     "missing": []
    },

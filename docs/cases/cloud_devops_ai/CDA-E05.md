@@ -4,7 +4,9 @@ Marlowe Bid Desk (38 staff, Columbus OH), cloud devops ai, involved, established
 
 A 38-person software vendor that sends public construction bid notices to subscribers still deploys by hand every Tuesday night from rented servers. Pradeep maps the estate, prices three options, and moves it to Google Cloud for a fixed price with Marisol, their senior engineer. A table without a primary key, an exposed staging database, a June notice surge, an overlooked notice period and a mistimed morning digest all cost weeks or money before the cost target is nearly met.
 
-Replay: 350 events, 326 calls. 321 native, 5 workaround, 1 gap, 23 outside 1NEON. 1 access event missing.
+Replay: 350 events, 326 calls. 321 native, 5 workaround, 1 gap, 23 outside 1NEON. 0 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

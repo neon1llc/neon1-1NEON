@@ -4,7 +4,9 @@ Bellmeade Community Action Commission (62 staff, five service sites), blank, inv
 
 A rural action agency signs up with one federal deadline and no drawings for five aging service buildings. Pradeep acts as owner's representative: three architect bids, consultant studies, a 28-day clock that is 21 days for the architect, and a submission on a day the federal registration lapsed. Funding comes in June. A second phase bids the work, takes one change order and one credit under a total that cannot move, and closes in December.
 
-Replay: 350 events, 315 calls. 307 native, 5 workaround, 3 gap, 35 outside 1NEON. 7 access events missing.
+Replay: 350 events, 315 calls. 307 native, 5 workaround, 3 gap, 35 outside 1NEON. 2 access events missing.
+
+Access records: 6. Rows in the wrong partition: 0.
 
 ## People
 

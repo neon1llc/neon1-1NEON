@@ -8,7 +8,7 @@
   "workaround": 2,
   "gap": 5,
   "offline": 17,
-  "accessMissing": 5
+  "accessMissing": 0
  },
  "events": [
   {
@@ -185,15 +185,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:inv}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -374,8 +375,8 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "dale"
+     "dale",
+     "bao"
     ],
     "missing": []
    },
@@ -429,9 +430,9 @@
     "expected": [],
     "actual": [
      "marguerite",
+     "dale",
      "bao",
-     "imani",
-     "dale"
+     "imani"
     ],
     "missing": []
    },
@@ -684,9 +685,9 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
      "kofi",
-     "dale"
+     "dale",
+     "bao"
     ],
     "missing": []
    },
@@ -736,9 +737,9 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
      "kofi",
-     "dale"
+     "dale",
+     "bao"
     ],
     "missing": []
    },
@@ -904,9 +905,9 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
      "kofi",
-     "dale"
+     "dale",
+     "bao"
     ],
     "missing": []
    },
@@ -979,9 +980,9 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "imani"
     ],
     "missing": []
    },
@@ -1599,10 +1600,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -1641,15 +1642,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:inv}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2102,10 +2104,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -2136,10 +2138,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -2237,10 +2239,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -2572,10 +2574,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -2632,8 +2634,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -2665,8 +2667,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -3193,10 +3195,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -3398,10 +3400,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -3497,10 +3499,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -4076,10 +4078,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -4532,10 +4534,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -4566,10 +4568,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -4822,10 +4824,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -4994,10 +4996,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -5441,10 +5443,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -5965,9 +5967,9 @@
     "expected": [],
     "actual": [
      "marguerite",
+     "kofi",
      "bao",
-     "imani",
-     "kofi"
+     "imani"
     ],
     "missing": []
    },
@@ -6178,10 +6180,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -6553,10 +6555,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -6740,10 +6742,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -6774,10 +6776,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -6899,15 +6901,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:inv}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7019,10 +7022,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -7284,10 +7287,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -7341,10 +7344,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -7420,15 +7423,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:inv}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7487,15 +7491,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:inv}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7703,10 +7708,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -7804,10 +7809,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -7838,10 +7843,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -7872,10 +7877,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -8067,10 +8072,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },
@@ -8147,10 +8152,10 @@
     "expected": [],
     "actual": [
      "marguerite",
-     "bao",
-     "imani",
      "kofi",
-     "dale"
+     "dale",
+     "bao",
+     "imani"
     ],
     "missing": []
    },

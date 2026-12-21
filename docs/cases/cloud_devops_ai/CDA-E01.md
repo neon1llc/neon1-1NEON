@@ -4,7 +4,7 @@ Parcelwright Software (41 staff, remote-first, office in Raleigh), cloud devops 
 
 A land-records software company needs sales to double, but only one developer can ship a release, by hand, from his laptop. Pradeep quotes a capped fix: one build pipeline, an approval before production, a tested way back. The first real release rolls back, a switched-off key breaks a county export, and a forgotten monthly job turns up after the build box is retired.
 
-Replay: 149 events, 142 calls. 127 native, 0 workaround, 18 gap, 4 outside 1NEON. 0 access events missing.
+Replay: 149 events, 142 calls. 128 native, 0 workaround, 17 gap, 4 outside 1NEON. 0 access events missing.
 
 ## People
 
@@ -244,7 +244,7 @@ Replay: 149 events, 142 calls. 127 native, 0 workaround, 18 gap, 4 outside 1NEON
 ### Thu, Apr 8, 2027
 
 - 10:40 AM Hollis Brandt: `GET /me`
-- 10:42 AM Hollis Brandt: `GET /t/{org}/projects/{project:main}/items/{invoice:final}/comments` **(gap)** not recorded: invoice.opened.
+- 10:42 AM Hollis Brandt: `GET /t/{org}/projects/{project:main}/items/{invoice:final}/comments`
 - 10:55 AM Hollis Brandt: `POST /t/{org}/projects/{project:main}/items/{invoice:final}/comments` "AP wants the PO number at the top of the invoice, not in a note, or it sits in the exception queue. I'll key it in by hand this once and release payment next..."
 
 ### Tue, Apr 20, 2027

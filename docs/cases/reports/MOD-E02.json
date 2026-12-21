@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 7,
   "offline": 4,
-  "accessMissing": 2
+  "accessMissing": 1
  },
  "events": [
   {
@@ -644,8 +644,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "thea",
      "gus",
+     "thea",
      "op"
     ],
     "missing": []
@@ -2327,15 +2327,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:est}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2755,8 +2756,8 @@
     "expected": [],
     "actual": [
      "wendy",
-     "thea",
-     "gus"
+     "gus",
+     "thea"
     ],
     "missing": []
    },
@@ -2789,8 +2790,8 @@
     ],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []
@@ -2822,8 +2823,8 @@
     "expected": [],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "op"
     ],
     "missing": []
@@ -2881,8 +2882,8 @@
     ],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []
@@ -2939,8 +2940,8 @@
     "expected": [],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney",
      "op"
     ],
@@ -2975,8 +2976,8 @@
     ],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney",
      "op"
     ],
@@ -3009,8 +3010,8 @@
     "expected": [],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []
@@ -3383,8 +3384,8 @@
     "expected": [],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []
@@ -3465,8 +3466,8 @@
     ],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []
@@ -3500,8 +3501,8 @@
     ],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney",
      "op"
     ],
@@ -3587,8 +3588,8 @@
     ],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []
@@ -3622,8 +3623,8 @@
     ],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []
@@ -3655,8 +3656,8 @@
     "expected": [],
     "actual": [
      "wendy",
-     "thea",
      "gus",
+     "thea",
      "rodney"
     ],
     "missing": []

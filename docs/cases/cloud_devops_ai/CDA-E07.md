@@ -4,7 +4,9 @@ Northfork Regional Health Partnership (4,100 staff, five hospitals and nine clin
 
 A regional health partnership is about to move five hospitals and nine clinics onto one shared patient record, and its vendor requires a tested alternate production environment first. The board rejects a second data center. Pradeep builds the AWS side alone for a fixed fee while the vendor, the carrier, the hospital network team and clinical staff play their parts. Two disaster tests fail before the third passes, a vendor rekey stalls replication, and a cutover falls on the night the clocks go back.
 
-Replay: 650 events, 617 calls. 612 native, 3 workaround, 2 gap, 33 outside 1NEON. 87 access events missing.
+Replay: 650 events, 617 calls. 612 native, 3 workaround, 2 gap, 33 outside 1NEON. 1 access event missing.
+
+Access records: 86. Rows in the wrong partition: 0.
 
 ## People
 

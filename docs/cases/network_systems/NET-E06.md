@@ -4,7 +4,9 @@ Copperline Hosting (34 staff, three sites: Raleigh NC, Ashburn VA, Charlotte NC)
 
 A Mac build-farm host in North Carolina runs 41 Nexus switches at three sites, every one configured by hand by a single network engineer. Pradeep scopes it free as a prospect, then proposes templates, a Git history and misconfiguration alerts, built Charlotte first, then Raleigh, then Ashburn. A pilot port-channel drop, three unlisted switches, a backordered spare and a mistyped PO slow it. Care covers the next quarter.
 
-Replay: 350 events, 342 calls. 335 native, 5 workaround, 2 gap, 8 outside 1NEON. 14 access events missing.
+Replay: 350 events, 342 calls. 335 native, 5 workaround, 2 gap, 8 outside 1NEON. 0 access events missing.
+
+Access records: 15. Rows in the wrong partition: 0.
 
 ## People
 

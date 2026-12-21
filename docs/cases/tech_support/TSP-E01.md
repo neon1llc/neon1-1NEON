@@ -4,7 +4,9 @@ Prairie Hearth Family Services (9 staff, 1 office), tech support, simple, core w
 
 A family-services nonprofit in Calgary loses its volunteer IT contact just as a new executive director starts. Pradeep quotes a capped quick fix: unlock the director's laptop, find the accounts, secure the desktops. The old contact never answers, the registrar login is in his name, and the cap pushes licensing work to a later job.
 
-Replay: 150 events, 142 calls. 131 native, 1 workaround, 12 gap, 6 outside 1NEON. 10 access events missing.
+Replay: 150 events, 142 calls. 132 native, 1 workaround, 11 gap, 6 outside 1NEON. 0 access events missing.
+
+Access records: 10. Rows in the wrong partition: 0.
 
 ## People
 
@@ -232,7 +234,7 @@ Replay: 150 events, 142 calls. 131 native, 1 workaround, 12 gap, 6 outside 1NEON
 ### Wed, Feb 10, 2027
 
 - 8:35 PM Inez Haldane: `GET /me`
-- 8:38 PM Inez Haldane: `GET /t/{org}/projects/{project:main}/items/{invoice:final}/comments` **(gap)** not recorded: invoice.opened.
+- 8:38 PM Inez Haldane: `GET /t/{org}/projects/{project:main}/items/{invoice:final}/comments`
 - 8:52 PM Inez Haldane: `POST /t/{org}/projects/{project:main}/items/{invoice:final}/comments` "I sent the e-transfer tonight to the address on the invoice and my bank bounced it, saying auto-deposit isn't turned on for that address. Which address shoul..."
 
 ### Thu, Feb 11, 2027

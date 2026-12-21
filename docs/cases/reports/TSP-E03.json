@@ -8,7 +8,7 @@
   "workaround": 2,
   "gap": 4,
   "offline": 4,
-  "accessMissing": 1
+  "accessMissing": 0
  },
  "events": [
   {
@@ -213,6 +213,9 @@
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "gap",
    "reason": "not recorded: project.viewed"
   },
@@ -306,15 +309,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -438,8 +442,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "odette",
      "calvin",
+     "odette",
      "op"
     ],
     "missing": []
@@ -540,8 +544,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
-     "calvin"
+     "calvin",
+     "odette"
     ],
     "missing": []
    },
@@ -680,8 +684,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "odette",
      "calvin",
+     "odette",
      "op"
     ],
     "missing": []
@@ -736,8 +740,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
-     "calvin"
+     "calvin",
+     "odette"
     ],
     "missing": []
    },
@@ -1001,8 +1005,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
-     "calvin"
+     "calvin",
+     "odette"
     ],
     "missing": []
    },
@@ -1125,8 +1129,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
-     "calvin"
+     "calvin",
+     "odette"
     ],
     "missing": []
    },
@@ -1157,8 +1161,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
-     "calvin"
+     "calvin",
+     "odette"
     ],
     "missing": []
    },
@@ -1189,8 +1193,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
-     "calvin"
+     "calvin",
+     "odette"
     ],
     "missing": []
    },
@@ -1223,8 +1227,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -1256,8 +1260,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "op"
     ],
     "missing": []
@@ -1319,8 +1323,8 @@
      "project.decider_changed"
     ],
     "actual": [
-     "project.updated",
-     "project.decider_changed"
+     "project.decider_changed",
+     "project.updated"
     ],
     "missing": [],
     "extra": [
@@ -1425,8 +1429,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge",
      "op"
     ],
@@ -1461,8 +1465,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge",
      "op"
     ],
@@ -1555,8 +1559,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -1613,8 +1617,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -1649,8 +1653,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -1690,8 +1694,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2130,8 +2134,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -2556,8 +2560,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -2805,8 +2809,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge",
      "op"
     ],
@@ -3125,8 +3129,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -3207,8 +3211,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -3311,8 +3315,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge",
      "op"
     ],
@@ -3419,8 +3423,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -3477,8 +3481,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -3653,8 +3657,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -3711,8 +3715,8 @@
     ],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []
@@ -3744,8 +3748,8 @@
     "expected": [],
     "actual": [
      "luis",
-     "odette",
      "calvin",
+     "odette",
      "inge"
     ],
     "missing": []

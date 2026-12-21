@@ -8,7 +8,7 @@
   "workaround": 1,
   "gap": 1,
   "offline": 17,
-  "accessMissing": 2
+  "accessMissing": 1
  },
  "events": [
   {
@@ -586,8 +586,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
-     "francine"
+     "francine",
+     "ibrahim"
     ],
     "missing": []
    },
@@ -1060,8 +1060,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "ibrahim",
      "francine",
+     "ibrahim",
      "op"
     ],
     "missing": []
@@ -1208,8 +1208,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
-     "francine"
+     "francine",
+     "ibrahim"
     ],
     "missing": []
    },
@@ -1355,8 +1355,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
-     "francine"
+     "francine",
+     "ibrahim"
     ],
     "missing": []
    },
@@ -1516,8 +1516,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
-     "francine"
+     "francine",
+     "ibrahim"
     ],
     "missing": []
    },
@@ -1548,8 +1548,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
-     "francine"
+     "francine",
+     "ibrahim"
     ],
     "missing": []
    },
@@ -1583,8 +1583,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "walt",
      "kayla"
     ],
@@ -1619,8 +1619,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
-     "francine"
+     "francine",
+     "ibrahim"
     ],
     "missing": []
    },
@@ -1651,8 +1651,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
-     "francine"
+     "francine",
+     "ibrahim"
     ],
     "missing": []
    },
@@ -1683,8 +1683,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "op"
     ],
     "missing": []
@@ -1739,8 +1739,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "walt",
      "op"
     ],
@@ -1844,8 +1844,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt",
      "op"
@@ -1881,8 +1881,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt",
      "op"
@@ -1964,8 +1964,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -2000,8 +2000,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -2442,8 +2442,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -2686,8 +2686,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -2843,15 +2843,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2879,8 +2880,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt",
      "op"
@@ -3117,8 +3118,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt",
      "op"
@@ -3152,8 +3153,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -3301,8 +3302,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -3354,8 +3355,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -3480,8 +3481,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -3991,8 +3992,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -4404,8 +4405,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -4464,8 +4465,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -4521,8 +4522,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -5029,8 +5030,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt",
      "op"
@@ -5064,8 +5065,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -5117,8 +5118,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -5197,8 +5198,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -5817,8 +5818,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -5934,8 +5935,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -6152,8 +6153,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -6205,8 +6206,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -6550,8 +6551,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -6584,8 +6585,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -6671,8 +6672,8 @@
     ],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -6864,8 +6865,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt",
      "op"
@@ -6945,8 +6946,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],
@@ -7002,8 +7003,8 @@
     "expected": [],
     "actual": [
      "colleen",
-     "ibrahim",
      "francine",
+     "ibrahim",
      "kayla",
      "walt"
     ],

@@ -8,7 +8,7 @@
   "workaround": 2,
   "gap": 6,
   "offline": 13,
-  "accessMissing": 6
+  "accessMissing": 2
  },
  "events": [
   {
@@ -346,8 +346,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renata",
-     "dale"
+     "dale",
+     "renata"
     ],
     "missing": []
    },
@@ -408,8 +408,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.assigned",
-     "file_request.created"
+     "file_request.created",
+     "file_request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -456,8 +456,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renata",
-     "dale"
+     "dale",
+     "renata"
     ],
     "missing": []
    },
@@ -473,15 +473,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:cn1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -532,8 +533,8 @@
     "expected": [],
     "actual": [
      "joanne",
-     "renata",
-     "dale"
+     "dale",
+     "renata"
     ],
     "missing": []
    },
@@ -587,9 +588,9 @@
     "expected": [],
     "actual": [
      "joanne",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata"
     ],
     "missing": []
    },
@@ -643,10 +644,10 @@
     "expected": [],
     "actual": [
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -720,9 +721,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "marisol",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -861,10 +862,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -1523,10 +1524,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -1558,10 +1559,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -1616,9 +1617,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "marisol",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -1649,10 +1650,10 @@
     "expected": [],
     "actual": [
      "imani",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -1887,10 +1888,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2307,10 +2308,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2388,10 +2389,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2423,10 +2424,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2702,10 +2703,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2737,10 +2738,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2795,10 +2796,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2857,10 +2858,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -2892,10 +2893,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -3441,15 +3442,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tcopy}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3531,15 +3533,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tc}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3614,9 +3617,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "renata",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -3671,10 +3674,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -3789,10 +3792,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -4050,10 +4053,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -4104,10 +4107,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -4337,8 +4340,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4795,10 +4798,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -4959,10 +4962,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -5040,9 +5043,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "renata",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -5216,10 +5219,10 @@
     "expected": [],
     "actual": [
      "imani",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -5343,10 +5346,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -5431,9 +5434,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "marisol",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -5596,10 +5599,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -5696,10 +5699,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -5777,9 +5780,9 @@
     "actual": [
      "imani",
      "joanne",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata"
     ],
     "missing": []
    },
@@ -5811,10 +5814,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -5846,10 +5849,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -6044,10 +6047,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -6086,15 +6089,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chk1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6236,10 +6240,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -6271,10 +6275,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -6290,8 +6294,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -6430,10 +6434,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -6824,9 +6828,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "renata",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -6858,10 +6862,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -6930,9 +6934,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "marisol",
      "renata",
-     "marisol"
+     "terrence"
     ],
     "missing": []
    },
@@ -7056,10 +7060,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -7091,10 +7095,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -7195,10 +7199,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -7249,9 +7253,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "renata",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -7306,10 +7310,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -7479,10 +7483,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -7583,10 +7587,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -7664,10 +7668,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -7706,8 +7710,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7823,10 +7827,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -8169,10 +8173,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -8230,8 +8234,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -8527,10 +8531,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -8692,9 +8696,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "marisol",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -8726,9 +8730,9 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
+     "dale",
      "marisol",
-     "dale"
+     "terrence"
     ],
     "missing": []
    },
@@ -8761,10 +8765,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -8797,10 +8801,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -9127,10 +9131,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -9165,8 +9169,8 @@
      "handoff.assigned"
     ],
     "actual": [
-     "handoff.created",
-     "handoff.assigned"
+     "handoff.assigned",
+     "handoff.created"
     ],
     "missing": [],
     "extra": []
@@ -9452,10 +9456,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -9539,10 +9543,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -9862,10 +9866,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -9946,10 +9950,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": [
      "op"
@@ -9984,10 +9988,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -10003,8 +10007,8 @@
      "care.assigned"
     ],
     "actual": [
-     "care.created",
-     "care.assigned"
+     "care.assigned",
+     "care.created"
     ],
     "missing": [],
     "extra": []
@@ -10051,10 +10055,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -10270,10 +10274,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -10420,10 +10424,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },
@@ -10455,10 +10459,10 @@
     "actual": [
      "imani",
      "joanne",
-     "terrence",
-     "renata",
+     "dale",
      "marisol",
-     "dale"
+     "renata",
+     "terrence"
     ],
     "missing": []
    },

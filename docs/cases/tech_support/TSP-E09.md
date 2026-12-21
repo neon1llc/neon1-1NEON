@@ -4,7 +4,9 @@ Finch Residential (44 households, 3 building managers, 1 owner, 4 buildings), te
 
 Omar Finch wants his managers to handle technology requests consistently across four occupied buildings. A pilot exposes unrecorded vendor handoffs, unreliable closure times, and a shared boiler connection. neon1 helps the managers recover service, set workable response targets, check vendor charges against evidence, and take over the queue. Omar authorizes a larger support phase and accepts the handover, with two buildings' coverage improvements deferred.
 
-Replay: 479 events, 455 calls. 437 native, 9 workaround, 15 gap, 18 outside 1NEON. 28 access events missing.
+Replay: 479 events, 455 calls. 438 native, 9 workaround, 14 gap, 18 outside 1NEON. 0 access events missing.
+
+Access records: 28. Rows in the wrong partition: 0.
 
 ## People
 
@@ -233,7 +235,7 @@ Replay: 479 events, 455 calls. 437 native, 9 workaround, 15 gap, 18 outside 1NEO
 ### Mon, Feb 22, 2027
 
 - 9:36 AM Pradeep Tathineni: `GET /me`
-- 9:41 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}/items/{item:inventory}/comments` **(gap)** not recorded: item.viewed.
+- 9:41 AM Pradeep Tathineni: `GET /t/{org}/projects/{project:main}/items/{item:inventory}/comments`
 - 9:59 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items` "F-A-AP1 lounge access point" (workaround) Asset descriptions have no floor or building dimension for location searches..
 - 10:14 AM Pradeep Tathineni: `POST /t/{org}/projects/{project:main}/items/{item:inventory}/comments` "A and B have labeled shared devices and safe access routes. C basement switch has no known owner. Do not disconnect it during a complaint until Jae checks th..."
 - 10:31 AM Pradeep Tathineni: `PATCH /t/{org}/projects/{project:main}/items/{item:inventory}`

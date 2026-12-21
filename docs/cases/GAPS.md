@@ -1,6 +1,6 @@
 # Case replay gaps
 
-756 non-native events across 72 cases, in 385 groups, most common first.
+740 non-native events across 72 cases, in 383 groups, most common first.
 
 ## GET /me not recorded: member.signedin (157)
 
@@ -64,19 +64,6 @@
 - NET-E05 #101 gap
 - NET-E07 #127 gap: Email the operator on decision.approved, with the conditions the approver typed.
 - TSP-E01 #45 gap
-
-## GET /t/:id/projects/:id/items/:id/comments not recorded: invoice.opened (10)
-
-- BLK-E01 #68 gap: Record Jo opening the issued bill with its discussion.
-- BLK-E04 #295 gap: Write invoice.opened when someone opens an issued invoice, with who and when.
-- CDA-E01 #144 gap
-- MOD-E01 #74 gap: Show Jo's invoice read separately from payment.
-- MOD-E01 #77 gap: Audit which invoice the engineer matched to the check.
-- NET-E07 #461 gap: Record invoice.opened as an audit event when a billing contact opens an invoice.
-- SEC-E01 #74 gap: Audit Jo reading the invoice and its history before paying.
-- SEC-E07 #152 gap: Audit Walter opening the invoice and its history before he pays.
-- TSP-E01 #140 gap
-- TSP-E04 #208 gap: Write invoice.opened in the audit tier when a client opens an invoice or its comment thread.
 
 ## POST /t/:id/projects/:id/items/:id/accept expected 200, got 403: Only this project's decision maker can approve. An admin  (10)
 
@@ -155,15 +142,6 @@
 - CDA-E02 #153 gap: Let a free account's admin accept a handover item with a typed signature and a note.
 - SEC-E02 #142 gap: Let a free account's editor accept a handover step with a typed name and a note, so a training sign-off has a signature and a date.
 - TSP-E02 #161 gap: Let a member accept a handover step on a free account, with a typed name and a date: POST /t/{org}/projects/{pid}/items/{iid}/accept.
-
-## GET /t/:id/projects/:id/items/:id/comments not recorded: item.viewed (6)
-
-- CSW-E05 #48 gap: Write item.viewed (access tier for members, audit tier for a super) when an item's comments are opened.
-- MOD-E01 #21 gap: Keep the operator read of Jo's measurements in the audit trail.
-- MOD-E01 #38 gap: Record access to the cable plan.
-- MOD-E01 #56 gap: Audit the operator opening the fuel issue.
-- SEC-E01 #11 gap: Show Jo when neon1 opened her request.
-- TSP-E09 #149 gap
 
 ## POST /t/:id/docs expected 201, got 409: A new account holds up to 10 files. Email hello@neon1.tec (5)
 

@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 1,
   "offline": 8,
-  "accessMissing": 1
+  "accessMissing": 0
  },
  "events": [
   {
@@ -581,9 +581,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
      "lowell",
      "noreen",
-     "callum",
      "paloma"
     ],
     "missing": []
@@ -688,8 +688,8 @@
      "project.decider_changed"
     ],
     "actual": [
-     "project.updated",
-     "project.decider_changed"
+     "project.decider_changed",
+     "project.updated"
     ],
     "missing": [],
     "extra": []
@@ -746,11 +746,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -868,10 +868,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -924,10 +924,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -976,10 +976,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -1028,10 +1028,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -1126,10 +1126,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -1312,10 +1312,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "noreen",
      "callum",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen"
     ],
     "missing": []
    },
@@ -1410,9 +1410,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
      "lowell",
      "noreen",
-     "callum",
      "paloma"
     ],
     "missing": []
@@ -1891,10 +1891,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -2395,11 +2395,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -2475,11 +2475,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -2509,11 +2509,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -2660,11 +2660,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -2694,11 +2694,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -2775,11 +2775,11 @@
      "callum"
     ],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -2851,11 +2851,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -3101,8 +3101,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3647,11 +3647,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -4546,10 +4546,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -4834,10 +4834,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "desmond",
      "lowell",
      "noreen",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -5417,10 +5417,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "paloma"
     ],
     "missing": []
    },
@@ -5892,11 +5892,11 @@
      "callum"
     ],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -6069,15 +6069,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ch1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6127,11 +6128,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -6249,11 +6250,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "callum",
+     "desmond",
      "lowell",
      "noreen",
-     "callum",
-     "paloma",
-     "desmond"
+     "paloma"
     ],
     "missing": []
    },
@@ -6957,12 +6958,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7195,12 +7196,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7341,12 +7342,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7575,12 +7576,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7675,12 +7676,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7710,12 +7711,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7771,12 +7772,12 @@
      "callum"
     ],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7875,12 +7876,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -7952,12 +7953,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -8006,12 +8007,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },
@@ -8259,12 +8260,12 @@
    "notify": {
     "expected": [],
     "actual": [
-     "lowell",
-     "reva",
-     "noreen",
      "callum",
-     "paloma",
-     "desmond"
+     "desmond",
+     "lowell",
+     "noreen",
+     "reva",
+     "paloma"
     ],
     "missing": []
    },

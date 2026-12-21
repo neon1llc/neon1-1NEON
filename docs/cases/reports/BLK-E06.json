@@ -8,7 +8,7 @@
   "workaround": 5,
   "gap": 3,
   "offline": 35,
-  "accessMissing": 7
+  "accessMissing": 2
  },
  "events": [
   {
@@ -234,6 +234,9 @@
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "gap",
    "reason": "not recorded: project.viewed"
   },
@@ -565,8 +568,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1067,8 +1070,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1099,8 +1102,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1219,8 +1222,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1435,8 +1438,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1467,8 +1470,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1501,8 +1504,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -1536,8 +1539,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1568,8 +1571,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
-     "dale"
+     "dale",
+     "rosalind"
     ],
     "missing": []
    },
@@ -1600,8 +1603,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "op"
     ],
     "missing": []
@@ -1678,15 +1681,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:app}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1739,8 +1743,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -1775,8 +1779,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -1857,8 +1861,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -1892,8 +1896,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -2123,8 +2127,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -2183,8 +2187,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -2673,15 +2677,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:app}/items/{item:award}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3026,8 +3031,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -3082,8 +3087,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -3279,8 +3284,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3343,8 +3348,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3642,15 +3647,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:app}/items/{item:chg1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3701,8 +3707,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -3863,15 +3869,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:app}/items/{item:t5}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4222,8 +4229,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -4712,8 +4719,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -4764,8 +4771,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -4797,8 +4804,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -5005,8 +5012,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -5174,8 +5181,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -5548,8 +5555,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -5676,8 +5683,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -5717,15 +5724,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:app}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5798,8 +5806,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -5869,8 +5877,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -5925,8 +5933,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6041,8 +6049,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6212,8 +6220,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -6288,8 +6296,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6542,8 +6550,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6621,8 +6629,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6654,8 +6662,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6739,8 +6747,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6795,8 +6803,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -6919,8 +6927,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -6975,8 +6983,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7031,8 +7039,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7112,8 +7120,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7262,8 +7270,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -7371,8 +7379,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7404,8 +7412,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7460,8 +7468,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7755,8 +7763,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7811,8 +7819,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -7868,8 +7876,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -7972,8 +7980,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -8076,8 +8084,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -8133,8 +8141,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -8212,8 +8220,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -8245,8 +8253,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -8305,8 +8313,8 @@
     ],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -8382,8 +8390,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter",
      "op"
     ],
@@ -8439,8 +8447,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []
@@ -8472,8 +8480,8 @@
     "expected": [],
     "actual": [
      "marjorie",
-     "rosalind",
      "dale",
+     "rosalind",
      "walter"
     ],
     "missing": []

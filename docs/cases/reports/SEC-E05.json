@@ -570,8 +570,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "renata"
+     "renata",
+     "desmond"
     ],
     "missing": []
    },
@@ -620,8 +620,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "renata"
+     "renata",
+     "desmond"
     ],
     "missing": []
    },
@@ -674,8 +674,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
      "renata",
+     "desmond",
      "priya"
     ],
     "missing": []
@@ -752,8 +752,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
      "renata",
+     "desmond",
      "tomasz",
      "priya"
     ],
@@ -1224,10 +1224,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -1262,10 +1262,10 @@
      "priya"
     ],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -1302,10 +1302,10 @@
      "tomasz"
     ],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -1628,10 +1628,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -1668,10 +1668,10 @@
      "desmond"
     ],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -1702,10 +1702,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -1883,8 +1883,8 @@
      "signoff.assigned"
     ],
     "actual": [
-     "signoff.created",
-     "signoff.assigned"
+     "signoff.assigned",
+     "signoff.created"
     ],
     "missing": [],
     "extra": []
@@ -1986,10 +1986,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -2038,8 +2038,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2084,10 +2084,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
      "renata",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -2121,11 +2121,11 @@
      "joy"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -2221,10 +2221,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
      "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -2362,11 +2362,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
-     "tomasz"
+     "joy",
+     "desmond",
+     "tomasz",
+     "nadia"
     ],
     "missing": []
    },
@@ -2550,11 +2550,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -2673,11 +2673,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -2802,11 +2802,11 @@
      "joy"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -3005,11 +3005,11 @@
      "desmond"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -3466,8 +3466,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.created",
-     "risk.assigned"
+     "risk.assigned",
+     "risk.created"
     ],
     "missing": [],
     "extra": []
@@ -3649,8 +3649,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.created",
-     "risk.assigned"
+     "risk.assigned",
+     "risk.created"
     ],
     "missing": [],
     "extra": []
@@ -3759,8 +3759,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.assigned",
-     "risk.created"
+     "risk.created",
+     "risk.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4162,11 +4162,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -4340,11 +4340,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -4396,11 +4396,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -5346,11 +5346,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -5779,11 +5779,11 @@
      "desmond"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -6368,11 +6368,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -6896,11 +6896,11 @@
      "renata"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -6934,11 +6934,11 @@
      "joy"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -6992,11 +6992,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -7075,11 +7075,11 @@
      "joy"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -7112,11 +7112,11 @@
      "joy"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -7195,11 +7195,11 @@
      "joy"
     ],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []
@@ -7374,11 +7374,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "desmond",
-     "nadia",
-     "joy",
      "renata",
+     "joy",
+     "desmond",
      "tomasz",
+     "nadia",
      "priya"
     ],
     "missing": []

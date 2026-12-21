@@ -4,11 +4,11 @@
  "totals": {
   "events": 479,
   "calls": 455,
-  "native": 437,
+  "native": 438,
   "workaround": 9,
-  "gap": 15,
+  "gap": 14,
   "offline": 18,
-  "accessMissing": 28
+  "accessMissing": 0
  },
  "events": [
   {
@@ -167,8 +167,8 @@
      "project.decider_changed"
     ],
     "actual": [
-     "project.created",
-     "project.decider_changed"
+     "project.decider_changed",
+     "project.created"
     ],
     "missing": [],
     "extra": []
@@ -352,8 +352,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "omar",
-     "cara"
+     "cara",
+     "omar"
     ],
     "missing": []
    },
@@ -591,9 +591,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "cara",
      "rae",
-     "omar",
-     "cara"
+     "omar"
     ],
     "missing": []
    },
@@ -631,8 +631,8 @@
      "file_request.created"
     ],
     "actual": [
-     "file_request.created",
-     "file_request.assigned"
+     "file_request.assigned",
+     "file_request.created"
     ],
     "missing": [],
     "extra": [
@@ -725,9 +725,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "cara",
      "rae",
-     "omar",
-     "cara"
+     "omar"
     ],
     "missing": []
    },
@@ -858,15 +858,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:history}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -951,9 +952,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "omar"
     ],
     "missing": []
    },
@@ -1212,15 +1213,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sla}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1279,15 +1281,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:privacy}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1430,10 +1433,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -1463,10 +1466,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -1748,10 +1751,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -1873,9 +1876,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
+     "jae",
      "cara",
-     "jae"
+     "rae"
     ],
     "missing": []
    },
@@ -1928,10 +1931,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -1961,10 +1964,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -2063,10 +2066,10 @@
      "omar"
     ],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -2304,8 +2307,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -2384,15 +2387,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:carrier}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2498,10 +2502,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -2531,10 +2535,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -2572,8 +2576,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -2750,15 +2754,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:queue}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2882,8 +2887,8 @@
      "request.updated"
     ],
     "actual": [
-     "request.updated",
-     "request.assigned"
+     "request.assigned",
+     "request.updated"
     ],
     "missing": [],
     "extra": [
@@ -2939,15 +2944,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:printer}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3270,15 +3276,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:queue}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3347,9 +3354,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "omar"
     ],
     "missing": []
    },
@@ -3535,10 +3542,10 @@
     "expected": [
      "item.viewed"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "item.viewed"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -3548,8 +3555,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: item.viewed"
+   "verdict": "native"
   },
   {
    "seq": 150,
@@ -3980,15 +3986,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:video}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4254,15 +4261,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:dispatch}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4507,15 +4515,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:notice}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4597,15 +4606,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:deskbook}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4759,15 +4769,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:lineproof}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4813,9 +4824,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "jae",
      "rae",
-     "omar",
-     "jae"
+     "omar"
     ],
     "missing": []
    },
@@ -4941,8 +4952,8 @@
      "task.created"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": [
@@ -5054,15 +5065,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:hall}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5325,15 +5337,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:outlet}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5379,9 +5392,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "jae",
      "rae",
-     "omar",
-     "jae"
+     "omar"
     ],
     "missing": []
    },
@@ -5901,15 +5914,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:hall}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6043,9 +6057,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "jae",
      "rae",
-     "omar",
-     "jae"
+     "omar"
     ],
     "missing": []
    },
@@ -6210,15 +6224,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:partsbuy}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6666,15 +6681,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:partsbuy}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6720,9 +6736,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "jae",
      "rae",
-     "omar",
-     "jae"
+     "omar"
     ],
     "missing": []
    },
@@ -6974,10 +6990,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -7076,10 +7092,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -7109,10 +7125,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -7232,10 +7248,10 @@
      "omar"
     ],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -7380,15 +7396,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:video}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7601,10 +7618,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -7764,8 +7781,8 @@
      "request.updated"
     ],
     "actual": [
-     "request.assigned",
-     "request.updated"
+     "request.updated",
+     "request.assigned"
     ],
     "missing": [],
     "extra": [
@@ -7821,15 +7838,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:lobby}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8102,10 +8120,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -8225,15 +8243,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:boilerrisk}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8399,15 +8418,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sample}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8476,9 +8496,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "omar"
     ],
     "missing": []
    },
@@ -8670,15 +8690,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sample}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8816,10 +8837,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -8918,8 +8939,8 @@
      "training.created"
     ],
     "actual": [
-     "training.assigned",
-     "training.created"
+     "training.created",
+     "training.assigned"
     ],
     "missing": [],
     "extra": [
@@ -9086,15 +9107,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:training}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9153,15 +9175,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:training}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9220,15 +9243,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:training}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9492,10 +9516,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -9908,10 +9932,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -9941,10 +9965,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -10068,10 +10092,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -10122,10 +10146,10 @@
      "omar"
     ],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -10155,10 +10179,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -10313,10 +10337,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },
@@ -10378,15 +10402,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:privacy}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10446,15 +10471,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:care}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10731,15 +10757,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:future}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10896,10 +10923,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rae",
-     "omar",
+     "jae",
      "cara",
-     "jae"
+     "rae",
+     "omar"
     ],
     "missing": []
    },

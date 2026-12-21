@@ -4,7 +4,9 @@ Sebago Packaging Supply (104 staff, 55 PC users, 3 sites), network systems, simp
 
 A Maine packaging distributor waits four days on a ticket for dead warehouse scanners and learns its provider of 21 years keeps the diagram and every admin login. Three weeks before the renewal notice date, the operations manager signs up free to compare providers. Pradeep walks both buildings, proposes a takeover with a staged switch and wireless refresh, and the president signs. Cutover, a stubborn circuit transfer, two build weekends, a change order, handover and a monthly care plan follow.
 
-Replay: 150 events, 144 calls. 139 native, 2 workaround, 3 gap, 6 outside 1NEON. 11 access events missing.
+Replay: 150 events, 144 calls. 139 native, 2 workaround, 3 gap, 6 outside 1NEON. 10 access events missing.
+
+Access records: 1. Rows in the wrong partition: 0.
 
 ## People
 

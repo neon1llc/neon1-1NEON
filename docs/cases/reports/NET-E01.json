@@ -8,7 +8,7 @@
   "workaround": 4,
   "gap": 9,
   "offline": 10,
-  "accessMissing": 4
+  "accessMissing": 0
  },
  "events": [
   {
@@ -379,15 +379,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -526,15 +527,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:photos}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -891,8 +893,8 @@
      "proposal.issued"
     ],
     "actual": [
-     "proposal.issued",
      "project.moved",
+     "proposal.issued",
      "option.quoted"
     ],
     "missing": [],
@@ -910,9 +912,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -942,9 +944,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -983,15 +985,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fix}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1253,15 +1256,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fix}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1413,9 +1417,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -1431,8 +1435,8 @@
      "project.moved"
     ],
     "actual": [
-     "decision.approved",
-     "project.moved"
+     "project.moved",
+     "decision.approved"
     ],
     "missing": [],
     "extra": []
@@ -1449,9 +1453,9 @@
      "op"
     ],
     "actual": [
+     "marguerite",
      "luis",
-     "dana",
-     "marguerite"
+     "dana"
     ],
     "missing": [
      "op"
@@ -1530,9 +1534,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -1563,9 +1567,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -1596,9 +1600,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -1628,9 +1632,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -1660,9 +1664,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -2193,9 +2197,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -2337,9 +2341,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -2412,8 +2416,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -2603,9 +2607,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -2654,9 +2658,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -2988,9 +2992,9 @@
      "op"
     ],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": [
      "op"
@@ -3023,9 +3027,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -3212,9 +3216,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -3401,8 +3405,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
-     "dana"
+     "dana",
+     "luis"
     ],
     "missing": []
    },
@@ -3478,9 +3482,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -3723,8 +3727,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -3773,9 +3777,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -3980,9 +3984,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -4391,9 +4395,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -4517,9 +4521,9 @@
      "dana"
     ],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -4604,8 +4608,8 @@
      "project.moved"
     ],
     "actual": [
-     "project.moved",
-     "handoff.accepted"
+     "handoff.accepted",
+     "project.moved"
     ],
     "missing": [],
     "extra": []
@@ -4622,9 +4626,9 @@
      "op"
     ],
     "actual": [
-     "luis",
+     "dana",
      "marguerite",
-     "dana"
+     "luis"
     ],
     "missing": [
      "op"
@@ -4727,9 +4731,9 @@
      "marguerite"
     ],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -4922,9 +4926,9 @@
      "marguerite"
     ],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -4955,9 +4959,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
      "dana",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },
@@ -4988,8 +4992,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "luis",
-     "marguerite"
+     "marguerite",
+     "luis"
     ],
     "missing": []
    },

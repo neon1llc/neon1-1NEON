@@ -8,7 +8,7 @@
   "workaround": 1,
   "gap": 2,
   "offline": 13,
-  "accessMissing": 34
+  "accessMissing": 5
  },
  "events": [
   {
@@ -243,8 +243,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "camila",
-     "valentina"
+     "valentina",
+     "camila"
     ],
     "missing": []
    },
@@ -270,8 +270,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "camila",
-     "valentina"
+     "valentina",
+     "camila"
     ],
     "missing": []
    },
@@ -287,15 +287,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -345,8 +346,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "camila",
-     "valentina"
+     "valentina",
+     "camila"
     ],
     "missing": []
    },
@@ -362,15 +363,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -420,9 +422,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "matias",
+     "valentina",
      "camila",
-     "valentina"
+     "matias"
     ],
     "missing": []
    },
@@ -475,10 +477,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "valentina",
      "rodrigo",
-     "matias",
      "camila",
-     "valentina"
+     "matias"
     ],
     "missing": []
    },
@@ -776,15 +778,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -854,9 +857,9 @@
     "expected": [],
     "actual": [
      "rodrigo",
-     "matias",
      "camila",
-     "daniela"
+     "daniela",
+     "matias"
     ],
     "missing": []
    },
@@ -906,9 +909,9 @@
     "expected": [],
     "actual": [
      "rodrigo",
-     "matias",
      "camila",
-     "daniela"
+     "daniela",
+     "matias"
     ],
     "missing": []
    },
@@ -1003,10 +1006,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
      "valentina",
-     "daniela"
+     "rodrigo",
+     "daniela",
+     "matias"
     ],
     "missing": []
    },
@@ -1114,15 +1117,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:cam}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1237,11 +1241,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
-     "daniela"
+     "rodrigo",
+     "camila",
+     "daniela",
+     "matias"
     ],
     "missing": []
    },
@@ -1428,10 +1432,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
      "valentina",
-     "daniela"
+     "rodrigo",
+     "daniela",
+     "matias"
     ],
     "missing": []
    },
@@ -1523,11 +1527,11 @@
      "hernan"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
      "ignacio",
      "francisca",
      "paula",
@@ -1563,8 +1567,8 @@
     ],
     "actual": [
      "rodrigo",
-     "matias",
-     "daniela"
+     "daniela",
+     "matias"
     ],
     "missing": []
    },
@@ -1594,11 +1598,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
-     "daniela"
+     "rodrigo",
+     "camila",
+     "daniela",
+     "matias"
     ],
     "missing": []
    },
@@ -1674,11 +1678,11 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
      "ignacio"
     ],
     "missing": []
@@ -1815,13 +1819,13 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "soledad",
-     "ignacio"
+     "matias",
+     "ignacio",
+     "soledad"
     ],
     "missing": []
    },
@@ -1897,14 +1901,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "ignacio",
      "soledad",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -1957,15 +1961,15 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "ignacio",
      "soledad",
      "paula",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -2152,16 +2156,16 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
      "paula",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -2716,8 +2720,8 @@
      "risk.assigned"
     ],
     "actual": [
-     "risk.assigned",
-     "risk.created"
+     "risk.created",
+     "risk.assigned"
     ],
     "missing": [],
     "extra": []
@@ -2766,8 +2770,8 @@
      "milestone.created"
     ],
     "actual": [
-     "milestone.assigned",
-     "milestone.created"
+     "milestone.created",
+     "milestone.assigned"
     ],
     "missing": [],
     "extra": [
@@ -2970,8 +2974,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3002,8 +3006,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3066,8 +3070,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3098,8 +3102,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3144,17 +3148,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -3244,8 +3248,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -3354,15 +3358,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sq1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3444,15 +3449,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sq2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3557,15 +3563,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sq1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3818,17 +3825,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -4093,15 +4100,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:r4}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4202,8 +4210,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4234,8 +4242,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -4266,8 +4274,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4298,8 +4306,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4330,8 +4338,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4450,16 +4458,16 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "ignacio",
      "soledad",
      "paula",
      "gabriel",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -4600,17 +4608,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -4626,15 +4634,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:mask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4749,16 +4758,16 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
      "francisca"
     ],
     "missing": []
@@ -4854,17 +4863,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
-     "soledad",
-     "paula",
-     "gabriel",
+     "matias",
      "tomas",
-     "ignacio"
+     "ignacio",
+     "soledad",
+     "hernan",
+     "paula",
+     "gabriel"
     ],
     "missing": []
    },
@@ -5157,15 +5166,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sq2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5257,17 +5267,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
+     "matias",
+     "tomas",
+     "ignacio",
      "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -5362,17 +5372,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
-     "soledad",
-     "paula",
+     "matias",
      "tomas",
-     "francisca",
-     "ignacio"
+     "ignacio",
+     "soledad",
+     "hernan",
+     "paula",
+     "francisca"
     ],
     "missing": []
    },
@@ -5444,17 +5454,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
-     "soledad",
-     "gabriel",
+     "matias",
      "tomas",
-     "francisca",
-     "ignacio"
+     "ignacio",
+     "soledad",
+     "hernan",
+     "gabriel",
+     "francisca"
     ],
     "missing": []
    },
@@ -5687,18 +5697,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -5714,8 +5724,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5838,15 +5848,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sq2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6118,18 +6129,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -6237,15 +6248,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6327,15 +6339,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6457,18 +6470,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -6507,15 +6520,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6704,18 +6718,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -6807,18 +6821,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -6834,15 +6848,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6872,18 +6887,18 @@
      "op"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": [
      "op"
@@ -7076,18 +7091,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -7366,18 +7381,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -7416,8 +7431,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -7540,8 +7555,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7641,15 +7656,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:t3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7854,18 +7870,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -7943,18 +7959,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -8250,15 +8266,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:t3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8340,15 +8357,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:req2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8463,17 +8481,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
-     "soledad",
-     "paula",
-     "gabriel",
+     "matias",
      "tomas",
-     "ignacio"
+     "ignacio",
+     "soledad",
+     "hernan",
+     "paula",
+     "gabriel"
     ],
     "missing": []
    },
@@ -8614,18 +8632,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -8767,16 +8785,16 @@
     "expected": [],
     "actual": [
      "rodrigo",
-     "matias",
      "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -8960,16 +8978,16 @@
     "expected": [],
     "actual": [
      "rodrigo",
-     "matias",
      "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -9121,15 +9139,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:req2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9221,17 +9240,17 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
-     "hernan",
+     "rodrigo",
+     "camila",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -9349,18 +9368,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -9409,18 +9428,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -9505,15 +9524,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:u5}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9591,8 +9611,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -9623,8 +9643,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -9655,8 +9675,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -9701,18 +9721,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -10037,18 +10057,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -10110,15 +10130,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:w1mm}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10283,18 +10304,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -10393,18 +10414,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -10558,15 +10579,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:mready}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10877,18 +10899,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -10918,18 +10940,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -10985,18 +11007,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -11054,8 +11076,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -11187,15 +11209,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11319,15 +11342,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11377,18 +11401,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -11553,16 +11577,16 @@
     "expected": [],
     "actual": [
      "rodrigo",
-     "matias",
      "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -11850,15 +11874,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:w2pd}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12021,18 +12046,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -12177,15 +12202,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:mready}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12340,18 +12366,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -12406,18 +12432,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -12473,18 +12499,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -12533,18 +12559,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -12583,8 +12609,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -12762,15 +12788,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sec1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13106,18 +13133,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -13147,18 +13174,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -13568,18 +13595,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -13611,18 +13638,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -13724,18 +13751,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -13774,15 +13801,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:hneon}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14037,18 +14065,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -14123,18 +14151,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -14187,18 +14215,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -14237,15 +14265,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:u7}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14389,18 +14418,18 @@
      "valentina"
     ],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -14430,18 +14459,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },
@@ -14471,18 +14500,18 @@
    "notify": {
     "expected": [],
     "actual": [
-     "rodrigo",
-     "matias",
-     "camila",
      "valentina",
+     "rodrigo",
+     "camila",
      "daniela",
-     "hernan",
+     "matias",
+     "tomas",
+     "ignacio",
      "soledad",
+     "hernan",
      "paula",
      "gabriel",
-     "tomas",
-     "francisca",
-     "ignacio"
+     "francisca"
     ],
     "missing": []
    },

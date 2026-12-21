@@ -8,7 +8,7 @@
   "workaround": 7,
   "gap": 5,
   "offline": 22,
-  "accessMissing": 13
+  "accessMissing": 0
  },
  "events": [
   {
@@ -159,15 +159,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -518,15 +519,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -800,8 +802,8 @@
      "dale",
      "tomas",
      "priya",
-     "ivy",
-     "beth"
+     "beth",
+     "ivy"
     ],
     "missing": []
    },
@@ -934,8 +936,8 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
+     "ivy",
      "noreen",
      "gus",
      "olu",
@@ -992,8 +994,8 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
-     "beth"
+     "beth",
+     "ivy"
     ],
     "missing": []
    },
@@ -1051,8 +1053,8 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
-     "beth"
+     "beth",
+     "ivy"
     ],
     "missing": []
    },
@@ -1110,8 +1112,8 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
+     "ivy",
      "noreen"
     ],
     "missing": []
@@ -1170,10 +1172,10 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
-     "gus"
+     "ivy",
+     "gus",
+     "noreen"
     ],
     "missing": []
    },
@@ -1231,11 +1233,11 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
      "olu",
-     "gus"
+     "gus",
+     "noreen"
     ],
     "missing": []
    },
@@ -1334,12 +1336,12 @@
      "dale",
      "tomas",
      "marcus",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -1463,10 +1465,10 @@
      "marcus",
      "priya",
      "beth",
-     "noreen",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -1520,12 +1522,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -1794,15 +1796,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:aw2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2419,15 +2422,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:risk1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2708,12 +2712,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -3143,15 +3147,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3275,12 +3280,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -3388,15 +3393,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:opta}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3737,12 +3743,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -3780,12 +3786,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -4096,12 +4102,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -4161,12 +4167,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -4201,12 +4207,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -4291,12 +4297,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -4312,15 +4318,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4417,12 +4424,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -5051,12 +5058,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -5116,12 +5123,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -5340,12 +5347,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -5550,15 +5557,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:t1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5765,12 +5773,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -5866,12 +5874,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -6625,12 +6633,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -6645,8 +6653,8 @@
      "signoff.created"
     ],
     "actual": [
-     "signoff.assigned",
-     "signoff.created"
+     "signoff.created",
+     "signoff.assigned"
     ],
     "missing": [],
     "extra": [
@@ -6704,15 +6712,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sign1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6810,10 +6819,10 @@
      "marcus",
      "priya",
      "ivy",
-     "noreen",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -7123,12 +7132,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -7190,12 +7199,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -7249,12 +7258,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -7616,12 +7625,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -7753,12 +7762,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -7838,12 +7847,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -7919,12 +7928,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -8125,12 +8134,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -8613,15 +8622,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:co2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8699,12 +8709,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -9374,12 +9384,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -9813,11 +9823,11 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
      "olu",
-     "gus"
+     "gus",
+     "noreen"
     ],
     "missing": []
    },
@@ -9990,12 +10000,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -10052,12 +10062,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -10276,12 +10286,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -10569,15 +10579,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inc4}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10830,12 +10841,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -11240,12 +11251,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -11506,12 +11517,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -11684,12 +11695,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -11885,12 +11896,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -11971,12 +11982,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -12365,8 +12376,8 @@
      "task.created"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": [
@@ -13126,15 +13137,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13258,12 +13270,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -13409,12 +13421,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -13913,12 +13925,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -13953,12 +13965,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -14599,12 +14611,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -14961,12 +14973,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15001,12 +15013,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15068,12 +15080,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15154,12 +15166,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15194,12 +15206,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15282,12 +15294,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15322,12 +15334,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15404,12 +15416,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15494,15 +15506,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:care1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -15557,12 +15570,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },
@@ -15620,12 +15633,12 @@
      "tomas",
      "marcus",
      "priya",
-     "ivy",
      "beth",
-     "noreen",
+     "ivy",
+     "dena",
      "olu",
      "gus",
-     "dena"
+     "noreen"
     ],
     "missing": []
    },

@@ -4,7 +4,9 @@ Brennan Ashworth Engineering Group (7,400 staff, engineering and construction, a
 
 After a Gulf Coast project office sat compromised for eleven days, a Houston engineering group wants one security operation that watches around the clock. Pradeep reviews the threat landscape, roadmaps in sprints, then builds the CISO dashboard, device onboarding and behaviour analytics, threat hunting, and response automation, each with its own acceptance. A rule disables an executive's account, field laptops go dark, and a change fight over licensing follows. Detection time falls from days to hours.
 
-Replay: 588 events, 572 calls. 541 native, 0 workaround, 31 gap, 16 outside 1NEON. 34 access events missing.
+Replay: 588 events, 572 calls. 541 native, 0 workaround, 31 gap, 16 outside 1NEON. 0 access events missing.
+
+Access records: 34. Rows in the wrong partition: 0.
 
 ## People
 

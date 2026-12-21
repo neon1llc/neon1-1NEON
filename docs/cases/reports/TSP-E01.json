@@ -4,11 +4,11 @@
  "totals": {
   "events": 150,
   "calls": 142,
-  "native": 131,
+  "native": 132,
   "workaround": 1,
-  "gap": 12,
+  "gap": 11,
   "offline": 6,
-  "accessMissing": 10
+  "accessMissing": 0
  },
  "events": [
   {
@@ -186,15 +186,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -306,15 +307,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -327,15 +329,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -542,15 +545,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:photos}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -675,8 +679,8 @@
      "renata"
     ],
     "actual": [
-     "marcus",
-     "renata"
+     "renata",
+     "marcus"
     ],
     "missing": []
    },
@@ -706,8 +710,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
-     "renata"
+     "renata",
+     "marcus"
     ],
     "missing": []
    },
@@ -746,15 +750,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -767,15 +772,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fix}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -825,8 +831,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
-     "renata"
+     "renata",
+     "marcus"
     ],
     "missing": []
    },
@@ -842,15 +848,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:fix}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -977,15 +984,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1035,8 +1043,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "renata",
+     "marcus",
      "inez"
     ],
     "missing": []
@@ -1931,15 +1939,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:inventory}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2571,8 +2580,8 @@
      "inez"
     ],
     "actual": [
-     "marcus",
      "renata",
+     "marcus",
      "inez"
     ],
     "missing": []
@@ -2831,8 +2840,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "marcus",
      "renata",
+     "marcus",
      "inez"
     ],
     "missing": []
@@ -3075,15 +3084,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3241,8 +3251,8 @@
      "inez"
     ],
     "actual": [
-     "marcus",
      "renata",
+     "marcus",
      "inez"
     ],
     "missing": []
@@ -3280,10 +3290,10 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "invoice.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -3293,8 +3303,7 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: invoice.opened"
+   "verdict": "native"
   },
   {
    "seq": 141,
@@ -3478,8 +3487,8 @@
      "inez"
     ],
     "actual": [
-     "marcus",
      "renata",
+     "marcus",
      "inez"
     ],
     "missing": []

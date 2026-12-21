@@ -4,7 +4,9 @@ Tamarack Driveline Components (1,900 staff, 5 plants and 21 other sites in the U
 
 After a fiber cut left a Tuscaloosa plant on paper for eleven hours, Tamarack's operations VP asks for a network that survives a carrier. Pradeep inventories 26 sites, sets a policy for each tier, and migrates in a pilot and three waves inside plant windows. An OEM allow-list, Mexican customs, a stalled scanner line and an MPLS renewal date each cost time.
 
-Replay: 595 events, 572 calls. 565 native, 3 workaround, 4 gap, 23 outside 1NEON. 37 access events missing.
+Replay: 595 events, 572 calls. 566 native, 3 workaround, 3 gap, 23 outside 1NEON. 9 access events missing.
+
+Access records: 28. Rows in the wrong partition: 0.
 
 ## People
 
@@ -841,7 +843,7 @@ Replay: 595 events, 572 calls. 565 native, 3 workaround, 4 gap, 23 outside 1NEON
 ### Fri, Oct 15, 2027
 
 - 10:18 AM Beverly Ostrander: `GET /me`
-- 10:21 AM Beverly Ostrander: `GET /t/{org}/projects/{project:main}/items/{invoice:p3}/comments` **(gap)** not recorded: invoice.opened.
+- 10:21 AM Beverly Ostrander: `GET /t/{org}/projects/{project:main}/items/{invoice:p3}/comments`
 - 10:34 AM Beverly Ostrander: `POST /t/{org}/projects/{project:main}/items/{invoice:p3}/comments` "Payables won't release the $1,620 change line without its own PO. I can't dispute an invoice from my login, so Garrett is filing it for me while I open TD-27..."
 - 11:08 AM Garrett Vandermeer: `GET /me`
 - 11:12 AM Garrett Vandermeer: `POST /t/{org}/projects/{project:main}/invoices/{invoice:p3}/dispute` (workaround) The billing contact reads the invoice and finds the problem, but only the decision maker or an admin can dispute it, so Garrett files it in her words..

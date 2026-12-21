@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 8,
   "offline": 12,
-  "accessMissing": 6
+  "accessMissing": 2
  },
  "events": [
   {
@@ -171,15 +171,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -245,15 +246,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -439,8 +441,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dory",
-     "calvin"
+     "calvin",
+     "dory"
     ],
     "missing": []
    },
@@ -456,15 +458,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -510,8 +513,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dory",
-     "calvin"
+     "calvin",
+     "dory"
     ],
     "missing": []
    },
@@ -564,9 +567,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dory",
+     "calvin",
      "imani",
-     "calvin"
+     "dory"
     ],
     "missing": []
    },
@@ -639,8 +642,8 @@
     "expected": [],
     "actual": [
      "sunita",
-     "dory",
-     "imani"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -736,9 +739,9 @@
     "expected": [],
     "actual": [
      "sunita",
-     "dory",
+     "calvin",
      "imani",
-     "calvin"
+     "dory"
     ],
     "missing": []
    },
@@ -754,15 +757,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:pt}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1002,10 +1006,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
      "imani",
-     "gordon"
+     "dory"
     ],
     "missing": []
    },
@@ -1927,11 +1931,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -2410,11 +2414,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -2470,11 +2474,11 @@
      "op"
     ],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": [
      "op"
@@ -2574,11 +2578,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -2608,11 +2612,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -2876,8 +2880,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -2908,8 +2912,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3009,8 +3013,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -3744,11 +3748,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -4230,11 +4234,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -4398,10 +4402,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
      "calvin",
-     "gordon"
+     "dory"
     ],
     "missing": []
    },
@@ -4496,11 +4500,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -4684,11 +4688,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -4804,11 +4808,11 @@
      "op"
     ],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": [
      "op"
@@ -4864,11 +4868,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -5119,11 +5123,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -5363,11 +5367,11 @@
      "op"
     ],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": [
      "op"
@@ -6018,11 +6022,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -6809,11 +6813,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -6885,11 +6889,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -7470,11 +7474,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -7504,11 +7508,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -7587,11 +7591,11 @@
      "op"
     ],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": [
      "op"
@@ -7853,11 +7857,11 @@
      "op"
     ],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": [
      "op"
@@ -7909,11 +7913,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -8035,11 +8039,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -8180,11 +8184,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },
@@ -8260,11 +8264,11 @@
    "notify": {
     "expected": [],
     "actual": [
+     "gordon",
      "sunita",
-     "dory",
-     "imani",
      "calvin",
-     "gordon"
+     "imani",
+     "dory"
     ],
     "missing": []
    },

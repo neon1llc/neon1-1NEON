@@ -8,7 +8,7 @@
   "workaround": 3,
   "gap": 11,
   "offline": 4,
-  "accessMissing": 5
+  "accessMissing": 0
  },
  "events": [
   {
@@ -129,15 +129,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -410,15 +411,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:paying}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -693,15 +695,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -921,8 +924,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -1646,8 +1649,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "corinne",
      "tomasz",
+     "corinne",
      "op"
     ],
     "missing": []
@@ -2325,15 +2328,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2706,8 +2710,8 @@
     ],
     "actual": [
      "nadine",
-     "corinne",
-     "tomasz"
+     "tomasz",
+     "corinne"
     ],
     "missing": []
    },
@@ -3431,15 +3435,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3608,8 +3613,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "corinne",
      "tomasz",
+     "corinne",
      "op"
     ],
     "missing": []
@@ -3640,8 +3645,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "corinne",
      "tomasz",
+     "corinne",
      "op"
     ],
     "missing": []
@@ -3772,8 +3777,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "corinne",
-     "tomasz"
+     "tomasz",
+     "corinne"
     ],
     "missing": []
    },

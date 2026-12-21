@@ -6,6 +6,8 @@ A six-person fund that pays small gifts and grants to rural libraries runs intak
 
 Replay: 350 events, 338 calls. 335 native, 0 workaround, 6 gap, 9 outside 1NEON. 1 access event missing.
 
+Access records: 1. Rows in the wrong partition: 0.
+
 ## People
 
 | Name | Access | Roles | Limits |

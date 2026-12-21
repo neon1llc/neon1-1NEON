@@ -6,6 +6,8 @@ A Kansas City charity that brings health care to people living without housing r
 
 Replay: 173 events, 167 calls. 165 native, 0 workaround, 2 gap, 6 outside 1NEON. 0 access events missing.
 
+Access records: 1. Rows in the wrong partition: 0.
+
 ## People
 
 | Name | Access | Roles | Limits |

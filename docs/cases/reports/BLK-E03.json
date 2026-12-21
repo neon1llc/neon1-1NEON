@@ -234,6 +234,9 @@
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "gap",
    "reason": "not recorded: project.viewed"
   },
@@ -3227,8 +3230,8 @@
      "milestone.assigned"
     ],
     "actual": [
-     "milestone.assigned",
-     "milestone.created"
+     "milestone.created",
+     "milestone.assigned"
     ],
     "missing": [],
     "extra": []

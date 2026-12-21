@@ -4,7 +4,9 @@ Northwoods Educational Purchasing Cooperative (9 staff at one co-op office, 8 me
 
 A purchasing cooperative for eight rural school districts approves requisitions eight different ways, and an auditor's letter says three districts can't prove who approved what. Pradeep maps the real paths from a year of exports, builds one approval chain with a table of site exceptions, notifications and evidence, and pilots it at the slowest district. A board delay, a split purchase, a fiscal-year cutover and a vendor handover to the co-op's managed IT firm follow.
 
-Replay: 596 events, 572 calls. 569 native, 3 workaround, 5 gap, 19 outside 1NEON. 49 access events missing.
+Replay: 596 events, 572 calls. 569 native, 3 workaround, 5 gap, 19 outside 1NEON. 1 access event missing.
+
+Access records: 48. Rows in the wrong partition: 0.
 
 ## People
 

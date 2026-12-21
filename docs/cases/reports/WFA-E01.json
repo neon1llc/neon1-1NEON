@@ -8,7 +8,7 @@
   "workaround": 0,
   "gap": 13,
   "offline": 3,
-  "accessMissing": 17
+  "accessMissing": 7
  },
  "events": [
   {
@@ -156,15 +156,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -196,9 +197,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "item.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "item.viewed"
+    ]
    },
    "accessMissing": [
     "item.viewed"
@@ -267,15 +272,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}/items/{item:mail}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -346,15 +352,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}/items/{item:mail}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -563,8 +570,8 @@
      "bea"
     ],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -603,15 +610,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -662,8 +670,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -693,8 +701,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -774,8 +782,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -860,15 +868,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}/items/{item:route}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1124,15 +1133,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1189,9 +1199,13 @@
    "actor": "op",
    "events": {
     "expected": [],
-    "actual": [],
+    "actual": [
+     "item.viewed"
+    ],
     "missing": [],
-    "extra": []
+    "extra": [
+     "item.viewed"
+    ]
    },
    "accessMissing": [
     "item.viewed"
@@ -1283,15 +1297,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}/items/{item:correction}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1341,8 +1356,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -1422,8 +1437,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -1568,15 +1583,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}/items/{item:guide}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1699,8 +1715,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -1756,8 +1772,8 @@
      "bea"
     ],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -1819,8 +1835,8 @@
      "bea"
     ],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -1886,9 +1902,7 @@
     ],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "want": "Keep an audit record when Bea checks the final bill.",
    "call": "GET /t/{org}/projects/{project:p}",
@@ -1896,6 +1910,9 @@
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "gap",
    "reason": "not recorded: invoice.opened"
   },
@@ -1923,8 +1940,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -2034,8 +2051,8 @@
      "bea"
     ],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },
@@ -2074,15 +2091,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:p}/items/{item:care}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2205,8 +2223,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "bea",
-     "kit"
+     "kit",
+     "bea"
     ],
     "missing": []
    },

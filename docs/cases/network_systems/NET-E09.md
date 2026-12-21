@@ -4,7 +4,9 @@ Lantern Yard (13 staff, 90 active members, two floors), network systems, very in
 
 A coworking business hires neon1 for a staged network refresh after member calls and front desk terminals repeatedly drop. Its own clearance and pilot gates prevent a premature rollout. An incumbent's withheld configuration, an AP return, a missed cable route, and a payment-terminal failure require a revised schedule. The team accepts the segmented network, learns to operate it, and retains an unfunded cable drop as an explicit exception.
 
-Replay: 453 events, 418 calls. 355 native, 14 workaround, 53 gap, 31 outside 1NEON. 4 access events missing.
+Replay: 453 events, 418 calls. 355 native, 14 workaround, 53 gap, 31 outside 1NEON. 1 access event missing.
+
+Access records: 3. Rows in the wrong partition: 0.
 
 ## People
 

@@ -4,7 +4,9 @@ Tannery Row Paper Conservation (9 staff, 1 lab), custom software, simple, core w
 
 A nonprofit paper-conservation lab in Troy, New York tracks its objects in a registrar's intake sheet, a bench schedule and blue job folders that disagree. Pradeep builds a fixed-price searchable register with a custody log. The import finds 41 conflicting records, the bench asks for photos on every move, and the treasurer's check comes in short. The lab's two point people take it over.
 
-Replay: 181 events, 177 calls. 174 native, 1 workaround, 2 gap, 4 outside 1NEON. 4 access events missing.
+Replay: 181 events, 177 calls. 174 native, 1 workaround, 2 gap, 4 outside 1NEON. 0 access events missing.
+
+Access records: 4. Rows in the wrong partition: 0.
 
 ## People
 

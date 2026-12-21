@@ -4,11 +4,11 @@
  "totals": {
   "events": 349,
   "calls": 333,
-  "native": 326,
+  "native": 327,
   "workaround": 3,
-  "gap": 6,
+  "gap": 5,
   "offline": 14,
-  "accessMissing": 2
+  "accessMissing": 0
  },
  "events": [
   {
@@ -196,15 +196,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:desk}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -886,8 +887,8 @@
     "expected": [],
     "actual": [
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -1373,8 +1374,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -1476,8 +1477,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -1673,8 +1674,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -1707,8 +1708,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -1806,8 +1807,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -1867,8 +1868,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -2503,8 +2504,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -2570,8 +2571,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -3001,8 +3002,8 @@
      "project.updated"
     ],
     "actual": [
-     "project.decider_changed",
-     "project.updated"
+     "project.updated",
+     "project.decider_changed"
     ],
     "missing": [],
     "extra": [
@@ -3044,8 +3045,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -3218,8 +3219,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -3278,8 +3279,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -3441,8 +3442,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil"
     ],
     "missing": []
@@ -3628,8 +3629,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -3844,8 +3845,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "walt"
     ],
     "missing": []
@@ -3931,15 +3932,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:desk}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3975,8 +3977,8 @@
      "request.assigned"
     ],
     "actual": [
-     "request.assigned",
-     "request.updated"
+     "request.updated",
+     "request.assigned"
     ],
     "missing": [],
     "extra": []
@@ -4928,8 +4930,8 @@
     "expected": [],
     "actual": [
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -5082,8 +5084,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -5260,8 +5262,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -5839,8 +5841,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -6588,8 +6590,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -6692,8 +6694,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -6842,8 +6844,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -6877,8 +6879,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -6912,8 +6914,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -7018,8 +7020,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -7058,10 +7060,10 @@
     "expected": [
      "invoice.opened"
     ],
-    "actual": [],
-    "missing": [
+    "actual": [
      "invoice.opened"
     ],
+    "missing": [],
     "extra": []
    },
    "accessMissing": [],
@@ -7072,8 +7074,8 @@
     "expected": 200,
     "actual": 200
    },
-   "verdict": "gap",
-   "reason": "not recorded: invoice.opened"
+   "verdict": "native",
+   "reason": "authored as a gap, but 1NEON did it"
   },
   {
    "seq": 296,
@@ -7193,8 +7195,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -7396,8 +7398,8 @@
      "request.assigned"
     ],
     "actual": [
-     "request.assigned",
-     "request.updated"
+     "request.updated",
+     "request.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7600,8 +7602,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -7766,8 +7768,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],
@@ -8331,8 +8333,8 @@
     "actual": [
      "tomas",
      "lorna",
-     "marcia",
      "priscilla",
+     "marcia",
      "gil",
      "walt"
     ],

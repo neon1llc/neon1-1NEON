@@ -1327,8 +1327,8 @@
      "discovery.assigned"
     ],
     "actual": [
-     "discovery.created",
-     "discovery.assigned"
+     "discovery.assigned",
+     "discovery.created"
     ],
     "missing": [],
     "extra": []
@@ -2833,8 +2833,8 @@
      "milestone.assigned"
     ],
     "actual": [
-     "milestone.created",
-     "milestone.assigned"
+     "milestone.assigned",
+     "milestone.created"
     ],
     "missing": [],
     "extra": []
@@ -2867,8 +2867,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []

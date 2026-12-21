@@ -6,6 +6,8 @@ A family window and door dealer in Eau Claire runs every proposal through a 2006
 
 Replay: 150 events, 143 calls. 139 native, 1 workaround, 3 gap, 7 outside 1NEON. 0 access events missing.
 
+Access records: 1. Rows in the wrong partition: 0.
+
 ## People
 
 | Name | Access | Roles | Limits |

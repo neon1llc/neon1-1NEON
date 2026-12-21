@@ -4,7 +4,9 @@ Larkmoor Arts Fund (Six volunteers on the committee, 14 open grants), workflow a
 
 A volunteer arts fund collects grantee updates by email and retypes them into a 2014 database nobody else can open. The chair signs up for a free account and runs the March round on one shared page with the treasurer and the designer. Three seats, ten files, no reminders to grantees, and a quiet April all push back. In May she asks neon1 to build the form and reminders the free page cannot.
 
-Replay: 150 events, 142 calls. 127 native, 5 workaround, 12 gap, 6 outside 1NEON. 3 access events missing.
+Replay: 150 events, 142 calls. 127 native, 5 workaround, 12 gap, 6 outside 1NEON. 0 access events missing.
+
+Access records: 3. Rows in the wrong partition: 0.
 
 ## People
 

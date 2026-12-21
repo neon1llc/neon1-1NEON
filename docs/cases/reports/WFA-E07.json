@@ -8,7 +8,7 @@
   "workaround": 3,
   "gap": 5,
   "offline": 19,
-  "accessMissing": 49
+  "accessMissing": 1
  },
  "events": [
   {
@@ -167,15 +167,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -301,8 +302,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "marguerite"
+     "marguerite",
+     "renee"
     ],
     "missing": []
    },
@@ -318,15 +319,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -376,9 +378,9 @@
    "notify": {
     "expected": [],
     "actual": [
+     "marguerite",
      "renee",
-     "dwayne",
-     "marguerite"
+     "dwayne"
     ],
     "missing": []
    },
@@ -552,10 +554,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "dwayne",
+     "pilar",
      "marguerite",
-     "pilar"
+     "renee",
+     "dwayne"
     ],
     "missing": []
    },
@@ -732,15 +734,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:frexp}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -786,9 +789,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
+     "pilar",
      "marguerite",
-     "pilar"
+     "renee"
     ],
     "missing": []
    },
@@ -837,9 +840,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
+     "pilar",
      "marguerite",
-     "pilar"
+     "renee"
     ],
     "missing": []
    },
@@ -911,10 +914,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "dwayne",
+     "pilar",
      "marguerite",
-     "pilar"
+     "renee",
+     "dwayne"
     ],
     "missing": []
    },
@@ -967,9 +970,9 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dwayne",
+     "pilar",
      "marguerite",
-     "pilar"
+     "dwayne"
     ],
     "missing": []
    },
@@ -1032,10 +1035,10 @@
      "bridget"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
      "hal",
      "imogen",
      "cal",
@@ -1070,10 +1073,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "dwayne",
+     "pilar",
      "marguerite",
-     "pilar"
+     "renee",
+     "dwayne"
     ],
     "missing": []
    },
@@ -1119,10 +1122,10 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "dwayne",
+     "pilar",
      "marguerite",
-     "pilar"
+     "renee",
+     "dwayne"
     ],
     "missing": []
    },
@@ -1152,10 +1155,10 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
      "cal"
     ],
     "missing": []
@@ -1186,12 +1189,12 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "cal"
+     "cal",
+     "hal"
     ],
     "missing": []
    },
@@ -1207,15 +1210,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:flow}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1265,13 +1269,13 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
+     "cal",
      "hal",
-     "imogen",
-     "cal"
+     "imogen"
     ],
     "missing": []
    },
@@ -1301,14 +1305,14 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
+     "cal",
      "hal",
-     "imogen",
      "bridget",
-     "cal"
+     "imogen"
     ],
     "missing": []
    },
@@ -1357,14 +1361,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "renee",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -1436,15 +1440,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -1522,15 +1526,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:flow}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1557,15 +1562,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:flow}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1629,15 +1635,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:flow}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1696,15 +1703,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:flow}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1907,14 +1915,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "renee",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -1963,14 +1971,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "renee",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -2065,14 +2073,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "renee",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "renee",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -2186,15 +2194,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -2312,14 +2320,14 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
+     "cal",
      "hal",
-     "imogen",
      "bridget",
-     "cal"
+     "imogen"
     ],
     "missing": []
    },
@@ -2335,15 +2343,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:atb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2513,15 +2522,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:flow}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2656,14 +2666,14 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
      "renee",
      "dwayne",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -2712,14 +2722,14 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
      "renee",
      "dwayne",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -2735,15 +2745,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:frpol}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2816,15 +2827,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ask}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3450,15 +3462,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rq3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3517,15 +3530,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rq3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3843,15 +3857,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -3906,15 +3920,15 @@
      "renee"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4041,15 +4055,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4108,15 +4123,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4198,15 +4214,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4318,15 +4335,15 @@
      "renee"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4365,15 +4382,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:optb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -4446,14 +4464,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dwayne",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "dwayne",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4483,15 +4501,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4544,14 +4562,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dwayne",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "dwayne",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4581,15 +4599,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4679,14 +4697,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dwayne",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "dwayne",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4762,15 +4780,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4800,15 +4818,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4880,15 +4898,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4945,15 +4963,15 @@
      "renee"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -4983,15 +5001,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -5819,15 +5837,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tkest}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -5942,14 +5961,14 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
      "renee",
      "dwayne",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -5965,15 +5984,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:ttable}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6148,15 +6168,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -6205,15 +6225,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -6243,15 +6263,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -6304,15 +6324,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tf2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6348,15 +6369,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tf1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6666,15 +6688,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sopl}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6779,15 +6802,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:soen}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -6938,15 +6962,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:solr}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7051,15 +7076,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:sotb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -7386,8 +7412,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -7418,8 +7444,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -7657,15 +7683,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tform}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8163,15 +8190,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -8233,15 +8260,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:out1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8530,15 +8558,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:out2}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -8745,15 +8774,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -8861,15 +8890,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:chg1}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9055,15 +9085,15 @@
      "renee"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -9217,15 +9247,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:out3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9345,8 +9376,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.assigned",
-     "task.created"
+     "task.created",
+     "task.assigned"
     ],
     "missing": [],
     "extra": []
@@ -9409,8 +9440,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9441,8 +9472,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9473,8 +9504,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -9583,15 +9614,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:wbh}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9696,15 +9728,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rq5}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -9823,15 +9856,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -9930,15 +9963,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -9968,14 +10001,14 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
      "renee",
      "dwayne",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -10120,15 +10153,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -10250,15 +10283,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:wcf}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10317,15 +10351,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:wtb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -10514,8 +10549,8 @@
      "task.assigned"
     ],
     "actual": [
-     "task.created",
-     "task.assigned"
+     "task.assigned",
+     "task.created"
     ],
     "missing": [],
     "extra": []
@@ -10716,15 +10751,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:trls}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11007,15 +11043,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tbd}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11235,15 +11272,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:out4}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11385,15 +11423,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -11515,15 +11553,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tstore}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11627,15 +11666,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -11780,15 +11819,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:u3}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -11857,15 +11897,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -12139,15 +12179,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12206,15 +12247,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:trn}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12333,15 +12375,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:tstore}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -12820,15 +12863,15 @@
      "renee"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -12858,15 +12901,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -12896,15 +12939,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -12957,14 +13000,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dwayne",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "dwayne",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -13003,15 +13046,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:rb}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13146,14 +13190,14 @@
    "notify": {
     "expected": [],
     "actual": [
-     "dwayne",
-     "marguerite",
      "pilar",
-     "hal",
-     "imogen",
-     "bridget",
+     "marguerite",
+     "dwayne",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -13227,15 +13271,15 @@
      "renee"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -13265,15 +13309,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -13349,15 +13393,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -13456,15 +13500,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -13572,15 +13616,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:out5}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -13807,15 +13852,15 @@
      "renee"
     ],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },
@@ -13854,15 +13899,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:hd}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14078,15 +14124,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:retro}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14168,15 +14215,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "item.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}/items/{item:retro}/comments",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "item.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -14226,15 +14274,15 @@
    "notify": {
     "expected": [],
     "actual": [
+     "pilar",
+     "marguerite",
      "renee",
      "dwayne",
-     "marguerite",
-     "pilar",
-     "hal",
-     "imogen",
-     "bridget",
      "cal",
-     "naomi"
+     "naomi",
+     "hal",
+     "bridget",
+     "imogen"
     ],
     "missing": []
    },

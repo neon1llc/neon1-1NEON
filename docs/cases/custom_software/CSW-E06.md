@@ -6,6 +6,8 @@ A solo Certified Scrum Trainer teaches fourteen courses a year in other people's
 
 Replay: 350 events, 341 calls. 333 native, 4 workaround, 4 gap, 9 outside 1NEON. 0 access events missing.
 
+Access records: 1. Rows in the wrong partition: 0.
+
 ## People
 
 | Name | Access | Roles | Limits |

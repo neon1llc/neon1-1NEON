@@ -8,7 +8,7 @@
   "workaround": 5,
   "gap": 12,
   "offline": 6,
-  "accessMissing": 3
+  "accessMissing": 0
  },
  "events": [
   {
@@ -155,15 +155,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -1246,8 +1247,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
      "priya",
+     "tomas",
      "op"
     ],
     "missing": []
@@ -1412,8 +1413,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
      "priya",
+     "tomas",
      "op"
     ],
     "missing": []
@@ -1835,8 +1836,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
      "priya",
+     "tomas",
      "op"
     ],
     "missing": []
@@ -1932,8 +1933,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
      "priya",
+     "tomas",
      "op"
     ],
     "missing": []
@@ -2006,8 +2007,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
      "priya",
+     "tomas",
      "op"
     ],
     "missing": []
@@ -2080,8 +2081,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
      "priya",
+     "tomas",
      "op"
     ],
     "missing": []
@@ -2711,15 +2712,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -2840,8 +2842,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
      "priya",
+     "tomas",
      "op"
     ],
     "missing": []
@@ -2873,8 +2875,8 @@
     ],
     "actual": [
      "nell",
-     "tomas",
-     "priya"
+     "priya",
+     "tomas"
     ],
     "missing": []
    },
@@ -2913,15 +2915,16 @@
     "missing": [],
     "extra": []
    },
-   "accessMissing": [
-    "project.viewed"
-   ],
+   "accessMissing": [],
    "authored": "native",
    "call": "GET /t/{org}/projects/{project:main}",
    "status": {
     "expected": 200,
     "actual": 200
    },
+   "accessActual": [
+    "project.viewed"
+   ],
    "verdict": "native"
   },
   {
@@ -3183,8 +3186,8 @@
    "notify": {
     "expected": [],
     "actual": [
-     "tomas",
-     "priya"
+     "priya",
+     "tomas"
     ],
     "missing": []
    },
@@ -3355,8 +3358,8 @@
     ],
     "actual": [
      "nell",
-     "tomas",
-     "priya"
+     "priya",
+     "tomas"
     ],
     "missing": []
    },
