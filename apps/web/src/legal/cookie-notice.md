@@ -1,12 +1,19 @@
 # Cookies and browser storage
 
-*Last updated December 10, 2026.* Matrix or Sentinel and light or dark mode are saved separately, shared with neon1.tech. Older theme preferences remain readable during migration. There is no new tracking.
+*Last updated December 21, 2026.* Matrix or Sentinel and light or dark mode are saved separately, shared with neon1.tech. Older theme preferences remain readable during migration.
 
-This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses analytics, advertising, or tracking of any kind.
+This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech counts visits only with your consent.
 
 ## neon1.tech
 
-The website sets no cookies. Your browser keeps preferences on your device only. The shared theme and mode choices are listed with the portal storage below.
+The website sets no cookie unless you let it count your visit. Until a page asks and you choose **Accept**, or pick counts under **Customize**, nothing is measured. The counts cover public pages: page views, link and search use, time on sections, and scroll depth. They leave out what you type, your account, and full addresses of pages elsewhere, and are not used for advertising. **privacy settings** at the foot of a page changes your choice or turns it off, which also asks neon1 to delete the raw events of that choice. Raw events are kept at most 30 days, and totals at most 395 days.
+
+| Saved item, only where a page asks | What it's for | How long it lasts |
+|---|---|---|
+| `neon1.amplify.choice` (local storage) | The choice you made | Until you change it or clear it |
+| `amplify_consent` (cookie) | A random receipt that proves the choice and lets you delete its events. Set only if you accept | Up to 180 days, removed when you turn it off. Counting itself stops after 30 minutes and asks again |
+
+Your browser keeps preferences on your device only. The shared theme and mode choices are listed with the portal storage below.
 
 | Saved item | What it's for | How long it lasts |
 |---|---|---|
@@ -66,4 +73,4 @@ The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.t
 | `1neon.liveFrom` (session storage) | Guided walkthrough: the page and answer you opened it from, so Exit takes you back there | Until the tab closes |
 | `1neon.liveSpeed` (local storage) | The walkthrough speed you picked | Until you clear it |
 
-If I add optional cookies or storage, such as analytics, I'll update this notice and ask for your consent first.
+Any other optional cookie or storage will be listed here and will ask for your consent first.
