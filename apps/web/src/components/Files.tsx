@@ -6,6 +6,7 @@ import { dots } from "../lib/dots.ts";
 import { fileKind } from "../lib/fileKind.ts";
 import { fileLimitsLine } from "../lib/prospect.ts";
 import { Download, FolderInput, PenLine, RotateCw, Trash2, X } from "lucide-react";
+import { uploadRefusal } from "../lib/uploads.ts";
 import { fileState, PROSPECT_ACCEPT, proposalRef, revisions, VIEWABLE, type DocumentRecord, type FileState, type Item, type Layer } from "@1neon/domain";
 import { proposalRefOf } from "../lib/docx.ts";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -51,11 +52,14 @@ export const transferDeadline = (bytes: number) => 60_000 + Math.ceil(bytes / 32
 /** Upload each file: make its record, send the bytes straight to storage, then report it done. Every file
  * gets its own outcome; one failure doesn't stop the rest, and nothing already finished is repeated.
  * `signal` cancels what's still in flight (the server settles an abandoned record on its own) */
-export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTarget, signal?: AbortSignal): Promise<UploadJob[]> {
+export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTarget, signal?: AbortSignal, prospect?: boolean): Promise<UploadJob[]> {
   for (const job of jobs) {
     if (job.result || signal?.aborted) continue;
     const f = job.file;
     job.error = undefined;
+    // Say why before sending anything: the kind of file first, then the size, in the account's own limits
+    const refused = uploadRefusal(f, prospect);
+    if (refused) { job.error = refused; continue; }
     try {
       let upload: string | undefined;
       if (!job.doc || !job.sent) {
@@ -99,7 +103,7 @@ export function fileProblem(d: DocumentRecord) {
  * a second drop while one runs is refused at once (a ref, not just aria-busy). Files that didn't make it
  * stay listed with Retry and the batch can be cancelled (AX-04, AX-05) */
 export function useUpload(target: FileTarget, onDone?: () => void) {
-  const { org } = useOrg();
+  const { org, prospect } = useOrg();
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const [busy, setBusy] = useState(false);
@@ -112,7 +116,7 @@ export function useUpload(target: FileTarget, onDone?: () => void) {
     running.current = true;
     setBusy(true);
     stop.current = new AbortController();
-    await uploadFiles(org.id, jobs, target, stop.current.signal);
+    await uploadFiles(org.id, jobs, target, stop.current.signal, Boolean(prospect));
     const ok = jobs.filter((j) => j.result && !j.error);
     const bad = jobs.filter((j) => j.error);
     const checking = ok.filter((j) => fileState(j.result!) !== "ready").length;

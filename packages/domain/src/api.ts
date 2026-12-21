@@ -385,11 +385,14 @@ export interface ApiError {
 }
 
 
+/** The largest file anyone can add (a free account takes less: PROSPECT_LIMITS) */
+export const MAX_FILE_BYTES = 100 * 1024 * 1024;
+
 /** Start an upload: the record is made first, then the browser sends the bytes straight to storage */
 export const CreateDocInput = z.object({
   name: z.string().trim().min(1).max(200),
   contentType: z.string().max(120).default("application/octet-stream"),
-  size: z.number().int().positive().max(100 * 1024 * 1024),
+  size: z.number().int().positive().max(MAX_FILE_BYTES, "One file can be up to 100 MB."),
   // Left out: organization level (no project) or project level (a project, no layer)
   layer: Layer.optional(),
   projectId: id.optional(),
