@@ -12,7 +12,7 @@ function setup(marked: string[], orgs: { test?: boolean }[]) {
     membershipsOf: async () => orgs.map((_, i) => ({ tenantId: `t${i}`, status: "joined" })),
     getTenant: async (id: string) => orgs[Number(id.slice(1))],
   };
-  const ctx = (jti?: string) => ({ get: () => ({ jti, user: { id: "u1" } }) });
+  const ctx = (jti?: string, path = "/me") => ({ get: () => ({ jti, user: { id: "u1" } }), req: { path } });
   return { k: { repo } as never, ctx };
 }
 
@@ -35,5 +35,12 @@ describe("replay exemption", () => {
     expect(await replayExempt(all.k, all.ctx("j1") as never)).toBe(true);
     const mixed = setup(["j1"], [{ test: true }, {}]);
     expect(await replayExempt(mixed.k, mixed.ctx("j1") as never)).toBe(false);
+  });
+
+  it("judges an account-wide count inside an organization by that organization alone", async () => {
+    const op = setup(["j1"], [{}, { test: true }]);
+    expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/t/t1/chat") as never)).toBe(true);
+    expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/t/t0/chat") as never)).toBe(false);
+    expect(await replayExempt(op.k, op.ctx("j1", "/1NEON/api/me") as never)).toBe(false);
   });
 });

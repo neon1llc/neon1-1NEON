@@ -18,11 +18,15 @@ export async function markMachineSession(k: Pick<Kit, "repo">, jti: string) {
 }
 
 /** Whether this request may skip pacing limits: a machine session, in a test organization. Without a tenant (the
- * account-wide counter), every organization the person is active in must be a test one */
+ * account-wide counter), a request under /t/:tid is judged by that organization, and any other by every organization
+ * the person is active in */
 export async function replayExempt(k: Pick<Kit, "repo">, c: Context, tenant?: Pick<Tenant, "test">): Promise<boolean> {
   const jti = (c.get("who") as { jti?: string } | undefined)?.jti;
   if (!jti || !(await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK))) return false;
   if (tenant) return tenant.test === true;
+  // The account-wide counter runs before the organization is loaded: a request inside one is judged by that one
+  const tid = /\/t\/([^/]+)/.exec(c.req.path)?.[1];
+  if (tid) return (await k.repo.getTenant(tid))?.test === true;
   const uid = (c.get("who") as { user: { id: string } }).user.id;
   const active = (await k.repo.membershipsOf(uid)).filter((m) => m.status !== "deactivated");
   if (!active.length) return false;
