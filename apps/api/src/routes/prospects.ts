@@ -435,17 +435,18 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
 
 
 /** The quiet-prospect pass, at most once a day: check-ins, the final notice, then deletion (prospect.ts quietStep) */
-export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date()) {
+// `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
+export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
   // One pass a day, claimed by a row only the first caller can create
-  try {
+  if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `QUIET#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
   } catch {
     return { nudged: 0, warned: 0, deleting: 0, failed: 0, skipped: true };
   }
   let nudged = 0, warned = 0, deleting = 0, failed = 0;
   const ts = at.toISOString();
-  for (let t of (await repo.listTenants()).filter((x) => isProspect(x) && !x.test)) {
+  for (let t of opts.only ? [opts.only].filter(isProspect) : (await repo.listTenants()).filter((x) => isProspect(x) && !x.test)) {
     const last = await lastActive(k, t);
     const p = t.prospect!;
     // A real change since the last email: the clock and the emails start again

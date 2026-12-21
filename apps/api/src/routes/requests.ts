@@ -171,9 +171,10 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
 
 
 /** The scheduled pass: email each assessment request whose quiet half hour has passed */
-export async function sweepRequests(k: Pick<Kit, "repo" | "d" | "cfg">, opts: { at?: Date; deadline?: number } = {}): Promise<{ waiting: number; sent: number }> {
+// `only` (a tenant id) runs it for one organization: dev's test clock (clock.ts)
+export async function sweepRequests(k: Pick<Kit, "repo" | "d" | "cfg">, opts: { at?: Date; deadline?: number; only?: string } = {}): Promise<{ waiting: number; sent: number }> {
   const at = opts.at ?? new Date();
-  const rows = await k.repo.table.query(PENDING);
+  const rows = (await k.repo.table.query(PENDING)).filter((r) => !opts.only || String(r.SK) === opts.only);
   let sent = 0;
   for (const r of rows) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;

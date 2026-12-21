@@ -265,16 +265,17 @@ export function dormantEmail(t: Tenant, when: string, url: string) {
 
 
 /** The inactivity pass, at most once a day: reminders at INACTIVE_NOTICE_DAYS, then suspension (suspension.ts) */
-export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date()) {
+// `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
+export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
-  try {
+  if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `DORMANT#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
   } catch {
     return { noticed: 0, suspended: 0, skipped: true };
   }
   let noticed = 0, suspended = 0;
   const ts = at.toISOString();
-  for (let t of (await repo.listTenants()).filter(dormantCovered)) {
+  for (let t of opts.only ? [opts.only].filter((x) => dormantCovered({ ...x, test: false })) : (await repo.listTenants()).filter(dormantCovered)) {
     // dev's made-up sample organizations have nobody who can sign in there, so only organizations with a
     // reachable person (dev-guard.ts) are on the clock in dev
     if (isDev(cfg) && !(await repo.listMembers(t.id)).some((m) => !cfg.operatorEmails.includes(m.email.toLowerCase()) && neon1Only(cfg, m.email))) continue;
