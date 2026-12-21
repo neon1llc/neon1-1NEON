@@ -123,10 +123,11 @@ export class StripePayments implements Payments {
       f.set(`metadata[${k}]`, v);
       f.set(`payment_intent_data[metadata][${k}]`, v);
     }
-    // One session per invoice and amount: a double click reuses the first session instead of opening two
+    // One session per invoice, amount and request: a double click reuses the first session, and a changed request gets its own key
+    const fingerprint = fnv1a(f.toString());
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
-      headers: { authorization: `Bearer ${this.secretKey}`, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.amountCents}-${methods.length}-${new Date().toISOString().slice(0, 13)}` },
+      headers: { authorization: `Bearer ${this.secretKey}`, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}` },
       body: f,
     });
     const j = (await res.json()) as { id?: string; url?: string; error?: { message?: string } };
@@ -200,4 +201,11 @@ export class MemoryRecords implements Records {
     if (this.saved.has(key)) throw new Error(`record ${key} already kept`);
     this.saved.set(key, structuredClone(record));
   }
+}
+
+// A short, stable hash of a request body (FNV-1a, 32 bits), so it stays Web-API only
+function fnv1a(text: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16);
 }
