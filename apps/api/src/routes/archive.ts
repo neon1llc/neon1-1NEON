@@ -1,0 +1,297 @@
+// apps/api/src/routes/archive.ts - Archive before purge, for super on any organization but neon1's own
+// (packages/domain/src/archive.ts). Delete archives the whole organization: status "archived", hidden from
+// every list, its people shut out, restorable until its purge date, then deleted by the two-step purge in
+// routes/prospects.ts. Reset clears the organization's work now and keeps a copy of every row it cleared,
+// so it can be restored until the same kind of date, when the copy and the cleared files go. A legal hold
+// stops both, and refuses new ones. Every change needs a confirmed session and a fresh check (Kit.approving).
+//
+// Rows kept by an archive live outside the organization's partitions, so a purge of the organization never
+// reaches them by accident: ARCHIVE / <tid>#<stamp> is the summary, ARCHIVE#<tid>#<stamp> holds the rows.
+
+
+import { ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant } from "@1neon/domain";
+import type { Context } from "hono";
+import { z } from "zod";
+import { body, check, fail, now, who, type Env } from "../lib/http.ts";
+import type { App, Kit } from "../lib/kit.ts";
+import { keys } from "../store/repo.ts";
+import type { Row, WriteOp } from "../store/types.ts";
+import { copyRecords, startPurge } from "./prospects.ts";
+
+
+const ARCHIVE_PK = "ARCHIVE";
+const rowsPk = (tid: string, stamp: string) => `ARCHIVE#${tid}#${stamp}`;
+/** The settings a reset clears unless they're kept: the organization's workflows and what hangs off them */
+const SETTINGS = ["stages", "workflows", "scheme", "blueprints"] as const;
+type ArchiveKit = Pick<Kit, "repo" | "d" | "cfg">;
+
+interface ArchiveRow {
+  PK: string;
+  SK: string;
+  tenantId: string;
+  stamp: string;
+  kind: "delete" | "reset";
+  name: string;
+  clientId: string;
+  at: string;
+  by: string;
+  purgeOn: string;
+  request?: string;
+  keep?: ResetKeep;
+  // A reset's progress: copying, then cleared once its rows are copied and removed
+  state?: "copying" | "cleared";
+  rows: number;
+  // Stored files whose records the reset cleared; removed at the purge unless restored
+  files: string[];
+  test: boolean;
+  // The organization's own record as it was, for putting its settings back
+  meta?: Row;
+}
+
+
+async function writeAll(k: ArchiveKit, ops: WriteOp[]) {
+  for (let i = 0; i < ops.length; i += 25) await k.repo.table.write(ops.slice(i, i + 25));
+}
+
+const summary = (a: ArchiveRow, held: boolean): ArchiveSummary => ({
+  tenantId: a.tenantId, stamp: a.stamp, name: a.name, clientId: a.clientId, kind: a.kind, at: a.at, by: a.by, purgeOn: a.purgeOn,
+  ...(a.request ? { request: a.request } : {}), ...(a.keep ? { keep: a.keep } : {}), rows: a.rows, files: a.files.length, test: a.test, held,
+});
+
+
+/** Days and request checked against the organization: a real one needs who asked, and at most 30 days */
+function checked(t: Tenant, input: { confirm: string; request?: string; days: number }) {
+  if (isOwnOrg(t.slug)) fail(409, "own_org", "neon1's own organization can't be archived.");
+  if (t.hold) fail(409, "held", `${t.name} is on legal hold. Lift the hold first.`);
+  if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is being deleted.`);
+  if (input.confirm.trim() !== t.name) fail(400, "confirm", "Type the organization's name exactly to confirm.");
+  const max = archiveMaxDays(t);
+  if (input.days > max) fail(400, "days", `Keep it at most ${max} days.`);
+  if (!t.test && (input.request ?? "").trim().length < 5) fail(400, "request", "Say who asked, and when.");
+}
+
+
+/** Delete, first step: archive the whole organization. Its people are shut out at once */
+export async function archiveOrg(k: ArchiveKit, t: Tenant, by: string, input: { request?: string; days: number }, at = new Date()) {
+  const ts = at.toISOString();
+  const stamp = ts.replace(/[-:.]/g, "");
+  const purgeOn = purgeOnOf(ts, input.days);
+  const request = input.request?.trim() || undefined;
+  const next: Tenant = { ...t, status: "archived", archive: { at: ts, by, stamp, purgeOn, ...(request ? { request } : {}) }, version: t.version + 1, updatedAt: ts, updatedBy: by };
+  const row: ArchiveRow = { PK: ARCHIVE_PK, SK: `${t.id}#${stamp}`, tenantId: t.id, stamp, kind: "delete", name: t.name, clientId: t.clientId, at: ts, by, purgeOn, ...(request ? { request } : {}), rows: 0, files: [], test: Boolean(t.test) };
+  await k.repo.table.write([
+    k.repo.tenantOp(next, { version: t.version }),
+    { put: { ...row }, guard: { create: true } },
+    k.repo.auditOp({ tenantId: t.id, actorId: by, action: "org.archived", target: t.id, summary: `${t.name} was archived, to be deleted ${purgeOn.slice(0, 10)}` }, ts),
+  ]);
+  return summary(row, false);
+}
+
+
+/** Every row a reset clears, with what decides it: what is kept, and whether it's a test organization */
+async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep) {
+  const { repo, cfg } = k;
+  const tid = t.id;
+  const projects = await repo.listProjectsWithTrash(tid);
+  const out: Row[] = [];
+  const own = (r: Row) => typeof r.email === "string" && cfg.operatorEmails.includes(r.email.toLowerCase());
+  for (const r of await repo.table.query(`T#${tid}`)) {
+    const sk = r.SK;
+    if (sk === "META") continue;
+    if (sk.startsWith("MEMBER#") && own(r)) continue;
+    if (keep.people && /^(MEMBER#|MEMBERSHIP#REV|VIEW#|BELL#)/.test(sk)) continue;
+    out.push(r);
+  }
+  // The audit trail and access log are a real organization's record; a test organization's go too
+  if (t.test) for (const pk of [keys.audit(tid), keys.access(tid)]) out.push(...(await repo.table.query(pk)));
+  for (const r of await repo.table.query(`T#${tid}#P#_`)) if (!(keep.files && r.SK.startsWith("DOC#"))) out.push(r);
+  for (const pk of [`T#${tid}#TRIN`, keys.chat(tid).PK, ...projects.map((p) => `T#${tid}#P#${p.id}`)]) out.push(...(await repo.table.query(pk)));
+  // Rows elsewhere that point into what goes: reply-by-email tokens, a waiting request, recommission asks
+  for (const r of out.filter((x) => x.PK === `T#${tid}` && x.SK.startsWith("REPLY#"))) {
+    const g = keys.replyToken(r.SK.slice("REPLY#".length));
+    const found = await repo.table.get(g.PK, g.SK);
+    if (found) out.push(found);
+  }
+  const waiting = await repo.table.get("REQUEST#PENDING", tid);
+  if (waiting) out.push(waiting);
+  if (!keep.people) out.push(...(await repo.table.query("RECOMMISSION", `${tid}#`)));
+  return out;
+}
+
+
+/** Reset: copy what goes into an archive, then clear it. The organization stays open with what was kept */
+export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { request?: string; days: number; keep: ResetKeep }, at = new Date()) {
+  const { repo } = k;
+  const ts = at.toISOString();
+  const stamp = ts.replace(/[-:.]/g, "");
+  const purgeOn = purgeOnOf(ts, input.days);
+  const request = input.request?.trim() || undefined;
+  const rows = await clearable(k, t, input.keep);
+  const files = rows.filter((r) => r.SK.startsWith("DOC#") && typeof r.key === "string").map((r) => String(r.key));
+  const meta = await repo.table.get(`T#${t.id}`, "META");
+  // A real organization's signed, billed, and paid records go to the locked store first, as a deletion's do
+  if (!t.test) await copyRecords(k, t, at, `reset/${t.id}/${stamp}/records.json`);
+  const head: ArchiveRow = { PK: ARCHIVE_PK, SK: `${t.id}#${stamp}`, tenantId: t.id, stamp, kind: "reset", name: t.name, clientId: t.clientId, at: ts, by, purgeOn, ...(request ? { request } : {}), keep: input.keep, state: "copying", rows: rows.length, files, test: Boolean(t.test), ...(meta ? { meta } : {}) };
+  await repo.table.write([{ put: { ...head }, guard: { create: true } }]);
+  // The copy, then the clearing: a reset cut short leaves the organization as it was and an archive marked copying
+  await writeAll(k, rows.map((r, i): WriteOp => ({ put: { PK: rowsPk(t.id, stamp), SK: String(i).padStart(6, "0"), row: r }, guard: { always: true } })));
+  await writeAll(k, rows.map((r): WriteOp => ({ delete: { PK: r.PK, SK: r.SK } })));
+  const fresh = (await repo.getTenant(t.id))!;
+  const next: Tenant = {
+    ...fresh,
+    ...(input.keep.settings ? {} : { stages: DEFAULT_STAGES, workflows: undefined, scheme: undefined, blueprints: undefined }),
+    // A test organization starts clean: no standing, no reminders
+    ...(t.test ? { suspended: undefined, off: undefined, dormant: undefined, neon1Out: undefined, ...(fresh.prospect ? { prospect: { ...fresh.prospect, notices: undefined, noticeAt: undefined, warnedAt: undefined, suspendedAt: undefined } } : {}) } : { dormant: undefined }),
+    version: fresh.version + 1, updatedAt: ts, updatedBy: by,
+  };
+  await repo.table.write([
+    repo.tenantOp(next, { version: fresh.version }),
+    { put: { ...head, state: "cleared" }, guard: { always: true } },
+    { put: { PK: `T#${t.id}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
+    repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${purgeOn.slice(0, 10)}` }, ts),
+  ]);
+  return summary({ ...head, state: "cleared" }, false);
+}
+
+
+/** Put an archive back. A deleted organization reopens as it was; a reset's rows return where nothing has
+ * taken their place since (counters take the larger count), and its settings return if the reset cleared them */
+export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, by: string, at = new Date()) {
+  const { repo } = k;
+  const a = (await repo.table.get(ARCHIVE_PK, `${tid}#${stamp}`)) as ArchiveRow | undefined;
+  if (!a) fail(404, "not_found", "That archive doesn't exist, or was purged.");
+  const t = await repo.getTenant(tid);
+  if (!t) fail(404, "not_found", "That organization was deleted.");
+  if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is already being deleted.`);
+  const ts = at.toISOString();
+  if (a.kind === "delete") {
+    const next: Tenant = { ...t, status: "active", archive: undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+    await repo.table.write([
+      repo.tenantOp(next, { version: t.version }),
+      { delete: { PK: ARCHIVE_PK, SK: a.SK } },
+      { put: { PK: `T#${tid}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
+      repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name} was restored from the archive` }, ts),
+    ]);
+    return { restored: 0, skipped: 0 };
+  }
+  let restored = 0, skipped = 0;
+  const copies = await repo.table.query(rowsPk(tid, stamp));
+  const ops: WriteOp[] = [];
+  for (const c of copies) {
+    const r = c.row as Row;
+    const now = await repo.table.get(r.PK, r.SK);
+    if (now && r.SK.startsWith("COUNTER#")) {
+      if (Number(r.n ?? 0) > Number(now.n ?? 0)) ops.push({ put: { ...now, n: r.n }, guard: { always: true } });
+      continue;
+    }
+    if (now) { skipped++; continue; }
+    ops.push({ put: r, guard: { create: true } });
+    restored++;
+  }
+  await writeAll(k, ops);
+  const fresh = (await repo.getTenant(tid))!;
+  const old = a.meta as Partial<Tenant> | undefined;
+  const settings = !a.keep?.settings && old ? Object.fromEntries(SETTINGS.map((f) => [f, old[f]])) : {};
+  await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
+  await repo.table.write([
+    repo.tenantOp({ ...fresh, ...settings, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version }),
+    { delete: { PK: ARCHIVE_PK, SK: a.SK } },
+    repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name}'s reset was undone: ${restored} records back${skipped ? `, ${skipped} left as they are now` : ""}` }, ts),
+  ]);
+  return { restored, skipped };
+}
+
+
+/** Archives whose days are up: a deleted organization starts its purge, and a reset's copy and cleared
+ * files go. Anything on legal hold waits. Runs with the once-a-minute pass */
+export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?: number } = {}) {
+  const at = opts.at ?? new Date();
+  let purged = 0, held = 0, failed = 0;
+  for (const row of await k.repo.table.query(ARCHIVE_PK)) {
+    if (opts.deadline && Date.now() > opts.deadline) break;
+    const a = row as unknown as ArchiveRow;
+    if (a.purgeOn > at.toISOString()) continue;
+    try {
+      const t = await k.repo.getTenant(a.tenantId);
+      if (t?.hold) { held++; continue; }
+      if (a.kind === "delete") {
+        // Restored since, or already gone: the archive row is all that's left
+        if (t?.archive?.stamp === a.stamp) await startPurge(k, a.tenantId, { at, request: { note: a.request ?? "test organization", by: a.by } });
+        await k.repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: a.SK } }]);
+      } else {
+        // A cleared file whose record was put back by hand since is still in use, so it stays
+        for (const key of a.files) await k.d.storage.remove(key);
+        const copies = await k.repo.table.query(rowsPk(a.tenantId, a.stamp));
+        await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
+        await k.repo.table.write([
+          { delete: { PK: ARCHIVE_PK, SK: a.SK } },
+          { put: { PK: "DELETED", SK: `${a.tenantId}#reset#${a.stamp}`, at: at.toISOString(), rows: a.rows, files: a.files.length, reason: "reset", ...(a.request ? { request: { note: a.request, by: a.by } } : {}) }, guard: { always: true } },
+        ]);
+      }
+      purged++;
+    } catch (e) {
+      failed++;
+      console.error(JSON.stringify({ level: "error", message: "archive purge failed", tenant: a.tenantId, error: (e as Error).message.slice(0, 200) }));
+    }
+  }
+  return { purged, held, failed };
+}
+
+
+export function archiveRoutes(app: App, k: Kit) {
+  const { repo } = k;
+  const sure = "Confirm it's you first, with your passkey or a code by email.";
+
+  /** The organization named by :tid, for super in a confirmed session who has just confirmed again */
+  async function target(c: Context<Env>) {
+    check(can(who(c).actor, "manage_orgs", undefined));
+    await k.approving(c, sure);
+    const t = await repo.getTenant(c.req.param("tid")!);
+    if (!t) fail(404, "not_found", "That organization doesn't exist.");
+    return t;
+  }
+
+  // Every archive, soonest purge first, for super's list in Clients
+  app.get("/archives", async (c) => {
+    check(can(who(c).actor, "manage_orgs", undefined));
+    const rows = (await repo.table.query(ARCHIVE_PK)) as unknown as ArchiveRow[];
+    const held = new Map<string, boolean>();
+    for (const a of rows) if (!held.has(a.tenantId)) held.set(a.tenantId, Boolean((await repo.getTenant(a.tenantId))?.hold));
+    return c.json({ archives: rows.map((a) => summary(a, held.get(a.tenantId)!)).sort((x, y) => x.purgeOn.localeCompare(y.purgeOn)) });
+  });
+
+  // Delete: archive the whole organization for the days chosen, then purge it
+  app.post("/orgs/:tid/archive", async (c) => {
+    const t = await target(c);
+    if (t.archive) fail(409, "archived", `${t.name} is already archived.`);
+    const input = await body(c, ArchiveInput);
+    checked(t, input);
+    return c.json(await archiveOrg(k, t, who(c).user.id, input), 201);
+  });
+
+  // Reset: clear its work now, keeping what super picked, with the cleared rows archived for the days chosen
+  app.post("/orgs/:tid/reset", async (c) => {
+    const t = await target(c);
+    if (t.archive) fail(409, "archived", `${t.name} is archived. Restore it first.`);
+    const input = await body(c, ResetInput);
+    checked(t, input);
+    return c.json(await resetOrg(k, t, who(c).user.id, input), 201);
+  });
+
+  app.post("/archives/:tid/:stamp/restore", async (c) => {
+    check(can(who(c).actor, "manage_orgs", undefined));
+    await k.approving(c, sure);
+    return c.json(await restoreArchive(k, c.req.param("tid")!, c.req.param("stamp")!, who(c).user.id));
+  });
+
+  // Legal hold: on with a reason, or lifted. While on, nothing of the organization is purged
+  app.post("/orgs/:tid/hold", async (c) => {
+    const t = await target(c);
+    const input = await body(c, z.object({ on: z.boolean(), note: z.string().trim().max(400).optional() }));
+    if (input.on && (input.note ?? "").length < 5) fail(400, "note", "Say what the hold is for.");
+    const by = who(c).user.id, ts = now();
+    const next: Tenant = { ...t, hold: input.on ? { at: ts, by, note: input.note! } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+    await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
+    return c.json({ ok: true, hold: next.hold ?? null });
+  });
+}

@@ -128,6 +128,8 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
   const t = await repo.getTenant(tid);
   const client = Boolean(t && !isProspect(t));
   if (!t || (client && (!opts.request || isOwnOrg(t.slug)))) throw new Error("purgeProspect: not a prospect");
+  // A legal hold stops every deletion, whoever starts it
+  if (t.hold) throw new Error("purgeProspect: legal hold");
   const job = await repo.table.get(PURGE_PK, tid);
   if (client && t.deletingAt) return { started: true as const };
   if (t.prospect?.deletingAt) {
@@ -167,7 +169,7 @@ async function queuedFor(repo: PurgeKit["repo"], tid: string, gone: Set<string>)
 
 
 /** A client's signatures and records, copied to the locked store before anything is removed */
-async function copyRecords(k: PurgeKit, t: Tenant, at: Date) {
+export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `deleted/${t.id}/records.json`) {
   const items = [];
   for (const p of await k.repo.listProjectsWithTrash(t.id)) {
     items.push(...(await k.repo.listItems(t.id, p.id)).filter((i) => RECORD_KINDS.has(i.kind) || /"doc":"(approval|acceptance)"/.test(JSON.stringify(i))));
@@ -177,7 +179,7 @@ async function copyRecords(k: PurgeKit, t: Tenant, at: Date) {
     if (k.cfg.env !== "local") throw new Error("no locked record store");
     return;
   }
-  await k.d.records.put(`deleted/${t.id}/records.json`, copy);
+  await k.d.records.put(path, copy);
 }
 
 
@@ -227,6 +229,8 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const ready = Date.parse(job.markedAt) + PURGE_DRAIN_MS;
   if (at.getTime() < ready) return { deleted: false, pending: new Date(ready).toISOString() };
 
+  // A legal hold placed after the mark waits it out; nothing is listed or removed while it stands
+  if (!job.inventory && t?.hold) return { deleted: false, pending: "held" };
   if (!job.inventory) {
     // A client is deleted only on request (promotion refuses a marked organization), so never otherwise
     if (t && !isProspect(t) && job.reason !== "request") {
@@ -455,7 +459,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
     if (q.deletingAt) continue;
     // Held by neon1, or suspended: no emails and no deletion. Suspended accounts wait on neon1's
     // review list instead (Pradeep, 2026-11-16)
-    if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended) continue;
+    if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold) continue;
     const clock = prospectClock(last, q.keptUntil);
     const step = quietStep((at.getTime() - Date.parse(clock)) / DAY_MS, q.notices ?? 0, q.warnedAt ? (at.getTime() - Date.parse(q.warnedAt)) / DAY_MS : undefined);
     if (!step) continue;
@@ -544,19 +548,7 @@ export function prospectRoutes(app: App, k: Kit) {
     return c.json({ prospects: rows.sort((a, b) => b.prospect!.since.localeCompare(a.prospect!.since)), signup: { open: await signupOpen(k), configured: Boolean(k.cfg.signup), paused: Boolean((await repo.table.get(SIGNUP_SWITCH.PK, SIGNUP_SWITCH.SK))?.paused), pending } });
   });
 
-  // Delete a client organization, only when it asked. The name is typed to confirm, and who asked is kept on the receipt
-  app.post("/orgs/:tid/delete", async (c) => {
-    check(can(who(c).actor, "manage_orgs", undefined));
-    const t = await repo.getTenant(c.req.param("tid")!);
-    if (!t) fail(404, "not_found", "That organization doesn't exist.");
-    if (isOwnOrg(t.slug)) fail(409, "own_org", "neon1's own organization can't be deleted.");
-    if (isProspect(t)) fail(409, "potential", "Delete a potential from Clients.");
-    if (t.deletingAt) fail(409, "deleting", `${t.name} is being deleted.`);
-    const input = await body(c, z.object({ confirm: z.string().max(80), request: z.string().trim().min(5).max(400) }));
-    if (input.confirm.trim() !== t.name) fail(400, "confirm", "Type the organization's name exactly to delete it.");
-    const { started } = await startPurge(k, t.id, { request: { note: input.request, by: who(c).user.id } });
-    return c.json({ ok: true, started, finishesBy: new Date(Date.now() + PURGE_DRAIN_MS).toISOString() }, 202);
-  });
+  // Deleting a client is archiving it first: POST /orgs/:tid/archive (routes/archive.ts)
 
   // Promote: the next client ID, and every prospect limit lifted. Nothing in the work changes
   app.post("/prospects/:tid/promote", async (c) => {

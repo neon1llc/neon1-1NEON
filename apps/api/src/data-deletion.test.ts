@@ -75,7 +75,7 @@ describe("deleting a free account", () => {
 describe("deleting a client on request", () => {
   const call = async (as: string, tid: string, body: unknown) => {
     const app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage(), records });
-    return (await app.request(`/1NEON/api/orgs/${tid}/delete`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: JSON.stringify(body) })).status;
+    return (await app.request(`/1NEON/api/orgs/${tid}/archive`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: JSON.stringify(body) })).status;
   };
 
   it("is super's alone, needs the exact name and who asked, and never takes neon1", async () => {
@@ -86,9 +86,9 @@ describe("deleting a client on request", () => {
     expect(await call(OP, t.id, { confirm: t.name, request: "" })).toBe(400);
     const own = (await repo.listTenants()).find((x) => x.slug === "neon1")!;
     expect(await call(OP, own.id, { ...body, confirm: own.name })).toBe(409);
-    expect((await repo.getTenant(t.id))!.deletingAt).toBeUndefined();
-    expect(await call(OP, t.id, body)).toBe(202);
-    expect((await repo.getTenant(t.id))!.deletingAt).toBeTruthy();
+    expect((await repo.getTenant(t.id))!.archive).toBeUndefined();
+    expect(await call(OP, t.id, body)).toBe(201);
+    expect((await repo.getTenant(t.id))!.status).toBe("archived");
     expect(await call(OP, t.id, body)).toBe(409);
   });
 

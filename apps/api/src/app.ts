@@ -27,6 +27,7 @@ import { devMailRoutes } from "./devmail.ts";
 import { signupRoutes } from "./routes/signup.ts";
 import { keepRoutes, prospectRoutes } from "./routes/prospects.ts";
 import { suspensionRoutes } from "./routes/suspensions.ts";
+import { archiveRoutes } from "./routes/archive.ts";
 import { QUOTA_SK, accountGuard, prospectGuard, suspensionGuard } from "./lib/guards.ts";
 import { commentRoutes } from "./routes/comments.ts";
 import { streamRoutes } from "./routes/stream.ts";
@@ -202,6 +203,8 @@ export function createApp(d: Deps) {
   clientAdminRoutes(app, k);
   // --- Operator: prospects who signed themselves up, and the sign-up switch --
   prospectRoutes(app, k);
+  // --- Operator: archive before purge (Delete, Reset, Restore, legal hold) --
+  archiveRoutes(app, k);
 
   // --- Inside one organization ---------------------------------------------
 
@@ -228,6 +231,8 @@ export function createApp(d: Deps) {
     // Turned off, the organization or this one account: nobody but neon1 opens it. An end that has passed
     // counts as on, ahead of the hourly pass that clears it (routes/clients.ts liftDue)
     if (!actor.operator) {
+      // Archived ahead of its purge: shut to everyone but super, who can restore it (routes/archive.ts)
+      if (tenant.status === "archived") fail(403, "archived", "This organization is archived.");
       const live = (o?: { until?: string }) => o && (!o.until || o.until > new Date().toISOString());
       if (live(tenant.off)) fail(403, "off", offText(tenant.off!, "org"));
       if (member && live(member.off)) fail(403, "off", offText(member.off!, "account"));
