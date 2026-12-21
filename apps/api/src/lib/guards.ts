@@ -89,7 +89,8 @@ export function prospectGuard(k: Pick<Kit, "repo">) {
       if (tenant.prospect?.deletingAt) fail(403, "suspended", "This account is being deleted.");
       // The path after /t/:tid, which the allowlist is written against
       const rest = c.req.path.replace(/^.*?\/t\/[^/]+/, "");
-      if (!prospectMay(c.req.method, rest)) fail(403, "prospect_limit", "That opens once we're working together. Email hello@neon1.tech, or keep adding your needs here.");
+      // Dev's test clock checks its own callers (clock.ts); the literal drops this from other builds
+      if (!(process.env.MACHINE_SIGNIN === "1" && rest === "/dev/clock") && !prospectMay(c.req.method, rest)) fail(403, "prospect_limit", "That opens once we're working together. Email hello@neon1.tech, or keep adding your needs here.");
       if (changes(c) && !(process.env.MACHINE_SIGNIN === "1" && (await replayExempt(k, c, tenant)))) await countChange(k, "PROSPECT", user.id, WRITE_LIMITS.prospect);
       await next();
       // A real change that landed starts the quiet-prospect clock again (routes/prospects.ts). Marking
