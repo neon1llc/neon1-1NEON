@@ -57,7 +57,7 @@ export interface Workspace {
   waitingTotal?: number;
   // Each event with who did it, by name (blank for the system)
   activity: (AuditEvent & { by?: string })[];
-  updates?: { projectKey: string; projectName: string; title: string; body: string; health: string; at: string; by: string }[];
+  updates?: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[];
   // Each live project's standing: stage, health, work done, overdue and blocked counts, and its next date
   glance?: { key: string; name: string; stage: string; layer: Layer; closed: boolean; health: Project["health"]; targetDate?: string; done: number; total: number; overdue: number; blocked: number; next?: { title: string; date: string; itemId: string; kind: string } }[];
   // Leave on the organization's calendar in the next seven days

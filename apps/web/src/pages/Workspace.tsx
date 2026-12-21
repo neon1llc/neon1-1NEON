@@ -518,9 +518,9 @@ export function WorkspacePage() {
           {(ws.data?.updates ?? []).map((u) => (
             <li key={u.projectKey}>
               <Link to={`${base}/projects/${u.projectKey}`}><span className="s">{u.projectKey}</span> {u.projectName}</Link>
-              <span className="u-line"><Health value={u.health as HealthT} /> <time>{ago(u.at)}</time></span>
+              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}<time>{ago(u.at)}</time></span>
               <p>{u.title}</p>
-              {view === "L" && u.body && <p className="muted small">{u.body.slice(0, 240)}</p>}
+              {u.body && <p className="muted small">{view === "L" ? u.body.slice(0, 240) : (u.body.split("\n")[0] ?? "").slice(0, 110)}</p>}
             </li>
           ))}
         </ul>

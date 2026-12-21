@@ -184,10 +184,10 @@ export function workspaceRoutes(app: App, k: Kit) {
     // is always the true count, so the page never presents a preview as everything
     const limit = c.req.query("waiting") === "all" ? WAITING_ALL : WAITING_PREVIEW;
     // The latest written update on each live project, newest first
-    const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; at: string; by: string }[] = [];
+    const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[] = [];
     for (const p of live) {
       const u = (await repo.listItems(t.id, p.id)).filter((i) => i.kind === "update").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-      if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), at: u.createdAt, by: u.updatedBy });
+      if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), ...(p.stageId === "closed" ? { closed: true } : {}), at: u.createdAt, by: u.updatedBy });
     }
     updates.sort((a, b) => b.at.localeCompare(a.at));
     const laneOf = (p: Project) => stagesFor(t, p).find((s) => s.id === p.stageId);
