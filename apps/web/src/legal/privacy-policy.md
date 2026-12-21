@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-*Last updated December 21, 2026.* This edition adds that neon1.tech can count visits to its public pages, only if you accept, and that texts now say what happened and where.
+*Last updated December 21, 2026.* This edition adds that neon1.tech can count visits to its public pages, only if you accept, that texts now say what happened and where, and that a deletion or reset is archived for up to 30 days first.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -129,6 +129,7 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Free accounts (everything in them, including files, trashed projects too) | Deleted 30 days after the last change anyone in the account made, unless we're working together or I've told you I'm keeping it. Home shows the date, and **Keep it** adds 30 days to it, once. A suspended account waits for my review instead. You can ask me to delete one sooner. Check-ins come after 7 and 14 days and a final notice after 21 |
 | A deleted account's sign-in details, security and audit records, queued notices, and unsent requests | Removed when the account is deleted. Delivery records, server logs, and backups follow their own periods |
 | A protected identifier made from a deleted account's confirmed mobile number | Kept for 30 days to prevent immediate reuse in 1NEON, then deleted. It cannot be used to send messages |
+| What a request to delete or reset clears | Archived, closed to everyone and restorable, then deleted within 30 days of the request |
 | A record that a deletion happened: when, how much was removed, and who asked | Kept |
 | An unconfirmed sign-up, and sign-up counters (one-way fingerprints of addresses and emails) | One day, and two days |
 | Neo's question fingerprints | Ten minutes |
@@ -144,7 +145,9 @@ An administrator of your organization can download all of its data at any time f
 
 ## Deleting your data
 
-Your organization can ask me to delete its data, and you can ask me to delete your account.
+Your organization can ask me to delete its data, and you can ask me to delete your account. Your organization can also ask for a fresh start: I clear its work and keep what it names, such as its people, settings, or shared files.
+
+It's deleted within 30 days of the request. Until then it's archived, closed to everyone, so a mistaken request can be undone.
 
 I remove the requested information from active use, except records I need to keep for the reasons and periods listed above. Backups, earlier file copies, delivery records, and reserved mobile-number identifiers expire on their listed schedules.
 
