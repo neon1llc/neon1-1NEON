@@ -168,8 +168,9 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (options.length) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: options[0]!.id, title: "Choose an option", kind: "option", action: "choose", count: options.length });
       // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
       if (mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
-      // Nothing is asked of anyone while the work is paused or after it ended
-      for (const i of p.paused || p.ended ? [] : items) {
+      // Nothing is asked of anyone while the work is paused, after it ended, or once the project is closed
+      // (its open items stay on the project; reopening it asks again). Money owed still shows above
+      for (const i of p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId) ? [] : items) {
         const action = i.kind === "file_request" && !isFinished(i.status) && !actor.operator ? "upload"
           : i.kind !== "option" && i.assigneeId === me && !isFinished(i.status) ? "do" : undefined;
         if (action) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, action, dueDate: i.dueDate });
@@ -254,7 +255,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     for (const p of live) {
       const open = !isClosed(stagesFor(t, p), p.stageId);
       if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: p.targetDate < today, mine: false });
-      for (const i of await repo.listItems(t.id, p.id)) {
+      for (const i of open ? await repo.listItems(t.id, p.id) : []) {
         if (!i.dueDate || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;
         // Overdue items stay listed however old they are; future ones only up to six weeks out
         events.push({ date: i.dueDate, title: i.title, projectKey: p.key, kind: i.kind, itemId: i.id, overdue: i.dueDate < today, mine: i.assigneeId === me, requestedTiming: i.requestedTiming });
