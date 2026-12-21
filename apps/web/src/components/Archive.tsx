@@ -149,8 +149,8 @@ export function ArchivedList() {
           <li key={`${a.tenantId}${a.stamp}`}>
             <span>
               <b>{a.name}</b>
-              <span className="muted small">{a.kind === "delete" ? "Deleting" : `Reset, ${keepText(a.keep ?? { people: false, settings: false, files: false })}`} {ago(a.at)}{a.test ? " · test" : ""}</span>
-              <span className="small">{a.held ? "On legal hold" : `Purged ${dateLabel(a.purgeOn.slice(0, 10))}`}{a.request ? ` · ${a.request}` : ""}</span>
+              <span className="muted small">{a.kind === "delete" ? "Deleted" : "Reset"} {ago(a.at)}{a.kind === "reset" ? `, ${keepText(a.keep ?? { people: false, settings: false, files: false })}` : ""}{a.test ? " · test" : ""}</span>
+              <span className="small">{a.held ? "On legal hold" : `Restorable until ${dateLabel(a.purgeOn.slice(0, 10))}`}{a.request ? ` · ${a.request}` : ""}</span>
             </span>
             <span className="clients-ask-acts"><button type="button" className="btn btn-ghost btn-sm" onClick={() => void restore(a)}>Restore</button></span>
           </li>
