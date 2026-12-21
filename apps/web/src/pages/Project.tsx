@@ -25,7 +25,7 @@ import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Stand
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
-import { handoverSummary } from "../lib/handover.ts";
+import { handoffSteps, handoverSummary } from "../lib/handover.ts";
 import { riskRating } from "../lib/statusReport.ts";
 import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
 import { ContractStates } from "../components/Contract.tsx";
@@ -281,7 +281,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const proposed = approved ? [] : options.filter((i) => i.status === "proposed");
   const files = items.filter((i) => i.kind === "file_request" && !isFinished(i.status));
   const mine = items.filter((i) => i.assigneeId === me.user.id && !isFinished(i.status));
-  const handover = items.filter((i) => i.kind === "handoff");
+  const handover = handoffSteps(items);
   const unsigned = handover.filter((i) => !i.fields.accepted);
   const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
   // Changes and purchases waiting on the decision maker's initials
@@ -1005,7 +1005,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
           </>
         )}
         {/* Once every handover step is done, the decision maker accepts them all with one signature */}
-        {kind === "handoff" && <AcceptHandover steps={list} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
+        {kind === "handoff" && <AcceptHandover steps={handoffSteps(list)} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
         {kind === "update" && canWrite && !project.archived && <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/updates#status`}>Post an update</Link>}
       </section>
     );

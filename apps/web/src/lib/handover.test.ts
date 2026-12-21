@@ -2,7 +2,7 @@
 // finished changes only, measures with something to compare, owners by name, and an empty project says so.
 
 import { describe, expect, it } from "vitest";
-import { handoverSummary, withUnit, type HandoverItem } from "./handover.ts";
+import { handoffSteps, handoverSummary, withUnit, type HandoverItem } from "./handover.ts";
 
 
 const item = (kind: string, title: string, patch: Partial<HandoverItem> = {}): HandoverItem => ({ id: `${kind}-${title}`, kind, title, status: "open", fields: {}, ...patch });
@@ -42,6 +42,15 @@ describe("handover summary", () => {
   it("names owners of systems and accounts, or no one yet", () => {
     const s = handoverSummary([item("asset", "Google Workspace", { assigneeId: "u1" }), item("asset", "Router")], names);
     expect(s.owners).toEqual([{ title: "Google Workspace", owner: "Maria Lopez" }, { title: "Router", owner: undefined }]);
+  });
+
+  it("keeps cancelled steps out of acceptance and the handoff count", () => {
+    const active = item("handoff", "Receiver", { status: "done" });
+    const cancelled = item("handoff", "Unused starter", { status: "cancelled" });
+    expect(handoffSteps([active, cancelled, item("task", "Other")])).toEqual([active]);
+    expect(handoverSummary([active, cancelled], names).handoff).toEqual([1, 1]);
+    expect(handoffSteps([cancelled])).toEqual([]);
+    expect(handoverSummary([cancelled], names).empty).toBe(true);
   });
 
   it("counts the handoff checklist and says when there's nothing to show", () => {
