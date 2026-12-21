@@ -123,12 +123,13 @@ function PersonActivity({ who, onClose }: { who?: { tid: string; userId: string;
 }
 
 
-/** A new organization with neon1 as its only person. Name only; the address follows from it. Nobody is emailed:
+/** A new organization with neon1 as its only person. The address follows from its name. Nobody is emailed:
  * People is where invitations go out. References: Linear's and GitHub's create dialogs (one field, the rest later) */
 function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
   const qc = useQueryClient();
   const nav = useNavigate();
   const [name, setName] = useState("");
+  const [test, setTest] = useState(false);
   const [error, setError] = useState("");
   const [pending, run] = useSubmit();
   const create = (e: React.FormEvent) => {
@@ -136,9 +137,10 @@ function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
     void run(async () => {
       setError("");
       try {
-        const t = await api<{ slug: string }>("/orgs", { method: "POST", body: { name: name.trim() } });
+        const t = await api<{ slug: string }>("/orgs", { method: "POST", body: { name: name.trim(), ...(test ? { test: true } : {}) } });
         await Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({ queryKey: ["all-projects"] })]);
         setName("");
+        setTest(false);
         onClose();
         nav(`/o/${t.slug}/workspace`);
       } catch (x) {
@@ -152,6 +154,9 @@ function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
       <form onSubmit={create}>
         <label htmlFor="org-name">Name</label>
         <input id="org-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required autoComplete="off" autoFocus />
+        <div className="check-row">
+          <label className="check"><input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} /> Test organization</label>
+        </div>
         {error && <p className="warn" role="alert">{error}</p>}
         <div className="actions">
           <button className="btn btn-primary" disabled={pending || !name.trim()}>{pending ? "Creating…" : "Create"}</button>

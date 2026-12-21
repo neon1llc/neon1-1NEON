@@ -55,6 +55,7 @@ export const PublicFace = z.object({ place: Place, link: Link });
 export const CreateTenantInput = z.object({
   name: z.string().trim().min(1).max(80),
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/).optional(),
+  test: z.boolean().optional(),
   // neon1 usually knows these when it makes a client's organization; the client's admin can add them later
   place: Place,
   link: Link,
