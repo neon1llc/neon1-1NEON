@@ -150,7 +150,7 @@ Viewers read and comment. Editors also add and change work. Admins also invite p
 Suspended is read only. Off can't be opened at all. Either can apply to a whole organization or one person, and either can end on a set date or when neon1 lifts it. Nothing is deleted.
 
 ### Can 1NEON text me?
-Once texts are on. Add your mobile number on your profile, agree to texts, save, and type the code 1NEON texts you. Texts say only that something new is waiting, with a link, and never name your organization, projects, or files. Reply STOP to turn them off. [Watch it](/1NEON/live?play=texts).
+Once texts are on. Add your mobile number on your profile, agree to texts, save, and type the code 1NEON texts you. Each text says what happened, where, and who did it, with a link that opens it. Amounts, message text, and files stay in the portal. Reply STOP to turn them off. [Watch it](/1NEON/live?play=texts).
 
 ### Why does it ask me to confirm it's me?
 Admin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. That way a stolen email account isn't enough. Add one under Two-step verification on your profile, and a second is a backup. You won't be asked again for 12 hours in that sign-in. [Watch it](/1NEON/live?play=passkey). Approvals and signatures need one from the last 10 minutes, and an emailed code works for those.

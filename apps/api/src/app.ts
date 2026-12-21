@@ -146,6 +146,12 @@ export function createApp(d: Deps) {
   // --- The feedback form on neon1.tech: comments, complaints, and concerns, with the bug form's gates and no screenshots ---
   feedbackRoutes(app, k);
 
+  // A text's short link: public, since it only says where to go, and sign-in still guards what's there
+  app.get("/go/:code", async (c) => {
+    const row = await repo.table.get(`SHORT#${c.req.param("code")}`, "SHORT");
+    return typeof row?.path === "string" ? c.json({ path: row.path }) : c.json({ error: "not_found", message: "This link has expired." }, 404);
+  });
+
   // --- Identity: every route below needs a signed-in, invited person ------
 
   app.use("*", async (c, next) => {

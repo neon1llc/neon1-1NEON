@@ -18,7 +18,7 @@ import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
 import { alertNeon1 } from "./lib/alert.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "./lib/chatmail.ts";
-import { smsReady, smsSendAllowed, textNotice, welcomeText, confirmedText, isOptOut } from "./sms.ts";
+import { smsReady, smsSendAllowed, textNotice, shortCode, testActor, welcomeText, confirmedText, isOptOut } from "./sms.ts";
 import { keys, type Repo } from "./store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "./store/types.ts";
 import { optionsEmail } from "./routes/reminders.ts";
@@ -41,6 +41,8 @@ const LEASE_MS = 60_000;
 const SEND_TIMEOUT_MS = 5_000;
 // Failed rows and delivery receipts are kept a month, then expire
 const KEEP_S = 30 * 24 * 3600;
+// How long a text's short link keeps working
+const SHORT_S = 90 * 24 * 3600;
 // Time kept back from the deadline for saving progress; no new recipient starts inside it
 const RESERVE_MS = 1_000;
 
@@ -293,6 +295,11 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   const quick = key && e.action.startsWith("proposal.") ? (await io(repo.listProjects(e.tenantId))).some((p) => p.key === key && isQuickFix(p)) : false;
   const summary = noticeSummary(e.summary, quick);
   const targets: Target[] = [];
+  // Test runs never text: not about their own events on dev, and not to neon1 about a test organization
+  const automated = cfg.env === "dev" && testActor(actor?.email);
+  const path = `/t/${await shortCode(e.id)}`;
+  const who = e.actorId === "stripe" || e.actorId === "system" ? undefined : actor?.name || undefined;
+  const text = textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary, by: who, link: `${cfg.publicUrl}/1NEON${path}` });
   // The one who acted hears only of what they signed (a copy for their records), or, in neon1's own
   // organization, the billing a client would hear of
   const selfToo = actorHears(e.action, isOwnOrg(tenant?.slug ?? ""));
@@ -363,15 +370,16 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       });
       targets.push({ key: u.id, channel: "email", send: (signal) => d.mailer.send(u.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as) });
     }
-    // Texts only to a verified number the person still has, within the budgets, with no project detail
-    if (d.texter && smsReady(u, cfg.smsAllowedDestinations) && wants(u.notify, e.action, "sms")) {
+    // Texts only to a verified number the person still has, within the budgets
+    if (d.texter && !automated && !(tenant?.test && cfg.operatorEmails.includes(u.email.toLowerCase())) && smsReady(u, cfg.smsAllowedDestinations) && wants(u.notify, e.action, "sms")) {
       const texter = d.texter;
       targets.push({
         key: u.id,
         channel: "sms",
         send: async (signal) => {
           if (!(await smsSendAllowed(repo, u.id, u.smsPhone!, cfg.smsAllowedDestinations))) throw Object.assign(new Error("text budget reached"), { name: "TextBudget" });
-          await texter.send(u.smsPhone!, textNotice(cfg.publicUrl), signal);
+          await repo.table.write([{ put: { PK: `SHORT#${path.slice(3)}`, SK: "SHORT", path: opens.slice(`${cfg.publicUrl}/1NEON`.length), ttl: Math.floor(Date.now() / 1000) + SHORT_S }, guard: { always: true } }]);
+          await texter.send(u.smsPhone!, text, signal);
         },
         optedOut: () => markOptedOut(repo, u),
       });

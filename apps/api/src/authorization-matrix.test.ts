@@ -17,7 +17,7 @@ const PUBLIC = new Set([
   "GET /status",
   "GET /auth/login", "GET /auth/callback", "POST /auth/step", "POST /auth/logout",
   "GET /auth/signup", "POST /auth/signup",
-  "POST /contact", "POST /bug", "POST /bug/:ref/:token/image", "POST /feedback",
+  "POST /contact", "POST /bug", "POST /bug/:ref/:token/image", "POST /feedback", "GET /go/:code",
   "GET /form-gate/:form",
   "POST /billing/stripe",
   "GET /dev-files/:key", "PUT /dev-files/:key",

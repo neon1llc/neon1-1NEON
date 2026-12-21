@@ -6,12 +6,12 @@ import "./lib/zod-config.ts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, createHashRouter, Navigate, RouterProvider } from "react-router";
+import { createBrowserRouter, createHashRouter, Navigate, redirect, RouterProvider } from "react-router";
 import { RouteError } from "./components/Reads.tsx";
 import { AskProvider, ToastProvider } from "./components/ui.tsx";
 import { AllLayout, OrgLayout, PlainLayout, Root } from "./components/Shell.tsx";
 import { NotFound } from "./pages/NotFound.tsx";
-import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW } from "./lib/api.ts";
+import { BASE_PATH, DEMO, devUser, LIVE, PREVIEW, shortPath } from "./lib/api.ts";
 import { setPublicNeo, type PublicNeo } from "./lib/publicNeo.ts";
 import { applyHead, headFor } from "./lib/head.ts";
 import { keepEdgeStill } from "./lib/edge.ts";
@@ -86,6 +86,8 @@ const routes = [
     { path: "example", lazy: page(() => import("./pages/Example.tsx"), "Example"), errorElement: <RouteError /> },
     // Clickable design prototypes: local and dev builds only, left out of a production build
     ...(import.meta.env.DEV || import.meta.env.VITE_LAB ? [{ path: "lab/workflows", lazy: page(() => import("./lab/WorkflowLab.tsx"), "WorkflowLab"), errorElement: <RouteError /> }] : []),
+    // A text's short link opens the item it names, or Home once it has expired
+    { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null },
     { path: "faq", element: <Navigate to="/faqs" replace /> },
     { path: "help", element: <Navigate to="/faqs" replace /> },
     {

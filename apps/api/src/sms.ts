@@ -1,6 +1,6 @@
 // apps/api/src/sms.ts - Text message rules: consent is bound to one verified number, every send is
-// within per-person and account-wide daily budgets, and texts say only that something is waiting,
-// with a link, never client names, file names, or project details.
+// within per-person and account-wide daily budgets, and notices say what happened and where, with a short
+// link, never amounts, message text, reasons, or addresses.
 
 
 import type { User } from "@1neon/domain";
@@ -96,10 +96,55 @@ export function confirmText(code: string) {
 }
 
 
-/** The only notice text: no client, project, or file names; the portal shows the detail after sign-in */
-export function textNotice(publicUrl: string) {
-  return `1NEON: there's something new for you. See it at ${publicUrl.replace(/^https?:\/\//, "")}/1NEON after you sign in. Reply STOP to opt out, HELP for help.`;
+// Room for the event itself, which keeps most texts to two segments
+const WHAT_MAX = 110;
+const TITLE_MAX = 40;
+const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 3).trimEnd()}...` : s);
+
+/** Plain ASCII, since one character outside the text alphabet halves what a segment holds */
+const plain = (s: string) => s.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014\u00b7]/g, "-").replace(/\u2026/g, "...")
+  .normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/\s+/g, " ").trim();
+
+/** An event's summary as a text may carry it: who, what, and which item, without the amounts, reasons,
+ * message text, and addresses that the portal keeps behind sign-in */
+export function textSummary(action: string, summary: string, by?: string) {
+  const [, key = "", body = summary] = /^([A-Z][A-Z0-9]*-\d+)(?::)? (.*)$/s.exec(plain(summary)) ?? [];
+  // Titles are set aside so nothing below cuts inside one
+  const titles: string[] = [];
+  let what = body.replace(/"([^"]*)"/g, (_, t: string) => `\u0001${titles.push(clip(t, TITLE_MAX)) - 1}\u0001`);
+  if (action === "message.created") what = `${by ?? "Someone"} wrote a message`;
+  what = what
+    .replace(/\$\d+(,\d{3})*(\.\d+)? received on/, "payment received on")
+    .replace(/disputed \$\d+(,\d{3})*(\.\d+)? of /, "disputed ")
+    .replace(/ (for|of) \$\d+(,\d{3})*(\.\d+)?( of)?/g, (m) => (m.endsWith(" of") ? " on" : ""))
+    .replace(/ at \$?[\d,]+(\.\d+)?, nothing up front/, "")
+    .replace(/ \([^)]*\)/g, "")
+    .replace(/(: |\. |, signed by |, edition |, for |, time: |, cost: |, paid |, \$| to the calendar:).*$/s, (m) => (m.startsWith(" to the calendar") ? " to the calendar" : ""))
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "a new person");
+  what = what.replace(/\u0001(\d+)\u0001/g, (_, i: string) => `"${titles[Number(i)]}"`);
+  const who = by && !what.includes(plain(by)) ? ` (${plain(by)})` : "";
+  return `${key ? `${key}: ` : ""}${clip(what, WHAT_MAX - who.length)}${who}`;
 }
+
+
+/** A notice: the organization, the event, and a short link to it */
+export function textNotice(o: { org: string; action: string; summary: string; by?: string; link: string }) {
+  return `1NEON, ${clip(plain(o.org), 30)}: ${textSummary(o.action, o.summary, o.by)}. ${o.link.replace(/^https?:\/\//, "")} Reply STOP to opt out.`;
+}
+
+
+/** The code in a short link. It comes from the event, so a retried send carries the same link */
+export async function shortCode(id: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`short:${id}`));
+  return btoa(String.fromCharCode(...new Uint8Array(digest).slice(0, 6))).replace(/\+/g, "-").replace(/\//g, "_");
+}
+
+
+// Dev's automation signs in as these inboxes and their plus-aliases, the list infra/envs/dev gives Cognito
+const TEST_ACTOR = /^(neon1llc\.test|neon1\.test|neon1llc)(\+[^@]*)?@gmail\.com$|@example\.(com|org|net)$/i;
+
+/** Whether a dev event came from automation, which never texts anyone */
+export const testActor = (email: string | undefined) => TEST_ACTOR.test(email ?? "");
 
 
 /** The verification text */

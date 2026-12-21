@@ -687,7 +687,7 @@ describe("texts", () => {
   /** The six-digit code in the latest verification text */
   const lastCode = (texter: MemoryTexter) => /code: (\d{6})/.exec(texter.sent.at(-1)!.body)![1]!;
 
-  it("texts only a verified number the person still has, with no project detail", async () => {
+  it("texts only a verified number the person still has, saying what happened with a short link", async () => {
     const texter = new MemoryTexter();
     app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), texter });
     const me = await call(dana, "GET", "/me");
@@ -711,8 +711,11 @@ describe("texts", () => {
     expect(texter.sent).toHaveLength(2);
     expect(texter.sent[1]!.to).toBe("+15550102030");
     expect(texter.sent[1]!.body).toMatch(/Reply STOP/);
-    // The notice names no organization, project, or person
-    expect(texter.sent[1]!.body).not.toMatch(/Harborline|FLOW|Priya/);
+    // It names the organization and project, and its link opens the item
+    expect(texter.sent[1]!.body).toMatch(/^1NEON, Harborline[^:]*: .*FLOW-1.*neon1\.tech\/1NEON\/t\/[\w-]{8} Reply STOP to opt out\.$/);
+    const code = /\/t\/([\w-]{8})/.exec(texter.sent[1]!.body)![1]!;
+    expect((await call("", "GET", `/go/${code}`)).json.path).toMatch(/^\/o\/[^/]+\/projects\/FLOW-1/);
+    expect((await call("", "GET", "/go/nope1234")).status).toBe(404);
     // A new number clears consent and verification: zero texts until proven and agreed again
     const cur = (await call(dana, "GET", "/me")).json.user;
     const changed = await call(dana, "PATCH", "/me", { version: cur.version, phone: "(555) 010-9999" });

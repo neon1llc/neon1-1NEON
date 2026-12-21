@@ -143,3 +143,10 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   return data as T;
 }
 
+
+
+/** Where a text's short link leads, or undefined once it has expired */
+export async function shortPath(code: string): Promise<string | undefined> {
+  const res = await fetch(`${BASE}/go/${encodeURIComponent(code)}`).catch(() => undefined);
+  return res?.ok ? ((await res.json()) as { path?: string }).path : undefined;
+}
