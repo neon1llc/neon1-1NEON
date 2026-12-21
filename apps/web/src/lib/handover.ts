@@ -51,6 +51,12 @@ export function withUnit(value: number | undefined, unit: string) {
 }
 
 
+/** Cancelled steps remain in the record but do not require acceptance. */
+export function handoffSteps<T extends { kind: string; status: string }>(items: T[]): T[] {
+  return items.filter((item) => item.kind === "handoff" && item.status !== "cancelled");
+}
+
+
 /** The summary for a closed project. names maps user IDs to display names */
 export function handoverSummary(items: HandoverItem[], names: Map<string, string>): Handover {
   // The current agreement: the decision nothing later replaced, by its terms as approved when it has them
@@ -73,7 +79,7 @@ export function handoverSummary(items: HandoverItem[], names: Map<string, string
     }];
   }).slice(0, MAX);
   const owners = items.filter((i) => i.kind === "asset").map((i) => ({ title: i.title, owner: i.assigneeId ? names.get(i.assigneeId) : undefined })).slice(0, MAX);
-  const steps = items.filter((i) => i.kind === "handoff");
+  const steps = handoffSteps(items);
   const handoff: [number, number] = [steps.filter((i) => i.status === "done").length, steps.length];
   const empty = !agreed && !changes.length && !results.length && !owners.length && !steps.length;
   return { agreed, changes, results, owners, handoff, empty };
