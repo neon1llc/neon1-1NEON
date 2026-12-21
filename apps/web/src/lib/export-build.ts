@@ -49,7 +49,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     throw e;
   };
   const trash = await src.get<{ projects: Detail[] }>(`/t/${org.id}/export/trash`).catch(absent);
-  const history = await src.get<{ comments: Comment[]; audit: AuditEvent[] }>(`/t/${org.id}/export/history`).catch(absent);
+  const history = await src.get<{ comments: Comment[]; audit: AuditEvent[]; access?: AuditEvent[] }>(`/t/${org.id}/export/history`).catch(absent);
   const [projects, members, index] = await Promise.all([
     src.get<Project[]>(`/t/${org.id}/projects`),
     src.get<MemberRow[]>(`/t/${org.id}/members`),
@@ -79,7 +79,8 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
   return {
     at, held, files, members,
     comments: history?.comments ?? [],
-    activity: history?.audit ?? [],
+    // Older APIs have only audit history; current APIs also return retained access records
+    activity: [...(history?.audit ?? []), ...(history?.access ?? [])].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)),
     reads: { trash: trash ? "included" : "unavailable", history: history ? "included" : "unavailable" },
     expected: expectedBytes(files),
     pages,
@@ -136,7 +137,7 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
   if (g.reads.history === "included") {
     out.push(["comments.csv", csv(comments.map((c) => ({ project: itemOf.get(c.itemId)?.key ?? "", item: itemOf.get(c.itemId)?.title ?? "", at: c.at, author: c.authorName, comment: c.body, itemId: c.itemId, id: c.id })), ["project", "item", "at", "author", "comment", "itemId", "id"])]);
     const nameOf = new Map(members.map((m) => [m.userId, m.name]));
-    out.push(["activity.csv", csv(activity.map((e) => ({ at: e.at, who: nameOf.get(e.actorId) ?? e.actorId, action: e.action, summary: e.summary, details: e.details?.join("; ") ?? "", target: e.target, id: e.id })), ["at", "who", "action", "summary", "details", "target", "id"])]);
+    out.push(["activity.csv", csv(activity.map((e) => ({ at: e.at, who: nameOf.get(e.actorId) ?? e.actorId, action: e.action, tier: e.tier ?? "audit", summary: e.summary, details: e.details?.join("; ") ?? "", target: e.target, id: e.id })), ["at", "who", "action", "tier", "summary", "details", "target", "id"])]);
     out.push(["activity.json", JSON.stringify({ exportedAt: at, activity }, null, 2)]);
   }
 

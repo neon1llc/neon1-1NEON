@@ -22,7 +22,7 @@ const item = (pid: string, kind: string, extra: Partial<Item> = {}) => ({ id: `i
 let seq = 0;
 const doc = (name: string, projectId?: string, extra: Partial<DocumentRecord> = {}) => ({ id: `d${++seq}`, name, projectId, size: 4, uploaded: true, state: "ready", createdAt: at, updatedAt: at, ...extra }) as DocumentRecord;
 
-type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; history?: { comments: unknown[]; audit: unknown[] }; orgDocs: DocumentRecord[]; members?: number };
+type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; history?: { comments: unknown[]; audit: unknown[]; access?: unknown[] }; orgDocs: DocumentRecord[]; members?: number };
 /** How a file's download goes: bytes, or failures in order (then bytes) */
 type Plan = { bytes?: Uint8Array; fail?: unknown[] };
 
@@ -173,17 +173,18 @@ describe("export end to end", () => {
       { projectId: gone.id, itemId: old.id, id: "c2", at, authorId: "u1", authorName: "M1", body: "=not a formula" },
     ];
     const audit = [{ tenantId: org.id, at, id: "e1", actorId: "u0", action: "project.trashed", target: gone.id, summary: "Moved FLOW-2 to Trash" }];
-    const { m, zip } = await run({ live: [{ project: a, items: [t], docs: [] }], trash: [{ project: gone, items: [old], docs: [] }], history: { comments, audit }, orgDocs: [] });
+    const access = [{ ...audit[0]!, id: "view", action: "project.viewed", tier: "access" as const }];
+    const { m, zip } = await run({ live: [{ project: a, items: [t], docs: [] }], trash: [{ project: gone, items: [old], docs: [] }], history: { comments, audit, access }, orgDocs: [] });
     expect(m.complete).toBe(true);
-    expect(m.counts).toMatchObject({ comments: 2, activity: 1 });
+    expect(m.counts).toMatchObject({ comments: 2, activity: 2 });
     expect(JSON.parse(await zip.file("FLOW-1/project.json")!.async("string")).comments.map((c: { id: string }) => c.id)).toEqual(["c1"]);
     expect(JSON.parse(await zip.file("trash/FLOW-2/project.json")!.async("string")).comments.map((c: { id: string }) => c.id)).toEqual(["c2"]);
     const rows = (await zip.file("comments.csv")!.async("string")).trim().split("\r\n");
     expect(rows).toHaveLength(3);
     expect(rows[1]).toContain("FLOW-1,Send the form");
     expect(rows[2]).toContain("'=not a formula");
-    expect(await zip.file("activity.csv")!.async("string")).toContain(`${at},M0,project.trashed,Moved FLOW-2 to Trash`);
-    expect(JSON.parse(await zip.file("activity.json")!.async("string")).activity).toEqual(audit);
+    expect(await zip.file("activity.csv")!.async("string")).toContain(`${at},M0,project.trashed,audit,Moved FLOW-2 to Trash`);
+    expect(JSON.parse(await zip.file("activity.json")!.async("string")).activity).toEqual([...audit, ...access]);
     await agrees(m, zip);
   });
 
