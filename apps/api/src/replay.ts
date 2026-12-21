@@ -24,8 +24,9 @@ export async function replayExempt(k: Pick<Kit, "repo">, c: Context, tenant?: Pi
   const jti = (c.get("who") as { jti?: string } | undefined)?.jti;
   if (!jti || !(await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK))) return false;
   if (tenant) return tenant.test === true;
-  // The account-wide counter runs before the organization is loaded: a request inside one is judged by that one
-  const tid = /\/t\/([^/]+)/.exec(c.req.path)?.[1];
+  // The account-wide counter runs before the organization is loaded: a request inside one (/t/:tid, or an
+  // operator's /prospects/:tid and /orgs/:tid actions) is judged by that one
+  const tid = /\/(?:t|prospects|orgs)\/([^/]+)/.exec(c.req.path)?.[1];
   if (tid) return (await k.repo.getTenant(tid))?.test === true;
   // Making an organization: judged by the one it makes, which must be a test one (the route reads the same body)
   if (c.req.method === "POST" && /\/orgs$/.test(c.req.path)) return ((await c.req.json().catch(() => ({}))) as { test?: unknown }).test === true;
