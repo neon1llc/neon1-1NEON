@@ -90,7 +90,9 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
       // a constraint is the rule an answer has to respect
       if (RECORD_KINDS.has(i.kind) && i.kind !== "decision" && i.kind !== "constraint") continue;
       const risk = i.kind === "risk" ? i.fields : undefined;
-      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body, risk && `Likelihood: ${risk.likelihood}`, risk && `Impact: ${risk.impact}`, risk && `Mitigation: ${risk.mitigation}`, risk?.became && `Became: ${risk.became}`].filter(Boolean).join("\n") });
+      // Keep declined scope and its explanation beside the request when Trin retrieves it
+      const decision = i.kind === "request" ? i.triage : undefined;
+      add({ title: `${p.key}: ${i.title}`, href: `${base}/${LAYER_SLUG[KIND_LAYER[i.kind]]}#item-${i.id}`, projectId: p.id, text: [`${i.kind} in ${p.key} (${i.status}${i.dueDate ? `, due ${i.dueDate}` : ""}${i.assigneeId || UNOWNED.has(i.kind) ? "" : ", no owner"})`, i.title, i.body, decision && `Request decision: ${decision.state}`, decision && `Decision recorded: ${decision.at}`, decision?.until && `Review on: ${decision.until}`, decision?.note && `Decision note: ${decision.note}`, risk && `Likelihood: ${risk.likelihood}`, risk && `Impact: ${risk.impact}`, risk && `Mitigation: ${risk.mitigation}`, risk?.became && `Became: ${risk.became}`].filter(Boolean).join("\n") });
     }
     for (const pg of pages) {
       const href = pg.id === MAIN_PAGE ? `${base}/page` : `${base}/page#page-${pg.id}`;

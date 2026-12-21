@@ -82,6 +82,22 @@ describe("trin", () => {
     expect(chunk.text).toContain("Mitigation: Keep the existing billing route ready.");
   });
 
+  it("passes a saved request decision and full explanation to the model", async () => {
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+    const note = "Per-step dates and hours are the time-and-billing side. This job is where objects are and what moved them. Worth a second phase if Marguerite wants it.";
+    const at = new Date().toISOString();
+    await repo.saveItem({ tenantId: s.acme.id, projectId: p.id, id: "i_billing_request", kind: "request", title: "Per-step billing", body: "Track the time for each conservation step", fields: {}, status: "open", rank: "z", version: 1, createdAt: at, updatedAt: at, updatedBy: s.dana.id }, { create: true });
+    const before = (await gather(repo, s.acme.id, s.acme.slug)).chunks.find(x => x.title === `${p.key}: Per-step billing`)!;
+    const triaged = await call("POST", `/t/${s.acme.id}/projects/${p.id}/items/i_billing_request/triage`, { version: 1, state: "declined", note });
+    expect(triaged.status).toBe(200);
+    const after = (await gather(repo, s.acme.id, s.acme.slug)).chunks.find(x => x.title === before.title)!;
+    expect(after.hash).not.toBe(before.hash);
+    await call("POST", `/t/${s.acme.id}/trin`, { question: "Why was per-step billing declined?", projectId: p.id });
+    expect(seen.at(-1)!.text).toContain("Request decision: declined");
+    expect(seen.at(-1)!.text).toContain(note);
+    expect(after.href).toContain("#item-i_billing_request");
+  });
+
   it("leads with the project in view, and says its stage", async () => {
     const p = (await repo.listProjects(s.acme.id))[0]!;
     await call("POST", `/t/${s.acme.id}/trin`, { question: "Summarize this project", projectId: p.id });
