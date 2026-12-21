@@ -78,7 +78,7 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
       ))}
       {pop("decline", "Decline", (
         <form className="pl-pick" onSubmit={(e) => { e.preventDefault(); if (why.trim()) void send({ state: "declined", note: why.trim() }, "Declined"); }}>
-          <input aria-label="Reason" placeholder="Reason" value={why} maxLength={140} onChange={(e) => setWhy(e.target.value)} />
+          <label>Reason<textarea value={why} maxLength={500} rows={3} onChange={(e) => setWhy(e.target.value)} /></label>
           <button type="submit" className="btn btn-danger btn-sm" disabled={!why.trim() || busy}>Decline</button>
         </form>
       ))}
