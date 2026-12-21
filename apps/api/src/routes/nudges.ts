@@ -76,18 +76,19 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
 
 
 /** The outline-tips pass, at most once a day */
-export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date()) {
+// `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
+export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
-  try {
+  if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `NUDGE#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
   } catch {
     return { sent: 0, skipped: true };
   }
   let sent = 0;
   const portal = `${cfg.publicUrl}/1NEON/`;
-  for (const t of await repo.listTenants()) {
+  for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
     const q = t.prospect;
-    if (t.test || t.archive) continue;
+    if ((t.test && !opts.only) || t.archive) continue;
     if (q && (q.deletingAt || q.heldAt || q.suspendedAt)) continue;
     // Something waiting to go to neon1 already: no tips. Projects already sent are left out below
     const req = await repo.table.get(`T#${t.id}`, "REQUEST#assessment");

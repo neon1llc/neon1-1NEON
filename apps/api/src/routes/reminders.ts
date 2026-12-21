@@ -117,9 +117,10 @@ export function decisionEmail(t: Tenant, list: ClientDecision[], reminder: boole
 }
 
 /** The reminder pass, at most once an hour */
-export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date()) {
+// `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
+export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
-  try {
+  if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
   } catch {
     return { sent: 0, alerted: 0, skipped: true };
@@ -214,7 +215,7 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
     }
     await repo.table.write([{ put: { PK: `T#${t.id}`, SK: ROW, items: next, at: at.toISOString() }, guard: { always: true as const } }]);
   };
-  for (const t of await repo.listTenants()) {
+  for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
     // neon1 is its own client, and a free account has nothing to approve
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived") continue;
     // One organization's failure never holds up the others
@@ -229,16 +230,17 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
  * after it's due, in sending hours, when an undisputed amount is still owed. It's an audit notice, so
  * everyone in the organization with billing notices on gets it by bell and email (always, like the agreement's other notices)
  */
-export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()) {
+// `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
+export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
   // At most once an hour, like the decision reminders
-  try {
+  if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#inv#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
   } catch {
     return { sent: 0, skipped: true };
   }
   let sent = 0;
-  for (const t of await repo.listTenants()) {
+  for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || !inSendingHours(at, t.timeZone)) continue;
     const today = todayIn(t.timeZone, at);
     try {

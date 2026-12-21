@@ -24,6 +24,7 @@ import { fromEdge } from "./lib/edge.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { devMailRoutes } from "./devmail.ts";
+import { clockRoutes } from "./clock.ts";
 import { signupRoutes } from "./routes/signup.ts";
 import { keepRoutes, prospectRoutes } from "./routes/prospects.ts";
 import { suspensionRoutes } from "./routes/suspensions.ts";
@@ -251,6 +252,8 @@ export function createApp(d: Deps) {
 
   // Tenant routes, in their original order: overview, calendar, notifications, people, projects, items,
   // comments, edit markers, documents
+  // Dev's test clock for test organizations; the literal drops it from every other build (clock.ts)
+  if (process.env.MACHINE_SIGNIN === "1" && cfg.env === "dev") clockRoutes(app, k);
   workspaceRoutes(app, k);
   calendarRoutes(app, k);
   notificationRoutes(app, k);

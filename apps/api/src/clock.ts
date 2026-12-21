@@ -1,0 +1,87 @@
+// apps/api/src/clock.ts - Dev's test clock, after Stripe's test clocks: a test organization's own time, moved forward
+// on demand so scenario steps that wait days (quiet-prospect and inactivity emails, decision and invoice reminders,
+// held assessment requests) happen in seconds. Advancing runs those passes for that organization alone, as of its
+// clock; the regular passes keep real time. Only a machine session (machine.ts) in an organization marked test may
+// read or move it, and only forward. Built only with MACHINE_SIGNIN=1, like replay.ts (check-prod-build.mjs).
+// Usage: POST /t/:tid/dev/clock {advance: "3d"} -> {offsetMs, now, ran}; GET /t/:tid/dev/clock -> {offsetMs, now}
+
+
+import type { Tenant } from "@1neon/domain";
+import type { Context } from "hono";
+import { z } from "zod";
+import { body, fail, who, type Env } from "./lib/http.ts";
+import type { App, Kit } from "./lib/kit.ts";
+import { machineSessionKey } from "./replay.ts";
+import { sweepQuietProspects } from "./routes/prospects.ts";
+import { sweepDormant } from "./routes/suspensions.ts";
+import { sweepOutlineNudges } from "./routes/nudges.ts";
+import { sweepDecisionReminders, sweepOverdueInvoices } from "./routes/reminders.ts";
+import { sweepRequests } from "./routes/requests.ts";
+
+
+// The clock's row, beside the organization's own
+const clockKey = (tid: string) => ({ PK: `T#${tid}`, SK: "CLOCK#" });
+// Far enough for any scenario (a year and a bit), near enough that a typo can't run an organization off the calendar
+const MAX_OFFSET_MS = 400 * 86_400_000;
+const UNIT_MS = { m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
+
+/** "90m", "6h", "3d" in milliseconds */
+export function parseAdvance(s: string): number | undefined {
+  const m = /^(\d{1,4})([mhd])$/.exec(s.trim());
+  return m ? Number(m[1]) * UNIT_MS[m[2] as keyof typeof UNIT_MS] : undefined;
+}
+
+/** How far ahead this organization's clock runs, in milliseconds */
+export async function clockOffset(k: Pick<Kit, "repo">, tid: string) {
+  const row = await k.repo.table.get(clockKey(tid).PK, clockKey(tid).SK);
+  return typeof row?.offsetMs === "number" ? row.offsetMs : 0;
+}
+
+/** Every time-driven pass, for one organization, as of `at`. Each is its own try, so one failure doesn't hide the rest */
+export async function runPasses(k: Kit, t: Tenant, at: Date) {
+  const pass = (p: Promise<unknown>) => p.catch((e: unknown) => ({ error: (e as Error).name || "Error" }));
+  const ran = {
+    requests: await pass(sweepRequests(k, { at, only: t.id })),
+    quiet: await pass(sweepQuietProspects(k, at, { only: t })),
+    dormant: await pass(sweepDormant(k, at, { only: t })),
+    nudges: await pass(sweepOutlineNudges(k, at, { only: t })),
+    reminders: await pass(sweepDecisionReminders(k, at, { only: t })),
+    overdue: await pass(sweepOverdueInvoices(k, at, { only: t })),
+  };
+  // Mail the passes queued goes now, not at the next minute
+  await k.drainNow([]).catch(() => undefined);
+  return ran;
+}
+
+
+export function clockRoutes(app: App, k: Kit) {
+  // Only a machine session, only in a test organization, and only someone who may run it (neon1, or an admin there)
+  const allowed = async (c: Context<Env>) => {
+    const tenant = c.get("tenant") as Tenant;
+    const { jti, actor } = who(c);
+    const machine = jti ? await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK) : undefined;
+    if (!machine || tenant.test !== true) fail(404, "not_found", "Not found.");
+    if (!actor.operator && c.get("access") !== "admin") fail(403, "forbidden", "Only neon1 or an admin here can move this clock.");
+    return tenant;
+  };
+
+  app.get("/t/:tid/dev/clock", async (c) => {
+    const t = await allowed(c);
+    const offsetMs = await clockOffset(k, t.id);
+    return c.json({ offsetMs, now: new Date(Date.now() + offsetMs).toISOString() });
+  });
+
+  app.post("/t/:tid/dev/clock", async (c) => {
+    const t = await allowed(c);
+    const b = await body(c, z.object({ advance: z.string().max(8) }));
+    const step = parseAdvance(b.advance);
+    if (!step) fail(400, "invalid", "advance: a whole number of m, h, or d, like 3d.");
+    const offsetMs = (await clockOffset(k, t.id)) + step;
+    if (offsetMs > MAX_OFFSET_MS) fail(400, "invalid", "That would run this clock more than 400 days ahead.");
+    await k.repo.table.write([{ put: { ...clockKey(t.id), offsetMs, by: who(c).user.id, at: new Date().toISOString() }, guard: { always: true } }]);
+    const at = new Date(Date.now() + offsetMs);
+    // Read again: the passes act on the organization as it is now
+    const fresh = (await k.repo.getTenant(t.id)) ?? t;
+    return c.json({ offsetMs, now: at.toISOString(), ran: await runPasses(k, fresh, at) });
+  });
+}
