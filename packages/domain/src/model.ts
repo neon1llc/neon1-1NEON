@@ -219,6 +219,11 @@ export const Tenant = z.object({
   tags: z.array(OrgTag).max(20).optional(),
   // A client being deleted on request (routes/prospects.ts startPurge): its people are shut out
   deletingAt: isoDate.optional(),
+  // Archived by super ahead of its purge (routes/archive.ts): status is "archived", it is hidden and its
+  // people are shut out, and super can restore it until purgeOn
+  archive: z.object({ at: isoDate, by: id, stamp: z.string().max(40), purgeOn: isoDate, request: z.string().trim().max(400).optional() }).optional(),
+  // A legal hold: nothing of it is purged (archives, deletion, the free-account clock) until super lifts it
+  hold: z.object({ at: isoDate, by: id, note: z.string().trim().min(1).max(400) }).optional(),
   // super keeps this organization: the inactivity clock skips it (suspension.ts dormantStep)
   keptAt: isoDate.optional(),
   // Inactivity reminders sent since its people last signed in or changed something, and when the last went out

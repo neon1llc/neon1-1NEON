@@ -1,0 +1,134 @@
+// apps/api/src/archive.test.ts - Archive before purge: Delete and Reset by super, Restore, the days allowed,
+// the legal hold, and the minute pass that purges archives whose days are up (routes/archive.ts).
+
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
+import { PURGE_DRAIN_MS, finishPurge } from "./routes/prospects.ts";
+import { sweepArchives } from "./routes/archive.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const OP = "pradeep@neon1.tech";
+const ADMIN = "priya@harborlineoutfitters.example";
+let table: MemoryTable;
+let repo: Repo;
+let storage: MemoryStorage;
+let s: Awaited<ReturnType<typeof seed>>;
+let copies: string[];
+
+beforeEach(async () => {
+  table = new MemoryTable();
+  repo = new Repo(table);
+  storage = new MemoryStorage();
+  s = await seed(repo, OP);
+  copies = [];
+});
+
+const records = { put: async (key: string) => { copies.push(key); } };
+const deps = () => ({ cfg: { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage, records });
+const kit = () => ({ repo, d: { storage, directory: new MemoryDirectory(), records }, cfg: { env: "local", operatorEmails: [OP], phoneHoldKey: "k" } }) as never;
+const call = async (as: string, path: string, body?: unknown) => {
+  const r = await createApp(deps()).request(`/1NEON/api${path}`, { method: body === undefined ? "GET" : "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  return { status: r.status, json: (await r.json().catch(() => ({}))) as Record<string, unknown> };
+};
+const DAY = 86_400_000;
+const asTest = async (tid: string) => {
+  const t = (await repo.getTenant(tid))!;
+  await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
+};
+
+
+describe("Delete archives first", () => {
+  it("shuts its people out, restores, and purges only once its days are up", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    expect((await call(ADMIN, `/t/${t.id}`)).status).toBe(200);
+    expect((await call(ADMIN, `/orgs/${t.id}/archive`, { confirm: t.name, request: "Priya asked by email", days: 3 })).status).toBe(403);
+    const made = await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "Priya asked by email on Dec 21", days: 3 });
+    expect(made.status).toBe(201);
+    expect((await call(ADMIN, `/t/${t.id}`)).status).toBe(403);
+    expect((await call(OP, "/archives")).json.archives).toMatchObject([{ tenantId: t.id, kind: "delete" }]);
+    // Restored: open again, nothing lost
+    const stamp = String(made.json.stamp);
+    expect((await call(OP, `/archives/${t.id}/${stamp}/restore`, {})).status).toBe(200);
+    expect((await call(ADMIN, `/t/${t.id}`)).status).toBe(200);
+    expect(await table.query("ARCHIVE")).toEqual([]);
+    // Archived again, then the days run out: the two-step purge takes it from there
+    await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "Priya asked again", days: 3 });
+    const early = await sweepArchives(kit(), { at: new Date(Date.now() + 2 * DAY) });
+    expect(early.purged).toBe(0);
+    const at = new Date(Date.now() + 3 * DAY + 1000);
+    expect((await sweepArchives(kit(), { at })).purged).toBe(1);
+    expect((await repo.getTenant(t.id))!.deletingAt).toBeTruthy();
+    expect(await finishPurge(kit(), t.id, new Date(at.getTime() + PURGE_DRAIN_MS + 1))).toEqual({ deleted: true });
+    expect(copies).toEqual([`deleted/${t.id}/records.json`]);
+    expect(await table.get("DELETED", t.id)).toMatchObject({ reason: "request", request: { note: "Priya asked again" } });
+  });
+
+  it("keeps a real organization to 30 days with who asked; a test organization to 90", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "asked", days: 31 })).status).toBe(400);
+    expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, days: 14 })).status).toBe(400);
+    expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: "Harbor", request: "Priya asked", days: 14 })).status).toBe(400);
+    await asTest(t.id);
+    expect((await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, days: 90 })).status).toBe(201);
+    const own = (await repo.listTenants()).find((x) => x.slug === "neon1")!;
+    expect((await call(OP, `/orgs/${own.id}/archive`, { confirm: own.name, request: "never", days: 1 })).status).toBe(409);
+  });
+
+  it("waits out a legal hold, and refuses new archives while it stands", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await call(OP, `/orgs/${t.id}/archive`, { confirm: t.name, request: "Priya asked by email", days: 0 });
+    expect((await call(OP, `/orgs/${t.id}/hold`, { on: true, note: "Records request from counsel" })).status).toBe(200);
+    expect(await sweepArchives(kit(), { at: new Date(Date.now() + DAY) })).toMatchObject({ purged: 0, held: 1 });
+    expect((await repo.getTenant(t.id))!.deletingAt).toBeUndefined();
+    const other = (await repo.getTenant(s.harbor.id))!;
+    await call(OP, `/orgs/${other.id}/hold`, { on: true, note: "Records request from counsel" });
+    expect((await call(OP, `/orgs/${other.id}/reset`, { confirm: other.name, request: "asked in writing", days: 5 })).status).toBe(409);
+    await call(OP, `/orgs/${t.id}/hold`, { on: false });
+    expect((await sweepArchives(kit(), { at: new Date(Date.now() + DAY) })).purged).toBe(1);
+  });
+});
+
+
+describe("Reset", () => {
+  it("clears everything but the organization itself, and undoes it", async () => {
+    const tid = s.acme.id;
+    await asTest(tid);
+    const t = (await repo.getTenant(tid))!;
+    const projects = (await repo.listProjectsWithTrash(tid)).length;
+    expect(projects).toBeGreaterThan(0);
+    const people = (await repo.listMembers(tid)).length;
+    const r = await call(OP, `/orgs/${tid}/reset`, { confirm: t.name, days: 7 });
+    expect(r.status).toBe(201);
+    expect(await repo.listProjectsWithTrash(tid)).toEqual([]);
+    expect((await repo.listMembers(tid)).filter((m) => m.email !== OP)).toEqual([]);
+    const after = (await repo.getTenant(tid))!;
+    expect(after.status).toBe("active");
+    expect(after.clientId).toBe(t.clientId);
+    expect(after.workflows).toBeUndefined();
+    expect((await call(ADMIN, `/t/${tid}`)).status).toBe(404);
+    // Undone: every cleared record is back
+    expect((await call(OP, `/archives/${tid}/${String(r.json.stamp)}/restore`, {})).json).toMatchObject({ skipped: 0 });
+    expect((await repo.listProjectsWithTrash(tid)).length).toBe(projects);
+    expect((await repo.listMembers(tid)).length).toBe(people);
+    expect((await call(ADMIN, `/t/${tid}`)).status).toBe(200);
+  });
+
+  it("keeps people when asked, needs a real client's written request, and purges the copy when due", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    expect((await call(OP, `/orgs/${t.id}/reset`, { confirm: t.name, days: 7, keep: { people: true } })).status).toBe(400);
+    const r = await call(OP, `/orgs/${t.id}/reset`, { confirm: t.name, request: "Priya's email of Dec 21 asking for a fresh start", days: 7, keep: { people: true } });
+    expect(r.status).toBe(201);
+    expect(copies).toEqual([`reset/${t.id}/${String(r.json.stamp)}/records.json`]);
+    expect((await call(ADMIN, `/t/${t.id}`)).status).toBe(200);
+    expect(await repo.listProjectsWithTrash(t.id)).toEqual([]);
+    expect((await sweepArchives(kit(), { at: new Date(Date.now() + 8 * DAY) })).purged).toBe(1);
+    expect(await table.query(`ARCHIVE#${t.id}#${String(r.json.stamp)}`)).toEqual([]);
+    expect(await table.get("DELETED", `${t.id}#reset#${String(r.json.stamp)}`)).toMatchObject({ reason: "reset" });
+    // The audit trail of a real organization stays, with the reset in it
+    expect((await repo.listAudit(t.id, 50)).some((e) => e.action === "org.reset")).toBe(true);
+  });
+});

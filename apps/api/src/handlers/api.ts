@@ -11,6 +11,7 @@ import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
+import { sweepArchives } from "../routes/archive.ts";
 import { sweepDormant } from "../routes/suspensions.ts";
 import { liftDue } from "../routes/clients.ts";
 import { sweepOutlineNudges } from "../routes/nudges.ts";
@@ -227,6 +228,8 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     // Unfinished outlines get their tips once a day, after the check-ins so the two never land together
     const nudges = Date.now() < end - 1_000 ? await beforeDeadline(sweepOutlineNudges({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // Free-account deletions under way go on every minute until each is done and checked
+    // Archives whose days are up: a deleted organization starts its purge, a reset's copy goes (routes/archive.ts)
+    const archives = Date.now() < end - 1_000 ? await beforeDeadline(sweepArchives({ repo, d: deps, cfg }, { deadline: end - 600 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     const purges = Date.now() < end - 1_000 ? await beforeDeadline(finishPurges({ repo, d: deps, cfg }, { deadline: end - 500 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // One line per pass in CloudWatch's embedded metric format: counts and queue age only, never
     // addresses or bodies. Written to stdout directly, because the JSON log wrapper would hide the
@@ -235,8 +238,8 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     const reminders = Date.now() < end - 1_000 ? await beforeDeadline(sweepDecisionReminders({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // Overdue invoices get their one reminder, checked once an hour
     const overdue = Date.now() < end - 1_000 ? await beforeDeadline(sweepOverdueInvoices({ repo }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, purges, reminders, overdue })}\n`);
-    return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, purges, reminders, overdue };
+    process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue })}\n`);
+    return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue };
   }
   return http(event as Parameters<typeof http>[0], context);
 };

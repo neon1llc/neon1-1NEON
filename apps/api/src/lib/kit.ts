@@ -116,10 +116,10 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
    * it's this person in the last ten minutes: a passkey, authenticator, texted code, or emailed code
    * (Pradeep, 2026-12-18). Local runs without a session use the seeded flag, as admin actions do
    */
-  async function approving(c: Context<Env>) {
+  async function approving(c: Context<Env>, why = "Confirm it's you to approve, with your passkey or a code by email.") {
     const { user, actor, jti } = who(c);
     const fresh = cfg.devAuth && !jti ? actor.strongSession : await repo.sessionFresh(jti, user.id);
-    if (!fresh) fail(403, "fresh_auth_required", "Confirm it's you to approve, with your passkey or a code by email.");
+    if (!fresh) fail(403, "fresh_auth_required", why);
   }
 
   return { d, repo, cfg, drainNow, project, deciderChange, activeMembers, audit, allDocs, approving };

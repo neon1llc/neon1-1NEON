@@ -5,6 +5,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | Method | Path | Who may call it | Body fields | Audit action(s) written |
 |---|---|---|---|---|
 | GET | `/all/projects` | Signed-in tenant member (route permission applies) | - | none detected |
+| GET | `/archives` | Signed-in tenant member (route permission applies) | - | none detected |
+| POST | `/archives/:tid/:stamp/restore` | Signed-in tenant member (route permission applies) | on, note | none detected |
 | GET | `/auth/callback` | Public or signed-in flow | - | none detected |
 | GET | `/auth/login` | Public or signed-in flow | - | none detected |
 | POST | `/auth/logout` | Public or signed-in flow | none detected | none detected |
@@ -38,8 +40,9 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/me/totp/start` | Signed-in tenant member (route permission applies) | code | none detected |
 | POST | `/neo` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/orgs` | Signed-in tenant member (route permission applies) | none detected | org.created |
-| POST | `/orgs/:tid/delete` | Signed-in tenant member (route permission applies) | confirm, request | none detected |
+| POST | `/orgs/:tid/archive` | Signed-in tenant member (route permission applies) | on, note | none detected |
 | POST | `/orgs/:tid/downgrade` | Signed-in tenant member (route permission applies) | keep | account.recommissioned |
+| POST | `/orgs/:tid/hold` | Signed-in tenant member (route permission applies) | on, note | none detected |
 | POST | `/orgs/:tid/keep` | Signed-in tenant member (route permission applies) | keep | account.recommissioned |
 | POST | `/orgs/:tid/members/:uid/off` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/orgs/:tid/members/:uid/on` | Signed-in tenant member (route permission applies) | on, note, until | none detected |
@@ -49,6 +52,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/orgs/:tid/off` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/orgs/:tid/on` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/orgs/:tid/recommission` | Signed-in tenant member (route permission applies) | keep | account.recommissioned |
+| POST | `/orgs/:tid/reset` | Signed-in tenant member (route permission applies) | on, note | none detected |
 | POST | `/orgs/:tid/suspend` | Signed-in tenant member (route permission applies) | keep | account.recommissioned |
 | GET | `/platform` | Signed-in tenant member (route permission applies) | - | none detected |
 | PUT | `/platform/pause` | Signed-in tenant member (route permission applies) | on, note, until | none detected |
