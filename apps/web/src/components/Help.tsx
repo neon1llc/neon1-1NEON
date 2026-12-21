@@ -206,6 +206,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
     } catch {
       // No storage: offer it anyway
     }
+    // Someone who followed a link to one item came for that item: the tour waits for the next visit
+    if (window.location.hash.startsWith("#item-")) return;
     // The flag is set when the offer shows, so a remount before then doesn't swallow it
     const t = setTimeout(() => {
       try { sessionStorage.setItem("1neon.tour-offered", "1"); } catch { /* no storage */ }
