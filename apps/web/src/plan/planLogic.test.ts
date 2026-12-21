@@ -157,3 +157,14 @@ describe("items", () => {
     expect(pickable(items).map((i) => i.id)).toEqual(["d", "h"]);
   });
 });
+
+
+describe("parts finished early", () => {
+  it("count as over, not as starting later", () => {
+    const later = part("later", "2099-01-01", "2099-02-01", 5, 5);
+    const open = part("open", "2099-03-01", "2099-04-01", 1, 4);
+    const { upcoming, past } = orderParts([later, open]);
+    expect(upcoming.map((p) => p.id)).toEqual(["open"]);
+    expect(past.map((p) => p.id)).toEqual(["later"]);
+  });
+});

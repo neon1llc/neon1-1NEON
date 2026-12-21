@@ -10,7 +10,7 @@ import { RowMenu } from "../components/RowMenu.tsx";
 import { useAsk } from "../components/ui.tsx";
 import type { PartRow } from "../lib/work.ts";
 import { Bar, Fold } from "./bits.tsx";
-import { orderParts, partNumber, progressWords, rangeWords, timingWords } from "./planLogic.ts";
+import { isComplete, orderParts, partNumber, progressWords, rangeWords, timingWords } from "./planLogic.ts";
 
 
 export interface PartsProps {
@@ -52,7 +52,7 @@ function PartRowView({ part, today, ...rest }: { part: PartRow; today: string; i
         <h4 id={`pp-${part.id}`}>{part.name}</h4>
         {rest.editable && <PartActs part={part} items={rest.items} onEdit={rest.onEdit} onRemove={rest.onRemove} onAddWork={rest.onAddWork} addWork={part.state !== "past"} />}
       </div>
-      <p className="plan-meta small"><span className="muted">{rangeWords(part, today)} · {timingWords(part, today)}</span><span className="mono">{progressWords(part.progress)}</span></p>
+      <p className="plan-meta small"><span className="muted">{rangeWords(part, today)} · {part.state === "upcoming" && isComplete(part.progress) ? "Done early" : timingWords(part, today)}</span><span className="mono">{progressWords(part.progress)}</span></p>
       <Bar progress={part.progress} />
     </li>
   );

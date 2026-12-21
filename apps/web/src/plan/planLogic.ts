@@ -95,13 +95,15 @@ export function nearestDeliverable(list: readonly DeliverableRow[]): Deliverable
 }
 
 
-/** A project's parts by where they stand: the one running now, those to come (soonest first), and those over (latest first) */
+/** A project's parts by where they stand: the one running now, those to come (soonest first), and those over (latest
+ * first). A part to come whose work is all finished early is over too: it no longer "starts in 126 days" */
 export function orderParts(list: readonly PartRow[]): { current: PartRow | undefined; upcoming: PartRow[]; past: PartRow[] } {
   const byStart = (a: PartRow, b: PartRow) => a.startDate.localeCompare(b.startDate);
+  const early = (p: PartRow) => p.state === "upcoming" && isComplete(p.progress);
   return {
     current: list.find((p) => p.state === "current"),
-    upcoming: list.filter((p) => p.state === "upcoming").sort(byStart),
-    past: list.filter((p) => p.state === "past").sort((a, b) => byStart(b, a)),
+    upcoming: list.filter((p) => p.state === "upcoming" && !early(p)).sort(byStart),
+    past: list.filter((p) => p.state === "past" || early(p)).sort((a, b) => byStart(b, a)),
   };
 }
 
