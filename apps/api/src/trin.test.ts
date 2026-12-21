@@ -96,6 +96,11 @@ describe("trin", () => {
     expect(seen.at(-1)!.text).toContain("Request decision: declined");
     expect(seen.at(-1)!.text).toContain(note);
     expect(after.href).toContain("#item-i_billing_request");
+    // Sensitive projects must stop contributing decisions to future retrieval
+    await repo.saveProject({ ...p, flags: ["pii"], version: p.version + 1 }, { version: p.version });
+    const excluded = await gather(repo, s.acme.id, s.acme.slug);
+    expect(excluded.chunks.some(chunk => chunk.projectId === p.id)).toBe(false);
+    expect(excluded.items.has(p.id)).toBe(false);
   });
 
   it("leads with the project in view, and says its stage", async () => {
