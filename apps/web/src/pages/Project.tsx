@@ -21,7 +21,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, dateLabel, daysLate, Due, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, gist, dateLabel, daysLate, Due, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -494,7 +494,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
         <section className="card" aria-labelledby="im-said">
           <h2 className="card-h" id="im-said">Latest updates</h2>
           <ul className="im-list im-said">
-            {said.map((u) => <li key={u.id}><span>{u.title}{u.body && <><br /><span className="small muted">{(u.body.split("\n")[0] ?? "").slice(0, 110)}</span></>}</span><span className="small muted">{ago(u.updatedAt)}</span></li>)}
+            {said.map((u) => <li key={u.id}><span>{u.title}{u.body && <><br /><span className="small muted">{gist(u.body, 110)}</span></>}</span><span className="small muted">{ago(u.updatedAt)}</span></li>)}
           </ul>
           <Link className="small tap-link" to={`${base}/updates`}>Updates</Link>
         </section>
@@ -712,14 +712,14 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Measures and the project's own files sit in this column, so the two columns end near each other */}
         {metrics.length === 0 && projectDocs.length === 0 ? (
           <section className="card project-empty-pair" aria-label="Measures and project files">
-            <p className="small muted">No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</p>
+            <p className="small muted">{isClosed(stagesFor(org, p), p.stageId) ? "No measures were set." : <>No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</>}</p>
             <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p>
           </section>
         ) : (
           <>
             <section className={metrics.length ? undefined : "card"}>
               <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
-              {metrics.length === 0 ? <p className="small muted">No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
+              {metrics.length === 0 ? <p className="small muted">{isClosed(stagesFor(org, p), p.stageId) ? "No measures were set." : <>No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</>}</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
             </section>
             {/* Files for the project as a whole, not filed under one layer */}
             <section className="card">

@@ -187,6 +187,14 @@ export function layerHint(l: Layer) {
 
 
 /** "just now", "5m ago", "yesterday": relative times for activity and presence */
+/** The first line of a text, cut at a word with an ellipsis when it is longer than `max` */
+export function gist(text: string, max: number) {
+  const line = (text.split("\n")[0] ?? "").trim();
+  if (line.length <= max) return line;
+  const cut = line.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2))}…`;
+}
+
 export function ago(iso?: string) {
   if (!iso) return "never";
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);

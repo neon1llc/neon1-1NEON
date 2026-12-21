@@ -17,7 +17,7 @@ import { ComingUp } from "../components/ComingUp.tsx";
 import { Problem, Stale } from "../components/Reads.tsx";
 import { useHelp } from "../components/Help.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
-import { ago, Arr, Changes, dateLabel, daysLate, Due, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
+import { ago, gist, Arr, Changes, dateLabel, daysLate, Due, Health, LAYERS, layerName, layerSlug, useToast } from "../components/ui.tsx";
 import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
 import { api } from "../lib/api.ts";
@@ -520,7 +520,7 @@ export function WorkspacePage() {
               <Link to={`${base}/projects/${u.projectKey}`}><span className="s">{u.projectKey}</span> {u.projectName}</Link>
               <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}<time>{ago(u.at)}</time></span>
               <p>{u.title}</p>
-              {u.body && <p className="muted small">{view === "L" ? u.body.slice(0, 240) : (u.body.split("\n")[0] ?? "").slice(0, 110)}</p>}
+              {u.body && <p className="muted small">{gist(u.body, view === "L" ? 240 : 110)}</p>}
             </li>
           ))}
         </ul>
