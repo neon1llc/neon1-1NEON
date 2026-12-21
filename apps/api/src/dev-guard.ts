@@ -14,9 +14,9 @@ export const isDev = (cfg: Pick<Config, "env">) => cfg.env === "dev";
 
 /**
  * neon1's own test inbox (Pradeep, 2026-12-18): every test organization's people are plus-addresses of it
- * (neon1llc.test+cedarrun.mellis@gmail.com), so their mail and codes land with neon1. Never an operator
+ * (neon1.test+cedarrun.mellis@gmail.com), so their mail and codes land with neon1. Aliases never gain the operator role
  */
-export const TEST_INBOXES = ["neon1llc.test@gmail.com"];
+export const TEST_INBOXES = ["neon1.test@gmail.com", "neon1llc.test@gmail.com"];
 
 /** Someone dev may sign in, mail, or create an account for: an operator, a neon1.tech address, or the test inbox */
 export function neon1Only(cfg: Pick<Config, "operatorEmails">, email: string) {
