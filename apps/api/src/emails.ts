@@ -30,14 +30,15 @@ export function inviteEmail(opts: { orgName: string; inviter: string; url: strin
 
 /** The sign-in code email Cognito sends through the custom message trigger. `code` may be Cognito's
  * {####} placeholder; the browser demo passes a real one */
-export function signInCodeEmail(opts: { code: string; portal: string; at?: Date; zone?: string; gate?: boolean }) {
+export function signInCodeEmail(opts: { code: string; portal: string; at?: Date; zone?: string; gate?: boolean; app?: string }) {
   // Mail apps that offer to copy a code (Gmail's "Code requested") look for a plain sentence naming the
   // code; the preheader and the plain text both say it that way. Cognito fills in the code in the body
   // only, so the subject carries the time it was sent: mail apps then don't stack every code into one
   // conversation, where an old one is easy to grab
   const sent = when(opts.at ?? new Date(), opts.zone).match(/\d{1,2}:\d{2}\s[AP]M\s[^\s(]+/)?.[0];
   // The private dev site's gate signs in through the same pool; its email says so, and `portal` is where its link lands
-  const to = opts.gate ? "neon1 dev" : "1NEON";
+  // Bright signs in with the same neon1 account and names itself
+  const to = opts.app ?? (opts.gate ? "neon1 dev" : "1NEON");
   return codeEmail({ kind: "sign-in code", title: "Your sign-in code", says: `Your ${to} sign-in code is`, subject: `Your ${to} sign-in code, sent ${sent}`, code: opts.code, portal: opts.portal, action: "Sign in with this code" });
 }
 

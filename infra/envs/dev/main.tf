@@ -102,6 +102,12 @@ data "aws_ssm_parameter" "gate_client_id" {
 }
 
 
+# Bright's sign-in client on this pool (neon1-bright infra/envs/dev, applied after this stack)
+data "aws_ssm_parameter" "bright_client_id" {
+  name = "/bright/dev/client_id"
+}
+
+
 # The API and the Cognito trigger
 module "api" {
   source                  = "../../modules/api"
@@ -117,6 +123,7 @@ module "api" {
   records_bucket_arn      = module.records.bucket_arn
   public_url              = local.public_url
   gate_client_id          = data.aws_ssm_parameter.gate_client_id.value
+  bright_client_id        = data.aws_ssm_parameter.bright_client_id.value
   auth_domain             = local.auth_domain
   mail_from               = local.mail_from
   ses_identity_arn        = local.ses_identity_arn

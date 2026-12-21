@@ -15,6 +15,8 @@ const repo = new Repo(new DynamoTable(process.env.TABLE_NAME!));
 const PORTAL = `${process.env.PUBLIC_URL ?? "https://neon1.tech"}/1NEON/`;
 // Where the dev site's gate takes its emailed link (neon1-aws-core site-dev)
 const GATE = `${process.env.PUBLIC_URL ?? "https://neon1.tech"}/__auth`;
+// Bright (neon1-bright) signs in on this pool with its own app client; its link finishes sign-in on Bright's page
+const BRIGHT = `${process.env.PUBLIC_URL ?? "https://neon1.tech"}/bright/signin/`;
 
 
 /** One function serves both triggers; Cognito names the trigger in triggerSource */
@@ -46,7 +48,10 @@ export function message(event: CustomMessageTriggerEvent, at = new Date(), zone?
   if ((event.triggerSource as string) === "CustomMessage_Authentication") {
     // A code the dev site's gate asked for links back to the gate, which holds that sign-in; 1NEON doesn't
     const gate = Boolean(process.env.GATE_CLIENT_ID) && event.callerContext?.clientId === process.env.GATE_CLIENT_ID;
-    const mail = signInCodeEmail({ code: event.request.codeParameter, portal: gate ? GATE : PORTAL, gate, at, zone });
+    const bright = Boolean(process.env.BRIGHT_CLIENT_ID) && event.callerContext?.clientId === process.env.BRIGHT_CLIENT_ID;
+    const mail = bright
+      ? signInCodeEmail({ code: event.request.codeParameter, portal: BRIGHT, app: "Bright", at, zone })
+      : signInCodeEmail({ code: event.request.codeParameter, portal: gate ? GATE : PORTAL, gate, at, zone });
     event.response.emailSubject = mail.subject;
     event.response.emailMessage = mail.html;
     return event;
