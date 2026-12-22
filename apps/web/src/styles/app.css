@@ -2951,7 +2951,8 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .ready-parts li > .tick { margin-top: calc((1lh - 16px) / 2); }
 .ready-part { font-weight: 600; }
 .ready-parts li.done .ready-part { color: var(--muted); font-weight: 400; }
-.ready-carries { display: block; }
+/* The part's name stands on its own line, then what to add, then what it feeds, as in a checklist's title and notes */
+.ready-ask, .ready-carries { display: block; }
 
 /* /1NEON/example: how the sample project got ready (pages/Example.tsx) */
 .ready-pct { font: 600 var(--fs-ui) var(--mono); color: var(--accent); margin-left: var(--sp-1); }

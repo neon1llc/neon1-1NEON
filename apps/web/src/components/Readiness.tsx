@@ -58,7 +58,7 @@ export function Readiness({ project: p, items, orgId, slug, canWrite, prospect, 
                     {tick(done)}
                     <span>
                       <span className="ready-part">{part.label}</span>
-                      {!done && <span className="small"> Add {part.tip}. {where(part.id)}</span>}
+                      {!done && <span className="small ready-ask">Add {part.tip}. {where(part.id)}</span>}
                       <span className="small muted ready-carries">{OUTLINE_CARRIES[part.id]}</span>
                     </span>
                     {!done && here(part.id) && <Act icon={Pencil} label={part.id === "limits" ? "Set a target date" : "Write it here"} run={onEditBasics} />}
