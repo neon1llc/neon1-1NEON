@@ -20,18 +20,82 @@ export interface CheckoutRequest {
   metadata: { tenantId: string; projectId: string; invoiceId: string };
 }
 
+/** What the page that saves a card or bank account is opened with */
+export interface SetupRequest {
+  // The organization's Stripe customer, once it has one
+  customer?: string;
+  tenantId: string;
+  orgName: string;
+  email?: string;
+  successUrl: string;
+  cancelUrl: string;
+  // The admin opening it and the authorization they agreed to, kept with the setup for its event
+  by: Consent;
+}
+
+/** Who saved a method and under which authorization */
+export interface Consent { id: string; name: string; email: string; edition: string; hash: string }
+
+/** A saved card or bank account as Stripe holds it, read after the client saved it */
+export interface SavedMethod {
+  customer: string;
+  id: string;
+  mandate?: string;
+  kind: "card" | "ach";
+  brand?: string;
+  last4: string;
+  expMonth?: number;
+  expYear?: number;
+  // The organization the save page was opened for, and who opened it
+  tenantId: string;
+  by?: Consent;
+}
+
+/** A charge to a saved method, with no one at the page (off session) */
+export interface ChargeRequest {
+  customer: string;
+  paymentMethod: string;
+  mandate?: string;
+  kind: "card" | "ach";
+  amountCents: number;
+  invoiceNumber: string;
+  description: string;
+  // One charge per key: a retry of the same try never charges twice
+  key: string;
+  metadata: { tenantId: string; projectId: string; invoiceId: string };
+}
+
+/** How a charge went: paid; a bank debit on its way; or refused, with Stripe's code */
+export interface ChargeResult {
+  intent?: string;
+  status: "succeeded" | "processing" | "failed";
+  code?: string;
+}
+
 /** The parts of a Stripe event 1NEON acts on */
 export interface PaymentEvent {
   id: string;
   type: string;
   // `method` is set when the session offered one way to pay; `methods` lists every way it offered
-  session?: { id: string; paymentStatus: string; amountTotal: number; paymentIntent?: string; method?: string; methods?: string[]; metadata: Record<string, string> };
+  session?: { id: string; paymentStatus: string; amountTotal: number; paymentIntent?: string; method?: string; methods?: string[]; metadata: Record<string, string>; mode?: string; setupIntent?: string };
+  // A charge to a saved method (payment_intent.*); events for Checkout's own intents carry no invoice charge mark
+  intent?: { id: string; status: string; amount: number; kind?: "card" | "ach"; code?: string; metadata: Record<string, string> };
+  // A saved card or bank account finished saving (setup_intent.succeeded)
+  setup?: { id: string };
 }
 
 /** The payment provider */
 export interface Payments {
   // Open a hosted payment page; the browser goes to `url`
   checkout(r: CheckoutRequest): Promise<{ id: string; url: string }>;
+  // Open a hosted page that saves a card or bank account for later; makes the customer when there's none yet
+  setup(r: SetupRequest): Promise<{ id: string; url: string; customer: string }>;
+  // Read what a finished save page saved; undefined while a bank account still waits to be verified
+  saved(setupIntent: string): Promise<SavedMethod | undefined>;
+  // Charge a saved method
+  charge(r: ChargeRequest): Promise<ChargeResult>;
+  // Forget a saved method at Stripe, so it can't be charged again
+  detach(paymentMethod: string): Promise<void>;
   // Check a webhook's signature and read it; undefined when the signature doesn't hold
   verify(rawBody: string, signatureHeader: string | undefined, now?: number): Promise<PaymentEvent | undefined>;
 }
@@ -71,10 +135,20 @@ export function readEvent(body: string): PaymentEvent {
   const e = JSON.parse(body) as { id: string; type: string; data?: { object?: Record<string, unknown> } };
   const o = e.data?.object;
   const isSession = o?.object === "checkout.session";
+  const err = o?.last_payment_error as { code?: string; decline_code?: string } | undefined;
+  const pmType = (o?.payment_method_types as string[] | undefined)?.[0];
   return {
     id: e.id,
     type: e.type,
+    intent: o?.object === "payment_intent" ? {
+      id: String(o.id), status: String(o.status ?? ""), amount: Number(o.amount ?? 0),
+      kind: pmType === "us_bank_account" ? "ach" : pmType === "card" ? "card" : undefined,
+      code: err?.decline_code ?? err?.code, metadata: (o.metadata ?? {}) as Record<string, string>,
+    } : undefined,
+    setup: o?.object === "setup_intent" ? { id: String(o.id) } : undefined,
     session: isSession ? {
+      mode: typeof o!.mode === "string" ? o!.mode : undefined,
+      setupIntent: typeof o!.setup_intent === "string" ? o!.setup_intent : undefined,
       id: String(o!.id),
       paymentStatus: String(o!.payment_status ?? ""),
       amountTotal: Number(o!.amount_total ?? 0),
@@ -135,6 +209,88 @@ export class StripePayments implements Payments {
     return { id: j.id, url: j.url };
   }
 
+  /** One call to Stripe's API; throws with Stripe's code and message when it refuses */
+  private async api<T>(method: "GET" | "POST", path: string, form?: URLSearchParams, key?: string): Promise<T> {
+    const res = await fetch(`https://api.stripe.com/v1/${path}`, {
+      method,
+      headers: { authorization: `Bearer ${this.secretKey}`, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(key ? { "idempotency-key": key } : {}) },
+      body: form,
+    });
+    const j = (await res.json()) as T & { error?: { code?: string; decline_code?: string; message?: string; payment_intent?: { id?: string } } };
+    if (!res.ok) throw Object.assign(new Error(`stripe ${path.split("?")[0]} failed: ${res.status} ${j.error?.message ?? ""}`), { status: res.status, code: j.error?.decline_code ?? j.error?.code, intent: j.error?.payment_intent?.id });
+    return j;
+  }
+
+  // Bank first, then card, like Checkout; card alone when the account can't take ACH yet
+  async setup(r: SetupRequest) {
+    let customer = r.customer;
+    if (!customer) {
+      const f = new URLSearchParams({ name: r.orgName.slice(0, 250), "metadata[tenantId]": r.tenantId });
+      if (r.email) f.set("email", r.email);
+      // One customer per organization, even when two admins open the page at once
+      customer = (await this.api<{ id: string }>("POST", "customers", f, `cus-${r.tenantId}`)).id;
+    }
+    const open = async (methods: string[]) => {
+      const f = new URLSearchParams({ mode: "setup", currency: "usd", customer: customer!, success_url: r.successUrl, cancel_url: r.cancelUrl, client_reference_id: r.tenantId, "metadata[tenantId]": r.tenantId, "setup_intent_data[metadata][tenantId]": r.tenantId });
+      for (const [key, v] of Object.entries(r.by)) f.set(`setup_intent_data[metadata][by_${key}]`, v.slice(0, 500));
+      for (const m of methods) f.append("allowed_payment_method_types[]", m);
+      return this.api<{ id: string; url: string }>("POST", "checkout/sessions", f);
+    };
+    try {
+      return { ...(await open(["us_bank_account", "card"])), customer };
+    } catch (e) {
+      if (!/us_bank_account|payment method type/i.test(String(e))) throw e;
+      console.warn("ACH unavailable on the Stripe account; saving card only");
+      return { ...(await open(["card"])), customer };
+    }
+  }
+
+  async saved(ref: string): Promise<SavedMethod | undefined> {
+    // A Checkout session's ID (from the return address) leads to its setup
+    const setupIntent = ref.startsWith("cs_") ? (await this.api<{ setup_intent?: string }>("GET", `checkout/sessions/${encodeURIComponent(ref)}`)).setup_intent : ref;
+    if (!setupIntent) return undefined;
+    const si = await this.api<{ status: string; customer?: string; mandate?: string; metadata?: Record<string, string>; payment_method?: { id: string; type: string; card?: { brand?: string; last4: string; exp_month?: number; exp_year?: number }; us_bank_account?: { bank_name?: string; last4: string } } }>("GET", `setup_intents/${encodeURIComponent(setupIntent)}?expand[]=payment_method`);
+    const pm = si.payment_method;
+    if (si.status !== "succeeded" || !pm || !si.customer || !si.metadata?.tenantId) return undefined;
+    const md = si.metadata;
+    const by = md.by_id && md.by_hash ? { id: md.by_id, name: md.by_name ?? "", email: md.by_email ?? "", edition: md.by_edition ?? "", hash: md.by_hash } : undefined;
+    const base = { customer: si.customer, id: pm.id, mandate: si.mandate, tenantId: md.tenantId!, by };
+    if (pm.type === "card" && pm.card) return { ...base, kind: "card", brand: pm.card.brand, last4: pm.card.last4, expMonth: pm.card.exp_month, expYear: pm.card.exp_year };
+    if (pm.type === "us_bank_account" && pm.us_bank_account) return { ...base, kind: "ach", brand: pm.us_bank_account.bank_name, last4: pm.us_bank_account.last4 };
+    return undefined;
+  }
+
+  async charge(r: ChargeRequest): Promise<ChargeResult> {
+    const f = new URLSearchParams({
+      amount: String(r.amountCents), currency: "usd", customer: r.customer, payment_method: r.paymentMethod, confirm: "true", off_session: "true",
+      "payment_method_types[]": r.kind === "ach" ? "us_bank_account" : "card", description: `neon1 ${r.invoiceNumber}`,
+    });
+    if (r.mandate) f.set("mandate", r.mandate);
+    if (r.kind === "card") f.set("statement_descriptor_suffix", r.invoiceNumber.replace(/[^A-Za-z0-9]/g, "").slice(0, 12));
+    for (const [k, v] of Object.entries(r.metadata)) f.set(`metadata[${k}]`, v);
+    f.set("metadata[autopay]", "1");
+    try {
+      const pi = await this.api<{ id: string; status: string; last_payment_error?: { code?: string; decline_code?: string } }>("POST", "payment_intents", f, r.key);
+      if (pi.status === "succeeded") return { intent: pi.id, status: "succeeded" };
+      if (pi.status === "processing") return { intent: pi.id, status: "processing" };
+      return { intent: pi.id, status: "failed", code: pi.status === "requires_action" ? "authentication_required" : pi.last_payment_error?.decline_code ?? pi.last_payment_error?.code ?? pi.status };
+    } catch (e) {
+      const x = e as { status?: number; code?: string; intent?: string };
+      // A refused card comes back as 402 with the intent it made; anything else (a bad key, Stripe down) is thrown, so the try runs again later
+      if (x.status === 402) return { intent: x.intent, status: "failed", code: x.code };
+      throw e;
+    }
+  }
+
+  async detach(paymentMethod: string) {
+    try {
+      await this.api("POST", `payment_methods/${encodeURIComponent(paymentMethod)}/detach`, new URLSearchParams());
+    } catch (e) {
+      // Already detached is what was wanted
+      if (!/not attached|No such PaymentMethod/i.test(String(e))) throw e;
+    }
+  }
+
   async verify(rawBody: string, header: string | undefined, now = Date.now()) {
     return (await verifyStripeSignature(this.webhookSecret, rawBody, header, now)) ? readEvent(rawBody) : undefined;
   }
@@ -144,7 +300,48 @@ export class StripePayments implements Payments {
 /** Tests and local runs: sessions are remembered, and events are signed with a known secret */
 export class MemoryPayments implements Payments {
   sessions: (CheckoutRequest & { id: string })[] = [];
+  setups: (SetupRequest & { id: string; customer: string })[] = [];
+  charges: ChargeRequest[] = [];
+  detached: string[] = [];
+  // What the next charge does: "succeeded" (a card), "processing" (a bank debit), or a decline code
+  next: string[] = [];
+  // Saved methods by setup intent, as a test sets them up
+  methods = new Map<string, SavedMethod>();
   constructor(public webhookSecret = "whsec_test") {}
+
+  async setup(r: SetupRequest) {
+    const id = `cs_test_setup_${this.setups.length + 1}`;
+    const customer = r.customer ?? `cus_test_${r.tenantId}`;
+    this.setups.push({ ...r, id, customer });
+    return { id, url: `https://checkout.example.invalid/${id}`, customer };
+  }
+
+  async saved(setupIntent: string) {
+    return this.methods.get(setupIntent);
+  }
+
+  /** The client finishes the save page: a test card (or bank account) is saved under the setup's ID */
+  complete(setupId: string, kind: "card" | "ach" = "card", last4 = kind === "card" ? "4242" : "6789") {
+    const s = this.setups.find((x) => x.id === setupId);
+    if (!s) throw new Error(`no setup ${setupId}`);
+    const m: SavedMethod = { customer: s.customer, id: `pm_test_${this.methods.size + 1}`, mandate: kind === "ach" ? `mandate_test_${this.methods.size + 1}` : undefined, kind, brand: kind === "card" ? "visa" : "STRIPE TEST BANK", last4, expMonth: kind === "card" ? 12 : undefined, expYear: kind === "card" ? 2034 : undefined, tenantId: s.tenantId, by: s.by };
+    this.methods.set(setupId, m);
+    return m;
+  }
+
+  async charge(r: ChargeRequest): Promise<ChargeResult> {
+    // The same key returns the same intent, as Stripe's idempotency does
+    const was = this.charges.findIndex((x) => x.key === r.key);
+    if (was >= 0) return { intent: `pi_test_${was + 1}`, status: "succeeded" };
+    this.charges.push(r);
+    const intent = `pi_test_${this.charges.length}`;
+    const how = this.next.shift() ?? "succeeded";
+    return how === "succeeded" || how === "processing" ? { intent, status: how } : { intent, status: "failed", code: how };
+  }
+
+  async detach(paymentMethod: string) {
+    this.detached.push(paymentMethod);
+  }
 
   async checkout(r: CheckoutRequest) {
     const id = `cs_test_${this.sessions.length + 1}`;
@@ -179,6 +376,23 @@ export class DemoPayments implements Payments {
     const id = `cs_demo_${Date.now().toString(36)}${++this.n}`;
     return { id, url: `demo:checkout?${new URLSearchParams({ session: id, amount: String(r.amountCents), invoice: r.invoiceNumber, ...r.metadata })}` };
   }
+
+  // The demo saves a test card at once, with no page: nothing leaves the browser
+  async setup(r: SetupRequest) {
+    const id = `seti_demo_${r.tenantId}`;
+    return { id, url: `demo:setup?${new URLSearchParams({ setup: id, tenantId: r.tenantId })}`, customer: r.customer ?? `cus_demo_${r.tenantId}` };
+  }
+
+  async saved(setupIntent: string): Promise<SavedMethod | undefined> {
+    const tenantId = /^seti_demo_(.+)$/.exec(setupIntent)?.[1];
+    return tenantId ? { customer: `cus_demo_${tenantId}`, id: `pm_demo_${tenantId}`, kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, tenantId } : undefined;
+  }
+
+  async charge(r: ChargeRequest): Promise<ChargeResult> {
+    return { intent: `pi_demo_${Date.now().toString(36)}${++this.n}`, status: r.kind === "ach" ? "processing" : "succeeded" };
+  }
+
+  async detach() {}
 
   async verify(rawBody: string, header: string | undefined) {
     return header === "demo" ? readEvent(rawBody) : undefined;

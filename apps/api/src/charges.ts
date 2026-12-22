@@ -1,0 +1,297 @@
+// apps/api/src/charges.ts - Payments written to invoices, invoices issued, and invoices charged to the
+// organization's saved card or bank account (domain autopay.ts). The billing routes, a quick fix's
+// handover acceptance, Stripe's webhook, and the scheduled pass all come through here, so a charge is
+// recorded the same way whichever of them hears about it first.
+
+
+import {
+  AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, InvoiceFields, Item, PaymentFields,
+  balanceOf, canonical, cardExpired, clearingOn, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn,
+  type PayMethod, type PriceTerms, type Project, type Tenant,
+} from "@1neon/domain";
+import { fail, now } from "./lib/http.ts";
+import type { Kit } from "./lib/kit.ts";
+import type { ChargeResult, SavedMethod } from "./payments.ts";
+import { inSendingHours } from "./routes/reminders.ts";
+import { currentDecision, replayKey } from "./routes/items.ts";
+
+
+type K = Pick<Kit, "repo" | "d" | "cfg">;
+
+
+/** Keep a locked copy; the table is the source, so a failed copy is logged rather than undoing the change */
+export async function keep(k: Pick<Kit, "d">, key: string, record: unknown) {
+  try { await k.d.records?.put(key, record); } catch (e) { console.error(JSON.stringify({ level: "error", message: "record copy failed", key, error: String(e) })); }
+}
+
+
+/**
+ * Save a payment (or move a bank transfer from started to received or failed) and, when nothing is
+ * left owing, mark the invoice paid, in one write. Received and failed payments get a locked copy.
+ * `patch` changes the invoice's fields in the same write (its automatic charge), and `said` replaces
+ * the activity line
+ */
+export async function writePayment(k: K, p: Project, invoice: Item, x: { id: string; status?: "done" | "pending" | "failed"; was?: Item; amountCents: number; method: PaymentFields["method"]; ref: string; receivedAt: string; startedAt?: string; by: string; stripe?: PaymentFields["stripe"]; patch?: Partial<InvoiceFields>; said?: string }) {
+  const { repo } = k;
+  const ts = now();
+  const status = x.status ?? "done";
+  const number = String(invoice.fields.number);
+  const items = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.id !== x.id);
+  const payment = Item.parse({
+    tenantId: p.tenantId, projectId: p.id, id: x.id, kind: "payment", title: `Payment on ${number}`, body: "", status, rank: x.was?.rank ?? ts,
+    fields: PaymentFields.parse({ invoiceId: invoice.id, amountCents: x.amountCents, method: x.method, ref: x.ref, receivedAt: x.receivedAt, startedAt: x.startedAt, recordedBy: x.by, stripe: x.stripe }),
+    completedAt: status === "done" ? ts : undefined, version: (x.was?.version ?? 0) + 1, createdAt: x.was?.createdAt ?? ts, updatedAt: ts, updatedBy: x.by,
+  });
+  const left = balanceOf(invoice, [...items, payment]);
+  const paid = status === "done" && left === 0 && invoice.status === "issued";
+  const next: Item | undefined = paid || x.patch ? { ...invoice, ...(paid ? { status: "paid", completedAt: ts } : {}), fields: { ...invoice.fields, ...x.patch }, version: invoice.version + 1, updatedAt: ts, updatedBy: x.by } : undefined;
+  const said = status === "pending" ? { action: "payment.started", summary: x.said ?? `${p.key}: a bank payment of ${money(x.amountCents)} was started on ${number}. It takes a few business days to clear` }
+    : status === "failed" ? { action: "payment.failed", summary: x.said ?? `${p.key}: the bank payment of ${money(x.amountCents)} on ${number} didn't go through. ${money(payableOn(invoice, [...items, payment]))} is still owed` }
+    : { action: "payment.received", summary: x.said ?? `${p.key}: ${money(x.amountCents)} received on ${number}${left === 0 ? ", paid in full" : `, ${money(left)} left`}` };
+  await repo.table.write([
+    repo.itemOp(payment, x.was ? { version: x.was.version } : { create: true }),
+    ...(next ? [repo.itemOp(next, { version: invoice.version })] : []),
+    repo.auditOp({ tenantId: p.tenantId, actorId: x.by, target: invoice.id, ...said }),
+  ]);
+  if (status !== "pending") await keep(k, `t/${p.tenantId}/p/${p.id}/payments/${payment.id}${status === "failed" ? "-failed" : ""}.json`, payment);
+  return { payment, invoice: next ?? invoice };
+}
+
+
+/** Can this invoice be charged to the organization's saved method? Returns the method when it can */
+export function chargeable(t: Tenant, type: string, totalCents: number, day: string): PayMethod | undefined {
+  const m = t.payMethod;
+  if (!m || isOwnOrg(t.slug) || totalCents <= 0 || !AUTOPAY_TYPES.includes(type) || cardExpired(m, day)) return undefined;
+  return m;
+}
+
+
+/**
+ * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
+ * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
+ * method, the invoice is charged to it AUTOPAY_NOTICE_DAYS business days later, or today when
+ * `chargeNow` (a quick fix's handover), and that day is its due date
+ */
+export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: string, today: string, opts: { chargeNow?: boolean } = {}) {
+  const { repo, cfg } = k;
+  const items = await repo.listItems(p.tenantId, p.id);
+  const f = InvoiceFields.parse(it.fields);
+  // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
+  // final); once one is issued, the same ask is never issued again
+  const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
+  const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
+  if (twin) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
+  // A credit issued can't take its invoice below nothing, with the credits already issued counted
+  if (f.type === "credit") {
+    const target = items.find((i) => i.id === f.appliesTo);
+    if (target && Math.abs(invoiceTotal(f)) > creditRoomOn(target, items, true)) fail(409, "over_credit", `${String(target.fields.number)} has ${money(creditRoomOn(target, items, true))} left to credit. This credit is more than that.`);
+  }
+  // Numbered under the project's proposal number, or its key when it has no proposal yet
+  const first = revisions(items)[0];
+  const base = first ? proposalNumber(first.p.number) : p.key;
+  const seq = items.filter((i) => i.kind === "invoice" && i.fields.number).length + 1;
+  // Addressed to the project's decision maker, else a client admin
+  const members = (await repo.listMembers(p.tenantId)).filter((m) => m.status === "joined");
+  const dm = p.people.find((x) => x.role === "decision_maker");
+  const to = members.find((m) => m.userId === dm?.userId) ?? members.find((m) => m.access === "admin" && !cfg.operatorEmails.includes(m.email));
+  const ts = now();
+  const method = chargeable(t, f.type, invoiceTotal(f), today);
+  const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
+  const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
+  const issued = InvoiceFields.parse({
+    ...f, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
+    billTo: { org: t.name, name: to?.name || undefined, email: to?.email }, autopay,
+  });
+  issued.hash = await sha256Hex(canonical({ ...issued, hash: undefined, total: invoiceTotal(issued) }));
+  const next: Item = { ...it, title: `${issued.type === "credit" ? "Credit" : "Invoice"} ${issued.number}`, status: "issued", fields: issued, version: it.version + 1, updatedAt: ts, updatedBy: by };
+  // Hours this invoice bills are a record from here on: each is marked with the invoice, and stays
+  // as logged (an invoice for the work bills every hour logged so far, less what was asked before)
+  const agreed = currentDecision(items);
+  const billsHours = (issued.type === "final" || issued.type === "progress") && Boolean(agreed) && priceOf((agreed!.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
+  // Only hours logged by the draft's last edit: hours logged since aren't in its lines, so the next invoice bills them
+  const hours = billsHours ? items.filter((i) => i.kind === "time" && !i.fields.invoiceId && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
+  const stamped = hours.map((h) => repo.itemOp({ ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: by }, { version: h.version }));
+  // A credit that leaves its invoice owing nothing settles it, as a payment in full does
+  const target = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo && i.status === "issued") : undefined;
+  const settled = target && balanceOf(target, [...items.filter((i) => i.id !== it.id), next]) === 0 ? { ...target, status: "paid", completedAt: ts, version: target.version + 1, updatedAt: ts, updatedBy: by } : undefined;
+  const total = money(invoiceTotal(issued));
+  const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
+  // One transaction holds the invoice (and the invoice a credit settles) and its first 89 hours; the rest follow in writes of up to 90
+  await repo.table.write([repo.itemOp(next, { version: it.version }), ...(settled ? [repo.itemOp(settled, { version: target!.version })] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
+  for (let at = 89; at < stamped.length; at += 90) await repo.table.write(stamped.slice(at, at + 90));
+  await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
+  return next;
+}
+
+
+// The payment item a charge's intent writes to, so the charge and Stripe's later events find the same one
+export const chargePaymentId = (tenantId: string, intent: string) => `i_s${replayKey(`${tenantId}|${intent}`)}`;
+
+
+/**
+ * Record what a charge to a saved method did, once, from the charge itself or from Stripe's event,
+ * whichever comes first: the payment (received, a bank debit on its way, or refused) and the invoice's
+ * automatic charge moving on. A refused charge is tried again AUTOPAY_RETRY_DAYS business days later
+ * when retryable says so; otherwise the invoice waits to be paid another way
+ */
+export async function recordCharge(k: K, tenantId: string, projectId: string, invoiceId: string, r: { intent: string; status: "succeeded" | "processing" | "failed"; amountCents: number; kind?: "card" | "ach"; code?: string }, today: string) {
+  const { repo } = k;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const p = await repo.getProject(tenantId, projectId);
+    const invoice = await repo.getItem(tenantId, projectId, invoiceId);
+    if (!p || !invoice || invoice.kind !== "invoice" || r.amountCents <= 0) return undefined;
+    const pid = chargePaymentId(tenantId, r.intent);
+    const had = await repo.getItem(tenantId, projectId, pid);
+    const status = r.status === "succeeded" ? "done" : r.status === "processing" ? "pending" : "failed";
+    // A received or refused payment is a record and stays; one on its way only moves on
+    if (had && (had.status !== "pending" || status === "pending")) return had;
+    const f = InvoiceFields.parse(invoice.fields);
+    const ap = f.autopay;
+    const tries = Math.max(ap?.tries ?? 0, 1);
+    const method = (had?.fields.method as PaymentFields["method"] | undefined) ?? r.kind ?? (ap?.method.includes("bank") ? "ach" : "card");
+    const label = ap?.method ?? (method === "ach" ? "the bank account" : "the card");
+    const retryOn = status === "failed" && retryable(tries, r.code) ? plusBusinessDays(today, AUTOPAY_RETRY_DAYS) : undefined;
+    const patch: Partial<InvoiceFields> | undefined = ap ? {
+      autopay: Autopay.parse({ ...ap, tries, status: status === "done" ? "done" : status === "pending" ? "started" : retryOn ? "scheduled" : "failed", on: retryOn ?? ap.on, last: { at: now(), intent: r.intent, reason: status === "failed" ? failureWords(r.code) : undefined } }),
+    } : undefined;
+    const number = String(f.number);
+    const said = status === "pending" ? `${p.key}: a bank payment of ${money(r.amountCents)} on ${number} was started from ${label}. It takes a few business days to clear`
+      : status === "failed" ? `${p.key}: the charge of ${money(r.amountCents)} to ${label} on ${number} didn't go through. ${failureWords(r.code)}. ${retryOn ? `I'll try again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}`
+      : undefined;
+    try {
+      return (await writePayment(k, p, invoice, {
+        id: pid, status, was: had, amountCents: r.amountCents, method, ref: r.intent,
+        receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today,
+        startedAt: had ? String(had.fields.startedAt ?? had.fields.receivedAt) : status === "done" ? undefined : today,
+        by: "stripe", stripe: { intent: r.intent }, patch, said,
+      })).payment;
+    } catch (e) {
+      // The other path wrote first (a version or create guard): read again and settle on what it wrote
+      if (!/condition|conflict|version|exists/i.test(String(e))) throw e;
+    }
+  }
+  return undefined;
+}
+
+
+/**
+ * Charge one invoice's undisputed balance to the organization's saved method, if its automatic charge
+ * is due. The invoice is marked "charging" first, under its version, so two passes never ask Stripe
+ * twice; the try's own idempotency key covers a pass that dies mid-way. Returns what happened
+ */
+export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: string, today: string, opts: { stale?: string } = {}): Promise<"charged" | "started" | "failed" | "waiting" | "off" | "skipped" | "error"> {
+  const { repo, d } = k;
+  const pay = d.payments;
+  const invoice = await repo.getItem(t.id, p.id, invoiceId);
+  if (!pay || !invoice || invoice.kind !== "invoice" || invoice.status !== "issued") return "skipped";
+  const f = InvoiceFields.parse(invoice.fields);
+  const ap = f.autopay;
+  const stuck = ap?.status === "charging" && opts.stale && invoice.updatedAt < opts.stale;
+  if (!ap || (ap.status !== "scheduled" && !stuck) || ap.on > today) return "skipped";
+  const ts = now();
+  const write = (autopay: Autopay, from: Item) => repo.table.write([repo.itemOp({ ...from, fields: { ...from.fields, autopay }, version: from.version + 1, updatedAt: ts, updatedBy: "system" }, { version: from.version })]);
+  // The method was removed or has expired since: the invoice is paid another way
+  const m = t.payMethod;
+  if (!m || cardExpired(m, today)) {
+    await write({ ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } }, invoice);
+    await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_off", target: invoice.id, summary: `${p.key}: ${String(f.number)} won't be charged automatically: ${m ? `${methodLabel(m)} has expired` : "no card or bank account is saved"}. Pay it from the invoice` })]);
+    return "off";
+  }
+  const items = await repo.listItems(t.id, p.id);
+  // Only the undisputed part, less a bank payment already on its way
+  const amount = Math.min(payableOn(invoice, items), undisputedOn(invoice, items) - clearingOn(invoice, items));
+  if (balanceOf(invoice, items) <= 0) {
+    await write({ ...ap, status: "done" }, invoice);
+    return "skipped";
+  }
+  // Everything left is disputed (or already on its way): wait for the answer
+  if (amount <= 0) return "waiting";
+  const tries = stuck ? ap.tries : ap.tries + 1;
+  const charging = Autopay.parse({ ...ap, status: "charging", tries, method: methodLabel(m), pm: m.id });
+  try { await write(charging, invoice); } catch { return "skipped"; }
+  let r: ChargeResult;
+  try {
+    r = await pay.charge({ customer: m.customer, paymentMethod: m.id, mandate: m.mandate, kind: m.kind, amountCents: amount, invoiceNumber: String(f.number), description: `${t.name}, ${p.key} ${p.name}`, key: `ap-${invoice.id}-${tries}`, metadata: { tenantId: t.id, projectId: p.id, invoiceId: invoice.id } });
+  } catch (e) {
+    // Stripe unreachable or refusing the request itself: back to scheduled, and the next pass tries this same try again
+    console.error(JSON.stringify({ level: "error", message: "autopay charge failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
+    const now_ = await repo.getItem(t.id, p.id, invoice.id);
+    if (now_) await write({ ...charging, status: "scheduled", tries: tries - 1 }, now_).catch(() => undefined);
+    return "error";
+  }
+  if (!r.intent) {
+    // Refused before Stripe made an intent: record it on the invoice alone
+    const now_ = await repo.getItem(t.id, p.id, invoice.id);
+    const retryOn = retryable(tries, r.code) ? plusBusinessDays(today, AUTOPAY_RETRY_DAYS) : undefined;
+    if (now_) await write({ ...charging, status: retryOn ? "scheduled" : "failed", on: retryOn ?? charging.on, last: { at: ts, reason: failureWords(r.code) } }, now_);
+    await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(r.code)}. ${retryOn ? `I'll try again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}` })]);
+    return "failed";
+  }
+  await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent, status: r.status, amountCents: amount, kind: m.kind, code: r.code }, today);
+  return r.status === "succeeded" ? "charged" : r.status === "processing" ? "started" : "failed";
+}
+
+
+/**
+ * The scheduled pass, once an hour: every issued invoice whose automatic charge is due is charged,
+ * on a weekday in working hours where the organization is. A try left "charging" for over an hour
+ * (a pass that died) runs again under the same key
+ */
+export async function sweepAutopay(k: K, at = new Date(), opts: { only?: Tenant } = {}) {
+  const { repo } = k;
+  if (!k.d.payments) return { charged: 0 };
+  if (!opts.only) try {
+    await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#autopay#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
+  } catch {
+    return { charged: 0, skipped: true };
+  }
+  const stale = new Date(at.getTime() - 3_600_000).toISOString();
+  const counts: Record<string, number> = {};
+  for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+    if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || (!opts.only && !inSendingHours(at, t.timeZone))) continue;
+    const today = todayIn(t.timeZone, at);
+    try {
+      for (const p of await repo.listProjects(t.id)) {
+        if (p.deletedAt) continue;
+        for (const i of await repo.listItems(t.id, p.id)) {
+          const ap = i.kind === "invoice" && i.status === "issued" ? (i.fields as InvoiceFields).autopay : undefined;
+          if (!ap || ap.on > today || (ap.status !== "scheduled" && ap.status !== "charging")) continue;
+          const r = await chargeInvoice(k, t, p, i.id, today, { stale });
+          counts[r] = (counts[r] ?? 0) + 1;
+        }
+      }
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "autopay pass failed", tenant: t.id, error: String(e).slice(0, 200) }));
+    }
+  }
+  return counts;
+}
+
+
+/**
+ * Keep a method a client saved on Stripe's page as the organization's way to pay, with who saved it and
+ * the authorization they agreed to. The same method saved twice changes nothing; a new one replaces the
+ * old (which Stripe forgets), and invoices waiting for their charge use the new one
+ */
+export async function saveMethod(k: K, s: SavedMethod, who: { id: string; name: string; email: string; edition: string; hash: string }) {
+  const { repo, d } = k;
+  const t = await repo.getTenant(s.tenantId);
+  if (!t) return undefined;
+  if (t.payMethod?.id === s.id) return t.payMethod;
+  const ts = now();
+  const payMethod: PayMethod = { customer: s.customer, id: s.id, mandate: s.mandate, kind: s.kind, brand: s.brand, last4: s.last4, expMonth: s.expMonth, expYear: s.expYear, by: who.id, name: who.name, email: who.email, at: ts, edition: who.edition, hash: who.hash };
+  const was = t.payMethod;
+  try { await repo.table.write([
+    repo.tenantOp({ ...t, payMethod, version: t.version + 1, updatedAt: ts, updatedBy: who.id }, { version: t.version }),
+    repo.auditOp({ tenantId: t.id, actorId: who.id, action: "billing.method_saved", target: t.id, summary: `${who.name} saved ${methodLabel(payMethod)}${was ? `, replacing ${methodLabel(was)},` : ""} for invoices under the payment authorization, edition ${who.edition}` }),
+  ]); } catch (e) {
+    // Stripe's event and the client's return to 1NEON can both save the same method; the second finds it saved
+    const again = await repo.getTenant(s.tenantId);
+    if (again?.payMethod?.id === s.id) return again.payMethod;
+    throw e;
+  }
+  await keep(k, `t/${t.id}/pay-method/${ts}.json`, payMethod);
+  if (was && was.id !== s.id) await d.payments?.detach(was.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
+  return payMethod;
+}

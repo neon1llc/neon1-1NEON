@@ -1,0 +1,264 @@
+// apps/api/src/autopay.test.ts - A client's saved card or bank account: saving it under the payment
+// authorization, a quick fix charged when its handover is accepted, other invoices charged after their
+// notice days, paying another way, failures and the one retry, bank debits that clear or bounce, and
+// removing the method. Stripe is MemoryPayments; its events are signed as Stripe signs them.
+
+
+import { AUTOPAY_TEXT, InvoiceFields, plusBusinessDays, sha256Hex, todayIn, type Item } from "@1neon/domain";
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { chargePaymentId, sweepAutopay } from "./charges.ts";
+import type { Deps } from "./lib/kit.ts";
+import { MemoryPayments, MemoryRecords } from "./payments.ts";
+import { seed } from "./seed.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const SIGN = { typedName: "Priya Raman", consent: true };
+const OP = "pradeep@neon1.tech";
+let repo: Repo;
+let pay: MemoryPayments;
+let deps: Deps;
+let app: ReturnType<typeof createApp>;
+let s: Awaited<ReturnType<typeof seed>>;
+
+beforeEach(async () => {
+  repo = new Repo(new MemoryTable());
+  s = await seed(repo, OP);
+  pay = new MemoryPayments();
+  deps = { cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage(), payments: pay, records: new MemoryRecords() };
+  app = createApp(deps);
+});
+
+async function call(as: string, method: string, path: string, body?: unknown) {
+  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text();
+  return { status: r.status, json: text ? JSON.parse(text) : undefined };
+}
+
+/** Stripe calling the webhook with a signed event */
+async function hook(type: string, object: Record<string, unknown>) {
+  const signed = await pay.sign({ id: `evt_${Math.random().toString(36).slice(2)}`, type, data: { object } });
+  return app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": signed.header }, body: signed.body });
+}
+
+const T = () => `/t/${s.acme.id}`;
+const itemsOf = async (path: string) => (await call(OP, "GET", path)).json.items as Item[];
+const invoices = async (path: string) => (await itemsOf(path)).filter((i) => i.kind === "invoice");
+const today = () => todayIn("America/New_York");
+const sweepOn = async (day: string) => sweepAutopay({ repo, d: deps, cfg: deps.cfg }, new Date(`${day}T15:00:00Z`), { only: (await repo.getTenant(s.acme.id))! });
+
+/** Priya (an admin of Harborline) saves a card or bank account the way the page does it */
+async function saveMethod(kind: "card" | "ach" = "card", via: "event" | "return" = "event") {
+  const m = await call(s.raj.email, "GET", `${T()}/billing/method`);
+  expect(m.json.authorization.text).toBe(AUTOPAY_TEXT);
+  const open = await call(s.raj.email, "POST", `${T()}/billing/method/setup`, { hash: m.json.authorization.hash, consent: true });
+  expect(open.status).toBe(200);
+  const setup = pay.setups.at(-1)!;
+  pay.complete(setup.id, kind);
+  if (via === "event") expect((await hook("setup_intent.succeeded", { object: "setup_intent", id: setup.id })).status).toBe(200);
+  else expect((await call(s.raj.email, "POST", `${T()}/billing/method/confirm`, { saved: setup.id })).status).toBe(200);
+  return (await repo.getTenant(s.acme.id))!.payMethod!;
+}
+
+/** A quick fix quoted at a fixed price, approved, and its one step done */
+async function quickFix(priceCents = 25_000) {
+  const r = await call(OP, "POST", `${T()}/projects`, { name: "Router keeps dropping", template: "quick_fix" });
+  const path = `${T()}/projects/${r.json.id}`;
+  const step = (await itemsOf(path)).find((i) => i.kind === "handoff")!;
+  const { option } = (await call(OP, "POST", `${path}/quote`, { title: "Reset the router", pricing: "fixed", priceCents })).json;
+  const approved = await call(s.raj.email, "POST", `${path}/items/${option.id}/approve`, { version: option.version, signature: SIGN });
+  const done = await call(OP, "PATCH", `${path}/items/${step.id}`, { version: step.version, status: "done" });
+  return { path, approved, step: done.json as Item };
+}
+
+/** A full project with an issued final invoice for $1,200 */
+async function projectInvoice(type: "final" | "deposit" = "final") {
+  const r = await call(OP, "POST", `${T()}/projects`, { name: "Move the file server", template: "blank" });
+  const path = `${T()}/projects/${r.json.id}`;
+  const draft = await call(OP, "POST", `${path}/invoices`, { type, lines: [{ text: "Migration", unitCents: 120_000 }] });
+  const issued = await call(OP, "POST", `${path}/invoices/${draft.json.id}/issue`, { version: draft.json.version });
+  expect(issued.status).toBe(200);
+  return { path, invoice: issued.json as Item };
+}
+
+
+describe("saving a card or bank account", () => {
+  it("is an admin's, under the authorization's hash, and kept with who saved it", async () => {
+    // neon1 and editors can't save one for the client
+    expect((await call(OP, "POST", `${T()}/billing/method/setup`, { hash: await sha256Hex(AUTOPAY_TEXT), consent: true })).status).toBe(403);
+    expect((await call(s.dana.email, "POST", `${T()}/billing/method/setup`, { hash: await sha256Hex(AUTOPAY_TEXT), consent: true })).status).toBe(403);
+    // An authorization read before it changed is refused
+    expect((await call(s.raj.email, "POST", `${T()}/billing/method/setup`, { hash: "0".repeat(64), consent: true })).json.error).toBe("authorization_changed");
+    const m = await saveMethod("card");
+    expect(m).toMatchObject({ kind: "card", last4: "4242", name: expect.stringMatching(/Priya/), edition: "1.0", hash: await sha256Hex(AUTOPAY_TEXT) });
+    expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json.method).toMatchObject({ label: "Visa •••• 4242" });
+    // The return to 1NEON saving the same method again changes nothing
+    expect((await call(s.raj.email, "POST", `${T()}/billing/method/confirm`, { saved: pay.setups.at(-1)!.id })).json.method.label).toBe("Visa •••• 4242");
+    expect((await repo.listAudit(s.acme.id)).filter((e) => e.action === "billing.method_saved")).toHaveLength(1);
+  });
+
+  it("replaces the old one, which Stripe forgets, and keeps one customer", async () => {
+    const first = await saveMethod("card");
+    const second = await saveMethod("ach", "return");
+    expect(second).toMatchObject({ kind: "ach", last4: "6789", customer: first.customer });
+    expect(pay.detached).toEqual([first.id]);
+    expect(pay.setups.at(-1)!.customer).toBe(first.customer);
+  });
+
+  it("isn't taken from another organization's page", async () => {
+    await call(s.raj.email, "POST", `${T()}/billing/method/setup`, { hash: await sha256Hex(AUTOPAY_TEXT), consent: true });
+    const m = pay.complete(pay.setups.at(-1)!.id);
+    pay.methods.set("seti_other", { ...m, tenantId: "someone-else" });
+    expect((await call(s.raj.email, "POST", `${T()}/billing/method/confirm`, { saved: "seti_other" })).status).toBe(404);
+  });
+});
+
+
+describe("a quick fix", () => {
+  it("can't be approved before a method is saved", async () => {
+    const { approved } = await quickFix();
+    expect(approved.json.error).toBe("pay_method_needed");
+  });
+
+  it("is charged its price when the handover is accepted, and paid", async () => {
+    await saveMethod("card");
+    const { path, approved, step } = await quickFix(25_000);
+    expect(approved.status).toBe(201);
+    const r = await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
+    expect(r.status).toBe(200);
+    const [inv] = await invoices(path);
+    expect(inv!.status).toBe("paid");
+    const f = InvoiceFields.parse(inv!.fields);
+    expect(f.autopay).toMatchObject({ status: "done", tries: 1, method: "Visa •••• 4242", on: today() });
+    expect(f.dueDate).toBe(today());
+    expect(pay.charges[0]).toMatchObject({ amountCents: 25_000, kind: "card", key: `ap-${inv!.id}-1` });
+    const audit = await repo.listAudit(s.acme.id);
+    expect(audit.find((e) => e.action === "invoice.issued")?.summary).toMatch(/Charged to Visa •••• 4242 now$/);
+    expect(audit.some((e) => e.action === "payment.received")).toBe(true);
+    // Stripe's own event for the same charge, arriving after, changes nothing
+    await hook("payment_intent.succeeded", { object: "payment_intent", id: "pi_test_1", status: "succeeded", amount: 25_000, payment_method_types: ["card"], metadata: { autopay: "1", tenantId: s.acme.id, projectId: inv!.projectId, invoiceId: inv!.id } });
+    expect((await itemsOf(path)).filter((i) => i.kind === "payment")).toHaveLength(1);
+  });
+
+  it("retries a declined card once, three business days later, then waits for another way", async () => {
+    await saveMethod("card");
+    pay.next = ["insufficient_funds", "insufficient_funds"];
+    const { path, step } = await quickFix(25_000);
+    await call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN });
+    let [inv] = await invoices(path);
+    expect(inv!.status).toBe("issued");
+    const retryOn = plusBusinessDays(today(), 3);
+    expect(InvoiceFields.parse(inv!.fields).autopay).toMatchObject({ status: "scheduled", tries: 1, on: retryOn, last: { reason: "The bank declined it for insufficient funds" } });
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "payment.failed")?.summary).toMatch(/I'll try again on/);
+    void step;
+    // Not before its day
+    expect(await sweepOn(today())).toEqual({});
+    expect(await sweepOn(retryOn)).toEqual({ failed: 1 });
+    [inv] = await invoices(path);
+    expect(InvoiceFields.parse(inv!.fields).autopay).toMatchObject({ status: "failed", tries: 2 });
+    // The client can still pay it from the invoice
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv!.id}/pay`)).status).toBe(200);
+  });
+
+  it("doesn't retry a card whose bank wants the client to confirm it", async () => {
+    await saveMethod("card");
+    pay.next = ["authentication_required"];
+    const { path } = await quickFix();
+    await call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN });
+    const [inv] = await invoices(path);
+    expect(InvoiceFields.parse(inv!.fields).autopay).toMatchObject({ status: "failed", last: { reason: "The card's bank asked you to confirm the charge" } });
+  });
+});
+
+
+describe("other invoices", () => {
+  it("are charged three business days after they're issued, and say so", async () => {
+    await saveMethod("card");
+    const { path, invoice } = await projectInvoice();
+    const on = plusBusinessDays(today(), 3);
+    expect(InvoiceFields.parse(invoice.fields)).toMatchObject({ dueDate: on, autopay: { status: "scheduled", on, method: "Visa •••• 4242" } });
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.issued")?.summary).toMatch(/Visa •••• 4242 is charged that day unless you choose to pay another way$/);
+    expect(await sweepOn(plusBusinessDays(today(), 2))).toEqual({});
+    expect(await sweepOn(on)).toEqual({ charged: 1 });
+    expect((await invoices(path))[0]!.status).toBe("paid");
+    // A second pass that day charges nothing more
+    expect(await sweepOn(on)).toEqual({});
+    expect(pay.charges).toHaveLength(1);
+  });
+
+  it("from a bank account clear days later, or bounce and are tried once more", async () => {
+    await saveMethod("ach");
+    pay.next = ["processing"];
+    const { path, invoice } = await projectInvoice();
+    const on = plusBusinessDays(today(), 3);
+    expect(await sweepOn(on)).toEqual({ started: 1 });
+    let inv = (await invoices(path))[0]!;
+    expect(InvoiceFields.parse(inv.fields).autopay?.status).toBe("started");
+    // Nobody can start paying the same money twice meanwhile
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`)).json.error).toBe("clearing");
+    const meta = { autopay: "1", tenantId: s.acme.id, projectId: invoice.projectId, invoiceId: invoice.id };
+    await hook("payment_intent.payment_failed", { object: "payment_intent", id: "pi_test_1", status: "requires_payment_method", amount: 120_000, payment_method_types: ["us_bank_account"], last_payment_error: { code: "insufficient_funds" }, metadata: meta });
+    inv = (await invoices(path))[0]!;
+    expect(InvoiceFields.parse(inv.fields).autopay).toMatchObject({ status: "scheduled", tries: 1 });
+    expect((await repo.getItem(s.acme.id, invoice.projectId, chargePaymentId(s.acme.id, "pi_test_1")))?.status).toBe("failed");
+    pay.next = ["processing"];
+    const retry = InvoiceFields.parse(inv.fields).autopay!.on;
+    expect(await sweepOn(retry)).toEqual({ started: 1 });
+    await hook("payment_intent.succeeded", { object: "payment_intent", id: "pi_test_2", status: "succeeded", amount: 120_000, payment_method_types: ["us_bank_account"], metadata: meta });
+    inv = (await invoices(path))[0]!;
+    expect(inv.status).toBe("paid");
+    expect(InvoiceFields.parse(inv.fields).autopay?.status).toBe("done");
+  });
+
+  it("aren't charged when the client chooses to pay another way", async () => {
+    await saveMethod("card");
+    const { path, invoice } = await projectInvoice();
+    const off = await call(s.dana.email, "POST", `${path}/invoices/${invoice.id}/autopay/off`);
+    expect(off.status).toBe(200);
+    expect(InvoiceFields.parse(off.json.fields).autopay).toMatchObject({ status: "off", off: { why: "another_way" } });
+    expect(await sweepOn(plusBusinessDays(today(), 5))).toEqual({});
+    expect(pay.charges).toHaveLength(0);
+    // neon1 can't charge it after all
+    expect((await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`)).json.error).toBe("another_way");
+  });
+
+  it("leave deposits to be paid from the invoice", async () => {
+    await saveMethod("card");
+    const { invoice } = await projectInvoice("deposit");
+    expect(InvoiceFields.parse(invoice.fields).autopay).toBeUndefined();
+  });
+
+  it("wait while everything left is disputed", async () => {
+    await saveMethod("card");
+    const { path, invoice } = await projectInvoice();
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${invoice.id}/dispute`, { version: invoice.version, cents: 120_000, reason: "The second site wasn't moved" })).status).toBeLessThan(300);
+    expect(await sweepOn(plusBusinessDays(today(), 3))).toEqual({ waiting: 1 });
+    expect(pay.charges).toHaveLength(0);
+  });
+
+  it("are paid another way once the method is removed", async () => {
+    const m = await saveMethod("card");
+    const { path, invoice } = await projectInvoice();
+    expect((await call(s.dana.email, "DELETE", `${T()}/billing/method`)).status).toBe(403);
+    expect((await call(s.raj.email, "DELETE", `${T()}/billing/method`)).status).toBe(200);
+    expect(pay.detached).toEqual([m.id]);
+    expect((await repo.getTenant(s.acme.id))!.payMethod).toBeUndefined();
+    expect(InvoiceFields.parse((await repo.getItem(s.acme.id, invoice.projectId, invoice.id))!.fields).autopay).toMatchObject({ status: "off", off: { why: "removed" } });
+    expect(await sweepOn(plusBusinessDays(today(), 3))).toEqual({});
+    void path;
+  });
+
+  it("issued without a method aren't charged, until neon1 charges one after the client saves it", async () => {
+    const { path, invoice } = await projectInvoice();
+    expect(InvoiceFields.parse(invoice.fields).autopay).toBeUndefined();
+    await saveMethod("card");
+    const r = await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`);
+    expect(r.json.result).toBe("charged");
+    expect((await invoices(path))[0]!.status).toBe("paid");
+    // The client can't charge themselves this way
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${invoice.id}/autopay/charge`)).status).toBe(403);
+  });
+});

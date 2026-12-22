@@ -11,15 +11,21 @@ import {
   longDay,
 } from "@1neon/domain";
 import type { Context } from "hono";
+import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, methodLabel } from "@1neon/domain";
+import { chargeInvoice, issueInvoice, keep as keepRecord, recordCharge, saveMethod, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 
 
 // The agreement's hash is worked out once; the text only changes with a new edition (a new deploy)
 let agreementHash: Promise<string> | undefined;
 const currentHash = () => (agreementHash ??= sha256Hex(AGREEMENT_TEXT));
+// The payment authorization's hash, the same way
+let autopayHash: Promise<string> | undefined;
+export const authorizationHash = () => (autopayHash ??= sha256Hex(AUTOPAY_TEXT));
 
 // Stripe's payment method types, in the words 1NEON stores
 const METHOD: Record<string, PaymentFields["method"]> = { us_bank_account: "ach", card: "card" };
@@ -46,8 +52,21 @@ export function stripeWebhook(app: App, k: Kit) {
    * Stripe's page, then marked received when the bank clears it days later, or failed if it refuses
    */
   async function settle(e: PaymentEvent) {
+    // A charge to a saved method: only 1NEON's own (marked autopay), never Checkout's intents
+    const pi = e.intent;
+    if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
+      const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
+      if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code }, now().slice(0, 10));
+      return;
+    }
+    // A card or bank account saved: on Checkout's return, or later once a bank account is verified
+    const setupId = e.setup?.id ?? (e.session?.mode === "setup" && e.type === "checkout.session.completed" ? e.session.setupIntent : undefined);
+    if (setupId && (e.type === "setup_intent.succeeded" || e.type === "checkout.session.completed")) {
+      await keepSaved(setupId);
+      return;
+    }
     const s = e.session;
-    if (!s) return;
+    if (!s || s.mode === "setup") return;
     const { tenantId, projectId, invoiceId } = s.metadata;
     if (!tenantId || !projectId || !invoiceId) return;
     const invoice = await repo.getItem(tenantId, projectId, invoiceId);
@@ -68,42 +87,26 @@ export function stripeWebhook(app: App, k: Kit) {
     await writePayment(p, invoice, { id: pid, status, was: had, amountCents: s.amountTotal, method: METHOD[s.method ?? ""] ?? (status !== "done" || had ? "ach" : s.methods?.includes("card") ? "card" : "other"), ref: s.paymentIntent ?? s.id, receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today, startedAt, by: "stripe", stripe: { session: s.id, intent: s.paymentIntent } });
   }
 
+  /** Save a payment on an invoice (charges.ts) */
+  const writePayment = (p: Project, invoice: Item, x: Parameters<typeof write>[3]) => write(k, p, invoice, x);
+
   /**
-   * Save a payment (or move a bank transfer from started to received or failed) and, when nothing is
-   * left owing, mark the invoice paid, in one write. Received and failed payments get a locked copy
+   * Keep what a finished save page saved. Who saved it and under which authorization travel in the
+   * setup's metadata, set when the page was opened; a save without them isn't kept
    */
-  async function writePayment(p: Project, invoice: Item, x: { id: string; status?: "done" | "pending" | "failed"; was?: Item; amountCents: number; method: PaymentFields["method"]; ref: string; receivedAt: string; startedAt?: string; by: string; stripe?: PaymentFields["stripe"] }) {
-    const ts = now();
-    const status = x.status ?? "done";
-    const number = String(invoice.fields.number);
-    const items = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.id !== x.id);
-    const payment = Item.parse({
-      tenantId: p.tenantId, projectId: p.id, id: x.id, kind: "payment", title: `Payment on ${number}`, body: "", status, rank: x.was?.rank ?? ts,
-      fields: PaymentFields.parse({ invoiceId: invoice.id, amountCents: x.amountCents, method: x.method, ref: x.ref, receivedAt: x.receivedAt, startedAt: x.startedAt, recordedBy: x.by, stripe: x.stripe }),
-      completedAt: status === "done" ? ts : undefined, version: (x.was?.version ?? 0) + 1, createdAt: x.was?.createdAt ?? ts, updatedAt: ts, updatedBy: x.by,
-    });
-    const left = balanceOf(invoice, [...items, payment]);
-    const next: Item | undefined = status === "done" && left === 0 && invoice.status === "issued" ? { ...invoice, status: "paid", completedAt: ts, version: invoice.version + 1, updatedAt: ts, updatedBy: x.by } : undefined;
-    const said = status === "pending" ? { action: "payment.started", summary: `${p.key}: a bank payment of ${money(x.amountCents)} was started on ${number}. It takes a few business days to clear` }
-      : status === "failed" ? { action: "payment.failed", summary: `${p.key}: the bank payment of ${money(x.amountCents)} on ${number} didn't go through. ${money(payableOn(invoice, [...items, payment]))} is still owed` }
-      : { action: "payment.received", summary: `${p.key}: ${money(x.amountCents)} received on ${number}${left === 0 ? ", paid in full" : `, ${money(left)} left`}` };
-    await repo.table.write([
-      repo.itemOp(payment, x.was ? { version: x.was.version } : { create: true }),
-      ...(next ? [repo.itemOp(next, { version: invoice.version })] : []),
-      repo.auditOp({ tenantId: p.tenantId, actorId: x.by, target: invoice.id, ...said }),
-    ]);
-    if (status !== "pending") await keep(k, `t/${p.tenantId}/p/${p.id}/payments/${payment.id}${status === "failed" ? "-failed" : ""}.json`, payment);
-    return { payment, invoice: next ?? invoice };
+  async function keepSaved(setupId: string) {
+    const pay = k.d.payments;
+    const m = await pay?.saved(setupId);
+    if (!m?.by) return undefined;
+    return saveMethod(k, m, m.by);
   }
 
-  return { writePayment };
+  return { writePayment, keepSaved };
 }
 
 
-/** Keep a locked copy; the table is the source, so a failed copy is logged rather than undoing the change */
-async function keep(k: Kit, key: string, record: unknown) {
-  try { await k.d.records?.put(key, record); } catch (e) { console.error(JSON.stringify({ level: "error", message: "record copy failed", key, error: String(e) })); }
-}
+/** Keep a locked copy (charges.ts) */
+const keep = (k: Kit, key: string, record: unknown) => keepRecord(k, key, record);
 
 
 /** The choices in words, for the activity log */
@@ -251,48 +254,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (it.status !== "draft") fail(409, "already_issued", "This invoice is already issued.");
     const input = await body(c, IssueInvoiceInput);
     if (input.version !== it.version) fail(409, "conflict", "This draft changed since you opened it.", it);
-    const t = c.get("tenant");
-    const items = await repo.listItems(p.tenantId, p.id);
-    const f = InvoiceFields.parse(it.fields);
-    // Two drafts can ask for the same money (a double click, or a second request for a deposit or the
-    // final); once one is issued, the same ask is never issued again
-    const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
-    const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
-    if (twin) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
-    // A credit issued can't take its invoice below nothing, with the credits already issued counted
-    if (f.type === "credit") {
-      const target = items.find((i) => i.id === f.appliesTo);
-      if (target && Math.abs(invoiceTotal(f)) > creditRoomOn(target, items, true)) fail(409, "over_credit", `${String(target.fields.number)} has ${money(creditRoomOn(target, items, true))} left to credit. This credit is more than that.`);
-    }
-    // Numbered under the project's proposal number, or its key when it has no proposal yet
-    const first = revisions(items)[0];
-    const base = first ? proposalNumber(first.p.number) : p.key;
-    const seq = items.filter((i) => i.kind === "invoice" && i.fields.number).length + 1;
-    // Addressed to the project's decision maker, else a client admin
-    const members = (await repo.listMembers(p.tenantId)).filter((m) => m.status === "joined");
-    const dm = p.people.find((x) => x.role === "decision_maker");
-    const to = members.find((m) => m.userId === dm?.userId) ?? members.find((m) => m.access === "admin" && !cfg.operatorEmails.includes(m.email));
-    const ts = now();
-    const issued = InvoiceFields.parse({
-      ...f, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: actorId(c), dueDate: plusDays(todayIn(t.timeZone, nowFor(c)), f.termsDays),
-      billTo: { org: t.name, name: to?.name || undefined, email: to?.email },
-    });
-    issued.hash = await sha256Hex(canonical({ ...issued, hash: undefined, total: invoiceTotal(issued) }));
-    const next: Item = { ...it, title: `${issued.type === "credit" ? "Credit" : "Invoice"} ${issued.number}`, status: "issued", fields: issued, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
-    // Hours this invoice bills are a record from here on: each is marked with the invoice, and stays
-    // as logged (an invoice for the work bills every hour logged so far, less what was asked before)
-    const agreed = currentDecision(items);
-    const billsHours = (issued.type === "final" || issued.type === "progress") && Boolean(agreed) && priceOf((agreed!.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
-    // Only hours logged by the draft's last edit: hours logged since aren't in its lines, so the next invoice bills them
-    const hours = billsHours ? items.filter((i) => i.kind === "time" && !i.fields.invoiceId && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
-    const stamped = hours.map((h) => repo.itemOp({ ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: h.version }));
-    // One transaction holds the invoice (and the invoice a credit settles) and its first 89 hours; the rest follow in writes of up to 90
-    // A credit that leaves its invoice owing nothing settles it, as a payment in full does
-    const target = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo && i.status === "issued") : undefined;
-    const settled = target && balanceOf(target, [...items.filter((i) => i.id !== it.id), next]) === 0 ? { ...target, status: "paid", completedAt: ts, version: target.version + 1, updatedAt: ts, updatedBy: actorId(c) } : undefined;
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(settled ? [repo.itemOp(settled, { version: target!.version })] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${money(invoiceTotal(issued))}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}` })]);
-    for (let at = 89; at < stamped.length; at += 90) await repo.table.write(stamped.slice(at, at + 90));
-    await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
+    const next = await issueInvoice(k, c.get("tenant"), p, it, actorId(c), todayIn(c.get("tenant").timeZone, nowFor(c)));
     return c.json(next);
   });
 
@@ -372,5 +334,119 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       metadata: { tenantId: p.tenantId, projectId: p.id, invoiceId: it.id },
     });
     return c.json({ url: s.url });
+  });
+
+
+  // --- A saved card or bank account ---------------------------------------------------------
+
+  /** An admin of the client, in their own session: saving or removing the way to pay is theirs */
+  const clientAdmin = (c: Context<Env>) => {
+    need(c, "write");
+    if (who(c).actor.operator || c.get("access") !== "admin") fail(403, "admin_only", "An admin of your organization saves or removes its card or bank account.");
+  };
+
+  /** The saved method (what identifies it to a person), the authorization it was saved under, and the invoices waiting to be charged to it */
+  app.get("/t/:tid/billing/method", async (c) => {
+    need(c, "read");
+    const t = c.get("tenant");
+    const m = t.payMethod;
+    return c.json({
+      method: m ? { label: methodLabel(m), kind: m.kind, last4: m.last4, expMonth: m.expMonth, expYear: m.expYear, name: m.name, at: m.at, edition: m.edition } : null,
+      authorization: { edition: AUTOPAY_EDITION, text: AUTOPAY_TEXT, hash: await authorizationHash() },
+      online: Boolean(k.d.payments), required: !isOwnOrg(t.slug),
+    });
+  });
+
+  /** Open Stripe's page that saves a card or bank account, under the authorization the admin agreed to */
+  app.post("/t/:tid/billing/method/setup", async (c) => {
+    clientAdmin(c);
+    const input = await body(c, z.object({ hash: z.string(), consent: z.literal(true), back: z.string().max(200).regex(/^\/1NEON\/[A-Za-z0-9/_?=&.-]*$/).optional() }));
+    if (!k.d.payments) fail(503, "payments_off", "Saving a card or bank account isn't set up yet.");
+    if (input.hash !== (await authorizationHash())) fail(409, "authorization_changed", "The payment authorization changed since you opened it. Read it again, then save.");
+    const t = c.get("tenant");
+    const u = who(c).user;
+    const back = `${cfg.publicUrl}${input.back ?? `/1NEON/o/${t.slug}/settings`}`;
+    const join = back.includes("?") ? "&" : "?";
+    const s = await k.d.payments.setup({
+      customer: t.payMethod?.customer, tenantId: t.id, orgName: t.name, email: u.email,
+      successUrl: `${back}${join}saved={CHECKOUT_SESSION_ID}`, cancelUrl: back,
+      by: { id: u.id, name: u.name || u.email, email: u.email, edition: AUTOPAY_EDITION, hash: input.hash },
+    });
+    return c.json({ url: s.url });
+  });
+
+  /** Back from Stripe's page: keep what was saved now, without waiting for Stripe's event */
+  app.post("/t/:tid/billing/method/confirm", async (c) => {
+    clientAdmin(c);
+    const { saved } = await body(c, z.object({ saved: z.string().min(3).max(200).regex(/^[A-Za-z0-9_]+$/) }));
+    if (!k.d.payments) fail(503, "payments_off", "Saving a card or bank account isn't set up yet.");
+    const t = c.get("tenant");
+    const m = await k.d.payments.saved(saved);
+    // A bank account still waiting on its small test deposits is kept once Stripe says it's verified
+    if (!m) return c.json({ method: null, verifying: true });
+    if (m.tenantId !== t.id) fail(404, "not_found", "That doesn't belong to this organization.");
+    const u = who(c).user;
+    const kept = await saveMethod(k, m, m.by ?? { id: u.id, name: u.name || u.email, email: u.email, edition: AUTOPAY_EDITION, hash: await authorizationHash() });
+    return c.json({ method: kept ? { label: methodLabel(kept), kind: kept.kind, last4: kept.last4 } : null });
+  });
+
+  /** Remove the saved method: nothing more is charged to it, and invoices waiting for a charge are paid another way */
+  app.delete("/t/:tid/billing/method", async (c) => {
+    clientAdmin(c);
+    const t = c.get("tenant");
+    const m = t.payMethod;
+    if (!m) return c.json({ method: null });
+    const u = who(c).user;
+    const ts = now();
+    await repo.table.write([
+      repo.tenantOp({ ...t, payMethod: undefined, version: t.version + 1, updatedAt: ts, updatedBy: u.id }, { version: t.version }),
+      repo.auditOp({ tenantId: t.id, actorId: u.id, action: "billing.method_removed", target: t.id, summary: `${u.name || u.email} removed ${methodLabel(m)}. Invoices are paid from 1NEON from now on` }),
+    ]);
+    await k.d.payments?.detach(m.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
+    // Invoices waiting for their charge are paid another way now
+    for (const p of await repo.listProjects(t.id)) {
+      for (const i of await repo.listItems(t.id, p.id)) {
+        const ap = i.kind === "invoice" && i.status === "issued" ? InvoiceFields.parse(i.fields).autopay : undefined;
+        if (ap?.status !== "scheduled") continue;
+        await repo.table.write([repo.itemOp({ ...i, fields: { ...i.fields, autopay: { ...ap, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "removed" } } }, version: i.version + 1, updatedAt: ts, updatedBy: u.id }, { version: i.version })]).catch(() => undefined);
+      }
+    }
+    return c.json({ method: null });
+  });
+
+  /** Pay this invoice another way: it isn't charged to the saved method, and stays due on its date */
+  app.post("/t/:tid/projects/:pid/invoices/:iid/autopay/off", async (c) => {
+    need(c, "write");
+    const p = await project(c);
+    const it = await invoiceOf(c, p);
+    const f = InvoiceFields.parse(it.fields);
+    if (it.status !== "issued" || f.autopay?.status !== "scheduled") fail(409, "not_scheduled", f.autopay?.status === "charging" || f.autopay?.status === "started" ? "The charge has already started." : "This invoice isn't waiting for an automatic charge.");
+    const u = who(c).user;
+    const ts = now();
+    const t = c.get("tenant");
+    // Still due on the charge day, as the invoice said; the client pays it from the invoice by then
+    const next: Item = { ...it, fields: { ...f, autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "another_way" } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's still due ${longDay(f.dueDate ?? f.autopay.on)}` })]);
+    return c.json(next);
+  });
+
+  /** neon1 charges an invoice now: after the client replaced a declined card, or an invoice issued before the method was saved */
+  app.post("/t/:tid/projects/:pid/invoices/:iid/autopay/charge", async (c) => {
+    neon1(c);
+    const p = await project(c);
+    const it = await invoiceOf(c, p);
+    const t = c.get("tenant");
+    const m = t.payMethod;
+    if (!m) fail(409, "no_method", "This organization has no saved card or bank account.");
+    if (it.status !== "issued" || it.fields.type === "credit" || it.fields.type === "deposit") fail(409, "not_open", "Only an open invoice other than a deposit is charged to the saved method.");
+    const f = InvoiceFields.parse(it.fields);
+    if (f.autopay && !["scheduled", "failed", "off"].includes(f.autopay.status)) fail(409, "charging", "A charge for this invoice is already on its way.");
+    if (f.autopay?.off?.why === "another_way") fail(409, "another_way", "The client chose to pay this invoice another way.");
+    const today = todayIn(t.timeZone, nowFor(c));
+    const ts = now();
+    const ready: Item = { ...it, fields: { ...f, autopay: { on: today, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.status === "failed" ? 0 : f.autopay?.tries ?? 0, last: f.autopay?.last } }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
+    await repo.table.write([repo.itemOp(ready, { version: it.version })]);
+    const r = await chargeInvoice(k, t, p, it.id, today);
+    return c.json({ result: r, invoice: await repo.getItem(t.id, p.id, it.id) });
   });
 }
