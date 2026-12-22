@@ -11,7 +11,7 @@ import { DESCRIBES, type Describes } from "./forms.ts";
 
 /** The portal terms edition shown at sign-up and recorded with it: the terms' "Last updated" date.
  * Change it whenever the terms in apps/web/src/legal change */
-export const PORTAL_TERMS_EDITION = "2026-12-18";
+export const PORTAL_TERMS_EDITION = "2026-12-22";
 
 
 /** "How did you find us?" on the sign-up form: optional, one answer. Ordered by where people most
@@ -49,15 +49,29 @@ export const FOUND_KEYS = Object.keys(FOUND_VIA) as [FoundVia, ...FoundVia[]];
 export const PROSPECT_LIMITS = {
   // Live projects (trashed ones don't count)
   projects: 3,
-  // People in the organization: the one who signed up and two more, as editors or viewers (Pradeep, 2026-12-18)
+  // People who edit: the one who signed up and two more editors (Pradeep, 2026-12-18)
   people: 3,
+  // Viewers, who only read, on top of those three (Pradeep, 2026-12-22): the person who approves the spend can follow along
+  viewers: 5,
   // Items in one project, of any kind
   itemsPerProject: 50,
   // Files across the organization, each file's size, and the total
   files: 10,
-  fileBytes: 10 * 1024 * 1024,
+  fileBytes: 25 * 1024 * 1024,
   totalBytes: 50 * 1024 * 1024,
 } as const;
+
+
+/** Why a free account's people wouldn't fit after a change, or undefined when they do. `before` and `after`
+ * are its active people other than neon1. Only a seat the change fills more is refused, so a change that
+ * frees one, or leaves the counts as they were, always goes through */
+export function prospectSeatsRefusal(before: readonly { access: string }[], after: readonly { access: string }[]): string | undefined {
+  const count = (l: readonly { access: string }[]) => ({ editors: l.filter((m) => m.access !== "viewer").length, viewers: l.filter((m) => m.access === "viewer").length });
+  const was = count(before), now = count(after);
+  if (now.editors > PROSPECT_LIMITS.people && now.editors > was.editors) return `A free account has room for ${PROSPECT_LIMITS.people} people who edit, you included. Add them as viewers, or deactivate someone to make room.`;
+  if (now.viewers > PROSPECT_LIMITS.viewers && now.viewers > was.viewers) return `A free account has room for ${PROSPECT_LIMITS.viewers} viewers. Deactivate one to make room.`;
+  return undefined;
+}
 
 
 /**
@@ -172,7 +186,7 @@ export const isSuspended = (t: Pick<Tenant, "prospect"> | undefined) => Boolean(
 const ALLOWED: [method: string, path: RegExp][] = [
   // Where they're based and their link, which sign-up asked for
   ["PUT", /^\/profile$/],
-  // Two more people, as editors or viewers (routes/members.ts holds the count and the access)
+  // Two more editors and up to five viewers (routes/members.ts holds the counts and the access)
   ["POST", /^\/members\/invite$/],
   ["POST", /^\/members\/[^/]+\/resend$/],
   ["PATCH", /^\/members\/[^/]+$/],

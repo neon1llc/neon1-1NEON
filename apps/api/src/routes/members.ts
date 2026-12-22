@@ -3,7 +3,7 @@
 
 
 import { emailProblem } from "../lib/vet.ts";
-import { InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, PROSPECT_LIMITS, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Tenant, type User } from "@1neon/domain";
+import { InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Tenant, type User } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
@@ -52,17 +52,21 @@ export function memberRoutes(app: App, k: Kit) {
     await approving(c);
   }
 
+  // A free account's active people, neon1 aside: the ones its seats count
+  const activePeople = async (tid: string) => (await repo.listMembers(tid)).filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+
   // Invite: create the person if new, add the membership, create the Cognito user, and email the link
   app.post("/t/:tid/members/invite", async (c) => {
     await mayManage(c);
     const t = c.get("tenant");
     const { people } = await body(c, InviteInput);
-    // A free account invites two more people, never as admins
+    // A free account invites two more editors and up to five viewers, never admins
     if (isProspect(t)) {
       if (people.some((p) => p.access === "admin")) fail(403, "free_access", "A free account invites people as editors or viewers.");
-      const now_ = (await repo.listMembers(t.id)).filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
-      const adding = new Set(people.map((p) => p.email.toLowerCase()).filter((e) => !now_.some((m) => m.email.toLowerCase() === e)));
-      if (now_.length + adding.size > PROSPECT_LIMITS.people) fail(403, "free_people", "A free account is full at 3 people. Deactivate someone to make room.");
+      const now_ = await activePeople(t.id);
+      const adding = people.filter((p, i) => !now_.some((m) => m.email.toLowerCase() === p.email.toLowerCase()) && people.findIndex((q) => q.email.toLowerCase() === p.email.toLowerCase()) === i);
+      const full = prospectSeatsRefusal(now_, [...now_, ...adding]);
+      if (full) fail(403, "free_people", full);
     }
     const inviter = who(c).user;
     // Every new address gets the sign-up form's email check first (a real mail domain, not a throwaway),
@@ -158,6 +162,13 @@ export function memberRoutes(app: App, k: Kit) {
     const input = await body(c, UpdateMemberInput);
     if (isProspect(t) && input.access === "admin" && m.access !== "admin") fail(403, "free_access", "A free account has one admin; others are editors or viewers.");
     const next: Member = { ...m, ...defined({ access: input.access, title: input.title, status: input.status }), version: m.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    // A viewer made an editor, or someone brought back, takes a free seat that has to be there
+    if (isProspect(t) && !cfg.operatorEmails.includes(m.email.toLowerCase())) {
+      const before = await activePeople(t.id);
+      const after = [...before.filter((x) => x.userId !== m.userId), ...(next.status === "deactivated" ? [] : [next])];
+      const full = prospectSeatsRefusal(before, after);
+      if (full) fail(403, "free_people", full);
+    }
     const isAdmin = (x: Member) => x.access === "admin" && x.status !== "deactivated";
     if (isAdmin(m) && !isAdmin(next)) {
       const admins = (await repo.listMembers(t.id)).filter(isAdmin);

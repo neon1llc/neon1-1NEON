@@ -4,7 +4,7 @@ import { normalizeLink } from "./api.ts";
 
 
 import { describe, expect, it } from "vitest";
-import { formatProspectId, isProspect, isSuspended, prospectFileAllowed, prospectMay } from "./prospect.ts";
+import { formatProspectId, isProspect, isSuspended, prospectFileAllowed, prospectMay, prospectSeatsRefusal } from "./prospect.ts";
 
 
 describe("prospectMay", () => {
@@ -130,5 +130,19 @@ describe("normalizeLink", () => {
     expect(normalizeLink(" https://www.yelp.com/biz/kim-bakery ")).toBe("https://www.yelp.com/biz/kim-bakery");
     expect(normalizeLink("http://example.org/a?b=1")).toBe("http://example.org/a?b=1");
     for (const bad of ["", "kim bakery", "javascript:alert(1)", "ftp://x.com", "localhost", "https://user:pw@x.com", "data:text/html,hi"]) expect(normalizeLink(bad)).toBeUndefined();
+  });
+});
+
+
+describe("free account seats", () => {
+  const ed = { access: "editor" }, vw = { access: "viewer" }, ad = { access: "admin" };
+  it("holds three who edit and five viewers", () => {
+    expect(prospectSeatsRefusal([ad, ed], [ad, ed, ed])).toBeUndefined();
+    expect(prospectSeatsRefusal([ad, ed, ed], [ad, ed, ed, ed])).toMatch(/room for 3 people who edit/);
+    expect(prospectSeatsRefusal([ad, ed, ed], [ad, ed, ed, vw, vw, vw, vw, vw])).toBeUndefined();
+    expect(prospectSeatsRefusal([ad, vw, vw, vw, vw, vw], [ad, vw, vw, vw, vw, vw, vw])).toMatch(/room for 5 viewers/);
+  });
+  it("never refuses a change that frees a seat", () => {
+    expect(prospectSeatsRefusal([ad, ed, ed, ed, ed], [ad, ed, ed, ed])).toBeUndefined();
   });
 });

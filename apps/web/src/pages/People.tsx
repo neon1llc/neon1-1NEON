@@ -43,7 +43,7 @@ export function People() {
   // The invite form opens from the button beside the title
   const [inviting, setInviting] = useState(false);
   const [asking, setAsking] = useState<MemberRow>();
-  // A free account's admin invites up to two more people, as editors or viewers (the API holds the limits)
+  // A free account's admin invites up to two more editors and five viewers (the API holds the limits)
   const canAdmin = admin;
   const me = useSession();
   const members = useMembers(org.id);

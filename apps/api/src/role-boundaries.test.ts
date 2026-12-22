@@ -66,17 +66,23 @@ describe("role boundaries across tenant APIs", () => {
     expect((await upload(EDITOR, s.acme.id, "editor.pdf")).status).toBe(201);
     expect((await upload(OP, s.acme.id, "operator.pdf")).status).toBe(201);
 
-    // A free account invites two more people as editors or viewers, never an admin, and no third (decision 1, 2026-12-18)
+    // A free account invites two more editors (decision 1, 2026-12-18) and up to five viewers on top (2026-12-22), never an admin
     const invite = `/t/${s.calder.id}/members/invite`;
     // Only after confirming it's them; locally a seeded confirmed account stands in for an emailed code
     expect((await call(FREE, "POST", invite, { people: [{ email: "early@calderbuildingsupply.example" }] })).json.error).toBe("fresh_auth_required");
     const noor = (await repo.getUser(s.noor.id))!;
     await repo.saveUser({ ...noor, strongAuth: true, version: noor.version + 1 }, noor.version);
-    const have = (await repo.listMembers(s.calder.id)).filter((m) => m.status !== "deactivated" && m.email !== OP).length;
+    const active = (await repo.listMembers(s.calder.id)).filter((m) => m.status !== "deactivated" && m.email !== OP);
     expect((await call(FREE, "POST", invite, { people: [{ email: "boss@calderbuildingsupply.example", access: "admin" }] })).json.error).toBe("free_access");
-    const room = 3 - have;
+    const room = 3 - active.filter((m) => m.access !== "viewer").length;
     for (let i = 0; i < room; i++) expect((await call(FREE, "POST", invite, { people: [{ email: `p${i}@calderbuildingsupply.example`, access: "editor" }] })).status).toBe(201);
+    expect((await call(FREE, "POST", invite, { people: [{ email: "one-more@calderbuildingsupply.example", access: "editor" }] })).json.error).toBe("free_people");
+    const seats = 5 - active.filter((m) => m.access === "viewer").length;
+    for (let i = 0; i < seats; i++) expect((await call(FREE, "POST", invite, { people: [{ email: `v${i}@calderbuildingsupply.example`, access: "viewer" }] })).status).toBe(201);
     expect((await call(FREE, "POST", invite, { people: [{ email: "one-more@calderbuildingsupply.example", access: "viewer" }] })).json.error).toBe("free_people");
+    // A viewer can't be made an editor while the three are full
+    const viewer = (await repo.listMembers(s.calder.id)).find((m) => m.email === "v0@calderbuildingsupply.example")!;
+    expect((await call(FREE, "PATCH", `/t/${s.calder.id}/members/${viewer.userId}`, { version: viewer.version, access: "editor" })).json.error).toBe("free_people");
     // And can't make anyone an admin afterwards
     const invited = (await repo.listMembers(s.calder.id)).find((m) => m.email === "p0@calderbuildingsupply.example");
     if (invited) expect((await call(FREE, "PATCH", `/t/${s.calder.id}/members/${invited.userId}`, { version: invited.version, access: "admin" })).json.error).toBe("free_access");
