@@ -156,6 +156,17 @@ describe("decision reminders", () => {
     expect(sent.map((n) => n.email!.as)).toEqual(["alerts"]);
   });
 
+  it("tells neon1 once about a test organization too, logged marked test and sent nowhere", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
+    await finishHandover(at(1, 14));
+    const sent: { source: string; test?: boolean; channels?: string[]; email?: unknown }[] = [];
+    const notifier = { notify: async (n: never) => { sent.push(n); return { delivered: { email: "sent" } }; } };
+    for (const day of [1, 4, 10, 11]) await sweepDecisionReminders({ repo, d: { mailer, notifier } as never, cfg }, at(day), { only: (await repo.getTenant(s.acme.id))! });
+    expect(sent.map((n) => [n.source, n.test, n.channels, n.email])).toEqual([["decision-reminders", true, [], undefined]]);
+    expect(toNeon1()).toHaveLength(0);
+  });
+
   it("sends one email per person however many decisions wait, and one pass an hour", async () => {
     await finishHandover(at(1, 14));
     await pass(at(1));

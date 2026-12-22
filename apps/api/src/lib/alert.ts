@@ -9,7 +9,8 @@ import type { Attachment } from "./mime.ts";
 
 /** One alert to neon1: what its email says, who gets it, and how loud it is */
 export interface Alert {
-  /** Whether this comes from a test run, which reaches nobody: every caller has to say */
+  /** Whether this comes from a test run, which reaches nobody: every caller has to say. With the alert service set up, a
+   * test run's alert is still logged there, marked test and routed nowhere, so a replay can follow it into admin's feed */
   testRun: boolean;
   severity: "important" | "info";
   // Words for the phone push: who and what, never anyone's message text
@@ -31,7 +32,12 @@ const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
 
 /** Send the alert. A failed email throws, so the caller's retry or error path still runs; a failed push never does */
 export async function alertNeon1(d: Pick<Deps, "mailer" | "pusher" | "notifier">, a: Alert, signal?: AbortSignal) {
-  if (a.testRun) return;
+  if (a.testRun) {
+    // Logged marked test, with no channels and no email: words only, as noticeSuspension does. A failure never reaches the caller
+    await d.notifier?.notify({ severity: a.severity, title: a.title, text: a.text, source: a.source, channels: [], test: true }, signal)
+      .catch((e) => console.error(JSON.stringify({ level: "error", message: "test alert not logged", source: a.source, error: String(e).slice(0, 200) })));
+    return;
+  }
   if (d.notifier) {
     const r = await d.notifier.notify({
       severity: a.severity, title: a.title, text: a.text, source: a.source, ...(a.url ? { url: a.url } : {}), ...(a.quiet ? { quiet: true } : {}),

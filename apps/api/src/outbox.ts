@@ -427,7 +427,8 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
   const last = recent[recent.length - 1]!;
   if (thread.ownerUnread === 0 || last.from !== "member") return [];
   const [author, tenant] = await Promise.all([repo.getUser(last.authorId), repo.getTenant(p.tenantId)]);
-  if (testRun(cfg, tenant, author?.email)) return [];
+  // A test run's alert is only logged, marked test (lib/alert.ts)
+  const test = testRun(cfg, tenant, author?.email);
   const mail = chatAlertMail({ name: last.authorName, email: author?.email ?? "", org: thread.orgName, free: thread.free, body: last.body, private: Boolean(last.privateWith), replyable: Boolean(d.notifier), unread: thread.ownerUnread, url, at: new Date(last.at) });
   // Through the alert service one call carries the email and the push, and the email gets a signed Reply-To so a reply
   // from the inbox lands in this chat. The push names who wrote, never what
@@ -436,9 +437,11 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
     return [{
       key: "owner",
       channel: "email",
-      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: false, severity: "important", title: `Chat: ${thread.orgName}`, text: `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, replyThread: { kind: "chat", ref: p.tenantId } } }, signal),
+      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: test, severity: "important", title: `Chat: ${thread.orgName}`, text: `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, replyThread: { kind: "chat", ref: p.tenantId } } }, signal),
     }];
   }
+  // With no alert service a test run has nowhere to be logged
+  if (test) return [];
   const targets: Target[] = cfg.operatorEmails.map((to) => ({ key: to, channel: "email" as const, send: (signal: AbortSignal) => d.mailer.send(to, mail.subject, mail.text, mail.html, undefined, signal, undefined, mail.as) }));
   if (d.pusher) {
     const pusher = d.pusher;
@@ -561,7 +564,7 @@ async function chatFlagTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: 
   if (!org) return [];
   // A flag names the person in its reason or name, so their address says whether this is a test
   const who = (await repo.listMembers(p.tenantId)).find((m) => m.name === p.name || m.email === p.name);
-  if (testRun(cfg, tenant, who?.email)) return [];
+  const test = testRun(cfg, tenant, who?.email);
   const message = p.messageId ? await repo.getChatMessage(p.tenantId, p.messageId) : undefined;
   const url = `${cfg.publicUrl}/1NEON/o/${org.slug}/workspace?chat=1`;
   const mail = chatFlagMail({ name: p.name, org: org.name, free: org.free, reason: p.reason, body: message?.body, url, at: new Date(p.at) });
@@ -569,6 +572,6 @@ async function chatFlagTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: 
   return [{
     key: "owner",
     channel: "email",
-    send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: false, severity: "important", title: `Chat flagged: ${org.name}`, text: `${p.name}: ${p.reason}`.replace(/\S+@\S+\.\w+/g, "an address"), source: "chat", url, quiet: true, to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as } }, signal),
+    send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: test, severity: "important", title: `Chat flagged: ${org.name}`, text: `${p.name}: ${p.reason}`.replace(/\S+@\S+\.\w+/g, "an address"), source: "chat", url, quiet: true, to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as } }, signal),
   }];
 }

@@ -67,6 +67,19 @@ describe("an assessment request under pressure", () => {
     expect(a.mails()[0]!.text).toContain(kept.assessment.note);
   });
 
+  it("logs a test organization's held request marked test, and emails nobody", async () => {
+    const a = await account();
+    const t = (await repo.getTenant(a.tid))!;
+    await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
+    const p = await a.project("Intake forms");
+    expect((await a.save({ note: NOTE, projects: [p.key] })).status).toBe(200);
+    const sent: Record<string, unknown>[] = [];
+    const notifier = { notify: async (n: Record<string, unknown>) => { sent.push(n); return { delivered: { email: "sent" } }; } };
+    expect(await sweepRequests({ repo, d: { mailer, notifier } as never, cfg }, { at: new Date(Date.now() + 31 * MIN) })).toMatchObject({ sent: 1 });
+    expect(sent.map((n) => [n.source, n.test, n.channels, n.email])).toEqual([["request-assessment", true, [], undefined]]);
+    expect(a.mails()).toHaveLength(0);
+  });
+
   it("sends once when two passes overlap", async () => {
     const a = await account();
     const p = await a.project("Intake forms");

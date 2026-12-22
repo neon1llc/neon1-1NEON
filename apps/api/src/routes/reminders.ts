@@ -191,7 +191,9 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
       if (step !== undefined) next[x.key] = { ...s, sent: step };
       if (next[x.key]!.sent >= REMIND_BUSINESS_DAYS.length && !s.alerted) stuck.push(x);
     }
-    if (stuck.length && !t.test && !(isDev(cfg) && (await repo.listMembers(t.id)).every((m) => cfg.operatorEmails.includes(m.email.toLowerCase()) || testActor(m.email)))) {
+    // A test organization's alert is logged marked test and sent to nobody (lib/alert.ts), so a replay can follow it
+    const testRun = Boolean(t.test) || (isDev(cfg) && (await repo.listMembers(t.id)).every((m) => cfg.operatorEmails.includes(m.email.toLowerCase()) || testActor(m.email)));
+    if (stuck.length) {
       const mail = factMail({
         kicker: "follow up", title: "A client decision is still waiting", sub: t.name,
         preheader: `${stuck.length} waiting ${REMIND_BUSINESS_DAYS.at(-1)} business days or more.`,
@@ -203,7 +205,7 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
       });
       try {
         await alertNeon1(d, {
-          testRun: false,
+          testRun,
           severity: "important", title: `Decision waiting: ${t.name}`, text: `${stuck.map((x) => `${x.projectKey ?? "Agreement"} ${x.title}`).join("; ")}. Both reminders are done.`, source: "decision-reminders",
           url: `${portal}o/${t.slug}/workspace`, to: cfg.operatorEmails, mail: { subject: subjectOf("Follow up", t.name), text: mail.text, html: mail.html, as: "alerts" },
         });

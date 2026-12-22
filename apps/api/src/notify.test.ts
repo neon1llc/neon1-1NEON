@@ -52,11 +52,14 @@ describe("chat alerts through the service", () => {
     expect(pusher.sent).toHaveLength(0);
   });
 
-  it("alerts nobody about a test organization", async () => {
+  it("alerts nobody about a test organization, only logs it marked test", async () => {
     const t = (await repo.getTenant(s.acme.id))!;
     await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
     await as(PRIYA, `/t/${s.acme.id}/chat`, "POST", { text: "Scenario replay." });
-    expect(notifier.sent).toHaveLength(0);
+    expect(notifier.sent).toHaveLength(1);
+    expect(notifier.sent[0]).toMatchObject({ source: "chat", test: true, channels: [] });
+    expect(notifier.sent[0]!.email).toBeUndefined();
+    expect(JSON.stringify(notifier.sent[0])).not.toContain("Scenario replay");
     expect(pusher.sent).toHaveLength(0);
     expect(mailer.sent.filter((m) => m.to === OP)).toHaveLength(0);
   });
@@ -78,6 +81,19 @@ describe("alertNeon1", () => {
     expect(pusher.sent).toHaveLength(0);
     await alertNeon1({ mailer, pusher }, { ...alert, directPush: true });
     expect(pusher.sent).toHaveLength(1);
+  });
+
+  it("logs a test run's alert marked test, with no channels, email or message words; nothing without the service", async () => {
+    await alertNeon1({ mailer, pusher, notifier }, { ...alert, testRun: true });
+    expect(notifier.sent).toEqual([{ severity: "info", title: "T", text: "x", source: "test", channels: [], test: true }]);
+    await alertNeon1({ mailer, pusher }, { ...alert, testRun: true, directPush: true });
+    expect(mailer.sent).toHaveLength(0);
+    expect(pusher.sent).toHaveLength(0);
+  });
+
+  it("never fails a test run when the service is down", async () => {
+    const down = { notify: async () => { throw new Error("down"); } };
+    await expect(alertNeon1({ mailer, notifier: down }, { ...alert, testRun: true })).resolves.toBeUndefined();
   });
 
   it("fails when the service could not send the email, so the caller retries", async () => {
