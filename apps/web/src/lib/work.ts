@@ -169,6 +169,19 @@ export const targetsFor = (projects: readonly Project[] | undefined, pid: string
 /** Move an item to another project of the organization. No refetch here: the caller closes what shows the item first */
 export const moveItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => api<MoveResult>(`${base(tid, pid)}/items/${id}/move`, { method: "POST", body: { version, toProjectId } });
 
+/** The projects a copy may go to: this one first (when it is open), then the others */
+export const copyTargetsFor = (projects: readonly Project[] | undefined, pid: string) => {
+  const open = (x: Project) => !x.archived && !x.deletedAt && !x.ended;
+  const here = (projects ?? []).filter((x) => x.id === pid && open(x));
+  return [...here, ...targetsFor(projects, pid)];
+};
+
+/** Copy an item (with its sub-items) into a project of the organization, its own included. The item stays */
+export const duplicateItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => api<DuplicateResult>(`${base(tid, pid)}/items/${id}/duplicate`, { method: "POST", body: { version, toProjectId } });
+
+/** What a duplicate answers: the new top item, how many items were made, where, and what wasn't carried */
+export interface DuplicateResult { item: Item; copied: number; to: { id: string; key: string; name: string }; left: { labels: number } }
+
 /** What a move answers: the item as it now stands, how many items moved, where, and what stayed behind */
 export interface MoveResult { item: Item; moved: number; to: { id: string; key: string; name: string }; left: { relations: number; labels: number } }
 

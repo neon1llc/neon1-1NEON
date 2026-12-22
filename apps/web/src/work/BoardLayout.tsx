@@ -125,12 +125,14 @@ export function BoardLayout(p: WorkLayoutProps) {
   };
   // Where the card may go from here: the columns it can take, in order
   const targets = (i: Item, from: string) => columns.filter((c) => c.key !== from && canTake(field, i, c.key));
-  // A card's menu: a column it can go to, and another project (a card the kind keeps in its project has none)
+  // A card's menu: a column it can go to, another project, and a copy (a card the kind keeps in its project has none)
   const menuOf = (i: Item, from: string) => {
     const go = mover.action(i);
+    const copy = mover.duplicate(i);
     const actions = [
       ...targets(i, from).map((c) => ({ label: `Move to ${c.label}`, run: () => { back.current = { id: i.id, until: Date.now() + FOCUS_HOLD }; move(i.id, from, c.key); } })),
       ...(go ? [go] : []),
+      ...(copy ? [copy] : []),
     ];
     return actions.length ? <RowMenu label={`More for ${i.title}`} actions={actions} /> : undefined;
   };

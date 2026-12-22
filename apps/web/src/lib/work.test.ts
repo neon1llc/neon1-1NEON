@@ -152,3 +152,25 @@ describe("the projects work can move to", () => {
     expect(work.targetsFor(undefined, "a")).toEqual([]);
   });
 });
+
+
+describe("the projects a copy can go to", () => {
+  it("start with this project when it is open, then the others", () => {
+    const all = [project("b"), project("a"), project("c", { archived: true })];
+    expect(work.copyTargetsFor(all, "a").map((x) => x.id)).toEqual(["a", "b"]);
+    expect(work.copyTargetsFor([project("a", { archived: true }), project("b")], "a").map((x) => x.id)).toEqual(["b"]);
+    expect(work.copyTargetsFor(undefined, "a")).toEqual([]);
+  });
+
+  it("asks the duplicate path with the version read and the project it goes to", async () => {
+    const seen: { path: string; init?: unknown }[] = [];
+    reply = { item: { id: "n" }, copied: 2, to: { id: "p2", key: "B-1", name: "B" }, left: { labels: 0 } };
+    const api = (await import("./api.ts")) as unknown as { api: (p: string, i?: unknown) => Promise<unknown> };
+    const was = api.api;
+    api.api = async (path, init) => { seen.push({ path, init }); return reply; };
+    const r = await work.duplicateItem("t1", "p1", "i1", 4, "p2");
+    api.api = was;
+    expect(r.copied).toBe(2);
+    expect(seen).toEqual([{ path: expect.stringMatching(/\/projects\/p1\/items\/i1\/duplicate$/), init: { method: "POST", body: { version: 4, toProjectId: "p2" } } }]);
+  });
+});

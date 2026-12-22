@@ -409,8 +409,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             const choice = archiveChoice(item);
             // Typed text that isn't saved asks first, as closing does
             const go = canWrite ? mover.action(item, projectItems) : undefined;
+            const copy = canWrite ? mover.duplicate(item, projectItems) : undefined;
             const actions = [
               ...(go ? [{ ...go, run: () => (dirty ? void leave().then((ok) => ok && go.run()) : go.run()) }] : []),
+              ...(copy ? [{ ...copy, run: () => (dirty ? void leave().then((ok) => ok && copy.run()) : copy.run()) }] : []),
               ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? archive.put(item).then((ok) => ok && onClose()) : archive.restore(item)) }] : []),
               ...(mayDelete ? [{ label: "Delete", danger: true, run: () => void remove() }] : []),
             ];
