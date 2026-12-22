@@ -699,7 +699,7 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
 }
 
 /* Plain labels in forms and dialogs */
-form label:not(.card):not(.chip):not(.field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog label:not(.agree-opt) { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
+form label:not(.card):not(.chip):not(.field):not(.cp-field):not(.remember):not(.sms-consent):not(.field-label):not(.notify-kind):not(.agree-opt), dialog label:not(.agree-opt) { display: block; font: var(--fs-xs) var(--mono); color: var(--muted); margin-bottom: var(--sp-1); }
 fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted); }
 .chip.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
@@ -3482,7 +3482,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* New project (NewProject.tsx), after Linear's and Plane's create dialogs: a title-sized name, a summary, and one
    row of property buttons whose menus hold the choices */
 .form.cp { max-width: 44rem; display: grid; gap: var(--sp-3); }
-.cp-field { display: grid; gap: var(--sp-1); }
+.cp-field { display: grid; gap: var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); }
 .cp-name { font: 600 var(--fs-lg) var(--sans); }
 .cp-sum { resize: none; field-sizing: content; min-height: var(--hit); }
 .cp-props { position: relative; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-top: var(--sp-2); }
