@@ -116,6 +116,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- On a desktop with a mouse, the top bar, menu rows, rail, icons, and logo grow with the window in the shared steps (bar 68px from 1200, 74px from 1600, 80px from 1900), and the page column widens with them, so a wide screen holds less empty space either side. Phones are unchanged.
 - Home opens sooner on a slow phone: its reads start beside the organization's.
 - Sign-in and the portal's frame open sooner on a phone: styles only some pages use now load with those pages (first stylesheet 50 to 37 KB gzip).
 - Sign-up and sign-in field messages are amber in light mode too, not muted like other notes.

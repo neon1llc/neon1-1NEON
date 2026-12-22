@@ -16,7 +16,8 @@
 /* A modest step up on a desktop: the root grows by 16/15, so the portal's reading text (--fs-md) is 16px and every step, control,
    and rem space grows with it. Only a wide screen with a mouse; phones and tablets, and screens under 1200px, keep the 16px root.
    It stays a percentage, so a person's own text-size setting still scales everything */
-@media (min-width: 1200px) and (hover: hover) and (pointer: fine) { :root { font-size: 106.6667%; } }
+/* The desktop scale (--view-k, from @neon1llc/tokens) grows the type and every rem with the screen: 1.0667 from 1200px, 1.1667 from 1600px, 1.25 from 1900px */
+:root { font-size: calc(100% * var(--view-k)); }
 
 :root {
   /* Three named radii (decision A, 2026-11-29): small controls, cards, and pills. --r stays as the card radius */
@@ -102,8 +103,7 @@ small { font-size: var(--fs-xs); }
 /* Control heights, two and no others: --ctl-h for a button, a field, a dropdown, a switch, or a round icon button, so anything in one
    row is one height, and --ctl-h-sm for the same things inside a row or a card. --hit is what a finger needs, and on a touch
    screen all three are that (npm run layout fails on two heights in one row). --r-in rounds a part set inside a --r-sm box */
-:root { --ctl-h: 36px; --ctl-h-sm: 32px; --hit: 44px; --r-in: calc(var(--r-sm) - var(--ctl-track)); }
-@media (pointer: coarse) { :root { --ctl-h: var(--hit); --ctl-h-sm: var(--hit); } }
+:root { --r-in: calc(var(--r-sm) - var(--ctl-track)); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); min-height: var(--ctl-h); font: 500 var(--fs-sm) var(--mono); letter-spacing: .02em;
   border-radius: var(--r-sm); padding: var(--sp-1) var(--ctl-px); text-decoration: none; cursor: pointer; border: 1px solid var(--accent); background: transparent; color: var(--accent); transition: box-shadow .2s, background .2s, color .2s; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); }
@@ -159,7 +159,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
    rail on screen at every size, and the page makes room for it */
 .shell { min-height: 100%; }
 .shell.mini .main { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
-:root { --rail: 60px; --box: 34px; } /* Since the four layer rows left the menu (2026-11-29) the rail has room: larger icon boxes and rows */
+:root { --rail: round(calc(60px * var(--view-k)), 2px); --box: round(calc(34px * var(--view-k)), 2px); } /* Since the four layer rows left the menu (2026-11-29) the rail has room: larger icon boxes and rows */
 /* One color for every line of the app's frame: the menu's edge and rules, the top bar's and the tab bar's. Each look sets it through its --line-strong */
 :root { --frame-line: var(--line-strong); }
 /* The rail is its icon row (a 28px box and 6px either side, 40px), the same gap on both sides, and the
@@ -282,7 +282,7 @@ a.org { text-decoration: none; }
 
 /* The page's content is 1280px wide at the 15px base, plus the gutter either side, centered: at 1440 the gutters are the same 28px, and a wider
    screen leaves equal space on both sides instead of all of it on the right */
-.content { padding: var(--sp-5); max-width: calc(1280px + 2 * var(--gut)); width: 100%; margin-inline: auto; }
+.content { padding: var(--sp-5); max-width: calc(var(--page-max) + 2 * var(--gut)); width: 100%; margin-inline: auto; }
 .page-title { font-size: var(--fs-title); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--accent); }
 .page-title::before { content: "> "; color: var(--mark); }
 /* With no line under it, the title keeps a section's distance from the page */
@@ -1356,7 +1356,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    Section rules and their labels take the same 14px either way: a thin line closed, the word open */
 /* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
  * rows and scrolls instead of squeezing them (AP-02) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 13), 46px); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 13), round(calc(46px * var(--view-k)), 2px)); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
@@ -1391,8 +1391,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .sign-out:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .sign-out, .sign-out > * { transition: none; } }
 /* Icons and layer letters shrink with short rows so they never touch */
-.side { --box: min(34px, calc(var(--row) - 4px)); }
-.side .ico svg { width: min(18px, calc(var(--box) - 12px)); height: min(18px, calc(var(--box) - 12px)); }
+.side { --box: min(round(calc(34px * var(--view-k)), 2px), calc(var(--row) - 4px)); }
+.side .ico svg { width: min(round(calc(18px * var(--view-k)), 2px), calc(var(--box) - 12px)); height: min(round(calc(18px * var(--view-k)), 2px), calc(var(--box) - 12px)); }
 .side .badge { font-size: min(var(--fs-sm), calc(var(--box) * .45)); }
 /* Every rail icon sits on the rail's middle whatever size a short window gives it, and stays exactly there when
    the menu opens, so nothing jumps sideways: --rail-in is the space beside an icon inside the collapsed rail.
@@ -1443,13 +1443,13 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    lays its mark exactly over the top bar's. Both lead to Home */
 :root { --top-h: 60px; }
 /* Desktop: the same 64px top bar as neon1.tech */
-@media (min-width: 901px) { :root { --top-h: 64px; } }
+@media (min-width: 901px) { :root { --top-h: var(--chrome-h); } }
 /* The bar's bottom line is drawn inside its box, not as a border, so the bar's content is the full even height (64px, 60 on a phone):
    a border left 63px, and a 36px button or 28px mark then centered on a half pixel, rounding differently from each other by up to 1px */
 .top { height: var(--top-h); padding-top: 0; padding-bottom: 0; }
 /* What the keyboard moves to is scrolled out from under the sticky bar, not just into the window */
 .main :is(a, button, input, select, textarea, summary):focus-visible { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-3)); scroll-margin-bottom: var(--sp-7); }
-.top-brand { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: 40px; padding: 0 var(--sp-1); margin-left: calc(var(--sp-1) - var(--gut)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm);
+.top-brand { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: var(--menu-row); padding: 0 var(--sp-1); margin-left: calc(var(--sp-1) - var(--gut)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm);
   color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; text-decoration: none; }
 .top-brand:hover { background: var(--accent-soft); }
 .top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -2410,7 +2410,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
    in an odd room leaves whole pixels either side (17 and 17 on desktop, 15 and 15 on a phone). The rings' outer stroke ends 2 units
    inside a 64-unit box, so the svg is drawn 64/60 larger than the ink it paints */
 /* 30px: the mark's drawn ink is 60 of its 64 viewBox units, so a 30px ink makes the svg exactly 32px and the bar (64px) centers it on a whole pixel; 29px left every edge on a half pixel */
-:root { --mark-ink: 30px; }
+:root { --mark-ink: round(calc(30px * var(--view-k)), 2px); }
 .side .ico.mark, .top-brand .mark-box { width: var(--mark-ink); height: var(--mark-ink); }
 /* The footer's circle is the rail buttons' width, so it centers in the rail as they do (30px, it ran 1px right of the column and read as larger) */
 .side .ico.site-mark { width: var(--box); height: var(--box); }
