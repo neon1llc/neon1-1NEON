@@ -17,7 +17,6 @@ import { problem, useMembers, useProjects } from "../lib/hooks.ts";
 import type { PageMeta } from "../lib/pagesync.ts";
 import { read } from "../lib/reads.ts";
 import { dots } from "../lib/dots.ts";
-import { uploadFiles } from "./Files.tsx";
 // The editor (Tiptap and Yjs) loads only when a page opens, so the rest of the app never carries it
 const PageEditor = lazy(() => import("./PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
 const markdown = async (json: JSONContent) => (await import("./PageEditor.tsx")).toMarkdown(json);
@@ -150,6 +149,7 @@ function OpenPage({ tid, at, canWrite, mayOn, onBack, toFiles }: { tid: string; 
           try {
             const text = await md();
             const file = fileName(title ?? name);
+            const { uploadFiles } = await import("./Files.tsx");
             const [job] = await uploadFiles(tid, [{ file: new File([text], file, { type: "text/markdown" }) }], { projectId: at.pid, pageId: at.id });
             if (job?.error || !job?.result) toast(`Not saved to Files: ${job?.error ?? "it didn't finish"}`);
             else {

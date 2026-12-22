@@ -50,6 +50,14 @@ const totalCap = Math.ceil(totalBaseline * allowance);
 console.log(`TOTAL                    ${String(total).padStart(10)}             ${totalCap}`);
 if (total > totalCap) errors.push(`total: ${total} bytes exceeds ${totalCap} (${config.allowancePercent}% over ${totalBaseline})`);
 
+// The one script every visit downloads before anything shows has its own cap
+const entry = /src="[^"]*\/assets\/(index-[^"]+\.js)"/.exec(await readFile(join(OUT, "..", "index.html"), "utf8"))?.[1];
+const entrySize = entry ? (await readFile(join(OUT, entry))).byteLength : 0;
+const entryCap = Math.ceil(config.entryBytes * allowance);
+console.log(`ENTRY                    ${String(entrySize).padStart(10)}             ${entryCap}`);
+if (!entry) errors.push("no entry script found in index.html");
+else if (entrySize > entryCap) errors.push(`entry: ${entrySize} bytes exceeds ${entryCap} (${config.allowancePercent}% over ${config.entryBytes})`);
+
 if (errors.length) {
   console.error("\nWeb build budget exceeded:");
   for (const error of errors) console.error(`- ${error}`);

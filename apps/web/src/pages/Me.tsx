@@ -16,7 +16,7 @@ import { api } from "../lib/api.ts";
 import { emailDefault, linkedinLink, LINKEDIN_HINT, menuOf, nameProblem, normalizeLink, NOTIFY_GROUPS } from "@1neon/domain";
 import { problem } from "../lib/hooks.ts";
 import { passkeyCreation } from "../lib/passkey.ts";
-import { useProspectEverywhere } from "../components/Prospect.tsx";
+import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useHelp } from "../components/Help.tsx";
 import { previewMenu } from "../lib/preview.ts";
 import { ReportBug } from "../components/BugReport.tsx";

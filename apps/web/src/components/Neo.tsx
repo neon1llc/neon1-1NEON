@@ -8,7 +8,6 @@
 import { LASTING_OPS, type NeoPlan, type NeoTour } from "@1neon/domain";
 import "../styles/chat-fit.css";
 import { useQuery } from "@tanstack/react-query";
-import { driver } from "driver.js";
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { problem } from "../lib/hooks.ts";
@@ -109,7 +108,7 @@ async function arrive(path: string, at?: string) {
 
 export async function startTour(tour: NeoTour) {
   const steps = tour.steps;
-  await arrive(steps[0]!.path, steps[0]!.at);
+  const [{ driver }] = await Promise.all([import("driver.js"), arrive(steps[0]!.path, steps[0]!.at)]);
   const d = driver({
     steps: steps.map((s) => ({ element: () => spot(s.at) as Element, popover: { title: s.title, description: s.text } })),
     showProgress: steps.length > 1,

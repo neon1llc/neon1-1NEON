@@ -3,7 +3,7 @@
 // for an assessment). Also the account-level check for things that never open for it (Neo, texts).
 
 
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { OutLink } from "./OutLink.tsx";
@@ -12,21 +12,8 @@ import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { dateLabel, Dialog, useToast } from "./ui.tsx";
 import { assessmentNoteProblem, listWords, outlineTip, requestAgainAt, requestOpen, type Outline } from "@1neon/domain";
-import { askBlocker, BOOK_A_CALL, prospectEverywhere } from "../lib/prospect.ts";
+import { askBlocker, BOOK_A_CALL } from "../lib/prospect.ts";
 import type { Me, OrgResponse } from "../lib/types.ts";
-
-
-/** Is this person limited as a prospect in every organization they belong to? Reads the same cached
- * organization queries the pages use; `undefined` until they've all loaded, so nothing flashes away */
-export function useProspectEverywhere(me: Me): boolean | undefined {
-  const reads = useQueries({
-    // neon1's own people are never limited, so they ask for nothing
-    queries: me.operator ? [] : me.orgs.map((o) => ({ queryKey: ["org", o.id], queryFn: () => read<OrgResponse>(`/t/${o.id}`, { org: "object", access: "string" }) })),
-  });
-  if (me.operator) return false;
-  if (reads.some((r) => r.isPending)) return undefined;
-  return prospectEverywhere(reads.map((r) => r.data?.org), false);
-}
 
 
 /** The note on a new account's workspace: what this account is for */

@@ -1,5 +1,5 @@
 // apps/web/src/components/Palette.tsx - Search and commands: one box to jump to any page, project, item,
-// person, or file, and start common actions. Opens with Ctrl K or ⌘K, or the search button. Built on cmdk
+// person, or file, and start common actions. Opens with Ctrl K or ⌘K, or the search button (both in lib/usesearch.ts and the frame). Built on cmdk
 // (MIT). Items, people, and files come from the same reads their pages use, so a person finds only what
 // their organization shows them (Linear's and GitHub's command palettes: results grouped by type).
 
@@ -13,7 +13,7 @@ import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import type { Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
-import { openedBy, recents, remember } from "../lib/recent.ts";
+import { recents } from "../lib/recent.ts";
 import { Avatar, Dialog, layerSlug } from "./ui.tsx";
 
 
@@ -73,10 +73,6 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
   const uid = me.user.id;
   const [last, setLast] = useState(() => (org ? recents(uid, org.id) : []));
   useEffect(() => { if (open && org) setLast(recents(uid, org.id)); }, [open, org, uid]);
-  useEffect(() => {
-    const r = org && openedBy(loc.pathname, loc.hash);
-    if (org && r) remember(uid, org.id, r);
-  }, [org, uid, loc.pathname, loc.hash]);
   const recentOn = open && Boolean(org) && last.length > 0;
   const needDetail = new Set(last.filter((r) => r.k === "item").map((r) => r.pk));
   const details = useQueries({ queries: live.map((p) => ({ queryKey: qk.project(org?.id ?? "", p.id), queryFn: () => read<ProjectDetail>(`/t/${org!.id}/projects/${p.id}`, { project: "object", items: "array", docs: "array", edits: "array" }), enabled: deep || (recentOn && needDetail.has(p.key)), staleTime: 30_000 })) });
@@ -130,19 +126,6 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
     top();
     return () => watch.disconnect();
   }, [open, q, root]);
-
-  // Ctrl K / ⌘K anywhere. A bare "/" did too, but a single-character shortcut catches speech input and
-  // other character keys (WCAG 2.1.4, AP-11); the visible Search button and Ctrl K remain
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && !e.altKey && !e.isComposing) {
-        e.preventDefault();
-        setOpen(true);
-      }
-    };
-    addEventListener("keydown", key);
-    return () => removeEventListener("keydown", key);
-  }, [setOpen]);
 
   // Every choice closes the palette first
   const go = (fn: () => void) => () => {

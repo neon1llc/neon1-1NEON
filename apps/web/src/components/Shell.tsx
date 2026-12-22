@@ -3,7 +3,7 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
@@ -38,8 +38,8 @@ import { PublicTalk } from "./PublicTalk.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { SuspendBar } from "./Suspend.tsx";
-import { useProspectEverywhere } from "./Prospect.tsx";
-import { Palette } from "./Palette.tsx";
+import { useProspectEverywhere } from "../lib/useprospect.ts";
+import { useSearch } from "../lib/usesearch.ts";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { SignUp } from "./SignUp.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
@@ -48,6 +48,10 @@ import { prefs } from "../lib/prefs.ts";
 import { useProjects } from "../lib/hooks.ts";
 import type { SignUpInfo } from "../lib/signup.ts";
 import { Wm } from "./Wordmark.tsx";
+
+
+// Search and its library load when first used
+const Palette = lazy(() => import("./Palette.tsx").then((m) => ({ default: m.Palette })));
 
 
 // --- Session -----------------------------------------------------------------
@@ -852,6 +856,10 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   const [behind, setBehind] = useState(false);
   const [neoOpen, setNeoOpen] = useState(false);
   const [search, setSearch] = useState(false);
+  // The search box loads the first time it opens, then stays, keeping what was typed
+  const [searched, setSearched] = useState(false);
+  if (search && !searched) setSearched(true);
+  useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
   const loc = useLocation();
   useLayoutEffect(() => {
@@ -1169,7 +1177,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         )}
         <button type="button" className="menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open}><MenuIcon size={20} aria-hidden="true" /><span>Menu</span></button>
       </TabBar>
-      <Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} />
+      {searched && <Suspense fallback={null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
       <ConfirmDialog me={me} />
       {/* Neo for signed-in people, where a model is wired; elsewhere the public Neo stays */}
       {/* The signed-in Neo (two tabs, and plans it can run) where it's on; everywhere else the public Neo, with the chat as a second tab */}

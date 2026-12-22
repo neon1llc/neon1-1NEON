@@ -103,6 +103,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- 1NEON loads faster, most noticeably on a phone's first visit.
 - The menu, top bar, page and phone tab bar are drawn from the pinned `@neon1llc/portal` parts (`lib/portal/`), checked like the shared stylesheets; the markup is unchanged.
 - The menu-fit hook (`lib/menufit.ts`) is a copy of the pinned `@neon1llc/ui` package, checked like the shared stylesheets; no behavior change.
 - Chore: the layout pictures of the search palette are taken in the phone or desktop window itself, so a card above it growing by a pixel no longer moves the search box.

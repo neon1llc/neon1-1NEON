@@ -4,7 +4,7 @@
 
 import { nameProblem, type User } from "@1neon/domain";
 import { useQueryClient } from "@tanstack/react-query";
-import { driver, type DriveStep } from "driver.js";
+import type { Driver, DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";
 import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -93,22 +93,33 @@ function visible(steps: Step[]): DriveStep[] {
 
 
 // The tour on screen, if any; `quiet` ends it without counting it as finished
-let current: { d: ReturnType<typeof driver>; quiet: boolean } | undefined;
+let current: { d: Driver; quiet: boolean } | undefined;
+// Counts starts and ends, so a tour ended while driver.js is still loading never appears
+let turn = 0;
 
 /** End a tour that's showing without marking it done (the walkthrough rewinding past it) */
 export function endTour() {
+  turn++;
   if (!current) return;
   current.quiet = true;
   current.d.destroy();
 }
 
-/** Run a spotlight tour: everything else is shaded, one short popover at a time */
+/** Run a spotlight tour: everything else is shaded, one short popover at a time.
+ * driver.js loads with the first tour, so it stays out of the entry */
 export function runTour(steps: Step[], onDone?: () => void) {
   const list = visible(steps);
   if (!list.length) {
     onDone?.();
     return;
   }
+  const mine = ++turn;
+  void import("driver.js").then(({ driver }) => {
+    if (mine === turn) drive(driver, list, onDone);
+  });
+}
+
+function drive(driver: typeof import("driver.js").driver, list: DriveStep[], onDone?: () => void) {
   const d = driver({
     steps: list,
     showProgress: list.length > 1,
