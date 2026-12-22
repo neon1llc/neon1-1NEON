@@ -210,13 +210,13 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
 
 /** Archives whose days are up: a deleted organization starts its purge, and a reset's copy and cleared
  * files go. Anything on legal hold waits. Runs with the once-a-minute pass */
-export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?: number } = {}) {
+export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?: number; only?: string } = {}) {
   const at = opts.at ?? new Date();
   let purged = 0, held = 0, failed = 0;
   for (const row of await k.repo.table.query(ARCHIVE_PK)) {
     if (opts.deadline && Date.now() > opts.deadline) break;
     const a = row as unknown as ArchiveRow;
-    if (a.purgeOn > at.toISOString()) continue;
+    if (a.purgeOn > at.toISOString() || (opts.only && a.tenantId !== opts.only)) continue;
     try {
       const t = await k.repo.getTenant(a.tenantId);
       if (t?.hold) { held++; continue; }
