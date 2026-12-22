@@ -59,6 +59,13 @@ describe("project updates", () => {
     for (const e of written) expect(e.authorId).toBeTruthy();
   });
 
+  it("signs neon1's changes in a client's project, though neon1 isn't one of its members", async () => {
+    const p = await firstProject();
+    expect((await as(OP, `/t/${s.acme.id}/projects/${p.id}`, "PATCH", { version: p.version, summary: "Seen by neon1." })).status).toBe(200);
+    const change = (await stream(p.id)).find((e) => e.type === "event" && e.action === "project.updated");
+    expect(change?.by).toBeTruthy();
+  });
+
   it("refuses an empty message and a stranger", async () => {
     const p = await firstProject();
     expect((await as(PRIYA, `/t/${s.acme.id}/projects/${p.id}/stream`, "POST", { body: "   " })).status).toBe(400);

@@ -250,6 +250,9 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- An archived project shows no next step, and nothing on its Overview can be changed until it's unarchived.
+- neon1's changes in Updates are signed by name.
+- A project whose workflow has no Observe tab no longer says to add measures there.
 - A long email address in a client's people on Clients, or in the agreement's signed notice and edition history, wraps on a phone instead of running past the edge.
 - When a decision maker is deactivated, their projects no longer name them, and the project's activity says so.
 - An invoice bills exactly the hours in its draft, and voiding it frees them for the next one.

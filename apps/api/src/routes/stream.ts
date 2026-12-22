@@ -39,17 +39,19 @@ export async function projectStream(repo: Repo, p: Project, limit = 80): Promise
   const live = items.slice(0, 120);
   const onItems = (await Promise.all(live.map((i) => repo.listComments(p.tenantId, p.id, i.id)))).flat();
   const byId = new Map(live.map((i) => [i.id, i]));
-  // Staff are not members of a client's organization: read their names so their updates are signed like their comments
+  // Staff are not members of a client's organization: read their names, so their updates and changes are signed like their comments
   const staff = new Map<string, string>();
-  await Promise.all([...new Set(live.filter((i) => i.kind === "update" && !name(i.updatedBy)).map((i) => i.updatedBy))].map(async (id) => { const u = await repo.getUser(id); if (u?.name) staff.set(id, u.name); }));
+  const actors = [...live.filter((i) => i.kind === "update").map((i) => i.updatedBy), ...audit.map((e) => e.actorId)];
+  await Promise.all([...new Set(actors.filter((id) => !name(id)))].map(async (id) => { const u = await repo.getUser(id); if (u?.name) staff.set(id, u.name); }));
+  const signed = (id: string) => name(id) || staff.get(id) || "";
   const ids = new Set(live.map((i) => i.id));
   const prefix = `${p.key}: `;
   const out: StreamEntry[] = [
     ...thread.map((c): StreamEntry => ({ type: "message", id: c.id, at: c.at, by: c.authorName, authorId: c.authorId, body: c.body, ...(c.via ? { via: c.via } : {}) })),
-    ...live.filter((i) => i.kind === "update").map((i): StreamEntry => ({ type: "update", id: i.id, at: i.createdAt, by: name(i.updatedBy) || staff.get(i.updatedBy) || "Someone", authorId: i.updatedBy, title: i.title, body: i.body, health: i.fields.health ? String(i.fields.health) : undefined })),
+    ...live.filter((i) => i.kind === "update").map((i): StreamEntry => ({ type: "update", id: i.id, at: i.createdAt, by: signed(i.updatedBy) || "Someone", authorId: i.updatedBy, title: i.title, body: i.body, health: i.fields.health ? String(i.fields.health) : undefined })),
     ...onItems.map((c): StreamEntry => ({ type: "comment", id: c.id, at: c.at, by: c.authorName, authorId: c.authorId, body: c.body, itemId: c.itemId, itemTitle: byId.get(c.itemId)?.title ?? "", itemKind: byId.get(c.itemId)?.kind ?? "" })),
     ...audit.filter((e: AuditEvent) => !e.to && !quiet(e.action) && (e.summary.startsWith(prefix) || ids.has(e.target) || e.target === p.id))
-      .map((e): StreamEntry => ({ type: "event", id: e.id, at: e.at, by: name(e.actorId), summary: e.summary.startsWith(prefix) ? e.summary.slice(prefix.length) : e.summary, action: e.action, target: e.target })),
+      .map((e): StreamEntry => ({ type: "event", id: e.id, at: e.at, by: signed(e.actorId), summary: e.summary.startsWith(prefix) ? e.summary.slice(prefix.length) : e.summary, action: e.action, target: e.target })),
   ];
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }

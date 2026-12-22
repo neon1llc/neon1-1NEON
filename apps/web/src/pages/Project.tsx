@@ -193,7 +193,7 @@ export function ProjectPage() {
       <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} progress={prog}
         slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
       {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
-      {(lens === "overview" || lens === "steps") && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
+      {(lens === "overview" || lens === "steps") && (!p.archived || closed) && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
@@ -230,7 +230,9 @@ function askWords(i: Item): ReactNode {
 
 
 function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
-  const { org, access, canWrite, prospect } = useOrg();
+  const { org, access, canWrite: mayWrite, prospect } = useOrg();
+  // An archived project takes no changes until it is unarchived
+  const canWrite = mayWrite && !p.archived;
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -511,7 +513,9 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
 }
 
 function Overview({ project: p, items, docs, base }: { project: Project; items: Item[]; docs: DocumentRecord[]; base: string }) {
-  const { org, canWrite, access, prospect, mayName } = useOrg();
+  const { org, canWrite: mayWrite, access, prospect, mayName } = useOrg();
+  // An archived project reads only; unarchiving it, at the column's foot, is the one change left
+  const canWrite = mayWrite && !p.archived;
   const me = useSession();
   const members = useMembers(org.id);
   const toast = useToast();
@@ -536,6 +540,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
   // A closed project's header says so; its health stops being a live assessment
   const ended = isClosed(stagesFor(org, p), p.stageId);
+  const observes = stagesFor(org, p).some((x) => !x.hidden && x.layer === "observation") && !(isQuickFix(p) && !items.some((i) => KIND_LAYER[i.kind] === "observation") && !docs.some((d) => d.layer === "observation"));
+  const noMeasures = (word: string) => (ended ? "None were set." : observes ? <>{word}. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</> : `${word}.`);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   // With no project roles set, the members who last changed its work, most recent first
   const took = [...new Set([...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).map((i) => i.updatedBy))].filter((id) => names.has(id)).slice(0, 8);
@@ -625,7 +631,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               <section className="card stack-tight" aria-labelledby="summary-h">
                 <div className="card-head"><h2 className="card-h" id="summary-h">Summary</h2>{canWrite && <Act icon={Pencil} label="Edit project details" run={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}</div>
                 {(p.summary || !brief) && <p>{p.summary || <span className="muted">No summary yet.</span>}</p>}
-                {(p.outcome || !brief) && <p><b>Done when:</b> {p.outcome || <span className="muted">not written yet</span>}</p>}
+                {p.outcome ? <p><b>Done when:</b> {p.outcome}</p> : !brief && canWrite && !ended && <div className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }}>Add what “done” looks like</button></div>}
               </section>
             )}
           </>
@@ -694,7 +700,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         <section className="card" id="people">
           <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
           {!isBench(p) && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
-          {p.people.length === 0 ? (took.length === 0 ? <p className="muted small">No one on this project yet.</p> : <>
+          {p.people.length === 0 ? (took.length === 0 ? <p className="muted small">No roles named yet.</p> : <>
             {/* No roles set: who has worked on it, as GitHub lists an issue's participants */}
             <div className="rows rows-people">
               {took.map((id) => (
@@ -721,14 +727,14 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Measures and the project's own files sit in this column, so the two columns end near each other */}
         {metrics.length === 0 && projectDocs.length === 0 ? (
           <section className="card project-empty-pair" aria-label="Measures and project files">
-            <div><h2 className="card-h">Measures</h2><p className="small muted">{isClosed(stagesFor(org, p), p.stageId) ? "None were set." : <>None yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</>}</p></div>
+            <div><h2 className="card-h">Measures</h2><p className="small muted">{noMeasures("None yet")}</p></div>
             <div><h2 className="card-h">Project files</h2><p className="small muted">None yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p></div>
           </section>
         ) : (
           <>
             <section className={metrics.length ? undefined : "card"}>
               <h2 className={metrics.length ? "section-h" : "card-h"}>Measures <small>baseline → target</small></h2>
-              {metrics.length === 0 ? <p className="small muted">{isClosed(stagesFor(org, p), p.stageId) ? "No measures were set." : <>No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</>}</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
+              {metrics.length === 0 ? <p className="small muted">{ended ? "No measures were set." : noMeasures("No measures yet")}</p> : <div className="scores">{metrics.map((m) => <MetricCard key={m.id} item={m} path={`/t/${org.id}/projects/${p.id}`} />)}</div>}
             </section>
             {/* Files for the project as a whole, not filed under one layer */}
             <section className="card">
@@ -741,7 +747,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </>
         )}
         {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
-        {canWrite && (
+        {mayWrite && (
           <div className="actions project-acts">
             {!p.archived && isBench(p) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void switchWay()}><Shuffle size={14} aria-hidden="true" />Run on NEON's phases</button>}
             <button type="button" className={`btn btn-sm ${p.archived ? "btn-ghost" : "btn-danger"}`} onClick={() => void archive()}>{p.archived ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}{p.archived ? "Restore from archive" : "Archive"}</button>
