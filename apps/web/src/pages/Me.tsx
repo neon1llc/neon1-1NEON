@@ -8,7 +8,7 @@ import type { User } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
 import type { SmsState } from "../lib/types.ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useSession, useTopBar } from "../components/Shell.tsx";
 import { Avatar, useAsk, useToast } from "../components/ui.tsx";
@@ -18,7 +18,6 @@ import { problem } from "../lib/hooks.ts";
 import { passkeyCreation } from "../lib/passkey.ts";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useHelp } from "../components/Help.tsx";
-import { AiCredit } from "../components/AiCredit.tsx";
 import { previewMenu } from "../lib/preview.ts";
 import { ReportBug } from "../components/BugReport.tsx";
 import { askToConfirm, TotpSetup } from "../components/Confirm.tsx";
@@ -26,6 +25,9 @@ import { chosenLessMotion, deviceLessMotion, setLessMotion } from "../lib/motion
 import { useSignOut } from "../lib/signout.ts";
 import { Act } from "../components/Act.tsx";
 import "../styles/split/settings.css";
+
+// The AI credit card loads on its own, so the profile's code stays small for everyone who never adds credit
+const AiCredit = lazy(() => import("../components/AiCredit.tsx").then((m) => ({ default: m.AiCredit })));
 
 
 // What the profile says under the text consent for each state
@@ -374,7 +376,7 @@ export function MePage() {
         </div>
         </div>
       </div>
-        <AiCredit />
+        <Suspense fallback={null}><AiCredit /></Suspense>
         {/* Each notification kind keeps its email and text choices together */}
         <div className="card small notify" id="notifications">
           <header className="card-top"><h2 className="card-h">Notifications</h2><p>Everything shows under the bell. Choose what also reaches you by email or text. Important ones email you by default.</p></header>
