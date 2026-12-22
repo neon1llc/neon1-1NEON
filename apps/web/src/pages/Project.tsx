@@ -670,7 +670,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </div>
           {/* The workflow: this project's own choice, or the one its type or the organization's default gives it.
               The client's editors pick it while the project is in Needs; once work runs, only neon1 changes it */}
-          {!isBench(p) && (workflowsOf(org).length > 1) && (
+          {!isBench(p) && !ended && (workflowsOf(org).length > 1) && (
             <div className="fact-line">
               <span className="small muted">Workflow</span>
               {canWrite && !p.archived && (me.operator || !running) ? (
@@ -681,7 +681,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               ) : <span className="small">{flowOf(org, p).name}</span>}
             </div>
           )}
-          {!isBench(p) && running && me.operator && canWrite && !p.archived && workflowsOf(org).length > 1 && <p className="helper">A change moves it to the matching lane.</p>}
+          {!isBench(p) && !ended && running && me.operator && canWrite && !p.archived && workflowsOf(org).length > 1 && <p className="helper">A change moves it to the matching lane.</p>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
           <div className="actions">
             {!p.archived && !ended && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>Post an update</Link>}
@@ -707,11 +707,12 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             </div>
           </>) : (
             <div className="rows rows-people">
-              {p.people.map((x) => (
-                <div className="row" key={x.userId}>
-                  <Avatar id={x.userId} name={names.get(x.userId) ?? "?"} />
-                  <span>{names.get(x.userId) ?? (members.data ? "Former member" : "Name not loaded")}</span>
-                  <span className="s">{ROLE_SHORT[x.role]}</span>
+              {/* One row a person, with every role they hold: "Sponsor, decision maker" */}
+              {[...new Set(p.people.map((x) => x.userId))].map((id) => (
+                <div className="row" key={id}>
+                  <Avatar id={id} name={names.get(id) ?? "?"} />
+                  <span>{names.get(id) ?? (members.data ? "Former member" : "Name not loaded")}</span>
+                  <span className="s">{p.people.filter((x) => x.userId === id).map((x, n) => n ? ROLE_SHORT[x.role].toLowerCase() : ROLE_SHORT[x.role]).join(", ")}</span>
                 </div>
               ))}
             </div>
