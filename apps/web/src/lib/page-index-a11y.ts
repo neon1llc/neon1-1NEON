@@ -1,5 +1,8 @@
-// The shared phone page index is visual progress only, with pointer input disabled. Only in a browser: tests
-// and other non-DOM imports of ui.tsx load this module too
+// apps/web/src/lib/page-index-a11y.ts - The shared phone page index is visual progress only, with
+// pointer input disabled.
+
+
+// Only in a browser: tests and other non-DOM imports of ui.tsx load this module too
 if (typeof matchMedia === "function" && typeof document !== "undefined") {
   const compact = matchMedia("(max-width: 1199px), (pointer: coarse)");
   const sync = () => {

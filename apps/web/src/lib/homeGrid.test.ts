@@ -1,3 +1,6 @@
+// apps/web/src/lib/homeGrid.test.ts - Home grid packing, moves and size snapping.
+
+
 import { describe, expect, it } from "vitest";
 import { compact, flow, levelRow, move, reconcile, settleCards, settleHeight, sizeAt, snap } from "./homeGrid.ts";
 

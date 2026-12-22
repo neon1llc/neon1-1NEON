@@ -1,4 +1,5 @@
-// Role boundary matrix for the tenant API: a prospect, client admin/editor, and neon1 operator.
+// apps/api/src/role-boundaries.test.ts - Role boundary matrix for the tenant API: a prospect, client
+// admin/editor, and neon1 operator.
 
 
 import { beforeEach, describe, expect, it } from "vitest";

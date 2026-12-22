@@ -1,3 +1,6 @@
+// apps/api/src/cases/check.test.ts - The case checker's repeated-comment and shared-source findings.
+
+
 import { expect, it } from "vitest";
 import { checkCase, checkLane, checkPrimarySources } from "./check.ts";
 import { loadCase } from "./load.ts";

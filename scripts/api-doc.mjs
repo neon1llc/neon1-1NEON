@@ -1,3 +1,7 @@
+// scripts/api-doc.mjs - Write docs/api.md from the API's route files, or check that it is current.
+// Usage: node scripts/api-doc.mjs [--check]
+
+
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const dir=resolve('apps/api/src/routes'); const out=resolve('docs/api.md'); const files=(await readdir(dir)).filter(x=>x.endsWith('.ts')); const routes=[];

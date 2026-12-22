@@ -1,4 +1,4 @@
-// Comments on an invoice stay with the invoice, including when the client opens its own page.
+// apps/web/src/components/InvoiceComments.tsx - Comments on an invoice stay with the invoice, including when the client opens its own page.
 
 
 import { useQuery } from "@tanstack/react-query";

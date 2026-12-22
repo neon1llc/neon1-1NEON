@@ -1,3 +1,6 @@
+// apps/web/src/lib/menufit.test.ts - How much room a drop-down gets above the screen's visible end.
+
+
 import { describe, expect, it } from "vitest";
 import { fitRoom } from "./menufit.ts";
 

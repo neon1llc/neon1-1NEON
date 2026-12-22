@@ -1,3 +1,6 @@
+// apps/web/src/lib/uploads.test.ts - Upload refusals name the file kind and size limit for each account.
+
+
 import { describe, expect, it } from "vitest";
 import { uploadRefusal } from "./uploads.ts";
 

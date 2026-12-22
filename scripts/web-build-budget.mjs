@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Check built JavaScript chunks against their recorded sizes with a small growth allowance.
+// scripts/web-build-budget.mjs - Check built JavaScript chunks against their recorded sizes with a small growth allowance.
 
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";

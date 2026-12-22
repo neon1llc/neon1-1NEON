@@ -1,4 +1,4 @@
-// Router-derived guard matrix: every registered endpoint has an explicit public/protected policy,
+// apps/api/src/authorization-matrix.test.ts - Router-derived guard matrix: every registered endpoint has an explicit public/protected policy,
 // and protected routes are exercised signed out and across a tenant boundary.
 
 import { beforeEach, describe, expect, it } from "vitest";

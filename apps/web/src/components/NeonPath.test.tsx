@@ -1,3 +1,6 @@
+// apps/web/src/components/NeonPath.test.tsx - Stages map to NEON phases, and the path marks and links each phase.
+
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { MemoryRouter } from "react-router";

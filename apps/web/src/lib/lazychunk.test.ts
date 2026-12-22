@@ -1,3 +1,6 @@
+// apps/web/src/lib/lazychunk.test.ts - Telling a failed screen-code download from other errors.
+
+
 import { describe, expect, it } from "vitest";
 import { chunkFailed } from "./lazychunk.ts";
 

@@ -1,3 +1,6 @@
+// apps/web/src/components/HomeWait.test.tsx - Home's loading cards hold the boxes the real cards will take.
+
+
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { HomeWait, firstRowBoxes, keepBoxes, keptBoxes, typicalHeight, type Boxes } from "./HomeWait.tsx";

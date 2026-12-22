@@ -1,3 +1,6 @@
+// apps/web/src/lib/itemRoute.test.ts - Which row on the page opens a given item.
+
+
 import { describe, expect, it, vi } from "vitest";
 import { join, opener } from "./itemRoute.ts";
 

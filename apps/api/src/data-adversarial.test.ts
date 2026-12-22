@@ -1,4 +1,4 @@
-// Adversarial authorization and persistence cases for role changes, invitations, pages, and read state.
+// apps/api/src/data-adversarial.test.ts - Adversarial authorization and persistence cases for role changes, invitations, pages, and read state.
 
 import { beforeEach, describe, expect, it } from "vitest";
 import * as Y from "yjs";

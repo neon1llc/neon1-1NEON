@@ -1,5 +1,5 @@
-// Two guards from the security review: unexpected errors log no message text, and upload links
-// create their object once
+// apps/api/src/security-hygiene.test.ts - Two guards from the security review: unexpected errors log
+// no message text, and upload links create their object once.
 
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
