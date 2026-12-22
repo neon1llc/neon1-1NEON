@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { QUICK_LIST, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -1507,6 +1507,7 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   if (!cur && currentDecision(all).option) return null;
   return (
     <div className={`card proposal-strip${stale ? " faded" : ""}`} data-tour="proposal">
+      {project.grew && <div className="small muted">Grew from a quick fix {dateLabel(project.grew.at.slice(0, 10))}{project.grew.name ? ` by ${project.grew.name}` : ""}.{project.grew.note ? ` ${project.grew.note}` : ""}</div>}
       {cur ? (
         <>
           <div><b>{word} {proposalRef(cur.p.number, cur.p.rev)}</b> <span className="small muted">issued {dateLabel(cur.p.issuedAt.slice(0, 10))}{cur.p.issuerName ? ` by ${cur.p.issuerName}` : ""} · estimates checked {dateLabel(cur.p.issuedAt.slice(0, 10))}, recheck after {dateLabel(cur.p.checkBy)}</span></div>
@@ -1588,7 +1589,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   const quick = isQuickFix(project);
   const word = quick ? "Quote" : "Proposal";
   const mayQuote = quick && me.operator && canWrite && !currentDecision(all).decision;
-  if (!items.length) return <>{mayQuote && <QuoteForm path={path} cur={cur} />}<ProposalStripMaybe all={all} docs={docs} path={path} project={project} decider={decider} /></>;
+  if (!items.length) return <>{mayQuote && <QuoteForm path={path} cur={cur} />}<GrowFix all={all} path={path} project={project} /><ProposalStripMaybe all={all} docs={docs} path={path} project={project} decider={decider} /></>;
   // After a decision, the other options can still be chosen instead, but quietly. Choosing one changes
   // the decision: the one in force is replaced and stays on record. Once the handover is accepted the
   // work is finished, and its decision stays
@@ -1689,6 +1690,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
       <ProposalStrip all={all} docs={docs} path={path} project={project} decider={decider} />
       {/* neon1 writes and issues a quick fix's quote here, until the client approves it */}
       {mayQuote && <QuoteForm path={path} cur={cur} option={items.find((o) => o.status === "draft" || o.status === "proposed")} />}
+      <GrowFix all={all} path={path} project={project} />
       {/* The one thing that stands between a decision maker and Approve, said before they press it */}
       {!signed && decider && !decided && items.some((o) => o.status === "proposed") && <AgreementNeeded />}
       <div className="options">
@@ -1877,6 +1879,53 @@ function ProposalStripMaybe(props: { all: Item[]; docs: DocumentRecord[]; path: 
 
 
 /**
+ * Grow into a project, for neon1 on an open quick fix that turned out bigger. It stays the same project
+ * (key, quote, signature, hours, history) and takes a type, its lanes, and the full proposal. The approved
+ * quote holds until the client approves a revised proposal
+ */
+function GrowFix({ all, path, project }: { all: Item[]; path: string; project: Project }) {
+  const { org, canWrite } = useOrg();
+  const me = useSession();
+  const toast = useToast();
+  const refresh = useRefresh(org.id);
+  const [busy, run] = useSubmit();
+  const [open, setOpen] = useState(false);
+  const [type, setType] = useState<string>("tech_support");
+  const [note, setNote] = useState("");
+  if (!me.operator || !canWrite || growRefusal(project, all, stagesFor(org, project))) return null;
+  const decided = Boolean(currentDecision(all).decision);
+  const grow = () => run(async () => {
+    try {
+      await api(`${path}/grow`, { method: "POST", body: { version: project.version, type, note } });
+      toast(decided ? "Now a project. Revise terms on the quote and issue r2 for the client to approve." : "Now a project. Add options and issue the proposal.");
+      setOpen(false);
+    } catch (e) {
+      toast(problem(e));
+    }
+    refresh();
+  });
+  return (
+    <div className="small muted grow-fix" style={{ margin: "0 0 var(--sp-3)" }}>
+      Bigger than a quick fix? <button type="button" className="linkish" onClick={() => setOpen(true)}>Grow into a project</button>
+      <Dialog open={open} onClose={() => setOpen(false)} label="Grow into a project">
+        <h2>Grow {project.key} into a project?</h2>
+        <p className="small muted">{project.key} keeps its quote, signature, hours, and history, and gets a full proposal with no hour cap. {decided ? "The approved quote holds until the client approves a revised one." : "The client approves the proposal you issue."}</p>
+        <label htmlFor="grow-type">Type</label>
+        <select id="grow-type" value={type} onChange={(e) => setType(e.target.value)}>
+          {SERVICE_TYPES.map((t) => <option key={t} value={t}>{templateById(t).name}</option>)}
+        </select>
+        <label htmlFor="grow-note">Why (optional)</label>
+        <textarea id="grow-note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} placeholder="e.g. the print server has to be replaced" />
+        <div className="actions">
+          <button className="btn btn-primary" disabled={busy} onClick={() => void grow()}>{busy ? "Growing…" : "Grow into a project"}</button>
+          <button className="btn btn-ghost" onClick={() => setOpen(false)}>Cancel</button>
+        </div>
+      </Dialog>
+    </div>
+  );
+}
+
+/**
  * Quote and issue, for neon1 on a quick fix: what the fix is, and its price as hours at a rate (never
  * billed past the high end) or a fixed amount, with nothing up front. One press writes the quote onto
  * the project's one option and issues the revision the client approves from. Once issued it folds to a
@@ -1911,7 +1960,7 @@ function QuoteForm({ path, cur, option }: { path: string; cur?: ReturnType<typeo
     : !(num(rate)! > 0) ? "Give the hourly rate."
     : !(num(high)! > 0) || !(num(low)! > 0) ? "Give the fewest and the most hours."
     : num(low)! > num(high)! ? "The fewest hours can't be more than the most."
-    : num(high)! > QUICK_FIX_MAX_HOURS ? `A quick fix is up to ${QUICK_FIX_MAX_HOURS} hours. For more, start a project with a full proposal.`
+    : num(high)! > QUICK_FIX_MAX_HOURS ? `A quick fix is up to ${QUICK_FIX_MAX_HOURS} hours. For more, grow it into a project.`
     : undefined;
   // The price as the client will read it, worked out the way the API will write it
   const preview = problemText ? undefined : priceOf(quoteFields(q));

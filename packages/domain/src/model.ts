@@ -442,6 +442,9 @@ export const Project = z.object({
   payNotice: ContractEvent.extend({ invoices: z.array(id).max(100) }).optional(),
   endNotice: ContractEvent.optional(),
   ended: ContractEvent.extend({ reason: z.enum(["notice", "waiting", "other"]) }).optional(),
+  // A quick fix that grew into a full project: who grew it, when, and the template it was. Its key, items,
+  // quote, signature, hours, and history stay; only its type and screens change
+  grew: ContractEvent.extend({ from: z.string().max(40) }).optional(),
   ...versioned,
 });
 export type Project = z.infer<typeof Project>;

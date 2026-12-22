@@ -5,8 +5,8 @@
 
 
 import { KIND_LAYER, StarterKind, type Blueprint, type ItemKind, type Layer, type Stage, type Step, type Tenant, type Workflow } from "./model.ts";
-import { stepOf } from "./model.ts";
-import { TEMPLATES, type TemplateItem } from "./defaults.ts";
+import { isClosed, stepOf, type Project } from "./model.ts";
+import { TEMPLATES, isQuickFix, type TemplateItem } from "./defaults.ts";
 import { BUILT_IN_WORKFLOWS, CORE, ESTABLISHED, FULL, QUICK_LIST, flowOf, isBuiltIn } from "./workflows.ts";
 
 
@@ -300,4 +300,19 @@ export function starterItems(t: Pick<Tenant, "stages" | "workflows" | "scheme" |
   const at = new Map(flow.stages.map((s, i) => [s.id, i]));
   const mine = [...own].sort((a, b) => (at.get(a.lane) ?? 99) - (at.get(b.lane) ?? 99)).map((s): TemplateItem => ({ kind: s.kind, title: s.title, ...(s.fields ? { fields: s.fields } : {}) }));
   return [...mine, ...items.filter((i) => !STARTER_KINDS.includes(i.kind))];
+}
+
+
+/**
+ * Why a quick fix can't grow into a full project now, in words, or undefined when it can. It grows in
+ * place: same key, items, quote, signature, hours, and history. A finished, closed, ended, or archived
+ * one doesn't: more work after the fix is accepted is a new project
+ */
+export function growRefusal(p: Pick<Project, "template" | "stageId" | "archived" | "ended">, items: readonly { kind: string; fields: Record<string, unknown> }[], stages: readonly Stage[]): string | undefined {
+  if (!isQuickFix(p)) return "Only a quick fix grows into a project.";
+  if (p.archived) return "This quick fix is archived. Unarchive it first.";
+  if (p.ended) return "This quick fix has ended. Start a new project for more work.";
+  if (isClosed(stages, p.stageId)) return "This quick fix is closed. Start a new project for more work.";
+  if (items.some((i) => i.kind === "handoff" && i.fields.accepted)) return "The client accepted the fix. Start a new project for more work.";
+  return undefined;
 }

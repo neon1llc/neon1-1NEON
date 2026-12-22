@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -189,6 +189,37 @@ export function projectRoutes(app: App, k: Kit) {
       ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.updated", target: p.id, ...record })] : []),
       ...(limits?.lines ?? []).map((summary) => repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.limit_changed", target: p.id, summary: `${p.key}: ${summary}` })),
       ...(named ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.decider_changed", target: p.id, summary: `${p.key} decision maker: ${named}` })] : []),
+    ]);
+    return c.json(next);
+  });
+
+  /**
+   * Grow a quick fix into a full project, in place: neon1 only. The key, items, the issued quote, an
+   * approval and its signature, hours, invoices, and history all stay. The project takes the chosen type
+   * (so its lanes and guidance), the card lands in the lane for the same step, and the hour cap and
+   * quick-fix screens go. Money changes only when the client approves a revised proposal, which replaces
+   * the quote's decision and counts what was already invoiced on it
+   */
+  app.post("/t/:tid/projects/:pid/grow", async (c) => {
+    need(c, "write");
+    if (!who(c).actor.operator) fail(403, "neon1_only", "neon1 grows a quick fix into a project.");
+    const p = await project(c);
+    const input = await body(c, GrowProjectInput);
+    if (input.version !== p.version) fail(409, "conflict", "This project changed since you opened it. Review it again.", p);
+    const org = c.get("tenant");
+    const was = stagesFor(org, p);
+    const why = growRefusal(p, await repo.listItems(p.tenantId, p.id), was);
+    if (why) fail(409, "cannot_grow", why);
+    const ts = now();
+    const by = actorId(c);
+    const u = who(c).user;
+    const next: Project = { ...p, template: input.type, grew: { at: ts, by, name: u.name || u.email, note: input.note, from: p.template }, version: p.version + 1, updatedAt: ts, updatedBy: by };
+    const to = placeIn(stagesFor(org, next), was.find((s) => s.id === p.stageId));
+    if (to.id !== p.stageId) Object.assign(next, { stageId: to.id, stageEnteredAt: ts });
+    const type = templateById(input.type)?.name ?? input.type;
+    await repo.table.write([
+      repo.projectOp(next, { version: p.version }),
+      repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "project.grown", target: p.id, summary: `${p.key} grew from a quick fix into a ${type} project. The approved quote stays in force until a revised proposal is approved${input.note ? `. ${input.note}` : ""}` }, ts),
     ]);
     return c.json(next);
   });

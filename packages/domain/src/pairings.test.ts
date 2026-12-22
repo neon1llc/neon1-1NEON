@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "./defaults.ts";
-import { SERVICE_TYPES, guideFor, issuedGuide, linesOf, serviceOf, stagesFor, startersBy } from "./pairings.ts";
+import { SERVICE_TYPES, growRefusal, guideFor, issuedGuide, linesOf, serviceOf, stagesFor, startersBy } from "./pairings.ts";
 import { BUILT_IN_WORKFLOWS, CORE, FULL, QUICK_LIST } from "./workflows.ts";
 import { DEFAULT_STAGES } from "./defaults.ts";
 import { stepOf, type Workflow } from "./model.ts";
@@ -98,5 +98,22 @@ describe("an organization's own", () => {
     const lanes = stagesFor({ stages }, { template: "custom_software" });
     expect(lanes.find((s) => s.id === "build")!.exit).toBe("Shipped to staging");
     expect(lanes.find((s) => s.id === "verify")!.exit).toBe("The people who'll use it finish real work without a workaround");
+  });
+});
+
+
+describe("a quick fix grows into a project", () => {
+  const stages = BUILT_IN_WORKFLOWS.find((w) => w.id === CORE)!.stages;
+  const open = stages.find((s) => !s.hidden && stepOf(s) !== "closed")!.id;
+  const closed = stages.find((s) => stepOf(s) === "closed")!.id;
+  const fix = { template: "quick_fix", stageId: open, archived: false };
+  it("only from an open, unaccepted quick fix", () => {
+    expect(growRefusal(fix, [], stages)).toBeUndefined();
+    expect(growRefusal({ ...fix, template: "tech_support" }, [], stages)).toMatch(/Only a quick fix/);
+    expect(growRefusal({ ...fix, archived: true }, [], stages)).toMatch(/archived/);
+    expect(growRefusal({ ...fix, stageId: closed }, [], stages)).toMatch(/closed/);
+    expect(growRefusal({ ...fix, ended: { at: "2027-01-01T00:00:00.000Z", by: "u", name: "n", note: "", reason: "other" } }, [], stages)).toMatch(/ended/);
+    expect(growRefusal(fix, [{ kind: "handoff", fields: { accepted: { by: "u" } } }], stages)).toMatch(/accepted the fix/);
+    expect(growRefusal(fix, [{ kind: "handoff", fields: {} }], stages)).toBeUndefined();
   });
 });

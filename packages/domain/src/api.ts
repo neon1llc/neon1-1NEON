@@ -7,6 +7,7 @@ import { z } from "zod";
 import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectPerson, ProjectRole, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
 import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, ViewVisibility, datesProblem, partDatesProblem } from "./work.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
+import { SERVICE_TYPES } from "./pairings.ts";
 import { isTimeZone } from "./timing.ts";
 
 
@@ -140,6 +141,14 @@ export const UpdateProjectInput = z.object({
   flags: z.array(z.enum(["pii", "phi", "payment"])).max(3).optional(),
 });
 
+
+// neon1 grows a quick fix into a full project of a type, with a note on why; nothing else changes until the client approves a revised proposal
+export const GrowProjectInput = z.object({
+  version: z.number().int(),
+  type: z.enum(SERVICE_TYPES),
+  note: z.string().trim().max(1000).default(""),
+});
+export type GrowProjectInput = z.infer<typeof GrowProjectInput>;
 
 /** Settings saves every workflow and the scheme at once. Established's lanes are stored as the organization's stages */
 export const SaveWorkflowsInput = z.object({

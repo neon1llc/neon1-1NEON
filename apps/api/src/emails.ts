@@ -125,7 +125,7 @@ const LABELS: Record<string, string> = {
   "project.handed_over": "Work handed over", "project.waiting": "Waiting on you", "project.waiting_cleared": "No longer waiting on you", "project.paused": "Work paused", "project.resumed": "Work resumed", "project.ended": "Project ended",
   "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed",
   "project.moved": "Project moved", "project.created": "Project created", "project.trashed": "Project moved to Trash", "project.updated": "Project updated",
-  "project.decider_changed": "Decision maker changed", "org.stages": "Stages changed", "org.profile": "Profile changed", "org.created": "Organization created",
+  "project.decider_changed": "Decision maker changed", "project.grown": "Quick fix grew into a project", "org.stages": "Stages changed", "org.profile": "Profile changed", "org.created": "Organization created",
   "comment.created": "New comment", "request.assessment": "Assessment requested", "request.call": "Call requested",
   "calendar.created": "Calendar event added", "calendar.updated": "Calendar event changed", "calendar.deleted": "Calendar event removed",
 };
