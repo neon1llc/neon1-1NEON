@@ -2,7 +2,7 @@
 // tenant-scoped lookups and guards that several features share.
 
 
-import { canNameDecider, deciderIds, dollars, isOwnOrg, fileState, type PersonInput, type Project } from "@1neon/domain";
+import { canNameDecider, deciderIds, dollars, holdsLimit, isOwnOrg, fileState, type PersonInput, type Project } from "@1neon/domain";
 import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
 import type { Config } from "../config.ts";
@@ -92,7 +92,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
   /**
    * Resolve the people a save sends against those the project has: a limit that is new, changed or taken away
    * is the decision maker's to give, so it needs a confirmed client admin or a named decision maker, and only a
-   * sponsor or stakeholder (never neon1) can hold one. Returns the people to store, with whoever set each limit,
+   * sponsor, stakeholder, or tech contact (never neon1) can hold one. Returns the people to store, with whoever set each limit,
    * and one audit line per change ("Renata let Imelda approve up to $5,000")
    */
   async function limitChange(c: Context<Env>, before: Project["people"], sent: PersonInput[]) {
@@ -106,7 +106,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
       // Keeping what they have: a sent limit that matches, nothing sent, or a role that no longer carries one
       const next = x.approveUpTo === undefined ? (sameRole ? was?.approveUpTo : undefined) : x.approveUpTo ?? undefined;
       const changed = next !== was?.approveUpTo;
-      if (next !== undefined && x.role !== "sponsor" && x.role !== "stakeholder") fail(400, "invalid", "Only a sponsor or stakeholder can be given an approval limit.");
+      if (next !== undefined && !holdsLimit(x.role)) fail(400, "invalid", "Only a sponsor, stakeholder, or tech contact can be given an approval limit.");
       if (changed && !checked) {
         const own = isOwnOrg(c.get("tenant").slug);
         const named = before.some((b) => b.userId === actor.userId && b.role === "decision_maker");

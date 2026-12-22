@@ -90,13 +90,17 @@ export function canApprove(
   const main = decider(actor, access, people, ownOrg);
   if (main.ok) return main;
   // A change or purchase with a dollar amount may also be approved by someone the decision maker gave a limit
-  // to: a sponsor or stakeholder, up to that amount. Options, the decision, and the handover never are
+  // to: a sponsor, stakeholder, or tech contact, up to that amount. Options, the decision, and the handover never are
   return withinLimit(actor, people, amount) ? { ok: true } : main;
 }
 
-/** The dollar limit a person holds on this project, if any: only a sponsor or stakeholder can hold one, and never neon1 */
+/** The roles that can hold a dollar limit: the client's sponsor, stakeholder, or tech contact. Never the decision maker
+ * (who approves anything), the observer, or neon1's engineer */
+export const holdsLimit = (role: string) => role === "sponsor" || role === "stakeholder" || role === "tech_contact";
+
+/** The dollar limit a person holds on this project, if any: only a sponsor, stakeholder, or tech contact can hold one, and never neon1 */
 export function limitOf(people: readonly { userId: string; role: string; approveUpTo?: number }[], userId: string): number | undefined {
-  const p = people.find((x) => x.userId === userId && (x.role === "sponsor" || x.role === "stakeholder") && x.approveUpTo);
+  const p = people.find((x) => x.userId === userId && holdsLimit(x.role) && x.approveUpTo);
   return p?.approveUpTo;
 }
 

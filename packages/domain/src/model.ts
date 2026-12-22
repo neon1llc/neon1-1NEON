@@ -394,7 +394,7 @@ export const ProjectRole = z.enum([
 ]);
 export type ProjectRole = z.infer<typeof ProjectRole>;
 
-/** A person on a project. A sponsor or stakeholder may carry `approveUpTo` (whole dollars): the decision
+/** A person on a project. A sponsor, stakeholder, or tech contact may carry `approveUpTo` (whole dollars): the decision
  * maker's own call to let them initial changes and agree purchases up to that amount. `limitBy` is the
  * name of whoever set it, kept so every approval under it shows whose authority it rests on */
 export const ProjectPerson = z.object({ userId: id, role: ProjectRole, approveUpTo: z.number().int().min(1).max(10_000_000).optional(), limitBy: z.string().max(80).optional() });

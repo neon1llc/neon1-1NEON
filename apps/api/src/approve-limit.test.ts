@@ -1,4 +1,4 @@
-// apps/api/src/approve-limit.test.ts - A decision maker lets a sponsor or stakeholder approve changes and purchases up to a dollar limit.
+// apps/api/src/approve-limit.test.ts - A decision maker lets a sponsor, stakeholder, or tech contact approve changes and purchases up to a dollar limit.
 
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -87,7 +87,7 @@ describe("approve up to a dollar limit", () => {
     expect(audit.some((t) => /took away/.test(t))).toBe(true);
   });
 
-  it("holds a limit only for a sponsor or stakeholder", async () => {
+  it("holds a limit only where a role can carry one", async () => {
     const p = (await call(s.raj.email, "GET", project)).json.project;
     const people = [{ userId: s.dana.id, role: "observer", approveUpTo: 1000 }];
     expect((await call(s.raj.email, "PATCH", project, { version: p.version, people })).status).toBe(400);
