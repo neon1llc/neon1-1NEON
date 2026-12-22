@@ -43,6 +43,7 @@ function value(v: unknown): string {
   if (v === undefined || v === null || v === "") return "none";
   if (typeof v === "boolean") return v ? "yes" : "no";
   if (typeof v === "number") return String(v);
+  if (typeof v === "string" && /^[a-z0-9]{18,}$/.test(v)) return "a linked item";
   if (typeof v === "string") return /^\d{4}-\d{2}-\d{2}$/.test(v) ? dayWords(v) : quote(v, 40);
   if (Array.isArray(v)) return `${v.length} ${v.length === 1 ? "entry" : "entries"}`;
   return "set";

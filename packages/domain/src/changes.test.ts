@@ -127,3 +127,11 @@ describe("changesOutsidePrice()", () => {
     expect(changesOutsidePrice([decision, later, change] as never)).toHaveLength(0);
   });
 });
+
+describe("opaque ids", () => {
+  it("never shows a raw id for a link field", () => {
+    const base = { title: "r", status: "open", kind: "risk" } as never;
+    const out = itemChanges(base, { ...(base as object), fields: { became: "i01madcgsbc6szqndxxanm8" } } as never, (() => "") as never);
+    expect(out.join(" ")).toContain("became none → a linked item");
+  });
+});
