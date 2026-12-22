@@ -8,6 +8,7 @@ import { portalCss } from "./portal-css.ts";
 
 const css = portalCss;
 const sentinel = readFileSync(join(__dirname, "sentinel.css"), "utf8");
+const shared = readFileSync(join(__dirname, "../../../../layout/site/shared/neon1.css"), "utf8");
 
 describe("type and spacing scales", () => {
   // The base scale belongs to neon1.tech's shared/neon1.css; this stylesheet may only use its steps and add portal-level ones
@@ -33,8 +34,9 @@ describe("type and spacing scales", () => {
 });
 
 describe("page content", () => {
-  it("is centered, with the gutter either side on top of its 1280px, so a wide screen leaves equal space and 1440 has 28px each", () => {
-    expect(css).toMatch(/\.content \{[^}]*max-width: calc\(1280px \+ 2 \* var\(--gut\)\); width: 100%; margin-inline: auto;/);
+  it("is centered, with the gutter either side on top of the shared page width (1280px, stepping up with the desktop scale), so a wide screen leaves equal space", () => {
+    expect(css).toMatch(/\.content \{[^}]*max-width: calc\(var\(--page-max\) \+ 2 \* var\(--gut\)\); width: 100%; margin-inline: auto;/);
+    expect(shared).toMatch(/--page-max-base: 1280px;/);
   });
 });
 
@@ -117,7 +119,7 @@ describe("focus and touch", () => {
 
 describe("the menu's two marks", () => {
   it("paint one size of ink, with the rings drawn 64/60 larger than the ink they paint", () => {
-    expect(css).toMatch(/:root \{ --mark-ink: 30px; \}/);
+    expect(css).toMatch(/:root \{ --mark-ink: round\(calc\(30px \* var\(--view-k\)\), 2px\); \}/);
     expect(css).toMatch(/\.side \.ico\.mark, \.top-brand \.mark-box \{ width: var\(--mark-ink\); height: var\(--mark-ink\); \}/);
     expect(css).toMatch(/\.side \.ico\.mark svg, \.top-brand svg \{ width: calc\(var\(--mark-ink\) \* 64 \/ 60\); height: calc\(var\(--mark-ink\) \* 64 \/ 60\); margin: calc\(\(var\(--mark-ink\) - var\(--mark-ink\) \* 64 \/ 60\) \/ 2\); \}/);
   });
@@ -133,7 +135,7 @@ describe("Sentinel stays plain on the sample project", () => {
 describe("touch targets", () => {
   // The design standard asks 44 by 44 for primary controls on a touch screen
   it("grows buttons and fields to 44px under a coarse pointer", () => {
-    expect(css).toMatch(/--hit: 44px;/);
+    expect(shared).toMatch(/--hit: 44px;/);
     expect(css).toMatch(/@media \(pointer: coarse\) \{\n  \.btn, \.btn\.btn-sm \{ min-height: var\(--hit\); \}/);
     expect(css).toMatch(/\n  \.chip \{ min-height: var\(--hit\); \}/);
   });
@@ -226,7 +228,11 @@ describe("the still page on an iPhone", () => {
 
 describe("the desktop root size", () => {
   it("steps up once, on the root, only for a wide screen with a mouse", () => {
-    expect(css).toMatch(/@media \(min-width: 1200px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ font-size: 106\.6667%; \} \}/);
+    expect(css).toMatch(/:root \{ font-size: calc\(100% \* var\(--view-k\)\); \}/);
+    // the steps themselves (1, 1.0667 from 1200, 1.1667 from 1600, 1.25 from 1900) are the shared tokens, mouse only
+    expect(shared).toMatch(/@media \(min-width: 1200px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.0667; \} \}/);
+    expect(shared).toMatch(/min-width: 1600px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.1667; \} \}/);
+    expect(shared).toMatch(/min-width: 1900px\) and \(hover: hover\) and \(pointer: fine\) \{ :root \{ --view-k: 1\.25; \} \}/);
     expect(css.match(/:root \{ font-size:/g)).toHaveLength(1);
   });
 });
