@@ -106,7 +106,12 @@ export function clockRoutes(app: App, k: Kit) {
     // The passes run once for each day the clock crosses, then at the new time, as the daily schedule would have:
     // a reminder that leads to a suspension a week later needs the days between (a week at a time past 120 days)
     // The request has about 29 seconds, so the days between stop after 15 and the passes then run at the new time
-    const days = Math.floor(step / 86_400_000);
+    // The first move only puts the organization on its scenario's calendar: nothing happened in the days it skips,
+    // so they get no passes, and its activity is marked at the new time (sign-up was stamped in real time, which the
+    // inactivity passes would otherwise read as weeks of silence and start deleting a free account)
+    const first = was === 0;
+    if (first) await k.repo.table.write([{ put: { PK: `T#${t.id}`, SK: "ACTIVE", at: new Date(base + offsetMs).toISOString() }, guard: { always: true } }]);
+    const days = first ? 0 : Math.floor(step / 86_400_000);
     const stride = days > 120 ? 7 : 1;
     let ran: Awaited<ReturnType<typeof runPasses>> | undefined;
     let crossed = 0;

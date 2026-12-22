@@ -60,6 +60,15 @@ describe("test clock", () => {
     expect(((await (await call("GET")).json()) as { offsetMs: number }).offsetMs).toBe(3 * 86_400_000);
   });
 
+  it("puts an organization on its calendar with its first move: activity marked then, and no passes for the days skipped", async () => {
+    const { call, rows } = build({});
+    const r = (await (await call("POST", { advance: "76d" })).json()) as { now: string; days: number };
+    expect(r.days).toBe(0);
+    expect(rows.get("T#t1|ACTIVE")?.at).toBe(r.now);
+    // Later moves cross their days
+    expect(((await (await call("POST", { advance: "2d" })).json()) as { days: number }).days).toBe(2);
+  });
+
   it("isn't there for an organization that isn't a test one, or a session that isn't a machine's", async () => {
     expect((await build({ test: false }).call("GET")).status).toBe(404);
     expect((await build({ machine: false }).call("GET")).status).toBe(404);
