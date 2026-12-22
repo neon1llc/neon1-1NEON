@@ -14,6 +14,8 @@ on:
 # Read-only token; CI never writes to the repo
 permissions:
   contents: read
+  # The shared @neon1llc packages install from GitHub Packages
+  packages: read
 
 # A newer push to a branch or pull request replaces its older checks, except on dev, where several people push
 # close together: a started run finishes, and the newest waiting commit runs next. Nothing here deploys
@@ -69,6 +71,8 @@ jobs:
 
       # Exact lockfile install, then typecheck, tests, and production builds of API and web
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run api:doc:check
       - run: npm run check
 
@@ -85,6 +89,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build --workspace @1neon/web
       - run: node scripts/web-build-budget.mjs
 
@@ -116,6 +122,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build --workspace @1neon/web
       - name: Check portal accessibility
         run: node a11y/portal.mjs --roles "${{ matrix.role }}" --themes sentinel-light,matrix-dark --viewports "${{ matrix.viewport }}"
@@ -149,6 +157,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build --workspace @1neon/web
       - run: node a11y/journeys.mjs
 
@@ -160,6 +170,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # The shared @neon1llc packages install from GitHub Packages
+      packages: read
       actions: read
     outputs:
       skip: ${{ steps.proof.outputs.skip }}
@@ -217,6 +229,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run layout:build
       # Browsers in the image need a home folder the job's user owns
       - run: ${{ matrix.run }}
@@ -268,6 +282,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # The shared @neon1llc packages install from GitHub Packages
+      packages: read
       actions: read
     outputs:
       skip: ${{ steps.proof.outputs.skip }}
@@ -318,6 +334,8 @@ jobs:
 
       # The web build; Chromium comes with the container image
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build --workspace @1neon/web
       - run: npm run walkthroughs
         env:

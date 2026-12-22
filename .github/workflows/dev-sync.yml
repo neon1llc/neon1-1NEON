@@ -59,3 +59,5 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      # dev.yml installs the shared @neon1llc packages
+      packages: read

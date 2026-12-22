@@ -26,6 +26,8 @@ on:
 # Read-only by default; the release and dev jobs add what they need
 permissions:
   contents: read
+  # The shared @neon1llc packages install from GitHub Packages
+  packages: read
 
 # Where the app ships: the app bucket, the neon1.tech distribution, and the function name prefix
 env:
@@ -66,6 +68,8 @@ jobs:
       # Exact lockfile install, then typecheck, tests (including the API and domain contract tests),
       # and the production builds, which stamp the API with this commit
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run check
 
       # The same Terraform checks as CI, with no AWS access
@@ -115,6 +119,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # The shared @neon1llc packages install from GitHub Packages
+      packages: read
       actions: read
     outputs:
       skip: ${{ steps.proof.outputs.skip }}
@@ -161,6 +167,8 @@ jobs:
 
       # The web build; Chromium comes with the container image
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build --workspace @1neon/web
       - run: npm run walkthroughs
         env:
@@ -205,6 +213,8 @@ jobs:
     permissions:
       contents: write
       id-token: write
+      # dev.yml installs the shared @neon1llc packages
+      packages: read
 
   # ---- Release: one job, so one lock covers Terraform and the app together ----
 
