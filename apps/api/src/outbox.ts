@@ -36,6 +36,8 @@ const OUTBOX = "OUTBOX";
 const DELIVERY = "OUTBOX#DELIVERY";
 // Retry schedule after each failed pass, then the row is marked failed for an operator to look at
 const BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 3 * 60 * 60_000];
+// The most rows the worker reads in one pass; the rest wait for the next
+const PAGE = 500;
 // A claimed row is left alone by other workers for this long
 const LEASE_MS = 60_000;
 // One provider call may take this long before it counts as a failed attempt
@@ -137,13 +139,20 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
   const deadline = opts.deadline ?? Date.now() + (opts.budgetMs ?? 9_000);
   const clock: Clock = { deadline, soft: deadline - (opts.reserveMs ?? RESERVE_MS) };
   const io = <T>(p: Promise<T>) => beforeDeadline(p, clock.deadline);
-  const all = await io(d.repo.table.query(OUTBOX));
+  // Never the whole partition: it holds every queued row, and reading it for each write (inline mode) or
+  // each minute (the worker) cost millions of read units a night once a backlog built up. Rows just written
+  // are fetched by key; the worker reads one bounded page, oldest first, and takes what is due from it
+  if (opts.ids && opts.ids.length === 0) return { processed: 0, sent: 0, retrying: 0, failed: 0, pending: 0, oldestAgeSec: 0, deferred: 0, possibleDuplicates: 0 };
+  const all = opts.ids
+    ? (await io(Promise.all(opts.ids.map((id) => d.repo.table.get(OUTBOX, id))))).filter((r): r is Row => !!r)
+    : await io(d.repo.table.query(OUTBOX, "", { limit: PAGE }));
   const pending = all.filter((r) => r.state === "pending");
   const due = pending
     .filter((r) => (opts.ids ? opts.ids.includes(r.SK) : Date.parse(String(r.nextAt)) <= Date.now() && !(typeof r.leaseUntil === "string" && Date.parse(r.leaseUntil) > Date.now())))
     .sort((a, b) => String(a.nextAt).localeCompare(String(b.nextAt)))
     .slice(0, opts.max ?? 25);
   const out: DrainResult = { processed: 0, sent: 0, retrying: 0, failed: 0, pending: pending.length, oldestAgeSec: ageOf(pending), deferred: 0, possibleDuplicates: 0 };
+  let finished = 0;
   try {
     for (const row of due) {
       if (Date.now() >= clock.soft) break;
@@ -162,6 +171,7 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
       if (result.open === 0 && result.deferred === 0) {
         // Everything accepted or given up: the row is done
         await io(d.repo.table.write([{ delete: { PK: OUTBOX, SK: row.SK }, guard: { version: claimed.version } }])).catch(ignoreConflict);
+        finished++;
         continue;
       }
       if (result.open === 0) {
@@ -187,15 +197,8 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
     console.error(JSON.stringify({ level: "error", message: "outbox pass hit its deadline" }));
     return out;
   }
-  // Queue health for logs and alarms: how many wait, and how old the oldest is. Read again only when
-  // there's time; otherwise the counts from the start of the pass stand
-  if (Date.now() < clock.soft) {
-    const left = (await io(d.repo.table.query(OUTBOX)).catch(() => undefined))?.filter((r) => r.state === "pending");
-    if (left) {
-      out.pending = left.length;
-      out.oldestAgeSec = ageOf(left);
-    }
-  }
+  // Queue health for logs and alarms: the page read at the start, less the rows this pass finished
+  out.pending = Math.max(0, pending.length - finished);
   return out;
 }
 

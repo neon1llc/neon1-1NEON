@@ -353,3 +353,29 @@ describe("one deadline per pass", () => {
     expect(await table.query("OUTBOX")).toHaveLength(0);
   });
 });
+
+
+describe("read budget", () => {
+  it("never reads the whole outbox: a write drains its own rows by key, and a worker pass reads one bounded page", async () => {
+    const table = new MemoryTable();
+    const repo = new Repo(table);
+    // A backlog of rows that are not due for a day
+    const later = new Date(Date.now() + 86_400_000).toISOString();
+    for (let n = 0; n < 2_000; n++) {
+      const op = outboxOp(`b${String(n).padStart(5, "0")}`, { kind: "chat-owner", tenantId: "t0", at: later });
+      if ("put" in op) op.put.nextAt = later;
+      await table.write([op]);
+    }
+    const read = { rows: 0 };
+    const query = table.query.bind(table);
+    table.query = async (...a: Parameters<typeof query>) => { const r = await query(...a); read.rows += r.length; return r; };
+    const deps = { repo, mailer: new MemoryMailer(), texter: new MemoryTexter(), cfg } as unknown as Parameters<typeof drainOutbox>[0];
+    // Inline: nothing queued, or a few rows by id, reads no partition
+    await drainOutbox(deps, { ids: [] });
+    await drainOutbox(deps, { ids: ["b00001"] });
+    expect(read.rows).toBe(0);
+    // Worker: one page, not 2,000 rows, however long the backlog
+    await drainOutbox(deps, {});
+    expect(read.rows).toBeLessThanOrEqual(500);
+  });
+});
