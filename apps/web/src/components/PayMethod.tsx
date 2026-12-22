@@ -9,7 +9,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
+import { read } from "../lib/reads.ts";
 import { Markdown } from "./Markdown.tsx";
+import { Loading, Problem } from "./Reads.tsx";
 import { useOrg, useSession } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
 
@@ -24,7 +26,7 @@ type MethodResponse = {
 /** The saved method as the API gives it, shared by every place that shows it */
 export function usePayMethod() {
   const { org } = useOrg();
-  return useQuery({ queryKey: ["payMethod", org.id], queryFn: () => api<MethodResponse>(`/t/${org.id}/billing/method`) });
+  return useQuery({ queryKey: ["payMethod", org.id], queryFn: () => read<MethodResponse>(`/t/${org.id}/billing/method`, { authorization: "object" }) });
 }
 
 /**
@@ -71,7 +73,9 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
   const [removing, setRemoving] = useState(false);
   useSavedReturn();
   const admin = access === "admin" && !me.operator;
-  if (!q.data) return null;
+  // The card is why Approve is disabled, so a wait or a failure says so instead of leaving the button unexplained
+  if (q.isError && !q.data) return <section className="card stack-tight pay-method" id={id}><Problem error={q.error} reads={[q]} compact /></section>;
+  if (!q.data) return <section className="card stack-tight pay-method" id={id} aria-busy="true"><Loading what="Checking for a saved card…" /></section>;
   const { method, authorization, online, required } = q.data;
   if (!required) return null;
 
@@ -120,6 +124,7 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
       ) : (
         <p className="small muted">{admin ? "None saved." : `None saved. An admin of ${org.name} saves one.`}</p>
       )}
+      {!online && <p className="small muted">Card saving is paused. Try again later.</p>}
       {admin && online && (open ? (
         <form className="stack-tight" onSubmit={(e) => { e.preventDefault(); if (agreed && !busy) void save(); }}>
           <div className="pay-auth small"><Markdown source={authorization.text} /></div>
