@@ -10,4 +10,21 @@ before a deletion brings the deleted account back, so redo deletions before anyo
    again as super: Delete in Clients, or in the client's Settings, citing the original request.
 4. Write the copied `PHONEHOLD` rows into the restored table, and check no queued `OUTBOX` row
    belongs to a deleted account.
-5. Point the API at the restored table only after steps 3 and 4.
+5. Turn on what a restore leaves off: TTL on `ttl`, point-in-time recovery, deletion protection, and
+   the `Project`, `Environment`, and `ManagedBy` tags. A restore never carries these, or the table's
+   alarms and IAM policies.
+6. Point the API at the restored table only after steps 3 to 5. The API's permissions, its
+   `TABLE_NAME`, and the table alarms all name the old table, so this is a Terraform change.
+
+## Restoring documents
+
+The documents bucket keeps every overwritten or deleted version for 90 days. A key restored to a
+moment is its newest version written at or before it; a key whose newest event then was a delete
+marker stays deleted. Copy those versions into a new bucket, or over the live keys, never by
+deleting newer versions.
+
+## Rehearsing
+
+The [restore drill](restore-drill.md) runs this on dev: it restores the dev table and documents
+bucket to one moment in a throwaway table and bucket, checks them, reports what steps 2 to 5 would
+have to redo, and deletes both.

@@ -15,6 +15,9 @@ infra/**/.machine-auth.zip
 # Screenshots the walkthrough check leaves when a run fails
 walkthrough-failure-*.png
 
+# Reports the restore drill writes (docs/restore-drill.md)
+restore-drill-*.json
+
 # Pictures that differ from their baselines, left by npm run layout:pictures
 layout-pictures/
 layout/chaos-out/

@@ -38,7 +38,9 @@
     "cases": "tsx apps/api/src/cases/cli.ts replay",
     "cases:check": "tsx apps/api/src/cases/cli.ts check",
     "cases:render": "tsx apps/api/src/cases/cli.ts render",
-    "cases:seed": "tsx apps/api/src/cases/seed-dev.ts"
+    "cases:seed": "tsx apps/api/src/cases/seed-dev.ts",
+    "restore:drill": "node scripts/restore-drill.mjs",
+    "restore:drill:test": "node --test scripts/restore-drill/lib.test.mjs"
   },
   "devDependencies": {
     "axe-core": "4.14.1",
