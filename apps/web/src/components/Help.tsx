@@ -42,7 +42,7 @@ interface Guide {
 
 
 // The pages that have guidance; every signed-in route maps to one
-export type PageKey = "home" | "projects" | "project" | "newproject" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "clients" | "allsettings" | "needs" | "execute" | "observe" | "normalize";
+export type PageKey = "home" | "projects" | "project" | "newproject" | "people" | "files" | "settings" | "me" | "contact" | "all" | "proposal" | "invoice" | "agreement" | "clients" | "allsettings" | "needs" | "execute" | "observe" | "normalize" | "statusreport" | "closeout";
 
 
 // The words come from neon1-corpus (corpus/1neon/page-help.md) through scripts/help.mjs. The tours point at
@@ -64,6 +64,8 @@ export function pageKey(path: string): PageKey {
   if (/\/projects\/new$/.test(path)) return "newproject";
   if (/\/projects\/[^/]+\/proposal$/.test(path)) return "proposal";
   if (/\/projects\/[^/]+\/invoices\//.test(path)) return "invoice";
+  if (/\/projects\/[^/]+\/status-report$/.test(path)) return "statusreport";
+  if (/\/projects\/[^/]+\/closeout$/.test(path)) return "closeout";
   const tab = /\/projects\/[^/]+\/(needs|execute|execution|observe|observation|normalize|next)$/.exec(path)?.[1];
   if (tab) return tab === "execution" ? "execute" : tab === "observation" ? "observe" : tab === "next" ? "normalize" : (tab as PageKey);
   if (/\/projects\/[^/]+/.test(path)) return "project";
