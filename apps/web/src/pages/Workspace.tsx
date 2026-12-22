@@ -356,7 +356,7 @@ export function WorkspacePage() {
               <>
                 <h3 className="todo-when">Assigned to you</h3>
                 <ul className="todo">{mine.map((x) => row({ ...x, action: "do" }))}</ul>
-                {total > mine.length && <p className="small">{only ? <Link to={`${base}/projects/${only}/work?assignee=${me.user.id}`}>See all {total} in Work</Link> : <Link to="?needs=all">See all {total}</Link>}</p>}
+                {total > mine.length && (only || !(shown < n || showAll)) && <p className="small">{only ? <Link to={`${base}/projects/${only}/work?assignee=${me.user.id}`}>See all {total} in Work</Link> : <Link to="?needs=all">See all {total}</Link>}</p>}
               </>
             )}
             {groups.map((g) => (
