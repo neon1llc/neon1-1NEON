@@ -764,7 +764,12 @@ describe("12. quick fix commercial path", () => {
     const path = `/t/${s.acme.id}/projects/${made.json.id}`;
     const items = (await call(OP, "GET", path)).json.items as Item[];
     const { option } = (await call(OP, "POST", `${path}/quote`, HOURLY)).json;
+    // Approving a quick fix needs a saved card (autopay.test.ts); these cover the drafts neon1 issues
+    // when there's none at handover, so the card is removed again after approving
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, payMethod: { customer: "cus_x", id: "pm_x", kind: "card", brand: "visa", last4: "4242", by: s.raj.id, name: "Priya Raman", email: s.raj.email, at: new Date().toISOString(), edition: "1.0", hash: "0".repeat(64) }, version: t.version + 1 }, t.version);
     expect((await call(s.raj.email, "POST", `${path}/items/${option.id}/approve`, { version: option.version, signature: SIGN })).status).toBe(201);
+    expect((await call(s.raj.email, "DELETE", `/t/${s.acme.id}/billing/method`)).status).toBe(200);
     const list = async () => ((await call(OP, "GET", path)).json.items as Item[]).filter((i) => i.kind === "invoice");
     return { path, step: items.find((i) => i.kind === "handoff")!, list };
   }

@@ -12,6 +12,7 @@ import { viewerIp } from "../lib/edge.ts";
 import { keys, type Repo } from "../store/repo.ts";
 import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
+import { chargeable, chargeInvoice, issueInvoice } from "../charges.ts";
 
 
 // Edit markers last two minutes; the editor's browser renews them while the form is open
@@ -282,6 +283,8 @@ export function itemRoutes(app: App, k: Kit) {
     // A client signs neon1's service agreement (the current edition) before approving paid work
     const tenant = c.get("tenant");
     if (!isOwnOrg(tenant.slug) && !agreementCovers(tenant.agreements)) fail(409, "agreement_needed", `Sign neon1's service agreement (edition ${AGREEMENT_EDITION}) first. It covers every project, and you sign it once.`);
+    // A quick fix asks for nothing up front: it's charged to the saved card or bank account at handover, so one is saved first
+    if (isQuickFix(p) && !isOwnOrg(tenant.slug) && k.d.payments && !tenant.payMethod) fail(409, "pay_method_needed", "Save a card or bank account for your organization first. The quick fix is charged to it when you accept the handover, and nothing before.");
     const of = OptionFields.parse(option.fields);
     const neon1Buys = of.purchases.filter((x) => x.buyer === "neon1");
     const ts = now();
@@ -437,6 +440,25 @@ export function itemRoutes(app: App, k: Kit) {
     return c.json(next);
   });
 
+  /**
+   * A quick fix is done when its handover is accepted, so its final invoice is issued and charged to the
+   * saved card or bank account at once, as the client agreed when approving it. Without a saved method
+   * (or for any other project) the draft waits for neon1 as before. The acceptance stands whatever the charge does
+   */
+  async function billQuickFix(c: Context<Env>, p: Project, draft: Item, by: string) {
+    const t = c.get("tenant");
+    const today = todayIn(t.timeZone, nowFor(c));
+    const f = InvoiceFields.parse(draft.fields);
+    if (!isQuickFix(p) || f.type !== "final" || !chargeable(t, f.type, f.lines.reduce((n, l) => n + Math.round(l.qty * l.unitCents), 0) + f.taxCents, today)) return undefined;
+    try {
+      const issued = await issueInvoice(k, t, p, draft, "system", today, { chargeNow: true });
+      return await chargeInvoice(k, t, p, issued.id, today);
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "quick fix charge failed", project: p.id, error: String(e).slice(0, 200) }));
+      return "error";
+    }
+  }
+
   /** The record a decision maker gives about one item: initials on a purchase neon1 makes, or acceptance of a handover step */
   async function decide(c: Context<Env>, kind: "purchase" | "handoff" | "change") {
     const p = await project(c);
@@ -504,6 +526,7 @@ export function itemRoutes(app: App, k: Kit) {
     const handed = steps.every((i) => i.status === "done") ? followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by) : undefined;
     await repo.table.write([repo.itemOp(next, { version: it.version }), ...(final ? [repo.itemOp(final, { create: true })] : []), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
     await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${it.id}-v${next.version}.json`, next);
+    if (final) await billQuickFix(c, p, final, by);
     return c.json(next);
   });
 
@@ -546,7 +569,8 @@ export function itemRoutes(app: App, k: Kit) {
       repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: accepted[0]!.id, summary: `${p.key}: ${name} accepted the handover (${accepted.length} ${accepted.length === 1 ? "step" : "steps"})${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` }),
     ]);
     for (const next of accepted) await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${next.id}-v${next.version}.json`, next);
-    return c.json({ accepted, final: Boolean(final) });
+    const charged = final ? await billQuickFix(c, p, final, by) : undefined;
+    return c.json({ accepted, final: Boolean(final), charged });
   });
 }
 

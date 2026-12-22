@@ -6,6 +6,7 @@
 import { z } from "zod";
 import { id, isoDate, Signature, type Item } from "./model.ts";
 import { SIGN_CONSENT } from "./agreement.ts";
+import { Autopay } from "./autopay.ts";
 
 
 // --- Signatures ----------------------------------------------------------------------
@@ -115,6 +116,8 @@ export const InvoiceFields = z.object({
     by: id, name: z.string().max(80), at: isoDate, cents: z.number().int().positive().max(1_000_000_000), reason: z.string().trim().min(3).max(1000),
     resolved: z.object({ by: id, name: z.string().max(80), at: isoDate, note: z.string().trim().min(3).max(1000) }).optional(),
   }).optional(),
+  // Charged to the organization's saved card or bank account on its day (autopay.ts), set when issued
+  autopay: Autopay.optional(),
 });
 export type InvoiceFields = z.infer<typeof InvoiceFields>;
 
@@ -150,7 +153,8 @@ export const PaymentFields = z.object({
   // A bank transfer's start day, kept once it clears so the invoice can show both
   startedAt: z.string().date().optional(),
   recordedBy: id,
-  stripe: z.object({ session: z.string().max(200), intent: z.string().max(200).optional() }).optional(),
+  // A Checkout session the client paid on, or the charge to a saved method (intent only)
+  stripe: z.object({ session: z.string().max(200).optional(), intent: z.string().max(200).optional() }).optional(),
 });
 export type PaymentFields = z.infer<typeof PaymentFields>;
 

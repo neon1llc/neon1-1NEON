@@ -179,6 +179,29 @@ export const Blueprint = z.object({
 export type Blueprint = z.infer<typeof Blueprint>;
 
 
+/** A saved way to pay. Only Stripe's references and what identifies it to a person are kept, never a number */
+export const PayMethod = z.object({
+  // Stripe's customer and payment method IDs, and the bank mandate when there is one
+  customer: z.string().max(80),
+  id: z.string().max(80),
+  mandate: z.string().max(80).optional(),
+  kind: z.enum(["card", "ach"]),
+  // A card's brand ("visa") or the bank's name
+  brand: z.string().max(80).optional(),
+  last4: z.string().regex(/^\d{4}$/),
+  expMonth: z.number().int().min(1).max(12).optional(),
+  expYear: z.number().int().min(2000).max(2200).optional(),
+  // Who saved it, under which authorization (hashed like a signature), and when
+  by: id,
+  name: z.string().max(80),
+  email: z.string().max(254),
+  at: isoDate,
+  edition: z.string().max(16),
+  hash: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export type PayMethod = z.infer<typeof PayMethod>;
+
+
 // An organization: a client's or a prospect's, with its settings, workflows and access state
 export const Tenant = z.object({
   id: id,
@@ -209,6 +232,8 @@ export const Tenant = z.object({
   agreements: z.array(Signature).max(50).optional(),
   // Every choice made about case studies and naming, oldest first; the latest is in force
   choices: z.array(AgreementChoice).max(100).optional(),
+  // The card or bank account a client admin saved for invoices (autopay.ts); unset charges nothing
+  payMethod: PayMethod.optional(),
   // A test organization for neon1's own checks: left out of All clients, the Prospects page, neon1's notices
   // and requests (marked [TEST]), the tip and quiet-prospect emails, and the quiet-prospect deletion
   test: z.boolean().optional(),

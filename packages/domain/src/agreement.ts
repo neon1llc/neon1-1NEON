@@ -4,15 +4,17 @@
 
 
 /** The edition new signers sign */
-export const AGREEMENT_EDITION = "2.5";
+export const AGREEMENT_EDITION = "2.6";
 
 
-/** Editions whose signature covers new approvals. 2.5 changed deposits, disputes, pauses, endings,
+/** Editions whose signature covers new approvals. 2.6 adds charging a saved card or bank account,
+ * which applies only once an admin saves one under its own authorization, so a 2.5 signature still
+ * covers approvals. 2.5 changed deposits, disputes, pauses, endings,
  * confidentiality, and publication choices, so an organization that signed an earlier edition signs 2.5
  * before its next approval. Approvals
  * already made keep the edition they were made under, and an earlier signer's case-study choice
  * stays "later" until an admin chooses */
-export const AGREEMENT_ACCEPTED = [AGREEMENT_EDITION];
+export const AGREEMENT_ACCEPTED = [AGREEMENT_EDITION, "2.5"];
 
 
 /** Has one of these signatures signed an edition that still covers approvals? */
@@ -42,7 +44,9 @@ A project usually starts with a deposit of 30% of its fixed price or the low end
 
 Any required deposit is due before the work begins. It counts toward later invoices, and I refund any unearned amount when the project ends.
 
-Each other invoice is due within 15 days unless we agree otherwise in writing. Payment for properly performed work does not depend on you recording acceptance, and paying an invoice does not mean you have accepted the work or given up a valid claim. You can pay by bank transfer (ACH), card, check, Zelle, or wire.
+Each other invoice is due within 15 days unless we agree otherwise in writing, or on its charge date when it is charged to a saved card or bank account. Payment for properly performed work does not depend on you recording acceptance, and paying an invoice does not mean you have accepted the work or given up a valid claim. You can pay by bank transfer (ACH), card, check, Zelle, or wire.
+
+An admin of your organization can save a card or US bank account in 1NEON, under the payment authorization shown there, and remove or replace it at any time. A quick fix has no deposit, so it needs a saved card or bank account, and its price is charged when you accept it as done. With one saved, any other invoice except a deposit is charged to it three business days after it is issued, unless you choose to pay that invoice another way before then. An amount you dispute is not charged while the dispute is open. If a charge fails, I may try once more three business days later, and then the invoice is paid another way.
 
 If you believe an invoice includes work that wasn't agreed, performed, or delivered as required, tell me promptly, in 1NEON or by email, which amount you dispute and why.
 

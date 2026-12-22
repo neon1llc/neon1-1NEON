@@ -20,6 +20,7 @@ import { size, verdict } from "../lib/export-plan.ts";
 import { problem } from "../lib/hooks.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Act } from "../components/Act.tsx";
+import { PayMethodCard } from "../components/PayMethod.tsx";
 import "../styles/split/settings.css";
 
 
@@ -56,6 +57,8 @@ export function Settings() {
           </section>
         </div>
         <div className="stack">
+          {/* The card or bank account invoices are charged to (a client's, not neon1's own or a prospect's) */}
+          {!prospect && <PayMethodCard />}
           {/* The organization's own copy of everything, any time, without asking neon1 */}
           <ExportData />
           {/* Same entry as the menu and the profile, where people look for it */}

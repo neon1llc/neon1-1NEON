@@ -121,7 +121,7 @@ const LABELS: Record<string, string> = {
   "doc.uploaded": "File uploaded", "doc.moved": "File moved", "doc.deleted": "File removed",
   "decision.approved": "Decision approved", "decision.changed": "Decision changed", "option.quoted": "Quote issued",
   "proposal.issued": "Proposal issued", "proposal.refresh_asked": "Refresh asked", "purchase.agreed": "Purchase agreed", "change.agreed": "Change approved", "handoff.accepted": "Handover accepted",
-  "agreement.signed": "Agreement signed", "agreement.choices": "Agreement choices changed", "invoice.issued": "Invoice issued", "invoice.voided": "Invoice voided", "invoice.drafted": "Invoice drafted", "invoice.disputed": "Invoice disputed", "invoice.dispute_resolved": "Dispute answered", "invoice.reminded": "Invoice overdue",
+  "agreement.signed": "Agreement signed", "agreement.choices": "Agreement choices changed", "invoice.issued": "Invoice issued", "invoice.voided": "Invoice voided", "invoice.drafted": "Invoice drafted", "invoice.disputed": "Invoice disputed", "invoice.dispute_resolved": "Dispute answered", "invoice.reminded": "Invoice overdue", "invoice.autopay_off": "Paying another way", "billing.method_saved": "Card or bank account saved", "billing.method_removed": "Card or bank account removed",
   "project.handed_over": "Work handed over", "project.waiting": "Waiting on you", "project.waiting_cleared": "No longer waiting on you", "project.paused": "Work paused", "project.resumed": "Work resumed", "project.ended": "Project ended",
   "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed",
   "project.moved": "Project moved", "project.created": "Project created", "project.trashed": "Project moved to Trash", "project.updated": "Project updated",
@@ -199,13 +199,15 @@ const longDate = (m: RegExpExecArray) => `${MONTH_NAMES.find((n) => n.startsWith
 /** What an invoice or payment notice says, read from the stored summary the billing routes write
  * ("FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026"); undefined when any part is missing, so the
  * notice falls back to its general form */
-export function invoiceFacts(action: string, summary: string): { number: string; amount: string; due?: string; bank?: boolean } | undefined {
+export function invoiceFacts(action: string, summary: string): { number: string; amount: string; due?: string; bank?: boolean; charge?: string } | undefined {
   const number = /\bINV-[A-Z0-9]+(?:-[A-Z0-9]+)*\b/.exec(summary)?.[0];
   const moneys = [...summary.matchAll(/\$\d[\d,]*\.\d{2}\b/g)].map((m) => m[0]);
   const d = DATE.exec(summary);
   const due = d ? longDate(d) : undefined;
   if (!number || !moneys.length) return undefined;
-  if (action === "invoice.issued" || action === "invoice.reminded") return due ? { number, amount: moneys[0]!, due } : undefined;
+  // "Visa •••• 4242 is charged that day" or "Charged to Visa •••• 4242 now": the saved method it's charged to
+  const charge = /(?:Charged to |\. (?!Charged))([^.]*?•••• \d{4})(?: is charged| now)/.exec(summary)?.[1];
+  if (action === "invoice.issued" || action === "invoice.reminded") return due ? { number, amount: moneys[0]!, due, charge } : undefined;
   if (action === "payment.failed") return { number, amount: moneys.at(-1)!, bank: /bank payment/i.test(summary) };
   if (action === "payment.received") return { number, amount: moneys[0]! };
   return undefined;
@@ -274,7 +276,8 @@ export function noticeEmail(o: NoticeOpts) {
   } else if (money) {
     title = `Invoice ${money.number}`;
     const late = o.action === "invoice.reminded";
-    figure = { kind: "amount", value: money.amount, note: `${late ? "Was due" : "Due"} ${money.due}`, ...(late ? { tone: "warn" as const } : {}) };
+    figure = { kind: "amount", value: money.amount, note: money.charge && !late ? (/now/.test(o.summary) ? `Charged to ${money.charge}` : `Charged to ${money.charge} on ${money.due}`) : `${late ? "Was due" : "Due"} ${money.due}`, ...(late ? { tone: "warn" as const } : {}) };
+    if (money.charge && !late && !/now/.test(o.summary)) intro = ["To pay another way, choose it on the invoice before then."];
     action = { label: "See the invoice", url: o.url };
   } else if (o.action === "comment.created") {
     const item = o.itemTitle ?? /commented on "(.*)"$/s.exec(o.summary)?.[1];

@@ -23,6 +23,7 @@ export * from "./agreement.ts";
 export * from "./agreement-history.ts";
 export * from "./lifecycle.ts";
 export * from "./billing.ts";
+export * from "./autopay.ts";
 export * from "./history.ts";
 export * from "./prospect.ts";
 export * from "./forms.ts";

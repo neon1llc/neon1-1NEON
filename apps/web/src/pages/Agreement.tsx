@@ -9,6 +9,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { AgreeFields, ChoiceFields, SignBox, agreeBody, agreeReady, emptyAgree, signReady, type AgreeValue, type SignValue } from "../components/Billing.tsx";
 import { PageIndex } from "../components/PageIndex.tsx";
+import { PayMethodCard } from "../components/PayMethod.tsx";
 import { Markdown } from "../components/Markdown.tsx";
 import { gate } from "../components/Reads.tsx";
 import { useOrg, useSession, useTopBar } from "../components/Shell.tsx";
@@ -99,6 +100,8 @@ export function AgreementPage() {
       ) : (
         <p className="notice small" role="status">Waiting for an admin of {org.name} to sign.</p>
       )}
+      {/* Signed, by an admin, with nothing saved yet: the way to pay comes next, as it does in Settings */}
+      {a.signed && a.required && access === "admin" && !me.operator && !org.payMethod && <PayMethodCard id="agreement-pay" lead="Quick fixes are charged to it when you accept them, and other invoices a few days after they're issued, unless you pay another way." />}
       <Markdown source={a.text} />
       <PageIndex key={a.edition} within=".content.agreement" />
       {maySign && (

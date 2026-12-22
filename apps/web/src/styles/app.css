@@ -1642,6 +1642,12 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .accepted-note { margin-top: var(--sp-1); font-size: var(--fs-sm); color: var(--ok); }
 .sign-box .sign-consent, .agree-fields .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--fs-sm); line-height: 1.4; }
 .sign-box .sign-consent input, .agree-fields .sign-consent input { margin-top: var(--sp-0); flex: none; }
+/* The payment authorization before Stripe's page: read in place, scrolled when the card is short */
+.pay-auth { max-height: min(40vh, 320px); overflow-y: auto; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.pay-auth > :first-child { margin-top: 0; }
+.pay-method .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--fs-sm); line-height: 1.4; }
+.pay-method .sign-consent input { margin-top: var(--sp-0); flex: none; }
+.pay-method-saved { margin: 0; }
 .agree-choices fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; }
 .agree-choices legend { padding: 0; margin-bottom: var(--sp-1); font: 600 var(--fs-sm) / 1.4 var(--sans); color: var(--text); }
 .agree-choices input { flex: none; margin: 0; }

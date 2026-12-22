@@ -105,7 +105,7 @@ const quickFix: Template = {
   name: "Quick fix",
   keyPrefix: "FIX",
   level: 1,
-  summary: "A small job of a few hours: one quote, one signature, one invoice when it's fixed.",
+  summary: "A small job of a few hours: one quote, one signature, one charge when it's accepted.",
   items: [
     // The quote: an hourly estimate capped at its high end until neon1 sets the rate (or a fixed price)
     // in Quote and issue. Nothing up front, so approving drafts no deposit
