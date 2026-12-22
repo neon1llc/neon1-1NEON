@@ -226,6 +226,9 @@ export const TriageInput = z.object({ version: z.number().int(), state: TriageSt
 // Archiving and restoring name the version they act on
 export const ArchiveItemInput = z.object({ version: z.number().int() });
 
+// Moving an item names the version it was read at and the project it goes to
+export const MoveItemInput = z.object({ version: z.number().int(), toProjectId: id });
+
 // A saved view: its name, optional project, who sees it, and its filter, grouping and sort
 export const CreateViewInput = z.object({
   name: z.string().trim().min(1).max(60),
