@@ -91,7 +91,7 @@ jobs:
   a11y:
     name: ci-a11y
     # A report, not a gate: dev, pull requests and manual runs only, and not again on inputs that already passed
-    needs: layout-proof
+    needs: [app, layout-proof]
     if: needs.layout-proof.outputs.skip != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/dev')
     continue-on-error: true
     strategy:
@@ -151,7 +151,8 @@ jobs:
 
   layout-part:
     name: layout (${{ matrix.name }})
-    needs: layout-proof
+    # After the app job, so a push that fails typecheck or tests doesn't also spend ~150 browser minutes
+    needs: [app, layout-proof]
     if: needs.layout-proof.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -252,7 +253,7 @@ jobs:
   # Every guided walkthrough, played in a real browser on a desktop and a phone screen, has to reach
   # its end card. This is the check that catches a walkthrough stopping partway
   walkthrough-shard:
-    needs: proof
+    needs: [app, proof]
     if: needs.proof.outputs.skip != 'true'
     name: walkthroughs (shard ${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
