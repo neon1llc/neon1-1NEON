@@ -313,9 +313,10 @@ export function clientAdminRoutes(app: App, k: Kit) {
 
 
 /** The hourly pass: suspensions and turn-offs whose end has come are lifted, and an ended pause is cleared */
-export async function liftDue(k: Pick<Kit, "repo">, at = new Date()) {
+export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
-  try {
+  // One organization on its test clock (clock.ts): no hourly claim, and no read of every organization
+  if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `LIFT#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
   } catch {
     return { lifted: 0, skipped: true };
@@ -323,7 +324,7 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date()) {
   const ts = at.toISOString();
   let lifted = 0;
   const audit = (tid: string, action: string, target: string, summary: string) => repo.auditOp({ tenantId: tid, actorId: "system", action, target, summary } satisfies Omit<AuditEvent, "id" | "at">);
-  for (const t of await repo.listTenants()) {
+  for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
     const offDue = Boolean(t.off?.until && t.off.until <= ts);
     const suspDue = Boolean(t.suspended?.until && t.suspended.until <= ts);
     if (offDue || suspDue) {
@@ -343,6 +344,7 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date()) {
       await repo.table.write([repo.memberOp(next, { version: m.version }), ...(mOff ? [audit(t.id, "account.on", m.userId, `${who} was turned back on, as set`)] : []), ...(mSusp ? [audit(t.id, "account.recommissioned", m.userId, `${who} was recommissioned, as set`)] : [])]).then(() => { lifted++; }, () => undefined);
     }
   }
+  if (opts.only) return { lifted };
   // An ended pause stops counting at once (pauseOn); clearing the row keeps Settings tidy
   const row = await repo.table.get(PAUSE_ROW.PK, PAUSE_ROW.SK);
   if (row?.pause && !pauseOn(row.pause as Pause, ts)) {
