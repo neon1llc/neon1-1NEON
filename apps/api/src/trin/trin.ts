@@ -7,6 +7,7 @@
 
 import { KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
+import help from "./help.json" with { type: "json" };
 
 
 /** The two model calls Trin needs; production wires Bedrock, tests a fake */
@@ -23,6 +24,8 @@ export interface Chunk {
   projectId?: string;
   // The project's own summary: always among the pieces when that project is in view
   lead?: boolean;
+  // 1NEON's own how-to pieces (the guide and FAQ), the same for everyone: embedded once, in a partition every organization reads
+  shared?: boolean;
   hash: string;
 }
 
@@ -32,6 +35,7 @@ export interface Chunk {
 const CHUNK = 1200;
 const NEW_PER_QUESTION = 120;
 const TOP = 10;
+const HELP_TOP = 3;
 // Embedded pieces are kept 120 days from when they were made
 const KEEP_S = 120 * 86_400;
 const HEALTH: Record<string, string> = { not_started: "not assessed yet", on_track: "on track", at_risk: "at risk", off_track: "off track" };
@@ -71,6 +75,12 @@ export function split(text: string): string[] {
 }
 
 
+/** 1NEON's how-to pieces: the guide, the FAQ, and how accounts work, cut at their headings when the bundle was made (scripts/trin-help.mjs) */
+export function helpChunks(): Chunk[] {
+  return help.pieces.map((x) => ({ title: x.title, href: x.href, text: x.text.slice(0, CHUNK * 4), shared: true, hash: sha(x.text) }));
+}
+
+
 /** Every piece of the organization's work: each project's summary, its items and pages, and the organization's own pages */
 export async function gather(repo: Repo, tid: string, slug: string, stages: readonly { id: string; name: string }[] = []): Promise<{ chunks: Chunk[]; projects: Project[]; items: Map<string, Item[]> }> {
   // A project flagged for personal, health, or payment data stays out of what Trin reads and sends to the model
@@ -99,6 +109,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
       split(pg.text).forEach((t, n) => add({ title: `${p.key} page${pg.id === MAIN_PAGE ? "" : `: ${pg.title}`}${n ? ` (part ${n + 1})` : ""}`, href, projectId: p.id, text: t }));
     }
   }));
+  chunks.push(...helpChunks());
   return { chunks, projects, items };
 }
 
@@ -106,12 +117,16 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
 /** The pieces that best answer the question: embedding similarity where known, word overlap always, a lean toward the project in view */
 export async function search(repo: Repo, model: TrinModel, tid: string, chunks: Chunk[], ask: Pick<TrinAsk, "question" | "projectId">): Promise<{ top: Chunk[]; embedChars: number }> {
   const pk = `T#${tid}#TRIN`;
-  const known = new Map((await repo.table.query(pk, "V#")).map((r) => [String(r.SK).slice(2), unpack(String(r.v))]));
-  // Embed what's new (bounded), and the question
-  const fresh = [...new Map(chunks.filter((c) => !known.has(c.hash)).map((c) => [c.hash, c])).values()].slice(0, NEW_PER_QUESTION);
+  const shared = "TRIN#HELP";
+  const [mine, theirs] = await Promise.all([repo.table.query(pk, "V#"), repo.table.query(shared, "V#")]);
+  const known = new Map([...mine, ...theirs].map((r) => [String(r.SK).slice(2), unpack(String(r.v))]));
+  // Embed what's new (the organization's own work bounded), and the question
+  const unknown = [...new Map(chunks.filter((c) => !known.has(c.hash)).map((c) => [c.hash, c])).values()];
+  // The help pieces are the same for everyone and embedded once for all, so they don't count against the organization's bound
+  const fresh = [...unknown.filter((c) => !c.shared).slice(0, NEW_PER_QUESTION), ...unknown.filter((c) => c.shared)];
   const [q, ...vs] = await model.embed([ask.question, ...fresh.map((c) => c.text)]);
   const ttl = Math.floor(Date.now() / 1000) + KEEP_S;
-  const writes = fresh.map((c, n) => ({ put: { PK: pk, SK: `V#${c.hash}`, v: pack(vs[n]!), ttl }, guard: { always: true as const } }));
+  const writes = fresh.map((c, n) => ({ put: { PK: c.shared ? shared : pk, SK: `V#${c.hash}`, v: pack(vs[n]!), ttl }, guard: { always: true as const } }));
   for (let i = 0; i < writes.length; i += 25) await repo.table.write(writes.slice(i, i + 25));
   fresh.forEach((c, n) => known.set(c.hash, vs[n]!));
   const qw = words(ask.question);
@@ -119,12 +134,15 @@ export async function search(repo: Repo, model: TrinModel, tid: string, chunks: 
     const v = known.get(c.hash);
     const cw = words(c.text);
     const overlap = qw.size ? [...qw].filter((w) => cw.has(w)).length / qw.size : 0;
-    return { c, score: (v && q ? cosine(q, v) : 0) + 0.35 * overlap + (ask.projectId && c.projectId === ask.projectId ? 0.12 : 0) };
+    // Help pieces rank a little behind the organization's own work, so a question about the work finds the work first
+    return { c, score: (v && q ? cosine(q, v) : 0) + 0.35 * overlap + (ask.projectId && c.projectId === ask.projectId ? 0.12 : 0) - (c.shared ? 0.04 : 0) };
   });
   scored.sort((a, b) => b.score - a.score);
   // The project in view leads, so "this project" always has its summary to answer from
   const lead = ask.projectId ? chunks.find((c) => c.lead && c.projectId === ask.projectId) : undefined;
-  const rest = scored.map((s) => s.c).filter((c) => c !== lead);
+  // At most this many help pieces make the ten, so a how-to question can't crowd out the work
+  let helps = 0;
+  const rest = scored.map((s) => s.c).filter((c) => c !== lead && (!c.shared || ++helps <= HELP_TOP));
   return { top: [...(lead ? [lead] : []), ...rest].slice(0, TOP), embedChars: ask.question.length + fresh.reduce((n, c) => n + c.text.length, 0) };
 }
 
@@ -148,9 +166,9 @@ export function nudges(projects: Project[], items: Map<string, Item[]>, today: s
 
 
 /** Trin's standing instructions */
-export const RULES = `You are Trin, the project assistant inside 1NEON, neon1's client portal. Neo guides people around the portal; you work with them on their own projects. You think alongside the person: you help them see what they have, what's stuck, and what to do next.
+export const RULES = `You are Trin, the project assistant inside 1NEON, neon1's client portal. You are the one helper inside the portal: you work with people on their own projects, and you answer how to do things in 1NEON. Neo, on neon1.tech, answers about neon1 itself and knows nothing of anyone's projects. You think alongside the person: you help them see what they have, what's stuck, and what to do next.
 
-Answer only from the organization's work below and the conversation. If it isn't there, say so in one line and suggest where it could be written down (the project's page, or a task). Never invent names, dates, numbers, prices, or decisions. You see only the closest pieces, so never claim something about "all", "every" or "none" of the work beyond the needs-attention list; say what you found.
+Answer only from the pieces below and the conversation. Pieces titled "1NEON help" or "1NEON guide" say how 1NEON works for everyone: use them for how-to questions, in the steps they give, and never as facts about this organization's work. If the answer isn't there, say so in one line and, for the organization's work, suggest where it could be written down (the project's page, or a task); for how 1NEON works, suggest the ? on the page or hello@neon1.tech. Never invent names, dates, numbers, prices, or decisions. You see only the closest pieces, so never claim something about "all", "every" or "none" of the work beyond the needs-attention list; say what you found.
 
 Voice: warm, plain, brief. Two to six sentences, or a short list when listing. No hype, no emoji. Write "neon1" in lower case.
 

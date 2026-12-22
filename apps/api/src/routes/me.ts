@@ -53,8 +53,6 @@ export function meRoutes(app: App, k: Kit) {
       factors: { totp, sms: smsFactorOn(user, d.cfg.smsAllowedDestinations), passkey: Boolean(user.passkey), any: totp || smsFactorOn(user, d.cfg.smsAllowedDestinations) || Boolean(user.passkey) || user.strongAuth },
       // Where texts stand: unavailable (no sending number yet), no number, not agreed, opted out, unverified, or ready
       sms: { state: smsState(user, Boolean(d.texter) && (d.cfg.env !== "dev" || Boolean(d.cfg.smsAllowedDestinations?.length)), d.cfg.smsAllowedDestinations) },
-      // Whether Neo for signed-in people is wired here; without it the window stays the public one
-      neo: Boolean(d.neo),
       trin: Boolean(d.trin),
       orgs: tenants
         .filter((t) => t.status === "active")

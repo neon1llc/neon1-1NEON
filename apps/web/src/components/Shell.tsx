@@ -57,7 +57,6 @@ const Palette = lazy(() => import("./Palette.tsx").then((m) => ({ default: m.Pal
 // Kept out of the first download: sign-up opens from the sign-in screen, the chat launchers draw once the
 // account has loaded, and "Confirm it's you" waits for the first time the API asks (ConfirmWhenAsked)
 const SignUp = lazy(() => import("./SignUp.tsx").then((m) => ({ default: m.SignUp })));
-const Neo = lazy(() => import("./Neo.tsx").then((m) => ({ default: m.Neo })));
 const PublicTalk = lazy(() => import("./PublicTalk.tsx").then((m) => ({ default: m.PublicTalk })));
 const ConfirmDialog = lazy(() => import("./Confirm.tsx").then((m) => ({ default: m.ConfirmDialog })));
 
@@ -890,7 +889,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The page behind the open menu turns inert only once the menu has finished moving, and stays so until it has finished
   // closing: changing inert restyles the whole page, and in the frame the menu starts to move that was a visible stutter
   const [behind, setBehind] = useState(false);
-  const [neoOpen, setNeoOpen] = useState(false);
   const [search, setSearch] = useState(false);
   // The search box loads the first time it opens, then stays, keeping what was typed
   const [searched, setSearched] = useState(false);
@@ -898,21 +896,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
   const loc = useLocation();
-  useLayoutEffect(() => {
-    if (!neoOpen) return;
-    // Listen at the document so controls rendered through portals (Search, dialogs, menus) are covered too.
-    const dismiss = (event: Event) => {
-      if (!(event.target instanceof Element) || event.target.closest(".n1neo")) return;
-      if (!event.target.closest("button, a[href], input, select, [role=button]")) return;
-      setNeoOpen(false);
-    };
-    document.addEventListener("pointerdown", dismiss, true);
-    document.addEventListener("click", dismiss, true);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss, true);
-      document.removeEventListener("click", dismiss, true);
-    };
-  }, [neoOpen]);
   // Each page (a project counts as one, whatever its tab) eases in when you arrive
   const parts = loc.pathname.split("/");
   const section = parts.slice(0, parts[3] === "projects" && parts[4] && parts[4] !== "new" ? 5 : 4).join("/");
@@ -1071,9 +1054,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     if (ico) ro!.observe(ico);
     return () => ro?.disconnect();
   }, [navOrg?.id, all]);
-  // The signed-in panel: Neo where a model is wired, Trin inside an organization where it is
-  // The signed-in Neo's own panel only where it is wired; elsewhere the public Neo window carries Trin and the chat as tabs after Neo
-  const signedPanel = Boolean(me.neo);
   // A suspended person reads only, and the API refuses their questions, so Trin isn't offered
   const held = Boolean(useContext(OrgCtx)?.suspension) && !me.operator;
   const base = navOrg ? `/o/${navOrg.slug}` : "";
@@ -1178,7 +1158,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         >
           {pen}
           {org && <Bell tid={org.id} slug={org.slug} />}
-          <button className="search-btn" aria-haspopup="dialog" onClick={() => { setNeoOpen(false); setSearch(true); }} data-tour="search" aria-label={`Search ${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}`}>
+          <button className="search-btn" aria-haspopup="dialog" onClick={() => setSearch(true)} data-tour="search" aria-label={`Search ${/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}`}>
             <SearchIcon size={16} aria-hidden="true" />
             <span className="hide-sm">Search</span>
             {" "}
@@ -1215,10 +1195,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       </TabBar>
       {searched && <Suspense fallback={null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
       <ConfirmWhenAsked me={me} />
-      {/* Neo for signed-in people, where a model is wired; elsewhere the public Neo stays */}
-      {/* The signed-in Neo (two tabs, and plans it can run) where it's on; everywhere else the public Neo, with the chat as a second tab */}
-      {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Suspense fallback={null}><Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={Boolean(me.trin) && !held} /></Suspense>}
-      {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
+      {/* One Neo everywhere: the public window, with Trin and the chat with neon1 as tabs after it */}
+      {(IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
     </Shell>
   );
 }

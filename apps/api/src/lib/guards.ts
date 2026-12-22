@@ -21,10 +21,8 @@ export const WRITE_LIMITS = {
 // Counters only need to outlive the day they count
 const KEEP_S = 2 * 24 * 60 * 60;
 
-// Requests that cost money per use, which a prospect-only account may not make: Neo (Bedrock), and
-// anything that sends a text message
+// Requests that cost money per use, which a prospect-only account may not make: anything that sends a text message
 const COSTLY: [method: string, path: RegExp][] = [
-  ["POST", /\/neo$/],
   ["POST", /\/me\/phone\/(verify|confirm)$/],
   ["POST", /\/me\/text-factor$/],
   ["POST", /\/me\/confirm\/text$/],

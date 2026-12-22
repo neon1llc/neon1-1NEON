@@ -1,0 +1,618 @@
+{
+ "ref": "content/ai-credits-1neon",
+ "commit": "c04061e79c052c9399aebaacd170adf56c640822",
+ "digest": "sha256:435c0748f6fea2af8c396968c4284afba96af06e838af9df9ab969f1c9d8809c",
+ "chars": 91700,
+ "pieces": [
+  {
+   "title": "How 1NEON accounts work — How it goes",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-it-goes",
+   "text": "How it goes\n1. **Sign up** with your email, your name, and which describes you best, plus your organization's name unless you're an individual (optional for \"Something else\"). A website or location is optional. Agree to the [terms](https://neon1.tech/1NEON/terms); you must be at least 18. A code emailed to you finishes it.\n2. **Outline a project.** **Next step** on Home and the project's **Overview** show six optional parts to write, with a tip for each missing one. [What to write](#what-to-write) shows what a good answer looks like.\n3. **Ask for an assessment** from **Next step**: choose one to three projects and add a required note of a sentence or two. neon1 replies by email with a likely approach and the first questions to settle. It isn't a design, a proposal, or the paid [assessment](../engagement/index.md) with costed next steps. neon1 gets it 30 minutes after your last change, so you can edit or withdraw it until then.\n4. **We talk,** if you like. Message me in the chat (the round Neo button, then **neon1**), or book a call from **Next step**. [Contact](../engagement/contact.md) has other ways and when I'm available. Options come afterward, in writing.\n5. **If it fits,** we agree on the work and your account becomes a client account. Everything you wrote stays, and the outline becomes the plan.\n\nI work remotely across the US, and on site by arrangement. Outside the US, ask."
+  },
+  {
+   "title": "How 1NEON accounts work — What to write",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-to-write",
+   "text": "What to write\nAn outline is what you write down about a project before I assess it. Every part is optional, and a short answer is enough. A part counts when it holds real words, about a dozen characters or more, and an unanswered starter question doesn't count. A project is outlined with the first three parts and fully outlined with all six.\n\n| Part | Write | Where it goes once the work starts |\n| --- | --- | --- |\n| **What it is** | The project in a sentence or two: the summary on the Overview. | The scope in the proposal. |\n| **How it works today** | One real example of how it works today, answered in Needs. | The starting point Observe measures against. |\n| **What done looks like** | What will be true when it's done: the outcome on the Overview. | The checks in Verify that say it's finished. |\n| **Who and what it touches** | Who does this work and the tools it touches: an answered question or a system added in Needs. | The handover in Normalize: accounts, access, and training. |\n| **How we'll know it worked** | A measure with where it is now, added in Observe. | Tracked in Observe, before and after. |\n| **Timing and limits** | A target date, or limits such as budget or must-nots. | The proposal's schedule and constraints. |"
+  },
+  {
+   "title": "How 1NEON accounts work — What a good answer looks like",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-a-good-answer-looks-like",
+   "text": "What a good answer looks like\nThese are made up, for a building-supply yard.\n\n- **What it is:** \"Turn phone and email quote requests into one queue, so none are missed.\"\n- **How it works today:** \"On Tuesday a contractor's email for 40 sheets of drywall sat unseen for three days.\"\n- **What done looks like:** \"Every request gets a quote within one business day.\"\n- **Who and what it touches:** \"Two counter staff and the owner. Email, the phone line, and the inventory spreadsheet.\"\n- **How we'll know it worked:** \"Quote time, now about 2 days.\"\n- **Timing and limits:** \"Before the spring rush, with nothing that changes the till.\""
+  },
+  {
+   "title": "How 1NEON accounts work — What it holds",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#what-it-holds",
+   "text": "What it holds\n| | Free account | Client account |\n| --- | --- | --- |\n| Projects | 3 | No set limit |\n| Open items in a project | 50 | No set limit |\n| Files | 10 files, 25 MB each, 50 MB total: PDFs, pictures, text, CSV, Word, Excel, and PowerPoint | Up to 100 MB each |\n| People | You and two more editors, plus five viewers | Your whole team |\n| Signing the service agreement, approving an option, initials on a change, accepting a handover | Yes, after confirming it's you | Yes |\n| Proposals and invoices | Once we work together | Yes |\n| Message me in the chat | Yes | Yes |\n| Trin, the project assistant | Yes, from your free AI credit | Yes |\n| Who sees it | You, the people you invite, and me | Your team and me |"
+  },
+  {
+   "title": "How 1NEON accounts work — How long it lasts",
+   "href": "https://neon1.tech/knowledge/guides/free-accounts/#how-long-it-lasts",
+   "text": "How long it lasts\n```mermaid\n%% alt: Timeline of a free account that nobody changes. A reminder at 7 days, another at 14, a final notice at 21, and deletion at 30 days, unless you keep it 30 more days from Home.\nflowchart LR\n  r[\"7 and 14 days<br/>reminders\"]:::step --> f[\"21 days<br/>final notice\"]:::warn --> d[\"30 days<br/>deleted\"]:::gone\n  f -.->|\"Keep it 30 more days\"| k[\"Kept 30<br/>more days\"]:::keep\n\n  classDef step fill:#e8f5ea,stroke:#246f38,color:#123d1b\n  classDef warn fill:#fff1e3,stroke:#e07b14,color:#4a2700\n  classDef gone fill:#ffffff,stroke:#16201a,stroke-width:1.5px,color:#16201a\n  classDef keep fill:#ffffff,stroke:#246f38,stroke-dasharray:4 3,color:#123d1b\n```\n\nHome shows the date your account is kept until. If nothing changes, you get reminders at 7 and 14 days, a final notice at 21, and at 30 days the account and what's in it are deleted. **Keep it 30 more days** on Home (once) if you need more time, and **Download a copy** any time. While an outline is unfinished and nothing is waiting for me, you also get outline tips by email about 3 and 7 days after your last change. Turn them off under Outline tips in your profile's Notifications.\n\nSection 3 of the [terms of use](https://neon1.tech/1NEON/terms) covers these accounts, and the [privacy and data policy](https://neon1.tech/1NEON/privacy) covers what sign-up collects, including Cloudflare's invisible check that you're a person. I don't add you to a mailing list."
+  },
+  {
+   "title": "1NEON help: What is 1NEON?",
+   "href": "/1NEON/faqs#what-is-1neon",
+   "text": "What is 1NEON?\nThe portal where we run your projects together: what you need, the work, the results, and the handover. [Watch it](https://neon1.tech/1NEON/live)."
+  },
+  {
+   "title": "1NEON help: What if 1NEON is paused?",
+   "href": "/1NEON/faqs#what-if-1neon-is-paused",
+   "text": "What if 1NEON is paused?\nIt's read only for everyone until it ends. The site and the sign-in screen say so, with the end time when there is one. Nothing is lost."
+  },
+  {
+   "title": "1NEON help: Can I try it first?",
+   "href": "/1NEON/faqs#can-i-try-it-first",
+   "text": "Can I try it first?\nYes, without signing in. The [guided walkthrough](https://neon1.tech/1NEON/live) plays a made-up project on the real portal in about three minutes, and the full story takes about 20 minutes. The [sample project](https://neon1.tech/1NEON/example) is a made-up project to read. The [interactive demo](https://neon1.tech/1NEON/demo/) is a working copy where you pick who to be, and changes stay in your browser until **Start over**. [From sign-up to client](https://neon1.tech/1NEON/live?play=free) follows one account from sign-up to client. Short walkthroughs cover [joining from an invitation](https://neon1.tech/1NEON/live?play=invite), [adding a passkey](https://neon1.tech/1NEON/live?play=passkey), [adding an authenticator app](https://neon1.tech/1NEON/live?play=authenticator), [texts and text codes](https://neon1.tech/1NEON/live?play=texts), the [calendar](https://neon1.tech/1NEON/live?play=calendar), and [Trin](https://neon1.tech/1NEON/live?play=trin)."
+  },
+  {
+   "title": "1NEON help: How do I get in?",
+   "href": "/1NEON/faqs#how-do-i-get-in",
+   "text": "How do I get in?\nWhen sign-up is open, choose **Create an account** on the sign-in screen. Otherwise, open the link in an invite email. Sign in with a code sent to your email, or with a passkey. There's no password. Watch [creating an account](https://neon1.tech/1NEON/live?play=free) or [joining from an invite](https://neon1.tech/1NEON/live?play=invite)."
+  },
+  {
+   "title": "1NEON help: I didn't get the sign-in code.",
+   "href": "/1NEON/faqs#i-didn-t-get-the-sign-in-code",
+   "text": "I didn't get the sign-in code.\nCheck spam or promotions, wait a minute, then choose **Send a new code**. A code works for a few minutes, in the browser that asked. [Watch it](https://neon1.tech/1NEON/live?play=invite)."
+  },
+  {
+   "title": "1NEON help: What do I do first in a new account?",
+   "href": "/1NEON/faqs#what-do-i-do-first-in-a-new-account",
+   "text": "What do I do first in a new account?\nOutline up to three projects, then ask for an assessment under **Next step** on Home. **Get to know 1NEON** links to a sample project, a walkthrough, the demo, and these FAQs. [Watch it](https://neon1.tech/1NEON/live?play=free)."
+  },
+  {
+   "title": "1NEON help: What is an outline?",
+   "href": "/1NEON/faqs#what-is-an-outline",
+   "text": "What is an outline?\nWhat you write about a project before I assess it, in six parts: what it is, how it works today, what done looks like, who and what it touches, a measure, and timing and limits. Every part is optional, and a short answer is enough. **Next step** on Home and the project's **Overview** show what's written, with a tip for each missing part. [What to write](https://neon1.tech/knowledge/guides/free-accounts/#what-to-write) has examples."
+  },
+  {
+   "title": "1NEON help: What is Ready for Execute?",
+   "href": "/1NEON/faqs#what-is-ready-for-execute",
+   "text": "What is Ready for Execute?\nThe percent on a project's **Overview**, before the work starts. Each outline section is 10, the assessment 10, options 10, and an approved option 20, so 100% needs a decision. Then the outline carries into the work: its measure is tracked in **Observe**, its people and tools shape the handover in **Normalize**, and what done looks like becomes the checks in Verify. [Watch it](https://neon1.tech/1NEON/live?play=free)."
+  },
+  {
+   "title": "1NEON help: How do I ask for an assessment?",
+   "href": "/1NEON/faqs#how-do-i-ask-for-an-assessment",
+   "text": "How do I ask for an assessment?\nUnder **Next step** on Home, write the note (required, a sentence or two), choose one to three projects, and choose **Request assessment**, then **Submit request**. neon1 gets it 30 minutes after your last change, so you can **Edit** or **Withdraw** it until then. An edit after that goes out as an update. neon1 replies by email."
+  },
+  {
+   "title": "1NEON help: Do I need a call first?",
+   "href": "/1NEON/faqs#do-i-need-a-call-first",
+   "text": "Do I need a call first?\nNo. The assessment and the call are separate ways in. **Next step** has **Book a 30-minute call**, or **ask for an email** (once a week)."
+  },
+  {
+   "title": "1NEON help: Will I get emails about my outline?",
+   "href": "/1NEON/faqs#will-i-get-emails-about-my-outline",
+   "text": "Will I get emails about my outline?\nIn a new account, yes: while an outline is unfinished and nothing is waiting for me, tips arrive about 3 and 7 days after your last change, then no more. Turn them off under **Outline tips** in your profile's **Notifications**. Clients don't get them unless they turn them on."
+  },
+  {
+   "title": "1NEON help: What are Needs, Execute, Observe, and Normalize?",
+   "href": "/1NEON/faqs#what-are-needs-execute-observe-and-normalize",
+   "text": "What are Needs, Execute, Observe, and Normalize?\nThe four phases a project moves through. **Needs** is what you want and the options, **Execute** the work, **Observe** the results against the goals, and **Normalize** makes it the normal way you work: handover, training, and care. [Watch it](https://neon1.tech/1NEON/live)."
+  },
+  {
+   "title": "1NEON help: What are Overview, Page, Updates, Work, Plan, and NEON?",
+   "href": "/1NEON/faqs#what-are-overview-page-updates-work-plan-and-neon",
+   "text": "What are Overview, Page, Updates, Work, Plan, and NEON?\nSix ways to see one project. Overview says what it is and where it stands. Page is a shared page to write on. Updates is the conversation, emailed to everyone on the project. Work lists its items, as a list, board, spreadsheet, calendar, or timeline. Plan shows what's being delivered and in which parts, with progress. NEON opens each phase's work. Everyone sees the same work, and your pick is remembered."
+  },
+  {
+   "title": "1NEON help: What are deliverables and parts?",
+   "href": "/1NEON/faqs#what-are-deliverables-and-parts",
+   "text": "What are deliverables and parts?\nA deliverable is something you're getting, with a due date and how much of its work is done. A part is a stretch of days, like a sprint, with its own progress. Both are under **Plan**, and neon1 sets them up. Tap an item there to open it."
+  },
+  {
+   "title": "1NEON help: What are labels, relations, and sub-items?",
+   "href": "/1NEON/faqs#what-are-labels-relations-and-sub-items",
+   "text": "What are labels, relations, and sub-items?\nOpen an item. Labels group work, and one can sit under another. Relations say what an item blocks, what blocks it, what it relates to, or what it repeats. Sub-items are its steps. Editors change them; everyone reads them."
+  },
+  {
+   "title": "1NEON help: What happens to a request?",
+   "href": "/1NEON/faqs#what-happens-to-a-request",
+   "text": "What happens to a request?\nneon1, or your decision maker (your admins when none is named), accepts it, snoozes it to a day, marks it a duplicate, or declines it with a reason. You see the answer on the request."
+  },
+  {
+   "title": "1NEON help: What can search find?",
+   "href": "/1NEON/faqs#what-can-search-find",
+   "text": "What can search find?\nProjects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more."
+  },
+  {
+   "title": "1NEON help: Where is a status report?",
+   "href": "/1NEON/faqs#where-is-a-status-report",
+   "text": "Where is a status report?\nOn a project's **Overview**, under Status. It's one page you can print or download as Word: where the project stands, what was done, what's next, and what's needed from you."
+  },
+  {
+   "title": "1NEON help: What should I do first on a project?",
+   "href": "/1NEON/faqs#what-should-i-do-first-on-a-project",
+   "text": "What should I do first on a project?\nRead **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](https://neon1.tech/1NEON/live?play=propose)."
+  },
+  {
+   "title": "1NEON help: What do Not assessed, On track, At risk, and Off track mean?",
+   "href": "/1NEON/faqs#what-do-not-assessed-on-track-at-risk-and-off-track-mean",
+   "text": "What do Not assessed, On track, At risk, and Off track mean?\nThey're the project's health, as the team sets it. A new project is **Not assessed** until then, and moving lanes doesn't change it. Items have their own status: Backlog, To do, In progress, Blocked, Done, or Cancelled. [Watch it](https://neon1.tech/1NEON/live?play=build)."
+  },
+  {
+   "title": "1NEON help: What do Waiting on and Owner mean in the project list?",
+   "href": "/1NEON/faqs#what-do-waiting-on-and-owner-mean-in-the-project-list",
+   "text": "What do Waiting on and Owner mean in the project list?\n**Waiting on** is whose move it is. A project waits on your decision maker while it sits in a lane that stands for a decision, or once neon1 has recorded that it needs something from you. Otherwise it waits on neon1. **Owner** is the project's sponsor, or its decision maker, or its engineer when it has neither."
+  },
+  {
+   "title": "1NEON help: What is a workflow?",
+   "href": "/1NEON/faqs#what-is-a-workflow",
+   "text": "What is a workflow?\nThe lanes a project moves through, each under one of the four NEON phases. 1NEON comes with four: **Core** (one lane per phase), **Established** (nine lanes), **Full** (seventeen), and **Quick list** (To do, then Done). Pick Quick list for a checklist or a small job with nothing to approve, Core for other small work, Established for most, and Full when more people follow each step. They can't be changed. Duplicate one in **Settings** to make your own, then choose a default, a workflow per project type, or one for a single project on its Overview. Once its work has started, only neon1 changes a project's workflow. Lanes you changed before there were several workflows became a workflow called **Custom**. Rename it in Settings."
+  },
+  {
+   "title": "1NEON help: What is a blueprint?",
+   "href": "/1NEON/faqs#what-is-a-blueprint",
+   "text": "What is a blueprint?\nWhat a project of one type starts with in a workflow: what each lane asks before the project moves on, and its first questions and checks. 1NEON has one for each of its eight project types in each of Core, Established, and Full. Duplicate one to change its starters, add people with their roles, and set a target date in days after the start. A copy stays **unlinked** until you link it to a workflow of your own and a project type. From then on, a new project of that type starts with all of it."
+  },
+  {
+   "title": "1NEON help: What if we rename, reorder, or remove lanes?",
+   "href": "/1NEON/faqs#what-if-we-rename-reorder-or-remove-lanes",
+   "text": "What if we rename, reorder, or remove lanes?\nProjects follow the new names and order. A hidden lane still shows while a project is in it, and a project in a removed lane moves to the nearest lane in the same phase. The lane you mark as Decide still asks for an approved option, and Closed still ends a project."
+  },
+  {
+   "title": "1NEON help: How do I tell you what I need?",
+   "href": "/1NEON/faqs#how-do-i-tell-you-what-i-need",
+   "text": "How do I tell you what I need?\nOn the **Needs** tab, tap **Add request** and finish a sentence with a few taps. Only the first choice is required. **Define another need** adds more. [Watch it](https://neon1.tech/1NEON/live?play=needs)."
+  },
+  {
+   "title": "1NEON help: Do I have to write a lot?",
+   "href": "/1NEON/faqs#do-i-have-to-write-a-lot",
+   "text": "Do I have to write a lot?\nNo. Each section shows an example and one-tap suggestions, and a short answer is enough. [Watch it](https://neon1.tech/1NEON/live?play=start)."
+  },
+  {
+   "title": "1NEON help: How do I know when something changes?",
+   "href": "/1NEON/faqs#how-do-i-know-when-something-changes",
+   "text": "How do I know when something changes?\nThe bell glows. Tap it to see what changed and who changed it. Important changes also email you, and you choose which under **Notifications** in your profile. [Watch it](https://neon1.tech/1NEON/live?play=listen)."
+  },
+  {
+   "title": "1NEON help: How do I check something off?",
+   "href": "/1NEON/faqs#how-do-i-check-something-off",
+   "text": "How do I check something off?\nTick the box beside it. A choice between options counts once one is approved, and a measure at its target. Status updates, decisions, and uploaded files don't count, but a **File needed** does, ticked when you send it. [Watch it](https://neon1.tech/1NEON/live?play=handover)."
+  },
+  {
+   "title": "1NEON help: How do I delete something?",
+   "href": "/1NEON/faqs#how-do-i-delete-something",
+   "text": "How do I delete something?\nOpen it, choose **Delete** from its More menu (•••), and confirm. Approved options and decisions can't be deleted, since they record what was agreed. Files can be deleted by their uploader and admins."
+  },
+  {
+   "title": "1NEON help: What does the timeline show?",
+   "href": "/1NEON/faqs#what-does-the-timeline-show",
+   "text": "What does the timeline show?\nUnder **Projects**, **Timeline** draws each project from start to target date. The line is today, the diamond the target, and the red stretch time past it. In a project, **Work** has a Timeline of its items. [Watch it](https://neon1.tech/1NEON/live?play=care)."
+  },
+  {
+   "title": "1NEON help: Is there a simpler way for a small job?",
+   "href": "/1NEON/faqs#is-there-a-simpler-way-for-a-small-job",
+   "text": "Is there a simpler way for a small job?\nYes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**: an admin saves a card or bank account if none is saved, and you sign once. When it's fixed, you accept that one step with your signature, and the price is held on the saved card, not taken. neon1 reviews the final invoice, adding any sales tax and extra hours you approved, and it's charged when it's issued. Your organization still signs the service agreement once before its first approval."
+  },
+  {
+   "title": "1NEON help: What if a quick fix turns out bigger?",
+   "href": "/1NEON/faqs#what-if-a-quick-fix-turns-out-bigger",
+   "text": "What if a quick fix turns out bigger?\nneon1 grows it into a project. It keeps its key, the quote you signed, the hours worked, and every comment. The signed quote holds until you approve revised terms, issued as the next revision, and the hours already worked count toward them. Once you've accepted the fix, more work is a new project."
+  },
+  {
+   "title": "1NEON help: What is a proposal revision?",
+   "href": "/1NEON/faqs#what-is-a-proposal-revision",
+   "text": "What is a proposal revision?\nMy options are issued together as a numbered proposal, such as 0039-r1, each option with its own ID, such as 0039-r1-B. Issuing freezes a copy, so what you approve is what you read. Changed options come in the next revision (0039-r2), and earlier ones stay readable, marked as replaced. Past a revision's price recheck date, approval waits for a refresh. [Watch it](https://neon1.tech/1NEON/live?play=propose)."
+  },
+  {
+   "title": "1NEON help: How do I approve an option?",
+   "href": "/1NEON/faqs#how-do-i-approve-an-option",
+   "text": "How do I approve an option?\nOn **Needs**, compare the options and choose **Approve this option**. Add any conditions, type your full name, and tick the box. Your typed name is your signature. The approval records the option's terms as shown (ID, description, price and whether it's fixed or an estimate, hours, rate, timeline, outside costs, and purchases) with your name and the time. To ask for a change, comment on the option or send a marked-up proposal. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+  },
+  {
+   "title": "1NEON help: How do I suggest changes to a proposal?",
+   "href": "/1NEON/faqs#how-do-i-suggest-changes-to-a-proposal",
+   "text": "How do I suggest changes to a proposal?\nComment on an option, or mark up the Word download and upload it to **Files**. When 1NEON asks \"Is this an edited copy of Proposal 0039-r1?\", choose **Yes, compare it**. neon1 answers with the next revision. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+  },
+  {
+   "title": "1NEON help: Who buys equipment or software for a project?",
+   "href": "/1NEON/faqs#who-buys-equipment-or-software-for-a-project",
+   "text": "Who buys equipment or software for a project?\nYou do, in your organization's name, unless you agree neon1 does. Expected purchases appear under **Purchases** in Execute once you approve. Mark each bought and **Attach the receipt**. neon1 buys only with the decision maker's signature or initials, and is paid back at cost, with the receipt. [Watch it](https://neon1.tech/1NEON/live?play=build)."
+  },
+  {
+   "title": "1NEON help: What if we need something new after approving?",
+   "href": "/1NEON/faqs#what-if-we-need-something-new-after-approving",
+   "text": "What if we need something new after approving?\nAdd it as a request. If it changes the agreed scope, it waits for the next revision with its own price, so no work or cost is added without a written change."
+  },
+  {
+   "title": "1NEON help: Who can approve?",
+   "href": "/1NEON/faqs#who-can-approve",
+   "text": "Who can approve?\nThe project's named decision maker, or, if none, an admin of your organization. Only an admin can name or change the decision maker, under **People** on the overview. The decision maker can also let someone on the project (a sponsor, stakeholder, or tech contact) approve changes and purchases up to a dollar amount, set beside their name. Options and the handover stay with the decision maker. Each change is recorded. neon1 can't be named, except in its own organization. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+  },
+  {
+   "title": "1NEON help: Can I change my mind after approving an option?",
+   "href": "/1NEON/faqs#can-i-change-my-mind-after-approving-an-option",
+   "text": "Can I change my mind after approving an option?\nYes, until you accept the handover. The decision maker uses **Choose this instead** on another option, says why, and signs again. Nothing is billed twice: what was invoiced for the earlier option counts toward the new one, hours already worked count toward its hours, and any overpayment comes back as a credit at handover. The earlier decision stays on record under the one in force on **Needs**, marked replaced, with your reason on the new one. To return to a replaced option, I confirm it in the next revision with today's prices. If no option fits the change, ask me for a new one. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+  },
+  {
+   "title": "1NEON help: What does approving an option commit us to?",
+   "href": "/1NEON/faqs#what-does-approving-an-option-commit-us-to",
+   "text": "What does approving an option commit us to?\nThat your organization agreed to the option as shown: its scope, cost, timeline, and conditions. Both sides can rely on it, alongside your signed agreement with neon1, which governs the paid work."
+  },
+  {
+   "title": "1NEON help: How do I accept a handover step?",
+   "href": "/1NEON/faqs#how-do-i-accept-a-handover-step",
+   "text": "How do I accept a handover step?\nOn **Normalize**, steps are ticked as they're done. Once all are, the decision maker chooses **Accept the handover** and signs with their typed name. One signature accepts every step. **Check it and accept** accepts one step early. Accepted steps can't be edited, and acceptance prompts the final invoice. Watch [the handover](https://neon1.tech/1NEON/live?play=handover) and [the final invoice](https://neon1.tech/1NEON/live?play=final). Work is accepted only when someone records it. While a decision waits on you, email reminds you after 3 and 7 business days."
+  },
+  {
+   "title": "1NEON help: What do Cost, Quality, and Effort mean?",
+   "href": "/1NEON/faqs#what-do-cost-quality-and-effort-mean",
+   "text": "What do Cost, Quality, and Effort mean?\nneon1's 1 to 5 rating of each option, where more dots is always better. **Cost** is the total cost, **Quality** how fully it meets your requirements, and **Effort** your team's effort to adopt and run it. **How this adds up** shows the hours and when you'd pay. Demo and walkthrough figures are illustrative. [Watch it](https://neon1.tech/1NEON/live?play=propose)."
+  },
+  {
+   "title": "1NEON help: What does Save to Files do with a page?",
+   "href": "/1NEON/faqs#what-does-save-to-files-do-with-a-page",
+   "text": "What does Save to Files do with a page?\nIt keeps one file for the page, named for it. Save again and the same file is updated; rename the page and the file follows. In **Files** it has a **Page** tag, opens to read with its checklist boxes, and **Edit in Pages** goes back to the page. The page shows **Saved to Files** and when. If you delete the page, the file stays as an ordinary file."
+  },
+  {
+   "title": "1NEON help: Are files safe?",
+   "href": "/1NEON/faqs#are-files-safe",
+   "text": "Are files safe?\nEvery file is virus-checked before anyone can download it and stays private to your organization."
+  },
+  {
+   "title": "1NEON help: What can I upload?",
+   "href": "/1NEON/faqs#what-can-i-upload",
+   "text": "What can I upload?\nA free account holds up to 10 files, 25 MB each and 50 MB in all. A client account takes any file up to 100 MB. What not to upload is in the [terms of use](../policies/terms.md)."
+  },
+  {
+   "title": "1NEON help: What can viewers, editors, and admins do?",
+   "href": "/1NEON/faqs#what-can-viewers-editors-and-admins-do",
+   "text": "What can viewers, editors, and admins do?\nViewers read, comment, add requests, and report incidents. Editors also add and change work. Admins also invite people and change access and settings. [Watch it](https://neon1.tech/1NEON/live?play=team)."
+  },
+  {
+   "title": "1NEON help: What do Suspended and Off mean?",
+   "href": "/1NEON/faqs#what-do-suspended-and-off-mean",
+   "text": "What do Suspended and Off mean?\nSuspended is read only. Off can't be opened at all. Either can apply to a whole organization or one person, and either can end on a set date or when neon1 lifts it. Nothing is deleted."
+  },
+  {
+   "title": "1NEON help: Can 1NEON text me?",
+   "href": "/1NEON/faqs#can-1neon-text-me",
+   "text": "Can 1NEON text me?\nOnce texts are on. Add your mobile number on your profile, agree to texts, save, and type the code 1NEON texts you. Each text says what happened, where, and who did it, with a link that opens it. Amounts, message text, and files stay in the portal. Reply STOP to turn them off. [Watch it](https://neon1.tech/1NEON/live?play=texts)."
+  },
+  {
+   "title": "1NEON help: Why does it ask me to confirm it's me?",
+   "href": "/1NEON/faqs#why-does-it-ask-me-to-confirm-it-s-me",
+   "text": "Why does it ask me to confirm it's me?\nAdmin actions (inviting people, changing access or settings, and deleting a project or someone else's comment or file) also need a recent confirmation with a passkey, an authenticator app, or a text-message code. That way a stolen email account isn't enough. Add one under Two-step verification on your profile, and a second is a backup. You won't be asked again for 12 hours in that sign-in. [Watch it](https://neon1.tech/1NEON/live?play=passkey). Approvals and signatures need one from the last 10 minutes, and an emailed code works for those."
+  },
+  {
+   "title": "1NEON help: Can I use an authenticator app?",
+   "href": "/1NEON/faqs#can-i-use-an-authenticator-app",
+   "text": "Can I use an authenticator app?\nYes. On your profile, choose **Set up** next to Authenticator app, scan the code with Google Authenticator, Microsoft Authenticator, 1Password, Authy, or similar, and type the 6-digit code. [Watch it](https://neon1.tech/1NEON/live?play=authenticator)."
+  },
+  {
+   "title": "1NEON help: What's a passkey?",
+   "href": "/1NEON/faqs#what-s-a-passkey",
+   "text": "What's a passkey?\nA sign-in with your face, fingerprint, or device PIN instead of a code. It's phishing-resistant, since it only works on the real 1NEON site. Add one under Two-step verification on your profile. [Watch it](https://neon1.tech/1NEON/live?play=passkey)."
+  },
+  {
+   "title": "1NEON help: How do I change my name or the look?",
+   "href": "/1NEON/faqs#how-do-i-change-my-name-or-the-look",
+   "text": "How do I change my name or the look?\nOpen your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. Settings, at the top of the menu, sets theme, light or dark, size, and motion. [Watch it](https://neon1.tech/1NEON/live?play=profile)."
+  },
+  {
+   "title": "1NEON help: I lost my phone or my authenticator app.",
+   "href": "/1NEON/faqs#i-lost-my-phone-or-my-authenticator-app",
+   "text": "I lost my phone or my authenticator app.\nYou can still sign in with an emailed code. The second step is only for admin actions. If you have another method, confirm with it, then remove the lost one and add a new one. If you've lost every method, email [hello@neon1.tech](mailto:hello@neon1.tech) from your account's address. Email alone isn't enough, since a stolen mailbox is what the second step guards against, so I confirm who you are by calling a number already on record (never one from the email), plus another admin's written OK if your organization has one. Then I remove the lost methods, record it, and email you. Only admin actions wait meanwhile. There's no self-service reset."
+  },
+  {
+   "title": "1NEON help: My email address changed.",
+   "href": "/1NEON/faqs#my-email-address-changed",
+   "text": "My email address changed.\nYour email is how 1NEON knows you, so you can't change it on your profile. Ask an admin to invite the new address and deactivate the old one, or email [hello@neon1.tech](mailto:hello@neon1.tech). Earlier work stays under the old address."
+  },
+  {
+   "title": "1NEON help: My account says it's suspended.",
+   "href": "/1NEON/faqs#my-account-says-it-s-suspended",
+   "text": "My account says it's suspended.\nYou can still sign in, read everything, and change your profile. Nothing is deleted. Press Ask to recommission on the banner and say why. An admin can ask for the whole organization or a colleague. A client organization with no sign-in or change for 60 days is suspended too, after reminders by email."
+  },
+  {
+   "title": "1NEON help: Who do I ask for access?",
+   "href": "/1NEON/faqs#who-do-i-ask-for-access",
+   "text": "Who do I ask for access?\nAn admin of your organization. If you don't know who that is, email [hello@neon1.tech](mailto:hello@neon1.tech). An admin can remove neon1's access once every project is closed."
+  },
+  {
+   "title": "1NEON help: Is a price fixed or an estimate?",
+   "href": "/1NEON/faqs#is-a-price-fixed-or-an-estimate",
+   "text": "Is a price fixed or an estimate?\nUsually an estimate, and the option says which. **How this adds up** shows the work behind it. An estimate is a range of hours at the option's hourly rate, set after discovery. You pay for hours worked, each listed as logged, never past the high end without your approval. Unforeseen work or purchases are agreed before I add them. A small, well-defined job may carry a fixed price instead: the whole price for the work described, changed only by a change you approve. [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+  },
+  {
+   "title": "1NEON help: Where do I see the hours worked?",
+   "href": "/1NEON/faqs#where-do-i-see-the-hours-worked",
+   "text": "Where do I see the hours worked?\nIn **Hours**, under Execute. Each entry has its date, what it went to, and its length in quarter hours. Billed hours carry the invoice's number. On a fixed price, hours are a record, not a bill. [Watch it](https://neon1.tech/1NEON/live?play=build)."
+  },
+  {
+   "title": "1NEON help: What if the work needs more hours than the estimate?",
+   "href": "/1NEON/faqs#what-if-the-work-needs-more-hours-than-the-estimate",
+   "text": "What if the work needs more hours than the estimate?\nThe high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit."
+  },
+  {
+   "title": "1NEON help: Where are invoices and payments?",
+   "href": "/1NEON/faqs#where-are-invoices-and-payments",
+   "text": "Where are invoices and payments?\n**Files** lists every issued invoice, unpaid first, with its amount and project. A project's **Invoices**, under Execute, shows what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](https://neon1.tech/1NEON/live?play=pay)."
+  },
+  {
+   "title": "1NEON help: Can we save a card or bank account?",
+   "href": "/1NEON/faqs#can-we-save-a-card-or-bank-account",
+   "text": "Can we save a card or bank account?\nYes. An admin saves one under **Settings**, through Stripe, and can replace or remove it there. A quick fix needs one: accepting it holds the price on the card, and the reviewed invoice is charged when neon1 issues it. Other invoices, except deposits, are charged three business days after they're issued. The invoice and its email show the day, and **Pay another way** before then lets you pay it differently. A disputed amount isn't charged. If a charge fails, it's tried once more three business days later, and then you pay the invoice another way. 1NEON never sees your card or bank details."
+  },
+  {
+   "title": "1NEON help: What if my bank payment doesn't go through?",
+   "href": "/1NEON/faqs#what-if-my-bank-payment-doesn-t-go-through",
+   "text": "What if my bank payment doesn't go through?\nNo money moved. The invoice reopens with the failed payment listed, and 1NEON tells you and neon1 that day. Choose **Pay again** or another way to pay. Nothing is added to what you owe."
+  },
+  {
+   "title": "1NEON help: Is there a fee for paying by card, or for paying late?",
+   "href": "/1NEON/faqs#is-there-a-fee-for-paying-by-card-or-for-paying-late",
+   "text": "Is there a fee for paying by card, or for paying late?\nNo. The total is what you pay, however you pay, with no card surcharge, late fee, or interest. A late invoice shows as overdue, and you get a reminder the business day after it's due. Once an undisputed amount is more than 7 days overdue, neon1 may pause the affected work after at least 2 business days' written notice to pay."
+  },
+  {
+   "title": "1NEON help: What if I think an invoice is wrong?",
+   "href": "/1NEON/faqs#what-if-i-think-an-invoice-is-wrong",
+   "text": "What if I think an invoice is wrong?\nOpen it and choose **Dispute part of this invoice**, with the amount and why. neon1 answers on the invoice and fixes a real mistake with a credit, or voids it with a reason and issues a new one, on the record. The undisputed amount stays due on the original date."
+  },
+  {
+   "title": "1NEON help: When are invoices sent?",
+   "href": "/1NEON/faqs#when-are-invoices-sent",
+   "text": "When are invoices sent?\nAs your option's **When you pay** says. A deposit, 30% of a fixed price or of an estimate's low end unless the option says otherwise, comes at approval and is due before the work begins. On an estimate, the hours worked are billed every two weeks, and a fixed price by its milestones or on delivery. The final invoice comes at handover, whether or not your review is finished. Purchases are billed at cost with the receipt, and care plans monthly. Other invoices are due in 15 days unless the option says otherwise, and each is emailed to everyone in your organization with billing notices on. Watch [the deposit](https://neon1.tech/1NEON/live?play=pay) and [the final invoice](https://neon1.tech/1NEON/live?play=final)."
+  },
+  {
+   "title": "1NEON help: Can an invoice be changed?",
+   "href": "/1NEON/faqs#can-an-invoice-be-changed",
+   "text": "Can an invoice be changed?\nNot once issued. A mistake is fixed with a credit, or by voiding it with a reason, both on record. An invoice with a payment, or one clearing, can't be voided."
+  },
+  {
+   "title": "1NEON help: What is the service agreement?",
+   "href": "/1NEON/faqs#what-is-the-service-agreement",
+   "text": "What is the service agreement?\nneon1's terms for all work with your organization: how work is agreed, paying, ownership, confidentiality, and ending it. An admin signs it once in 1NEON, from **Settings**, before the first approval. As they sign, they choose whether neon1 may write anonymous case studies and list your name, and can change either later on the same page. Read it any time at [/1NEON/agreement](https://neon1.tech/1NEON/agreement). [Watch it](https://neon1.tech/1NEON/live?play=decide)."
+  },
+  {
+   "title": "1NEON help: Something urgent is wrong. Who do I tell?",
+   "href": "/1NEON/faqs#something-urgent-is-wrong-who-do-i-tell",
+   "text": "Something urgent is wrong. Who do I tell?\nEmail [hello@neon1.tech](mailto:hello@neon1.tech) with what happened and when. neon1 works planned hours with no emergency response, so for something that can't wait, such as bank fraud or an outage, contact the provider responsible first. Report a security problem in the portal itself to [security@neon1.tech](mailto:security@neon1.tech)."
+  },
+  {
+   "title": "1NEON help: Can we get a copy of our data?",
+   "href": "/1NEON/faqs#can-we-get-a-copy-of-our-data",
+   "text": "Can we get a copy of our data?\nYes, any time, without asking me. An admin opens **Settings** and chooses **Download everything** under Your data. The zip holds every project's records, decisions and signatures, proposals, invoices, payments, and handover steps as JSON and CSV, plus every comment, the activity history, every uploaded file as uploaded, and projects in Trash. README.txt says what each file holds, and manifest.json lists every file with a SHA-256 checksum. Not included: unissued invoice drafts, files still uploading, and each person's notifications, sign-in methods, and display preferences. If anything is missing, the file ends in -partial.zip instead of -complete.zip, and the README and Settings say what and why."
+  },
+  {
+   "title": "1NEON help: What happens to our data when the work ends?",
+   "href": "/1NEON/faqs#what-happens-to-our-data-when-the-work-ends",
+   "text": "What happens to our data when the work ends?\nIt's kept as the record of our work unless your organization asks me to delete it. Your organization can stop using 1NEON any time and download everything from Settings first. The [privacy policy](https://neon1.tech/1NEON/privacy) has the details, including how long backups and audit records last."
+  },
+  {
+   "title": "1NEON help: What is Trin?",
+   "href": "/1NEON/faqs#what-is-trin",
+   "text": "What is Trin?\nOne of neon1's two chat assistants. Neo answers about neon1 from its published pages, and Trin works inside your organization in 1NEON. Open the round button at the bottom right, choose **Trin**, and ask about your organization's work (what's stuck, what was decided, what to do next) or how to do something in 1NEON. It answers from your projects, their items, and your pages, and from this FAQ and the 1NEON guide, leans on the project you have open, and links each answer to where it found it. It doesn't read files, comments, chat, proposals, or invoices, leaves out any project flagged for sensitive data, and can't change anything. Each person can ask 40 questions a day. Each answer is paid from your AI credit and shows what it cost and what's left. [Watch it](https://neon1.tech/1NEON/live?play=trin)."
+  },
+  {
+   "title": "1NEON help: Does Trin keep what I ask?",
+   "href": "/1NEON/faqs#does-trin-keep-what-i-ask",
+   "text": "Does Trin keep what I ask?\nNo. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Trin keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](https://neon1.tech/1NEON/privacy) has the details."
+  },
+  {
+   "title": "1NEON help: How does AI credit work?",
+   "href": "/1NEON/faqs#how-does-ai-credit-work",
+   "text": "How does AI credit work?\nEvery account gets $0.75 of free credit each month, which Trin and Bright's AI tools share. When it's gone, add credit in your [Bright account](https://neon1.tech/bright/account/#credits). You pay what the AI costs plus the card or bank fee, nothing more, and unused credit never expires and is refundable. [How I work with AI](https://neon1.tech/knowledge/policies/ai-use/) has the details."
+  },
+  {
+   "title": "1NEON help: Can I message you directly?",
+   "href": "/1NEON/faqs#can-i-message-you-directly",
+   "text": "Can I message you directly?\nYes. Open the round Neo button at the bottom of any page and choose **neon1**. Everyone in your organization sees the conversation, with names, and **private** keeps one message between you and me. You can edit your own messages, and a reply also comes to your email. I pause chat for anyone who spams or abuses it."
+  },
+  {
+   "title": "1NEON help: Who can I contact?",
+   "href": "/1NEON/faqs#who-can-i-contact",
+   "text": "Who can I contact?\nMessage me in the chat, email [hello@neon1.tech](mailto:hello@neon1.tech), or see [Contact](https://neon1.tech/1NEON/contact)."
+  },
+  {
+   "title": "1NEON help: Do you come on site?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Do you come on site?\nYes, by arrangement. Otherwise I work remotely across the US, or on your network through a connection I remove when the job's done. Outside the US, ask."
+  },
+  {
+   "title": "1NEON help: When do you work?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "When do you work?\nMonday to Thursday 6pm to 9pm, Friday 6pm to 8pm, and weekends 8am to 8pm, Eastern, for about 10 to 20 project hours a week. Meetings with your team fit those windows. I plan any change to a live system, like a cutover, with your team ahead of time and keep a rollback ready. When a step waits on a vendor or your staff during the day, I work from the written plan and pick up as soon as it clears. The booking calendar shows what's open."
+  },
+  {
+   "title": "1NEON help: Can I start without a call?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Can I start without a call?\nYes. [Start a 1NEON account](https://neon1.tech/1NEON/?signup=1), outline up to three projects on your own time, then ask for an assessment of any or all of them. I read them and reply by email, and you can message me in the chat from your account.\n\nNeither the call nor the assessment needs the other first. [Book a call](https://calendly.com/book-neon1/initial) whenever you'd rather talk. [How 1NEON accounts work](https://neon1.tech/knowledge/guides/free-accounts/) has the details."
+  },
+  {
+   "title": "1NEON help: How do you treat our data and accounts?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "How do you treat our data and accounts?\nI use only the access the job needs, keep your information confidential, and remove my access when we're done. We sign a short [service agreement](../engagement/service-agreement.md) once, before any paid work.\n\nWhat you approve in a [proposal](../examples/proposal.md) is what we both agree to. Personal or health data needs the right agreement first, such as a Business Associate Agreement."
+  },
+  {
+   "title": "1NEON help: Isn't publishing how you work a security risk?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Isn't publishing how you work a security risk?\nNo. Security here rests on what stays secret: keys, passwords, sign-in codes, and your data. The design is public on purpose, so anyone can check it, and a flaw gets fixed rather than hidden. [Secure in the open](../policies/security.md#secure-in-the-open) has the principle behind it."
+  },
+  {
+   "title": "1NEON help: Do you use AI?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Do you use AI?\nYes. It helps me research, polish my writing, review, and build faster, and I direct it. I make the decisions, approve every release, and answer for the result. Where Bright's AI tools write something for you, you get a small free amount each month, and past it you pay what it costs me, nothing more. [How I work with AI](../policies/ai-use.md) has the detail."
+  },
+  {
+   "title": "1NEON help: What if something urgent comes up?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "What if something urgent comes up?\nI work in planned appointments, and a care plan sets my response times in writing. An outage or incident in progress needs a provider with emergency coverage first. I take it from there, with the cause, the fix, and what to change.\n\nFor anything your business can't go a day without, someone on your side runs it day to day."
+  },
+  {
+   "title": "1NEON help: How is the cost worked out?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "How is the cost worked out?\nAfter we talk, I send a short proposal: one recommendation, or options when there's a real choice, each with what it covers, its upkeep, and an estimate. Discovery sets the estimate. Unforeseen work or purchases are agreed with you before I add them.\n\nEvery option has the same security baseline, and a smaller option does less, not worse. The proposal also gives the schedule, and larger projects split into parts, each with its own scope and price, approved before it starts. How a price is set, invoices, and payment methods are in [pricing](../engagement/pricing.md)."
+  },
+  {
+   "title": "1NEON help: Do you run security training?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Do you run security training?\nYes, informational awareness sessions for groups, from parents and teachers to engineers and executives. They're not certified training. For controls, evidence, and audit preparation, see [security readiness](../guides/use-case-security-readiness.md)."
+  },
+  {
+   "title": "1NEON help: What if a project needs a specialist?",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "What if a project needs a specialist?\nWhen work calls for a better-suited third party, such as a licensed installer, an independent auditor, or a penetration tester, I say so and help source and vet the best options. Their role goes into the proposal.\n\nI cover custom software, workflow automation, cloud, DevOps, and AI, modernization, networks, connected devices, and IoT, security readiness and awareness, and general tech support. I get you ready for a review, and the reviewer makes the call. I work with your lawyer, accountant, or auditor on the technical side, and I take on personal or health data once the right agreements and insurance are in place. What I publish is general information, and a professional decides what applies to you."
+  },
+  {
+   "title": "1NEON help: Publishing client work",
+   "href": "https://neon1.tech/knowledge/faq/working-with-neon1/",
+   "text": "Publishing client work\nI publish client work only with appropriate permission and evidence supporting what I say. Information about the industry, year, project, and results is included only when it does not identify the client without permission.\n\nNamed references, quotations, and identifying material require separate approval. Results are described according to the evidence available, including any relevant limitations.\n\nYour choices are in the [service agreement](../engagement/service-agreement.md#case-studies).\n\nBack to [About neon1](../company/about.md), or [contact me](../engagement/contact.md)."
+  },
+  {
+   "title": "1NEON guide: overview, names, and addresses — Who's who",
+   "href": "https://neon1.tech/knowledge/1neon/overview/#who-s-who",
+   "text": "Who's who\n- **neon1** is the *operator*. It proposes options, does the work, and can enter every client organization. The role comes from sign-in configuration, never from portal data.\n- **A client organization** is one business or household neon1 works with. Its admins or neon1 invite its people.\n- **neon1's own organization** has the slug `neon1` and the client ID **N1-0001**. There neon1 is also the client, so its people may approve options and name decision makers, which they can't do anywhere else.\n- **A member** is a person in an organization with one access level there: viewer, editor, or admin. One person can belong to several organizations at different levels."
+  },
+  {
+   "title": "1NEON guide: overview, names, and addresses — IDs people see",
+   "href": "https://neon1.tech/knowledge/1neon/overview/#ids-people-see",
+   "text": "IDs people see\n| Looks like | What it is |\n|---|---|\n| `N1-0001`, `N1-0002` | A **client ID**, numbered in the order clients joined |\n| `acme-dental` | An organization's **slug**, its handle in addresses (`/1NEON/o/acme-dental/...`) |\n| `FLOW-1`, `CLD-2`, `SUP-1`, `PRJ-3` | A **project key**: a prefix from the project's type (`PRJ` Blank, `APP` Custom software, `FLOW` Workflow automation, `CLD` Cloud, DevOps, and AI, `MOD` Modernization, `NET` Networks, connected devices, and IoT, `SEC` Security readiness and awareness, `SUP` General tech support, or `FIX` Quick fix) and a number counted per organization and prefix, so `FLOW-1` in two organizations are two projects. Projects from earlier types, and a quick fix grown into a project, keep their key (`MIG`, `AI`, `HOME`, `FIX`) |\n| `0039`, `0039-r2` | A **proposal number** and one of its **revisions**. Each project has one proposal, and each change is issued as the next revision |\n| `0039-r2-B` | An **option ID**: the revision and the option's letter. A decision names the ID it approved |\n| `INV-0039-01` | An **invoice number**: the proposal's number (or the project key) and the invoice's place in the project. Card statements show `NEON1* INV003901` |\n\nItems are shown by title. Their IDs only appear in links (`#item-…`)."
+  },
+  {
+   "title": "1NEON guide: overview, names, and addresses — The frame around every signed-in page",
+   "href": "https://neon1.tech/knowledge/1neon/overview/#the-frame-around-every-signed-in-page",
+   "text": "The frame around every signed-in page\n- **Menu** (top left, **Menu** at the bottom on phones) opens every page. Choosing **Mini** on the profile also keeps a slim column of icons.\n- **Organization chooser** at the top of the menu switches organizations. neon1 also sees **All clients**: **Projects** (every client's, read only), **Clients**, and **Settings**.\n- **Search** (the button, Ctrl K or ⌘K) finds pages, projects, work, people, and files, and starts common actions.\n- **?** (top right) opens help for the page in view, with **Tour this page** (a spotlight tour, where the page has one) and **Full tour**.\n- **The bell** glows when something new happened in the organization and lists what changed and who did it.\n- **Neo** sits at the bottom right, the same everywhere. It answers about neon1 from neon1's public pages and links to them. It can't see your organization's work or change anything.\n- **Trin**, the project assistant, is a tab in the same window inside an organization that has it, and the one to ask while you work in 1NEON. It answers questions about that organization's projects, items, and pages, and how to do things in 1NEON from this guide and the FAQ. It leans on the project in view, and links to where it found each answer. It can't change anything. Neo and Trin are marked AI in the window, so the neon1 tab is the one a person answers. Each person can ask it 40 questions a day, paid from their AI credit.\n\nThemes: Sentinel (**Providence** light, the default, and **Desert of the real** dark) and Matrix (**Awake** light and **Plugged** dark). The menu switches each way."
+  },
+  {
+   "title": "1NEON guide: overview, names, and addresses — Addresses",
+   "href": "https://neon1.tech/knowledge/1neon/overview/#addresses",
+   "text": "Addresses\nSigned-in pages live under `https://neon1.tech/1NEON/`. `{org}` is the organization's slug and `{KEY}` a project key.\n\n| Page | Address |\n|---|---|\n| Sign-in | `/1NEON/` |\n| Home | `/1NEON/o/{org}/workspace` |\n| Projects (list, board, and timeline), New project | `/1NEON/o/{org}/projects`, `/1NEON/o/{org}/projects?view=board`, `/1NEON/o/{org}/projects/new` |\n| A project, its Overview and other views | `/1NEON/o/{org}/projects/{KEY}`, `/overview`, `/page`, `/updates`, `/work`, `/plan` |\n| A project's phase | `/1NEON/o/{org}/projects/{KEY}/needs`, `/execute`, `/observe`, or `/normalize` |\n| Options, files asked for, invoices, one item | `.../{KEY}/needs#options`, `.../needs#files`, `.../execute#billing`, `.../{layer}#item-{itemId}` |\n| Proposal, one invoice | `.../{KEY}/proposal`, `.../{KEY}/invoices/{invoiceId}` |\n| Status report, closeout record | `.../{KEY}/status-report`, `.../{KEY}/closeout` |\n| The service agreement, to sign | `/1NEON/o/{org}/agreement` |\n| Projects in one phase | `/1NEON/o/{org}/projects?layer=needs` (also `execute`, `observe`, `normalize`) |\n| People, Files, Settings | `/1NEON/o/{org}/people`, `/documents`, `/settings` |\n| Home's charts | `/1NEON/o/{org}/workspace#insights` |\n| Your profile | `/1NEON/me` (two-step verification at `/1NEON/me#security`) |\n| Contact neon1 | `/1NEON/contact` |\n| All clients (neon1 only) | `/1NEON/all/workflow` (Projects), `/1NEON/all/clients`, `/1NEON/all/settings` |\n| FAQs, public | `/1NEON/faqs` |\n| Guided walkthrough, public | `/1NEON/live` (whole story: `?play=full`. Short ones: `?play=free`, `invite`, `passkey`, `authenticator`, `texts`, `calendar`, `trin`. One chapter: `?play=signin`, `profile`, `team`, `start`, `needs`, `listen`, `propose`, `decide`, `pay`, `build`, `change`, `observe`, `handover`, `final`, `care`, client: `&scenario=harborline`, `quillwork`, or `fenwick`) |\n| Sample project, public | `/1NEON/example` (`?scenario=harborline`, `quillwork`, or `fenwick`) |\n| Interactive demo, public | `/1NEON/demo/` |\n| Privacy, terms, cookies, service agreement | `/1NEON/privacy`, `/1NEON/terms`, `/1NEON/cookies`, `/1NEON/agreement` |\n\nOlder links that say `execution` or `next` still work."
+  },
+  {
+   "title": "1NEON guide: overview, names, and addresses — Spotlight anchors",
+   "href": "https://neon1.tech/knowledge/1neon/overview/#spotlight-anchors",
+   "text": "Spotlight anchors\nTours point at named spots, which exist only on the page listed and only while on screen.\n\n- **Every page:** `nav-home`, `nav-projects`, `nav-files`, `nav-me`, `nav-contact` (menu entries, with the menu open or Mini on), `menu`, `search`, `help`.\n- **Organization pages:** `notifications` (the bell).\n- **Home:** `next-step-ask` (only when Next step shows), `needs-you`, `coming-up` (the calendar), `glance`, `weekly` (Finished per week), `get-to-know`, `get-started`, `activity`.\n- **Projects:** `new-project`, `nav-board` (the Board switch), `project-list`, and in the Board view `board-column`, `board-card`. **All clients:** `board-column`, `board-card`.\n- **One project:** `lenses`, `next-step`, `readiness` (Overview, until a decision), `layers` (the NEON path), and on Needs `proposal` (the proposal strip under Options).\n- **New project:** `wizard`.\n- **People:** `invite`, `people-list`. **Files:** `upload`.\n- **Settings:** `stages`. **Profile:** `passkey`."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — A project",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#a-project",
+   "text": "A project\nA project is one piece of work for one organization. It has:\n\n- A key (such as `FLOW-1`).\n- A name and summary.\n- An outcome (\"what will be true when it's done\").\n- A target date, lane, and health.\n- The people on it.\n- Sensitive-data flags (personal, health, or payment card data), set in **Edit** whenever such data turns up. Each change is on the project's activity, and Trin leaves a flagged project out of its answers.\n- Work in the four NEON phases.\n\nEvery change records who and when. Every edit carries the version last seen, so two people can't silently overwrite each other. The later save is shown what changed and asked to choose.\n\nEditors and admins can **Archive** a project (kept, read only, off the main lists), and **Restore from archive** brings it back."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Phases, lanes, and the Projects board",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#phases-lanes-and-the-projects-board",
+   "text": "Phases, lanes, and the Projects board\nA project moves through four **phases**: Needs, Execute, Observe, and Normalize. A **workflow** lays out the **lanes** inside them, and 1NEON comes with four:\n\n- **Core**: Needs, Execute, Observe, Normalize, and Closed.\n- **Established**, the default: Intake, Listen, Propose, Decide, Build, Verify, Hand over, Care, and Closed.\n- **Full**: Intake, Discover, Baseline, Options, Proposal, Decision, Kickoff, Build, Review, Test, Measure, Accept, Hand over, Train, Care, Closeout, and Closed.\n- **Quick list**: To do and Done.\n\nBuilt-in workflows are read only. In **Settings**, an admin duplicates one and changes its lanes, their phase, order, limit, and \"Move on when\", a lane's guidance for when work is ready for the next one. A workflow can be the organization's default or belong to one project type.\n\nThe **Board** view of Projects shows each project as a card (key, name, health, time in its lane), by **Phases** or **Lanes**. Editors and admins drag cards or use **Move to**. Two lanes keep their roles under any name or position. The one that stands for **Decide** is the gate: moving past it without an approved option asks for a recorded reason, and so does moving back to it once one is approved. **Closed** ends a project and cancels the template items nobody used, and **Reopen** moves it to the lane before and opens them again. Moving never changes health.\n\nPick a workflow at **New project**. A **Quick list**, for a checklist or a small job with nothing to approve, opens on **Work** and moves to Done with no approved option and no reason.\n\n**All clients** (neon1 only) is the same board across every organization, read only."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — The four phases and their work",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#the-four-phases-and-their-work",
+   "text": "The four phases and their work\nThe **NEON path** under a project's name shows its phase and lane. Tap a phase to open its work.\n\n| Kind | Phase | What it is | Statuses |\n|---|---|---|---|\n| Request | Needs | What the client wants, built as a sentence of taps: what, what for, what happens today, how often, when | Backlog, To do, In progress, Blocked, Done, Cancelled |\n| Discovery question | Needs | A question for the people who do the work, answered in their words | same |\n| System or account | Needs | A system, account, vendor, or data source the work touches. Never passwords: one typed into an item or comment gets a warning to use a password manager instead | same |\n| Requirement | Needs | What the result must do: must, should, or could | same |\n| Option | Needs | One way to solve it, from neon1: cost, timeline, scores for cost, quality, and effort (1 to 5, more is better), and whether neon1 recommends it | Draft, Proposed, Declined, Approved |\n| Decision | Needs | The permanent record of an approved option, with the approver's signature | a record |\n| Constraint or assumption | Needs | What the work depends on or is limited by, printed in the proposal | same as requests |\n| Proposal revision | Needs | One issued, frozen revision, such as 0039-r1, made only by **Issue the proposal** | a record |\n| File needed | Needs | A file neon1 asked the client for | Done once sent |\n| Task | Work (counted in Execute) | A piece of work someone can finish. A dated outcome, such as a launch, is a deliverable in Plan | same as requests |\n| Change request | Execute | A change to what was agreed, with its effect on cost and dates | same |\n| Hours | Execute | Time neon1 worked on one day, in quarter hours, and what it went to. Only neon1 adds entries | a record |\n| Purchase | Execute | Something to buy for the approved option, with who buys it and its receipt | Open, Bought, Installed (done), Returned |\n| Invoice | Execute | A bill for work or purchases, numbered when issued | Draft, Issued, Paid, Void |\n| Payment | Execute | Money received against one invoice | a record |\n| Risk | Execute | Something that could prevent the agreed outcome, with likelihood, impact, and mitigation | same as requests |\n| Outside approval | Execute | An approval needed from someone outside, such as a landlord or licensed trade | same as requests |\n| Status update | Execute | One line on how it's going, with a health. Posting it sets the project's health | a record |\n| Measure | Observe | A number that shows it worked: unit, baseline, target (a goal to reach, or a limit to stay under or above), dated readings, which can be dated earlier for a result found later | Done at its target; a limit shows when it's passed |\n| Check, Incident | Observe | Something to test before calling it done, or something that broke and what fixed it | same as requests |\n| Handover step, Runbook, Training, Care, Retro | Normalize | A step before it's the client's, written steps for a repeated job, who learns what, ongoing care, and what to do differently | same as requests |\n\nAn item's title opens its panel: status, owner, due date, details, and comments. Its box ticks it done. A choice between options counts as one, done once one is approved. Updates, decisions, revisions, invoices, payments, and files aren't counted.\n\nWho may do what:\n\n- Anyone who can read the project, viewers too, may add a **request**, report an **incident**, and comment. Editors and admins add, edit, tick off, and delete other items. Only neon1 writes, shares, and withdraws **options** and makes **proposal revisions**, **invoices**, and **payments**, and issued ones can't be edited or deleted. A client who wants another option comments or adds a request. An **approved option** and its **decision** can't be edited or deleted. To change course, the decision maker approves a different option."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Work and Plan",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#work-and-plan",
+   "text": "Work and Plan\n**Work** shows the project's items as a List, Board, Spreadsheet, Calendar, or Timeline, filtered, grouped, and ordered as you like. neon1 saves views as tabs and can share one with everyone on the project, decides requests under **Triage** (as your decision maker can, or your admins when none is named), and archives done or cancelled work.\n\nAn item can have a priority, start and due dates, labels, sub-items, and relations: it blocks another, relates to it, or duplicates it.\n\n**Plan** shows deliverables, each with a due date, and parts, each a stretch of days. Both show how much of their work is done. Work moved on to a later part while still open is counted on the part it left as carried forward, so a slip stays visible. Parts can run side by side, and only neon1 sets them up. A task can be shown as blocked by another item, a constraint such as a fixed window included."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Options and the proposal",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#options-and-the-proposal",
+   "text": "Options and the proposal\nOptions are compared on the Needs tab (`#options`). Each shows:\n\n- Its cost, with one-time and recurring amounts apart and a first-year total.\n- Its timeline.\n- Three scores.\n- Any Recommended mark.\n\nAn option can also carry:\n\n- neon1's hours.\n- Vendor costs.\n- Expected purchases.\n- The result the client can check.\n\nAn option's price is usually an **estimate**: a range of hours at an hourly rate that discovery sets. The client pays for hours worked, each listed under Hours, never past the high end without an approved change, and fewer hours cost less. Unforeseen work or purchases are agreed before they're added. A small, well-defined job may carry a **fixed** price instead: the whole price for the work described, changed only by an approved change. **How this adds up** lists the work line by line with hours, the expected total, and **When you pay**: the deposit at approval and the rest at handover.\n\nA project has one proposal, issued in numbered revisions:\n\n1. While neon1 shapes the options, the client can read the **draft** but not approve it.\n2. **Issue the proposal** to freeze and number a copy. The first 1NEON issued is 0039, so its first revision is **0039-r1**. Each option gets the revision plus a letter, such as **0039-r1-B**.\n3. A later change of option, estimate, or scope is issued as the next revision, 0039-r2.\n\nEarlier revisions stay readable, marked \"Replaced by a later revision\".\n\n**Read the proposal**, under the options (`/1NEON/o/{org}/projects/{KEY}/proposal`), shows discovery, goals, constraints and assumptions, every shared option with what's in and out, a cost table, and what each side will do. **Print or PDF** puts its ID and page number on every page. **Download Word** saves `neon1-{org}-proposal-0039-r1.docx`, and a marked-up copy uploaded to Files prompts \"Is this an edited copy of Proposal 0039-r1?\"\n\n**Price checks.** Estimates are checked when a revision is issued and again after 30 days. Past that, approval waits until neon1 issues a revision with checked prices. The decision maker can choose **Ask neon1 to refresh**.\n\n**Changes of scope.** A request added after approval asks \"Does this change what was approved?\" (**Yes, it changes it**, **No**, or **Not sure**). One marked as a change is flagged for, and answered in, the next revision."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Approving and signing",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#approving-and-signing",
+   "text": "Approving and signing\n**Approve this option** is offered only to the project's named **decision maker** (or several, any of whom may approve), or if nobody is named, an **admin of the client organization**. It's never offered to neon1, except in neon1's own organization (N1-0001), where neon1 is the client. Trin never approves for anyone. It points to **Approve this option**.\n\nApproving needs all of these, and 1NEON says which is missing:\n\n1. neon1 has issued the proposal, and the option is in the latest revision and unchanged since.\n2. The revision is within its price check.\n3. An admin of the client organization has signed neon1's [service agreement](../engagement/service-agreement.md) at an edition that still covers approvals. (Not needed in N1-0001.)\n\nThe approval screen restates what's accepted. The approver may add conditions (\"only after 6pm\"), then types their name as it is on their profile (first and last; an initial for the first is fine) and ticks the consent box: \"I agree to sign electronically. My typed name is my signature, and I can ask neon1 for a paper copy at any time.\"\n\nThe decision records the option ID, the approver's name and email, the time, its terms exactly as shown, and the signature (typed name, consent, a SHA-256 fingerprint of the signed terms, and the address and browser). If the option changed after it was opened, the approval is refused for review. It records that the organization agreed to that option's scope, cost, and timeline, as on paper.\n\nApproving also adds the option's expected purchases to Execute, and drafts a deposit invoice for neon1 to check and issue when the price is in numbers: 30% of a fixed price or of an estimate's low end, unless the option states another share. It's due before the work begins, and a fixed price can state what's due if it ends early. Nothing reaches the client until it's issued.\n\nOnly a client admin, after confirming it's them, can name or change the decision maker, under People on the Overview. If a decision maker leaves the organization, the organization's admins decide until a new one is named, and the project's activity says so.\n\n**Approval limits.** The decision maker or a client admin can give a sponsor, stakeholder, or tech contact a dollar limit, set beside their name under People. That person can then initial changes and agree purchases up to that amount, and each approval shows whose limit it rests on. Options, the decision, and the handover stay with the decision maker. neon1 never holds a limit, and nobody's limit covers an amount they set."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Changing the decision",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#changing-the-decision",
+   "text": "Changing the decision\nUntil any handover step is accepted, the decision maker can choose a different option with **Choose this instead**. The screen says **Change to 0039-r1-C?** and shows what it replaces, what was already invoiced, the hours already logged, and the deposit asked now. A reason is required, and the change is signed like an approval.\n\n- Nothing is billed twice. Money invoiced for the replaced decision counts toward the new one, so its deposit asks only for the difference, or nothing. An unissued deposit draft for the replaced decision is removed.\n- Hours already logged count toward the new option's hours, and its high end still caps the total.\n- If what was invoiced comes to more than the new option can cost, recording or accepting the handover drafts a credit for the difference.\n- The replaced decision stays in Needs, marked \"replaced by a later decision\", and the new one shows **Why it changed**. Everyone following Decisions and options is told.\n- Going back to a replaced option waits until neon1 confirms it in the next revision with checked prices, then it shows **Go back to this option**.\n- Once any handover step is accepted, the decision stays."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — The service agreement",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#the-service-agreement",
+   "text": "The service agreement\nneon1's [service agreement](../engagement/service-agreement.md) covers every project with an organization, and anyone can read it at `/1NEON/agreement`. A client admin signs it once at `/1NEON/o/{org}/agreement` (from **Settings** or the notice under the options) with a typed name and the consent box, before the first approval. As they sign, they give the organization's legal name and mailing address, confirm they're authorized to sign for it, and choose about anonymized case studies (yes, decide later, no) and neon1's client list (ask first, yes, no). Nothing is selected for them. An admin can change either choice on the same page. The signature records the edition, a SHA-256 fingerprint of its text, the time, and where it came from, and the signed text can be downloaded. Edition 2.5 is signed before the next approval. Approvals made under an earlier edition keep its terms, and an earlier signer's case-study choice stays at decide later until an admin chooses. Changing a choice also asks the admin to confirm they're authorized to make it."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Purchases, hours, and handover",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#purchases-hours-and-handover",
+   "text": "Purchases, hours, and handover\nAccepting a handover can carry a few words about the work. neon1 quotes them, without names, only if the client ticks the box.\n\n**Purchases**, in Execute, start from the approved option's expected purchases. Each shows its estimate, the actual cost and where, who buys it, and its receipt. A bought item without a receipt is flagged.\n\n- **The client buys it,** in the organization's name, and attaches the receipt (**Attach the receipt**).\n- **neon1 buys it** only after the decision maker initials that neon1 buys it and is paid back at cost, in the signed approval or later on the purchase. Until then it says \"Waiting on the decision maker's initials before neon1 buys it.\" neon1 attaches the receipt and bills exactly that amount, with no markup.\n\n**Hours** (Execute, `#hours`) are logged by neon1 with date, quarter hours, and what they went to, and the client reads them only. On an estimate, the section shows hours against the range and a bar to the high end. Hours past the high end are listed, not billed. Hours logged at **no charge** (a defect fix, warranty, or goodwill) are on record and count toward neither the bill nor the high end. On a fixed price, hours are a record, not a bill. Issuing an invoice marks the hours it bills (\"billed on INV-0039-02\"), and a mistake is corrected with a credit. Voiding an invoice frees its hours for the next one.\n\n**Changes.** A change to the agreed time or cost waits on the decision maker's initials, with reminders like any decision. An approved change isn't in the price until neon1 issues a revised option and it's approved; until then the hours section lists it as not in this price yet.\n\n**Handover acceptance.** Handover steps in Normalize are ticked as they're done, by either side. When all are, the decision maker sees \"Every step is done\" and chooses **Accept the handover**, with an optional note (\"What you checked\") and **Sign and accept the handover**, signed like an approval. One signature accepts every remaining step, each keeping its own record. **Check it and accept** accepts a single step early. An accepted step can't be unticked.\n\n**Handover, review, and acceptance are separate records.** When the work is delivered, neon1 chooses **Record handover** with what was handed over. That date starts the 30-day defect period and asks the decision maker to review within 10 business days, by email and on the project. It also drafts the final invoice. Acceptance comes only from the client's signature, never from silence, and a review still open doesn't hold up payment for work properly performed.\n\n**Waiting on the client.** When neon1 can't continue without the client's access, information, or decision, neon1 records what's needed with **Waiting on you**, and the client is told by email. Something more needed later is added to the same list, and the dates still run from the first ask. The project shows when the work may pause (10 business days later) and when the project may end (30 calendar days later, and at least 14 days after neon1 sends **notice of ending**). For an undisputed amount more than 7 days overdue, neon1 first sends **notice to pay**, and may pause the affected work 2 business days later. Ending on written notice records the date the notice was sent, and 1NEON allows it only once 14 days have passed. Each notice, pause, and ending is recorded and told to the client. A pause never touches the client's own systems or data. While work is paused or after it ends, nothing on the project falls late, and an ended project takes no new work. Business days are weekdays that aren't US federal holidays."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Invoices and paying",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#invoices-and-paying",
+   "text": "Invoices and paying\nInvoices are in Execute (`#billing`), and every issued one is also listed on Files. neon1 makes them, and the client sees them only once issued.\n\n| Type | When |\n|---|---|\n| Deposit | Drafted at approval: 30% of a fixed price or of an estimate's low end, unless the option states another share. Due when issued, before the work begins |\n| Progress | Added by neon1 as work goes. On an estimate: the hours worked so far, less earlier invoices |\n| Final | Drafted when neon1 records the handover, or at acceptance if none exists: what's left on a fixed price, or the hours worked (never past the high end) less earlier invoices |\n| Purchases at cost | Reimbursement for what neon1 bought, from the receipts |\n| Care plan | The monthly fee for ongoing care |\n| Credit | Reduces an issued invoice it names |\n\n**Issue** numbers an invoice (**INV-0039-01**: the proposal's number, or the project key, and its place in the project), sets a due date (15 days by default), addresses it to the decision maker or a client admin, fixes its contents with a SHA-256 fingerprint, and tells the client by bell and email. Each invoice has its own page (`/1NEON/o/{org}/projects/{KEY}/invoices/{id}`) with lines, sales tax, total, credits, payments, balance due, terms, and how to pay, ready to print or save as a PDF. If the work comes to less than a deposit paid, neon1 refunds the difference as a credit.\n\nAn invoice reads as **Draft**, **Open**, **Partly paid**, **Overdue** (past due with an undisputed balance), **Paid in full**, **Void**, or **Credit**. The business day after an invoice is due, everyone with **Agreements, invoices, and payments** notices on gets a reminder.\n\n**Disputing an invoice.** The decision maker, or an admin or editor of your organization, chooses **Dispute part of this invoice**, with the amount and why. neon1 sees it at once and answers on the invoice, with a credit, a corrected invoice, or an explanation, and marks it resolved. The undisputed amount stays due on the original date, and neon1 doesn't pause work only because an amount is genuinely disputed while it's being resolved.\n\n- **Online:** **See and pay**, then **Pay**, opens Stripe Checkout, bank transfer (ACH) first and card too. 1NEON never sees card or bank details. A card payment shows as paid at once. A bank payment shows as **bank payment clearing** until the bank clears it in a few business days. Meanwhile **Pay** is gone and nothing counts it overdue, so nobody pays twice. If the bank refuses it, no money moved, and the invoice reopens with the failed payment listed and **Pay again**. Everyone with those notices on is told when a bank payment starts, clears, or fails.\n- **Saved card or bank account:** a client admin saves one in **Settings** (or on the agreement page after signing), through Stripe Checkout, after reading and ticking the payment authorization. 1NEON keeps the brand or bank, last four digits, who saved it, when, and the authorization's edition and fingerprint. When a quick fix is accepted, its price is held on the saved card, not taken, and its final invoice is drafted. neon1 reviews it (sales tax, extra hours or purchases the client approved) and issues it, which charges it that day: from the hold when the total fits within it and the hold is under six days old, otherwise the hold is freed and the card charged afresh. A bank account can't be held, so it is charged when the invoice is issued. Deleting the draft frees the hold. Any other invoice except a deposit is due, and charged, three business days after it's issued, and its page and email say so. **Pay another way** before then turns the charge off for that invoice, which then stays due on that date. A disputed amount isn't charged. A card is charged at once. A bank charge shows as clearing like a bank payment. A failed charge is tried once more three business days later, except when the bank needs the client to confirm, and then the invoice is paid another way. Removing the card or account turns off every charge not yet made. neon1 can also choose **Charge** on an issued invoice.\n- **By check, Zelle, or wire:** neon1 records it with **Record a payment** on arrival: amount, how it arrived, date, and a check number or confirmation.\n- No surcharge for any way of paying.\n\nIssued invoices and payments are permanent. A mistake is fixed with a **credit** or by voiding with a reason (**Void**), both kept on record. An invoice with payments, or one clearing, is credited rather than voided. One whose only payment failed can be voided. Every signature, issued invoice, and payment is also kept write-protected for seven years."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Next step",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#next-step",
+   "text": "Next step\n**Next step**, on a project's Overview and NEON view, shows the one thing to do now and who it waits on. A closed project shows **Handed over** or **Closed**, with **Reopen** for editors. The first that applies wins:\n\n1. Client members: an invoice to pay (\"Invoice INV-0039-01 is ready\", **overdue**, or \"didn't go through\"), with **See and pay**. An invoice covered by a clearing bank payment isn't listed.\n2. neon1: invoice drafts to check (**Check invoices**), records ahead of the board (**Move to {lane}**, also shown to editors in neon1's own organization), a quick fix to quote (**Quote and issue**), then shared options not yet in an issued revision (**Issue the proposal** or **Issue r2**).\n3. Options are shared (a quick fix says \"Approve the quote\"): the approver sees \"Choose an option\" with **Compare options** (or that estimates are due a price check, or neon1 is preparing the proposal). Everyone else sees \"Waiting on {decision maker} to choose an option\", with **See options**.\n4. Client members: \"Send {n} files\", with **Upload**.\n5. The approver, once every handover step is done: **Review and accept**. Whoever may initial: a change or purchase, with **Review and approve**.\n6. Anyone with open items assigned: \"Yours to do: {item}\", with **Open it**. Others: \"Waiting on {decision maker} to approve: {item}\", with **See it**.\n7. After an option is approved at or before Decide: \"Next, move the project to {next lane}\" (**Move to** for neon1, and clients read that neon1 moves it).\n8. neon1 near Decide: \"Add options\" when none exist, \"Share an option\" when none is shared.\n9. Otherwise the lane's goal. neon1 reads \"To finish {lane}: {done when}\" with **Move to {next lane}** (not past Decide without an approval). A client reads that nothing needs them now and, in plain words, what neon1 is doing. A free account is asked to fill in the outline and request an assessment from Home.\n\nIf nothing applies, it says \"Nothing needs doing right now.\" In neon1's own organization, editors get the move as neon1 does."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Health",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#health",
+   "text": "Health\nHealth has four states:\n\n- **Not assessed** (the start).\n- **On track**.\n- **At risk**.\n- **Off track**.\n\nOnly people change it, on the Overview or by posting a status update in Updates, with a health picked."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Starting a project",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#starting-a-project",
+   "text": "Starting a project\n**New project** (editors and admins) asks for a name and, if wanted, a short summary. Three menus under them have defaults:\n\n- **Type**: Blank or one of the services. It sets the key (`PRJ`, `FLOW`, and so on) and the starter items.\n- **Workflow**: the lanes the project moves along, shown under the four phases. The default comes from the type or the organization.\n- **Target date**.\n\nWhat done looks like is written on the Overview, the real example is the first question in Needs, and measures are added in Observe.\n\nProject types start a project with fitting items:\n\n- Blank (`PRJ`).\n- Custom software (`APP`).\n- Cloud, DevOps, and AI (`CLD`).\n- Modernization (`MOD`).\n- Workflow automation (`FLOW`).\n- Networks, connected devices, and IoT (`NET`).\n- Security readiness and awareness (`SEC`).\n- General tech support (`SUP`).\n- Quick fix (`FIX`).\n\nMost start with discovery questions, the systems involved, a requirement, and measures or checks. A quick fix is a job of a few hours: one quote, one signature, and one invoice once the fix is accepted and neon1 has reviewed it. Approving it needs a saved card or bank account. Until the fix is accepted, neon1 can grow it into a project of another type (**Grow into a project**): same key, quote, signature, hours, and history, with no hour cap and the full proposal. The signed quote holds until the client approves the next revision. Larger types add a handover checklist:\n\n- Accounts in the client's name.\n- Admin access transferred.\n- Docs delivered and walked through.\n- Users trained.\n- Older tools retired or merged.\n- neon1's access reduced or removed."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — The Overview tab",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#the-overview-tab",
+   "text": "The Overview tab\nOverview shows due dates, latest updates, the summary and outcome, any decision, and a **Kickoff** checklist until it's settled. Beside them are **Status** (health, target date, workflow, **Post an update**, **Status report**, and sensitive-data flags), care hours, people, measures with progress, project files, and **Archive**. **People on this project** have roles: engineer, sponsor, decision maker, tech contact, stakeholder, and observer. Roles describe work and never grant access, except that a decision maker may approve."
+  },
+  {
+   "title": "1NEON guide: projects, phases, lanes, and work — Ready for Execute",
+   "href": "https://neon1.tech/knowledge/1neon/projects/#ready-for-execute",
+   "text": "Ready for Execute\nUntil a decision exists, Overview shows **Ready for Execute**: a percent, a bar, and four steps. Everything in it is optional.\n\n| Step | Counts for |\n|---|---|\n| **Outline** | 10 for each of six parts, up to 60 |\n| **Assessment** | 10, once the project was sent for assessment from Home's Next step, neon1 moved it past its first lane, or an option has been proposed |\n| **Options** | 10, once an option is proposed or approved |\n| **Decision** | 20, once an option is approved or a decision exists |\n\nIt reaches 100% only with a decision (at most 99% before), and then the card goes away. The six outline sections are what it is (the summary), how it works today (the real-example question), what done looks like (the outcome), who and what it touches (another answered discovery question, or a named system), how we'll know it worked (a measure with a baseline), and timing and limits (a target date, a constraint, or a requirement). [What to write](../guides/free-accounts.md#what-to-write) has what counts, a tip for each, and where each goes once work starts.\n\nA part counts with about a dozen characters or more of real words. A starter question with no answer, or a starter item from a template, never counts alone. A project is **outlined** with the first three parts and **fully outlined** with all six. Each missing part links to where to write it, except for viewers. The same percent and parts show on Home's Next step and are what neon1 reads when it assesses a project."
+  },
+  {
+   "title": "1NEON guide: every page, what it shows, and who can do what — Home",
+   "href": "https://neon1.tech/knowledge/1neon/pages/#home",
+   "text": "Home\n`/1NEON/o/{org}/workspace`.\n\nHome is a grid of cards. It starts with **Needs you**, **Coming up**, and **Project updates**, plus **Next step**, setup, and suggestions while they apply; the rest wait under View. **View** shows or hides each one, grouped as **To do**, **Movement**, **Visuals**, and **Shortcuts**, with each card's urgent, suggested, and to-know counts. Every organization offers the same cards; only setup and suggestion cards come and go. **Arrange** moves and resizes them, **Tidy up** repacks them, and the layout follows the person to any device.\n\n- **Visuals** holds the charts, each off until turned on in View: **Projects at a glance**, **Projects by phase**, **Numbers**, **Finished per week** (eight weeks), **Project health**, and **Delivery** (open and overdue work, the on-time rate, days to a decision, and measures at target). Hovering a number says how it's counted. The old Insights address, `/1NEON/o/{org}/insights`, opens Home at these charts. View also offers **Overdue and blocked**, **Away this week**, **Activity log**, and **Quick links**.\n\n- **Needs you** lists what's waiting on you, most pressing first, each with its action: **See and pay** (an invoice due, overdue, or whose bank payment failed, but not one clearing), **Compare options**, **Review and approve** (a change or purchase waiting on the decision maker), **Review and accept**, **Upload file**, or **Open**. neon1 sees invoice drafts with **Check it**. Empty, it says \"You're all caught up\".\n- **Coming up** is the calendar. It shows a month at a time: work due, targets, and the organization's events. Choose a day to see it. Times are in the organization's time zone, which shows beside each one. Editors add leave, closures, meetings, or care plan dates. Under it are **Past**, **Overdue**, **Upcoming**, and **Repeated**.\n- **Get started** is a setup checklist that disappears once done: the tour, a first project (editors), inviting the team, and a second step for admin actions (admins).\n- **Your account**, in a free account only, shows the date it's deleted if nothing changes, with **Keep it 30 more days** (once) and **Download a copy**.\n- **Get to know 1NEON**, on in a free account and under View for clients, has **Message neon1**, **A sample project**, **From sign-up to client** (**The guided walkthrough** for clients), **Try the demo**, **FAQs**, and, in a free account, **How accounts work**. View hides it, and the profile's Tutorial setting brings it back.\n- **Next step**, for editors and admins (not neon1's own people), is where a project goes from outlined to assessed. A free account always sees it. A client organization sees it while a project is waiting for an assessment, or a request for one is saved.\n  - With no projects, it says to outline one (up to three) with **Start a project**.\n  - A free account lists each project with a six-segment meter of outline sections written, a tip for what's missing, and **Continue**. A fully outlined project says \"Fully outlined\" with **Review**. A client organization sees only what was sent and when.\n  - Under the list, a required note of at least 20 characters and a checkbox for each project, up to three. **Request assessment** opens a last look at the projects, the note, and what each could still say. **Submit request** (or **Submit request anyway**) locks the box. **Keep editing** goes back.\n  - A saved request goes to neon1 30 minutes after its last change, and never within an hour of the previous email. Until then **Edit** unlocks it and **Withdraw** stops it. After it goes, the card says \"Sent\" with the date, and an edit sends neon1 \"Assessment request updated\". The reply comes by email.\n  - In a free account, **message neon1**, **book a 30-minute call**, or **ask for an email** (a call request with an optional note, once a week). A client organization sees **Message neon1** or **contact neon1**. Neither the call nor the assessment needs the other first.\n\nHow the assessment and outline work is in [how 1NEON accounts work](../guides/free-accounts.md#what-to-write)."
+  },
+  {
+   "title": "1NEON guide: every page, what it shows, and who can do what — Projects, the board, and phases",
+   "href": "https://neon1.tech/knowledge/1neon/pages/#projects-the-board-and-phases",
+   "text": "Projects, the board, and phases\n| Page | Address | What it shows |\n|---|---|---|\n| Projects | `/1NEON/o/{org}/projects` | A **List** (lane, health, Waiting on, Owner, and target date, filtered by phase or health in the address, sorted by phase, worst first, target date, recent changes, or name), a **Board** (every project as a card under its phase with **Phases**, or in its lane with **Lanes**, with \"Done when\", the count, and any limit; the old `/workflow` address opens it), or a **Timeline** (each project from start to target). Editors can **Archive…** a project and restore it from **Archived**. **New project** (editors and admins) |\n| New project | `/1NEON/o/{org}/projects/new` | A name, a short summary, and three menus: type, workflow (its lanes under the four phases), and target date |\n| One phase | `/1NEON/o/{org}/projects?layer={needs\\|execute\\|observe\\|normalize}` | Projects filtered to one phase. The old `/layer/{name}` addresses open it |\n| All clients: Projects | `/1NEON/all/workflow` | neon1 only. Every client's projects, read only: a **List** under each client, worst first, with Waiting on (neon1 or Client), or a **Board** by **Phases** or neon1's **Lanes**. **Show test** adds test organizations |"
+  },
+  {
+   "title": "1NEON guide: every page, what it shows, and who can do what — One project",
+   "href": "https://neon1.tech/knowledge/1neon/pages/#one-project",
+   "text": "One project\n`/1NEON/o/{org}/projects/{KEY}`, seen through six views: **Overview** (summary, status, people, measures, files), **Page** (one shared page), **Updates** (messages, status updates, comments, and changes in one stream), **Work** (the project's work as a list, board, spreadsheet, calendar, or timeline; the old `/board` and `/timeline` open it), **Plan** (deliverables and parts, with progress), and **NEON**, the four phases as tabs (`/needs`, `/execute`, `/observe`, `/normalize`), opening on the phase of the project's current lane. A project opens on the view its person last used, else the one set when it was made, else Overview. The header shows the key, name, health, the view switch, and the NEON path with the lane and how long it's been there. **Next step** shows on Overview and in NEON. Until a decision is made, the Overview shows **Ready for Execute** (see the projects guide). Status updates, with the project's health, are posted in Updates. Files asked for show under Needs with **Upload**, and measures take dated readings. Once an option is approved, **Kickoff** lists what's still to settle. **Status report** and, after handover or ending, **Closeout record** are pages of their own.\n\n| Action | Who |\n|---|---|\n| Read, comment on items, add a request | Everyone in the organization |\n| Add, edit, tick off, or delete other items. Edit name, summary, outcome, target date. Set health, post a status update, move a project to another lane, archive. Change people (not the decision maker) | Editors and admins |\n| Name or change the decision maker | Client admins, after confirming it's them (in N1-0001 also neon1) |\n| Approve an option, with a typed signature, ask neon1 to refresh a revision past its price check, initial a purchase neon1 buys, check and accept a handover step | The named decision maker, or with none named, a client admin. A sponsor, stakeholder, or tech contact can also approve a change or purchase up to their limit, unless they set its amount. Approving only from an issued revision, within its price check, once the service agreement is signed |\n| Add, share, or withdraw options, issue the proposal or its next revision. Draft, issue, void, or credit an invoice, record a check, Zelle, or wire payment | neon1 only |\n| Add a purchase, attach a receipt, mark it bought, installed, or returned | Editors and admins (neon1 marks its own purchases bought only after the decision maker's initials) |\n| Read issued invoices, pay one online | Everyone in the client organization |"
+  },
+  {
+   "title": "1NEON guide: every page, what it shows, and who can do what — The proposal, an invoice, and the agreement",
+   "href": "https://neon1.tech/knowledge/1neon/pages/#the-proposal-an-invoice-and-the-agreement",
+   "text": "The proposal, an invoice, and the agreement\n- **The proposal** (`/1NEON/o/{org}/projects/{KEY}/proposal`) is on neon1's letterhead for everyone in the organization: the latest revision (or the draft before the first), earlier ones marked replaced, and any signed approval. **Print or PDF** and **Download Word** keep a copy.\n- **An invoice** (`/1NEON/o/{org}/projects/{KEY}/invoices/{id}`) is on neon1's letterhead, ready to print or save as a PDF. **Back to invoices** returns to the project. **Dispute part of this invoice** flags a line.\n- **The service agreement** (`/1NEON/o/{org}/agreement` signed in, `/1NEON/agreement` public) shows its edition and **Signatures**: who signed which edition and when. A client admin signs it once, choosing about anonymous case studies and neon1's client list, and can change either later on the same page."
+  },
+  {
+   "title": "1NEON guide: every page, what it shows, and who can do what — All clients: Clients and Settings",
+   "href": "https://neon1.tech/knowledge/1neon/pages/#all-clients-clients-and-settings",
+   "text": "All clients: Clients and Settings\n- **Clients** (`/1NEON/all/clients`, neon1 only): every organization with alerts (red off track or late, amber at risk, green recommission requests), people, access, age, and last activity. Filter by kind, access, or tag, or search inside them all. Tick several to tag, suspend, turn off, or open them, optionally until a date. A row opens to its dates and people. **New organization** is here. Potentials' old address opens it filtered to Free. A row's menu also promotes a free account, keeps it, makes a client potential again, or resets or deletes an organization. Reset and Delete archive first, and **Archived** restores.\n- **Suspended** is read only; **Off** can't be opened. Either fits an organization or one person.\n- **Settings** (`/1NEON/all/settings`): **Pause 1NEON** (read only for all but neon1, with a notice on sign-in and the site), **Free sign-up**, and **Timers**."
+  },
+  {
+   "title": "1NEON guide: every page, what it shows, and who can do what — People, files, and settings",
+   "href": "https://neon1.tech/knowledge/1neon/pages/#people-files-and-settings",
+   "text": "People, files, and settings\n- **People** (`/1NEON/o/{org}/people`) shows who's in the organization, with title, access, and when they were last seen or how their invitation is doing. Admins **Invite people** (up to 50 emails at once, with an access level and optional names and titles), see whether each invitation went out (queued, sent, or failed), **Resend** (rate limited), change access, or **Deactivate** someone until reactivated. neon1's row shows **super**. Once every project is closed or archived, an admin can **Remove neon1's access** and give it back.\n- **Files** (`/1NEON/o/{org}/documents`) lists every file. Anyone, viewers too, can **Upload** at Organization level, under a project, or in one of its phases, up to 100 MB each (a free account holds 10 files, 25 MB each and 50 MB in all). **Move** refiles one. Issued invoices, unpaid first, and issued proposals are listed too. The filter reads **All**, **Organization**, **Projects**, then the four phases. Files move through **Receiving**, **Checking** (virus and size), **Ready**, **Rejected** (a threat found), or **Failed**. PDFs, pictures, and text open in a tab, and others download. Uploaders and admins can delete.\n- **Settings** (`/1NEON/o/{org}/settings`) has **Where**: the organization's website, LinkedIn company page, and where it's based, checked as on sign-up. Any admin can **Change** it without confirming. It's optional. It also shows the agreement's signer and edition (or \"not signed yet\") with **Read and sign**, the case study and client list choices, **Download everything** under Your data, **Report a bug**, and **Workflows and blueprints**: Core, Established, Full, and Quick list, read-only, to duplicate into a workflow of your own (each lane's name, phase, \"Done when\", optional limit, and order), the default workflow and one per project type, and a blueprint per project type. **Save workflows** saves all (admins, after confirming it's them).\n- **Your profile** (`/1NEON/me`) has name, title, LinkedIn, your business on LinkedIn, website, phone (only you see it), time zone, motion, menu (Default or Mini), and **Notifications** by group (email, text, or neither). Most changes save by themselves. Also here: texts, **Two-step verification** at `#security`, **Replay the tour**, and **Sign out** (also at the top of the open menu, in two taps). Two-step changes and signing out take effect at once.\n- **Contact** (`/1NEON/contact`), in the menu for every account, has **Chat**, email hello@neon1.tech, call or text (424) 32-neon1, **Write it out**, a 30-minute call, and neon1's hours. Anything about a project is best written in that project."
+  },
+  {
+   "title": "1NEON guide: every page, what it shows, and who can do what — Public pages",
+   "href": "https://neon1.tech/knowledge/1neon/pages/#public-pages",
+   "text": "Public pages\nThe sign-in screen (`/1NEON/`), FAQs, service agreement, sample project, guided walkthrough, interactive demo, and policies are open without signing in. Neo on the sign-in screen is the same public Neo, which only knows neon1's public pages."
+  },
+  {
+   "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Getting in",
+   "href": "https://neon1.tech/knowledge/1neon/people-and-account/#getting-in",
+   "text": "Getting in\nPeople join by invitation or by making their own free account. An admin of the organization, or neon1, invites a person by email, and they open the link and enter their email. When sign-up is open, someone new chooses **Create an account** on the sign-in screen and gives:\n\n- An email, their name (one name is fine), which describes them best, and their organization's name (not asked of an individual, optional for **Something else**).\n- Optionally, a website or public page, a city and state (a state alone, or a place outside the US), and how they found neon1.\n\nEach field is checked as it's filled in. The email's domain must take mail and can't be a temporary mailbox, a website must look like a web address (it's never visited), and a US city is spelled properly when it's on the public places list and kept as typed when it isn't.\n\nEither way, people sign in with an 8-digit code sent to their email (valid a few minutes, in the browser that asked), or with a passkey once added. **remember me** keeps you signed in for 30 days. There are no passwords. The first sign-in offers a one-minute welcome tour.\n\nA free account holds:\n\n- Up to 3 projects.\n- 50 open items in a project (finished ones don't count).\n- 10 files, 25 MB each, 50 MB in all.\n- You and up to two more editors, plus up to five viewers.\n\nA free account can sign the service agreement, approve an option neon1 shares, agree to a purchase, initial a change, and accept a handover. Quotes, proposals, invoices, and payments open once neon1 converts it to a client account. A client account takes any file up to 100 MB. The assessment, the call, and deletion timing are in [How 1NEON accounts work](../guides/free-accounts.md). **Keep it 30 more days** (once) and **Download a copy** are on Home's **Your account**.\n\nAn email address can't be changed on the profile. An admin invites the new address and deactivates the old one."
+  },
+  {
+   "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Confirming it's you",
+   "href": "https://neon1.tech/knowledge/1neon/people-and-account/#confirming-it-s-you",
+   "text": "Confirming it's you\nAdmin actions need a recent second-step confirmation, so a stolen email account isn't enough. They include:\n\n- Inviting people.\n- Changing access or deactivating someone.\n- Changing workflows and lanes.\n- Naming a decision maker.\n- Deleting someone else's comment or file.\n\n1NEON asks \"Confirm it's you\" and offers the person's second steps. Once confirmed, it doesn't ask again for 12 hours in that sign-in.\n\nApprovals and signing the agreement need a confirmation from the last 10 minutes, and an emailed code works for them. So does a free account's invite.\n\nneon1 keeps access while work is under way. Once every project is closed or archived, an admin can remove it from neon1's row in People, and give it back.\n\nThe second steps are added on the profile under **Two-step verification** (`/1NEON/me#security`):\n\n- **Passkey:** face, fingerprint, or device PIN. Phishing-resistant, and offered first at sign-in once added.\n- **Authenticator app:** **Set up**, scan the code with Google Authenticator, Microsoft Authenticator, 1Password, Authy, or similar, and type its 6-digit code.\n- **Text-message codes,** once a mobile number is verified for texts.\n\nA second one is a backup. If one is lost:\n\n1. Confirm with another.\n2. Remove the lost one.\n3. Add a new one.\n\nIf all are lost, email hello@neon1.tech from the account's address. There's no self-service reset, and email alone isn't enough, since a stolen mailbox is what the second step guards against. neon1 confirms who it is by calling a number already on record (never one from the email), plus another admin's written OK if the organization has one. Then the lost methods are removed and dated, and the person is emailed to add a new one. Email codes still sign you in meanwhile. Only admin actions wait."
+  },
+  {
+   "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Notifications and texts",
+   "href": "https://neon1.tech/knowledge/1neon/people-and-account/#notifications-and-texts",
+   "text": "Notifications and texts\nThe bell glows when something new happens. Each person chooses per group on the profile whether it also reaches them by email, text, or neither:\n\n| Group | What counts | Email by default |\n|---|---|---|\n| Files, People and access, Decisions and options, Agreements, invoices, and payments, Workflow and lanes, Project messages, Assigned to you | Uploads and removals, invites and access changes, options proposed or approved, agreements, invoices, and payments, projects created or moved or trashed, messages in a project's Updates, work someone assigns you (only you hear of it) | Yes |\n| Comments, Updates and items, Sign-ins and file opens | Comments, status updates and other items, someone signing in or opening a file | No |\n\nThe service agreement's written notices always come by email. A free account also gets **Outline tips** by email, about 3 and 7 days after the last change.\n\nTo turn on texts:\n\n1. Add a mobile number on the profile.\n2. Agree to texts and save.\n3. Reply YES to the setup text, or choose **Text me a code** and type it.\n\nEach text says what happened, where, and who did it, with a short link that opens the item after sign-in. Amounts, message text, and files never go by text. Test organizations never text neon1. Reply STOP to turn them off. To turn them back on, reply START, then agree again. Changing the number turns texts and text codes off until the new one is confirmed."
+  },
+  {
+   "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Your data and urgent problems",
+   "href": "https://neon1.tech/knowledge/1neon/people-and-account/#your-data-and-urgent-problems",
+   "text": "Your data and urgent problems\nInvoices and payments are in each project's Execute phase. An admin can **Download everything** from Settings, under Your data. What the zip holds, and when it ends in -partial.zip, is in the [1NEON help](../faq/1neon-help.md). Data is kept as the record of the work unless the organization asks for deletion.\n\nneon1 is one person working planned hours, with no 24/7 response. For an emergency, contact the provider responsible first. Report a security problem in the portal to security@neon1.tech."
+  }
+ ]
+}

@@ -20,14 +20,15 @@ let embedded: number;
 let app: ReturnType<typeof createApp>;
 
 
-// A model that records what it was sent and answers with a link to the first piece it got
+// A model that records what it was sent and answers with a link to the first piece of the organization's work it got
 const fake: TrinModel = {
   async embed(texts) { embedded += texts.length; return texts.map((t) => Array.from({ length: 8 }, (_, i) => (t.charCodeAt(i % t.length) % 7) + 1)); },
   async answer(system, messages) {
     const text = messages.at(-1)!.text;
     seen.push({ system, text });
-    const first = /title="([^"]+)" address="([^"]+)"/.exec(text);
-    return { text: first ? "See the first piece [1]." : "Nothing yet.", inputTokens: 2000, outputTokens: 100 };
+    // The first piece of the organization's own work (the how-to pieces are the same for everyone)
+    const first = /n="(\d+)" title="[^"]+" address="\/1NEON\/o\//.exec(text);
+    return { text: first ? `See the first piece [${first[1]}].` : "Nothing yet.", inputTokens: 2000, outputTokens: 100 };
   },
 };
 
@@ -162,5 +163,33 @@ describe("trin cite", () => {
   it("links a comma list inside one bracket", () => {
     const top = [{ title: "A", href: "/a", text: "", hash: "a" }, { title: "B", href: "/b", text: "", hash: "b" }];
     expect(cite("Both are open [1,2].", top).answer).toBe("Both are open ([1](/a), [2](/b)).");
+  });
+});
+
+describe("how-to pieces", () => {
+  const titles = (text: string) => [...text.matchAll(/<piece n="\d+" title="([^"]+)"/g)].map((m) => m[1]!);
+
+  it("finds 1NEON's own how-to pieces for a how-to question, at most three, with the work still first", async () => {
+    const r = await call("POST", `/t/${s.acme.id}/trin`, { question: "How do I get in with a passkey or a code from the sign-in screen?" });
+    expect(r.status).toBe(200);
+    const ts = titles(seen.at(-1)!.text);
+    const help = ts.filter((t) => /^1NEON (help|guide)/.test(t));
+    expect(help.length).toBeGreaterThan(0);
+    expect(help.length).toBeLessThanOrEqual(3);
+    expect(ts.length).toBeLessThanOrEqual(10);
+  });
+
+  it("tells the model they are how 1NEON works, not facts about the organization", async () => {
+    await call("POST", `/t/${s.acme.id}/trin`, { question: "How do I invite someone?" });
+    expect(seen.at(-1)!.system).toContain("1NEON help");
+  });
+
+  it("embeds them once for everyone, not once for each organization", async () => {
+    await call("POST", `/t/${s.acme.id}/trin`, { question: "How do I invite someone?" });
+    const first = embedded;
+    expect(first).toBeGreaterThan(100);
+    await call("POST", `/t/${s.harbor.id}/trin`, { question: "How do I invite someone?" });
+    // The second organization embeds only the question and its own pieces, not the help again
+    expect(embedded - first).toBeLessThan(first / 2);
   });
 });

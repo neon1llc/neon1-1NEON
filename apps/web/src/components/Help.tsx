@@ -159,10 +159,9 @@ const FRAME: Step[] = [
 ];
 const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour anytime from ? or from your profile." };
 
-// The round button at the bottom right, named for what it holds here: Neo where its signed-in model is on, Trin inside an organization that has it
-function chatStep(neo: boolean, trin: boolean, operator: boolean): Step {
-  // The public Neo is there wherever the signed-in one isn't, and knows neon1's public pages
-  const asks = [neo ? "Neo about 1NEON" : "Neo about neon1", trin && "Trin about your projects"].filter(Boolean).join(", ");
+// The round button at the bottom right: Neo for neon1 itself, Trin inside an organization that has it, for its projects and for how to use 1NEON
+function chatStep(trin: boolean, operator: boolean): Step {
+  const asks = ["Neo about neon1", trin && "Trin about your projects and how to use 1NEON"].filter(Boolean).join(", ");
   const talk = operator ? "chat with the client" : "message neon1";
   return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: `Ask ${asks}, or ${talk}.` };
 }
@@ -210,8 +209,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   const welcomeTour = useCallback(() => {
     setSheet(false);
     setWelcome(false);
-    setTimeout(() => runTour([...FRAME, chatStep(Boolean(me.neo), withTrin, me.operator), ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
-  }, [key, saveTour, me.neo, me.operator, withTrin]);
+    setTimeout(() => runTour([...FRAME, chatStep(withTrin, me.operator), ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
+  }, [key, saveTour, me.operator, withTrin]);
 
   // Offer the tour once per browser session while it's new or postponed
   useEffect(() => {

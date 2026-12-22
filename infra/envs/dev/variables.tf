@@ -22,15 +22,6 @@ variable "operator_emails" {
 }
 
 
-# The signed-in Neo (the one that plans and runs workflows) is off in dev, as in production, until its planning is proven and a model
-# this account can use is available (Sonnet 5.5 is "not available for this account", 2026-11-20). People see the public Neo with the
-# chat with Pradeep as a tab. Name a Bedrock inference profile to turn the signed-in Neo on
-variable "neo_model" {
-  description = "Bedrock inference profile ID for the signed-in Neo, or empty to keep it off."
-  type        = string
-  default     = ""
-}
-
 
 # On now that dev's toll-free number is approved and the sandbox destination is verified; texts still go
 # only to the destinations in the SMS allow-list parameter, so an apply never turns dev texting off by accident
