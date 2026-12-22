@@ -309,9 +309,40 @@ export function WorkspacePage() {
   function needsYou(view: string): ReactNode {
     // Small shows the count and the most pressing item; larger sizes list them, in two columns across the page
     const small = view === "S";
+    // Work assigned to me that is late or due within a week, ahead of the heads; those rows leave the heads below, and the
+    // rest of my work (later, no date) stays where it was
+    const mine = small ? [] : ws.data?.assigned?.rows ?? [];
+    const mineIds = new Set(mine.map((x) => x.itemId));
+    const total = ws.data?.assigned?.total ?? 0;
+    const only = ws.data?.assigned?.projects.length === 1 ? ws.data.assigned.projects[0] : undefined;
     // Under small heads by when, only those that hold something; a lone "No date" needs no head
-    const groups = groupNeeds(waiting, today);
-    const heads = !(groups.length === 1 && groups[0]!.when === "none");
+    const groups = groupNeeds(small ? waiting : waiting.filter((w) => !mineIds.has(w.itemId)), today);
+    const heads = !(groups.length === 1 && groups[0]!.when === "none") || mine.length > 0;
+    // One row: what waits, where it is, when, and the link that opens it
+    const row = (w: (typeof waiting)[number]) => {
+      const a = ACTION[w.action] ?? ACTION.do;
+      const layer = KIND_LAYER[w.kind as ItemKind] ?? "needs";
+      // A choice opens the options side by side; anything else opens the item itself
+      const to = w.action === "choose" ? `${base}/projects/${w.projectKey}/needs#options`
+        : w.action === "pay" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
+        : w.action === "issue" ? `${base}/projects/${w.projectKey}/execute#billing`
+        : w.action === "accept" ? `${base}/projects/${w.projectKey}/normalize`
+        : w.action === "approve" ? `${base}/projects/${w.projectKey}/${layerSlug(layer)}#${w.kind === "change" ? "changes" : "purchases"}`
+        : `${base}/projects/${w.projectKey}/${layerSlug(layer)}#item-${w.itemId}`;
+      const title = w.action === "choose" ? `Choose one of ${w.count} options` : w.title;
+      // A button names the verb only when it says more than Open; the row itself is the press target
+      const verb = a.label !== "Open";
+      return (
+        <li key={w.itemId}>
+          <a.icon size={18} aria-hidden="true" className="todo-ico" />
+          <span className="todo-t">{title}<small><span className="mono">{w.projectKey}</span><span className="todo-pn" title={w.projectName}>{w.projectName}</span>{w.dueDate && <span className="todo-due"><span className="todo-dot">· </span>due <Due date={w.dueDate} late={lateBy(w)} /></span>}</small></span>
+          <Link className="todo-go" to={to} aria-label={`${a.label}: ${title}`}>
+            {verb && <span className="todo-verb btn btn-ghost btn-sm" aria-hidden="true">{a.label}</span>}
+            <Arr dir="right" className="todo-arr" />
+          </Link>
+        </li>
+      );
+    };
     return (
       <section className={`card needs v-${view}`} data-tour="needs-you" aria-busy={ws.isPending}>
         <h2 className="section-h">Needs you{ws.data && shown < n && !small && <small>showing {shown} of {n}</small>}</h2>
@@ -321,34 +352,18 @@ export function WorkspacePage() {
           <p className="big-count"><b>{n}</b> {n === 1 ? "item waits" : "items wait"} on you{ws.data?.waiting[0] && <small>{ws.data.waiting[0].title}{lateBy(ws.data.waiting[0]) > 0 && `, ${lateBy(ws.data.waiting[0])}d late`}</small>}</p>
         ) : (
           <div className="todo-groups">
+            {mine.length > 0 && (
+              <>
+                <h3 className="todo-when">Assigned to you</h3>
+                <ul className="todo">{mine.map((x) => row({ ...x, action: "do" }))}</ul>
+                {total > mine.length && <p className="small">{only ? <Link to={`${base}/projects/${only}/work?assignee=${me.user.id}`}>See all {total} in Work</Link> : <Link to="?needs=all">See all {total}</Link>}</p>}
+              </>
+            )}
             {groups.map((g) => (
               <Fragment key={g.when}>
                 {heads && <h3 className={`todo-when w-${g.when}`}>{g.label}</h3>}
                 <ul className="todo">
-                  {g.rows.map((w) => {
-                    const a = ACTION[w.action] ?? ACTION.do;
-                    const layer = KIND_LAYER[w.kind as ItemKind] ?? "needs";
-                    // A choice opens the options side by side; anything else opens the item itself
-                    const to = w.action === "choose" ? `${base}/projects/${w.projectKey}/needs#options`
-                      : w.action === "pay" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
-                      : w.action === "issue" ? `${base}/projects/${w.projectKey}/execute#billing`
-                      : w.action === "accept" ? `${base}/projects/${w.projectKey}/normalize`
-                      : w.action === "approve" ? `${base}/projects/${w.projectKey}/${layerSlug(layer)}#${w.kind === "change" ? "changes" : "purchases"}`
-                      : `${base}/projects/${w.projectKey}/${layerSlug(layer)}#item-${w.itemId}`;
-                    const title = w.action === "choose" ? `Choose one of ${w.count} options` : w.title;
-                    // A button names the verb only when it says more than Open; the row itself is the press target
-                    const verb = a.label !== "Open";
-                    return (
-                      <li key={w.itemId}>
-                        <a.icon size={18} aria-hidden="true" className="todo-ico" />
-                        <span className="todo-t">{title}<small><span className="mono">{w.projectKey}</span><span className="todo-pn" title={w.projectName}>{w.projectName}</span>{w.dueDate && <span className="todo-due"><span className="todo-dot">· </span>due <Due date={w.dueDate} late={lateBy(w)} /></span>}</small></span>
-                        <Link className="todo-go" to={to} aria-label={`${a.label}: ${title}`}>
-                          {verb && <span className="todo-verb btn btn-ghost btn-sm" aria-hidden="true">{a.label}</span>}
-                          <Arr dir="right" className="todo-arr" />
-                        </Link>
-                      </li>
-                    );
-                  })}
+                  {g.rows.map(row)}
                 </ul>
               </Fragment>
             ))}

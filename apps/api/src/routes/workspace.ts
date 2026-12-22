@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, assignedDueSoon, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -12,6 +12,8 @@ import type { App, Kit } from "../lib/kit.ts";
 // Needs you: a preview on Home, and a bounded full list behind View all
 const WAITING_PREVIEW = 10;
 const WAITING_ALL = 200;
+// Work assigned to the caller that is late or due within a week: this many rows on Home, the rest counted
+const ASSIGNED_PREVIEW = 5;
 
 
 // Workspace routes: the organization, its activity, insights, profile, stages and workflows
@@ -143,6 +145,8 @@ export function workspaceRoutes(app: App, k: Kit) {
     // work. A project's proposed options are one decision, so they wait as one entry
     const waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[] = [];
     const today = todayIn(t.timeZone, new Date(now()));
+    // The caller's own work that is late or due within a week, across projects, with the keys of the projects it is on
+    const mine: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[] = [];
     for (const p of live) {
       const items = await repo.listItems(t.id, p.id);
       // A project with an approved option no longer asks anyone to approve the others
@@ -171,7 +175,9 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
       // Nothing is asked of anyone while the work is paused, after it ended, or once the project is closed
       // (its open items stay on the project; reopening it asks again). Money owed still shows above
-      for (const i of p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId) ? [] : items) {
+      const open = p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId) ? [] : items;
+      for (const i of assignedDueSoon(open, me, today)) mine.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, dueDate: i.dueDate! });
+      for (const i of open) {
         const action = i.kind === "file_request" && !isFinished(i.status) && !actor.operator ? "upload"
           : i.kind !== "option" && i.assigneeId === me && !isFinished(i.status) ? "do" : undefined;
         if (action) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, action, dueDate: i.dueDate });
@@ -181,6 +187,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // undated last, so the preview shows what's most pressing
     const order = { pay: 0, issue: 0, choose: 1, approve: 1, accept: 2, upload: 3, do: 4 };
     waiting.sort((a, b) => order[a.action] - order[b.action] || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.title.localeCompare(b.title));
+    mine.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
     // Home shows a preview of ten; ?waiting=all (the View all list) returns up to WAITING_ALL. The total
     // is always the true count, so the page never presents a preview as everything
     const limit = c.req.query("waiting") === "all" ? WAITING_ALL : WAITING_PREVIEW;
@@ -230,6 +237,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       },
       waiting: waiting.slice(0, limit),
       waitingTotal: waiting.length,
+      // Late or due within a week and assigned to the caller, soonest first: a few rows, the true total, and the projects they are on
+      assigned: { rows: mine.slice(0, ASSIGNED_PREVIEW), total: mine.length, projects: [...new Set(mine.map((x) => x.projectKey))] },
       updates: updates.slice(0, 5),
       glance,
       away,

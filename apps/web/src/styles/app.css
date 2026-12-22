@@ -2674,8 +2674,8 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 @media (pointer: coarse) { .act-slot { --act-h: var(--hit); } }
 @media (pointer: coarse) {
   /* A short link alone on its line looks the same and takes a full fingertip */
-  :is(.card-h > a:only-child, .needs > .small > a, .bell-foot > a, .faq-link > a) { position: relative; display: inline-block; }
-  :is(.card-h > a:only-child, .needs > .small > a, .bell-foot > a, .faq-link > a)::after { content: ""; position: absolute; inset: calc((100% - var(--hit)) / 2) min(0px, (100% - var(--hit)) / 2); }
+  :is(.card-h > a:only-child, .needs > .small > a, .todo-groups > .small > a, .bell-foot > a, .faq-link > a) { position: relative; display: inline-block; }
+  :is(.card-h > a:only-child, .needs > .small > a, .todo-groups > .small > a, .bell-foot > a, .faq-link > a)::after { content: ""; position: absolute; inset: calc((100% - var(--hit)) / 2) min(0px, (100% - var(--hit)) / 2); }
 }
 .hg.arranging .tile { transition: transform .32s cubic-bezier(.2, .8, .2, 1), width .32s cubic-bezier(.2, .8, .2, 1), height .32s cubic-bezier(.2, .8, .2, 1); }
 .hg .tile.held { z-index: 10; transition: none; }

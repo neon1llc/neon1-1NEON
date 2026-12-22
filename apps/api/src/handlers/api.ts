@@ -15,6 +15,7 @@ import { sweepArchives } from "../routes/archive.ts";
 import { sweepDormant } from "../routes/suspensions.ts";
 import { liftDue } from "../routes/clients.ts";
 import { sweepOutlineNudges } from "../routes/nudges.ts";
+import { sweepWorkDue } from "../routes/workdue.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { StripePayments } from "../payments.ts";
@@ -243,10 +244,12 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     const reminders = Date.now() < end - 1_000 ? await beforeDeadline(sweepDecisionReminders({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // Overdue invoices get their one reminder, checked once an hour
     const overdue = Date.now() < end - 1_000 ? await beforeDeadline(sweepOverdueInvoices({ repo }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
+    // Work due tomorrow or overdue gets its one email a day, checked once an hour
+    const workdue = Date.now() < end - 1_000 ? await beforeDeadline(sweepWorkDue({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
     const autopay = Date.now() < end - 1_000 ? await beforeDeadline(sweepAutopay({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue, autopay })}\n`);
-    return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue, autopay };
+    process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue, workdue, autopay })}\n`);
+    return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue, workdue, autopay };
   }
   return http(event as Parameters<typeof http>[0], context);
 };

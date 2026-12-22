@@ -55,6 +55,8 @@ export interface Workspace {
   waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[];
   // How many actions wait in all; `waiting` is a preview of them unless ?waiting=all was asked
   waitingTotal?: number;
+  // The caller's work that is late or due within a week: a few rows, the true total, and the projects it is on (older APIs sent none)
+  assigned?: { rows: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[]; total: number; projects: string[] };
   // Each event with who did it, by name (blank for the system)
   activity: (AuditEvent & { by?: string })[];
   updates?: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[];

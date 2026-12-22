@@ -11,6 +11,7 @@ import { MemoryDirectory, MemoryMailer, MemoryStorage } from "../services.ts";
 import { claimSignup, sweepSignups } from "../routes/signup.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
+import { sweepWorkDue } from "../routes/workdue.ts";
 import { sweepOutlineNudges } from "../routes/nudges.ts";
 import { sweepDormant } from "../routes/suspensions.ts";
 import { sweepQuietProspects } from "../routes/prospects.ts";
@@ -258,6 +259,7 @@ async function runJob(name: string, k: { repo: Repo; d: Parameters<typeof sweepR
     case "requests": return sweepRequests(k, { at });
     case "reminders": return sweepDecisionReminders(k, at);
     case "overdue": return sweepOverdueInvoices(k, at);
+    case "workdue": return sweepWorkDue(k, at);
     case "nudges": return sweepOutlineNudges(k, at);
     case "dormant": return sweepDormant(k, at);
     case "quiet": return sweepQuietProspects(k, at);

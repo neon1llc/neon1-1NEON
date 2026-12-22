@@ -6,7 +6,7 @@ MATRIS, Inc. is a made-up client on dev that holds every state 1NEON knows, so a
 - Data: [`apps/api/src/fixtures/matris.ts`](../apps/api/src/fixtures/matris.ts) (`MATRIS_VERSION`)
 - Put it on dev, or reset it to the story: `AWS_PROFILE=neon1 npx tsx src/scripts/matris.ts --yes` from `apps/api`. It keeps the organization ID and client number, and touches nothing else.
 - Checked by [`apps/api/src/matris.test.ts`](../apps/api/src/matris.test.ts): every signed-in read for every role, and the edge cases below that the API can see.
-- Seeding sends no mail. Afterwards dev's own hourly passes may email the people below about overdue decisions and invoices; those addresses all land in neon1llc.test@gmail.com.
+- Seeding sends no mail. Afterwards dev's own hourly passes may email the people below about overdue decisions and invoices, and work due tomorrow; those addresses all land in neon1llc.test@gmail.com.
 
 **Every new feature adds its states here**: data in the fixture, a row in the table, and a bump of `MATRIS_VERSION`.
 
@@ -67,6 +67,7 @@ In neon1llc.test@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filt
 | | A project with nothing planned: no work, deliverables, or parts (the empty Work and Plan screens) | ROOF-1 |
 | | Home calendar card states: two long event titles (one with no spaces), six events on one day, and a weekly event with a long title | super and the client: Home, Coming up |
 | | Archive: one done and one cancelled item put away | TANK-1 |
+| | Work assigned to a person that is overdue (door sensor, key rotation), due tomorrow, and due in four days: Home's Assigned to you and the due-soon email | Lennon (editor), Felicity: Home; TANK-1 |
 | | A smaller set so lists differ: 3 labels, 1 deliverable, 1 relation, 6 tasks, 2 requests | MORPH-1 |
 | | Saved views "Overdue" and "Waiting on client by deliverable" for each neon1 operator | super: Work view |
 | | Views shared with a project: "Not in a part yet" and "No deliverable, high or urgent" (TANK-1, made by Pradeep) and "Loose work" (PWR-1, made by neon1). The first two use the None filters. Everyone on the project reads them; only the maker or a neon1 admin changes them; clients see them as tabs with no menu | super and every client role: Work view tabs |

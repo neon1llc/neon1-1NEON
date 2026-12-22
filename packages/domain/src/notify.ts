@@ -39,6 +39,8 @@ export const NOTIFY_GROUPS: NotifyGroup[] = [
   { id: "messages", label: "Project messages", hint: "Someone writes in a project's Updates", level: "normal", email: true, match: (a) => a === "message.created" },
   // Work assigned to someone tells that person alone (the event carries who, in `to`)
   { id: "assigned", label: "Assigned to you", hint: "Someone assigns you a task or other work", level: "normal", email: true, match: (a) => /^[a-z_]+\.assigned$/.test(a) },
+  // Not an audit event: the daily pass (apps/api/src/routes/workdue.ts) asks for it by its id
+  { id: "workdue", label: "Work due", hint: "Work assigned to you is overdue or due tomorrow, in one email a day on business days", level: "info", email: true, emailOnly: true, match: (a) => a === "work.due" },
   // Comments come before the item catch-all below, whose pattern would otherwise claim comment.created
   { id: "comments", label: "Comments", hint: "Someone comments on an item", level: "normal", email: false, match: (a) => a === "comment.created" },
   // Hours reaching their lines is an activity line for everyone on the project; the decision maker's own notice (hours.warned) is billing

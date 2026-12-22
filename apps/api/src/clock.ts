@@ -16,6 +16,7 @@ import { clockStore } from "./lib/time.ts";
 import { sweepQuietProspects } from "./routes/prospects.ts";
 import { sweepDormant } from "./routes/suspensions.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
+import { sweepWorkDue } from "./routes/workdue.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "./routes/reminders.ts";
 import { sweepRequests } from "./routes/requests.ts";
 import { liftDue } from "./routes/clients.ts";
@@ -51,6 +52,7 @@ export async function runPasses(k: Kit, t: Tenant, at: Date, drain = true) {
     nudges: await pass(sweepOutlineNudges(k, at, { only: t })),
     reminders: await pass(sweepDecisionReminders(k, at, { only: t })),
     overdue: await pass(sweepOverdueInvoices(k, at, { only: t })),
+    workdue: await pass(sweepWorkDue(k, at, { only: t })),
     // A timed suspension or turn-off ends, and an archive past its keep date is purged, as of this clock too
     lifted: await pass(liftDue(k, at, { only: t })),
     archives: await pass(sweepArchives(k, { at, only: t.id })),

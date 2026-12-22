@@ -24,7 +24,7 @@ import type { Repo } from "../store/repo.ts";
 
 
 /** Bumped with every change to the story or its coverage, and printed on each run */
-export const MATRIS_VERSION = "1.11.0";
+export const MATRIS_VERSION = "1.12.0";
 export const MATRIS_SLUG = "matris";
 
 // A made-up hourly rate for estimates (never neon1's rate)
@@ -480,6 +480,9 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   const noise = await task("Alert noise tuning", { status: "open", priority: "medium", startDate: date(14), dueDate: date(35), labelIds: [lNoc.id], estimateHours: 6 });
   await task("Handover walkthrough with MATRIS", { status: "backlog", priority: "medium", startDate: date(49), dueDate: date(56), assigneeId: jorgeus!.id, estimateHours: 6 });
   const doorA = await task("Door sensor reports closed when open", { status: "open", priority: "urgent", dueDate: date(-1), assigneeId: lennon!.id, labelIds: [lCab.id, lSec.id], estimateHours: 3, loggedHours: 1 });
+  // Work due tomorrow and later in the week, for Home's Assigned to you and the due-soon email (Lennon also has the overdue door sensor and key rotation)
+  await task("Confirm the dispatch export format", { status: "open", priority: "medium", dueDate: date(1), assigneeId: lennon!.id, labelIds: [lNoc.id], estimateHours: 1 });
+  await task("Review the Spanish alert wording", { status: "open", priority: "low", dueDate: date(4), assigneeId: felicity!.id, labelIds: [lNoc.id], estimateHours: 1 });
   const doorB = await task("Cabinet MX-09 sensor stuck", { status: "cancelled", priority: "high", labelIds: [lCab.id] });
   const sandbox = await task("Vendor sandbox account opened", { status: "done", priority: "low", dueDate: date(-30), assigneeId: neon1.id, loggedHours: 1, ago: -34, completedAt: day(-30), archivedAt: day(-20) });
   const sms = await task("Drop the SMS alert idea", { status: "cancelled", priority: "none", ago: -33, archivedAt: day(-20) });
