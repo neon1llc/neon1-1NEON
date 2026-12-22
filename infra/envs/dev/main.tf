@@ -199,6 +199,27 @@ module "machine_auth" {
 }
 
 
+# --- Alarms ---
+
+
+# Reads on an on-demand table never throttle, so a loop that reads it whole only shows on the bill (about $19 on
+# 2026-12-22). About 2 million read units an hour; a normal hour is under 100 thousand. It has no action of its
+# own: neon1-admin's watch reads every firing alarm and pages the owner
+resource "aws_cloudwatch_metric_alarm" "table_reads" {
+  alarm_name          = "${local.name}-table-reads"
+  alarm_description   = "The dev table is being read at over 2 million read units an hour, about $0.25 an hour. Something is reading it whole in a loop."
+  namespace           = "AWS/DynamoDB"
+  metric_name         = "ConsumedReadCapacityUnits"
+  statistic           = "Sum"
+  dimensions          = { TableName = module.data.name }
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 170000
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+}
+
+
 # --- Values site-dev reads ---
 
 
