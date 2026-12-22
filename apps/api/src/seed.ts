@@ -7,7 +7,7 @@ import { getSchema, Node } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { prosemirrorJSONToYDoc } from "@tiptap/y-tiptap";
-import { AGREEMENT_EDITION, AGREEMENT_TEXT, SIGN_AUTHORITY, CalEvent, InvoiceFields, alignPrice, assessed, canonical, depositLines, finalLines, invoiceNumber, invoiceTotal, DEFAULT_STAGES, Item, formatClientId, formatProspectId, PORTAL_TERMS_EDITION, newId, Page, rankBetween, sha256Hex, signature, type Member, type Project, type Tenant, type User } from "@1neon/domain";
+import { AGREEMENT_EDITION, AGREEMENT_TEXT, SIGN_AUTHORITY, CalEvent, Deliverable, InvoiceFields, Label, Part, Relation, SavedView, alignPrice, assessed, canonical, depositLines, finalLines, invoiceNumber, invoiceTotal, DEFAULT_STAGES, Item, formatClientId, formatProspectId, PORTAL_TERMS_EDITION, newId, normalizeRelation, Page, rankBetween, sha256Hex, signature, type Member, type Project, type Tenant, type User } from "@1neon/domain";
 import type { Repo } from "./store/repo.ts";
 import { issueProposal } from "./proposals.ts";
 
@@ -126,17 +126,55 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
 
   // Harborline: work in progress, at risk
   const backup = await project(acme, "SEC-1", "Backups that restore", "build", "at_risk", "Nightly backups exist but have never been restored.", [{ userId: pradeep.id, role: "lead_engineer" }, { userId: dana.id, role: "tech_contact" }], 9, 0, "Last night's backup restores to a test machine every week, without anyone starting it, and Tomas hears when one fails.");
+  const planAt = day(0);
+  const planDate = (offset: number) => day(offset).slice(0, 10);
+  const deliverable = async (name: string, due: number) => {
+    const d = Deliverable.parse({ tenantId: backup.tenantId, projectId: backup.id, id: newId("d"), name, summary: "", dueDate: planDate(due), version: 1, createdAt: planAt, updatedAt: planAt, updatedBy: pradeep.id });
+    await repo.table.write([repo.deliverableOp(d, { create: true })]);
+    return d;
+  };
+  const fileDeliverable = await deliverable("Restorable backup files", 8);
+  const exportDeliverable = await deliverable("Database export restore", 19);
+  const part = async (name: string, from: number, to: number) => {
+    const s = Part.parse({ tenantId: backup.tenantId, projectId: backup.id, id: newId("s"), name, summary: "", startDate: planDate(from), endDate: planDate(to), version: 1, createdAt: planAt, updatedAt: planAt, updatedBy: pradeep.id });
+    await repo.table.write([repo.partOp(s, { create: true })]);
+    return s;
+  };
+  const pastPart = await part("Restore the files", -9, -3);
+  const currentPart = await part("Get the database export", -2, 3);
+  const nextPart = await part("Automate the weekly test", 4, 10);
   await item(backup, "discovery", "One real example of how it works today", { status: "done", body: "Last spring a drive failed. The nightly backup had been running for years, but nobody could say whether it would restore, so the stores rebuilt from paper and email for two days." });
   await item(backup, "discovery", "Who does this work, and which tools does it touch?", { status: "done", body: "Tomas checks the backup report each Monday. It touches the back-office server, the database export, and the vendor's backup service." });
-  await item(backup, "task", "Inventory what's backed up today", { status: "done" });
-  await item(backup, "task", "Restore last night's backup to a test machine", { status: "doing", assigneeId: pradeep.id, dueDate: day(3).slice(0, 10) });
-  await item(backup, "milestone", "Weekly restore test running on its own", { dueDate: day(12).slice(0, 10) });
+  await item(backup, "task", "Inventory what's backed up today", { status: "done", deliverableId: fileDeliverable.id, partId: pastPart.id, assigneeId: pradeep.id, startDate: planDate(-9), dueDate: planDate(-5), labelIds: [] });
+  await item(backup, "task", "Verify the restored files on a test machine", { status: "doing", assigneeId: pradeep.id, startDate: planDate(-1), dueDate: planDate(1), deliverableId: fileDeliverable.id, partId: currentPart.id });
+  const vendorLogin = await item(backup, "task", "Get the database export login from the vendor", { status: "open", assigneeId: dana.id, startDate: planDate(-2), dueDate: planDate(2), fields: { page: "main" }, deliverableId: exportDeliverable.id, partId: currentPart.id, labelIds: [] });
+  const databaseRestore = await item(backup, "task", "Restore the database export to a test machine", { status: "blocked", assigneeId: pradeep.id, startDate: planDate(1), dueDate: planDate(3), deliverableId: exportDeliverable.id, partId: currentPart.id, fields: { waitingOn: vendorLogin.title } });
+  await item(backup, "task", "Schedule the weekly restore test", { status: "open", assigneeId: pradeep.id, startDate: planDate(4), dueDate: planDate(8), deliverableId: fileDeliverable.id, partId: nextPart.id });
+  await item(backup, "milestone", "Weekly restore test running on its own", { dueDate: day(10).slice(0, 10), deliverableId: fileDeliverable.id, partId: nextPart.id });
   // A change that adds time and cost, waiting on Priya's initials before it can be marked done
-  await item(backup, "change", "Add the web store's database to the weekly test", { body: "Tomas asked to include the web store's database. It needs Priya's approval before the work starts.", fields: { time: "About 2 more days", cost: "About 3 more hours" } });
+  const change = await item(backup, "change", "Add the web store's database to the weekly test", { body: "Tomas asked to include the web store's database. It needs Priya's approval before the work starts.", fields: { time: "About 2 more days", cost: "About 3 more hours" }, deliverableId: exportDeliverable.id, partId: nextPart.id });
   // An open risk under Execute, so the demo shows the risk log beside the blocked restore test
   await item(backup, "risk", "The vendor may not issue the database login this week", { status: "open", assigneeId: pradeep.id, dueDate: day(4).slice(0, 10), fields: { likelihood: "medium", impact: "high", mitigation: "Call their support again in two days, and restore from the last manual export if the login hasn't come." } });
-  await item(backup, "update", "Restore test blocked on vendor login", { body: "The files restored. The database export needs a login only the vendor can issue. I called their support today and expect it this week.", fields: { health: "at_risk" }, createdAt: day(0), updatedAt: day(0) });
+  const update = await item(backup, "update", "Restore test blocked on vendor login", { body: "The files restored. The database export needs a login only the vendor can issue. I called their support today and expect it this week.", fields: { health: "at_risk" }, createdAt: day(0), updatedAt: day(0) });
   await item(backup, "metric", "Days since last successful restore test", { fields: { category: "reliability", unit: "days", direction: "down", baseline: 900, target: 30, readings: [{ at: day(-2).slice(0, 10), value: 900, note: "" }] } });
+
+  const labels = [
+    Label.parse({ tenantId: backup.tenantId, projectId: backup.id, id: newId("l"), name: "Backup", color: "info", version: 1, createdAt: planAt, updatedAt: planAt, updatedBy: pradeep.id }),
+    Label.parse({ tenantId: backup.tenantId, projectId: backup.id, id: newId("l"), name: "Vendor", color: "amber", version: 1, createdAt: planAt, updatedAt: planAt, updatedBy: pradeep.id }),
+  ];
+  for (const l of labels) await repo.table.write([repo.labelOp(l, { create: true })]);
+  for (const [source, label] of [[vendorLogin, labels[1]!], [databaseRestore, labels[0]!]] as const) {
+    await repo.saveItem({ ...source, labelIds: [label.id], version: source.version + 1, updatedAt: planAt, updatedBy: pradeep.id }, { version: source.version });
+  }
+  await item(backup, "task", "Confirm the export includes the latest transactions", { status: "open", assigneeId: dana.id, dueDate: planDate(2), parentId: databaseRestore.id, deliverableId: exportDeliverable.id, partId: currentPart.id });
+  const relation = Relation.parse({ ...normalizeRelation("blocked_by", databaseRestore.id, vendorLogin.id), tenantId: backup.tenantId, projectId: backup.id, id: newId("r"), version: 1, createdAt: planAt, updatedAt: planAt, updatedBy: pradeep.id });
+  await repo.table.write([repo.relationOp(relation, { create: true })]);
+  const waitingView = SavedView.parse({ tenantId: backup.tenantId, userId: pradeep.id, id: newId("v"), projectId: backup.id, name: "Waiting on the vendor", visibility: "shared", filter: { statuses: ["blocked"], deliverableId: exportDeliverable.id, archived: "hide" }, group: "deliverable", sort: [{ field: "dueDate", dir: "asc" }], version: 1, createdAt: planAt, updatedAt: planAt, updatedBy: pradeep.id });
+  await repo.table.write([repo.viewOp(waitingView, { create: true })]);
+  await repo.table.write([repo.commentOp({ tenantId: backup.tenantId, projectId: backup.id, itemId: update.id, id: newId("c"), at: planAt, authorId: raj.id, authorName: raj.name, body: "The vendor has the request. Tomas confirmed the files are back; I will ask again tomorrow about the database export login." })]);
+
+  await page(backup, [h2("Call with Priya and Tomas"), para("Priya approved the weekly restore test. Tomas confirmed the backup files restored; the database export still needs a login from the vendor."), todo([[vendorLogin.title, false]]), chips([vendorLogin])], pradeep, 0,
+    `Call with Priya and Tomas\nPriya approved the weekly restore test. Tomas confirmed the backup files restored; the database export still needs a login from the vendor.\n[ ] ${vendorLogin.title}\n${vendorLogin.title}`);
 
   // What Priya approved for it: an hourly estimate, so its hours and invoices can be followed in Execute
   const restore = await item(backup, "option", "Restore tests that run on their own", { status: "approved", body: "A restore of last night's backup to a test machine every week, with a note to Tomas when one fails.", fields: alignPrice({ pricing: "estimate" as const, rateCents: RATE_CENTS, hoursLow: 12, hoursHigh: 16, basis: [{ work: "Inventory of what's backed up, and what isn't", hours: 2.5 }, { work: "Test machine and a first restore by hand", hours: 5 }, { work: "The weekly restore test, running on its own", hours: 4 }, { work: "Failure notes to Tomas, and a runbook", hours: 2.5 }], why: "A backup is only proven by restoring it. The hours depend on the vendor's export, so this is an estimate with a ceiling.", timeline: "3 weeks", result: "Last night's backup restores to a test machine every week, without anyone starting it.", costScore: 4, qualityScore: 4, effortScore: 4, recommended: true }), createdAt: day(-11), updatedAt: day(-9) });

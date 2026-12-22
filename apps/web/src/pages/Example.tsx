@@ -57,12 +57,18 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
           `Why this one: ${String(chosen.fields.why ?? "")}`,
           ...(declinedNames.length ? [`Set aside: ${declinedNames.join(", ")}. Kept in the record as declined, never issued.`] : []),
         ] },
+        { title: "Kickoff", lines: ["After approval, Kickoff tracks the outcome, decision maker, target date, first milestone, first risk, and first update before work starts."] },
         ...pieces("needs"),
       ],
     },
     execution: {
       lead: "The work as it happens: short updates, every hour listed, and what went wrong.",
       cards: [
+        { title: "Plan", lines: [
+          ...s.plan.deliverables.map((d) => `Deliverable: ${d.name}. ${d.tasks.map((i) => s.tasks[i]!).join("; ")}`),
+          ...s.plan.parts.map((p) => `Part: ${p.name}. ${p.tasks.map((i) => s.tasks[i]!).join("; ")}`),
+          `Milestone: ${s.milestone}`,
+        ] },
         { title: "Work", lines: [], list: [
           ...s.tasks.map((text) => ({ text, state: "done" as const })),
           { text: s.milestone, state: "now" as const },
@@ -103,6 +109,13 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
           { text: `The last step checked and accepted by ${first}, with a signature. ${s.voice.acceptNote}`, state: "done" },
         ] },
         { title: "Care", lines: [`Optional: ${lower(CARE[s.id])}, plus small changes as the client grows. The client can run it alone.`] },
+        { title: "Closeout record", lines: [
+          `Agreed: ${chosen.title.replace(/^[A-C]\. /, "")}, approved by ${first}.`,
+          ...(s.revision ? [`Approved change: ${s.revision.title}, approved by ${s.revision.sign}.`] : []),
+          `Accepted: ${s.colleague.first} ${s.voice.acceptNote}.`,
+          ...s.measures.map((m) => `${m.title}: ${m.readings[2]} ${m.unit} (target ${targetText(m)})`),
+          `Still open: optional ${lower(CARE[s.id])}.`,
+        ] },
         ...pieces("next"),
       ],
     },
