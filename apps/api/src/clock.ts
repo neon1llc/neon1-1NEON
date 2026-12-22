@@ -12,7 +12,7 @@ import { z } from "zod";
 import { body, fail, who, type Env } from "./lib/http.ts";
 import type { App, Kit } from "./lib/kit.ts";
 import { machineSessionKey } from "./replay.ts";
-import { clockAhead } from "./lib/time.ts";
+import { clockStore } from "./lib/time.ts";
 import { sweepQuietProspects } from "./routes/prospects.ts";
 import { sweepDormant } from "./routes/suspensions.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
@@ -66,7 +66,8 @@ export function clockMiddleware(k: Pick<Kit, "repo">) {
     const { jti } = who(c);
     if (tenant?.test === true && jti && await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK)) {
       const ahead = await clockOffset(k, tenant.id);
-      if (ahead) return clockAhead.run(ahead, () => next());
+      const runs = clockStore();
+      if (ahead && runs) return runs.run(ahead, () => next());
     }
     await next();
   };

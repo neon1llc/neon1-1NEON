@@ -33,6 +33,8 @@ import { guardDirectory, guardMailer } from "../dev-guard.ts";
 import { sinkMailer } from "../devmail.ts";
 import { handleInboundSms, type InboundSms } from "../sms-inbound.ts";
 import { e164 } from "../sms.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { useClockStore } from "../lib/time.ts";
 
 
 // Built once per cold start and reused across invocations
@@ -49,6 +51,8 @@ const repo = new Repo(new DynamoTable(cfg.table));
 // aliases in the table for automation instead of sending it (devmail.ts); MACHINE_SIGNIN is a build literal
 const ses = new SesMailer(cfg.mailFrom, cfg.sesConfigSet, cfg.env === "dev");
 const mailer = guardMailer(cfg, process.env.MACHINE_SIGNIN === "1" && cfg.env === "dev" ? sinkMailer(repo.table, ses) : ses);
+// Dev's test clock runs a machine session's requests in a test organization on that organization's time (clock.ts)
+if (process.env.MACHINE_SIGNIN === "1" && cfg.env === "dev") useClockStore(new AsyncLocalStorage<number>());
 // Texts only once the toll-free number is set up
 const texter = cfg.smsFrom ? new AwsTexter(cfg.smsFrom) : undefined;
 const storage = new S3Storage(cfg.docsBucket, cfg.malwareScan !== false);

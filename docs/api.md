@@ -147,7 +147,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/labels` | Signed-in tenant member (route permission applies) | none detected | label.created, label.updated, label.deleted |
 | DELETE | `/t/:tid/projects/:pid/labels/:lid` | Signed-in tenant member (route permission applies) | none detected | label.deleted, relation.created, relation.deleted |
 | PATCH | `/t/:tid/projects/:pid/labels/:lid` | Signed-in tenant member (route permission applies) | none detected | label.updated, label.deleted, relation.created |
-| POST | `/t/:tid/projects/:pid/move` | Signed-in tenant member (route permission applies) | version, confirm | project.moved, project.trashed |
+| POST | `/t/:tid/projects/:pid/move` | Signed-in tenant member (route permission applies) | version, confirm | project.moved, project.updated, project.trashed |
 | GET | `/t/:tid/projects/:pid/parts` | Signed-in tenant member (route permission applies) | - | part.created, part.updated, part.deleted |
 | POST | `/t/:tid/projects/:pid/parts` | Signed-in tenant member (route permission applies) | none detected | part.created, part.updated, part.deleted |
 | DELETE | `/t/:tid/projects/:pid/parts/:sid` | Signed-in tenant member (route permission applies) | none detected | part.deleted, request.triaged, item.archived, item.restored |

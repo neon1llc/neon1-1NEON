@@ -1,14 +1,17 @@
 // apps/api/src/lib/time.ts - The time a request runs at. Real time, except on dev for a machine session in a test
 // organization, which runs on that organization's own clock (clock.ts sets it for the request). Writes made in such a
-// request are stamped with that time too, so activity, notices, and the passes that read them agree.
+// request are stamped with that time too, so activity, notices, and the passes that read them agree. The store is
+// Node's AsyncLocalStorage, handed in by the Lambda entry (handlers/api.ts), so the browser build never imports Node
+export interface ClockStore { getStore(): number | undefined; run<R>(ahead: number, f: () => R): R }
 
 
-import { AsyncLocalStorage } from "node:async_hooks";
+let store: ClockStore | undefined;
 
 
-// How far the current request's clock runs ahead, in milliseconds; unset outside a clocked request
-export const clockAhead = new AsyncLocalStorage<number>();
+/** Hand in the per-request store; without one every request runs on real time */
+export const useClockStore = (s: ClockStore) => { store = s; };
+export const clockStore = () => store;
 
 
 /** Now, for the current request */
-export const timeNow = (): Date => new Date(Date.now() + (clockAhead.getStore() ?? 0));
+export const timeNow = (): Date => new Date(Date.now() + (store?.getStore() ?? 0));

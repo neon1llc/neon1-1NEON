@@ -4,7 +4,11 @@
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
 import { clockMiddleware, clockRoutes, parseAdvance } from "./clock.ts";
-import { timeNow } from "./lib/time.ts";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { timeNow, useClockStore } from "./lib/time.ts";
+
+
+useClockStore(new AsyncLocalStorage<number>());
 
 
 // An app with only the clock, the organization and caller set as the tenant middleware would, and a table in memory
