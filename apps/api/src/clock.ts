@@ -40,7 +40,7 @@ export async function clockOffset(k: Pick<Kit, "repo">, tid: string) {
 }
 
 /** Every time-driven pass, for one organization, as of `at`. Each is its own try, so one failure doesn't hide the rest */
-export async function runPasses(k: Kit, t: Tenant, at: Date) {
+export async function runPasses(k: Kit, t: Tenant, at: Date, drain = true) {
   const pass = (p: Promise<unknown>) => p.catch((e: unknown) => ({ error: (e as Error).name || "Error" }));
   const ran = {
     requests: await pass(sweepRequests(k, { at, only: t.id })),
@@ -51,7 +51,7 @@ export async function runPasses(k: Kit, t: Tenant, at: Date) {
     overdue: await pass(sweepOverdueInvoices(k, at, { only: t })),
   };
   // Mail the passes queued goes now, not at the next minute
-  await k.drainNow([]).catch(() => undefined);
+  if (drain) await k.drainNow([]).catch(() => undefined);
   return ran;
 }
 
@@ -104,15 +104,17 @@ export function clockRoutes(app: App, k: Kit) {
     const base = Date.now();
     // The passes run once for each day the clock crosses, then at the new time, as the daily schedule would have:
     // a reminder that leads to a suspension a week later needs the days between (a week at a time past 120 days)
+    // The request has about 29 seconds, so the days between stop after 15 and the passes then run at the new time
     const days = Math.floor(step / 86_400_000);
     const stride = days > 120 ? 7 : 1;
     let ran: Awaited<ReturnType<typeof runPasses>> | undefined;
-    for (let n = stride; n <= days; n += stride) {
-      ran = await runPasses(k, (await k.repo.getTenant(t.id)) ?? t, new Date(base + was + n * 86_400_000));
+    let crossed = 0;
+    for (let n = stride; n <= days && Date.now() - base < 15_000; n += stride, crossed++) {
+      ran = await runPasses(k, (await k.repo.getTenant(t.id)) ?? t, new Date(base + was + n * 86_400_000), false);
     }
     const at = new Date(base + offsetMs);
     // Read again: the passes act on the organization as it is now
     ran = await runPasses(k, (await k.repo.getTenant(t.id)) ?? t, at);
-    return c.json({ offsetMs, now: at.toISOString(), ran, days });
+    return c.json({ offsetMs, now: at.toISOString(), ran, days, crossed });
   });
 }
