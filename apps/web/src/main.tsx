@@ -42,7 +42,7 @@ quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
 // The shared settings dialog, once for the whole app; any element marked data-n1-settings-open opens it
-document.body.appendChild(Object.assign(document.createElement("n1-settings"), { id: "n1-settings" })).setAttribute("product", "1neon");
+{ const dialog = document.createElement("n1-settings"); dialog.setAttribute("product", "1neon"); document.body.appendChild(dialog); }
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
 
