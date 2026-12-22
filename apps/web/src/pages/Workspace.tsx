@@ -33,6 +33,7 @@ import { useHomeLayout } from "../lib/homeLayout.ts";
 import { compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } from "../lib/homeGrid.ts";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { dayName, dueSummary, groupNeeds } from "../lib/needs.ts";
+import { caughtUp, lateElsewhere, projectNews } from "../lib/attention.ts";
 import { Act } from "../components/Act.tsx";
 import "../styles/split/home-public-work.css";
 import "../styles/split/home.css";
@@ -173,6 +174,9 @@ export function WorkspacePage() {
   const calOverdue = (cal.data?.overdue?.length ?? 0) + (cal.data?.entries ?? []).filter((e) => e.overdue && !e.done).length;
   const calCounts = cnt(calOverdue, week.filter((e) => e.source === "work" && e.mine).length, week.filter((e) => e.source !== "work").length);
   const waiting = ws.data?.waiting ?? [];
+  // Late work that isn't the reader's to do (a neon1 target, someone else's task): listed apart, never "all caught up"
+  const elsewhere = lateElsewhere(cal.data, lateCount);
+  const clear = caughtUp({ loaded: Boolean(ws.data), calendarLoaded: Boolean(cal.data), waiting: n, late: Math.max(elsewhere.count, calOverdue) });
   const due = bp === "narrow" || shown < n ? { late: 0, week: 0 } : dueSummary(waiting, today);
   const lateBy = (w: (typeof waiting)[number]) => daysLate(w.dueDate, false, today);
   const pressing = waiting.filter((w) => w.overdue || w.failed || lateBy(w) > 0).length;
@@ -309,7 +313,8 @@ export function WorkspacePage() {
     return (
       <section className={`card needs v-${view}`} data-tour="needs-you" aria-busy={ws.isPending}>
         <h2 className="section-h">Needs you{ws.data && shown < n && !small && <small>showing {shown} of {n}</small>}</h2>
-        {ws.data && n === 0 && <p className="empty-line"><Check size={18} aria-hidden="true" /> You're all caught up.</p>}
+        {clear && <p className="empty-line"><Check size={18} aria-hidden="true" /> You're all caught up.</p>}
+        {ws.data && n === 0 && !clear && elsewhere.count > 0 && <p className="muted">Nothing waits on you.</p>}
         {small && n > 0 ? (
           <p className="big-count"><b>{n}</b> {n === 1 ? "item waits" : "items wait"} on you{ws.data?.waiting[0] && <small>{ws.data.waiting[0].title}{lateBy(ws.data.waiting[0]) > 0 && `, ${lateBy(ws.data.waiting[0])}d late`}</small>}</p>
         ) : (
@@ -347,6 +352,20 @@ export function WorkspacePage() {
             ))}
           </div>
         )}
+        {elsewhere.count > 0 && (small ? <p className="muted small">{elsewhere.count} late, not yours</p> : (
+          <div className="todo-groups late-elsewhere">
+            <h3 className="todo-when w-late">Late, not yours</h3>
+            {elsewhere.rows.length === 0 ? <p className="muted small">{elsewhere.count} late or blocked in your projects.</p> : (
+              <ul className="todo">
+                {elsewhere.rows.slice(0, view === "M" ? 3 : 8).map((r) => (
+                  <li key={r.key}>
+                    <span className="todo-t">{r.projectKey ? <Link to={`${base}/projects/${r.projectKey}`}>{r.title}</Link> : r.title}<small>{r.projectKey && <span className="mono">{r.projectKey}</span>}<span className="todo-due">{r.projectKey && <span className="todo-dot">· </span>}{r.target ? "target " : ""}<Due date={r.date} late={daysLate(r.date, false, today)} /></span></small></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
         {/* A preview says so and leads to the rest; the full list leads back */}
         {shown < n && !showAll && <p className="small"><Link to="?needs=all">View all {n}</Link></p>}
         {showAll && <p className="small">{shown < n ? `The first ${shown} of ${n}, most pressing first. ` : ""}<Link to=".">Back to the preview</Link></p>}
@@ -512,17 +531,26 @@ export function WorkspacePage() {
 
   // Each project's latest update; tall and narrow keeps the headline and health
   function projectUpdates(view: string) {
+    const written = ws.data?.updates ?? [];
+    const news = projectNews(written, ws.data?.glance, ws.data?.activity);
     return (
       <section className="card">
         <h2 className="section-h">Project updates</h2>
         <ul className="updates">
-          {(ws.data?.updates ?? []).length === 0 && <li className="muted small">No updates yet.</li>}
-          {(ws.data?.updates ?? []).map((u) => (
+          {news.length === 0 && <li className="muted small">No updates yet.</li>}
+          {written.map((u) => (
             <li key={u.projectKey}>
               <Link to={`${base}/projects/${u.projectKey}`}><span className="s">{u.projectKey}</span> {u.projectName}</Link>
-              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}<time>{ago(u.at)}</time></span>
+              <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}{u.closed && <span className="muted small">Closed </span>}<time>{ago(u.at)}</time></span>
               <p>{u.title}</p>
               {u.body && <p className="muted small snip">{gist(u.body, 400)}</p>}
+            </li>
+          ))}
+          {written.length === 0 && news.map((r, i) => (
+            <li key={`${r.projectKey}${i}`}>
+              {r.projectKey && <Link to={`${base}/projects/${r.projectKey}`}><span className="s">{r.projectKey}</span> {r.projectName}</Link>}
+              {r.at && <span className="u-line"><time>{ago(r.at)}</time></span>}
+              <p>{r.title}</p>
             </li>
           ))}
         </ul>
