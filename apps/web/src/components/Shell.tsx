@@ -42,6 +42,7 @@ import { usePreviewedMenu } from "../lib/preview.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
+import { SettingsButton } from "./SettingsButton.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, Icon, initials, Rings, useAsk } from "./ui.tsx";
@@ -1101,7 +1102,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
           </Link>
           {/* The way out, then the light or dark switch at the row's end (in line with the look switch below): a round control the
               toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
-          {open && <span className="head-acts"><SignOutButton /><MenuThemeControls theme={me.user.theme} kind="mode" /></span>}
+          {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} kind="mode" /></span>}
         </>}
         switcher={<>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>

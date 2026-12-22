@@ -27,6 +27,25 @@ try {
 } catch { /* storage blocked: the app sets its look once it loads */ }
 
 
+// The shared preference record (theme pair, mode, size; lib/ui/prefs.js): this product's own copy, else the n1_look cookie
+// ("theme.mode.scale.motion") or its mirror. Paints the pair, the mode and the size before the first frame
+try {
+  const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
+  const parse = (t) => { const m = /^([a-z]+)\.(light|dark|system)(?:\.(\d{3}))?(?:\.([fr]))?$/.exec(t || ""); return m && THEMES.includes(m[1]) ? { theme: m[1], mode: m[2], scale: Number(m[3] || 100) } : null; };
+  const json = (k) => { try { const j = JSON.parse(localStorage.getItem(k) || "null"); return j && THEMES.includes(j.theme) ? j : null; } catch { return null; } };
+  const cookie = /(?:^|;\s*)n1_look=([^;]*)/.exec(document.cookie);
+  const rec = json("neon1.prefs.1neon") || (cookie && parse(cookie[1])) || json("neon1.prefs");
+  if (rec) {
+    const root = document.documentElement;
+    const dark = rec.mode === "dark" || (rec.mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+    if (rec.theme === "matrix") root.removeAttribute("data-style"); else root.setAttribute("data-style", "sentinel");
+    root.setAttribute("data-theme", dark ? "matrix" : "awake");
+    if (!["sentinel", "matrix"].includes(rec.theme)) { root.setAttribute("data-pair", rec.theme); root.setAttribute("data-pair-mode", dark ? "dark" : "light"); }
+    if (rec.scale && rec.scale !== 100) root.style.setProperty("--ctl-user", String(rec.scale / 100));
+  }
+} catch { /* the app paints from the record once it loads */ }
+
+
 // Start the session check now, before the bundle arrives: the app's first read of /me takes this answer
 // (lib/api.ts), so on a slow phone the request no longer waits behind the script. Real portal only; the
 // demo, the walkthroughs, and a branch preview answer in the browser

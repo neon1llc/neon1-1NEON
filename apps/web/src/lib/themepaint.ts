@@ -6,7 +6,7 @@
 
 
 import { dawn } from "./dawn.ts";
-import { isDarkLook, isSentinel, normalizeLook, onLookChange, readLook, resolveTheme, styleChoice } from "./style.ts";
+import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, styleChoice, watchPrefs } from "./style.ts";
 
 
 // The device's dark and reduced-motion settings
@@ -22,6 +22,7 @@ export function applyTheme(theme: string) {
   root.setAttribute("data-theme", theme === "device" ? "device" : isDarkLook(look) ? "matrix" : "awake");
   root.setAttribute("data-look", theme === "device" ? "device" : look);
   if (isSentinel(look)) root.setAttribute("data-style", "sentinel"); else root.removeAttribute("data-style");
+  paintExtras();
   syncDark();
 }
 
@@ -91,6 +92,7 @@ let watching = false;
 export function watchTheme() {
   if (watching) return;
   watching = true;
+  watchPrefs();
   // A pick on this page (announced by saveLook) and in another tab (storage)
   onLookChange(() => paintTheme());
   // A page restored from the back/forward cache, or a tab brought forward, may have missed events while it was asleep

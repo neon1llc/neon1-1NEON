@@ -13,6 +13,7 @@ const root = () => ({
   setAttribute: (k: string, v: string) => void attrs.set(k, v),
   removeAttribute: (k: string) => void attrs.delete(k),
   hasAttribute: (k: string) => attrs.has(k),
+  style: { setProperty: () => undefined, removeProperty: () => undefined },
   dataset: {},
   offsetWidth: 0,
   classList: { add: (...c: string[]) => c.forEach((x) => classes.add(x)), remove: (...c: string[]) => c.forEach((x) => classes.delete(x)), toggle: (c: string, on: boolean) => void (on ? classes.add(c) : classes.delete(c)), contains: (c: string) => classes.has(c) },
@@ -48,8 +49,11 @@ async function fresh() {
 }
 const flush = () => { while (pending.length) pending.shift()!(); };
 const painted = () => attrs.get("data-look");
-const seed = (style: Style, dark: boolean) => { store.set("neon1.style", style); store.set("neon1.mode", dark ? "dark" : "light"); store.set("neon1.theme.shared", "1"); };
-const other = (k: string, v: string) => { store.set(k, v); events.dispatchEvent(Object.assign(new Event("storage"), { key: k })); };
+// A pick is the shared record (lib/ui/prefs.js) plus the older keys it also writes
+const record = (patch: Record<string, string>) => { (document as unknown as { cookie: string }).cookie = ""; store.set("neon1.prefs", JSON.stringify({ theme: "sentinel", mode: "light", scale: 100, motion: "full", ...JSON.parse(store.get("neon1.prefs") ?? "{}"), ...patch })); };
+const seed = (style: Style, dark: boolean) => { store.set("neon1.style", style); store.set("neon1.mode", dark ? "dark" : "light"); store.set("neon1.theme.shared", "1"); record({ theme: style, mode: dark ? "dark" : "light" }); };
+// Another tab's pick: the same record change, announced by a storage event
+const other = (k: string, v: string) => { store.set(k, v); if (k === "neon1.mode") record({ mode: v }); if (k === "neon1.style") record({ theme: v }); events.dispatchEvent(Object.assign(new Event("storage"), { key: k })); };
 
 describe("painting from the saved choice", () => {
   it("every start and every short run of switches ends on the newest saved look, however late the dawns paint", async () => {
@@ -156,7 +160,7 @@ describe("painting from the saved choice", () => {
     const m = await fresh();
     seed("matrix", false);
     m.paintTheme({ instant: true });
-    store.set("neon1.mode", "dark");   // changed in another tab while this one slept; no event reached it
+    record({ mode: "dark" });   // changed in another tab while this one slept; no event reached it
     events.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
     expect(painted()).toBe("plugged");
   });

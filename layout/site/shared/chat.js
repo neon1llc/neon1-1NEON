@@ -31,6 +31,7 @@ const PHONE = "tel:+14243263661";
 
 const SVG = "http://www.w3.org/2000/svg";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+// Read at each use, so a change to the setting applies without a reload
 const reduce = () => motion.matches;
 
 // Small element helper: tag, class, text, and attributes
@@ -84,6 +85,7 @@ function clip(text, max) {
   if (text.length <= max) return text;
   const room = max - 1;
   const spans = [...text.matchAll(LINKISH)].map((m) => [m.index, m.index + m[0].length]);
+  // A cut point is free when it falls outside every link
   const free = (i) => !spans.some(([a, b]) => i > a && i < b);
   let sentence = -1, space = -1;
   for (let i = room; i > 0; i--) {
@@ -103,6 +105,7 @@ function clip(text, max) {
 // question fits on its own, so the newest question always goes up and the order stays valid
 function fit(history, question) {
   const turns = [...history, { role: "user", content: question }];
+  // Characters across every kept turn
   const size = () => turns.reduce((n, t) => n + t.content.length, 0);
   while (turns.length > LIMITS.turns || size() > LIMITS.total) turns.splice(0, 2);
   return turns;
@@ -118,6 +121,7 @@ function short(url) {
   return text.length > 30 ? `${text.slice(0, 28)}…` : text;
 }
 
+// Appends text with its Markdown and bare links turned into anchors; outside links open in a new tab
 function inline(target, text) {
   let last = 0;
   for (const m of text.matchAll(LINK)) {
@@ -160,8 +164,10 @@ function render(target, text) {
  * Mount Neo. `light` says whether the page around it is in its light ("awake") look; it's
  * checked on scroll and whenever an element in `watch` changes, so Neo follows the page.
  * `className` lets a host page place the window; "n1chat-right" anchors it bottom-right.
+ * `suggest` is a list that replaces the first starting questions (a page's own, as js/neo.js asks); an empty
+ * or too long one keeps the default at its place.
  */
-export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [] } = {}) {
+export function chat({ root = document.body, endpoint = ENDPOINT, className = "", light = () => false, watch = [], suggest = [] } = {}) {
   // Answered turns only, as whole question and answer pairs, each already within the contract
   const history = [];
 
@@ -193,7 +199,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
 
   // Suggested questions, shown until the first question is asked
   const chips = el("div", "n1chat-chips");
-  for (const q of SUGGESTIONS) {
+  const starts = SUGGESTIONS.map((q, i) => (typeof suggest[i] === "string" && suggest[i].trim() && suggest[i].trim().length <= LIMITS.chars ? suggest[i].trim() : q));
+  for (const q of starts) {
     const chip = el("button", "n1chat-chip", q, { type: "button" });
     chip.addEventListener("click", () => ask(q));
     chips.append(chip);
@@ -281,14 +288,15 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     const named = tabs[0];
     launchLabel.textContent = named ? "" : launchText;
     launcher.classList.toggle("n1chat-only-mark", Boolean(named));
-    launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n} new` : ""}`);
+    launcher.setAttribute("aria-label", `${named ? named.launcher?.aria ?? launchAria : launchAria}${n > 0 ? `, ${n > 9 ? `9+ (${n})` : n} new` : ""}`);
+    settleTuck();
   }
-  function addTab({ id, label, hint, launcher: spec, onselect }) {
+  function addTab({ id, label, tag, hint, launcher: spec, onselect }) {
     // With more than one conversation the head is one neon1 mark, then the names as tabs; the selected
     // name is underlined, the mark never is (it stands for the whole window: everything to talk to here)
     if (!neoTab) {
       neoTab = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "true" });
-      neoTab.append(el("span", "n1chat-tab-name", "Neo"));
+      neoTab.append(el("span", "n1chat-tab-name", "Neo"), el("span", "n1chat-tab-tag", "AI"));
       neoTab.addEventListener("click", () => select("neo"));
       const bar = el("span", "n1chat-tabs");
       const list = el("span", "n1chat-tablist", null, { role: "tablist" });
@@ -300,6 +308,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     }
     const button = el("button", "n1chat-title n1chat-tab", null, { type: "button", role: "tab", "aria-selected": "false" });
     button.append(el("span", "n1chat-tab-name", label));
+    // Marks software tabs, so the one without it reads as a person
+    if (tag) button.append(el("span", "n1chat-tab-tag", tag));
     const count = badge(0);
     button.append(count);
     button.addEventListener("click", () => select(id));
@@ -386,6 +396,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   }
 
   let folding = false;
+  // Shows or hides the panel, animating unless motion is reduced
   function open(show) {
     // Already there, or already on the way out; otherwise any animation still running ends now
     if (folding ? !show : show === !panel.hidden) return;
@@ -425,7 +436,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   launcher.addEventListener("click", () => open(true));
   close.addEventListener("click", () => open(false));
   // Tabs hear when the window opens or closes (it is hidden at the start of each fold's end and shown at each open)
-  new MutationObserver(tell).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(() => { tell(); settleTuck(); }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
   panel.addEventListener("keydown", (e) => {
     if (e.key === "Escape") return open(false);
     // On a narrow screen the window covers the page, so it behaves as a modal there: Tab and Shift+Tab
@@ -454,6 +465,83 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   narrow.addEventListener?.("change", modality);
   // Turning motion off midway ends the animation at once rather than waiting out the timer
   motion.addEventListener?.("change", () => finish?.());
+
+  // ---- Tuck: the button slides below the screen edge only to clear a visible field. It never leaves a phone's corner while the
+  // page scrolls, so it stays where the toolbar hides and shows ----
+
+  const phone = matchMedia("(max-width: 700px), (hover: none)");
+  // Never tucked while the window is open or the button has keyboard focus. The button never covers a field (below), at any width
+  let tuckField = false;
+  const tuckApply = () => {
+    const held = !panel.hidden || launcher.matches(":focus-visible");
+    launcher.classList.toggle("n1chat-tucked", !held && tuckField);
+  };
+
+  // The button never sits on a visible field, whatever the width or the scroll: a phone turned sideways puts the landing's
+  // box under it. A field within 8px of the button's resting place tucks it at once; it returns once the place has been
+  // clear for 200ms, so fields passing under during a scroll do not make it flicker
+  const FIELDS = "input, textarea, select, [contenteditable]";
+  // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
+  // Cards and other tall links do not: the button covers a corner of those, not their words
+  const SIDEWAYS = 480, SMALL = 64;
+  const CLEAR = 8, CLEAR_MS = 200;
+  let clearSince = 0, clearTimer = 0, fieldFrame = 0;
+  // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
+  function restingBox() {
+    const cs = getComputedStyle(launcher);
+    const w = launcher.offsetWidth, h = launcher.offsetHeight;
+    if (!w || !h) return null;
+    const left = cs.left !== "auto" ? parseFloat(cs.left) : document.documentElement.clientWidth - parseFloat(cs.right) - w;
+    const top = document.documentElement.clientHeight - parseFloat(cs.bottom) - h;
+    return { l: left - CLEAR, t: top - CLEAR, r: left + w + CLEAR, b: top + h + CLEAR };
+  }
+  const visibleField = (f) => {
+    if (f.type === "hidden" || panel.contains(f)) return false;
+    const r = f.getBoundingClientRect();
+    if (r.width < 8 || r.height < 8) return false;
+    return f.checkVisibility ? f.checkVisibility({ visibilityProperty: true, opacityProperty: true }) : f.getClientRects().length > 0;
+  };
+  function checkFields() {
+    fieldFrame = 0;
+    clearTimeout(clearTimer);
+    if (!panel.hidden) return tuckApply();
+    const box = restingBox();
+    const sideways = phone.matches && innerHeight < SIDEWAYS;
+    const over = box && [...document.querySelectorAll([FIELDS, sideways && "a[href], button"].filter(Boolean).join(", "))].some((f) => {
+      const r = f.getBoundingClientRect();
+      if (r.left >= box.r || r.right <= box.l || r.top >= box.b || r.bottom <= box.t) return false;
+      if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
+      return visibleField(f);
+    });
+    if (over) { clearSince = 0; tuckField = true; }
+    else if (tuckField) {
+      clearSince ||= performance.now();
+      const wait = CLEAR_MS - (performance.now() - clearSince);
+      if (wait <= 0) { tuckField = false; clearSince = 0; }
+      else clearTimer = setTimeout(checkFields, wait + 10);
+    }
+    tuckApply();
+  }
+  const queueFields = () => (fieldFrame ||= requestAnimationFrame(checkFields));
+  addEventListener("resize", queueFields);
+  addEventListener("orientationchange", queueFields);
+  addEventListener("load", queueFields);
+  new ResizeObserver(queueFields).observe(document.body);
+  // A field added, shown, or hidden in place moves nothing else, so the page's size says nothing. Text changes are not fields
+  new MutationObserver((records) => {
+    if (records.some((m) => m.type === "attributes" || [...m.addedNodes, ...m.removedNodes].some((n) => n instanceof Element))) queueFields();
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "open"] });
+  // A field that opens or fades in without the page changing size (the landing's box, once its words have turned to "you") is
+  // seen when its own transition or animation ends
+  document.addEventListener("transitionend", queueFields, true);
+  document.addEventListener("animationend", queueFields, true);
+  queueFields();
+  // Focus changes settle a frame later, when :focus-visible has its answer
+  function settleTuck() { tuckApply(); requestAnimationFrame(tuckApply); }
+  // Fields pass under the button as the page scrolls, so each scroll re-checks them (a frame at most)
+  document.addEventListener("scroll", queueFields, { capture: true, passive: true });
+  launcher.addEventListener("focusin", settleTuck);
+  launcher.addEventListener("focusout", settleTuck);
 
   // ---- One request at a time, owned by one conversation ----
 

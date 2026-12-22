@@ -1,6 +1,6 @@
 # Cookies and browser storage
 
-*Last updated December 22, 2026.* Matrix or Sentinel and light or dark mode are saved separately, shared with neon1.tech. Older theme preferences remain readable during migration.
+*Last updated December 22, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and Bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
 This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech counts visits to its public pages unless you turn it off.
 
@@ -14,13 +14,16 @@ neon1.tech counts visits with its own counter, and no third party sees them. A n
 | `neon1.amplify.notice` (local storage) | That you have seen the notice | Until you clear it |
 | `amplify_consent` (cookie) | A random receipt that ties counts to your choices and lets you delete them. Not set if you turn counting off or your browser sends Global Privacy Control | Up to 180 days, removed when you turn counting off. Each receipt counts for 30 minutes and renews while you browse |
 
-Your browser keeps preferences on your device only. The shared theme and mode choices are listed with the portal storage below.
+Your browser keeps preferences on your device only. The shared appearance choice is the `n1_look` cookie and the storage items below.
 
 | Saved item | What it's for | How long it lasts |
 |---|---|---|
 | `neon1.rain` (local storage) | The rain settings you pick: grid or free, the characters, and pause | Until you clear it |
 | `n1.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes |
-| `neon1.theme.shared` (local storage) | That you picked a look in this browser, so neon1.tech and 1NEON both follow it | Until you clear it |
+| `n1_look` (cookie, on neon1.tech and its subdomains) | Your theme, light, dark or system, size, and motion, so the website and every portal follow one choice. It holds nothing else and is never sent anywhere but to neon1's own pages | Up to 400 days, or until you clear it |
+| `neon1.prefs` (local storage) | The same choice, for browsers that don't send the cookie | Until you clear it |
+| `neon1.prefs.` and a product's name (local storage) | Your own choice for that one product, when you turn on **Use here only** | Until you turn it off, or clear it |
+| `neon1.theme.shared` (local storage) | That you picked a look in this browser, so older pages follow it | Until you clear it |
 | `neon1.fill.` and a document's id (local storage) | What you write in a Knowledge Center form or template, so it's there when you come back. It never leaves this browser | Until you press **Clear** on that page, or clear it |
 | `neon1.reload:` and a page's path (session storage) | That a page whose styles failed to load was already reloaded once, so it can't loop | Until the page loads cleanly or the tab closes |
 
@@ -48,8 +51,8 @@ The portal also saves, on your device only:
 | `1neon.lastOrg` (local storage) | The organization you last had open, so pages outside one (your profile, the FAQs) keep its menu | Until you clear it |
 | `1neon.signup` (local storage) | Whether free-account sign-up was open when you last opened sign-in, so the page shows the right wording at once | Until you clear it |
 | `neon1.theme` and `neon1.theme.business` (local storage) | Older theme choices, read only to migrate | Until you clear them |
-| `neon1.style` (local storage) | Matrix or Sentinel, shared with neon1.tech | Until you clear it |
-| `neon1.mode` (local storage) | Light or dark mode, kept when switching themes and shared with neon1.tech | Until you clear it |
+| `neon1.style` (local storage) | Matrix or Sentinel, kept for older pages | Until you clear it |
+| `neon1.mode` (local storage) | Light or dark, kept for older pages | Until you clear it |
 | `1neon.motion` (local storage) | That you chose **Reduced** motion on your profile, which turns 1NEON's animations off in this browser | Until you choose **Smooth** again, or clear it |
 | `1neon.face-ask.` and an organization's ID (local storage) | Admins only: that you chose **Not now** when Home asked where to see your business, so it stops asking in this browser | Until you clear it |
 | `1neon.signin` (session storage) | Your email and the sign-in step in progress, so a reload mid sign-in returns to the code step. The code itself is never saved | 5 minutes, or until the tab closes |

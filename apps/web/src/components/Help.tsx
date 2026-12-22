@@ -153,7 +153,7 @@ const FRAME: Step[] = [
   // With the menu tucked away (a desktop's default), Home points at the 1NEON mark and Projects at the menu button
   { at: "nav-home", also: ".top-brand", title: "Home", text: "Start here. It shows what needs you." },
   { at: "nav-projects", also: "[data-tour=menu]", title: "Projects", text: "A project is one piece of work, with its requests, tasks, results, and files. Most move through Needs, Execute, Observe, and Normalize, which makes the result the normal way you work." },
-  { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. Choose Mini on your profile to keep the menu's icons on screen." },
+  { at: "menu", also: ".tabbar .menu-btn", title: "Menu", text: "Every page. The gear at its top sets theme, size, and motion. Choose Mini on your profile to keep the menu's icons on screen." },
   { at: "search", title: "Search", text: "Find any project, task, person, or file, or start something new." },
   { at: "help", title: "Help", text: "Tap ? on any page for a short guide to it." },
 ];

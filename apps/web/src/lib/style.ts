@@ -1,4 +1,8 @@
 // apps/web/src/lib/style.ts - Matrix/sentinel preferences shared with neon1.tech, with an independent mode.
+// The choice lives in one record shared across neon1's products (lib/ui/prefs.js: theme, mode, size, motion; this product's own
+// copy when "use here only" is on). Until a record exists, the older keys below are read as they always were.
+
+import { createPrefs, EVENT, watch, type Resolved } from "./ui/prefs.js";
 
 
 // The four looks: two styles, each light and dark
@@ -8,6 +12,8 @@ const KEY_STYLE = "neon1.style";
 const KEY_MODE = "neon1.mode";
 const KEY_SHARED = "neon1.theme.shared";
 const memory = new Map<string, string>();
+/** The shared preference record, for this product */
+export const prefs = createPrefs({ product: "1neon" });
 
 // Storage may be blocked; a choice still applies for this page's lifetime
 const read = (key: string): string | null => { if (memory.has(key)) return memory.get(key)!; try { return localStorage.getItem(key); } catch { return null; } };
@@ -27,16 +33,23 @@ export const lookFor = (style: Style, dark: boolean): Look => style === "sentine
 
 /** Null means this browser has no family override for an account's saved preference */
 export function styleChoice(): Style | null {
+  if (prefs.hasRecord()) return prefs.get().theme === "matrix" ? "matrix" : "sentinel";
   const value = read(KEY_STYLE);
   if (value === "sentinel" || value === "business") return "sentinel";
   if (value === "matrix" || value === "stylized") return "matrix";
   return null;
 }
-export function setStyleChoice(style: Style) { write(KEY_STYLE, style); }
+export function setStyleChoice(style: Style) {
+  write(KEY_STYLE, style);
+  if (prefs.hasRecord()) prefs.set({ theme: style === "matrix" ? "matrix" : keepPair(prefs.get().theme) });
+}
+/** A pair stays when the structure stays Sentinel; otherwise Sentinel itself */
+const keepPair = (theme: string): Resolved["theme"] => (["harbor", "ember", "dusk", "ink"].includes(theme) ? theme : "sentinel") as Resolved["theme"];
 // Whether the person has chosen a browser-wide theme that takes priority over the saved profile
-export const sharedThemeChoice = () => read(KEY_SHARED) === "1";
+export const sharedThemeChoice = () => prefs.hasRecord() || read(KEY_SHARED) === "1";
 // The browser's mode, with older saved looks used until a shared choice exists
 export const modeChoice = (): "light" | "dark" => {
+  if (prefs.hasRecord()) return prefs.resolved().dark ? "dark" : "light";
   const value = read(KEY_MODE);
   if (value === "light" || value === "dark") return value;
   const old = read((styleChoice() ?? "sentinel") === "sentinel" ? "neon1.theme.business" : "neon1.theme");
@@ -46,6 +59,7 @@ export const modeChoice = (): "light" | "dark" => {
 /** Prefer the common mode; migrate the active family's old saved choice once */
 export function readLook(): Look {
   const style = styleChoice() ?? "sentinel";
+  if (prefs.hasRecord()) return lookFor(style, modeChoice() === "dark");
   let mode = read(KEY_MODE);
   if (mode !== "light" && mode !== "dark") {
     mode = modeChoice();
@@ -56,16 +70,28 @@ export function readLook(): Look {
 
 // Storage events reach only other tabs, so a pick in this tab is announced with this event too: every switch on the page
 // then redraws from the same saved choice instead of a copy it held from before (two menu switches used to disagree)
-export const LOOK_EVENT = "neon1:look";
-const LOOK_KEYS = [KEY_STYLE, KEY_MODE, KEY_SHARED];
+export const LOOK_EVENT = EVENT;
+const LOOK_KEYS = [KEY_STYLE, KEY_MODE, KEY_SHARED, "neon1.prefs", "neon1.prefs.1neon"];
 
 /** A named selection explicitly sets both axes, including when saved from the profile */
 export function saveLook(look: Look) {
-  write(KEY_MODE, isDarkLook(look) ? "dark" : "light");
-  setStyleChoice(isSentinel(look) ? "sentinel" : "matrix");
-  write(KEY_SHARED, "1");
-  if (typeof dispatchEvent === "function") dispatchEvent(new Event(LOOK_EVENT));
+  // Saving announces the pick (prefs.apply emits LOOK_EVENT); a pair stays when only the mode changes
+  prefs.set({ theme: isSentinel(look) ? keepPair(prefs.get().theme) : "matrix", mode: isDarkLook(look) ? "dark" : "light" });
 }
+
+/** Paint what the record adds to a look: the pair's palette, the size, and less motion (no event, so a repaint can call it) */
+export function paintExtras() {
+  const root = document.documentElement;
+  const r = prefs.hasRecord() ? prefs.resolved() : null;
+  if (r?.pair) { root.setAttribute("data-pair", r.pair); root.setAttribute("data-pair-mode", r.dark ? "dark" : "light"); }
+  else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
+  const scale = r ? r.scale : 100;
+  if (scale === 100) root.style.removeProperty("--ctl-user"); else root.style.setProperty("--ctl-user", String(scale / 100));
+  root.setAttribute("data-ctl-scale", String(scale));
+}
+
+/** Once at startup: other tabs, a page restored by Back, a tab brought forward, and the device's own setting all redraw from the record */
+export function watchPrefs() { watch(prefs); }
 
 /** Call `cb` whenever the family or mode changes, in this tab or another; returns the unsubscribe */
 export function onLookChange(cb: () => void): () => void {
