@@ -58,7 +58,7 @@ export function devFileRoutes(app: App, k: Kit) {
 }
 
 
-// Document routes: list, upload, download and file, plus local dev downloads
+// Document routes: list, upload, download, change and delete
 export function docRoutes(app: App, k: Kit) {
   const { d, repo, allDocs } = k;
 

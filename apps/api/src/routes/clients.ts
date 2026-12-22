@@ -101,7 +101,7 @@ async function searchOrg(k: Kit, t: Tenant, q: string): Promise<ClientHit[]> {
 }
 
 
-// Public service status, then neon1's client list and its bulk actions
+// Public service status, then neon1's client list, access switches, bulk actions and platform pause
 export function clientRoutes(app: App, k: Kit) {
   // Public: whether 1NEON is paused and sign-up is open. Registered ahead of the CSRF and sign-in layers (app.ts)
   // so the site and the admin console can read it; cached briefly at the edge

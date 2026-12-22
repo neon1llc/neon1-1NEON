@@ -68,7 +68,7 @@ function messageOps(repo: Repo, p: Project, user: { id: string; name: string; em
 }
 
 
-// Updates routes: read a project's stream and post to it
+// Updates routes: read a project's stream, post to it and delete from it
 export function streamRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 

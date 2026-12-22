@@ -93,7 +93,7 @@ export async function countAbuse(k: Pick<Kit, "repo"> & { d?: Pick<Kit["d"], "no
 }
 
 
-// Super's suspension routes: suspend, recommission, downgrade and keep
+// Suspension routes: super's suspend, recommission, downgrade and keep, and requests to be recommissioned
 export function suspensionRoutes(app: App, k: Kit) {
   const { repo } = k;
 
