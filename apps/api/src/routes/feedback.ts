@@ -47,7 +47,7 @@ const Body = z.object({
   gate: z.object({ id: z.string().max(40), nonce: z.string().max(20) }).optional(),
 });
 
-// Hex digest bytes, for hashed sender addresses
+// Hex digest bytes, for the hashed sender IP the hourly cap counts by
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** A page address kept to its own origin and path: no query or fragment, which can carry tokens */
