@@ -163,9 +163,11 @@ describe("a quick fix", () => {
     expect((await itemsOf(path)).filter((i) => i.kind === "payment")).toHaveLength(1);
   });
 
-  it("frees the hold and charges afresh when the reviewed total is more, such as approved extra hours", async () => {
+  it("frees the hold and charges afresh when the reviewed total is more by a change the client initialed", async () => {
     await saveMethod("card");
     const { path, step } = await quickFix(25_000);
+    const change = await call(OP, "POST", `${path}/items`, { kind: "change", title: "One more hour on the second router", fields: { cost: "$140", amount: 140 } });
+    expect((await call(s.raj.email, "POST", `${path}/items/${change.json.id}/approve-change`, { version: change.json.version, initials: "PR" })).status).toBe(200);
     const draft = await accepted(path, step);
     const hold = InvoiceFields.parse(draft.fields).hold!;
     const lines = [...InvoiceFields.parse(draft.fields).lines, { text: "Extra hour approved by Priya", qty: 1, unitCents: 14_000 }];
@@ -177,6 +179,25 @@ describe("a quick fix", () => {
     expect(pay.charges.at(-1)).toMatchObject({ amountCents: 39_000 });
     expect(pay.charges.at(-1)!.hold).toBeUndefined();
     expect(InvoiceFields.parse(inv!.fields).hold!.status).toBe("released");
+  });
+
+  it("isn't charged at issue past the quote and what was agreed in writing: that total waits the usual notice", async () => {
+    await saveMethod("ach");
+    const { path, step } = await quickFix(25_000);
+    const draft = await accepted(path, step);
+    // An extra nobody initialed: nothing is debited the day it's issued
+    const lines = [...InvoiceFields.parse(draft.fields).lines, { text: "Extra hour", qty: 1, unitCents: 14_000 }];
+    const reviewed = await call(OP, "PATCH", `${path}/invoices/${draft.id}`, { version: draft.version, lines });
+    const r = await issue(path, reviewed.json as Item);
+    expect(r.status).toBe(200);
+    expect(r.json.charged).toBeUndefined();
+    const [inv] = await invoices(path);
+    expect(inv!.status).toBe("issued");
+    const f = InvoiceFields.parse(inv!.fields);
+    expect(f.autopay).toMatchObject({ status: "scheduled" });
+    expect(f.autopay!.on > today()).toBe(true);
+    expect(pay.charges).toHaveLength(0);
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.issued")?.summary).toMatch(/charged that day unless you choose to pay another way$/);
   });
 
   it("frees the hold when neon1 deletes the draft", async () => {

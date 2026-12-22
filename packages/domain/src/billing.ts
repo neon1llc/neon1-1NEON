@@ -4,7 +4,7 @@
 
 
 import { z } from "zod";
-import { id, isoDate, Signature, type Item } from "./model.ts";
+import { approvalAmount, currentDecision, id, isoDate, Signature, type Item } from "./model.ts";
 import { SIGN_CONSENT } from "./agreement.ts";
 import { Autopay, PayHold } from "./autopay.ts";
 
@@ -476,6 +476,23 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
   const numbers = earlier(d, items).flatMap((f) => (f.number ? [f.number] : []));
   if (billed > 0) lines.push({ text: (numbers.length ? `Less ${listed(numbers)}, invoiced earlier for this work` : "Less what was invoiced earlier for this work").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
   return lines;
+}
+
+/**
+ * The most a quick fix's final invoice can take on the day it's issued: the quoted price (an estimate's
+ * high end) not yet invoiced, the changes and neon1 purchases the client agreed to with an amount, and the
+ * invoice's sales tax. A total above it isn't charged that day; it goes out as any other invoice does.
+ * Undefined when the quote has no price in numbers, so nothing can be checked against it
+ */
+export function quickFixCap(items: Rec[], taxCents = 0): number | undefined {
+  const d = currentDecision(items).decision as Decision | undefined;
+  const price = d && priceOf((d.fields.terms ?? {}) as Terms);
+  if (!d || !price) return undefined;
+  const quoted = (price.kind === "fixed" ? price.totalCents : price.highCents) - billedOn(d, items);
+  const agreed = items
+    .filter((i) => (i.kind === "change" || (i.kind === "purchase" && i.fields.buyer === "neon1")) && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status))
+    .reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
+  return Math.max(0, quoted) + agreed + Math.max(0, taxCents);
 }
 
 /**

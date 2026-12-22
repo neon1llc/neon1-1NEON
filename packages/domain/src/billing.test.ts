@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { alignPrice, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
+import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -267,5 +267,28 @@ describe("no-charge hours", () => {
       { id: "t2", kind: "time", status: "done", fields: { hours: 3, noCharge: "defect" } },
     ];
     expect(hoursStanding(terms, items)).toMatchObject({ logged: 8, free: 3, billable: 8, earnedCents: 80000 });
+  });
+});
+
+
+describe("a quick fix's charge cap", () => {
+  const decision = (terms: Record<string, unknown>) => ({ id: "d1", kind: "decision", status: "done", fields: { terms } });
+  it("is the quoted price, the amounts agreed in writing, and the invoice's sales tax", () => {
+    const fixed = decision({ pricing: "fixed", cost: "$250 fixed" });
+    expect(quickFixCap([fixed])).toBe(25_000);
+    expect(quickFixCap([fixed], 2_000)).toBe(27_000);
+    const agreed = { by: "u1", name: "Priya Raman", initials: "PR", at: "2026-12-01T00:00:00.000Z" };
+    const items = [fixed,
+      { id: "c1", kind: "change", status: "open", fields: { cost: "$140", amount: 140, agreed } },
+      { id: "c2", kind: "change", status: "open", fields: { cost: "$90", amount: 90 } },
+      { id: "p1", kind: "purchase", status: "bought", fields: { buyer: "neon1", amount: 60, agreed } },
+      { id: "p2", kind: "purchase", status: "bought", fields: { buyer: "client", amount: 500, agreed } },
+    ];
+    expect(quickFixCap(items)).toBe(25_000 + 14_000 + 6_000);
+  });
+  it("is an estimate's high end, and unknown when the quote has no price in numbers", () => {
+    expect(quickFixCap([decision({ pricing: "estimate", rateCents: 14_000, hoursLow: 1, hoursHigh: 2 })])).toBe(28_000);
+    expect(quickFixCap([decision({ cost: "Depends on the router" })])).toBeUndefined();
+    expect(quickFixCap([])).toBeUndefined();
   });
 });
