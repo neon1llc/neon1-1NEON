@@ -1,7 +1,8 @@
 // packages/domain/src/autopay.ts - A client's saved way to pay (a card or a US bank account held by
 // Stripe) and the invoices charged to it. A client admin saves one under the authorization below, which
-// is recorded with its hash like a signature. A quick fix is charged when its handover is accepted;
-// other invoices after AUTOPAY_NOTICE_DAYS business days, unless the client chooses to pay another way.
+// is recorded with its hash like a signature. A quick fix's price is held on it when the fix is accepted,
+// and the reviewed final invoice is charged when issued; other invoices after AUTOPAY_NOTICE_DAYS business
+// days, unless the client chooses to pay another way.
 
 
 import { z } from "zod";
