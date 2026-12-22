@@ -2,6 +2,8 @@
 // back what was paid and the fee Stripe kept. The same calls Bright makes (its stripe.ts), so one session means the same thing in both
 // and either can book it; the shared ledger records each session once. Web fetch only, so tests and local runs never load Stripe.
 
+import { STRIPE_VERSION } from "./payments.ts";
+
 
 export interface Checkout {
   // Opens a one-time payment for a charge in micro-dollars, limited to one payment method type
@@ -17,7 +19,7 @@ export class StripeCheckout implements Checkout {
   constructor(private key: () => Promise<string>) {}
 
   private async call(path: string, init?: RequestInit) {
-    const res = await fetch(`https://api.stripe.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${await this.key()}`, ...(init?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) } });
+    const res = await fetch(`https://api.stripe.com/v1${path}`, { ...init, headers: { Authorization: `Bearer ${await this.key()}`, "Stripe-Version": STRIPE_VERSION, ...(init?.body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) } });
     const body = await res.json() as any;
     if (!res.ok) throw new Error(`stripe ${res.status}: ${body?.error?.message ?? ""}`);
     return body;

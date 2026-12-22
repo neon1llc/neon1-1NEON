@@ -3,7 +3,7 @@
 
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { StripePayments } from "./payments.ts";
+import { STRIPE_VERSION, StripePayments } from "./payments.ts";
 
 
 const REQ = { invoiceNumber: "INV-0039-01", amountCents: 85000, description: "Deposit", successUrl: "https://x/ok", cancelUrl: "https://x/no", metadata: { invoiceId: "i1", tenantId: "t1", projectId: "p1" } };
@@ -13,11 +13,15 @@ afterEach(() => vi.unstubAllGlobals());
 describe("Stripe Checkout", () => {
   it("offers bank first, then card, and names the invoice on the statement", async () => {
     const sent: URLSearchParams[] = [];
+    const versions: string[] = [];
     vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
       sent.push(init.body as URLSearchParams);
+      versions.push((init.headers as Record<string, string>)["stripe-version"]!);
       return new Response(JSON.stringify({ id: "cs_1", url: "https://checkout.stripe.com/c/1" }));
     });
     expect(await new StripePayments("sk_x", "whsec_x").checkout(REQ as never)).toEqual({ id: "cs_1", url: "https://checkout.stripe.com/c/1" });
+    // Every call names the API version it was tested on
+    expect(versions).toEqual([STRIPE_VERSION]);
     expect(sent[0]!.getAll("allowed_payment_method_types[]")).toEqual(["us_bank_account", "card"]);
     expect(sent[0]!.get("payment_intent_data[statement_descriptor_suffix]")).toBe("INV003901");
   });

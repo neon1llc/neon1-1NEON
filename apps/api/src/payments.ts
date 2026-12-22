@@ -6,6 +6,12 @@
 
 
 
+/** The Stripe API version every call asks for, so an account upgrade can't change request or response shapes
+ * under the code. It is the version the saved-payment and Checkout flows were tested on (allowed_payment_method_types
+ * needs 2026-09-30 or later). Change it on purpose, with a test-mode pass */
+export const STRIPE_VERSION = "2026-10-28.endive";
+
+
 // --- Payments --------------------------------------------------------------------------
 
 /** What a Checkout session is opened with: the amount still owed on one invoice */
@@ -239,7 +245,7 @@ export class StripePayments implements Payments {
     const fingerprint = fnv1a(f.toString());
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
-      headers: { authorization: `Bearer ${this.secretKey}`, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}` },
+      headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}` },
       body: f,
     });
     const j = (await res.json()) as { id?: string; url?: string; error?: { message?: string } };
@@ -251,7 +257,7 @@ export class StripePayments implements Payments {
   private async api<T>(method: "GET" | "POST", path: string, form?: URLSearchParams, key?: string): Promise<T> {
     const res = await fetch(`https://api.stripe.com/v1/${path}`, {
       method,
-      headers: { authorization: `Bearer ${this.secretKey}`, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(key ? { "idempotency-key": key } : {}) },
+      headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(key ? { "idempotency-key": key } : {}) },
       body: form,
     });
     const j = (await res.json()) as T & { error?: { code?: string; decline_code?: string; message?: string; payment_intent?: { id?: string } } };
