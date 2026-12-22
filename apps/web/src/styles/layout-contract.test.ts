@@ -163,7 +163,7 @@ describe("text fields on a touch screen", () => {
 // The collapsed rail on a pointer screen
 describe("the mini rail", () => {
   it("shares its height among its thirteen rows, so the whole rail fits a desktop window without scrolling", () => {
-    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 13\), 46px\); \}/);
+    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 13\), round\(calc\(46px \* var\(--view-k\)\), 2px\)\); \}/);
   });
 });
 
