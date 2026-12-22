@@ -189,7 +189,7 @@ In **Hours**, under Execute. Each entry has its date, what it went to, and its l
 The high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
 
 ### Where are invoices and payments?
-In **Invoices**, under Execute, with what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).
+**Files** lists every issued invoice, unpaid first, with its amount and project. A project's **Invoices**, under Execute, shows what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).
 
 ### What if my bank payment doesn't go through?
 No money moved. The invoice reopens with the failed payment listed, and 1NEON tells you and neon1 that day. Choose **Pay again** or another way to pay. Nothing is added to what you owe.

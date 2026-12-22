@@ -259,8 +259,9 @@
   },
   "files": {
    "title": "Files",
-   "purpose": "Every file shared in this organization.",
+   "purpose": "Every file shared in this organization, with its invoices and proposals.",
    "howto": [
+    "**Invoices** lists every issued bill, unpaid first. Its number opens it, to pay, print, or save.",
     "Choose where to file before you upload: the organization (shared with everyone in it), a project, or one of its phases.",
     "Up to 100 MB each.",
     "To write instead, open Pages with the pen at the top. Save to Files keeps one file per page here and updates it each time you save. A file tagged Page opens to read; Edit in Pages goes back to the page.",
