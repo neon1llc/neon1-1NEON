@@ -874,6 +874,7 @@ dialog.palette .dlg { padding: 0; }
 .todo-when { margin: 0; padding: 0 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 
 .todo-groups > .todo-when:not(:first-child) { padding-top: var(--sp-4); }
+.todo-when.w-late { color: var(--red); }
 .todo-groups > :last-child > :last-child { padding-bottom: 0; }
 .todo li { position: relative; }
 .todo-go { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); text-decoration: none; }
@@ -1547,6 +1548,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .piece-diagram { width: 100%; height: auto; margin-top: var(--sp-2); }
 .piece-diagram .pd-fw { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .piece-diagram .pd-box { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.piece-diagram .pd-guest { stroke-dasharray: 5 4; }
 
 .piece-diagram .pd-l { stroke: var(--line-strong); stroke-width: 1.5; }
 .piece-diagram text { fill: var(--text, currentColor); font-size: var(--fs-xs); }
@@ -1735,6 +1737,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .neo-steps { list-style: none; margin: 0; padding: 0 !important; display: grid; gap: var(--sp-1); }
 .neo-step { display: grid; grid-template-columns: 18px 1fr; gap: var(--sp-1); }
 .neo-mark { font: 600 var(--fs-sm) var(--mono); color: var(--muted); }
+.neo-done .neo-mark { color: var(--accent); }
+.neo-fail .neo-mark { color: var(--red); }
 
 .neo-error { color: var(--red); }
 .neo-error { display: block; font-size: var(--fs-xs); margin-top: var(--sp-0); }
@@ -1990,8 +1994,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* The signature box: a typed name set apart like a signature line, and the consent beneath it */
 .sign-box { display: grid; gap: var(--sp-1); margin: var(--sp-3) 0 var(--sp-1); }
 .sign-box .sign-name { font: italic var(--fs-xl)/1.2 Georgia, "Times New Roman", serif; border: 0; border-bottom: 1.5px solid var(--text); border-radius: 0; background: transparent; padding: var(--sp-1) var(--sp-0); max-width: 420px; }
-.sign-box .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-sm); line-height: 1.4; }
-.sign-box .sign-consent input { margin-top: var(--sp-0); flex: none; }
+.sign-box .sign-consent, .agree-fields .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--fs-sm); line-height: 1.4; }
+.sign-box .sign-consent input, .agree-fields .sign-consent input { margin-top: var(--sp-0); flex: none; }
 .sign-card { --card-gap: var(--sp-2); margin-top: var(--sp-5); display: grid; gap: var(--card-gap); }
 .sign-card > :is(.section-h, .card-h):first-child + .agree-choices { margin-top: 0; }
 /* The agreement's choices: one group per question, every option the same weight, each row a full target */
