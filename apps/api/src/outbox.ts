@@ -38,6 +38,8 @@ const DELIVERY = "OUTBOX#DELIVERY";
 const BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 3 * 60 * 60_000];
 // The most rows the worker reads in one pass; the rest wait for the next
 const PAGE = 500;
+// Rows delivered at once in a pass: the worker once did 25 a minute, which a busy night of replays outran
+const CONCURRENCY = 8;
 // A claimed row is left alone by other workers for this long
 const LEASE_MS = 60_000;
 // One provider call may take this long before it counts as a failed attempt
@@ -150,18 +152,18 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
   const due = pending
     .filter((r) => (opts.ids ? opts.ids.includes(r.SK) : Date.parse(String(r.nextAt)) <= Date.now() && !(typeof r.leaseUntil === "string" && Date.parse(r.leaseUntil) > Date.now())))
     .sort((a, b) => String(a.nextAt).localeCompare(String(b.nextAt)))
-    .slice(0, opts.max ?? 25);
+    .slice(0, opts.max ?? 200);
   const out: DrainResult = { processed: 0, sent: 0, retrying: 0, failed: 0, pending: pending.length, oldestAgeSec: ageOf(pending), deferred: 0, possibleDuplicates: 0 };
   let finished = 0;
   try {
-    for (const row of due) {
-      if (Date.now() >= clock.soft) break;
+    const handle = async (row: Row) => {
+      if (Date.now() >= clock.soft) return;
       // Claim the row; a worker that loses the race skips it
       const claimed = { ...row, leaseUntil: new Date(Date.now() + LEASE_MS).toISOString(), version: Number(row.version) + 1 };
       try {
         await io(d.repo.table.write([{ put: claimed, guard: { version: Number(row.version) } }]));
       } catch (e) {
-        if (e instanceof ConflictError) continue;
+        if (e instanceof ConflictError) return;
         throw e;
       }
       out.processed++;
@@ -172,13 +174,13 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
         // Everything accepted or given up: the row is done
         await io(d.repo.table.write([{ delete: { PK: OUTBOX, SK: row.SK }, guard: { version: claimed.version } }])).catch(ignoreConflict);
         finished++;
-        continue;
+        return;
       }
       if (result.open === 0) {
         // Cut short by the deadline, not by a failure: release it for the next pass, attempts unchanged
         out.deferred++;
         await io(d.repo.table.write([{ put: { ...claimed, leaseUntil: undefined, nextAt: new Date().toISOString(), version: claimed.version + 1 }, guard: { version: claimed.version } }])).catch(ignoreConflict);
-        continue;
+        return;
       }
       const attempts = Number(row.attempts ?? 0) + 1;
       const give = attempts > BACKOFF_MS.length;
@@ -189,7 +191,10 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
         : { ...claimed, attempts, leaseUntil: undefined, nextAt: new Date(Date.now() + BACKOFF_MS[attempts - 1]!).toISOString(), version: claimed.version + 1 };
       await io(d.repo.table.write([{ put: next, guard: { version: claimed.version } }])).catch(ignoreConflict);
       if (give) await settleInvite(d, claimed, "failed", clock);
-    }
+    };
+    // Rows are independent and each is claimed by version, so several go at once; the deadline still bounds the pass
+    let at = 0;
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, async () => { while (at < due.length) await handle(due[at++]!); }));
   } catch (e) {
     // Storage or a provider hung past the deadline: stop here. A claimed row's lease runs out and the
     // next pass picks it up; receipts already saved keep their recipients from a resend

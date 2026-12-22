@@ -379,3 +379,16 @@ describe("read budget", () => {
     expect(read.rows).toBeLessThanOrEqual(500);
   });
 });
+
+
+describe("throughput", () => {
+  it("clears more than 25 due rows in one pass", async () => {
+    const table = new MemoryTable();
+    const repo = new Repo(table);
+    for (let n = 0; n < 120; n++) await table.write([outboxOp(`d${String(n).padStart(4, "0")}`, { kind: "chat-owner", tenantId: "t0", at: new Date().toISOString() })]);
+    const deps = { repo, mailer: new MemoryMailer(), texter: new MemoryTexter(), cfg } as unknown as Parameters<typeof drainOutbox>[0];
+    const out = await drainOutbox(deps, {});
+    expect(out.processed).toBe(120);
+    expect((await table.query("OUTBOX")).length).toBe(0);
+  });
+});
