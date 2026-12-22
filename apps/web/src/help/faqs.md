@@ -144,7 +144,7 @@ A free account holds up to 10 files, 25 MB each and 50 MB in all. A client accou
 ## People and access
 
 ### What can viewers, editors, and admins do?
-Viewers read and comment. Editors also add and change work. Admins also invite people and change access and settings. [Watch it](/1NEON/live?play=team).
+Viewers read, comment, add requests, and report incidents. Editors also add and change work. Admins also invite people and change access and settings. [Watch it](/1NEON/live?play=team).
 
 ### What do Suspended and Off mean?
 Suspended is read only. Off can't be opened at all. Either can apply to a whole organization or one person, and either can end on a set date or when neon1 lifts it. Nothing is deleted.
@@ -221,7 +221,7 @@ Yes, any time, without asking me. An admin opens **Settings** and chooses **Down
 It's kept as the record of our work unless your organization asks me to delete it. Your organization can stop using 1NEON any time and download everything from Settings first. The [privacy policy](/1NEON/privacy) has the details, including how long backups and audit records last.
 
 ### What is Trin?
-One of neon1's two chat assistants. Neo answers from neon1's published pages, and Trin answers from your organization's work in 1NEON. Open the round button at the bottom right, choose **Trin**, and ask about your organization's work: what's stuck, what was decided, what to do next. It answers from your projects, their items, and your pages, leans on the project you have open, and links each answer to where it found it. It doesn't read files, comments, chat, proposals, or invoices, and it can't change anything. Each person can ask 40 questions a day. [Watch it](/1NEON/live?play=trin).
+One of neon1's two chat assistants. Neo answers from neon1's published pages, and Trin answers from your organization's work in 1NEON. Open the round button at the bottom right, choose **Trin**, and ask about your organization's work: what's stuck, what was decided, what to do next. It answers from your projects, their items, and your pages, leans on the project you have open, and links each answer to where it found it. It doesn't read files, comments, chat, proposals, or invoices, leaves out any project flagged for sensitive data, and can't change anything. Each person can ask 40 questions a day. [Watch it](/1NEON/live?play=trin).
 
 ### Does Trin keep what I ask?
 No. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Trin keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](/1NEON/privacy) has the details.

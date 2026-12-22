@@ -158,9 +158,10 @@ const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour an
 
 // The round button at the bottom right, named for what it holds here: Neo where its signed-in model is on, Trin inside an organization that has it
 function chatStep(neo: boolean, trin: boolean, operator: boolean): Step {
-  const asks = [neo && "Neo about 1NEON", trin && "Trin about your projects"].filter(Boolean).join(", ");
+  // The public Neo is there wherever the signed-in one isn't, and knows neon1's public pages
+  const asks = [neo ? "Neo about 1NEON" : "Neo about neon1", trin && "Trin about your projects"].filter(Boolean).join(", ");
   const talk = operator ? "chat with the client" : "message neon1";
-  return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: asks ? `Ask ${asks}, or ${talk}.` : `${talk[0]!.toUpperCase()}${talk.slice(1)} here.` };
+  return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: `Ask ${asks}, or ${talk}.` };
 }
 
 // Where Trin is on, Home and a project say how to ask it
