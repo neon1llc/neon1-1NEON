@@ -102,7 +102,7 @@
     "Add call notes starts a call's notes. Type # to name one of the project's items.",
     "Until a decision, Ready for Execute shows what's left to outline. Everything in it is optional.",
     "Editors and admins post a status update under Updates, with the project's health.",
-    "A client admin names the decision maker under People."
+    "A client admin names the decision maker under People. The decision maker can let someone on the project (a sponsor, stakeholder, or tech contact) approve changes and purchases up to a dollar amount."
    ],
    "tour": [
     {
@@ -158,7 +158,7 @@
     "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.",
     "neon1 logs hours. On an estimate, they're shown against its range.",
     "Open an invoice to read, print, or pay it, or to dispute part of it.",
-    "A change that moves the agreed time or cost waits for the decision maker's initials.",
+    "A change that moves the agreed time or cost waits for the decision maker's initials, or someone with a limit if its dollar amount is inside their limit.",
     "A risk is what could stop the agreed result, with an owner and a next review date.",
     "Delivery and review shows the handover, your review date, the defect period, and anything neon1 is waiting on."
    ],
@@ -420,7 +420,7 @@
    "purpose": "What's wanted.",
    "howto": [
     "Add requests and the details behind them. Tap an item's title to comment.",
-    "Options and approvals open once you're a client."
+    "Approving an option asks the decision maker to confirm it's them, free accounts too."
    ]
   },
   "execute": {
