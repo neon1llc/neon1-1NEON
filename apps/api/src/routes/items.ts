@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
+import { dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -196,7 +196,7 @@ export function itemRoutes(app: App, k: Kit) {
     // Who buys can change before anything is bought; a change of buyer drops an earlier agreement
     if (item.kind === "purchase") {
       const was = PurchaseFields.parse(item.fields), will = PurchaseFields.parse(next.fields);
-      if (was.buyer !== will.buyer) delete next.fields.agreed;
+      if (was.buyer !== will.buyer || was.amount !== will.amount || was.estimate !== will.estimate) delete next.fields.agreed;
       // neon1 buys only with the client's initials on record (paid back at cost, with the receipt)
       if (will.buyer === "neon1" && !next.fields.agreed && (next.status === "bought" || next.status === "done") && item.status !== next.status) fail(409, "needs_agreement", "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.");
     }
@@ -204,7 +204,7 @@ export function itemRoutes(app: App, k: Kit) {
     // and a change that touches either is done only once the decision maker has agreed
     if (item.kind === "change") {
       const was = ChangeFields.parse(item.fields), will = ChangeFields.parse(next.fields);
-      if (was.time !== will.time || was.cost !== will.cost) delete next.fields.agreed;
+      if (was.time !== will.time || was.cost !== will.cost || was.amount !== will.amount) delete next.fields.agreed;
       if (changeNeedsApproval(next.fields) && next.status === "done" && item.status !== "done") fail(409, "needs_agreement", "This change affects the agreed time or cost, so it waits for the decision maker's initials.");
     }
     // Completion is its own event: an edit to wording, assignee, or fields never moves it
@@ -429,32 +429,46 @@ export function itemRoutes(app: App, k: Kit) {
   /** The record a decision maker gives about one item: initials on a purchase neon1 makes, or acceptance of a handover step */
   async function decide(c: Context<Env>, kind: "purchase" | "handoff" | "change") {
     const p = await project(c);
-    check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
+    const it0 = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
+    if (!it0 || it0.kind !== kind) fail(404, "not_found", "That item no longer exists.");
+    // A change or purchase with a dollar amount may also be approved by someone the decision maker gave a limit to
+    const amount = kind === "change" ? ChangeFields.parse(it0.fields).amount : kind === "purchase" ? PurchaseFields.parse(it0.fields).amount : undefined;
+    const actor = who(c).actor, own = isOwnOrg(c.get("tenant").slug);
+    const decision = canApprove(actor, c.get("access"), p.people, own, amount);
+    if (!decision.ok && decision.reason === "not_decider") {
+      const limit = kind !== "handoff" ? limitOf(p.people, actor.userId) : undefined;
+      if (limit) fail(403, "over_limit", amount ? `This is more than your approval limit of ${dollars(limit * 100)}. The decision maker approves it.` : "This has no dollar amount, so the decision maker approves it.");
+    }
+    check(decision);
     await approving(c);
     const it = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
     if (!it || it.kind !== kind) fail(404, "not_found", "That item no longer exists.");
-    return { p, it, u: who(c).user, ts: now(), by: actorId(c) };
+    // When the approval rests on a limit rather than the decision maker's own say, the record says whose limit it was
+    const resting = !canApprove(actor, c.get("access"), p.people, own).ok;
+    const holder = p.people.find((x) => x.userId === actor.userId);
+    const limit = resting && holder?.approveUpTo ? { upTo: holder.approveUpTo, setBy: holder.limitBy ?? "the decision maker" } : undefined;
+    return { p, it, u: who(c).user, ts: now(), by: actorId(c), limit };
   }
 
   app.post("/t/:tid/projects/:pid/items/:iid/agree", async (c) => {
-    const { p, it, u, ts, by } = await decide(c, "purchase");
+    const { p, it, u, ts, by, limit } = await decide(c, "purchase");
     const input = await body(c, AgreeInput);
     if (input.version !== it.version) fail(409, "conflict", "This purchase changed since you read it. Review it again.", it);
     if (PurchaseFields.parse(it.fields).buyer !== "neon1") fail(400, "invalid", "Only items neon1 buys for you need your agreement.");
-    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "purchase.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) agreed neon1 buys "${it.title}", paid back at cost` })]);
+    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "purchase.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) agreed neon1 buys "${it.title}", paid back at cost${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
     return c.json(next);
   });
 
   app.post("/t/:tid/projects/:pid/items/:iid/approve-change", async (c) => {
-    const { p, it, u, ts, by } = await decide(c, "change");
+    const { p, it, u, ts, by, limit } = await decide(c, "change");
     const input = await body(c, AgreeInput);
     if (input.version !== it.version) fail(409, "conflict", "This change was edited since you read it. Review it again.", it);
     const f = ChangeFields.parse(it.fields);
     if (["done", "declined", "cancelled"].includes(it.status)) fail(409, "invalid_status", "This change is closed, so there's nothing to approve.");
     if (!f.time && !f.cost) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
-    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}` })]);
+    const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
     return c.json(next);
   });
 

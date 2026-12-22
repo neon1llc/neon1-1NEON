@@ -12,7 +12,7 @@ import { ConflictError } from "../store/types.ts";
 
 
 export function projectRoutes(app: App, k: Kit) {
-  const { repo, project, deciderChange, activeMembers } = k;
+  const { repo, project, deciderChange, limitChange, activeMembers } = k;
 
   app.get("/t/:tid/projects", async (c) => {
     need(c, "read");
@@ -47,7 +47,8 @@ export function projectRoutes(app: App, k: Kit) {
     const print = isBuiltIn(using.id) ? undefined : blueprintFor(t, using.id, tpl.id);
     const days = print?.targetDays;
     // Its people join the project, in their roles, unless already named or no longer in the organization
-    const people = [...input.people];
+    // A limit is the decision maker's to give later, never at creation
+    const people: Project["people"] = input.people.map((x) => ({ userId: x.userId, role: x.role }));
     for (const who of print?.people ?? []) {
       const m = people.some((x) => x.userId === who.userId) ? undefined : await repo.getMember(t.id, who.userId);
       if (m && m.status !== "deactivated") people.push(who);
@@ -159,8 +160,9 @@ export function projectRoutes(app: App, k: Kit) {
     if (p.archived && input.archived !== false) fail(409, "archived", "This project is archived. Unarchive it to make changes.");
     if (input.people) await activeMembers(p.tenantId, input.people.map((x) => x.userId));
     const named = input.people ? await deciderChange(c, p.people, input.people) : undefined;
-    const { version, targetDate, flow, ...patch } = input;
-    const next: Project = { ...p, ...defined(patch), version: p.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    const limits = input.people ? await limitChange(c, p.people, input.people) : undefined;
+    const { version, targetDate, flow, people: _sent, ...patch } = input;
+    const next: Project = { ...p, ...defined(patch), ...(limits ? { people: limits.people } : {}), version: p.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     // Another workflow for this project (null: back to its type's or the organization's): it lands in the lane
     // for the same step, or the same phase
     if (flow !== undefined && (flow ?? undefined) !== p.flow) {
@@ -183,6 +185,7 @@ export function projectRoutes(app: App, k: Kit) {
       repo.projectOp(next, { version }),
       // What changed, in words; a save that changed nothing records nothing
       ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.updated", target: p.id, ...record })] : []),
+      ...(limits?.lines ?? []).map((summary) => repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.limit_changed", target: p.id, summary: `${p.key}: ${summary}` })),
       ...(named ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "project.decider_changed", target: p.id, summary: `${p.key} decision maker: ${named}` })] : []),
     ]);
     return c.json(next);

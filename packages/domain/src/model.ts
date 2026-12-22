@@ -394,6 +394,12 @@ export const ProjectRole = z.enum([
 ]);
 export type ProjectRole = z.infer<typeof ProjectRole>;
 
+/** A person on a project. A sponsor or stakeholder may carry `approveUpTo` (whole dollars): the decision
+ * maker's own call to let them initial changes and agree purchases up to that amount. `limitBy` is the
+ * name of whoever set it, kept so every approval under it shows whose authority it rests on */
+export const ProjectPerson = z.object({ userId: id, role: ProjectRole, approveUpTo: z.number().int().min(1).max(10_000_000).optional(), limitBy: z.string().max(80).optional() });
+export type ProjectPerson = z.infer<typeof ProjectPerson>;
+
 
 /** A project. `key` (FLOW-1) is its human handle; `rank` orders it within its stage column */
 export const Project = z.object({
@@ -420,7 +426,7 @@ export const Project = z.object({
   assessedAt: isoDate.optional(),
   rank: z.string().min(1).max(64),
   targetDate: z.string().date().optional(),
-  people: z.array(z.object({ userId: id, role: ProjectRole })).max(50).default([]),
+  people: z.array(ProjectPerson).max(50).default([]),
   // Sensitive data flags: neon1 doesn't touch PII, PHI, or payment data without the right agreements
   flags: z.array(z.enum(["pii", "phi", "payment"])).default([]),
   archived: z.boolean().default(false),
@@ -767,7 +773,8 @@ export const UpdateFields = z.object({ health: Health });
 
 
 // Who agreed, by initials, that neon1 buys an item for the client and is paid back at cost
-export const Agreement = z.object({ by: id, name: z.string().max(80), initials: z.string().trim().min(1).max(8), at: isoDate });
+// `limit` is set when the approval rests on a dollar limit the decision maker gave: the amount, and who gave it
+export const Agreement = z.object({ by: id, name: z.string().max(80), initials: z.string().trim().min(1).max(8), at: isoDate, limit: z.object({ upTo: z.number().int(), setBy: z.string().max(80) }).optional() });
 
 
 /** A purchase in Execute: estimated and actual cost, where it was bought, who buys it, and the agreement
@@ -775,6 +782,8 @@ export const Agreement = z.object({ by: id, name: z.string().max(80), initials: 
 export const PurchaseFields = z.object({
   estimate: z.string().max(80).default(""),
   actual: z.string().max(80).default(""),
+  // The estimate in whole dollars, so a limit can be checked against it. Unset: only the decision maker agrees
+  amount: z.number().int().min(1).max(10_000_000).optional(),
   vendor: z.string().max(120).default(""),
   why: z.string().max(300).default(""),
   example: z.string().max(300).default(""),
@@ -814,9 +823,18 @@ export type RiskFields = z.infer<typeof RiskFields>;
 export const ChangeFields = z.object({
   time: z.string().trim().max(120).default(""),
   cost: z.string().trim().max(120).default(""),
+  // The added cost in whole dollars, so a limit can be checked against it. Unset: only the decision maker initials
+  amount: z.number().int().min(1).max(10_000_000).optional(),
   agreed: Agreement.optional(),
 });
 export type ChangeFields = z.infer<typeof ChangeFields>;
+
+/** The dollar amount a change or purchase carries for an approval limit to be checked against, if it has one */
+export function approvalAmount(item: { kind: string; fields: Record<string, unknown> }): number | undefined {
+  if (item.kind === "change") return ChangeFields.safeParse(item.fields).data?.amount;
+  if (item.kind === "purchase") return PurchaseFields.safeParse(item.fields).data?.amount;
+  return undefined;
+}
 
 /** Whether a change touches the agreed time or cost, and so waits on the decision maker */
 export const changeNeedsApproval = (fields: Record<string, unknown>) => {

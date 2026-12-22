@@ -77,7 +77,7 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
   const f = ChangeFields.safeParse(item.fields);
   if (!f.success || (!f.data.time && !f.data.cost)) return null;
   const { time, cost, agreed } = f.data;
-  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
+  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.data.amount).ok;
   const approve = async () => {
     try {
       await api(`${path}/items/${item.id}/approve-change`, { method: "POST", body: { version: item.version, initials } });

@@ -2,7 +2,7 @@
 // tenant-scoped lookups and guards that several features share.
 
 
-import { canNameDecider, deciderIds, isOwnOrg, fileState, type Project } from "@1neon/domain";
+import { canNameDecider, deciderIds, dollars, isOwnOrg, fileState, type PersonInput, type Project } from "@1neon/domain";
 import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
 import type { Config } from "../config.ts";
@@ -76,7 +76,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
    * A change to who decides needs a confirmed client admin (canNameDecider), and the operator is never
    * named. Returns "old → new" names for the audit record, or undefined when the decision makers stay
    */
-  async function deciderChange(c: Context<Env>, before: Project["people"], after: Project["people"]) {
+  async function deciderChange(c: Context<Env>, before: Project["people"], after: readonly { userId: string; role: string }[]) {
     const was = deciderIds(before);
     const now_ = deciderIds(after);
     if (was.join() === now_.join()) return undefined;
@@ -87,6 +87,45 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     if (!own && now_.some((id) => cfg.operatorEmails.includes(users.get(id)?.email ?? ""))) fail(400, "operator_decider", "neon1 proposes the options, so it can't be this organization's decision maker. Name someone from the organization.");
     const list = (ids: string[]) => ids.map((id) => users.get(id)?.name || users.get(id)?.email || id).join(", ") || "nobody";
     return `${list(was)} → ${list(now_)}`;
+  }
+
+  /**
+   * Resolve the people a save sends against those the project has: a limit that is new, changed or taken away
+   * is the decision maker's to give, so it needs a confirmed client admin or a named decision maker, and only a
+   * sponsor or stakeholder (never neon1) can hold one. Returns the people to store, with whoever set each limit,
+   * and one audit line per change ("Renata let Imelda approve up to $5,000")
+   */
+  async function limitChange(c: Context<Env>, before: Project["people"], sent: PersonInput[]) {
+    const stored: Project["people"] = [];
+    const lines: string[] = [];
+    const actor = who(c).actor;
+    let checked = false;
+    for (const x of sent) {
+      const was = before.find((b) => b.userId === x.userId);
+      const sameRole = was?.role === x.role;
+      // Keeping what they have: a sent limit that matches, nothing sent, or a role that no longer carries one
+      const next = x.approveUpTo === undefined ? (sameRole ? was?.approveUpTo : undefined) : x.approveUpTo ?? undefined;
+      const changed = next !== was?.approveUpTo;
+      if (next !== undefined && x.role !== "sponsor" && x.role !== "stakeholder") fail(400, "invalid", "Only a sponsor or stakeholder can be given an approval limit.");
+      if (changed && !checked) {
+        const own = isOwnOrg(c.get("tenant").slug);
+        const named = before.some((b) => b.userId === actor.userId && b.role === "decision_maker");
+        if (!(named && actor.strongSession && !actor.operator)) check(canNameDecider(actor, c.get("access"), own));
+        checked = true;
+      }
+      if (changed && next !== undefined) {
+        const u = await repo.getUser(x.userId);
+        if (u && cfg.operatorEmails.includes(u.email.toLowerCase())) fail(400, "invalid", "neon1 proposes the work, so it can't be given a limit to approve it.");
+      }
+      const by = changed ? who(c).user.name || who(c).user.email : was?.limitBy;
+      stored.push({ userId: x.userId, role: x.role, ...(next !== undefined ? { approveUpTo: next, ...(by ? { limitBy: by } : {}) } : {}) });
+      if (changed) {
+        const u = await repo.getUser(x.userId);
+        const name = u?.name || u?.email || "someone";
+        lines.push(next !== undefined ? `${by} let ${name} approve up to ${dollars(next * 100)}` : `${who(c).user.name || who(c).user.email} took away ${name}'s approval limit`);
+      }
+    }
+    return { people: stored, lines };
   }
 
   /** Refuse anyone who isn't an active member of the organization (assignees, project people) */
@@ -126,7 +165,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     if (!fresh) fail(403, "fresh_auth_required", why);
   }
 
-  return { d, repo, cfg, drainNow, project, deciderChange, activeMembers, audit, allDocs, approving };
+  return { d, repo, cfg, drainNow, project, deciderChange, limitChange, activeMembers, audit, allDocs, approving };
 }
 
 

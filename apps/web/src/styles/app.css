@@ -939,6 +939,8 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .pe-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--sp-2); align-items: center; }
 .pe-row select { min-height: var(--ctl-h-sm); padding-block: var(--sp-0); } /* level with the button that ends its row */
 @media (max-width: 520px) { .pe-row { grid-template-columns: 1fr auto; } .pe-row select { grid-column: 1 / -1; grid-row: 2; } }
+.pe-limit { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+.pe-limit input { width: 7rem; min-height: var(--ctl-h-sm); padding-block: var(--sp-0); }
 .section-h .link { margin-left: var(--sp-2); font-family: var(--sans, inherit); text-transform: none; letter-spacing: 0; }
 .tabs { scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
 .tabs::-webkit-scrollbar { display: none; }

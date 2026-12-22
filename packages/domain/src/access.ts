@@ -81,11 +81,38 @@ export const isOwnOrg = (slug: string | undefined) => slug === NEON1_SLUG;
 export function canApprove(
   actor: Actor,
   access: AccessLevel | undefined,
-  people: readonly { userId: string; role: string }[],
+  people: readonly { userId: string; role: string; approveUpTo?: number }[],
   ownOrg = false,
+  amount?: number,
 ): Decision {
   const base = can(actor, "approve", access);
   if (!base.ok) return base;
+  const main = decider(actor, access, people, ownOrg);
+  if (main.ok) return main;
+  // A change or purchase with a dollar amount may also be approved by someone the decision maker gave a limit
+  // to: a sponsor or stakeholder, up to that amount. Options, the decision, and the handover never are
+  return withinLimit(actor, people, amount) ? { ok: true } : main;
+}
+
+/** The dollar limit a person holds on this project, if any: only a sponsor or stakeholder can hold one, and never neon1 */
+export function limitOf(people: readonly { userId: string; role: string; approveUpTo?: number }[], userId: string): number | undefined {
+  const p = people.find((x) => x.userId === userId && (x.role === "sponsor" || x.role === "stakeholder") && x.approveUpTo);
+  return p?.approveUpTo;
+}
+
+/** Is `amount` (whole dollars) inside the limit this person holds? */
+export function withinLimit(actor: Actor, people: readonly { userId: string; role: string; approveUpTo?: number }[], amount?: number): boolean {
+  if (actor.operator || !amount) return false;
+  const limit = limitOf(people, actor.userId);
+  return limit !== undefined && amount <= limit;
+}
+
+function decider(
+  actor: Actor,
+  access: AccessLevel | undefined,
+  people: readonly { userId: string; role: string }[],
+  ownOrg: boolean,
+): Decision {
   const deciders = people.filter((p) => p.role === "decision_maker").map((p) => p.userId);
   if (deciders.length) return deciders.includes(actor.userId) ? { ok: true } : { ok: false, reason: "not_decider" };
   // No one named: the organization's own admins decide; neon1 proposes, so the operator role alone never

@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { approvalAmount, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -309,7 +309,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
   // Changes and purchases waiting on the decision maker's initials
   const asks = initialsWaiting(items);
-  const mayInitial = !prospect && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok;
+  // The decision maker initials anything; someone with an approval limit, what fits inside it
+  const mayInitial = !prospect && (canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok || asks.some((i) => canApprove(actor, access, p.people, isOwnOrg(org.slug), approvalAmount(i)).ok));
   // A quick fix says "quote" where a project says "proposal" and "option", and asks for one approval
   const quick = isQuickFix(p);
   // Moving on past Decide needs an approved option (or a reason, given on the board)
@@ -815,6 +816,8 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
   // confirm it's them); everyone else edits the other roles around it. In neon1's own organization
   // neon1 is the client, so its operators name the decision maker there too
   const { mayName } = useOrg();
+  // The decision maker or a client admin lets a sponsor or stakeholder approve changes and purchases up to an amount
+  const mayLimit = mayName || people.some((x) => x.userId === me.user.id && x.role === "decision_maker");
   const members = useMembers(org.id);
   const [base, setBase] = useState({ people, version });
   const [draft, setDraft] = useState(people);
@@ -848,9 +851,15 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
           return (
             <div key={d.userId} className="pe-row">
               <span>{name(d.userId)}</span>
-              <select aria-label={`Role for ${name(d.userId)}`} value={d.role} disabled={locked} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof d.role } : x)))}>
+              <select aria-label={`Role for ${name(d.userId)}`} value={d.role} disabled={locked} onChange={(e) => setDraft(draft.map((x, j) => (j === i ? { ...x, role: e.target.value as typeof d.role, ...(e.target.value === "sponsor" || e.target.value === "stakeholder" ? {} : { approveUpTo: undefined }) } : x)))}>
                 {ProjectRole.options.map((r) => <option key={r} value={r} disabled={!mayName && r === "decision_maker" && d.role !== r}>{ROLE_NAMES[r]}</option>)}
               </select>
+              {(d.role === "sponsor" || d.role === "stakeholder") && (mayLimit || d.approveUpTo) && (
+                <label className="pe-limit">Approves up to $
+                  <input inputMode="numeric" value={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
+                    onChange={(e) => { const n = Math.round(Number(e.target.value.replace(/[$,\s]/g, ""))); setDraft(draft.map((x, j) => (j === i ? { ...x, approveUpTo: n > 0 ? Math.min(n, 10_000_000) : undefined } : x))); }} />
+                </label>
+              )}
               <button className="btn btn-ghost btn-sm" disabled={locked} onClick={() => setDraft(draft.filter((_, j) => j !== i))} aria-label={`Remove ${name(d.userId)}`}>Remove</button>
             </div>
           );
@@ -863,7 +872,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
         )}
       </div>
       <div className="actions">
-        <button className="btn btn-primary" onClick={() => onSave(draft, base.version)}>Save</button>
+        <button className="btn btn-primary" onClick={() => onSave(draft.map((x) => ({ ...x, approveUpTo: x.approveUpTo ?? (base.people.find((b) => b.userId === x.userId)?.approveUpTo ? null : undefined) })) as unknown as Project["people"], base.version)}>Save</button>
         <button className="btn btn-ghost" onClick={onClose}>Cancel</button>
       </div>
     </Dialog>
@@ -1962,7 +1971,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
   const [open, setOpen] = useState(false);
   const [initials, setInitials] = useState("");
   const f = PurchaseFields.parse(item.fields);
-  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
+  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.amount).ok;
   const ready = receipts.filter((d) => d.uploaded);
   const needsReceipt = (item.status === "bought" || item.status === "done") && !receipts.length;
   const waitsOnAgreement = f.buyer === "neon1" && !f.agreed;

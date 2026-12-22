@@ -116,7 +116,7 @@ You do, in your organization's name, unless you agree neon1 does. Expected purch
 Add it as a request. If it changes the agreed scope, it waits for the next revision with its own price, so no work or cost is added without a written change.
 
 ### Who can approve?
-The project's named decision maker, or, if none, an admin of your organization. Only an admin can name or change the decision maker, under **People** on the overview. Each change is recorded. neon1 can't be named, except in its own organization. [Watch it](/1NEON/live?play=decide).
+The project's named decision maker, or, if none, an admin of your organization. Only an admin can name or change the decision maker, under **People** on the overview. The decision maker can also let a sponsor or stakeholder approve changes and purchases up to a dollar amount, set beside their name. Options and the handover stay with the decision maker. Each change is recorded. neon1 can't be named, except in its own organization. [Watch it](/1NEON/live?play=decide).
 
 ### Can I change my mind after approving an option?
 Yes, until you accept the handover. The decision maker uses **Choose this instead** on another option, says why, and signs again. Nothing is billed twice: what was invoiced for the earlier option counts toward the new one, hours already worked count toward its hours, and any overpayment comes back as a credit at handover. The earlier decision stays on record under the one in force on **Needs**, marked replaced, with your reason on the new one. To return to a replaced option, I confirm it in the next revision with today's prices. If no option fits the change, ask me for a new one. [Watch it](/1NEON/live?play=decide).

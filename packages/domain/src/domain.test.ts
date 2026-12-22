@@ -212,6 +212,17 @@ describe("canApprove", () => {
     expect(canApprove(person("u_dana"), "admin", people)).toEqual({ ok: false, reason: "not_decider" });
   });
 
+  it("lets a sponsor or stakeholder approve up to their limit, and nothing beyond it", () => {
+    const withLimit = [...people, { userId: "u_dana", role: "stakeholder", approveUpTo: 5000 }, { userId: "u_lee", role: "observer", approveUpTo: 5000 }];
+    expect(canApprove(person("u_dana"), "editor", withLimit, false, 5000).ok).toBe(true);
+    expect(canApprove(person("u_dana"), "editor", withLimit, false, 5001)).toEqual({ ok: false, reason: "not_decider" });
+    // No amount: an option, the handover, or a change with no dollar figure stays the decision maker's
+    expect(canApprove(person("u_dana"), "editor", withLimit)).toEqual({ ok: false, reason: "not_decider" });
+    // Only a sponsor or stakeholder holds a limit; neon1 never does
+    expect(canApprove(person("u_lee"), "editor", withLimit, false, 100).ok).toBe(false);
+    expect(canApprove(person("u_dana", true), "editor", withLimit, false, 100).ok).toBe(false);
+  });
+
   it("falls back to client admins, never the operator role alone", () => {
     expect(canApprove(person("u_raj"), "admin", []).ok).toBe(true);
     expect(canApprove(person("u_dana"), "editor", []).ok).toBe(false);

@@ -108,13 +108,13 @@ function kindFields(i: Item): Record<string, string> {
   }
   if (i.kind === "purchase") {
     const x = PurchaseFields.parse(i.fields);
-    return { estimate: x.estimate, actual: x.actual, vendor: x.vendor, buyer: x.buyer, why: x.why, example: x.example };
+    return { estimate: x.estimate, amount: x.amount === undefined ? "" : String(x.amount), actual: x.actual, vendor: x.vendor, buyer: x.buyer, why: x.why, example: x.example };
   }
   if (i.kind === "metric") {
     const m = MetricFields.parse(i.fields);
     return { unit: m.unit, baseline: m.baseline === undefined ? "" : String(m.baseline), target: m.target === undefined ? "" : String(m.target), limit: m.limit ?? "" };
   }
-  if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? "") };
+  if (i.kind === "change") return { time: String(i.fields.time ?? ""), cost: String(i.fields.cost ?? ""), amount: i.fields.amount === undefined ? "" : String(i.fields.amount) };
   if (i.kind === "care") return { hours: i.fields.hours === undefined ? "" : String(i.fields.hours), renews: String(i.fields.renews ?? "") };
   if (i.kind === "risk") {
     const r = i.fields as Record<string, unknown>;
@@ -142,6 +142,8 @@ function typed(key: string, v: string): unknown {
   if (key === "renews") return v || null;
   if (key === "waitingOn") return v.trim() || null;
   if (key === "baseline" || key === "target") { const n = optionalNumber(v); return n.ok ? n.value : undefined; }
+  // The added cost in whole dollars, so someone with an approval limit can approve it; blank clears it
+  if (key === "amount") { const n = optionalNumber(v.replace(/[$,]/g, "")); return n.ok && n.value !== undefined && n.value > 0 ? Math.round(n.value) : null; }
   if (key === "limit") return v || null;
   return v;
 }
@@ -660,6 +662,7 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
   if (kind === "purchase") return (
     <div className="props">
       <label>Estimate<input value={f.estimate ?? ""} onChange={(e) => set("estimate", e.target.value)} placeholder="e.g. $400-$500" maxLength={80} /></label>
+      <label>Estimate in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 450" /></label>
       <label>Actual cost<input value={f.actual ?? ""} onChange={(e) => set("actual", e.target.value)} placeholder="e.g. $439.99" maxLength={80} /></label>
       <label>Bought from<input value={f.vendor ?? ""} onChange={(e) => set("vendor", e.target.value)} placeholder="e.g. B&H Photo" maxLength={120} /></label>
       <label>Who buys
@@ -681,6 +684,7 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
     <div className="props">
       <label>Effect on time<input value={f.time ?? ""} onChange={(e) => set("time", e.target.value)} placeholder="e.g. one more week" maxLength={120} /></label>
       <label>Effect on cost<input value={f.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="e.g. about 6 hours" maxLength={120} /></label>
+      <label>Added cost in dollars<input value={f.amount ?? ""} onChange={(e) => set("amount", e.target.value)} inputMode="numeric" placeholder="e.g. 3000" /></label>
     </div>
   );
   if (kind === "care") return (

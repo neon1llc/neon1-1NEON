@@ -4,7 +4,7 @@
 import { NotifyPrefs } from "./notify.ts";
 import { InvoiceLine, InvoiceType, PaymentMethod, SignInput } from "./billing.ts";
 import { z } from "zod";
-import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectRole, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
+import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectPerson, ProjectRole, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
 import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, ViewVisibility, datesProblem, partDatesProblem } from "./work.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
 import { isTimeZone } from "./timing.ts";
@@ -67,6 +67,9 @@ export const OrgProfileInput = z.object({ version: z.number().int(), place: Plac
 
 
 // People
+/** A project person as sent: `approveUpTo` of null takes a limit away, and leaving it out keeps the one they have */
+export const PersonInput = ProjectPerson.omit({ limitBy: true, approveUpTo: true }).extend({ approveUpTo: z.number().int().min(1).max(10_000_000).nullable().optional() });
+export type PersonInput = z.infer<typeof PersonInput>;
 export const InviteInput = z.object({
   people: z
     .array(
@@ -109,7 +112,7 @@ export const CreateProjectInput = z.object({
   example: z.string().max(2000).default(""),
   targetDate: z.string().date().optional(),
   flags: z.array(z.enum(["pii", "phi", "payment"])).default([]),
-  people: z.array(z.object({ userId: id, role: ProjectRole })).max(50).default([]),
+  people: z.array(PersonInput).max(50).default([]),
   metrics: z
     .array(z.object({ title: z.string().trim().min(1).max(160), unit: z.string().max(24).default(""), baseline: z.number().optional(), target: z.number().optional() }))
     .max(10)
@@ -126,7 +129,7 @@ export const UpdateProjectInput = z.object({
   health: Health.optional(),
   targetDate: z.string().date().nullable().optional(),
   archived: z.boolean().optional(),
-  people: z.array(z.object({ userId: id, role: ProjectRole })).max(50).optional(),
+  people: z.array(PersonInput).max(50).optional(),
   // A retired Workbench project moves back to NEON's phases; nothing moves to a Workbench any more
   workflow: z.literal("neon").optional(),
   // null goes back to the type's or the organization's workflow
