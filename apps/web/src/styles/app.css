@@ -1473,7 +1473,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
    is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
 /* Open, the rows keep the collapsed rail's size, so the icon boxes and the switcher never change size or place */
-.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), 46px); }
+.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--view-k)), 2px)); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
