@@ -134,12 +134,19 @@
 
 .sr-list li {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--sp-3);
+  gap: 0 var(--sp-3);
+}
+
+.sr-list li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .sr-list small {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  margin-left: auto;
   text-align: right;
 }
 

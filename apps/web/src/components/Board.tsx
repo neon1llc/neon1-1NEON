@@ -50,6 +50,7 @@ export function Board({
   orgName,
   note,
   phaseFilter,
+  level = 2,
 }: {
   stages: Stage[];
   projects: Project[];
@@ -58,6 +59,8 @@ export function Board({
   orgName?: (p: Project) => string | undefined;
   /** One quiet line under a card's name, such as what the client calls its lane */
   note?: (p: Project) => string | undefined;
+  /** The column names' heading level: 2 under the page title, 3 under a workflow's name */
+  level?: 2 | 3;
   phaseFilter?: Layer;
 }) {
   // The card held, how far it has moved, and the slot under the pointer (column, index, height)
@@ -178,7 +181,7 @@ export function Board({
           >
             {/* Column header: name and count against its limit */}
             <header>
-              <h3><span className="nm">{s.name}</span></h3>
+              <h3 aria-level={level}><span className="nm">{s.name}</span></h3>
               <span className={`n${overLimit ? " over" : ""}`}>{cards.length}{s.wipLimit ? ` · limit ${s.wipLimit}` : ""}</span>
             </header>
             {s.exit && <div className="exit">Done when: {s.exit}</div>}

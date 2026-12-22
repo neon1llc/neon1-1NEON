@@ -596,6 +596,11 @@ export const STORY: Section[] = [
       await s.say("She opens a task and leaves a comment");
       await s.think(S.voice.commentThink);
       await s.click({ sel: ".item-open", text: S.tasks[S.comment.task]! }, 900);
+      // On a busy device the list can redraw under the first click while catching up; open it again if so
+      if (!(await s.has('textarea[aria-label="Write a comment"]'))) {
+        await s.wait(400);
+        if (!(await s.has('textarea[aria-label="Write a comment"]'))) await s.click({ sel: ".item-open", text: S.tasks[S.comment.task]! }, 900);
+      }
       await s.type('textarea[aria-label="Write a comment"]', S.comment.text);
       await s.click({ sel: ".comment-box button", text: "Send" }, 900);
       await s.click('dialog[open] button[aria-label="Close"]', 600);

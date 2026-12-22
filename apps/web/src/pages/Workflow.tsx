@@ -73,7 +73,7 @@ export function Workflow({ embedded = false }: { embedded?: boolean }) {
         ) : flows.map((w) => (
           <section key={w.id} className="flow-board" aria-label={`${w.name} workflow`}>
             {flows.length > 1 && <h2 className="flow-name">{w.name}</h2>}
-            <Board stages={w.stages} projects={live.filter((p) => flowOf(org, p).id === w.id)} hrefFor={href} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
+            <Board stages={w.stages} projects={live.filter((p) => flowOf(org, p).id === w.id)} hrefFor={href} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} level={flows.length > 1 ? 3 : 2} />
           </section>
         ))
       ))}

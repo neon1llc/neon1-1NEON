@@ -2781,7 +2781,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 }
 
 /* Home's calendar with nothing dated keeps its month but not the height of a busy one */
-.strip.month.sparse .day { min-height: 0; padding-top: var(--sp-0); padding-bottom: var(--sp-0); }
+.strip.month.sparse .day { min-height: var(--sp-5); padding-top: var(--sp-0); padding-bottom: var(--sp-0); } /* a sparse month stays a 24px target */
 .strip.month.sparse .marks { display: none; }
 .strip.month.sparse { margin-bottom: var(--sp-2); }
 
@@ -3264,6 +3264,8 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-text ul[data-type="taskList"] { list-style: none; padding-left: var(--sp-1); }
 .page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
 .page-text ul[data-type="taskList"] li > label { margin-top: var(--sp-1); }
+/* A to-do's tick box is a 24px target: the label around it takes the clicks */
+.page-text ul[data-type="taskList"] li > label { display: inline-grid; place-items: center; min-width: var(--sp-5); min-height: var(--sp-5); margin-top: 0; cursor: pointer; }
 .page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
 /* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
    like Linear's issue mentions; done items read struck, as checked to-dos do */
@@ -3607,3 +3609,6 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .bp-person { display: grid; grid-template-columns: minmax(0, 220px) 160px auto; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
 .bp-people > select { width: auto; }
 @media (max-width: 760px) { .bp-person { grid-template-columns: minmax(0, 1fr) auto; } .bp-person > span { grid-column: 1 / -1; } }
+
+/* A card's closing link (Board, Updates, Open the page, Closeout record) is a 24px target */
+.card > a.small, .page-brief > a, .contract a.small { display: inline-flex; align-items: center; min-height: var(--sp-5); width: fit-content; }
