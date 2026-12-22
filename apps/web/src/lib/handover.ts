@@ -57,7 +57,8 @@ export function withUnit(value: number | undefined, unit: string) {
   if (value === undefined) return undefined;
   const n = Math.abs(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
   const sign = value < 0 ? "-" : "";
-  const u = unit.trim();
+  // One of a unit reads in the singular: "1 day", not "1 days"
+  const u = Math.abs(value) === 1 ? unit.trim().replace(/^([A-Za-z]{2,}[^suis\s])s\b/, "$1") : unit.trim();
   if (u === "$" || u.toUpperCase() === "USD") return `${sign}$${n}`;
   return u === "%" ? `${sign}${n}%` : u ? `${sign}${n} ${u}` : `${sign}${n}`;
 }

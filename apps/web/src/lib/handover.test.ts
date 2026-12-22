@@ -33,6 +33,10 @@ describe("handover summary", () => {
     expect(withUnit(-20, "USD")).toBe("-$20");
     expect(withUnit(12.5, "%")).toBe("12.5%");
     expect(withUnit(2500, "min")).toBe("2,500 min");
+    expect(withUnit(1, "days")).toBe("1 day");
+    expect(withUnit(1, "dollars a year")).toBe("1 dollar a year");
+    expect(withUnit(1, "status")).toBe("1 status");
+    expect(withUnit(2, "days")).toBe("2 days");
   });
 
   it("leaves out a measure with nothing to compare", () => {

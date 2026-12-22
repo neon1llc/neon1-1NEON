@@ -25,7 +25,7 @@ import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Stand
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
-import { handoffSteps, handoverSummary, unownedSystems } from "../lib/handover.ts";
+import { handoffSteps, handoverSummary, unownedSystems, withUnit } from "../lib/handover.ts";
 import { riskRating } from "../lib/statusReport.ts";
 import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
 import { ContractStates } from "../components/Contract.tsx";
@@ -197,7 +197,7 @@ export function ProjectPage() {
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
-      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={<AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
+      {lens === "work" && <Suspense fallback={<ProjectWait kind="work" />}><WorkView project={p} items={items} kindLabel={kindLabel} implied={impliedLayout(p)} request={isClosed(stagesFor(org, p), p.stageId) ? undefined : <AddItem kind="request" path={`/t/${org.id}/projects/${p.id}`} taken={items.filter((i) => i.kind === "request").map((i) => i.title)} decided={Boolean(currentDecision(items).option)} addLabel="Request something" />} /></Suspense>}
       {lens === "plan" && <Suspense fallback={<ProjectWait kind="plan" />}><PlanLens project={p} items={items} kindLabel={kindLabel} /></Suspense>}
       {lens === "steps" && <>
       {/* The section under the tabs pans by tab order */}
@@ -271,7 +271,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
         {p.handover?.note && <p className="handover-note">{p.handover.note}</p>}
         {!h.empty && (
           <dl className="handover-list">
-            {(h.agreed || h.changes.length > 0) && <><dt>What changed</dt><dd>{h.agreed && <b>{h.agreed}</b>}{h.agreed && h.changes.length > 0 && ". "}{h.changes.join(", ")}{h.changes.length > 0 && "."}</dd></>}
+            {(h.agreed || h.changes.length > 0) && <><dt>What changed</dt><dd>{h.agreed && <b>{h.agreed}</b>}{h.agreed && h.changes.length > 0 && ". "}{h.changes.join("; ")}{h.changes.length > 0 && "."}</dd></>}
             {h.results.length > 0 && <><dt>The result</dt><dd>{h.results.map((r, n) => <span key={r.title}>{n > 0 && "; "}{r.title}: {r.before && r.now ? <>{r.before} to <b>{r.now}</b></> : r.now ? <b>{r.now}</b> : <>{r.before} at the start, no reading since</>}{r.target && ` (target ${r.target}${r.reached ? ", reached" : ""})`}</span>)}.</dd></>}
             {h.owners.length > 0 && <><dt>Who owns what</dt><dd>{[...h.owners.filter((o) => o.owner).map((o) => `${o.title}: ${o.owner}`), ...(h.owners.some((o) => !o.owner) ? [`No owner named yet: ${h.owners.filter((o) => !o.owner).map((o) => o.title).join("; ")}`] : [])].join(". ")}.</dd></>}
             {allSteps > 0 && <><dt>Handover checklist</dt><dd>{doneSteps} of {allSteps} done.</dd></>}
@@ -850,9 +850,6 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
 
 
 /** A measure: latest reading (or the baseline), the range, and progress toward the target */
-// Numbers read with thousands separators, as the handover and invoices print them
-const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
-
 function MetricCard({ item, path, today = "", onReading }: { item: Item; path: string; today?: string; onReading?: (value: number, at: string) => Promise<boolean> }) {
   // Fields are validated on read, so a malformed record can't break the page
   const m = MetricFields.parse(item.fields);
@@ -872,12 +869,12 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
         <DeleteItem item={item} path={path} label="Measure" />
       </div>
       <ItemPanel item={item} label="Measure" path={path} open={open} onClose={() => setOpen(false)} />
-      <div className="val">{latest ? `${num(latest.value)}${m.unit ? ` ${m.unit}` : ""}` : m.baseline !== undefined ? `${num(m.baseline)}${m.unit ? ` ${m.unit}` : ""}` : "–"}</div>
+      <div className="val">{latest ? withUnit(latest.value, m.unit) : m.baseline !== undefined ? withUnit(m.baseline, m.unit) : "–"}</div>
       <div className="range">{latest ? `Latest, ${dateLabel(latest.at)}` : "Where it starts. No readings yet"}</div>
       <div className="range">
         {m.limit
-          ? m.target !== undefined ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {num(m.target)} {m.unit}</> : <>No limit set yet</>
-          : <>{latest && m.baseline !== undefined && <>From {num(m.baseline)} · </>}{m.target !== undefined ? <>Target {num(m.target)} {m.unit} · </> : <>No target yet · </>}{betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
+          ? m.target !== undefined ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {withUnit(m.target, m.unit)}</> : <>No limit set yet</>
+          : <>{latest && m.baseline !== undefined && <>From {withUnit(m.baseline, m.unit)} · </>}{m.target !== undefined ? <>Target {withUnit(m.target, m.unit)} · </> : <>No target yet · </>}{betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
       </div>
       {limitBreached(m) && <div className="small warn-text" role="status">{m.limit === "max" ? "Over" : "Under"} the limit</div>}
       {/* The trend once there's something to trend; a lone starting dot says nothing */}
