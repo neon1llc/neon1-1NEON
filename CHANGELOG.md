@@ -106,6 +106,7 @@
 
 ### Changed
 - Sign-up and sign-in field messages are amber in light mode too, not muted like other notes.
+- Files lists every issued invoice, unpaid first, with its amount, project, and whether it's paid.
 - A change waiting for your approval shows its whole description, not the first two lines.
 - Create account can always be pressed: what's missing is said beside each field, and the first one gets focus.
 - On Home, the View button's arrow follows the word, so it no longer reads as Back.

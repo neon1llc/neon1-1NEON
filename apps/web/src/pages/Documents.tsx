@@ -2,7 +2,7 @@
 // and project, with one place to upload from a phone or a browser.
 
 
-import { atEnd, fileState, PROSPECT_LIMITS, priceCheckDue, todayIn, type DocumentRecord, type Layer } from "@1neon/domain";
+import { atEnd, fileState, money, PROSPECT_LIMITS, priceCheckDue, todayIn, type DocumentRecord, type Layer } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
 import { Link } from "react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +13,7 @@ import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { LAYERS, layerName } from "../components/ui.tsx";
 import { NEW_TAB } from "../lib/api.ts";
 import { dots } from "../lib/dots.ts";
+import { STATE_WORDS, type InvoiceState } from "../lib/invoiceWords.ts";
 import { read } from "../lib/reads.ts";
 import { Act } from "../components/Act.tsx";
 
@@ -22,8 +23,14 @@ interface DocsResponse {
   docs: DocumentRecord[];
   projects: { id: string; key: string; name: string; archived?: boolean }[];
   // Every issued proposal revision, newest first (older APIs don't send it)
+  // Every issued invoice, newest first (older APIs don't send it)
+  invoices?: { id: string; projectId: string; key: string; number: string; state: InvoiceState; cents: number; issuedAt: string; dueDate?: string }[];
   proposals?: { id: string; projectId: string; key: string; title: string; rev: number; status: string; issuedAt: string; issuerName?: string; note: string; checkBy: string; decided: string[] }[];
 }
+
+
+/** A day as "Jan 5, 2027". A bare date is read at noon, so no time zone moves it */
+const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 
 /** Megabytes in words, one decimal under 10 */
@@ -69,6 +76,9 @@ export function Documents() {
     const stale = !r.decided.length && r.status === "issued" && priceCheckDue(r, todayIn(org.timeZone));
     return { r, stale, waits: !r.decided.length && r.status === "issued" && !stale };
   }).sort((a, b) => Number(b.waits) - Number(a.waits));
+  // What's still to pay comes first (newest first within each group, as the API sends them)
+  const owed = (s: InvoiceState) => s === "open" || s === "overdue" || s === "partly_paid";
+  const invoices = [...(q.data?.invoices ?? [])].sort((a, b) => Number(owed(b.state)) - Number(owed(a.state)));
   const shown = docs.filter((d) => show === "all" || (show === "org" ? !d.projectId : show === "project" ? !!d.projectId : d.projectId && d.layer === show));
   return (
     <>
@@ -114,6 +124,25 @@ export function Documents() {
           <Act icon={RotateCw} label="Check again" run={() => { polls.current = 0; void q.refetch(); }} />
         </p>
       )}
+      {/* Invoices: every bill and what became of it, so nobody has to know its project */}
+      {invoices.length > 0 && show === "all" && (
+        <section className="kind-group" aria-labelledby="files-invoices">
+          <h2 className="section-h" id="files-invoices">Invoices <small>{invoices.length}</small></h2>
+          <div className="rows">
+            {invoices.map((i) => (
+              <div className={`revision${i.state === "void" ? " faded" : ""}`} key={i.id}>
+                <div>
+                  <div className="rev-line">
+                    <Link to={`/o/${org.slug}/projects/${i.key}/invoices/${i.id}`} {...NEW_TAB}><b>{i.number}</b></Link>
+                    <span className={`tag${i.state === "overdue" ? " warn" : i.state === "paid" ? " client" : ""}`}>{STATE_WORDS[i.state]}</span>
+                    <span className="small muted">{dots(money(i.cents), i.key, owed(i.state) && i.dueDate ? `due ${day(i.dueDate)}` : `issued ${day(i.issuedAt)}`)}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       {/* Proposals: each issued revision, what was decided on it, and the markups filed with it */}
       {proposals.length > 0 && (show === "all" || show === "needs") && (
         <section className="kind-group" aria-labelledby="files-proposals">
@@ -139,7 +168,7 @@ export function Documents() {
           </div>
         </section>
       )}
-      {gate([q]) ?? <FileList docs={shown} projectName={projectName} empty="No files here yet." />}
+      {gate([q]) ?? <FileList docs={shown} projectName={projectName} empty={show === "all" && (invoices.length || proposals.length) ? "No uploads yet." : "No files here yet."} />}
     </>
   );
 }

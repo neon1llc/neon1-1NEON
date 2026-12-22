@@ -198,6 +198,15 @@ describe("invoices", () => {
     expect((await call(s.raj.email, "GET", path)).json.items.some((i: { id: string }) => i.id === draft.id)).toBe(true);
   });
 
+  it("lists issued invoices on Files, never drafts, even for neon1", async () => {
+    const files = async (as: string) => (await call(as, "GET", `/t/${s.acme.id}/docs`)).json.invoices;
+    const { draft } = await approveB();
+    expect((await files(OP)).map((x: { id: string }) => x.id)).not.toContain(draft.id);
+    await start();
+    const { inv } = await issuedDeposit();
+    expect(await files(s.raj.email)).toContainEqual(expect.objectContaining({ id: inv.id, key: "FLOW-1", number: inv.fields.number, state: "open" }));
+  });
+
   it("takes payments by hand until paid in full, and refuses more than is owed", async () => {
     const { inv, path } = await issuedDeposit();
     const pay = (amountCents: number) => call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents, method: "check", ref: "1042", receivedAt: "2026-11-12" });

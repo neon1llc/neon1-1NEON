@@ -2,7 +2,7 @@
 // scanned before download, and the in-memory file links local dev uses instead of S3.
 
 
-import { actionOn, CreateDocInput, DocumentRecord, MoveDocInput, fileState, newId, revisions, VIEWABLE, type FileProblem } from "@1neon/domain";
+import { actionOn, CreateDocInput, DocumentRecord, InvoiceFields, invoiceState, invoiceTotal, MoveDocInput, fileState, newId, revisions, todayIn, VIEWABLE, type FileProblem } from "@1neon/domain";
 import { ConflictError } from "../store/types.ts";
 import type { Context } from "hono";
 import { settleFile, unwatchOp, watchOp } from "../files.ts";
@@ -81,14 +81,20 @@ export function docRoutes(app: App, k: Kit) {
     const projects = (await repo.listProjects(t.id)).filter((p) => !p.deletedAt);
     // Files → Proposals: every issued revision, with the option decided on it (the frozen copy stays
     // with the project; this is the index)
-    const proposals = (await Promise.all(projects.map(async (p) => {
-      const items = await repo.listItems(t.id, p.id);
+    const listed = await Promise.all(projects.map(async (p) => ({ p, items: await repo.listItems(t.id, p.id) })));
+    // Files → Invoices: every issued bill in one place. Drafts are neon1's working copies, so they stay with the project
+    const today = todayIn(t.timeZone);
+    const invoices = listed.flatMap(({ p, items }) => items.filter((i) => i.kind === "invoice" && i.status !== "draft").map((i) => {
+      const f = InvoiceFields.parse(i.fields);
+      return { id: i.id, projectId: p.id, key: p.key, number: f.number ?? "Invoice", state: invoiceState(i, items, today), cents: invoiceTotal(f), issuedAt: f.issuedAt ?? i.createdAt, dueDate: f.dueDate };
+    })).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+    const proposals = listed.map(({ p, items }) => {
       return revisions(items).map((r) => ({
         id: r.id, projectId: p.id, key: p.key, title: r.title, number: r.p.number, rev: r.p.rev, status: r.status, issuedAt: r.p.issuedAt, issuerName: r.p.issuerName, note: r.p.note, checkBy: r.p.checkBy,
         decided: items.filter((i) => i.kind === "decision" && i.fields.proposalId === r.id).map((i) => String(i.fields.code ?? "")),
       }));
-    }))).flat().sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
-    return c.json({ docs: await allDocs(t.id, projects.map((p) => p.id)), projects: projects.map((p) => ({ id: p.id, key: p.key, name: p.name, archived: Boolean(p.archived) })), proposals });
+    }).flat().sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+    return c.json({ docs: await allDocs(t.id, projects.map((p) => p.id)), projects: projects.map((p) => ({ id: p.id, key: p.key, name: p.name, archived: Boolean(p.archived) })), proposals, invoices });
   });
 
   // Start an upload. Anyone who can comment may upload, so clients can send the files that are needed
