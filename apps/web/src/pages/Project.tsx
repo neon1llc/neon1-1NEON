@@ -524,7 +524,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const brief = usePageBrief(p);
   // Past Needs, the work is running on its lanes
   const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
-  const metrics = items.filter((i) => i.kind === "metric");
+  // A closed project shows the measures that were used; template measures nobody set a baseline or reading on are left out
+  const metrics = items.filter((i) => i.kind === "metric" && (!isClosed(stagesFor(org, p), p.stageId) || (() => { const m = MetricFields.safeParse(i.fields); return m.success && (m.data.baseline !== undefined || m.data.readings.length > 0); })()));
   const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
   // A closed project's header says so; its health stops being a live assessment
   const ended = isClosed(stagesFor(org, p), p.stageId);
