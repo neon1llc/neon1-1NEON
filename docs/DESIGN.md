@@ -103,6 +103,10 @@ Depth comes from two tokens, `--lift-1` for a resting card and `--lift-2` for th
 - **On a narrow phone** a control drops its words before it wraps, and its name stays for screen readers.
 
 
+## Themes: a palette only
+
+A theme (sentinel, matrix, harbor, ember, dusk, ink, each light and dark) only fills the role tokens (ground, surface, ink, rule, accent, state, ramp, glow) from `@neon1llc/tokens`; components read roles and never a theme's name, so structure, layout and behavior never change by theme. Matrix's rain, rabbit, glow and mono type are an opt-in effects layer on `data-effects="matrix"`, and `data-rule="blend"` marks the themes that draw the accent blend. Old stored values keep migrating. `scripts/theme-lint.mjs` fails when a file names a theme more often than `theme-lint.baseline.json` (a ratchet: fix a reference, then `node scripts/theme-lint.mjs update`). The full role table is in neon1-app-core `docs/DESIGN.md`.
+
 ## Email
 
 Every mail is one layout (`apps/api/src/lib/factmail.ts`), after Stripe's invoice mail, Linear's and GitHub's notifications, and Apple's security mail: the brand line, one headline in sans that says the whole news, one figure at most (an amount, a date, how far along, what changed, or a short list), what someone wrote before any facts, only the facts nothing above has said, one button, and one or two lines of small print where the reason and the settings link share a line. Nothing is said twice, and the time is left to the mail app except where it is the record: security notices, decisions, agreements, signatures, and neon1's own contact, bug, and feedback mail. A figure reads without color (the count is in words), and every color has a dark rule in `STYLES`. `scripts/mail-samples.ts` writes every mail for a look before it ships.

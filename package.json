@@ -17,7 +17,7 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "check": "npm run typecheck && npm run test && npm run build && node scripts/check-prod-build.mjs",
+    "check": "npm run typecheck && node scripts/theme-lint.mjs check && npm run test && npm run build && node scripts/check-prod-build.mjs",
     "a11y": "node a11y/portal.mjs",
     "a11y:screens": "node a11y/screens.mjs",
     "a11y:keys": "node a11y/keys.mjs",

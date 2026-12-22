@@ -1,0 +1,1 @@
+{ "roots": ["apps/web/src", "apps/web/public", "layout"], "ignore": ["apps/web/src/lib/ui", "apps/web/src/lib/portal", "apps/web/src/styles/pairs.css", "layout/site/shared"] }
