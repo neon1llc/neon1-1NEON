@@ -8,6 +8,7 @@
 - Bug-report screenshots are deleted after 90 days.
 
 ### Added
+- AI credit on your profile: what is left, and adding more by bank or card at cost, with the fee shown before you pay. The same prices and balance as Bright. Adding credit from Trin's refusal or its low-balance link opens it.
 - Search (Ctrl or ⌘ K) runs actions on the open item or project: **Assign to me**, **Set status**, **Set due date**, **Set priority**, **Move to project**, **Duplicate to project**, **Log hours** (neon1), **New work item**, and ways to Work, Plan, and Overview. Type to narrow them with the results; Esc or Backspace goes back a step. Readers see only the ways around.
 - Trin also answers how to do things in 1NEON, from the 1NEON guide and FAQ, with a link to where it found each answer. Neo is the same public Neo everywhere; the signed-in Neo, its plans and tours, and its model setting are gone.
 - Search (Ctrl or ⌘ K) runs actions on the open item or project: **Assign to me**, **Set status**, **Set due date**, **Set priority**, **Move to project**, **Log hours** (neon1), **New work item**, and ways to Work, Plan, and Overview. Type to narrow them with the results; Esc or Backspace goes back a step. Readers see only the ways around.
