@@ -37,7 +37,7 @@ export interface TableStore {
   // One row by its full key, or undefined if missing or expired
   get(pk: string, sk: string): Promise<Row | undefined>;
   /** Rows in one partition whose SK starts with `prefix`, ascending */
-  query(pk: string, prefix?: string, opts?: { limit?: number; reverse?: boolean }): Promise<Row[]>;
+  query(pk: string, prefix?: string, opts?: { limit?: number; reverse?: boolean; eventual?: boolean }): Promise<Row[]>;
   /** Continue after an exclusive sort key. The limit counts rows before TTL filtering. */
   queryPage(pk: string, prefix: string, opts: { limit: number; reverse?: boolean; after?: string }): Promise<QueryPage>;
   /** Rows in a GSI partition whose sort key starts with `prefix` */

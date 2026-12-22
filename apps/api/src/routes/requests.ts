@@ -177,7 +177,7 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
 export async function sweepRequests(k: Pick<Kit, "repo" | "d" | "cfg">, opts: { at?: Date; deadline?: number; only?: string } = {}): Promise<{ waiting: number; sent: number }> {
   const at = opts.at ?? new Date();
   // One organization reads only its own row, so dev's test clock doesn't read every organization's on each day it crosses
-  const rows = (await k.repo.table.query(PENDING, opts.only)).filter((r) => !opts.only || String(r.SK) === opts.only);
+  const rows = (await k.repo.table.query(PENDING, opts.only, { eventual: true })).filter((r) => !opts.only || String(r.SK) === opts.only);
   let sent = 0;
   for (const r of rows) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;

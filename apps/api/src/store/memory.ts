@@ -47,7 +47,7 @@ export class MemoryTable implements TableStore {
   }
 
   // Partition reads in sort-key order, optionally reversed and limited
-  async query(pk: string, prefix = "", opts: { limit?: number; reverse?: boolean } = {}) {
+  async query(pk: string, prefix = "", opts: { limit?: number; reverse?: boolean; eventual?: boolean } = {}) {
     let out = [...this.rows.values()]
       .filter((r) => r.PK === pk && r.SK.startsWith(prefix) && !this.expired(r))
       .sort((a, b) => (a.SK < b.SK ? -1 : a.SK > b.SK ? 1 : 0));

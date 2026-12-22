@@ -69,12 +69,13 @@ export class DynamoTable implements TableStore {
   }
 
   // Partition reads in sort-key order, optionally reversed and limited
-  async query(pk: string, prefix = "", opts: { limit?: number; reverse?: boolean } = {}) {
+  async query(pk: string, prefix = "", opts: { limit?: number; reverse?: boolean; eventual?: boolean } = {}) {
     return this.all({
       TableName: this.table,
       KeyConditionExpression: prefix ? "PK = :pk AND begins_with(SK, :p)" : "PK = :pk",
       ExpressionAttributeValues: prefix ? { ":pk": pk, ":p": prefix } : { ":pk": pk },
-      ConsistentRead: true,
+      // A timed pass that reads a whole partition can take a read a moment stale, at half the cost
+      ConsistentRead: !opts.eventual,
       ScanIndexForward: !opts.reverse,
       Limit: opts.limit,
     }, opts.limit);

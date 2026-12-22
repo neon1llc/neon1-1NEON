@@ -215,7 +215,7 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
   let purged = 0, held = 0, failed = 0;
   // One organization reads only its own archive rows (their SK starts with its id), so dev's test clock doesn't read
   // every organization's archives on each day it crosses
-  for (const row of await k.repo.table.query(ARCHIVE_PK, opts.only ? `${opts.only}#` : undefined)) {
+  for (const row of await k.repo.table.query(ARCHIVE_PK, opts.only ? `${opts.only}#` : undefined, { eventual: true })) {
     if (opts.deadline && Date.now() > opts.deadline) break;
     const a = row as unknown as ArchiveRow;
     if (a.purgeOn > at.toISOString() || (opts.only && a.tenantId !== opts.only)) continue;
