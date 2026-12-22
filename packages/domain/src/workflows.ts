@@ -1,4 +1,4 @@
-// packages/domain/src/workflows.ts - An organization's workflows: the three issued with 1NEON, its own,
+// packages/domain/src/workflows.ts - An organization's workflows: the four issued with 1NEON, its own,
 // which one a project uses, and where a project lands when its lanes change.
 
 
@@ -10,6 +10,7 @@ import { stepOf, type Layer, type Project, type Scheme, type Stage, type Step, t
 export const CORE = "core";
 export const ESTABLISHED = "established";
 export const FULL = "full";
+export const QUICK_LIST = "quick_list";
 
 // A visible lane in a built-in workflow
 const lane = (id: string, name: string, layer: Layer, exit: string, step?: Step): Stage => ({ id, name, layer, exit, hidden: false, ...(step ? { step } : {}) });
@@ -52,8 +53,16 @@ const full: Workflow = {
   ],
 };
 
+/** Quick list: one open lane and Done, for small jobs and checklists that need no phases. Like Todoist's or
+ * Basecamp's to-do list, the work is a list of tasks in Work and the project is done when they are */
+const quick: Workflow = {
+  id: QUICK_LIST,
+  name: "Quick list",
+  stages: [lane("todo", "To do", "execution", "Everything on the list is done", "build"), lane("done", "Done", "next", "", "closed")],
+};
+
 /** The workflows issued with 1NEON. They can be read and copied, never changed */
-export const BUILT_IN_WORKFLOWS: readonly Workflow[] = [core, { id: ESTABLISHED, name: "Established", stages: DEFAULT_STAGES }, full];
+export const BUILT_IN_WORKFLOWS: readonly Workflow[] = [core, { id: ESTABLISHED, name: "Established", stages: DEFAULT_STAGES }, full, quick];
 
 // Built-in workflows can't be changed
 export const isBuiltIn = (id: string) => BUILT_IN_WORKFLOWS.some((w) => w.id === id);

@@ -7,7 +7,7 @@
 import { KIND_LAYER, StarterKind, type Blueprint, type ItemKind, type Layer, type Stage, type Step, type Tenant, type Workflow } from "./model.ts";
 import { stepOf } from "./model.ts";
 import { TEMPLATES, type TemplateItem } from "./defaults.ts";
-import { BUILT_IN_WORKFLOWS, CORE, ESTABLISHED, FULL, flowOf, isBuiltIn } from "./workflows.ts";
+import { BUILT_IN_WORKFLOWS, CORE, ESTABLISHED, FULL, QUICK_LIST, flowOf, isBuiltIn } from "./workflows.ts";
 
 
 /** The project types offered: Blank and one for each neon1 service */
@@ -216,6 +216,8 @@ const GUIDES: Record<Exclude<ServiceType, "blank">, Guide> = {
 export function issuedGuide(flow: Pick<Workflow, "id">, lane: Stage, template: string): string | undefined {
   const type = serviceOf(template);
   if (type === "blank" || stepOf(lane) === "closed") return undefined;
+  // A quick list has one line of its own, whatever the type
+  if (flow.id === QUICK_LIST) return undefined;
   const g = GUIDES[type];
   if (flow.id === FULL && g.lanes[lane.id]) return g.lanes[lane.id];
   if (flow.id === ESTABLISHED && ESTABLISHED_READS[lane.id]) return g.lanes[ESTABLISHED_READS[lane.id]!];

@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { TEMPLATES } from "./defaults.ts";
 import { SERVICE_TYPES, guideFor, issuedGuide, linesOf, serviceOf, stagesFor, startersBy } from "./pairings.ts";
-import { BUILT_IN_WORKFLOWS, CORE, FULL } from "./workflows.ts";
+import { BUILT_IN_WORKFLOWS, CORE, FULL, QUICK_LIST } from "./workflows.ts";
 import { DEFAULT_STAGES } from "./defaults.ts";
 import { stepOf, type Workflow } from "./model.ts";
 
@@ -30,7 +30,7 @@ describe("project types", () => {
 
 describe("the 24 pairings", () => {
   it("give every service type its own line in every open lane of Core, Established, and Full", () => {
-    for (const w of BUILT_IN_WORKFLOWS) {
+    for (const w of BUILT_IN_WORKFLOWS.filter((x) => x.id !== QUICK_LIST)) {
       for (const type of SERVICE_TYPES.filter((t) => t !== "blank")) {
         const lines = w.stages.filter((s) => stepOf(s) !== "closed").map((s) => issuedGuide(w, s, type));
         expect(lines.every((x) => typeof x === "string" && x.length > 0 && x.length <= 200), `${w.id}/${type}`).toBe(true);

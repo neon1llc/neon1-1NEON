@@ -4,7 +4,7 @@
 // Linear's and Plane's statuses (your own names inside fixed groups; here the groups are the phases).
 
 
-import { CORE, ESTABLISHED, FULL, Step, TEMPLATES, guideFor, isBuiltIn, linesOf, blueprintFor, newId, schemeOf, startersOf, stepOf, workflowsOf, type Blueprint, type StarterKind, type Layer, type Scheme, type Stage, type Tenant, type Workflow } from "@1neon/domain";
+import { CORE, ESTABLISHED, FULL, QUICK_LIST, Step, TEMPLATES, guideFor, isBuiltIn, linesOf, blueprintFor, newId, schemeOf, startersOf, stepOf, workflowsOf, type Blueprint, type StarterKind, type Layer, type Scheme, type Stage, type Tenant, type Workflow } from "@1neon/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link2, Unlink2 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -27,6 +27,7 @@ const ROLES: [NonNullable<Blueprint["people"]>[number]["role"], string][] = [["l
 const WHEN: Record<string, string> = {
   [CORE]: "One lane for each phase. Pick it for small work.",
   [ESTABLISHED]: "The default. A lane for each step neon1 runs: fit call, discovery, options, decision, build, checks, handover, and care.",
+  [QUICK_LIST]: "One list and Done. Pick it for a small job or a checklist.",
   [FULL]: "Adds baseline, kickoff, review, measuring, acceptance, training, and closeout. Pick it when more people follow each step.",
 };
 const TYPES = TEMPLATES.filter((t) => !t.legacy).map((t) => ({ id: t.id, name: t.name }));

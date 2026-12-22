@@ -3,7 +3,7 @@
 // staying on neon1's own lanes whatever a client does.
 
 
-import { BUILT_IN_WORKFLOWS, CORE, DEFAULT_STAGES, ESTABLISHED, FULL, flowOf, placeIn, stagesFor, workflowsOf, type Blueprint, type Project, type Tenant, type Workflow } from "@1neon/domain";
+import { BUILT_IN_WORKFLOWS, CORE, DEFAULT_STAGES, ESTABLISHED, FULL, QUICK_LIST, flowOf, placeIn, stagesFor, workflowsOf, type Blueprint, type Project, type Tenant, type Workflow } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
@@ -34,21 +34,24 @@ const make = async (body: Record<string, unknown>) => (await call("POST", `/t/${
 
 
 describe("the workflows issued with 1NEON", () => {
-  it("are Core, Established, and Full, each closing a project and each lane in a NEON phase", () => {
-    expect(BUILT_IN_WORKFLOWS.map((w) => w.id)).toEqual([CORE, ESTABLISHED, FULL]);
+  it("are Core, Established, Full, and Quick list, each closing a project and each lane in a NEON phase", () => {
+    expect(BUILT_IN_WORKFLOWS.map((w) => w.id)).toEqual([CORE, ESTABLISHED, FULL, QUICK_LIST]);
     expect(BUILT_IN_WORKFLOWS[0]!.stages.map((x) => x.name)).toEqual(["Needs", "Execute", "Observe", "Normalize", "Closed"]);
     for (const w of BUILT_IN_WORKFLOWS) {
       expect(w.stages.some((x) => (x.step ?? x.id) === "closed")).toBe(true);
+      // Quick list is the one with no phases to pass: one open lane, then Done
+      if (w.id === QUICK_LIST) continue;
       expect(w.stages.some((x) => (x.step ?? x.id) === "decide")).toBe(true);
       for (const layer of ["needs", "execution", "observation", "next"]) expect(w.stages.some((x) => x.layer === layer)).toBe(true);
     }
+    expect(BUILT_IN_WORKFLOWS.find((w) => w.id === QUICK_LIST)!.stages.map((x) => x.name)).toEqual(["To do", "Done"]);
   });
 
   it("leave an organization that has chosen nothing on Established, lane for lane", async () => {
     const t = await org();
     expect(flowOf(t, { template: "quick_fix" }).id).toBe(ESTABLISHED);
     expect(stagesFor(t)).toEqual(t.stages);
-    expect(workflowsOf(t).map((w) => w.name)).toEqual(["Core", "Established", "Full"]);
+    expect(workflowsOf(t).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Quick list"]);
   });
 
   it("place a lane on another workflow by its step, else its phase", () => {
@@ -116,7 +119,7 @@ describe("an organization's own lanes", () => {
   it("save beside the issued ones, and a project can use them", async () => {
     expect((await save([...workflowsOf(await org()), own], { default: ESTABLISHED, types: {} })).status).toBe(200);
     const t = await org();
-    expect(workflowsOf(t).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Shop floor"]);
+    expect(workflowsOf(t).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Quick list", "Shop floor"]);
     // Untouched Core and Full aren't copied into the organization
     expect(t.workflows!.map((w) => w.id)).toEqual(["w_shop"]);
     const p = await make({ flow: "w_shop" });
@@ -192,7 +195,7 @@ describe("an organization's own lanes", () => {
     const t = await org();
     await repo.saveTenant({ ...t, stages: t.stages.map((x) => (x.id === "listen" ? { ...x, name: "Discover" } : x)), version: t.version + 1 }, t.version);
     const now = await org();
-    expect(workflowsOf(now).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Custom"]);
+    expect(workflowsOf(now).map((w) => w.name)).toEqual(["Core", "Established", "Full", "Quick list", "Custom"]);
     expect(flowOf(now, { template: "blank" }).id).toBe("w_own");
     expect(workflowsOf(now)[1]!.stages).toEqual(DEFAULT_STAGES);
     const renamed = workflowsOf(now).map((w) => (w.id === "w_own" ? { ...w, name: "Field work" } : w));
@@ -215,5 +218,22 @@ describe("All clients", () => {
     const mine = all.projects.find((x) => x.id === p.id)!;
     expect([mine.stageId, mine.flowName, mine.lane]).toEqual(["build", "Full", "Kickoff"]);
     for (const x of all.projects) expect(DEFAULT_STAGES.some((d) => d.id === x.stageId)).toBe(true);
+  });
+});
+
+
+describe("a quick list", () => {
+  it("opens on its tasks, closes without a decision, and is chosen at creation by anyone", async () => {
+    const t = await org();
+    expect(stagesFor(t, { flow: QUICK_LIST, template: "blank" }).map((x) => x.name)).toEqual(["To do", "Done"]);
+    expect(flowOf(t, { flow: QUICK_LIST, template: "blank" }).id).toBe(QUICK_LIST);
+  });
+
+  it("starts in To do on its tasks and moves to Done with no decision or reason", async () => {
+    const p = await make({ flow: QUICK_LIST });
+    expect([p.stageId, p.flow, p.lens]).toEqual(["todo", QUICK_LIST, "work"]);
+    const done = await call("POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "done" });
+    expect(done.status).toBe(200);
+    expect((done.json as Project).stageId).toBe("done");
   });
 });
