@@ -135,7 +135,8 @@ export function TimelineLayout(p: WorkLayoutProps) {
           {at && (
             <button type="button" className={`wk-tl-${kind === "bar" ? "bar" : "ms"} is-${state}${late ? " is-late" : ""}${live ? " can-drag" : ""}${drag?.id === i.id ? " is-held" : ""}`}
               style={vars({ "--at": at.at, "--n": at.days, "--share": roll?.percent === undefined ? "var(--sp-2)" : `${roll.percent}%` })}
-              aria-label={words} title={words} onPointerDown={down} onPointerMove={move(i)} onPointerUp={up(i)} onPointerCancel={() => setDrag(undefined)} onClick={open(i)}>
+              aria-label={words} title={words} onPointerDown={down}
+              onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) e.currentTarget.scrollIntoView?.({ block: "nearest", inline: "nearest" }); }} onPointerMove={move(i)} onPointerUp={up(i)} onPointerCancel={() => setDrag(undefined)} onClick={open(i)}>
               <StateMark status={state} />
               {live && kind === "bar" && <><span className="wk-tl-edge wk-tl-edge-start" data-edge="start" aria-hidden="true" /><span className="wk-tl-edge wk-tl-edge-end" data-edge="end" aria-hidden="true" /></>}
             </button>

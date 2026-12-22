@@ -301,7 +301,7 @@ function Timeline({ projects, slug, stageOf, menu }: { projects: Project[]; slug
       <div className="tl-rows">
         {spans.map(({ p, start, end, target, stage }) => {
           const late = target !== undefined && target < today && !stage.last;
-          const words = `${p.name}: started ${short(start)}, ${stage.name}, ${standing(target, stage.last)}`;
+          const words = `${p.key} ${p.name}: started ${short(start)}, ${stage.name}, ${standing(target, stage.last)}`;
           return (
             // The row opens the project (its link stretches over it); the dots menu sits above that
             <div key={p.id} className="tl-row">

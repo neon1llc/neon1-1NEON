@@ -210,7 +210,7 @@
 .add-row { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); justify-items: start; }
 /* Requirement priority on each row: must stands out, nice to have recedes */
 .tag.prio-must { color: var(--accent); border-color: var(--accent); }
-.tag.prio-could { opacity: .7; }
+.tag.prio-could { border-style: dashed; }
 .need-h { display: flex; justify-content: space-between; width: 100%; padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .chip-input { width: 160px; min-height: var(--ctl-h-sm); padding: var(--sp-0) var(--sp-3); border-radius: var(--r-pill); font: var(--fs-xs) var(--mono); }
 /* The part that changes gets its own layer; it's clipped to its own box, so it slides out under the menu side */

@@ -268,6 +268,9 @@
 
 ### Fixed
 - The outbox is no longer read whole on every write and every minute, which had cost millions of read units a night once a backlog built up. The worker also delivers up to 200 due rows a pass, eight at a time, instead of 25, so the queue keeps up.
+- Keyboard: focus stays put when a button goes busy, turns into a form, or closes a panel; it's never left hidden under the top bar, the sticky names of a timeline, or Neo; and Tab out of Notifications closes the list.
+- Screen readers: timeline project links start with their ID, and tables and their scrolling areas have their own names.
+- A "Could" priority is easier to read: a dashed outline in place of faded text.
 - A test organization's clock, moved forward, marks it active at the new time and skips the days before it; a quiet move places it on its calendar without running passes.
 - Someone with an approval limit can no longer approve a change or purchase whose dollar amount they set themselves; the API records who set each amount and leaves those to the decision maker.
 - Once a client admin removes neon1's access, inviting neon1's address no longer brings it back; only Restore, with its fresh confirmation, does.
