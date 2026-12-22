@@ -28,6 +28,8 @@
 .wk-card-head { display: flex; align-items: flex-start; gap: var(--sp-1); min-width: 0; }
 .wk-card .item-open { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; line-height: var(--sp-5); }
 .wk-card-head .row-menu { flex: none; margin-block: calc(-1 * var(--sp-1)); }
+/* A fingertip-tall menu reaches past its line, as on a project card */
+@media (pointer: coarse) { .wk-card-head .row-menu { margin-block: calc(-1 * var(--sp-3)); } }
 .wk-card-wait { overflow-wrap: anywhere; }
 /* The properties wrap onto more lines and the card grows, so nothing on a card is cut off; the owner stays at the end of the first line */
 .wk-card-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--sp-2); min-width: 0; }

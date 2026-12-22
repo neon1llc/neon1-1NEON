@@ -3127,6 +3127,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .page select, .content select { min-height: var(--hit); }
   summary { padding-block: var(--sp-3); }
   .item-open { min-height: var(--hit); display: flex; align-items: center; }
+  /* On a work card the title keeps its line and a clear layer takes the 44px, so a one-line title leaves no gap above its facts */
+  .wk-card .item-open { min-height: var(--sp-5); position: relative; }
+  .wk-card .item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: 100%; height: max(100%, var(--hit)); translate: 0 -50%; }
   .glance .g-name { display: block; line-height: var(--hit); }
   a.name { display: inline-flex; align-items: center; min-height: var(--hit); }
   .strip.month .day, .strip.month.sparse .day { min-height: var(--hit); }
