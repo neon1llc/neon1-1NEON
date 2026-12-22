@@ -74,7 +74,7 @@ export function useSubmit() {
 
 
 /** What a page says when a write got no answer; the page re-reads, so the outcome shows up on screen */
-export const UNCONFIRMED = "We couldn't confirm whether this finished. What you entered is kept here. The page is checking now, so look for the change before trying again.";
+export const UNCONFIRMED = "Couldn't confirm whether this finished. What you entered is kept here. The page is checking now, so look for the change before trying again.";
 
 
 /** A sentence a person can act on, whatever went wrong */

@@ -497,7 +497,7 @@ function SignIn() {
         {/* Step 2b: the emailed code, or an authenticator app's code */}
         {(at.step === "code" || at.step === "totp") && (
           <form className="stack" onSubmit={(e) => { e.preventDefault(); void send({ op: "answer", kind: at.step, value: code.trim() }); }}>
-            <p className="fine" role="status">{at.step === "code" ? <>We sent {resent ? "a new code" : "a code"} to <b>{email}</b>.</> : "Enter the code from your authenticator app."}</p>
+            <p className="fine" role="status">{at.step === "code" ? <>{resent ? "A new code was sent" : "A code was sent"} to <b>{email}</b>.</> : "Enter the code from your authenticator app."}</p>
             {at.wrong && <p className="notice" role="alert">That code didn't match. Check it and try again.</p>}
             {/* Whose code this is, so a password manager picks the matching saved sign-in */}
             <input className="sr" type="text" name="username" autoComplete="username" value={email} readOnly tabIndex={-1} aria-hidden="true" />

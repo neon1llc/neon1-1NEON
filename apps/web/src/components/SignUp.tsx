@@ -120,7 +120,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
         if (first) document.getElementById(`su-${first === "place" ? "city" : first}`)?.focus();
       } else
       // The API's own words (a limit reached, a failed check, sign-up paused), or a note that it may have gone through
-      setError(e instanceof HttpError ? e.body.message : e instanceof Unconfirmed ? "We couldn't confirm whether this finished. If a code arrives by email, go back and use it, or try again." : "Couldn't reach 1NEON. Check your connection and try again.");
+      setError(e instanceof HttpError ? e.body.message : e instanceof Unconfirmed ? "Couldn't confirm whether this finished. If a code arrives by email, go back and use it, or try again." : "Couldn't reach 1NEON. Check your connection and try again.");
       // A token works once: a new one for the next try
       setToken("");
       if (widget.current) window.turnstile?.reset(widget.current);

@@ -33,7 +33,7 @@ const SMS_NOTE: Record<SmsState, string> = {
   no_number: "",
   not_agreed: "",
   opted_out: "You replied STOP, so texts are off. Reply START to the number 1NEON texts come from, then check Text me and save to confirm again.",
-  unverified: "We sent a setup text. Reply YES to confirm this number, or ask for a code here. Texts start after confirmation.",
+  unverified: "A setup text was sent. Reply YES to confirm this number, or ask for a code here. Texts start after confirmation.",
   ready: "Texts are on for this number.",
 };
 

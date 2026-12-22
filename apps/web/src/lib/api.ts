@@ -91,7 +91,7 @@ export class Unconfirmed extends Error {
     readonly method: string,
     readonly path: string,
   ) {
-    super("We couldn't confirm whether this finished.");
+    super("Couldn't confirm whether this finished.");
   }
 }
 

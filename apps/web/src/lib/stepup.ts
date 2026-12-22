@@ -33,7 +33,7 @@ export function stepUpMessage(e: unknown): string {
   if (e instanceof StepUpError) return e.message;
   if (e instanceof DOMException) return "The passkey wasn't used. Try again when you're ready.";
   if (e instanceof HttpError) return e.body.message || "1NEON refused that. Try again, or use a code.";
-  if (e instanceof Unconfirmed) return "We couldn't confirm whether that finished. Try again in a moment.";
+  if (e instanceof Unconfirmed) return "Couldn't confirm whether that finished. Look for the change before trying again.";
   if (e instanceof TypeError) return "Couldn't reach 1NEON. Check your connection and try again.";
   return "That didn't work. Try again, or use a code.";
 }
