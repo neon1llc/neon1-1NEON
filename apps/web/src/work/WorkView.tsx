@@ -113,6 +113,9 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     try {
       await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
       if (body.status === "done" && v.groups[0]?.key === "all" && (v.state.layout === "list" || v.state.layout === "sheet")) fold.hold(i.id);
+      // A tick or a reopen is said aloud: the row only changes its icon or moves
+      if (body.status === "done") toast(`Done: ${i.title}`);
+      else if (i.status === "done" && body.status) toast(`Reopened: ${i.title}`);
     } catch (e) {
       toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
     }

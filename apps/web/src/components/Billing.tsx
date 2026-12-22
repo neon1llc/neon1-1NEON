@@ -190,7 +190,7 @@ function DemoCheckout({ session, onClose, onPaid }: { session?: DemoSession; onC
             </form>
           )}
 
-          {stage === "processing" && <div className="dc-wait"><span className="dc-spin" aria-hidden="true" /><p>Processing…</p></div>}
+          {stage === "processing" && <div className="dc-wait" tabIndex={-1} ref={(el) => el?.focus()}><span className="dc-spin" aria-hidden="true" /><p>Processing…</p></div>}
 
           {stage === "done" && (
             <div className="dc-done">
@@ -200,7 +200,7 @@ function DemoCheckout({ session, onClose, onPaid }: { session?: DemoSession; onC
               ) : (
                 <><h2>Payment started</h2><p className="small muted">{amount} from {chosen ? `${chosen.label} ••${chosen.last4}` : "your bank account"}. Your bank usually clears it in a few business days; the invoice shows it on its way until then.</p></>
               )}
-              <button type="button" className="btn btn-primary" onClick={onPaid}>Return to 1NEON</button>
+              <button type="button" className="btn btn-primary" autoFocus onClick={onPaid}>Return to 1NEON</button>
             </div>
           )}
         </section>

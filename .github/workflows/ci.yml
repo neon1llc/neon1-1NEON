@@ -127,6 +127,29 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The long flows (create, sign, pay, file, Quick list, quick fix) in the demo, by keyboard alone. A report, not a gate
+  a11y-journeys:
+    name: ci-a11y-journeys
+    needs: [app, layout-proof]
+    if: needs.layout-proof.outputs.skip != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/dev')
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --init --ipc=host
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace @1neon/web
+      - run: node a11y/journeys.mjs
+
   # Every screen as every kind of person, measured: spacing, alignment, overlaps, touch targets. Every control pressed, and
   # the main screens compared with their baseline pictures. layout/README.md says how to read a failure
   # Whether these exact inputs already passed the layout checks in a push run (SUITE=layout in walkthroughs-proof.mjs):
