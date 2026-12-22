@@ -31,7 +31,7 @@ function signedCopy(a: AgreementResponse, h: AgreementResponse["history"][number
 
 /** The agreement, its signature, and Sign for a client admin */
 export function AgreementPage() {
-  const { org, access, prospect } = useOrg();
+  const { org, access } = useOrg();
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -53,7 +53,7 @@ export function AgreementPage() {
   const wait = gate([q]);
   if (wait || !q.data) return wait;
   const a = q.data;
-  const maySign = access === "admin" && !prospect && !me.operator && a.required && !a.signed;
+  const maySign = access === "admin" && !me.operator && a.required && !a.signed;
   const submit = async () => {
     setBusy(true);
     try {
@@ -69,7 +69,7 @@ export function AgreementPage() {
   };
   const last = a.choices.at(-1);
   const inForce: ChoiceValues = last ? { caseStudies: last.caseStudies, naming: last.naming } : UNCHOSEN;
-  const mayChoose = access === "admin" && !prospect && !me.operator && a.required && a.history.length > 0;
+  const mayChoose = access === "admin" && !me.operator && a.required && a.history.length > 0;
   const changed = edit && Boolean(edit.caseStudies && edit.naming) && (edit.caseStudies !== inForce.caseStudies || edit.naming !== inForce.naming);
   const save = async () => {
     setBusy(true);

@@ -182,7 +182,7 @@ export const isSuspended = (t: Pick<Tenant, "prospect"> | undefined) => Boolean(
 
 
 // The changes a prospect's own people may make, by method and path under /t/:tid. Anything not listed
-// is refused: settings, signing a quote, proposals, quotes, invoices, and payments
+// is refused: settings, proposals, quotes, invoices, and payments
 const ALLOWED: [method: string, path: RegExp][] = [
   // Where they're based and their link, which sign-up asked for
   ["PUT", /^\/profile$/],
@@ -198,6 +198,9 @@ const ALLOWED: [method: string, path: RegExp][] = [
   ["POST", /^\/projects\/[^/]+\/move$/],
   // Recording its own yes: approving an option, agreeing to a purchase, initials on a change, and accepting a handover step or the whole handover.
   // Each still asks the decision maker (the free admin, when none is named) to confirm it's them
+  // neon1's service agreement, which approving an option needs; options still come only from neon1
+  ["POST", /^\/agreement\/sign$/],
+  ["PUT", /^\/agreement\/choices$/],
   ["POST", /^\/projects\/[^/]+\/items\/[^/]+\/approve$/],
   ["POST", /^\/projects\/[^/]+\/items\/[^/]+\/agree$/],
   ["POST", /^\/projects\/[^/]+\/items\/[^/]+\/approve-change$/],
