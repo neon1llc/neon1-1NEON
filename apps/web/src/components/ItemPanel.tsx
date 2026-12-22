@@ -671,6 +671,11 @@ function KindFields({ kind, f, onChange }: { kind: ItemKind; f: Record<string, s
       <label>Example<input value={f.example ?? ""} onChange={(e) => set("example", e.target.value)} placeholder="a model or a link" maxLength={300} /></label>
     </div>
   );
+  if (kind === "asset") return (
+    <div className="props">
+      <label style={{ gridColumn: "1 / -1" }}>Held by<input value={f.heldBy ?? ""} onChange={(e) => set("heldBy", e.target.value)} placeholder="Someone outside the list, a role, or a shared address" maxLength={120} /></label>
+    </div>
+  );
   if (kind === "change") return (
     <div className="props">
       <label>Effect on time<input value={f.time ?? ""} onChange={(e) => set("time", e.target.value)} placeholder="e.g. one more week" maxLength={120} /></label>

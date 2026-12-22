@@ -6,6 +6,15 @@ import { currentDecision, metricReached, MetricFields, TEMPLATES } from "@1neon/
 // Titles a template seeds; a system still carrying one, unassigned and never started, is a placeholder nobody filled in
 const SEEDED = new Set(TEMPLATES.flatMap((t) => t.items.filter((i) => i.kind === "asset").map((i) => i.title)));
 
+/** Who holds a system when it isn't one person in the organization: a role, an outside party, a shared address */
+const heldBy = (i: HandoverItem) => (typeof i.fields.heldBy === "string" && i.fields.heldBy.trim() ? i.fields.heldBy.trim() : undefined);
+
+/** The systems a handover names: real ones, leaving out template placeholders nobody touched */
+const systemsOf = (items: HandoverItem[]) => items.filter((i) => i.kind === "asset" && i.status !== "cancelled" && !(SEEDED.has(i.title) && !i.assigneeId && i.status !== "done"));
+
+/** Systems with no owner named, by title: what to settle before a project closes */
+export const unownedSystems = (items: HandoverItem[]) => systemsOf(items).filter((i) => !i.assigneeId && !heldBy(i)).map((i) => i.title);
+
 
 /** The fields of an item the summary reads; the portal's Item satisfies it */
 export interface HandoverItem {
@@ -81,7 +90,7 @@ export function handoverSummary(items: HandoverItem[], names: Map<string, string
       reached: metricReached(i.fields),
     }];
   }).slice(0, MAX);
-  const owners = items.filter((i) => i.kind === "asset" && !(SEEDED.has(i.title) && !i.assigneeId && i.status !== "done")).map((i) => ({ title: i.title, owner: i.assigneeId ? names.get(i.assigneeId) : undefined })).slice(0, MAX);
+  const owners = systemsOf(items).map((i) => ({ title: i.title, owner: i.assigneeId ? names.get(i.assigneeId) : heldBy(i) })).slice(0, MAX);
   const steps = handoffSteps(items);
   const handoff: [number, number] = [steps.filter((i) => i.status === "done").length, steps.length];
   const empty = !agreed && !changes.length && !results.length && !owners.length && !steps.length;

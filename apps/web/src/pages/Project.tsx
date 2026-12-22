@@ -25,7 +25,7 @@ import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Stand
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
-import { handoffSteps, handoverSummary } from "../lib/handover.ts";
+import { handoffSteps, handoverSummary, unownedSystems } from "../lib/handover.ts";
 import { riskRating } from "../lib/statusReport.ts";
 import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
 import { ContractStates } from "../components/Contract.tsx";
@@ -244,7 +244,14 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const ahead = lanes.slice(at + 1).find((s) => !s.hidden);
   const back = isBench(p) ? benchStage(lanes) : lanes.slice(0, at).filter((s) => !s.hidden).at(-1);
   const decideAt = lanes.findIndex((s) => stepOf(s) === "decide");
+  const askClose = useAsk();
   const moveTo = async (to: Stage, word: string) => {
+    const unowned = isClosed(lanes, to.id) && !closed ? unownedSystems(items) : [];
+    if (unowned.length && !(await askClose({
+      title: `Close ${p.key} with no owner for ${unowned.length === 1 ? "a system" : `${unowned.length} systems`}?`,
+      body: `${unowned.slice(0, 4).join("; ")}${unowned.length > 4 ? "; and more" : ""} ${unowned.length === 1 ? "has" : "have"} no owner named. Name one under the system's "Held by", or close anyway.`,
+      yes: "Close anyway",
+    }))) return;
     try {
       await api(`/t/${org.id}/projects/${p.id}/move`, { method: "POST", body: { version: p.version, stageId: to.id } });
       toast(`${p.key} ${word} ${to.name}`);

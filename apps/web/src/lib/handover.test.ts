@@ -2,7 +2,7 @@
 // finished changes only, measures with something to compare, owners by name, and an empty project says so.
 
 import { describe, expect, it } from "vitest";
-import { handoffSteps, handoverSummary, withUnit, type HandoverItem } from "./handover.ts";
+import { handoffSteps, handoverSummary, unownedSystems, withUnit, type HandoverItem } from "./handover.ts";
 
 
 const item = (kind: string, title: string, patch: Partial<HandoverItem> = {}): HandoverItem => ({ id: `${kind}-${title}`, kind, title, status: "open", fields: {}, ...patch });
@@ -62,5 +62,17 @@ describe("handover summary", () => {
   it("counts the handoff checklist and says when there's nothing to show", () => {
     expect(handoverSummary([item("handoff", "Walkthrough", { status: "done" }), item("handoff", "Runbook")], names).handoff).toEqual([1, 2]);
     expect(handoverSummary([], names).empty).toBe(true);
+  });
+});
+
+
+describe("who holds a system", () => {
+  const zap = item("asset", "Zapier account", { fields: { heldBy: "automation@dana.example" } });
+  const bare = item("asset", "Mac mini build box");
+  it("takes a role, outside party or shared address when no one in the organization is assigned", () => {
+    expect(handoverSummary([zap, bare], names).owners).toEqual([{ title: "Zapier account", owner: "automation@dana.example" }, { title: "Mac mini build box", owner: undefined }]);
+  });
+  it("lists only systems with no owner of either kind for the close warning", () => {
+    expect(unownedSystems([zap, bare, item("asset", "Airtable", { assigneeId: "u1" }), item("asset", "Old tool", { status: "cancelled" })])).toEqual(["Mac mini build box"]);
   });
 });
