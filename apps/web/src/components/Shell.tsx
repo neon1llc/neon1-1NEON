@@ -571,6 +571,8 @@ interface OrgCtxValue extends OrgResponse {
 const OrgCtx = createContext<OrgCtxValue | null>(null);
 // Only valid inside OrgLayout
 export const useOrg = () => useContext(OrgCtx)!;
+/** The organization context where there is one (search also opens on pages outside any organization) */
+export const useMaybeOrg = () => useContext(OrgCtx);
 
 
 /** Routes under /o/:slug: resolve the slug from the person's own list, then load the organization */

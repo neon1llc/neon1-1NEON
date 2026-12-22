@@ -208,6 +208,11 @@ export function itemRefusal(item: { kind: string; status: string }, operator: bo
   return undefined;
 }
 
+/** Who may change an item's fields or state: writers, minus what the API refuses by kind, and approved or put-away work. The panel and the palette's actions both ask this */
+export function mayEditItem(item: { kind: string; status: string; archivedAt?: string | null }, canWrite: boolean, operator: boolean): boolean {
+  return canWrite && !itemRefusal(item, operator, "edit") && item.status !== "approved" && !item.archivedAt;
+}
+
 /** A signed acceptance is a record: the step it accepted stays done, so its state is not offered for change */
 export function stateRefusal(item: { kind: string; fields: Record<string, unknown> }): ItemRefusal | undefined {
   return item.kind === "handoff" && item.fields.accepted

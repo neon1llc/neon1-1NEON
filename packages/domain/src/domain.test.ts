@@ -4,7 +4,7 @@
 
 import { changedSince, findProposalRef, optionLetter, proposalFileName } from "./proposal.ts";
 import { describe, expect, it } from "vitest";
-import { actionOn, allowed, can, canApprove, canNameDecider, deciderIds, itemRefusal, stateRefusal, type Action, type Subject } from "./access.ts";
+import { actionOn, allowed, can, canApprove, canNameDecider, deciderIds, itemRefusal, mayEditItem, stateRefusal, type Action, type Subject } from "./access.ts";
 import { initialRanks, rankBetween } from "./rank.ts";
 import { formatClientId, newId, slugify } from "./ids.ts";
 import { betterWhen, metricProgress, MetricFields, themeOf, User } from "./model.ts";
@@ -386,5 +386,19 @@ describe("noticeSummary", () => {
     // Other projects, and wording that isn't a numbered reference, are untouched
     expect(noticeSummary("FLOW-1: issued Proposal 0041-r1", false)).toBe("FLOW-1: issued Proposal 0041-r1");
     expect(noticeSummary("FIX-1: Proposal sent to Priya", true)).toBe("FIX-1: Proposal sent to Priya");
+  });
+});
+
+
+describe("mayEditItem", () => {
+  it("lets a writer edit open work and refuses readers, records, approved and put-away items", () => {
+    const task = { kind: "task", status: "open" };
+    expect(mayEditItem(task, true, false)).toBe(true);
+    expect(mayEditItem(task, false, false)).toBe(false);
+    expect(mayEditItem({ kind: "decision", status: "approved" }, true, true)).toBe(false);
+    expect(mayEditItem({ kind: "option", status: "approved" }, true, true)).toBe(false);
+    expect(mayEditItem({ ...task, archivedAt: "2026-12-01" }, true, true)).toBe(false);
+    expect(mayEditItem({ kind: "time", status: "open" }, true, false)).toBe(false);
+    expect(mayEditItem({ kind: "time", status: "open" }, true, true)).toBe(true);
   });
 });

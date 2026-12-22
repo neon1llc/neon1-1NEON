@@ -744,6 +744,9 @@ dialog.palette .dlg { padding: 0; }
 .palette .pal-m { margin-inline-start: auto; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .palette mark { background: none; color: inherit; font-weight: 700; }
 .palette [cmdk-item][data-selected="true"] .pal-i { color: inherit; }
+/* An action group's heading names its item or project, so a long title stops at the edge; touch rows reach 44px */
+.palette [cmdk-group-heading] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) { .palette [cmdk-item] { min-height: 44px; } }
 /* On a phone the palette is nearly the whole window, above the keyboard when it is up (--vvh), so no result hides under it */
 @media (max-width: 640px) {
   dialog.palette { margin: var(--sp-2) auto 0; width: calc(100% - var(--sp-4)); height: calc(var(--vvh, 100dvh) - var(--chrome-top) - var(--sp-4)); max-height: none; }

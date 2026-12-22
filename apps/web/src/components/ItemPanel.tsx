@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { isRelatable, BasisLine, itemRefusal, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { isRelatable, BasisLine, itemRefusal, mayEditItem, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -12,7 +12,7 @@ import { api, DEMO, HttpError, clashed } from "../lib/api.ts";
 import { problem, useMembers, useProject, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { useOpenItem } from "../lib/itemRoute.ts";
 import { read } from "../lib/reads.ts";
-import { PRIORITY_WORDS, archiveChoice, isWorkKind, useDeliverables, useLabels, useParts } from "../lib/work.ts";
+import { PRIORITY_WORDS, archiveChoice, isWorkKind, statusChoices, useDeliverables, useLabels, useParts } from "../lib/work.ts";
 import { useArchive } from "../work/Archive.tsx";
 import { useMoveItem } from "../work/MoveItem.tsx";
 import { Labels } from "../work/Labels.tsx";
@@ -182,7 +182,7 @@ export function useMayDelete(item: Item) {
 export function useMayEdit(item: Item) {
   const { canWrite } = useOrg();
   const me = useSession();
-  return canWrite && !itemRefusal(item, me.operator, "edit") && item.status !== "approved" && !item.archivedAt;
+  return mayEditItem(item, canWrite, me.operator);
 }
 
 
@@ -317,7 +317,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   }, [open, canWrite, item.id, path]);
 
   // The statuses this kind allows, keeping an approved option's status as it is
-  const choices = base.status === "approved" ? ["approved"] : [...(STATUSES[base.kind as ItemKind] ?? WORK_STATUSES)];
+  const choices = statusChoices(base.kind, base.status);
 
   // Save only what the person changed since the base, guarded by `version`: the base on a first save,
   // the newer record after "Keep mine", so only the fields they edited overwrite the other person's

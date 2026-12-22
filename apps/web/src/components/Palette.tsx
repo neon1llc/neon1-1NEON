@@ -7,13 +7,15 @@
 import { allowed, type DocumentRecord, type ItemKind, KIND_LAYER, type Project } from "@1neon/domain";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command, defaultFilter } from "cmdk";
-import { ArrowLeftRight, CircleHelp, FilePlus2, FileText, Folder, FolderPlus, Home, Kanban, ListTodo, Mail, SlidersHorizontal, UserPlus, UserRound, Users } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, SlidersHorizontal, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
+import { scoreAction, STEP_EMPTY, STEP_PLACEHOLDER, type ActionId } from "../lib/paletteActions.ts";
 import { read } from "../lib/reads.ts";
 import type { Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
 import { recents } from "../lib/recent.ts";
+import { ActionHost, useActions } from "./PaletteActions.tsx";
 import { Avatar, Dialog, layerSlug } from "./ui.tsx";
 
 
@@ -54,15 +56,36 @@ const matches = (words: string[], text: string) => { const t = text.toLowerCase(
 /** The palette for one organization (or none, on profile and All clients) */
 // Rank on words only: an id in a value keeps it unique, but its letters would move matches up or down
 const ID_IN_VALUE = /^(item|person|file|recent \S+) \S+ /i;
-const rank = (value: string, search: string, keywords?: string[]) => defaultFilter!(value.replace(ID_IN_VALUE, "$1 "), search, keywords);
+// An action ranks by its label and keywords (lib/paletteActions.ts), so typing "set" lists the verbs
+const ACTION_VALUE = /^action \S+ /;
+const rank = (value: string, search: string, keywords?: string[]) =>
+  ACTION_VALUE.test(value) ? scoreAction({ label: value.replace(ACTION_VALUE, ""), words: (keywords ?? []).join(" ") }, search) : defaultFilter!(value.replace(ID_IN_VALUE, "$1 "), search, keywords);
+// The icon each action carries
+const ACTION_ICON: Record<ActionId, ReactNode> = {
+  assign: <UserRoundCheck size={16} />, status: <CircleDot size={16} />, priority: <Flag size={16} />, due: <CalendarDays size={16} />, move: <FolderInput size={16} />,
+  duplicate: <FolderInput size={16} />, hours: <Clock size={16} />, newItem: <Plus size={16} />, openWork: <ListTodo size={16} />, goWork: <Kanban size={16} />, goPlan: <CalendarRange size={16} />, goOverview: <LayoutDashboard size={16} />,
+};
+
+/** The palette, with the actions of the project or item it was opened on (PaletteActions.tsx) */
+export function Palette(props: PaletteProps) {
+  return <ActionHost me={props.me} org={props.org} open={props.open} setOpen={props.setOpen}><PaletteBody {...props} /></ActionHost>;
+}
+
+type PaletteProps = { me: Me; org?: OrgSummary; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void };
 
 // The command palette: go anywhere, run a command, or open help
-export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; org?: OrgSummary; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void }) {
+function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
   const nav = useNavigate();
   // Operator commands stay in the All clients frame when it owns the current page
   const loc = useLocation();
   const all = loc.pathname.startsWith("/all/");
   const [q, setQ] = useState("");
+  // Actions on the open item or project, when the palette was opened on one; a step (a status, a date, hours) takes the whole list
+  const ax = useActions();
+  const stepId = ax?.step ? JSON.stringify(ax.step) : "";
+  // Each step starts with its own box: empty, or the description hours start with
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { setQ(ax?.prefill ?? ""); }, [stepId]);
   // Projects to jump to; fetched only while the palette is open
   const projects = useQuery({ queryKey: ["projects", org?.id], queryFn: () => read<Project[]>(`/t/${org!.id}/projects`, "array"), enabled: open && Boolean(org) });
   // Items, people, and files once two letters are typed, read as their own pages read them (shared cache)
@@ -113,7 +136,9 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
   const [pick, setPick] = useState("");
   const moved = useRef(false);
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
-  useEffect(() => { moved.current = false; }, [open, q]);
+  useEffect(() => { moved.current = false; }, [open, q, stepId]);
+  // A step's box takes the typing: the row tapped to enter it is gone, and focus with it
+  useEffect(() => { if (stepId) root?.querySelector<HTMLInputElement>("[cmdk-input]")?.focus(); }, [stepId, root]);
   useEffect(() => {
     const list = root?.querySelector("[cmdk-list]");
     if (!open || !list) return;
@@ -126,7 +151,7 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
     watch.observe(list, { childList: true, subtree: true });
     top();
     return () => watch.disconnect();
-  }, [open, q, root]);
+  }, [open, q, root, stepId]);
 
   // Every choice closes the palette first
   const go = (fn: () => void) => () => {
@@ -153,11 +178,34 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
   });
   return (
     <Dialog open={open} onClose={() => setOpen(false)} label="Search" className="palette">
-      <Command ref={setRoot} label="Search 1NEON" loop value={pick} onValueChange={setPick} filter={rank}
-        onKeyDown={(e) => { if (/^(Arrow(Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/i.test(e.key))) moved.current = true; }}>
-        <Command.Input value={q} onValueChange={setQ} placeholder="Search projects, work, people, and files, or type a command" autoFocus />
+      <Command ref={setRoot} label="Search 1NEON" loop value={pick} onValueChange={setPick} filter={rank} shouldFilter={!ax?.step}
+        onKeyDown={(e) => {
+          // A step steps back before anything closes: Escape, or Backspace in an empty box
+          if (ax?.step && (e.key === "Escape" || (e.key === "Backspace" && !q))) { e.preventDefault(); e.stopPropagation(); ax.back(); return; }
+          if (/^(Arrow(Up|Down)|Home|End|PageUp|PageDown)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/i.test(e.key))) moved.current = true; }}>
+        <Command.Input value={q} onValueChange={setQ} placeholder={ax?.step ? STEP_PLACEHOLDER[ax.step.id] : "Search projects, work, people, and files, or type a command"} autoFocus />
         <Command.List onPointerMove={() => { moved.current = true; }}>
-          {searching ? <Command.Loading>Searching…</Command.Loading> : <Command.Empty>Nothing matches. Try another word.</Command.Empty>}
+          {ax?.step ? <Command.Empty>{STEP_EMPTY[ax.step.id]}</Command.Empty> : searching ? <Command.Loading>Searching…</Command.Loading> : <Command.Empty>Nothing matches. Try another word.</Command.Empty>}
+          {ax?.step && (
+            <Command.Group heading={ax.heading}>
+              {ax.rows(q).map((r) => (
+                <Command.Item key={r.key || "none"} value={`step ${r.key || "none"} ${r.label}`} onSelect={() => ax.choose(r)}>
+                  <Row icon={ACTION_ICON[ax.step!.id === "what" ? "hours" : ax.step!.id]} title={r.label} words={[]} meta={r.hint} />
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
+          {!ax?.step && <>
+          {/* What can be done to the open item or project leads, and narrows with the rest as words are typed */}
+          {ax && ax.actions.length > 0 && (
+            <Command.Group heading={`Actions · ${ax.heading}`}>
+              {ax.actions.map((a) => (
+                <Command.Item key={a.id} value={`action ${a.id} ${a.label}`} keywords={a.words.split(" ")} onSelect={() => ax.pick(a)}>
+                  <Row icon={ACTION_ICON[a.id]} title={a.label} words={words} />
+                </Command.Item>
+              ))}
+            </Command.Group>
+          )}
           {/* With nothing typed, the last five things opened here lead, as long as the reads still return them */}
           {org && !q.trim() && recentRows.length > 0 && (
             <Command.Group heading="Recent">
@@ -237,6 +285,7 @@ export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; or
             <Command.Item onSelect={go(() => nav("/faqs"))}><Row icon={<CircleHelp size={I} />} title="FAQs" words={words} /></Command.Item>
             {!all && <Command.Item value="contact neon1 email call text phone" onSelect={go(() => nav("/contact"))}><Row icon={<Mail size={I} />} title="Contact neon1" words={words} /></Command.Item>}
           </Command.Group>
+          </>}
         </Command.List>
       </Command>
     </Dialog>

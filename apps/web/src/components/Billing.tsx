@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
 import { api, DEMO, HttpError, NEW_TAB, send } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
+import { logHours } from "../lib/work.ts";
 import { useDeleteItem } from "./deleteItem.ts";
 import { useOrg, useSession } from "./Shell.tsx";
 import { Dialog, Money, dateLabel, useToast } from "./ui.tsx";
@@ -409,7 +410,7 @@ export function Hours({ items, path, projectKey }: { items: Item[]; path: string
   const add = async () => {
     setBusy(true);
     try {
-      await api(`${path}/items`, { method: "POST", body: { kind: "time", title: what.trim(), fields: { date, hours: n, ...(free ? { noCharge: free } : {}) } } });
+      await logHours(path, { what: what.trim(), date, hours: n, noCharge: free || undefined });
       setHours("");
       setWhat("");
       setFree("");
