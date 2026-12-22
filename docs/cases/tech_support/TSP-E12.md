@@ -4,7 +4,7 @@ Harbor Lane Bakery (6 staff, 1 shop), tech support, simple, core workflow, 2027-
 
 A bakery's card reader keeps dropping off the Wi-Fi. Pradeep quotes a fixed-price quick fix. The owner signs the agreement, saves a card when the approval asks for one, and approves. Nothing is charged until she accepts the fix, and then the quoted price is charged to the card and the invoice shows paid.
 
-Replay: not yet. Saving the card goes through Stripe's hosted page, which the replayer can't drive (event 11 `want`). `apps/api/src/autopay.test.ts` covers the same path with Stripe stubbed.
+Replay: not yet. Saving the card goes through Stripe's hosted page, which the replayer can't drive (event 14 `want`). `apps/api/src/autopay.test.ts` covers the same path with Stripe stubbed.
 
 ## People
 
