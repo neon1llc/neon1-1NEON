@@ -17,6 +17,9 @@ import { read } from "../lib/reads.ts";
 import { gate } from "./Reads.tsx";
 import { useOrg } from "./Shell.tsx";
 import { ago, Avatar, Health, HEALTH_LABEL, layerSlug, useAsk, useToast } from "./ui.tsx";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 /** One line of the stream, as GET /stream returns it (apps/api/src/routes/stream.ts) */

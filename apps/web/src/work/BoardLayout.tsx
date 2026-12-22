@@ -15,6 +15,9 @@ import { Card, QuickAdd, useOptimistic } from "./cards.tsx";
 import { boardColumns, boardField, canTake, cardsIn, moveBody, type BoardField, type Column } from "./layoutMath.ts";
 import type { Prop, WorkLayoutProps } from "./types.ts";
 import { addIn } from "./viewState.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // The card property a column already says, so its cards leave it out

@@ -24,6 +24,7 @@ import { askToConfirm, TotpSetup } from "../components/Confirm.tsx";
 import { chosenLessMotion, deviceLessMotion, setLessMotion } from "../lib/motion.ts";
 import { useSignOut } from "../lib/signout.ts";
 import { Act } from "../components/Act.tsx";
+import "../styles/split/settings.css";
 
 
 // What the profile says under the text consent for each state

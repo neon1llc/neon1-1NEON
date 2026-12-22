@@ -15,6 +15,9 @@ import { DateMenu, useOptimistic } from "./cards.tsx";
 import { ZOOMS, barKind, barSpan, daysBetween, dragDates, place, ticks, timelineRange, type Zoom } from "./layoutMath.ts";
 import { nestedIds } from "./viewState.ts";
 import type { WorkLayoutProps } from "./types.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // What a drag on a timeline bar changes

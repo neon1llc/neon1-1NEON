@@ -32,6 +32,9 @@ import { blankView, differs, type Names } from "./viewState.ts";
 import "./work.css";
 import "./layouts.css";
 import "./planning.css";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // Work a person moves or dates: not records (decisions, invoices, hours) and not options, measures, or purchases

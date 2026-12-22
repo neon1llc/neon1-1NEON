@@ -1,0 +1,259 @@
+/* apps/web/src/styles/split/home.css - Rules only the home pages use, split from app.css so sign-in and the frame don't wait for them. */
+
+.todo-groups > .todo:first-child > li:first-child { padding-top: 0; }
+.todo-ico { color: var(--accent); }
+.todo-t { display: grid; gap: var(--sp-0); }
+.todo-t small { display: flex; align-items: baseline; gap: var(--sp-1); min-width: 0; }
+/* The project's name gives way first, so the date and how late it is always show and a row stays two lines */
+.todo-pn { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.todo-due { flex: none; white-space: nowrap; }
+@media (max-width: 640px) {
+  .todo-t small { flex-wrap: wrap; row-gap: 0; }
+}
+@media (max-width: 640px) {
+  .todo-pn { flex: 1 1 0; }
+}
+@media (max-width: 640px) {
+  .todo-due { flex: 0 0 100%; }
+}
+@media (max-width: 640px) {
+  .todo-due::first-letter { text-transform: uppercase; }
+}
+/* Needs you under small heads by when (Linear's My issues, GitHub's inbox). A row is one link: its end is the verb when that says
+   more than Open, else the quiet arrow, and the link's layer covers the row so pressing anywhere opens it */
+.todo-when { margin: 0; padding: 0 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.todo-when.w-late { color: var(--red); }
+.todo-go { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); text-decoration: none; }
+.todo-go::after { content: ""; position: absolute; inset: 0; }
+.todo-go:focus-visible { outline: none; }
+.todo-arr { color: var(--muted); transition: color var(--t-hover); }
+.todo-go:hover .todo-verb { background: var(--accent-soft); }
+.todo-verb + .todo-arr { display: none; }
+@container tile (max-width: 30rem) {
+  .todo-verb { display: none; }
+}
+@container tile (max-width: 30rem) {
+  .todo-verb + .todo-arr { display: inline-block; }
+}
+.updates .u-line { display: flex; gap: var(--sp-2); align-items: center; font: var(--fs-xs) var(--mono); color: var(--muted); }
+/* turned, its corners reach past its box */
+.mark.k-target { background: transparent; border: 2px solid var(--accent); width: 9px; height: 9px; }
+.mark.k-file_request { background: var(--l3); }
+.charts > .chart { min-width: 0; }
+/* The counting notes sit one gap (16px) below the charts, like the charts do from each other */
+.charts + .chart { margin-top: var(--sp-4); }
+.split .empty-bar { flex: 1; }
+.cal-title { display: flex; align-items: center; column-gap: var(--sp-2); min-width: 0; }
+@media (max-width: 520px) {
+  .cal-head > .cal-title:has(> .head-counts-at > .head-counts) { display: contents; }
+}
+.cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--fs-md) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
+/* The organization's own events: leave amber, office blue, meetings and care plan dates outlined */
+.mark.k-leave { background: var(--amber); border-radius: var(--sp-0); width: 10px; height: 5px; }
+.mark.k-office { background: var(--info); border-radius: var(--sp-0); }
+.mark.k-meeting { background: transparent; border: 2px solid var(--l2); width: 8px; height: 8px; }
+.mark.k-care { background: transparent; border: 2px solid var(--accent); border-radius: var(--sp-0); width: 8px; height: 8px; }
+.mark.k-other { background: var(--muted); }
+.cal-day-head { display: flex; align-items: center; gap: var(--sp-2); }
+.cal-day-head .spacer { flex: 1; }
+.cal-day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-0); }
+.cal-form .row2, .cal-form .row3 { display: grid; gap: var(--sp-2); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cal-form .row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cal-form .form-acts { display: flex; gap: var(--sp-2); }
+@media (max-width: 560px) {
+  .cal-form .row2, .cal-form .row3 { grid-template-columns: minmax(0, 1fr); }
+}
+.glance .g-name { grid-area: name; color: inherit; text-decoration: none; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glance .g-bar { grid-area: bar; height: 6px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
+.glance .g-meta { grid-area: meta; font-size: var(--fs-xs); color: var(--muted); display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-1); align-items: center; }
+.cal-day-head { flex-wrap: wrap; }
+.ns-closing { margin: 0; }
+.ns-projects { border: 0; padding: 0; margin: 0; display: grid; gap: var(--sp-0); }
+.ns-pick { color: var(--text); font-size: var(--fs-ui); display: flex; gap: var(--sp-2); align-items: center; min-height: var(--ctl-h); margin: 0; cursor: pointer; }
+.outline-list li.sent .outline-pick { color: var(--muted); }
+.outline-pick { min-width: 0; }
+.outline-tip { grid-column: 1 / -1; font-size: var(--fs-ui); }
+.outline-meter { display: inline-flex; gap: var(--sp-0); }
+.next-form { display: grid; gap: var(--sp-2); }
+.next-actions { justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
+.next-call { white-space: normal; }
+.review-list { padding-left: var(--sp-4); display: grid; gap: var(--sp-1); }
+/* Get to know 1NEON */
+.guide-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.strip.month.sparse .marks { display: none; }
+/* Next step: why "Request assessment" is off, said beside it; the one project it will include is named, not ticked */
+.ns-why { color: var(--muted); font-size: var(--fs-sm); }
+.ns-one { margin: 0; min-height: var(--ctl-h); display: flex; align-items: center; gap: var(--sp-2); }
+@media (pointer: coarse) {
+  .glance .g-name { display: block; line-height: var(--hit); }
+}
+.guide-links .guide-chat { justify-self: start; text-align: left; font-weight: 600; text-decoration: none; color: var(--accent); }
+.guide-links .guide-chat:hover { text-decoration: underline; }
+.home-head .page-title { margin: 0; overflow-wrap: anywhere; }
+.home-sub { margin: var(--sp-0) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.home-sub i { font-style: normal; margin-inline: var(--sp-1); }
+.vm { position: relative; }
+.vm-btn { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h); padding: 0 var(--ctl-px-sm); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: 500 var(--fs-sm) var(--mono); cursor: pointer; }
+.vm-btn:hover, .vm-btn:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+/* The arrow leans left on hover, as an outbound arrow leans out, and turns down while the menu is open */
+.vm-btn:hover .arr { translate: -2px 0; }
+.vm[data-open] .vm-btn .arr { transform: rotate(-90deg); translate: none; }
+.vm-panel { position: absolute; right: 0; top: calc(100% + var(--sp-1)); z-index: 30; width: min(320px, calc(100vw - 2 * var(--sp-4))); max-height: min(var(--fit, 70dvh), 560px); overflow: auto; overscroll-behavior: contain; padding: var(--sp-2) 0; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow-pop); animation: pop var(--t-base) var(--ease) backwards; transform-origin: top right; }
+.vm-panel[hidden] { display: none; }
+@media (max-width: 640px) {
+  .vm-panel { width: min(288px, calc(100vw - 6 * var(--sp-4))); }
+}
+/* On phones the panel leaves a strip of page beside it to scroll by */
+.vm-group + .vm-group { margin-top: var(--sp-1); }
+/* Group names sit in a rule, as the menu's group names do */
+.vm-h { display: flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-1) var(--sp-3); font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.vm-h::before, .vm-h::after { content: ""; flex: 1 1 0; height: 1px; background: var(--line); }
+/* A shown card: full strength, edged in the accent, its shadow only below. A hidden one is faded */
+.vm-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-2); width: 100%; min-height: var(--hit); padding: var(--sp-1) var(--sp-3); border: 0; border-inline: 2px solid transparent; background: none; color: var(--text); font: var(--fs-sm) var(--sans); text-align: left; cursor: pointer; }
+.vm-row[aria-pressed="false"] .vm-tick { opacity: .55; }
+.vm-row[aria-pressed="true"] { opacity: 1; border-inline-color: var(--accent); background: var(--accent-soft); box-shadow: 0 3px 4px -3px var(--line-strong); }
+.vm-row:is(:hover, :focus-visible) :is(.vm-t, .vm-tick) { opacity: 1; }
+.vm-row:hover { background: var(--accent-soft); }
+.vm-row + .vm-row { margin-top: var(--sp-0); }
+.vm-tick { display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: var(--sp-1); color: var(--accent); }
+.vm-t { min-width: 0; overflow-wrap: anywhere; }
+.vm-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); border-top: 1px solid var(--line); }
+/* The badge key, once, at the top of the menu */
+.vm-key { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-1) var(--sp-3); margin: 0 0 var(--sp-1); padding: var(--sp-1) var(--sp-3) var(--sp-2); border-bottom: 1px solid var(--line); font: var(--fs-xs) var(--mono); color: var(--muted); }
+.kdot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid var(--k); background: color-mix(in srgb, var(--k) 25%, var(--panel)); }
+.kdot.urgent { --k: var(--k-urgent); }
+.kdot.suggested { --k: var(--k-suggested); }
+.kdot.general { --k: var(--k-general); }
+/* The grid: 12 columns (4 on a phone), rows of 24px, and the gap between cards, read by HomeGrid.tsx.
+   Cards are placed by transform (react-grid-layout's way), so making room is one CSS glide, never a jump */
+.hg { --row: 24px; position: relative; column-gap: var(--sp-4); }
+.hg[data-bp="narrow"] { column-gap: var(--sp-3); }
+/* While Home's reads answer, each card waits in its box as a still card with its title (components/HomeWait.tsx) */
+.hg-wait .tile-body > .card { animation: none; }
+/* Cards glide only while arranging: on load and on return to Home, a saved layout is simply there */
+.tile { position: absolute; top: 0; left: 0; display: flex; }
+.hg.arranging { transition: height var(--t-base) var(--ease); }
+/* No inner scroll: a card is always as tall as its content, so the page scrolls, never the card */
+.tile-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-4); }
+/* A card holding more than its size scrolls inside, up and down and, for a long line, sideways. Its title stays
+   at the top while the rest moves under it. At either end the page takes over the same swipe (overscroll
+   chains), so a card never traps the page; a fade at the bottom edge shows there's more until the end is reached */
+.tile-body > :is(section, nav, .card):last-of-type { overflow-x: hidden; overflow-y: auto; overscroll-behavior: auto; scrollbar-width: thin; }
+/* Sideways scrolling belongs to a long line's own list (Coming up), never to the whole card, so a card's edges and dates stay put */
+.tile-body > .card > :is(.card-top, .card-head, .section-h, .card-h, .cal-head):first-child { position: sticky; top: calc(-1 * var(--pad-card, var(--sp-4))); left: 0; z-index: 2; background: var(--panel); }
+@supports (animation-timeline: scroll()) {
+  .tile-body > .card:last-of-type { animation: more-below linear both; animation-timeline: scroll(self block); }
+}
+.tile-body > :is(section, nav, .card):last-of-type { flex: 1 1 auto; }
+/* A card nobody has sized ends where its content ends, so its bottom inset matches its top; the grid's row step stays below it */
+.tile.fit .tile-body > :is(section, nav, .card):last-of-type { flex: 0 1 auto; }
+/* A card levelled with its row-mates fills the height they share */
+.tile.even .tile-body > :is(section, nav, .card):last-of-type { flex: 1 1 auto; }
+/* Measuring (HomeGrid.tsx): the body at the height its cards need, for one synchronous read */
+.tile-body.measuring { flex: none; width: 100%; height: max-content; align-self: flex-start; }
+.tile-body.measuring > * { flex: none; }
+.cpills { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.cpill { --k: var(--k-general); display: inline-grid; place-items: center; min-width: 1.8em; height: 1.8em; padding: 0 var(--sp-1); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); border-radius: var(--r-pill); background: color-mix(in srgb, var(--k) 12%, var(--panel)); color: var(--k); font: 600 var(--fs-xs) var(--mono); line-height: 1; white-space: nowrap; }
+/* Ink centering: a short label in a box is trimmed to its cap height, so flex or grid centering puts the
+   letters (not the font's line box, with its descender room) on the box's middle. Count pills sat 1px high */
+.ink-c { display: block; text-box: trim-both cap alphabetic; }
+/* The word a pill counts: read by a screen reader always, shown once the card's head has room (the calendar's
+   head is crowded, so its words wait for a wider card). Never a second line of head */
+.cw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@container tile (min-width: 22rem) {
+  .head-counts:not(.long) .cw { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+}
+@container tile (min-width: 36rem) {
+  .head-counts.long .cw { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+}
+.cpill.urgent { --k: var(--k-urgent); }
+.cpill.suggested { --k: var(--k-suggested); }
+.cpill.general { --k: var(--k-general); }
+/* In a card's header, after the title and on its line (HomeGrid draws them there) */
+.head-counts { cursor: default; }
+.head-counts .cpill { height: var(--sp-5); min-width: var(--sp-5); }
+.head-counts-at { display: contents; }
+/* Arrange mode: a hand to pick a card up; held, it lifts and closes the hand */
+.hg-bar { position: sticky; top: calc(var(--topbar, 64px) + var(--sp-2)); z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-2) 0; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--accent); border-radius: var(--r); background: var(--panel); font: var(--fs-sm) var(--mono); color: var(--accent); }
+.hg.arranging .tile { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hg.arranging .tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r); }
+.hg.holding, .hg.holding .tile { cursor: grabbing; }
+.tile-ghost.preset { border-style: solid; }
+.hg.arranging { background-image: linear-gradient(to right, var(--line) 1px, transparent 1px); background-size: calc((100% + var(--sp-4)) / 12) 100%; background-position: calc(-1 * var(--sp-4) / 2) 0; }
+.hg.arranging[data-bp="narrow"] { background-size: calc((100% + var(--sp-3)) / 4) 100%; background-position: calc(-1 * var(--sp-3) / 2) 0; }
+/* Resizing: the right edge, the bottom edge, and the corner */
+.tile-edge { position: absolute; z-index: 3; touch-action: none; }
+.tile-edge.e-w { top: var(--sp-5); bottom: 64px; right: -8px; width: 16px; cursor: ew-resize; }
+.tile-edge.e-h { left: var(--sp-5); right: 96px; bottom: -8px; height: 16px; cursor: ns-resize; }
+.tile-edge.e-wh { right: -10px; bottom: -10px; width: 28px; height: 28px; cursor: nwse-resize; }
+.tile-edge.e-wh::after { content: ""; position: absolute; right: 9px; bottom: 9px; width: 11px; height: 11px; border-right: 2.5px solid var(--accent); border-bottom: 2.5px solid var(--accent); border-bottom-right-radius: var(--sp-1); }
+.tile-edge:is(.e-w, .e-h)::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: var(--r-pill); background: var(--line-strong); }
+.tile-edge.e-w::after { width: 4px; height: 28px; }
+.tile-edge.e-h::after { width: 28px; height: 4px; }
+.tile-edge:hover::after { background: var(--accent); }
+/* A card's own bar, docked inside its bottom right: closed to a gear in a circle; the gear turns a full
+   counterclockwise turn as the bar eases open to the left, holding the preset sizes and hide */
+.tile-cfg { position: absolute; right: var(--sp-3); bottom: var(--sp-3); z-index: 4; display: flex; align-items: center; height: 40px; padding: var(--sp-0); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); box-shadow: var(--shadow-pop); cursor: default; }
+/* The bar opens to the measured width of its contents (HomeGrid.tsx) on the same clock and curve as the
+   gear's turn, so both start and finish together, opening and closing */
+.tile-cfg { --cfg-t: .8s; --cfg-ease: cubic-bezier(.45, 0, .2, 1); }
+.tile-cfg button:hover, .tile-cfg button:focus-visible { color: var(--accent); background: var(--accent-soft); }
+.tile-cfg .tile-gear { width: 34px; padding: 0; color: var(--accent); }
+.tile-cfg.open .tile-gear svg { rotate: -360deg; }
+/* Sizes, then hide, then the gear, divided by rules */
+.tile-sizes { display: flex; gap: var(--sp-0); padding: 0 var(--sp-1); border-right: 1px solid var(--line); }
+.tile-cfg-items .tile-hide { margin: 0 var(--sp-1); }
+.tile-cfg-items::after { content: ""; align-self: stretch; width: 1px; margin: var(--sp-1) var(--sp-0); background: var(--line); }
+/* Each size button draws its shape */
+.tile-sizes i { display: block; border: 1.5px solid currentColor; border-radius: var(--sp-0); }
+.tile-sizes button[aria-pressed="true"] { color: var(--accent); }
+.tile-sizes button[aria-pressed="true"] i { background: var(--accent-soft); }
+/* Card views by size */
+.big-count { display: grid; gap: var(--sp-1); margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+.big-count small { color: var(--text); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layer-bar { display: flex; gap: var(--sp-0); height: 10px; margin: var(--sp-1) 0 var(--sp-3); border-radius: var(--r-pill); overflow: hidden; background: var(--line); }
+:is(.layer-bar, .layer-keys) .lb-needs { background: var(--l1); }
+:is(.layer-bar, .layer-keys) .lb-execution { background: var(--l2); }
+:is(.layer-bar, .layer-keys) .lb-observation { background: var(--l3); }
+:is(.layer-bar, .layer-keys) .lb-next { background: var(--l4); }
+.layer-keys { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: 0; padding: 0; list-style: none; }
+.layer-keys a:hover { color: var(--accent); }
+/* A swatch, not a letter, ties each name to its part of the bar: phases are words outside the NEON view */
+.layer-keys .lk { width: var(--sp-2); height: var(--sp-2); border-radius: 50%; flex: none; }
+.quick.v-B { display: flex; align-items: center; gap: var(--sp-3); }
+.quick .q-g { margin: var(--sp-2) 0 var(--sp-1); font: var(--fs-xs) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.quick .q-t small { font-size: var(--fs-xs); color: var(--muted); }
+@media (max-width: 520px) {
+  .quick.v-B { flex-wrap: wrap; }
+}
+.layers.v-B .layers-body { display: flex; align-items: center; gap: var(--sp-4); }
+.layers.v-B .layer-bar { flex: 1; margin: 0; }
+.numbers .stats { border: 0; background: none; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tile[data-size="S"] .numbers .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Delivery: the same strip, read-only numbers in four cells (two by two inside its card) */
+.stats.delivery { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats.delivery small { font-size: var(--fs-xs); }
+.stats.delivery small.warn { color: var(--red); }
+.numbers .stats.delivery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Card content by the card's real width, whatever preset or hand-dragged size it has: each tile is a
+   container, and its lists, strips, and calendar lay out for the width they have. Height never changes a
+   layout; what doesn't fit scrolls inside the card */
+.tile-body { container: tile / inline-size; }
+/* Lists take as many columns as fit a readable line; the rule under the last row is clipped away */
+.tile :is(.updates, .feed, .glance ul, .todo) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); column-gap: var(--sp-6); align-content: start; overflow-y: clip; margin-bottom: -1px; }
+.tile :is(.updates, .feed, .glance ul, .todo) > li, .tile :is(.updates, .feed, .glance ul, .todo) > li:first-child { border-top: 0; box-shadow: 0 1px 0 var(--line); }
+.late .big-count span { display: inline-flex; align-items: baseline; gap: var(--sp-1); }
+/* Number strips: as many across as fit, never a lone cell stretched under a ruled row */
+.numbers .stats, .numbers .stats.delivery, .tile[data-size="S"] .numbers .stats { grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: var(--sp-2) 0; }
+.tile .keys { grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); }
+.tile .quick:not(.v-B) ul { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+/* Charts on Home: the weekly columns fit a card's height */
+.tile .chart .cols { height: 140px; }
+@media (prefers-reduced-motion: reduce) {
+  .vm-panel { animation: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vm-btn:hover .arr { translate: none; }
+}
+:root[data-motion="off"] .vm-panel { animation: none; }
+:root[data-motion="off"] .vm-btn:hover .arr { translate: none; }

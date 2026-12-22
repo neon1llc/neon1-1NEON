@@ -17,6 +17,9 @@ import { nestedIds } from "./viewState.ts";
 import { triageLine } from "./Triage.tsx";
 import { SORT_FIELD, nextSort, setDue } from "./layoutMath.ts";
 import { PROP_WORDS, type Prop, type WorkLayoutProps } from "./types.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 /** A cell's own select. An empty value is the choice that clears the field. On a touch screen the value shows as text at the row's size and the select (16px, so iPhone doesn't zoom) lies over it, clear */

@@ -4,11 +4,12 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { portalCss } from "./portal-css.ts";
 
 const src = join(__dirname, "..");
 const files = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? files(join(dir, n)) : [join(dir, n)]));
 const sources = files(src).filter((f) => /\.(css|tsx?)$/.test(f) && !/\.test\.tsx?$/.test(f));
-const app = readFileSync(join(__dirname, "app.css"), "utf8");
+const app = portalCss;
 
 /** The text of every `@media print { ... }` block in a stylesheet */
 function printBlocks(css: string) {

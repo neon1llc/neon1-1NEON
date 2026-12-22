@@ -18,6 +18,9 @@ export { toMarkdown };
 import { CallNotes, ItemRef, MakeTodo, MentionKeys, Mentions, type PageProject } from "./PageItems.tsx";
 import { Avatar } from "./ui.tsx";
 import { ProjectWait } from "./ProjectWait.tsx";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 /** The formats a touch screen can't type as shortcuts, as one row of icon buttons */

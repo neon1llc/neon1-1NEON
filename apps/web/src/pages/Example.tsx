@@ -18,6 +18,9 @@ import { fade } from "../lib/motion.ts";
 import { CARE, moneyOf, SCENARIO_IDS, SCENARIOS, scenarioOf, summaryOf, targetText, type Piece, type Scenario, type ScenarioId } from "../lib/scenarios.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import { Check } from "lucide-react";
+import "../styles/split/public-work.css";
+import "../styles/split/public.css";
+import "../styles/split/home-public-work.css";
 
 
 // One card: a title, its lines, an optional list, and an optional piece of work

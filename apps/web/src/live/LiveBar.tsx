@@ -14,6 +14,9 @@ import { SHORTS } from "./shorts.ts";
 import { FULL_LENGTH, PROJECT } from "./where.ts";
 import "./live.css";
 import { Arr } from "../components/ui.tsx";
+import "../styles/split/public-work.css";
+import "../styles/split/public.css";
+import "../styles/split/home-public-work.css";
 
 
 // Typing in a field, or a focused control that already answers Space, keeps its own keys

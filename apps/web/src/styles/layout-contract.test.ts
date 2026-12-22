@@ -4,8 +4,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { portalCss } from "./portal-css.ts";
 
-const css = readFileSync(join(__dirname, "app.css"), "utf8");
+const css = portalCss;
 const sentinel = readFileSync(join(__dirname, "sentinel.css"), "utf8");
 
 describe("type and spacing scales", () => {

@@ -1,0 +1,142 @@
+/* apps/web/src/styles/split/settings.css - Rules only the settings pages use, split from app.css so sign-in and the frame don't wait for them. */
+
+.stage .ctl { grid-area: ctl; display: flex; gap: var(--sp-1); align-items: center; }
+@media (max-width: 760px) {
+  .stage .ctl { justify-content: flex-end; }
+}
+/* Where the organization is, with its Change button kept on the same line; the form takes the full line */
+.where-line { display: grid; grid-template-columns: minmax(0, auto) auto; justify-content: start; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.where-line > form { grid-column: 1 / -1; }
+.notify-table .notify-hit { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.notify-table .notify-hit:has(input:disabled) { cursor: not-allowed; }
+.profile-section { --card-gap: var(--sp-3); display: grid; gap: var(--card-gap); align-content: start; }
+@media (pointer: coarse) {
+  .notify-table .notify-hit { min-width: var(--hit); min-height: var(--hit); }
+}
+/* Text messages: apart from email so nothing in it starts ticked; kinds wrap two across */
+.notify-phone { max-width: calc(var(--sp-7) * 8); }
+.notify-texts-title { padding: 0; margin: 0; font-weight: normal; font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+/* Contact: one row per way to reach neon1 */
+.contact-ways { max-width: 640px; }
+.way .way-ico { color: var(--accent); }
+.way .way-n { font-weight: 600; }
+.way .way-d { min-width: 0; justify-self: end; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; text-align: right; }
+/* The week: a line worked out in Eastern time, then a row a day with its hours on a 24-hour track */
+.when-line { margin: 0 0 var(--sp-3); font-weight: 600; color: var(--muted); }
+/* Two columns for the pages that were one narrow column (profile, Settings, Contact). The columns shrink with the window,
+   which keeps their cards comfortable down to about two phone widths; below that it is one column, as on a phone */
+.cols2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4) var(--sp-5); align-items: start; }
+.cols2 .stack { display: grid; gap: var(--sp-4); align-content: start; }
+.cols2 .stack > h2 { margin: 0; }
+@media (max-width: 760px) {
+  .cols2 { grid-template-columns: minmax(0, 1fr); }
+}
+.settings-main { display: grid; gap: var(--sp-4); min-width: 0; }
+.settings-nav { position: sticky; top: calc(var(--topbar-h, 4rem) + var(--sp-4)); display: grid; gap: var(--sp-1); }
+.settings-rows { --card-gap: var(--sp-3); display: grid; gap: var(--card-gap); }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.settings-row + .settings-row { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.settings-main [id] { scroll-margin-top: calc(var(--topbar-h, 4rem) + var(--sp-4)); }
+@media (max-width: 760px) {
+  .settings-nav { position: static; display: flex; overflow-x: auto; gap: var(--sp-1); margin: 0 calc(-1 * var(--sp-3)); padding: 0 var(--sp-3); scrollbar-width: none; }
+}
+@media not all and (min-width: 1200px) {
+  .settings-main .cols2 { grid-template-columns: minmax(0, 1fr); }
+}
+/* Settings, Workflows: one folded section (name, then the default in a quiet line); inside, the scheme (which
+   projects use which), a tab per workflow, and the open one's lanes under their phase names */
+.flow-fold { margin-top: var(--sp-5); }
+.flow-fold > summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); width: fit-content; max-width: 100%; list-style: none; cursor: pointer; --fold-arrow: var(--accent); }
+.flow-fold > summary::-webkit-details-marker { display: none; }
+.flow-fold > summary .section-h { margin: 0; }
+.flow-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--sp-1); }
+.flow-scheme { display: flex; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); align-items: flex-start; margin: var(--sp-3) 0; }
+.flow-scheme summary { cursor: pointer; font-size: var(--fs-sm); color: var(--muted); min-height: 26px; }
+.flow-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-2); }
+.flow-scheme details { flex: 1 1 320px; }
+.flow-tabs { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: var(--sp-4) 0 var(--sp-2); }
+.flow-tablist { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.flow-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-bottom: var(--sp-2); }
+.flow-head input { max-width: 280px; }
+.flow-lanes { border-top: 0; }
+.flow-phase { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: var(--sp-4) 0 0; padding-bottom: var(--sp-1); border-bottom: 1px solid var(--line); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.flow-lanes .stage .ctl { flex-wrap: wrap; justify-content: flex-end; }
+.stage.head + section > .flow-phase { margin-top: var(--sp-2); }
+@media (max-width: 760px) {
+  .stage.read .ctl { display: none; }
+}
+.flow-when { margin: 0 0 var(--sp-2); max-width: 70ch; font-size: var(--fs-sm); }
+.flow-copy { display: grid; gap: var(--sp-3); max-width: 640px; margin: var(--sp-2) 0 var(--sp-4); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
+.flow-copy fieldset { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; border: 0; }
+.flow-copy legend { padding: 0; margin-bottom: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+/* Settings, Blueprints: the open workflow's project types, one row each; a row opens its blueprint under itself */
+.bp-flow { display: inline-flex; align-items: center; gap: var(--sp-2); margin: var(--sp-2) 0; font-size: var(--fs-sm); color: var(--muted); }
+.bp-flow select { width: auto; }
+.bp-list { border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); margin-bottom: var(--sp-3); }
+.bp-row + .bp-row { border-top: 1px solid var(--line); }
+.bp-head { display: flex; align-items: center; gap: var(--sp-3); width: 100%; min-height: var(--hit); padding: var(--sp-2) var(--sp-4); border: 0; background: none; color: inherit; font: inherit; font-size: var(--fs-sm); text-align: start; cursor: pointer; }
+/* The name wraps before its link state is cut; a long template name ends in an ellipsis */
+.bp-head > b { min-width: 0; }
+.bp-head > span { flex: none; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bp-head > span svg { vertical-align: middle; }
+.bp-head .bp-own { color: var(--accent); }
+.bp-head .arr { margin-inline-start: auto; flex: none; color: var(--accent); transition: transform var(--t-open) var(--ease-open); }
+.bp-head[aria-expanded="true"] .arr { transform: rotate(-90deg); }
+.bp-head:hover { background: var(--accent-soft); }
+.bp-row:first-child .bp-head { border-radius: var(--r) var(--r) 0 0; }
+.bp-row:last-child:not(.open) .bp-head { border-radius: 0 0 var(--r) var(--r); }
+.bp-row > .map-open { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0 0 var(--r) var(--r); background: none; }
+@media (prefers-reduced-motion: reduce) {
+  .bp-head .arr { transition: none; }
+}
+:root[data-motion="off"] .bp-head .arr { transition: none; }
+/* Save and Undo hold to the window's foot while changes wait. On a phone they sit above the tab bar, on Neo's
+   launcher's line, and the words give way to it: the two buttons are the cue */
+.flow-save { margin-top: var(--sp-3); align-items: center; }
+.flow-save.dirty { position: sticky; bottom: var(--sp-3); z-index: 5; width: fit-content; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--lift-2); }
+@media (max-width: 640px) {
+  .flow-save.dirty { bottom: calc(var(--top-h) + env(safe-area-inset-bottom) + var(--sp-3)); }
+}
+@media (max-width: 640px) {
+  .flow-save.dirty > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+.map-spare { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.map-open { margin: var(--sp-3) 0; padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
+.map-to { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+.map-to select { width: auto; }
+.map-lane { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
+.map-lane-name { font-weight: 600; }
+.map-lane textarea { min-height: var(--ctl-h); resize: none; field-sizing: content; }
+@media (max-width: 760px) {
+  .map-lane { grid-template-columns: minmax(0, 1fr); }
+}
+/* A blueprint's starters under each lane */
+.bp-starters { grid-column: 1 / -1; display: grid; gap: var(--sp-1); justify-items: start; padding-inline-start: var(--sp-3); border-inline-start: 2px solid var(--line); }
+.bp-starter { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; width: 100%; }
+.bp-read { margin: 0; }
+@media (max-width: 760px) {
+  .bp-starter { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 760px) {
+  .bp-starter input { grid-column: 1 / -1; grid-row: 1; }
+}
+.bp-people { display: grid; gap: var(--sp-2); justify-items: start; margin-bottom: var(--sp-3); }
+.bp-person { display: grid; grid-template-columns: minmax(0, 220px) 160px auto; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); }
+.bp-people > select { width: auto; }
+@media (max-width: 760px) {
+  .bp-person { grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (max-width: 760px) {
+  .bp-person > span { grid-column: 1 / -1; }
+}
+.setting-row { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); }
+.timer-list { display: grid; gap: 0; margin: 0 0 var(--sp-3); }
+.timer-list > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--soft); }
+.timer-list dd { display: grid; justify-items: end; margin: 0; text-align: end; }
+.all-settings :is(.card, form) { justify-items: stretch; }
+.all-settings .field { width: 100%; }
+.all-settings .field { display: grid; gap: var(--sp-1); }
+.all-settings .field > span { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.all-settings .field :is(textarea, input) { width: 100%; }
+.all-settings .field input[type="datetime-local"] { max-width: 280px; }
+.all-settings .actions { display: flex; gap: var(--sp-2); }

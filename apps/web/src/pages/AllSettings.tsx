@@ -14,6 +14,7 @@ import { ago, useAsk, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
+import "../styles/split/settings.css";
 
 
 // Platform settings: any pause, sign-up state, and the timers

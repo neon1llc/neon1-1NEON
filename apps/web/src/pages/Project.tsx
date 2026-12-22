@@ -35,6 +35,9 @@ import { partitionProjectItems } from "../lib/projectRows.ts";
 import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
 import { Act } from "../components/Act.tsx";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // Plan loads when its view opens

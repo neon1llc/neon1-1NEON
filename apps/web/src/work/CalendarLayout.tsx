@@ -16,6 +16,9 @@ import { DateMenu, useOptimistic } from "./cards.tsx";
 import { addDays, addMonths, agendaDays, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, weekLanes, type WeekSlot } from "./layoutMath.ts";
 import { DoneFold } from "./DoneFold.tsx";
 import type { WorkLayoutProps } from "./types.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // What a dragged item carries: which item, and the day it was picked up from

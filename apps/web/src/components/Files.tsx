@@ -19,6 +19,9 @@ import { Act, Acts } from "./Act.tsx";
 import { RowMenu } from "./RowMenu.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { useWrite } from "./write-context.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // Where an upload is filed: nothing is organization level, a project alone is project level, and a layer

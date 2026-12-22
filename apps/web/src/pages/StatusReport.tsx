@@ -14,6 +14,9 @@ import { budgetLine, downloadStatusReportDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
 import { daysFrom, distance, statusClosing, waitingCount } from "../lib/reportText.ts";
 import { statusReport } from "../lib/statusReport.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 /** One project's printable status, from the same read endpoints as its project page */

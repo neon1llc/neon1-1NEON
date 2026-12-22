@@ -1,0 +1,588 @@
+/* apps/web/src/styles/split/work.css - Rules only the work pages use, split from app.css so sign-in and the frame don't wait for them. */
+
+.page-text:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.project-status .fact-control { margin-inline-end: calc(-1 * var(--sp-3) - 1px); border-color: transparent; background-color: transparent; text-align: end; }
+/* no box at rest, so its words end where the other facts end */
+.project-status .fact-date { position: relative; display: flex; min-width: 0; }
+.project-status .fact-date.is-empty input::-webkit-datetime-edit, .project-status .fact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
+.project-status .fact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
+.project-status .fact-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; color: var(--muted); font: var(--fs-ui) var(--sans); pointer-events: none; }
+.project-status .fact-date:has(input:focus) .fact-none { display: none; }
+/* The picker's own icon gives way to the words; a press there still opens it */
+.project-status .fact-date:has(.fact-none):not(:focus-within) input::-webkit-calendar-picker-indicator { opacity: 0; }
+.project-status .fact-control:is(:active, :focus) { border-color: var(--accent); background-color: var(--panel); }
+@media (pointer: coarse) {
+  .project-status .fact-control { min-height: var(--hit); }
+}
+.rows-people { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-4); }
+.avs { display: inline-flex; }
+:is(.board, .wk-bd).panning { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.board-in { --board-col: minmax(calc(var(--sp-7) * 4.25), 1fr); display: grid; grid-auto-flow: column; grid-template-rows: auto auto 1fr; gap: var(--sp-3); align-items: stretch; }
+/* Moving a card (Board.tsx): held, it lifts and follows the pointer; the slot it will land in is a solid
+   outline, as on Home. A press on its name never opens the phone's link preview */
+.pcard.movable { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.pcard.movable a.name { -webkit-touch-callout: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pcard-slot { animation: none; }
+}
+:root[data-motion="off"] .pcard-slot { animation: none; }
+/* The actions sit along the bottom of every card, level across the row whatever each card says */
+.option-acts { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: auto; padding-top: var(--sp-3); }
+.options > article.option > .option-terms { grid-row: 2; }
+.options > article.option > .option-acts { grid-row: 4; margin-top: 0; }
+.options > article.option > .option-story { grid-row: 5; }
+/* A decision a later approval replaced: still readable as agreed, visibly not the current one */
+.decision.superseded { border-left-color: var(--line-strong); background: transparent; }
+.metric .val { font: 600 var(--fs-xl) var(--mono); color: var(--accent); }
+.drop-strip.over, .drop-strip:has(.drop-pick:hover) { border-color: var(--accent); background: var(--accent-soft); }
+.drop-pick:disabled { cursor: progress; }
+.drop-into { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); min-width: 0; color: var(--muted); font-size: var(--fs-ui); }
+@media (pointer: coarse) {
+  .drop-pick { flex: none; padding: var(--sp-1) var(--ctl-px); border: 1px solid var(--accent); border-radius: var(--r-sm); font: 500 var(--fs-sm) var(--mono); }
+}
+/* A file's kind, from its name, in one width so the names start level (the rows' lead column) */
+.file-kind { display: inline-grid; place-items: center; width: var(--sp-7); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--sp-1); color: var(--muted); font: 600 var(--fs-xs) var(--mono); letter-spacing: .04em; }
+.chips { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-bottom: var(--sp-3); }
+/* File and Actions headings over the rows, on the same columns */
+.files-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); padding: var(--sp-2) var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
+/* An action's dialog (components/MemberActs.tsx): who it's for, what happens, its choices, then the buttons */
+.act-dlg .dlg { display: grid; gap: var(--sp-3); }
+.act-dlg .dlg > .card-top:first-child { margin-bottom: var(--sp-1); }
+.act-who { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.act-facts { margin: 0; padding-left: var(--sp-5); display: grid; gap: var(--sp-1); font-size: var(--fs-sm); }
+/* A closed project's handover: label and line pairs, the label above its line on a phone */
+.next-step .handover-list { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); margin: var(--sp-1) 0 var(--sp-1); }
+.next-step .handover-list dt { font-weight: 600; }
+.next-step .handover-list dd { margin: 0; }
+@media (max-width: 520px) {
+  .next-step .handover-list { grid-template-columns: 1fr; gap: var(--sp-0); }
+}
+@media (max-width: 520px) {
+  .next-step .handover-list dd { margin-bottom: var(--sp-1); }
+}
+.people-edit { display: grid; gap: var(--sp-2); margin: var(--sp-3) 0 var(--sp-4); }
+.pe-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: var(--sp-2); align-items: center; }
+@media (max-width: 520px) {
+  .pe-row { grid-template-columns: 1fr auto; }
+}
+@media (max-width: 520px) {
+  .pe-row select { grid-column: 1 / -1; grid-row: 2; }
+}
+/* level with the button that ends its row */
+.pe-limit { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); color: var(--muted); }
+/* A column and a bit of the next, of the width the board really has: the icon rail takes some of the screen's */
+@media (max-width: 640px) {
+  .board-in { --board-col: calc(var(--board-w, 100vw) * .82); }
+}
+/* A message's ... menu sits in the card's top right corner, so it is in one place whatever the words do */
+.stream .s-body:has(> .s-head > .row-menu) { position: relative; }
+@media (pointer: coarse) {
+  .s-head > .row-menu { top: 0; right: 0; }
+}
+/* level with the name */
+.s-head:has(> .row-menu) { padding-inline-end: var(--ctl-h-sm); }
+.title-input:hover, .title-input:focus { border-color: var(--line-strong); background: var(--panel); }
+/* An option's ratings: one titled group spanning the row, three across at every width */
+.props fieldset.ratings { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-0) 0 0; padding: var(--sp-2) var(--sp-3) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+@media (max-width: 520px) {
+  .props fieldset.ratings { gap: var(--sp-1); padding: var(--sp-2); }
+}
+/* The item panel's facts (Linear's issue page): a name in a fixed column, the value beside it, one row a fact in one column. The field is the real
+   select or date input with no border or fill at rest; the ordinary border shows on hover and focus. Written under .panel-facts so the dialog's
+   own label rule (block, small mono, a margin below) does not stack the name over the value */
+.panel-facts { --fact-k: calc(var(--sp-7) + var(--sp-6) + var(--sp-2)); display: grid; grid-template-columns: minmax(0, 1fr); }
+.panel-facts .pfact { display: grid; grid-template-columns: var(--fact-k) minmax(0, 1fr); align-items: center; gap: 0; margin: 0; min-height: var(--ctl-h); min-width: 0; font: var(--fs-ui) var(--sans); color: var(--text); }
+.panel-facts .pfact-k { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.panel-facts .pfact-v { position: relative; display: flex; align-items: center; gap: var(--sp-1); min-width: 0; }
+.panel-facts .pfact-mark { flex: none; color: var(--muted); }
+.panel-facts .pfact-t { min-width: 0; overflow-wrap: anywhere; }
+/* Room for the arrow, a step instead of the base formula */
+.panel-facts select { padding-inline: var(--sp-2) var(--sp-6); }
+.panel-facts .pfact-date.is-empty input::-webkit-datetime-edit, .panel-facts .pfact-date.is-empty input::-webkit-date-and-time-value { opacity: 0; }
+.panel-facts .pfact-date.is-empty input:focus::-webkit-datetime-edit { opacity: 1; }
+.panel-facts .pfact-none { position: absolute; inset: 0 0 0 1px; display: flex; align-items: center; padding-inline: var(--sp-2); font: var(--fs-ui) var(--sans); pointer-events: none; }
+.panel-facts .pfact-v:has(input:focus) .pfact-none { display: none; }
+.title-input { resize: none; min-height: 0; line-height: 1.35; }
+.reading-add { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .page-head .board-how .switch { flex: 1; }
+}
+.zoom select { font-variant-numeric: tabular-nums; }
+.filters .chips { display: flex; gap: var(--sp-1); flex-wrap: wrap; }
+.filter-field .icon-act { position: absolute; inset-inline-end: 0; }
+.chip.filter-search { padding: 0; width: var(--ctl-h); }
+@media (prefers-reduced-motion: reduce) {
+  .filter-field { animation: none; }
+}
+:root[data-motion="off"] .filter-field { animation: none; }
+/* The project's link stretches over its whole row, so the row opens it anywhere; the menu sits above it */
+.ptr-link { color: inherit; text-decoration: none; }
+.ptr-link::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.ptr-link:focus-visible { outline: none; }
+.ptr-more { position: relative; z-index: 1; }
+@media (max-width: 640px) {
+  .ptr > .ptr-more { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 640px) {
+  .filters::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 640px) {
+  .filters.more-r { mask-image: linear-gradient(to right, #000 calc(100% - var(--sp-6)), transparent); }
+}
+@media (max-width: 640px) {
+  .filters.more-l { mask-image: linear-gradient(to left, #000 calc(100% - var(--sp-6)), transparent); }
+}
+@media (max-width: 640px) {
+  .filters.more-l.more-r { mask-image: linear-gradient(to right, transparent, #000 var(--sp-6) calc(100% - var(--sp-6)), transparent); }
+}
+.pp-who { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--sp-3); align-items: center; min-width: 0; }
+.pp-id { display: contents; }
+.pp-who > .av { grid-column: 1; grid-row: 1; }
+.pp-name { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0) var(--sp-2); min-width: 0; }
+.pp-name .t { overflow-wrap: anywhere; }
+.pp-contact { display: grid; min-width: 0; }
+.pp-contact .mono { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .ptable.people .pp-who { display: contents; }
+}
+/* A status too wide for the name's column takes its own line under it */
+@media (max-width: 640px) {
+  .ptable.people .pp-name { display: contents; }
+}
+@media (max-width: 640px) {
+  .ptable.people .pp-name > .t { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 640px) {
+  .ptable.people .pp-name > .tag { grid-column: 2 / -1; justify-self: start; }
+}
+@media (max-width: 640px) {
+  .ptable.people .pp-contact, .ptable.people .pp-id > .s { grid-column: 2 / -1; grid-row: auto; }
+}
+@media (max-width: 640px) {
+  .ptable.people .pp-contact { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); }
+}
+@media (max-width: 640px) {
+  .ptable.people .pp-role { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 640px) {
+  .ptable.people .ptr > .ptr-more { grid-column: 4; grid-row: 1; }
+}
+@container (max-width: 280px) {
+  .ptable.people .pp-role { grid-column: 2 / -1; grid-row: auto; justify-self: start; margin-top: var(--sp-1); }
+}
+.tl-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: var(--sp-0) 0 var(--sp-2); }
+.tl-key { display: inline-block; width: 18px; height: 8px; border-radius: var(--r-pill); }
+/* The project's link stretches over the whole row, bars included; the menu sits above it */
+.tl-link { color: inherit; text-decoration: none; }
+.tl-link::after { content: ""; position: absolute; inset: 0; z-index: 3; }
+.tl-link:focus-visible { outline: none; }
+.tl-more { position: relative; z-index: 4; }
+.tl-rows .tl-row:first-child { border-top: 0; }
+.tl-name { display: grid; gap: var(--sp-0); font-size: var(--fs-ui); min-width: 0; }
+.tl-sub { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.tl-track { position: relative; height: 26px; }
+.tl-tick { position: absolute; top: -10px; bottom: -10px; width: 0; border-left: 1px solid var(--line); }
+.tl-month { position: absolute; top: 4px; transform: translateX(-50%); font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
+.tl-month.today { top: -12px; color: var(--accent); font-weight: 700; }
+/* Started before the range shown: square at the left edge, as if it runs on off the page */
+.tl-bar.cut { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+/* The date on a bar takes the layer greens' own ink, which holds 4.5:1 on --l2 in every look (white did not on Matrix dark) */
+.tl-date { padding: 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); color: var(--badge-ink); white-space: nowrap; }
+@container (max-width: 4.5rem) {
+  .tl-date { position: absolute; right: 100%; padding: 0 var(--sp-1) 0 0; color: var(--muted); font-weight: 400; }
+}
+@container (max-width: 4.5rem) {
+  .tl-bar.first > .tl-date { right: auto; left: 100%; padding: 0 0 0 var(--sp-1); }
+}
+@media (max-width: 640px) {
+  .tl-row .tl-track { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (max-width: 640px) {
+  .tl-more { grid-column: 2; grid-row: 1; }
+}
+@media (max-width: 640px) {
+  .tl-row.head .tl-track { margin-top: var(--sp-3); }
+}
+@media (max-width: 640px) {
+  .tl-month:not(.today):nth-child(even) { visibility: hidden; }
+}
+/* --- Guided input: hints, one-tap starters, the request sentence, and in-place answers --- */
+.add-row { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); justify-items: start; }
+/* Requirement priority on each row: must stands out, nice to have recedes */
+.tag.prio-must { color: var(--accent); border-color: var(--accent); }
+.tag.prio-could { opacity: .7; }
+.need-h { display: flex; justify-content: space-between; width: 100%; padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.chip-input { width: 160px; min-height: var(--ctl-h-sm); padding: var(--sp-0) var(--sp-3); border-radius: var(--r-pill); font: var(--fs-xs) var(--mono); }
+/* The part that changes gets its own layer; it's clipped to its own box, so it slides out under the menu side */
+.slide-stage { view-transition-name: stage; }
+/* --- Rows that mix fields, chips, selects, and checks: every control on one centered line, one height --- */
+.filters .chips, .add-row .chips, .line .chips { margin: 0; }
+.filters .chip { padding: 0 var(--sp-3); }
+/* --- Option comparison basis (2026-11-10) ---
+   One-time and recurring charges on their own lines, then whose scores these are; the rubric sits
+   once under the cards */
+.cost-split { display: grid; gap: var(--sp-0); margin: 0 0 var(--sp-2); }
+.cost-split dt { flex: none; width: 76px; font: var(--fs-xs) var(--mono); color: var(--muted); padding-top: var(--sp-0); }
+.assess-h { margin: var(--sp-1) 0 var(--sp-0); font: var(--fs-xs) var(--mono); letter-spacing: .04em; color: var(--muted); }
+.assess-rubric { margin: var(--sp-2) 0 0; max-width: 72ch; }
+.rev-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-0) var(--sp-2); }
+.opt-code { font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); }
+/* A change of decision, said before it is signed: what it replaces and what happens to the money */
+.change-box { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--sp-2); padding: var(--sp-2) var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-ui); }
+.accepted-quote { display: block; color: var(--muted); }
+/* How a price adds up: closed to one line on an option card, open in the approval */
+.option-why { margin: 0 0 var(--sp-2); }
+/* --- A row's quiet "more" menu (components/RowMenu.tsx) ---
+   Faint dots at the row's end, full strength when the row is hovered or the menu has focus; on a touch
+   screen a little stronger, since there's no hover. The list is a popover that RowMenu.tsx places under the dots, or
+   over them near the window's end, so no table or board cuts it off */
+.row-menu { position: relative; display: flex; justify-content: flex-end; }
+.affix-after { right: 12px; }
+/* An option's history: a quiet fold under the card, each moment with its time and a colored mark */
+.option-story { margin-top: var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-1); }
+.option-story.n1-more > summary { width: auto; }
+.md-opt { border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-3); }
+.md-opt h3 { font-size: var(--fs-md); margin: 0 0 var(--sp-2); display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.md-pick { display: flex !important; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-0) !important; font: var(--fs-xs) var(--mono) !important; color: var(--text) !important; }
+.md-line { margin: 0; font-size: var(--fs-ui); line-height: 1.55; overflow-wrap: anywhere; }
+.md-line del { color: var(--red); text-decoration-thickness: 1.5px; }
+.md-line ins { text-decoration: none; background: var(--accent-soft); color: var(--text); border-radius: var(--sp-0); padding: 0 var(--sp-0); }
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="device"] .tag.prio-must { border-color: var(--line-strong); }
+}
+:root[data-theme="matrix"] .tag.prio-must { border-color: var(--line-strong); }
+/* The unsaved note and the marks beside a choice that is only shown, not kept: the page's ink at a heavier weight, nothing new */
+.unsaved { color: var(--text); font-weight: 600; margin: var(--sp-1) 0 0; }
+.actions .unsaved { margin: 0; }
+.project-acts { margin-top: var(--sp-5); }
+.ready-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.ready-steps summary::-webkit-details-marker { display: none; }
+.ready-steps summary::after { font-size: var(--arr-fs-sm, var(--fs-md)); color: var(--accent); }
+.ready-parts { list-style: none; margin: var(--sp-2) 0 0 var(--sp-6); padding: 0; display: grid; gap: var(--sp-2); }
+.ready-parts .act-slot { align-self: center; }
+.ready-parts li > .tick { margin-top: calc((1lh - 16px) / 2); }
+.ready-part { font-weight: 600; }
+.ready-parts li.done .ready-part { color: var(--muted); font-weight: 400; }
+/* The part's name stands on its own line, then what to add, then what it feeds, as in a checklist's title and notes */
+.ready-ask, .ready-carries { display: block; }
+@media (pointer: coarse) {
+  .chip.filter-search { width: var(--hit); }
+}
+@media (pointer: coarse) {
+  .page-text ul[data-type="taskList"] li > label::after { left: 50%; translate: -50% -50%; }
+}
+@media (pointer: coarse) {
+  .wk-card .item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: 100%; height: max(100%, var(--hit)); translate: 0 -50%; }
+}
+@media (min-width: 1200px) and (hover: hover) and (pointer: fine) {
+  .kinds-cols:has(> :nth-child(2)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); align-items: start; }
+}
+.contract-form { margin-top: var(--sp-3); }
+/* New project (NewProject.tsx), after Linear's and Plane's create dialogs: a title-sized name, a summary, and one
+   row of property buttons whose menus hold the choices */
+.form.cp { max-width: 44rem; display: grid; gap: var(--sp-3); }
+.cp-props { position: relative; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-top: var(--sp-2); }
+@media (max-width: 640px) {
+  .cp-props .wk-pop-wrap { position: static; }
+}
+.cp-prop-v { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.cp-pop.wide .wk-pop { width: min(calc(var(--sp-7) * 9), calc(100vw - var(--sp-5) * 2)); max-width: none; }
+.cp-opt-name { display: inline-flex; align-items: center; gap: var(--sp-2); font: 600 var(--fs-sm) var(--sans); color: var(--text); }
+.cp-opt-line, .cp-lanes { font: var(--fs-xs) var(--sans); color: var(--muted); line-height: 1.4; }
+.cp-lanes { display: grid; gap: var(--sp-0); }
+.cp-phase b { font-weight: 600; color: var(--text); }
+.cp-opt-on { position: absolute; inset-inline-end: var(--sp-2); top: var(--sp-2); color: var(--accent); }
+.cp-acts { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-2); }
+.page-doc { display: grid; gap: var(--sp-2); align-content: start; position: relative; }
+.page-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0); position: sticky; top: calc(-1 * var(--sp-5)); z-index: 1; background: var(--panel); padding: var(--sp-1) 0; border-bottom: 1px solid var(--line); }
+.page-text { min-height: 40vh; outline: none; font-size: var(--fs-base); line-height: 1.6; color: var(--text); padding: var(--sp-2) 0 var(--sp-6); overflow-wrap: anywhere; }
+.page-text > * + * { margin-top: var(--sp-2); }
+.page-text h1, .page-text h2 { font-size: var(--fs-xl); margin-top: var(--sp-5); }
+.page-text h3 { font-size: var(--fs-lg); margin-top: var(--sp-4); }
+.page-text p { margin: 0; }
+.page-text blockquote { margin: 0; padding-left: var(--sp-3); border-left: 3px solid var(--line); color: var(--muted); }
+.page-text code { font-family: var(--mono); font-size: var(--fs-sm); background: var(--accent-soft); padding: 0 var(--sp-1); border-radius: var(--sp-1); }
+.page-text ul[data-type="taskList"] { list-style: none; padding-left: var(--sp-1); }
+.page-text ul[data-type="taskList"] li { display: flex; gap: var(--sp-2); align-items: flex-start; }
+/* The box is a 24px target inside the editor, level with the first line */
+.page-text ul[data-type="taskList"] li > label { display: inline-flex; align-items: center; flex: none; height: 1lh; font: inherit; }
+.page-text ul[data-type="taskList"] li > label > input { width: 24px; height: 24px; }
+.page-text ul[data-type="taskList"] li[data-checked="true"] > div { color: var(--muted); text-decoration: line-through; }
+/* An item named in a page (components/PageItems.tsx): a quiet chip in the line, its status as the icon,
+   like Linear's issue mentions; done items read struck, as checked to-dos do */
+.page-item { display: inline; }
+.page-item-open { display: inline-flex; align-items: center; gap: var(--sp-1); max-width: 100%; padding: 0 var(--sp-1); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); color: var(--accent); font: inherit; line-height: inherit; text-align: left; vertical-align: baseline; cursor: pointer; overflow-wrap: anywhere; }
+.page-item-open > svg { flex: none; }
+.page-item-open:hover, .page-item-open:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.page-item.gone { color: var(--muted); text-decoration: line-through; }
+/* A checklist line that holds a chip: the chip is the one state, so the line's own box steps aside and its
+   check never strikes the line */
+.page-text ul[data-type="taskList"] li:has(> div > p .page-item) > label { visibility: hidden; }
+.page-text ul[data-type="taskList"] li[data-checked="true"]:has(> div > p .page-item) > div { color: inherit; text-decoration: none; }
+/* The page's opening lines on a project's Overview (components/PageBrief.tsx) */
+.page-brief { --card-gap: var(--sp-2); display: grid; gap: var(--card-gap); }
+/* The items a "#" finds, under the "#" (Linear's and Plane's mention menus) */
+.page-brief p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+/* A link standing on its own line under a list or card: a 24px target, 44px on touch */
+.tap-link { display: inline-flex; align-items: center; min-height: 24px; }
+@media (pointer: coarse) {
+  .tap-link { min-width: var(--hit); min-height: var(--hit); }
+}
+.page-mentions { position: absolute; z-index: 2; width: min(280px, 100%); max-height: 50vh; overflow-y: auto; margin: 0; padding: var(--sp-1); list-style: none; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); box-shadow: var(--shadow-pop); }
+.page-mentions.up { transform: translateY(-100%); }
+.page-mentions li.on, .page-mentions li[role="option"]:hover { background: var(--accent-soft); color: var(--accent); }
+.page-mentions li[role="presentation"] { display: block; cursor: default; }
+.page-text .ProseMirror-selectednode .page-item-open { outline: 2px solid var(--focus); outline-offset: 1px; }
+.page-text p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
+/* The stage in the meta line: a quiet control that lists every stage */
+.proj-meta { margin: 0; display: flex; align-items: center; gap: var(--sp-1); flex-wrap: wrap; }
+.lens-updates .say-acts { display: flex; gap: var(--sp-2); justify-content: flex-end; align-items: center; flex-wrap: wrap; }
+.lens-updates .say-acts select { width: auto; }
+@media (max-width: 640px) {
+  .lens-updates .say-acts { justify-content: flex-start; }
+}
+.stream .s-head { margin: 0; display: flex; align-items: baseline; gap: var(--sp-2); }
+.s-words { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1); min-width: 0; }
+@media (pointer: coarse) {
+  .stream .s-head { align-items: flex-start; }
+}
+@media (pointer: coarse) {
+  .stream .s-head > .act-slot { margin-block: 0; align-self: flex-start; }
+}
+@media (pointer: coarse) {
+  .s-words:has(+ .act-slot) { padding-block: calc((var(--hit) - 1lh) / 2); }
+}
+@media (pointer: coarse) {
+  .s-words { align-items: center; }
+}
+@media (pointer: coarse) {
+  .s-words > a { position: relative; }
+}
+@media (pointer: coarse) {
+  .s-words > a::after { content: ""; position: absolute; inset: calc((1lh - var(--hit)) / 2) 0; }
+}
+.stream .s-body .pre { margin: var(--sp-1) 0 0; }
+.stream .s-message .s-body, .stream .s-update .s-body { padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
+.stream .s-event { grid-template-columns: minmax(0, 1fr) auto; padding-left: calc(28px + var(--sp-3)); color: var(--muted); font-size: var(--fs-sm); }
+.stream .s-event b { color: var(--text); font-weight: 600; }
+.stream .s-fold { display: block; }
+.stream .s-fold summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; cursor: pointer; }
+.stream .s-fold > details > .stream { margin-top: var(--sp-2); gap: var(--sp-2); }
+.stream .s-fold > details > .stream > .s-event { padding-left: 0; }
+/* The project page reads as a document: one card at a reading measure */
+.lens-page { margin-top: var(--sp-3); max-width: 760px; padding: var(--sp-3) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+@media (max-width: 640px) {
+  .lens-page { padding: var(--sp-3); }
+}
+.lens-page .page-bar { top: var(--chrome-top, 0); }
+.project-wait { display: grid; gap: var(--sp-3); align-content: start; min-height: calc(var(--sp-7) * 4); margin-top: var(--sp-3); padding: var(--sp-4) var(--sp-5); border: 1px solid var(--line); border-radius: var(--r); background: color-mix(in srgb, var(--line) 20%, var(--panel)); }
+.wait-line { display: block; width: 72%; height: var(--sp-2); border-radius: var(--r-sm); background: var(--line); }
+.wait-wide { width: 92%; }
+.wait-mid { width: 48%; height: var(--sp-3); }
+.wait-short { width: 36%; }
+.wait-gap { height: var(--sp-5); }
+.wait-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); min-height: calc(var(--sp-7) * 2); }
+.wait-cards span, .wait-rows span { display: block; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
+.wait-rows { display: grid; gap: var(--sp-2); min-height: calc(var(--sp-7) * 2); }
+@media (max-width: 640px) {
+  .project-wait { min-height: calc(var(--sp-7) * 3); padding: var(--sp-3); }
+}
+@media (max-width: 640px) {
+  .wait-cards { grid-template-columns: 1fr; }
+}
+.lens-card { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
+.lens-card[draggable="true"] { cursor: grab; }
+.lens-add { display: flex; gap: var(--sp-1); align-items: center; }
+.lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: var(--fs-input); }
+.lens-add input[type="date"] { flex: none; width: auto; }
+/* ---- The NEON path (components/NeonPath.tsx): a project's four phases as one bar, after Salesforce Path and HubSpot's deal
+   stages. Earlier phases are ticked, the current one is filled with its layer green, later ones are plain; the phase on
+   screen carries the accent ring. Each segment's foot holds one tick per stage ---- */
+.proj-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-4); flex-wrap: wrap; }
+.proj-head .page-title { margin: 0; min-width: 0; flex: 1 1 20rem; overflow-wrap: anywhere; }
+.proj-head .page-title > * { vertical-align: middle; }
+/* a space sets it apart, so a tag that wraps starts at the edge */
+.proj-head .lens-bar { margin: 0; flex: none; }
+.neon-path .np-badge { width: calc(var(--sp-5) + var(--sp-1)); height: calc(var(--sp-5) + var(--sp-1)); border-radius: var(--sp-2); display: inline-grid; place-items: center; font: 700 var(--fs-sm) var(--mono); background: var(--np); color: var(--badge-ink); }
+.neon-path .np-text { display: grid; min-width: 0; line-height: 1.3; }
+.neon-path .np-name { font: 600 var(--fs-md)/1.3 var(--sans); }
+.neon-path .np-sub { font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.neon-path .np-count { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.neon-path .np-stages { position: absolute; inset: auto var(--sp-4) var(--sp-2) var(--sp-5); display: flex; align-items: flex-end; gap: var(--sp-1); }
+.neon-path li:first-child .np-stages { left: var(--sp-4); }
+.neon-path .np-stages i:is(.past, .here) { background: var(--np); }
+/* The current phase, filled */
+.neon-path .np-now a { --np-bg: color-mix(in srgb, var(--np) 14%, var(--panel)); }
+.neon-path .np-now a:hover { --np-bg: color-mix(in srgb, var(--np) 20%, var(--panel)); }
+.neon-path .np-stages i.here { height: var(--sp-1); }
+.neon-path a.np-open::before { border-color: var(--accent); box-shadow: 1px -1px 0 0 var(--accent); }
+@media (max-width: 1000px) {
+  .neon-path .np-count { display: none; }
+}
+@media (max-width: 760px) {
+  .neon-path .np-text { justify-items: center; }
+}
+@media (max-width: 760px) {
+  .neon-path .np-name { font-size: var(--fs-xs); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 760px) {
+  .neon-path .np-now .np-sub { display: block; max-width: 100%; }
+}
+@media (max-width: 760px) {
+  .neon-path .np-since { display: none; }
+}
+@media (max-width: 760px) {
+  .neon-path .np-stages, .neon-path li:first-child .np-stages { inset-inline: var(--sp-3); }
+}
+.project-empty-pair { display: grid; gap: var(--sp-3); }
+.project-empty-pair p { margin: 0; }
+.inline-upload { display: inline-flex; min-height: var(--ctl-h-sm); vertical-align: middle; }
+.im-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.im-list li > .small { grid-column: -2; white-space: nowrap; }
+.im-due .im-title { grid-column: 1; min-width: 0; }
+/* The tag and the date end the title's line; what it waits on reads under the title */
+.im-due .im-meta { display: contents; }
+.im-due .im-meta > :is(.due-late, .small:not(.im-why)) { grid-column: 3; grid-row: 1; }
+.im-due .im-meta > .im-why { grid-column: 1 / -1; }
+@media (max-width: 520px) {
+  .im-due .im-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); min-width: 0; }
+}
+.neon-path.slim .np-badge { width: var(--sp-4); height: var(--sp-4); border-radius: var(--sp-1); font-size: var(--fs-xs); }
+.neon-path.slim .np-text { display: flex; align-items: baseline; gap: var(--sp-2); }
+.neon-path.slim .np-sub { min-width: 0; }
+.neon-path.slim .np-now a { --np-bg: color-mix(in srgb, var(--np) 8%, var(--panel)); }
+@media (max-width: 1000px) {
+  .neon-path.slim li:not(.np-now) .np-sub { display: none; }
+}
+@media (max-width: 640px) {
+  .neon-path.slim .np-badge, .neon-path.slim .np-sub { display: none; }
+}
+@media (max-width: 640px) {
+  .neon-path.slim .np-text { justify-content: center; }
+}
+@media (max-width: 380px) {
+  .neon-path.slim .np-name { font-size: var(--fs-xs); }
+}
+/* Kickoff: a short checklist read from the project; a done line shows its tick and goes quiet */
+.kickoff .im-list li { grid-template-columns: auto minmax(0, 1fr); }
+.kickoff .im-list li > a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--sp-2); min-height: var(--hit); color: inherit; text-decoration: none; }
+.kickoff .im-list li > a:hover { color: var(--accent); }
+.kick-mark { display: inline-grid; place-items: center; width: var(--sp-5); height: var(--sp-5); border: 1px solid var(--line-strong); border-radius: var(--r-sm); color: var(--muted); }
+.kick-mark.done { border-color: var(--ok); color: var(--ok); }
+/* Care hours: used against included, per plan */
+.care-plan { display: grid; gap: var(--sp-1); }
+.care-plan p { margin: 0; }
+.care-plan + .care-plan { margin-top: var(--sp-3); }
+.care-line { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); font-size: var(--fs-sm); }
+.care-line b { white-space: nowrap; }
+.care-line b.late { color: var(--red); }
+/* Two short fields side by side in an add form; stacked on a phone */
+.add-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); align-items: center; }
+@media (max-width: 640px) {
+  .add-pair { grid-template-columns: 1fr; }
+}
+/* A finished phase's empty groups, folded under one line */
+.decisions-earlier { margin-bottom: var(--sp-4); }
+.decisions-earlier > .decision { margin-top: var(--sp-2); }
+.kinds-late { margin-bottom: var(--sp-4); }
+.file-acts { margin-top: var(--sp-3); }
+.kinds-late > .kinds-cols { padding-top: var(--sp-3); }
+.kind-group.headed { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.kind-group.headed > .section-h { margin: 0; min-height: var(--ctl-h-sm); }
+.kind-group .section-h .kind-progress { display: inline-block; width: var(--sp-6); margin: 0 0 0 var(--sp-2); vertical-align: middle; }
+.kind-group.headed > :not(.section-h, .add-row) { flex: 1 0 100%; }
+.kind-group.headed > :is(.item-list, .scores):empty { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .item.settling { transition: none; }
+}
+:root[data-motion="off"] .item.settling { transition: none; }
+/* Boards by workflow: each workflow in use is its own board under its name; the Phases / Lanes switch sits
+   with the page's other switch */
+.flow-board + .flow-board { margin-top: var(--sp-5); }
+.flow-name { margin: 0 0 var(--sp-2); font: 600 var(--fs-sm) var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.rp > .rp-lead { grid-column: 1; grid-row: 1; display: grid; place-items: center; }
+.rp > .rp-body { display: contents; }
+.rp > .rp-body > * { grid-column: 2; min-width: 0; justify-self: start; }
+.rp > .rp-body > * + * { margin-top: var(--sp-0); }
+.rp > .rp-acts { display: flex; justify-content: flex-end; grid-column: 3; grid-row: 1 / span 4; }
+.rp .rp-t { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.rp .rp-s { font: var(--fs-xs) var(--mono); color: var(--muted); min-width: 0; }
+.file .rp-t { display: block; position: relative; overflow: clip visible; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+/* A row with no actions has no trailing row */
+.rp > .rp-acts:not(:has(.act)) { display: none; }
+/* Files on a phone: the actions are one "..." menu at the row's right, so a row stays about two lines */
+.rp-more { display: none; }
+@media (max-width: 600px) {
+  .rp.rp-wrap > .rp-acts { display: none; }
+}
+@media (max-width: 600px) {
+  .rp.rp-wrap > .rp-more { display: flex; grid-column: 3; grid-row: 1 / span 4; align-self: center; }
+}
+@media (pointer: coarse) {
+  :root:root .form.cp input.cp-name { font-size: var(--fs-lg); }
+}
+/* --- All clients: Clients (pages/Clients.tsx) and Settings (pages/AllSettings.tsx), docs/clients.md ---------------
+   One grid with a subgrid row per organization, as .ptable: pick, organization, alerts, access, people, age, last
+   active, actions. On a phone each row is the name line, then the facts in one wrapping line */
+.ctable { display: grid; grid-template-columns: var(--hit) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .5fr) minmax(0, .5fr) minmax(0, .9fr) var(--hit); column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ct-pick { display: grid; place-items: center; min-height: var(--hit); }
+.ct-pick label { display: grid; place-items: center; width: var(--hit); height: var(--hit); cursor: pointer; }
+.ct-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.ct-org { display: grid; gap: var(--sp-1); min-width: 0; }
+.ct-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); min-width: 0; }
+.ct-name > a { font-weight: 500; }
+.ct-fold { display: inline-grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0; border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
+.ct-fold:hover { color: var(--accent); }
+.tag-btn { background: none; cursor: pointer; }
+.tag-btn:hover { color: var(--accent); border-color: var(--accent); }
+.ct-hit { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) {
+  .ct-hit:has(> a) { position: relative; line-height: var(--hit); }
+}
+@media (pointer: coarse) {
+  .ct-hit > a::after { content: ""; position: absolute; inset: 0; }
+}
+/* Results stack one per line, so on a touch screen each line is a whole 44px row and the row is the press */
+.ct-access.suspended { color: var(--amber); }
+.ct-access.off { color: var(--red); }
+.ct-more { display: grid; place-items: center; }
+.ct-detail { grid-column: 2 / -1; min-width: 0; display: grid; gap: var(--sp-3); padding: var(--sp-2) 0 var(--sp-3); }
+.ct-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: var(--sp-2) var(--sp-4); margin: 0; }
+.ct-facts dt { font: var(--fs-xs) var(--mono); color: var(--muted); }
+.ct-facts dd { margin: 0; overflow-wrap: anywhere; }
+.ct-facts .wide { grid-column: 1 / -1; }
+.ct-people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--soft); }
+.ct-people li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+/* The round counts: red off track or late, amber at risk, accent asking neon1 */
+.alert-dots { display: inline-flex; gap: var(--sp-1); }
+.alert-dot { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
+.alert-dot.red { background: var(--red); }
+.alert-dot.amber { background: var(--amber); }
+.alert-dot.neon1 { background: var(--accent); color: var(--accent-ink); }
+/* The selection's actions, over the list while anything is picked (Primer's ActionBar) */
+.select-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow); }
+.select-bar b { margin-inline-end: var(--sp-2); font-size: var(--fs-sm); }
+.tags-line { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin: 0; }
+.person-activity { list-style: none; margin: 0; padding: 0; max-height: 60vh; overflow-y: auto; }
+.person-activity li { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-2) 0; border-top: 1px solid var(--soft); }
+/* A phone: the pick box, the name (with any alerts after its tags), and the menu on the first line; access,
+     people, and last active in even columns under it, so each fact sits at the same place on every row. Age is in
+     the details */
+@media (max-width: 640px) {
+  .ctable { display: block; }
+}
+@media (max-width: 640px) {
+  .ctr > .ct-pick { grid-area: 1 / 1; }
+}
+@media (max-width: 640px) {
+  .ctr > .ct-org { grid-area: 1 / 2 / 2 / 6; min-width: 0; }
+}
+@media (max-width: 640px) {
+  .ctr > .ct-more { grid-area: 1 / 6; }
+}
+@media (max-width: 640px) {
+  .ct-detail { grid-area: 3 / 2 / 4 / 7; min-width: 0; padding: 0 0 var(--sp-3); }
+}
+@media (max-width: 640px) {
+  .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
+}
