@@ -520,7 +520,7 @@ export function WorkspacePage() {
               <Link to={`${base}/projects/${u.projectKey}`}><span className="s">{u.projectKey}</span> {u.projectName}</Link>
               <span className="u-line">{!u.closed && <><Health value={u.health as HealthT} />{" "}</>}<time>{ago(u.at)}</time></span>
               <p>{u.title}</p>
-              {u.body && <p className="muted small">{gist(u.body, view === "L" ? 240 : 110)}</p>}
+              {u.body && <p className="muted small snip">{gist(u.body, 400)}</p>}
             </li>
           ))}
         </ul>

@@ -494,7 +494,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
         <section className="card" aria-labelledby="im-said">
           <h2 className="card-h" id="im-said">Latest updates</h2>
           <ul className="im-list im-said">
-            {said.map((u) => <li key={u.id}><span>{u.title}{u.body && <><br /><span className="small muted">{gist(u.body, 110)}</span></>}</span><span className="small muted">{ago(u.updatedAt)}</span></li>)}
+            {said.map((u) => <li key={u.id}><span>{u.title}{u.body && <span className="small muted snip">{gist(u.body, 400)}</span>}</span><span className="small muted">{ago(u.updatedAt)}</span></li>)}
           </ul>
           <Link className="small tap-link" to={`${base}/updates`}>Updates</Link>
         </section>
