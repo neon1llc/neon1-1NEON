@@ -3,6 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { BUILT_IN_WORKFLOWS, DEFAULT_STAGES, ESTABLISHED, flowOf, stagesFor } from "@1neon/domain";
 import { currentLane, daysLate, layerProgress, stageSince, worstFirst } from "./ui.tsx";
 
 
@@ -91,5 +92,28 @@ describe("the lane a project is in", () => {
   it("falls back to the first shown lane when a switch left a stage the lanes lack", () => {
     expect(currentLane([{ id: "a", hidden: true }, { id: "b" }], "verify")?.id).toBe("b");
     expect(currentLane(full, "verify")?.id).toBe("intake");
+  });
+
+  it("maps a stage the lanes lack to the lane of the same step, else the same phase, in the workflow it came from", () => {
+    const core = flowOf({ stages: DEFAULT_STAGES }, { flow: "core", template: "blank" }).stages;
+    const established = flowOf({ stages: DEFAULT_STAGES }, { flow: ESTABLISHED, template: "blank" }).stages;
+    const known = BUILT_IN_WORKFLOWS.flatMap((w) => w.stages);
+    // Established's Hand over lands on Core's Normalize, Verify on Observe, Build on Execute
+    expect(currentLane(core, "handover", known)?.id).toBe("normalize");
+    expect(currentLane(core, "verify", known)?.id).toBe("observe");
+    expect(currentLane(core, "build", known)?.id).toBe("execute");
+    // Full's Measure has no step; its phase (Observe) does
+    expect(currentLane(established, "measure", known)?.id).toBe("verify");
+    // Nothing known about the id: the first shown lane
+    expect(currentLane(core, "gone", known)?.id).toBe("needs");
+  });
+
+  it("is the same lane when the lanes are copies with other exits, as Next step recomputes them", () => {
+    const org = { stages: DEFAULT_STAGES };
+    const p = { flow: ESTABLISHED, template: "cloud_devops_ai" };
+    const page = stagesFor(org, p), again = stagesFor(org, p);
+    const here = currentLane(page, "handover")!;
+    expect(again.indexOf(here)).toBe(-1);
+    expect(again.findIndex((s) => s.id === here.id)).toBe(again.findIndex((s) => s.id === "handover"));
   });
 });

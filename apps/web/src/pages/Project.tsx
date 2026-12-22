@@ -154,7 +154,7 @@ export function ProjectPage() {
   // NEON opens on the layer of the project's stage: Decide opens Needs, Build opens Execute
   const lanes = stagesFor(org, p);
   // The lane the path and Next step both start from (a stage the lanes lack falls back to the first shown)
-  const here = currentLane(lanes, p.stageId);
+  const here = currentLane(lanes, p.stageId, known(org));
   const stageLayer = here?.layer ?? "needs";
   const tab = lens === "steps" ? (tabParam ?? layerSlug(isBench(p) ? "execution" : stageLayer)) : lens;
   const kindLabel = (k: ItemKind) => KIND_LABEL[k][0];
@@ -252,6 +252,9 @@ const CLIENT_STEP: Record<string, string> = {
 };
 
 
+/** Every stage of every workflow the organization has, to tell where a stage the project's lanes lack used to stand */
+const known = (org: Parameters<typeof workflowsOf>[0]) => workflowsOf(org).flatMap((w) => w.stages);
+
 // What the project needs next, and who it's waiting on
 function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
   const { org, access, canWrite: mayWrite, prospect } = useOrg();
@@ -264,7 +267,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   const actor = { userId: me.user.id, operator: me.operator, strongSession: false };
   const lanes = stagesFor(org, p);
-  const at = stage ? lanes.indexOf(stage) : -1;
+  // By id: `lanes` here is computed again, so it holds copies of the stage the page passed in
+  const at = stage ? lanes.findIndex((s) => s.id === stage.id) : -1;
   const closed = isClosed(lanes, stage?.id ?? p.stageId);
   // Where a move goes: the next shown stage, or for a closed project the shown stage before it
   const ahead = lanes.slice(at + 1).find((s) => !s.hidden);
@@ -561,7 +565,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const decision = currentDecision(items).decision;
   const brief = usePageBrief(p);
   // Past Needs, the work is running on its lanes
-  const running = (currentLane(stagesFor(org, p), p.stageId)?.layer ?? "needs") !== "needs";
+  const running = (currentLane(stagesFor(org, p), p.stageId, known(org))?.layer ?? "needs") !== "needs";
   // A closed project shows the measures that were used; template measures nobody set a baseline or reading on are left out
   const metrics = items.filter((i) => i.kind === "metric" && (!isClosed(stagesFor(org, p), p.stageId) || (() => { const m = MetricFields.safeParse(i.fields); return m.success && (m.data.baseline !== undefined || m.data.readings.length > 0); })()));
   const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
@@ -668,7 +672,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
         {!editing && !isBench(p) && !p.archived && !ended && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
         {!editing && decision && <DecisionCard d={decision} names={names} />}
-        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(currentLane(stagesFor(org, p), p.stageId)?.layer ?? "needs")} />}
+        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(currentLane(stagesFor(org, p), p.stageId, known(org))?.layer ?? "needs")} />}
       </section>
       {/* Side column: health, dates, flags, people, measures, project files, and archiving */}
       <aside>
@@ -1009,7 +1013,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
 
   // A phase the project has moved past: its empty groups fold away, except Requests, which stay open to anyone
   const lanes = stagesFor(org, project);
-  const stageNow = currentLane(lanes, project.stageId)?.id ?? project.stageId;
+  const stageNow = currentLane(lanes, project.stageId, known(org))?.id ?? project.stageId;
   const finished = LAYERS.indexOf(layer) < phaseAt(lanes, stageNow, isClosed(lanes, stageNow));
   const folded = finished ? KINDS_IN(layer).filter((k) => k !== "request" && !items.some((i) => i.kind === k)) : [];
   const group = (kind: ItemKind) => {

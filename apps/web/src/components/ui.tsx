@@ -3,7 +3,7 @@
 
 
 // Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
-import { betterWhen, type Health as HealthT, type Layer, MetricFields } from "@1neon/domain";
+import { betterWhen, type Health as HealthT, type Layer, MetricFields, stepOf, type Step } from "@1neon/domain";
 import { withUnit } from "../lib/handover.ts";
 import { LAYER_LETTER, LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
 import { isFinished, RECORD_KINDS } from "@1neon/domain/src/plain.ts";
@@ -239,11 +239,24 @@ export function stageSince(iso: string) {
 
 /**
  * The lane a project is in, read from the lanes it uses now. A project whose stage isn't among them
- * (it changed workflow and the id has no twin) sits in the first shown lane, so the path and Next step
- * both start from the same place
+ * (it changed workflow and the id has no twin) sits in the lane that stage stood for: the same step, else
+ * the first lane of the same phase, looked up among `known` (every workflow's stages). Only when nothing
+ * matches does it sit in the first shown lane. The path, the stage chip and Next step all read this
  */
-export function currentLane<S extends { id: string; hidden?: boolean }>(lanes: readonly S[], stageId: string): S | undefined {
-  return lanes.find((s) => s.id === stageId) ?? lanes.find((s) => !s.hidden) ?? lanes[0];
+export function currentLane<S extends { id: string; hidden?: boolean; layer?: Layer; step?: Step }>(lanes: readonly S[], stageId: string, known: readonly { id: string; layer: Layer; step?: Step }[] = []): S | undefined {
+  const exact = lanes.find((s) => s.id === stageId);
+  if (exact) return exact;
+  const shown = lanes.filter((s) => !s.hidden);
+  const pool = shown.length ? shown : lanes;
+  const was = known.find((s) => s.id === stageId);
+  if (was) {
+    const step = stepOf(was);
+    const byStep = step ? pool.find((s) => stepOf(s) === step) : undefined;
+    if (byStep) return byStep;
+    const byLayer = pool.find((s) => s.layer === was.layer && stepOf(s) !== "closed") ?? pool.find((s) => s.layer === was.layer);
+    if (byLayer) return byLayer;
+  }
+  return pool[0];
 }
 
 /**
