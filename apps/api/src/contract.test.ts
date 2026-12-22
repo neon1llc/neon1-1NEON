@@ -138,7 +138,8 @@ describe("invoice disputes", () => {
   it("lets the decision maker dispute part of an invoice, keeps the rest due, and lets neon1 answer", async () => {
     const { path, deposit } = await approvedWithDeposit();
     const url = `${path}/invoices/${deposit.id}/dispute`;
-    expect((await call(s.dana.email, "POST", url, { version: deposit.version, cents: 1000, reason: "Not ours" })).status).toBe(403);
+    // An editor of the client may hold an invoice too: the permission passes, so only the amount is refused
+    expect((await call(s.dana.email, "POST", url, { version: deposit.version, cents: 99_999_999, reason: "Not ours" })).json.error).toBe("too_much");
     expect((await call(s.raj.email, "POST", url, { version: deposit.version, cents: 99_999_999, reason: "Too much" })).json.error).toBe("too_much");
     const r = await call(s.raj.email, "POST", url, { version: deposit.version, cents: 50_000, reason: "The second line wasn't agreed" });
     expect(r.status).toBe(200);

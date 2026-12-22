@@ -1,5 +1,5 @@
-// apps/web/src/components/Dispute.tsx - Disputing part of an issued invoice. The decision maker or a
-// client admin names the amount and why; neon1 answers on the invoice and marks it resolved. The rest
+// apps/web/src/components/Dispute.tsx - Disputing part of an issued invoice. The decision maker, an admin, or an editor
+// of the client names the amount and why; neon1 answers on the invoice and marks it resolved. The rest
 // of the invoice stays due on its date, as the service agreement says.
 
 
@@ -28,7 +28,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
   if (invoice.status === "draft" || invoice.status === "void" || f.type === "credit") return null;
   const owed = payableOn(invoice, items);
   const d = f.dispute;
-  const mayDispute = !me.operator && (access === "admin" || canApprove({ userId: me.user.id, operator: false, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok);
+  const mayDispute = !me.operator && (access === "admin" || access === "editor" || canApprove({ userId: me.user.id, operator: false, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok);
   const post = async (url: string, body: Record<string, unknown>, done: string) => {
     setBusy(true);
     try {

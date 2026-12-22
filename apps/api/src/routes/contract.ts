@@ -169,13 +169,13 @@ export function contractRoutes(app: App, k: Kit) {
     return it;
   }
 
-  /** The decision maker or a client admin disputes part of an issued invoice: how much and why */
+  /** The decision maker, a client admin, or an editor disputes part of an issued invoice: how much and why */
   app.post("/t/:tid/projects/:pid/invoices/:iid/dispute", async (c) => {
     need(c, "read");
     const { actor } = who(c);
     const p = await project(c);
     const isDecider = p.people.some((x) => x.userId === actorId(c) && x.role === "decision_maker");
-    if (actor.operator || !(isDecider || c.get("access") === "admin")) fail(403, "not_allowed", "The decision maker or an admin of your organization disputes an invoice.");
+    if (actor.operator || !(isDecider || c.get("access") === "admin" || c.get("access") === "editor")) fail(403, "not_allowed", "The decision maker, an admin, or an editor of your organization disputes an invoice.");
     const it = await issuedInvoice(c, p);
     const input = await body(c, DisputeInput);
     if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
