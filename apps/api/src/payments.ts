@@ -96,6 +96,9 @@ export interface Payments {
   charge(r: ChargeRequest): Promise<ChargeResult>;
   // Forget a saved method at Stripe, so it can't be charged again
   detach(paymentMethod: string): Promise<void>;
+  // Dev's stand-in for the hosted save page (devpaymethod.ts): true only on a test-mode key; saves Stripe's test card with no page
+  testMode?: boolean;
+  saveTestCard?(r: { customer?: string; tenantId: string; orgName: string; email?: string; by: Consent }): Promise<SavedMethod>;
   // Check a webhook's signature and read it; undefined when the signature doesn't hold
   verify(rawBody: string, signatureHeader: string | undefined, now?: number): Promise<PaymentEvent | undefined>;
 }
@@ -164,6 +167,35 @@ export function readEvent(body: string): PaymentEvent {
 /** Stripe, through its REST API. Bank (ACH) is offered first: it costs 0.8%, capped at $5 */
 export class StripePayments implements Payments {
   constructor(private secretKey: string, private webhookSecret: string) {}
+
+  // Stripe's test keys (secret or restricted) say so in their prefix; a live key never saves a test card
+  get testMode() { return /^(sk|rk)_test_/.test(this.secretKey); }
+
+  /**
+   * Dev only: what the hosted save page does, without the page. A SetupIntent confirmed server-side with
+   * Stripe's test card (pm_card_visa), on the organization's customer, with the same metadata the page's
+   * setup carries, then read back through saved() like the real return
+   */
+  async saveTestCard(r: { customer?: string; tenantId: string; orgName: string; email?: string; by: Consent }): Promise<SavedMethod> {
+    if (!this.testMode) throw new Error("test card refused: not a Stripe test-mode key");
+    let customer = r.customer;
+    if (!customer) {
+      const f = new URLSearchParams({ name: r.orgName.slice(0, 250), "metadata[tenantId]": r.tenantId });
+      if (r.email) f.set("email", r.email);
+      customer = (await this.api<{ id: string }>("POST", "customers", f, `cus-${r.tenantId}`)).id;
+    }
+    const f = new URLSearchParams({
+      customer, payment_method: "pm_card_visa", confirm: "true", usage: "off_session",
+      // No redirect is possible without a page, as in charge()
+      "automatic_payment_methods[enabled]": "true", "automatic_payment_methods[allow_redirects]": "never",
+      "metadata[tenantId]": r.tenantId,
+    });
+    for (const [key, v] of Object.entries(r.by)) f.set(`metadata[by_${key}]`, v.slice(0, 500));
+    const si = await this.api<{ id: string }>("POST", "setup_intents", f);
+    const m = await this.saved(si.id);
+    if (!m) throw new Error("test card did not save");
+    return m;
+  }
 
   // Bank first, then card; if the account can't take ACH yet, Stripe refuses the pair, so card alone still works
   async checkout(r: CheckoutRequest) {
@@ -308,7 +340,15 @@ export class MemoryPayments implements Payments {
   next: string[] = [];
   // Saved methods by setup intent, as a test sets them up
   methods = new Map<string, SavedMethod>();
+  // A fake of the stand-in: a test-mode key unless a test says otherwise, and the cards it saved
+  testMode = true;
+  testCards: { tenantId: string; by: Consent; customer?: string }[] = [];
   constructor(public webhookSecret = "whsec_test") {}
+
+  async saveTestCard(r: { customer?: string; tenantId: string; orgName: string; email?: string; by: Consent }): Promise<SavedMethod> {
+    this.testCards.push({ tenantId: r.tenantId, by: r.by, customer: r.customer });
+    return { customer: r.customer ?? `cus_test_${r.tenantId}`, id: "pm_card_visa", kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2034, tenantId: r.tenantId, by: r.by };
+  }
 
   async setup(r: SetupRequest) {
     const id = `cs_test_setup_${this.setups.length + 1}`;
