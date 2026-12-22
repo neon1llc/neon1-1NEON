@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { alignPrice, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
+import { alignPrice, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -151,6 +151,36 @@ describe("suggested lines", () => {
     expect(finalLines(e, [])).toEqual([]);
     expect(finalLines(e, [inv("i1", "paid", { type: "deposit", lines: depositLines(e) }), time("t1", 4)])).toEqual([]);
     expect(hoursStanding({ cost: "$900 fixed" }, [time("t1", 4)])).toBeUndefined();
+  });
+
+  it("tells how near the hours are to the high end: ok, near from 80%, at from 100%", () => {
+    const hourly = { pricing: "estimate" as const, rateCents: 10_000, hoursLow: 8, hoursHigh: 10 };
+    expect(hoursBurn(hourly, [time("t1", 7.75)])).toMatchObject({ state: "ok", percent: 77 });
+    expect(hoursBurn(hourly, [time("t1", 8)])).toMatchObject({ state: "near", logged: 8, high: 10, percent: 80 });
+    expect(hoursBurn(hourly, [time("t1", 9.75)])?.state).toBe("near");
+    expect(hoursBurn(hourly, [time("t1", 10)])).toMatchObject({ state: "at", percent: 100 });
+    expect(hoursBurn(hourly, [time("t1", 12)])).toMatchObject({ state: "at", percent: 120 });
+    // The line is a choice: 79.6% never reads as 80%
+    expect(burnState(7.96, 10)).toBe("ok");
+    expect(burnState(5, 10, 50)).toBe("near");
+    expect(burnState(0.1 + 0.2 + 0.7, 1)).toBe("at");
+    expect(burnState(5, 0)).toBe("ok");
+  });
+
+  it("leaves no-charge hours out of the burn, and has none for a fixed price", () => {
+    const hourly = { pricing: "estimate" as const, rateCents: 10_000, hoursLow: 8, hoursHigh: 10 };
+    const free = rec("f1", "time", "done", { hours: 5, noCharge: "warranty" });
+    expect(hoursBurn(hourly, [time("t1", 4), free])).toMatchObject({ state: "ok", logged: 4 });
+    expect(hoursBurn(hourly, [time("t1", 8), free])?.state).toBe("near");
+    expect(hoursBurn({ cost: "$900 fixed", pricing: "fixed" }, [time("t1", 400)])).toBeUndefined();
+    expect(hoursBurn({}, [time("t1", 4)])).toBeUndefined();
+  });
+
+  it("says it in one plain line only when it needs saying", () => {
+    expect(burnLine({ state: "ok", logged: 3, high: 15, percent: 20 })).toBeUndefined();
+    expect(burnLine({ state: "near", logged: 12, high: 15, percent: 80 })).toBe("12 of 15 hours: 80% of the high end");
+    expect(burnLine({ state: "at", logged: 15, high: 15, percent: 100 })).toBe("15 of 15 hours: at the high end");
+    expect(burnLine({ state: "at", logged: 16.5, high: 15, percent: 110 })).toBe("16.5 of 15 hours: past the high end");
   });
 
   it("has nothing to suggest when the price has no amount", () => {

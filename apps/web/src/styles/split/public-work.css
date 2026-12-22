@@ -78,6 +78,14 @@
 .hours-at { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-2); }
 .hours-at > p { max-width: 72ch; }
 .hours-bar { position: relative; height: 8px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
+/* Near the high end the fill is amber, at it red; a line with a mark says so in words */
+.hours-bar.near i { background: var(--amber); }
+.hours-bar.at i { background: var(--red); }
+.hours-warn { display: flex; align-items: flex-start; gap: var(--sp-1); flex-wrap: wrap; margin: 0; font-weight: 600; }
+.hours-warn svg { flex: none; margin-top: .2em; }
+.hours-warn.near { color: var(--amber); }
+.hours-warn.at { color: var(--red); }
+.hours-warn a { font-weight: 400; color: var(--text); }
 .hours-bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: .55; }
 .hours-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); }
 .hours-table th { text-align: left; font: var(--fs-xs) var(--mono); color: var(--muted); font-weight: 400; padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-bottom: 1px solid var(--line-strong); }

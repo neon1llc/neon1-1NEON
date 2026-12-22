@@ -261,7 +261,7 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
   part("Risks", report.risks.map((row) => `${row.rating}: ${row.title}. ${row.mitigation}`));
   part("Open changes", report.changes.map((row) => row.title));
   if (report.measures.length) children.push(k.head("Measures"), k.table([["Measure", "Started", "Now", "Target"], ...report.measures.map((m) => [m.title, value(m.baseline, m.unit), value(m.latest, m.unit), value(m.target, m.unit)])], { numeric: [false, true, true, true] }));
-  if (report.budget) children.push(k.head("Hours and approved price"), k.para(budgetLine(report.budget)));
+  if (report.budget) children.push(k.head("Hours and approved price"), k.para(budgetLine(report.budget)), ...(report.budget.kind === "estimate" && report.budget.burn?.line ? [k.para(`${report.budget.burn.line}.`, { color: MUTED })] : []));
   const closing = statusClosing(report);
   if (closing) children.push(k.para(closing, { color: MUTED }));
   const doc = k.file({ title: `${project.key} status report`, description: `${orgName}: ${project.name}`, header: `neon1 · Status report ${project.key}`, footer: `Status report ${project.key}`, children });

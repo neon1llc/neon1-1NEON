@@ -22,6 +22,7 @@
 - Settings holds **Pause 1NEON**: every organization reads only for everyone but neon1, with a message and optional end on the sign-in screen, every page, and neon1.tech (from a public status at `/1NEON/api/status`). It also pauses sign-up. Settings also holds free sign-up and a list of every timer, with where the public pages state it.
 - A free account can invite two more people, as editors or viewers, after confirming it's them.
 - Once every project is closed or archived, a client admin can remove neon1's access from neon1's row in People, and give it back. Both are recorded in the organization's activity, and while it's removed neon1 can't open the organization.
+- Hours near an estimate's high end say so: from 80% a line and an amber bar on Hours and the status report, red at the end. Logging the hours that cross each line writes an activity line, sends neon1 its notice once, and tells the decision maker once at 80%; a revised option starts the count again.
 - Hours can be logged at no charge, for a defect, warranty, or goodwill. They show on the bill as a no-charge line and count toward neither the bill nor the cap.
 - Billing lists approved changes that aren't in the price yet, until a revised option brings them in.
 - A measure's target can be a limit, at most or at least a number, and the card says when a reading crosses it. A reading can carry an earlier date.

@@ -142,8 +142,18 @@ describe("status report", () => {
       item("decision", "Approved", { fields: { optionId: "option-Approved-option", approvedAt: "2026-12-01T15:00:00.000Z", terms: { pricing: "estimate", rateCents: 10000, hoursLow: 4, hoursHigh: 8 } } }),
       item("time", "Built report", { fields: { date: "2026-12-08", hours: 3 } }),
     ];
-    expect(build(rows).budget).toEqual({ kind: "estimate", loggedHours: 3, lowHours: 4, highHours: 8, earnedCents: 30000, lowCents: 40000, highCents: 80000 });
+    expect(build(rows).budget).toEqual({ kind: "estimate", loggedHours: 3, lowHours: 4, highHours: 8, earnedCents: 30000, lowCents: 40000, highCents: 80000, burn: { state: "ok", line: undefined } });
     expect(build().budget).toBeUndefined();
+  });
+
+  it("says so in one line when the hours are near the high end, or at it", () => {
+    const rows = (hours: number) => [
+      item("option", "Approved option", { status: "approved", fields: { pricing: "estimate", rateCents: 10000, hoursLow: 4, hoursHigh: 8 } }),
+      item("decision", "Approved", { fields: { optionId: "option-Approved-option", approvedAt: "2026-12-01T15:00:00.000Z", terms: { pricing: "estimate", rateCents: 10000, hoursLow: 4, hoursHigh: 8 } } }),
+      item("time", "Built report", { fields: { date: "2026-12-08", hours } }),
+    ];
+    expect(build(rows(6.5)).budget).toMatchObject({ burn: { state: "near", line: "6.5 of 8 hours: 81% of the high end" } });
+    expect(build(rows(8)).budget).toMatchObject({ burn: { state: "at", line: "8 of 8 hours: at the high end" } });
   });
 
   it("compares fixed price, invoices, payments, and hours", () => {

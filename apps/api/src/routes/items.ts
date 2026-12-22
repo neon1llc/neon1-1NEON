@@ -12,6 +12,7 @@ import { viewerIp } from "../lib/edge.ts";
 import { keys, type Repo } from "../store/repo.ts";
 import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
+import { noteHoursBurn } from "../lib/hoursBurn.ts";
 import { chargeable, chargeInvoice, issueInvoice } from "../charges.ts";
 
 
@@ -150,6 +151,8 @@ export function itemRoutes(app: App, k: Kit) {
       if (made) return c.json(made, 200);
       throw e;
     }
+    // Hours that take an estimate near its high end, or to it, say so once (lib/hoursBurn.ts)
+    if (item.kind === "time") await noteHoursBurn(k, c.get("tenant"), p, item, await repo.listItems(p.tenantId, p.id), { id: actorId(c), email: who(c).user.email });
     return c.json(item, 201);
   });
 

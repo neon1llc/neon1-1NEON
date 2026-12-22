@@ -100,9 +100,10 @@ export function StatusReportPage() {
           <Part title="Hours and approved price">
             {price.kind === "estimate" && (
               <div className="sh-meter">
-                <div className="sh-meter-bar" role="img" aria-label={`${price.loggedHours} of ${price.highHours} hours`}><i style={{ width: `${Math.min(100, Math.round((price.loggedHours / (price.highHours || 1)) * 100))}%` }} /></div>
+                <div className={`sh-meter-bar ${price.burn?.state ?? "ok"}`} role="img" aria-label={`${price.loggedHours} of ${price.highHours} hours`}><i style={{ width: `${Math.min(100, Math.round((price.loggedHours / (price.highHours || 1)) * 100))}%` }} /></div>
               </div>
             )}
+            {price.kind === "estimate" && price.burn?.line && <p className={`sh-burn ${price.burn.state}`}><b>{price.burn.line}</b></p>}
             <p>{budgetLine(price)}</p>
           </Part>
         )}

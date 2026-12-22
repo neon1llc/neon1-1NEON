@@ -343,6 +343,45 @@ export function hoursStanding(terms: PriceTerms, items: Rec[]) {
   return { price, logged, free, billable, over: logged - billable, earnedCents: Math.round(billable * price.rateCents) };
 }
 
+/** The share of the high end where an hourly estimate counts as near it */
+export const HOURS_NEAR_PERCENT = 80;
+
+/** How close logged hours are to the high end: fine, near it, or at it (or past) */
+export type Burn = "ok" | "near" | "at";
+
+/** The order of burn states, for telling whether one hour log moved an estimate up */
+export const BURN_RANK: Record<Burn, number> = { ok: 0, near: 1, at: 2 };
+
+/** The burn state of logged hours against a high end; no high end is always fine */
+export function burnState(logged: number, high: number, nearPercent = HOURS_NEAR_PERCENT): Burn {
+  if (!(high > 0)) return "ok";
+  // Hours come in quarters, so a small tolerance keeps sums like 0.1 + 0.2 from missing a line
+  const ratio = logged / high + 1e-9;
+  return ratio >= 1 ? "at" : ratio >= nearPercent / 100 ? "near" : "ok";
+}
+
+/**
+ * Where an hourly estimate stands against its high end. Undefined for a fixed price, which has no
+ * hours to run out. No-charge hours stay out, as they do in the bill
+ */
+export function hoursBurn(terms: PriceTerms, items: Rec[], nearPercent = HOURS_NEAR_PERCENT) {
+  const at = hoursStanding(terms, items);
+  if (!at) return undefined;
+  const high = at.price.hoursHigh;
+  // The share rounds down, so a line that says 80% is never shown for 79.6%
+  const percent = Math.floor((at.logged / high) * 100 + 1e-9);
+  return { state: burnState(at.logged, high, nearPercent), logged: at.logged, high, percent };
+}
+
+/** The one plain line for a state that needs saying, or nothing while all is well: "12 of 15 hours: 80% of the high end" */
+export function burnLine(b: { state: Burn; logged: number; high: number; percent: number }): string | undefined {
+  if (b.state === "ok") return undefined;
+  const n = (x: number) => Number(x.toFixed(2));
+  const of = `${n(b.logged)} of ${n(b.high)} hours`;
+  if (b.state === "near") return `${of}: ${b.percent}% of the high end`;
+  return b.logged > b.high ? `${of}: past the high end` : `${of}: at the high end`;
+}
+
 
 // --- Suggested lines ------------------------------------------------------------------------
 

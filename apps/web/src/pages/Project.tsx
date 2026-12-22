@@ -1126,7 +1126,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
           (Pay for the client, drafts and payments for neon1) */}
       {/* A new account has no hours or invoices: those open once neon1 and it are working together */}
       {(layer === "execution" || layer === "next") && !prospect && <ContractStates project={project} items={items} path={path} />}
-      {layer === "execution" && !prospect && <Hours items={items} path={path} />}
+      {layer === "execution" && !prospect && <Hours items={items} path={path} projectKey={project.key} />}
       {layer === "execution" && !prospect && <Invoices items={items} path={path} project={project} />}
     </div>
   );

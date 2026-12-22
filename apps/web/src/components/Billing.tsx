@@ -4,10 +4,10 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { Act } from "./Act.tsx";
-import { Trash2, X } from "lucide-react";
+import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
 import { api, DEMO, HttpError, NEW_TAB, send } from "../lib/api.ts";
@@ -382,7 +382,7 @@ export function PriceBasis({ terms, open = false }: { terms: Priced; open?: bool
 // Why hours are free, as the hours table says it
 const FREE_WORDS = { defect: "defect fix", warranty: "warranty", goodwill: "goodwill" } as const;
 
-export function Hours({ items, path }: { items: Item[]; path: string }) {
+export function Hours({ items, path, projectKey }: { items: Item[]; path: string; projectKey?: string }) {
   const { org } = useOrg();
   const me = useSession();
   const toast = useToast();
@@ -390,6 +390,11 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
   const terms = (currentDecision(items).decision?.fields.terms ?? {}) as Priced;
   const at = hoursStanding(terms, items);
   const outside = changesOutsidePrice(items);
+  const burn = hoursBurn(terms, items);
+  const warn = burn && burnLine(burn);
+  // The way forward is the existing one: a revised option, written by neon1 in Needs and approved by the client
+  const inForce = currentDecision(items).decision?.fields.optionId;
+  const revised = items.find((i) => i.kind === "option" && i.fields.revises === inForce && (i.status === "proposed" || (me.operator && i.status === "draft")));
   const entries = items.filter((i) => i.kind === "time").sort((a, b) => String(a.fields.date).localeCompare(String(b.fields.date)) || a.createdAt.localeCompare(b.createdAt));
   const [date, setDate] = useState(todayIn(org.timeZone));
   const [hours, setHours] = useState("");
@@ -426,8 +431,15 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
             {at.free > 0 && <> Another {hoursText(at.free)} at no charge.</>}
           </p>
           {outside.length > 0 && <p className="small warn-text" style={{ margin: 0 }}>Not in this price yet: {outside.map((c) => `${c.title}${c.fields.cost ? ` (${String(c.fields.cost)})` : ""}`).join("; ")}. neon1 adds approved changes with a revised option for you to approve.</p>}
+          {warn && burn && (
+            <p className={`hours-warn small ${burn.state}`}>
+              {burn.state === "at" ? <OctagonAlert size={14} aria-hidden="true" /> : <TriangleAlert size={14} aria-hidden="true" />}
+              <span>{warn}.</span>
+              {projectKey && (me.operator ? <Link to={`/o/${org.slug}/projects/${projectKey}/needs#options`}>{revised ? "Open the revised option" : "Send a revised option"}</Link> : revised?.status === "proposed" && <Link to={`/o/${org.slug}/projects/${projectKey}/needs#options`}>Review the revised option</Link>)}
+            </p>
+          )}
           {/* The bar runs to the high end; the mark is the low end */}
-          <div className="hours-bar" role="img" aria-label={`${hoursText(at.logged)} of ${hoursRange(at.price)}`}>
+          <div className={`hours-bar ${burn?.state ?? "ok"}`} role="img" aria-label={`${hoursText(at.logged)} of ${hoursRange(at.price)}`}>
             <i style={{ width: `${Math.min(100, (at.logged / at.price.hoursHigh) * 100)}%` }} />
             <b style={{ left: `${(at.price.hoursLow / at.price.hoursHigh) * 100}%` }} />
           </div>

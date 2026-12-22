@@ -225,6 +225,12 @@
 .doc-sheet .sh-meter-bar { height: .7em; border-radius: var(--r-sm); background: var(--sh-mist); overflow: hidden; }
 .doc-sheet .sh-meter-bar i { display: block; height: 100%; background: var(--sh-green); }
 .doc-sheet .sh-meter p { margin: var(--sp-1) 0 0; }
+/* Near the high end the fill turns amber, at it red, and one line says so */
+.doc-sheet .sh-meter-bar.near i { background: var(--sh-warn); }
+.doc-sheet .sh-meter-bar.at i { background: var(--sh-alarm); }
+.doc-sheet .sh-burn { margin: var(--sp-1) 0 var(--sp-2); }
+.doc-sheet .sh-burn.near b { color: var(--sh-warn); }
+.doc-sheet .sh-burn.at b { color: var(--sh-alarm); }
 
 /* The end of the sheet: one quiet line */
 .doc-sheet .sh-end { margin: var(--sp-5) 0 0; padding-top: var(--sp-2); border-top: 1px solid var(--sh-rule); color: var(--sh-muted); font-size: var(--fs-xs); line-height: 1.45; break-inside: avoid; }

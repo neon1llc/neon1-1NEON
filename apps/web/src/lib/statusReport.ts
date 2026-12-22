@@ -5,6 +5,8 @@ import {
   changeNeedsApproval,
   currentDecision,
   dollars,
+  hoursBurn,
+  burnLine,
   hoursLogged,
   hoursStanding,
   InvoiceFields,
@@ -44,7 +46,7 @@ export interface ReportMeasure {
 
 /** Approved price and recorded work, without copying the underlying billing records */
 export type ReportBudget =
-  | { kind: "estimate"; loggedHours: number; lowHours: number; highHours: number; earnedCents: number; lowCents: number; highCents: number }
+  | { kind: "estimate"; loggedHours: number; lowHours: number; highHours: number; earnedCents: number; lowCents: number; highCents: number; burn?: { state: "ok" | "near" | "at"; line?: string } }
   | { kind: "fixed"; loggedHours: number; totalCents: number; invoicedCents: number; paidCents: number };
 
 /** One invoice payment the client can act on */
@@ -76,6 +78,13 @@ export interface StatusReport {
   risks: ReportRisk[];
   measures: ReportMeasure[];
   budget?: ReportBudget;
+}
+
+
+/** How near the hours are to the high end, and the one line that says so when it needs saying */
+function burnOf(terms: Parameters<typeof hoursBurn>[0], items: Parameters<typeof hoursBurn>[1]) {
+  const b = hoursBurn(terms, items);
+  return b ? { state: b.state, line: burnLine(b) } : undefined;
 }
 
 
@@ -155,7 +164,7 @@ export function statusReport(
   let budget: ReportBudget | undefined;
   if (price?.kind === "estimate") {
     const standing = hoursStanding(agreedTerms, items);
-    if (standing) budget = { kind: "estimate", loggedHours: standing.logged, lowHours: price.hoursLow, highHours: price.hoursHigh, earnedCents: standing.earnedCents, lowCents: price.lowCents, highCents: price.highCents };
+    if (standing) budget = { kind: "estimate", loggedHours: standing.logged, lowHours: price.hoursLow, highHours: price.hoursHigh, earnedCents: standing.earnedCents, lowCents: price.lowCents, highCents: price.highCents, burn: burnOf(agreedTerms, items) };
   } else if (price?.kind === "fixed") {
     budget = {
       kind: "fixed",
