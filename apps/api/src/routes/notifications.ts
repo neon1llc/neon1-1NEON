@@ -12,6 +12,7 @@ import { eventLinks, type NoteLink } from "../lib/links.ts";
 export type { NoteLink };
 
 
+// Notification routes: the list and marking read
 export function notificationRoutes(app: App, k: Kit) {
   const { repo } = k;
 

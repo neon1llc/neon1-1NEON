@@ -30,6 +30,7 @@ export function inSendingHours(at: Date, timeZone: string | undefined) {
   return day !== 0 && day !== 6 && hour >= HOURS.from && hour < HOURS.to;
 }
 
+// Decisions waiting across the organization's open projects, with each project's people
 async function waitingIn(repo: Kit["repo"], t: Tenant, today: string): Promise<Waiting[]> {
   const out: Waiting[] = [];
   for (const p of await repo.listProjects(t.id)) {

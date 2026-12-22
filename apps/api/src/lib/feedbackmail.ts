@@ -19,6 +19,7 @@ export interface Feedback {
   at: string; // ISO time
 }
 
+// A sent time without its Sent prefix
 const when = (iso: string) => sentAt(new Date(iso)).replace(/^Sent /, "");
 
 /** The subject: what it is and where ("Feedback FDB-G8889Y: Concern, Neo chat") */
@@ -26,6 +27,7 @@ export function feedbackSubject(f: Feedback) {
   return subjectOf(`Feedback ${f.ref}`, `${f.kind}, ${f.where}`);
 }
 
+// The feedback as a fact mail to neon1, with the sender's device facts
 export function feedbackMail(f: Feedback) {
   const device = [browserName(f.browser), f.viewport, f.theme].filter(Boolean).join(" · ");
   return factMail({

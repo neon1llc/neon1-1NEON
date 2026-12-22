@@ -5,6 +5,7 @@ import { InvoiceFields, RecordPaymentInput, TimeFields, UpdateInvoiceInput, invo
 import type { Case } from "./schema.ts";
 
 
+// An invoice as the case's events build it up, before checking totals and payments
 type LedgerInvoice = {
   fields?: Invoice;
   type: unknown;

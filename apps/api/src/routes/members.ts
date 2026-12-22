@@ -25,6 +25,7 @@ function memberRecord(m: Member, next: Member) {
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 
+// Member routes: list, invite, change, resend, and neon1's own place in an organization
 export function memberRoutes(app: App, k: Kit) {
   const { d, repo, cfg, drainNow, approving } = k;
 

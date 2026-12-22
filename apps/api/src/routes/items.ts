@@ -31,6 +31,7 @@ export function replayKey(s: string): string {
 }
 
 
+// Item routes: work, decisions, approvals, agreements and edits inside a project
 export function itemRoutes(app: App, k: Kit) {
   const { repo, project, activeMembers, approving } = k;
   // A notice to the person work was just assigned to, unless they assigned it to themselves
@@ -617,6 +618,7 @@ export function closingDraft(p: Project, decision: Item, items: Item[], ts: stri
   return back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note });
 }
 
+// A draft invoice item for the given lines; undefined when there are none
 export function draftInvoice(p: Project, type: "deposit" | "final" | "progress" | "reimbursement" | "retainer" | "credit", lines: InvoiceFields["lines"], ts: string, by: string, extra: Partial<InvoiceFields> = {}): Item | undefined {
   if (!lines.length) return undefined;
   const names = { deposit: "Deposit", final: "Final invoice", progress: "Progress invoice", reimbursement: "Purchases at cost", retainer: "Care plan", credit: "Credit" } as const;

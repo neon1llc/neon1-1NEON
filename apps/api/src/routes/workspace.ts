@@ -14,6 +14,7 @@ const WAITING_PREVIEW = 10;
 const WAITING_ALL = 200;
 
 
+// Workspace routes: the organization, its activity, insights, profile, stages and workflows
 export function workspaceRoutes(app: App, k: Kit) {
   const { repo, allDocs, d } = k;
 

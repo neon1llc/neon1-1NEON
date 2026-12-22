@@ -13,6 +13,7 @@ import { claimSignup } from "./signup.ts";
 import { machineRoutes } from "../machine.ts";
 
 
+// Sign-in routes: the Managed Login redirect and callback, on-page sign-in steps, and logout
 export function authRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
   const { refreshEnrolled } = assurance(k);

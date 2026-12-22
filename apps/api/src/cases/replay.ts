@@ -20,8 +20,10 @@ import type { Case, Event } from "./schema.ts";
 
 export const OPERATOR = "pradeep@neon1.tech";
 
+// How 1NEON handled an event: natively, by a workaround, not at all (a gap), or outside it
 export type Verdict = "native" | "workaround" | "gap" | "offline";
 
+// One event's replay: the call's expected and actual status, and the expected events missing or extra
 export interface EventResult {
   seq: number;
   at: string;
@@ -41,6 +43,7 @@ export interface EventResult {
   want?: string;
 }
 
+// A case's replay: totals by verdict, then every event's result
 export interface Report {
   case: string;
   title: string;
@@ -54,6 +57,7 @@ export interface ReplayDeps { repo: Repo; mailer?: MemoryMailer; storage?: Memor
 
 // --- The clock: every `new Date()` and `Date.now()` in the app reads the event's moment ----------------
 
+// Fix every Date to the event's moment while it replays, then restore the real clock
 const RealDate = Date;
 function setClock(iso: string) {
   const fixed = RealDate.parse(iso);
@@ -351,6 +355,7 @@ function minus(a: string[], b: string[]) {
   });
 }
 
+// The error code and message from a failed reply, cut short for the report
 function errorText(reply: unknown) {
   if (reply && typeof reply === "object") {
     const r = reply as { code?: string; message?: string; error?: string };

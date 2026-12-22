@@ -24,6 +24,7 @@ const NUDGE_PROJECTS = 3;
 /** Where an organization stands: how many tip emails went since its last change, and when that change was */
 interface NudgeRow { count?: number; since?: string; at?: string }
 
+// A project that could use tips: how much of its outline it has, what's missing, and its last change
 type Unfinished = { p: Project; have: number; missing: ReturnType<typeof outlineOf>["missing"]; last: string };
 
 

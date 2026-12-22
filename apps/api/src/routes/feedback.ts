@@ -29,6 +29,7 @@ const WhereKey = z.enum(Object.keys(WHERE) as [keyof typeof WHERE, ...(keyof typ
 export const PER_SENDER_HOURLY = 5;
 export const DAILY = 50;
 
+// The feedback form as the page posts it
 const Body = z.object({
   kind: KindKey,
   where: WhereKey,
@@ -45,6 +46,7 @@ const Body = z.object({
   gate: z.object({ id: z.string().max(40), nonce: z.string().max(20) }).optional(),
 });
 
+// Hex digest bytes, for hashed sender addresses
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** A page address kept to its own origin and path: no query or fragment, which can carry tokens */
@@ -60,6 +62,7 @@ function cleanPage(p: string): string {
   }
 }
 
+// The public feedback form route
 export function feedbackRoutes(app: App, k: Kit) {
   const { d, repo } = k;
 

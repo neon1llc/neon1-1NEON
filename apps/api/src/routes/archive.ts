@@ -20,12 +20,14 @@ import { copyRecords, startPurge } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 
 
+// Archive records share one partition; each archive's copied rows get their own
 const ARCHIVE_PK = "ARCHIVE";
 const rowsPk = (tid: string, stamp: string) => `ARCHIVE#${tid}#${stamp}`;
 /** The settings a reset clears unless they're kept: the organization's workflows and what hangs off them */
 const SETTINGS = ["stages", "workflows", "scheme", "blueprints"] as const;
 type ArchiveKit = Pick<Kit, "repo" | "d" | "cfg">;
 
+// The archive record: what was archived, by whom, until when, and the rows and files it kept
 interface ArchiveRow {
   PK: string;
   SK: string;
@@ -50,10 +52,12 @@ interface ArchiveRow {
 }
 
 
+// Write in batches of 25, DynamoDB's limit; quiet writes skip the change log
 async function writeAll(k: ArchiveKit, ops: WriteOp[], quiet = false) {
   for (let i = 0; i < ops.length; i += 25) await (quiet ? writeQuietly(k.repo.table, ops.slice(i, i + 25)) : k.repo.table.write(ops.slice(i, i + 25)));
 }
 
+// What the archive list shows of a row: counts instead of the rows and files
 const summary = (a: ArchiveRow, held: boolean): ArchiveSummary => ({
   tenantId: a.tenantId, stamp: a.stamp, name: a.name, clientId: a.clientId, kind: a.kind, at: a.at, by: a.by, purgeOn: a.purgeOn,
   ...(a.request ? { request: a.request } : {}), ...(a.keep ? { keep: a.keep } : {}), rows: a.rows, files: a.files.length, test: a.test, held,
@@ -240,6 +244,7 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
 }
 
 
+// Super's archive routes: list, delete, reset, restore and hold
 export function archiveRoutes(app: App, k: Kit) {
   const { repo } = k;
   const sure = "Confirm it's you first, with your passkey or a code by email.";

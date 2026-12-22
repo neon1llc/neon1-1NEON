@@ -6,8 +6,10 @@ import type { Report } from "./replay.ts";
 import type { Case } from "./schema.ts";
 
 
+// The suffix each verdict adds to an event line; native and offline events need none
 const MARK: Record<string, string> = { native: "", workaround: " (workaround)", gap: " **(gap)**", offline: "" };
 
+// The case as a readable Markdown log, with each event's verdict when a report is given
 export function renderCase(c: Case, report?: Report) {
   const { header: h, events } = c;
   const verdicts = new Map(report?.events.map((r) => [r.seq, r]) ?? []);

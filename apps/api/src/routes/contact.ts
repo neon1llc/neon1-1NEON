@@ -40,6 +40,7 @@ export const TOPICS = {
 
 const TopicKey = z.enum(Object.keys(TOPICS) as [keyof typeof TOPICS, ...(keyof typeof TOPICS)[]]);
 
+// The contact form as the site posts it
 const Message = z.object({
   name: z.string().trim().max(100),
   email: z.string().trim().max(200),
@@ -63,6 +64,7 @@ const Message = z.object({
 });
 
 
+// The public contact form route
 export function contactRoutes(app: App, k: Kit) {
   const { d, repo } = k;
 

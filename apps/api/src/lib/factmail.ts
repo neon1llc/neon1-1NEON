@@ -99,6 +99,7 @@ export const block = (k: string, v: string) =>
 
 // --- The figure: the one thing worth seeing -------------------------------------------------------------------------
 
+// A shaded rounded box that holds one figure
 const panel = (inner: string) =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="panel" style="margin:0 0 20px;background:${PAPER};border-radius:10px"><tr><td style="padding:16px 18px;border-radius:10px">${inner}</td></tr></table>`;
 
@@ -106,6 +107,7 @@ const panel = (inner: string) =>
 const note = (text: string, tone?: "warn") =>
   text ? `<div class="${tone ? "warn" : "muted"}" style="margin-top:4px;font:${tone ? 600 : 400} 15px/1.4 ${SANS};color:${tone ? WARN : MUTED};text-wrap:pretty;${WRAP}">${esc(text)}</div>` : "";
 
+// An amount or a date, large, with its note
 const amount = (f: Extract<Figure, { kind: "amount" | "date" }>) =>
   panel(`<div class="ink" style="font:700 ${f.kind === "amount" ? 34 : 26}px/1.15 ${SANS};letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:${INK};${WRAP}">${esc(f.value)}</div>${note(f.note ?? "", f.tone)}`);
 
@@ -153,6 +155,7 @@ const list = (f: Extract<Figure, { kind: "list" }>, join = false) => {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="rule" style="${join ? JOINED : RULED}">${rows}</table>`;
 };
 
+// The figure in its own shape; a figure that joins the facts shares a rule with them
 const figureHtml = (f: Figure, join = false) => (f.kind === "amount" || f.kind === "date" ? amount(f) : f.kind === "progress" ? progress(f) : f.kind === "changes" ? changes(f, join) : list(f, join));
 
 /** The figure as plain lines */

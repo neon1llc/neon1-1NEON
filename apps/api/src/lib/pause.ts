@@ -9,12 +9,14 @@ import { fail, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
 
 
+// The one row that holds a pause of 1NEON
 export const PAUSE_ROW = { PK: "CONFIG", SK: "PAUSE" } as const;
 
 // One read per warm instance every 15 seconds at most; super's own change clears it at once (forgetPause)
 const TTL_MS = 15_000;
 let cached: { until: number; pause: Pause | undefined } | undefined;
 
+// Drop the cached pause so the next read sees a change at once
 export const forgetPause = () => { cached = undefined; };
 
 /** The pause row as saved, whether or not its end has passed */
@@ -33,6 +35,7 @@ export async function activePause(k: Pick<Kit, "repo">) {
   return pauseOn(p) ? p : undefined;
 }
 
+// Requests that only read pass a pause
 const reading = (c: Context<Env>) => ["GET", "HEAD", "OPTIONS"].includes(c.req.method);
 
 /** Inside an organization while 1NEON is paused: reads, marking notifications read, and paying an invoice; no

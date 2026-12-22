@@ -33,6 +33,7 @@ export function browserName(ua: string): string {
   return name ? `${name}${os ? ` on ${os}` : ""}` : ua.slice(0, 80);
 }
 
+// A file size in KB or MB, and a sent time without its Sent prefix
 const size = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const when = (iso: string) => sentAt(new Date(iso)).replace(/^Sent /, "");
 
@@ -41,6 +42,7 @@ export function bugSubject(r: BugReport) {
   return subjectOf(`Bug report ${r.ref}`, r.where);
 }
 
+// The report mail: the report, device facts, any notes and the screenshots inline
 export function bugMail(r: BugReport, shots: Shot[], notes: string[]) {
   const browser = browserName(r.browser);
   const MONO = "'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace", SANS = "Figtree,-apple-system,'Segoe UI',Roboto,sans-serif", LINE = "rgba(18,36,26,.14)", MUTED = "#56665c", INK = "#12241A";

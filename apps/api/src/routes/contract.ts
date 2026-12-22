@@ -29,6 +29,7 @@ export const ResolveInput = z.object({ version: z.number().int(), note: z.string
 /** Join the parts of a feed line with one stop between them, whether or not a typed note brought its own */
 const sentences = (...parts: string[]) => parts.filter(Boolean).map((x) => x.trim().replace(/\.+$/, "")).join(". ").replace(/([!?])\. /g, "$1 ");
 
+// Contract routes: the contract record, pauses, notices, disputes, handover and the end of an engagement
 export function contractRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 

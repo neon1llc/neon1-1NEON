@@ -23,6 +23,7 @@ export const GATE_PER_SENDER_HOURLY = 30;
 /** The largest form body taken, in bytes: the longest text is 3,000 characters, so this is generous */
 export const FORM_MAX_BYTES = 16 * 1024;
 
+// Rows for issued gate challenges, and the counters that mark one used
 const GATE = "FORMGATE";
 const USED = "FORMGATE#USED#";
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
@@ -38,6 +39,7 @@ function leadingZeroBits(h: Uint8Array, bits: number): boolean {
   return n >= bits;
 }
 
+// C0 controls except tab and line breaks, DEL, the Unicode line separators and bidi overrides
 const CONTROLS = new RegExp("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F\\u2028\\u2029\\u202A-\\u202E\\u2066-\\u2069]", "g");
 /** Control characters (other than a line break or tab) have no place in what a person typed; drop them */
 export const stripControls = (s: string) => s.replace(CONTROLS, "");

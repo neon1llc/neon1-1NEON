@@ -32,6 +32,7 @@ export function placeKey(name: string): string {
 }
 
 
+// Sign-up vetting: mail domain DNS, then the bundled throwaway-domain and place lists
 export class RealVetting implements Vetting {
   // The lists, unpacked on first use and kept for the life of the Lambda
   private disposableSet?: Set<string>;

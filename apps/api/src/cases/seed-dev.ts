@@ -20,6 +20,7 @@ import type { Case } from "./schema.ts";
 const TO = { table: "1neon-dev", docs: "neon1-1neon-docs-dev", pool: "us-east-1_esCtB0X3J" };
 if (!TO.table.endsWith("-dev") || !TO.docs.endsWith("-dev")) throw new Error("cases: target must be dev");
 
+// Rebuilds only the named cases, and only with --yes; without both it just says what it would do
 const args = process.argv.slice(2);
 const one = args.includes("--case") ? args[args.indexOf("--case") + 1] : undefined;
 const ids = args.includes("--all") ? await allCaseIds() : one ? [one] : [];
@@ -29,6 +30,7 @@ if (!ids.length || !args.includes("--yes")) {
   process.exit(0);
 }
 
+// Clients for the dev table, user pool and file bucket; each case's organization is tagged with its lane
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
 const repo = new Repo(new DynamoTable(TO.table));
 const dir = new CognitoDirectory(TO.pool);

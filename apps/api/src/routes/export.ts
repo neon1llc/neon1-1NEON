@@ -10,6 +10,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { downloadLink } from "./docs.ts";
 
 
+// Export routes for history and trashed projects
 export function exportRoutes(app: App, k: Kit) {
   const { repo } = k;
 

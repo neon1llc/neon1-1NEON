@@ -169,4 +169,5 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
 }
 
 
+// The kit's type, as built above
 export type Kit = ReturnType<typeof kit>;

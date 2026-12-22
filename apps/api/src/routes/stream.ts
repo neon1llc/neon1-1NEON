@@ -16,8 +16,10 @@ import type { Comment, Repo } from "../store/repo.ts";
 import type { WriteOp } from "../store/types.ts";
 
 
+// A message's text, trimmed and bounded
 const Text = z.string().trim().min(1).max(4000);
 
+// One line in a project's Updates: a message, an update, a comment, or a recorded change
 export type StreamEntry =
   | { type: "message"; id: string; at: string; by: string; authorId: string; body: string; via?: "email" }
   | { type: "update"; id: string; at: string; by: string; authorId?: string; title: string; body: string; health?: string }
@@ -66,6 +68,7 @@ function messageOps(repo: Repo, p: Project, user: { id: string; name: string; em
 }
 
 
+// Updates routes: read a project's stream and post to it
 export function streamRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 

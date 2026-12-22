@@ -14,6 +14,7 @@ import { codeText, e164, hashCode, smsAfterSave, smsDestinationAllowedByConfig, 
 import { ConflictError } from "../store/types.ts";
 
 
+// The caller's own account: who they are, their organizations, and phone confirmation
 export function meRoutes(app: App, k: Kit) {
   const { d, repo } = k;
   const { textCode, countPhoneTry, consumeCode } = assurance(k);

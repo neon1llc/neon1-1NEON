@@ -119,6 +119,7 @@ export interface NeoContext {
   text: string;
 }
 
+// Everything one Neo answer needs: the model, the ask, its context and how to read more
 export interface NeoRun {
   model: NeoModel;
   modelId: string;

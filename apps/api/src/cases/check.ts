@@ -6,8 +6,10 @@ import type { Case } from "./schema.ts";
 import { checkLedger } from "./ledger.ts";
 
 
+// One problem in a case file: an error fails the check, a warning only reports
 export interface Finding { case: string; level: "error" | "warn"; seq?: number; message: string }
 
+// The event count range a case of each tier should fall in
 const COUNTS: Record<string, [number, number]> = { simple: [80, 150], involved: [200, 350], "very involved": [400, 700], chaos: [500, 800] };
 // Below these a case can't hold a whole engagement, whatever its tier
 const FLOOR: Record<string, { events: number; comments: number }> = { simple: { events: 60, comments: 8 }, involved: { events: 150, comments: 25 }, "very involved": { events: 300, comments: 60 }, chaos: { events: 350, comments: 70 } };

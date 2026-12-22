@@ -19,6 +19,7 @@ const FREE_ORG = 100_000;
 const FREE_ALL = 1_000_000;
 
 
+// The Trin route, which answers from the organization's records
 export function trinRoutes(app: App, k: Kit) {
   const { d, repo } = k;
 

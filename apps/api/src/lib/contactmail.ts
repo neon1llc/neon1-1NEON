@@ -36,6 +36,7 @@ export function contactSubject(m: Pick<ContactMessage, "name" | "company">) {
   return subjectOf("Contact message", m.company ? `${m.name} (${m.company})` : m.name);
 }
 
+// The contact form message as a fact mail to neon1, with a reply link to the sender
 export function contactMail(m: ContactMessage) {
   return factMail({
     kicker: "contact form",

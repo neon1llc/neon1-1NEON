@@ -116,6 +116,7 @@ export async function signupOpen(k: Pick<Kit, "repo" | "cfg">) {
 }
 
 
+// Self-serve sign-up routes for a free account
 export function signupRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
 

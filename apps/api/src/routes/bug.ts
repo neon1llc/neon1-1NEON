@@ -62,6 +62,7 @@ export function refCode(): string {
   return code;
 }
 
+// The report as the page posts it, before any screenshot
 const Report = z.object({
   where: WhereKey,
   what: z.string().trim().max(3000),
@@ -88,6 +89,7 @@ const WAIT_MS = 15 * 60_000;
 // Under SES's message limit with room for encoding: attachments past this total are named, not attached
 const ATTACH_MAX = 18 * 1024 * 1024;
 
+// Hex SHA-256, for hashing addresses and tokens before they're stored
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (s: string) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))));
 
@@ -113,6 +115,7 @@ function cleanPage(p: string): string {
 }
 
 
+// Public bug report routes: the report, then each screenshot
 export function bugRoutes(app: App, k: Kit) {
   const { d, repo } = k;
 

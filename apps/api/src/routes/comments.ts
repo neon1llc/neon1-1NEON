@@ -10,6 +10,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { recordView } from "../lib/read-access.ts";
 
 
+// Item comment routes: list, add, edit and delete
 export function commentRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 

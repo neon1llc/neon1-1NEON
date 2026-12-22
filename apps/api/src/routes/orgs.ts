@@ -9,6 +9,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
 
 
+// Organization creation and neon1's view of every project
 export function orgRoutes(app: App, k: Kit) {
   const { repo, d } = k;
 

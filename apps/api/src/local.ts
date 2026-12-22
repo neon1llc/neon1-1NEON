@@ -43,6 +43,7 @@ export class MemoryStorage implements Storage {
 
 
 
+// The user directory in memory, for local runs and tests
 export class MemoryDirectory implements Directory {
   // Emails that would have accounts, for assertions in tests
   readonly users = new Set<string>();

@@ -16,6 +16,7 @@ import { lastActive } from "./suspensions.ts";
 import { SIGNUP_SWITCH, signupOpen } from "./signup.ts";
 
 
+// Recommission requests share one partition; dates read as YYYY-MM-DD or a short until phrase
 const REQ_PK = "RECOMMISSION";
 const today = () => new Date().toISOString().slice(0, 10);
 const until = (s?: string) => (s ? ` until ${new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" })}` : "");
@@ -100,6 +101,7 @@ async function searchOrg(k: Kit, t: Tenant, q: string): Promise<ClientHit[]> {
 }
 
 
+// Public service status, then neon1's client list and its bulk actions
 export function clientRoutes(app: App, k: Kit) {
   // Public: whether 1NEON is paused and sign-up is open. Registered ahead of the CSRF and sign-in layers (app.ts)
   // so the site and the admin console can read it; cached briefly at the edge

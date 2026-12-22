@@ -167,6 +167,7 @@ export interface EditMarker {
 /** Views saved before they could be shared are personal */
 const withVisibility = (v: SavedView): SavedView => ({ ...v, visibility: v.visibility ?? "personal" });
 
+// Typed reads and writes over the table, grouped by record kind
 export class Repo {
   constructor(readonly table: TableStore) {}
 

@@ -36,6 +36,7 @@ const KIND_WORD: Record<string, string> = { leave: "leave", office: "office even
 const REPEAT_WORD: Record<string, string> = { none: "once", weekly: "every week", monthly: "every month" };
 
 
+// Calendar routes: the month view and the organization's own events
 export function calendarRoutes(app: App, k: Kit) {
   const { repo, activeMembers } = k;
 

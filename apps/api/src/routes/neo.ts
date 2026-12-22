@@ -38,6 +38,7 @@ export const priceFor = (modelId: string): NeoBudget["price"] => (/claude-sonnet
 const DEADLINE_MS = 24_000;
 
 
+// The Neo assistant route
 export function neoRoutes(app: App, k: Kit) {
   const { d, repo } = k;
 

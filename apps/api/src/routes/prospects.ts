@@ -96,6 +96,7 @@ interface Inventory {
   accounts: { uid: string; email: string }[];
 }
 
+// A prospect marked for deletion: when, why, and how far the purge has gone
 interface PurgeJob {
   PK: string;
   SK: string;
@@ -183,6 +184,7 @@ export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `dele
 }
 
 
+// Count everything the prospect's purge would delete: its rows and its files
 async function take(k: PurgeKit, t: Tenant): Promise<Inventory> {
   const { repo, cfg } = k;
   const tid = t.id;
@@ -501,6 +503,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
 }
 
 
+// neon1's prospect routes: the list, suspend, hold, release, resume, promote and delete
 export function prospectRoutes(app: App, k: Kit) {
   const { repo } = k;
 

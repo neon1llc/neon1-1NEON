@@ -29,6 +29,7 @@ const Person = z.object({
   super: z.boolean().optional(),
 });
 
+// A case file's first line: the case, its lane and tier, the organization and the cast
 export const Header = z.object({
   case: z.string().regex(/^(BLK|CSW|WFA|CDA|MOD|NET|SEC|TSP)-E\d{2}$/),
   lane: z.enum(["blank", "custom_software", "workflow_automation", "cloud_devops_ai", "modernization", "network_systems", "security_readiness", "tech_support"]),
@@ -53,6 +54,7 @@ export type Header = z.infer<typeof Header>;
 /** One audit or access event the call should write */
 const Expected = z.object({ action: z.string().min(3).max(40), tier: z.enum(["audit", "access"]).default("audit") });
 
+// Every later line: one event, who did it and when, with its source and the API call it expects
 export const Event = z.object({
   seq: z.number().int().positive(),
   at: z.string().datetime(),
@@ -83,4 +85,5 @@ export const Event = z.object({
 });
 export type Event = z.infer<typeof Event>;
 
+// A loaded case and the file it came from
 export interface Case { header: Header; events: Event[]; file: string }

@@ -25,6 +25,7 @@ export interface Sample { name: string; as: SenderKind; subject: string; text: s
 // A 1x1 PNG, enough for the bug report's inline screenshot
 const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHhIEoQAAAABJRU5ErkJggg==", "base64"));
 
+// Every mail the API sends, rendered from fixed sample data
 export function samples(): Sample[] {
   const at = new Date("2026-11-19T22:45:00Z");
   const portal = "https://dev.neon1.tech/1NEON/o/harborline/workspace";

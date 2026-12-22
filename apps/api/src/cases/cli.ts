@@ -14,12 +14,14 @@ import { renderCase, renderGaps } from "./render.ts";
 import { replayCase, type Report } from "./replay.ts";
 
 
+// Command line: a command (replay by default) and an optional --case ID; otherwise every case
 const args = process.argv.slice(2);
 const command = args[0] ?? "replay";
 const one = args.includes("--case") ? args[args.indexOf("--case") + 1] : undefined;
 const ids = one ? [one] : await allCaseIds();
 const REPORTS = join(CASES_DIR, "reports");
 
+// The saved replay report for a case, if one has been written
 async function lastReport(id: string): Promise<Report | undefined> {
   try { return JSON.parse(await readFile(join(REPORTS, `${id}.json`), "utf8")) as Report; } catch { return undefined; }
 }

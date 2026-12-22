@@ -32,6 +32,7 @@ const enc = (u: Uint8Array) => {
 };
 const same = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, i) => x === b[i]);
 
+// Inputs for syncing a page's shared edits, and its title
 const Base64 = z.string().max(400_000).regex(/^[A-Za-z0-9+/]*={0,2}$/);
 const Title = z.string().trim().min(1).max(120);
 const SyncInput = z.object({
@@ -57,6 +58,7 @@ function here(x: Page, me: string) {
 }
 
 
+// Page routes, for the organization's pages and a project's
 export function pageRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 

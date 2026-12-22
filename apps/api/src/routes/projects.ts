@@ -11,6 +11,7 @@ import { recordView } from "../lib/read-access.ts";
 import { ConflictError } from "../store/types.ts";
 
 
+// Project routes: list, create, change, and move between organizations
 export function projectRoutes(app: App, k: Kit) {
   const { repo, project, deciderChange, limitChange, activeMembers } = k;
 

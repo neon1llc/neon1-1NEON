@@ -41,6 +41,7 @@ export const REQUEST_PROJECTS = 3;
 // Requests waiting for their hour, one row per organization, read by the scheduled pass
 const PENDING = "REQUEST#PENDING";
 
+// An assessment request: the client's note and the projects it covers
 const AssessmentBody = z.object({
   // Their own words: what to keep in mind as neon1 looks
   note: z.string().trim().max(2000),
@@ -186,6 +187,7 @@ export async function sweepRequests(k: Pick<Kit, "repo" | "d" | "cfg">, opts: { 
 }
 
 
+// Request routes: what was sent to neon1, sending one, and the assessment request
 export function requestRoutes(app: App, k: Kit) {
   const { repo, d, cfg } = k;
   const wait = cfg.requestDelayMs ?? SEND_AFTER_MS;
