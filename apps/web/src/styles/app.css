@@ -806,7 +806,7 @@ dialog.palette .dlg { padding: 0; }
 .todo-groups > .todo-when:not(:first-child) { padding-top: var(--sp-4); }
 .todo-groups > :last-child > :last-child { padding-bottom: 0; }
 .todo li { position: relative; }
-.todo li:has(.todo-go:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
+.todo li:has(.todo-go:focus-visible, .todo-t > a:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
 .todo-go:hover .todo-arr { color: var(--accent); }
 /* A narrow card: no button under the text, the whole row is the press, the arrow at its right */
 @container tile (max-width: 30rem) {

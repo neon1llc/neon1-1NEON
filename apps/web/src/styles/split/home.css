@@ -26,6 +26,9 @@
 .todo-go { display: flex; align-items: center; justify-content: flex-end; gap: var(--sp-2); text-decoration: none; }
 .todo-go::after { content: ""; position: absolute; inset: 0; }
 .todo-go:focus-visible { outline: none; }
+/* Late work elsewhere has only its title to press, so the press covers the row, as Act rows do */
+.todo-t > a::after { content: ""; position: absolute; inset: 0; }
+.todo-t > a:focus-visible { outline: none; }
 .todo-arr { color: var(--muted); transition: color var(--t-hover); }
 .todo-go:hover .todo-verb { background: var(--accent-soft); }
 .todo-verb + .todo-arr { display: none; }
