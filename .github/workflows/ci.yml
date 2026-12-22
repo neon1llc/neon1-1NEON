@@ -1,4 +1,6 @@
 # .github/workflows/ci.yml - Check every push and pull request: types, tests, build, the guided walkthroughs, and Terraform.
+# The browser checks (layout, accessibility, walkthroughs) run on dev pushes, pull requests and manual runs only: GitHub Free
+# runs 20 jobs at a time across the org, and each full run is about 30 jobs. Run this workflow by hand to check a branch.
 
 name: ci
 
@@ -92,7 +94,7 @@ jobs:
     name: ci-a11y
     # A report, not a gate: dev, pull requests and manual runs only, and not again on inputs that already passed
     needs: [app, layout-proof]
-    if: needs.layout-proof.outputs.skip != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/dev')
+    if: needs.layout-proof.outputs.skip == 'false'
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -131,7 +133,7 @@ jobs:
   a11y-journeys:
     name: ci-a11y-journeys
     needs: [app, layout-proof]
-    if: needs.layout-proof.outputs.skip != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/dev')
+    if: needs.layout-proof.outputs.skip == 'false'
     continue-on-error: true
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -170,13 +172,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SUITE: layout
-        run: node scripts/walkthroughs-proof.mjs | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/dev ]; then
+            echo "proof: a branch push; the browser checks run on dev, pull requests and manual runs"; echo "skip=branch" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          node scripts/walkthroughs-proof.mjs | tee -a "$GITHUB_OUTPUT"
 
   layout-part:
     name: layout (${{ matrix.name }})
     # After the app job, so a push that fails typecheck or tests doesn't also spend ~150 browser minutes
     needs: [app, layout-proof]
-    if: needs.layout-proof.outputs.skip != 'true'
+    if: needs.layout-proof.outputs.skip == 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container:
@@ -240,12 +246,16 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      # The parts passed, or were skipped on a proof from an earlier run of the same inputs
-      - run: |
-          { test "${{ needs.layout-part.result }}" = success || { test "${{ needs.layout-part.result }}" = skipped && test "${{ needs.layout-proof.outputs.skip }}" = true; }; } || exit 1
+      # The parts passed, or were skipped on a proof from an earlier run of the same inputs, or on a branch push
+      - id: result
+        run: |
+          skip="${{ needs.layout-proof.outputs.skip }}"
+          if [ "${{ needs.layout-part.result }}" = skipped ] && [ "$skip" = branch ]; then echo "proof=none" >> "$GITHUB_OUTPUT"; exit 0; fi
+          { test "${{ needs.layout-part.result }}" = success || { test "${{ needs.layout-part.result }}" = skipped && test "$skip" = true; }; } || exit 1
           printf '{"fingerprint":"%s","site":"none"}\n' "${{ needs.layout-proof.outputs.fingerprint }}" > layout-proof.json
-      # What a later run reads as proof; written only after the line above passed
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # What a later run reads as proof; written only after the line above passed, never for a branch push
+      - if: steps.result.outputs.proof != 'none'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: layout-proof
           path: layout-proof.json
@@ -271,13 +281,17 @@ jobs:
       - id: proof
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/walkthroughs-proof.mjs | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" != refs/heads/dev ]; then
+            echo "proof: a branch push; the browser checks run on dev, pull requests and manual runs"; echo "skip=branch" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          node scripts/walkthroughs-proof.mjs | tee -a "$GITHUB_OUTPUT"
 
   # Every guided walkthrough, played in a real browser on a desktop and a phone screen, has to reach
   # its end card. This is the check that catches a walkthrough stopping partway
   walkthrough-shard:
     needs: [app, proof]
-    if: needs.proof.outputs.skip != 'true'
+    if: needs.proof.outputs.skip == 'false'
     name: walkthroughs (shard ${{ matrix.shard }} of 3)
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -326,13 +340,16 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
-      # The shards passed, or were skipped on a proof from an earlier run of the same inputs
-      - run: |
+      # The shards passed, or were skipped on a proof from an earlier run of the same inputs, or on a branch push
+      - id: result
+        run: |
+          if [ "${{ needs.walkthrough-shard.result }}" = skipped ] && [ "${{ needs.proof.outputs.skip }}" = branch ]; then echo "proof=none" >> "$GITHUB_OUTPUT"; exit 0; fi
           # bash -e ignores a failed || list, so exit explicitly or a failed shard still writes a proof
           { test "${{ needs.walkthrough-shard.result }}" = success || { test "${{ needs.walkthrough-shard.result }}" = skipped && test "${{ needs.proof.outputs.skip }}" = true; }; } || exit 1
           printf '{"fingerprint":"%s","site":"%s"}\n' "${{ needs.proof.outputs.fingerprint }}" "${{ needs.proof.outputs.site }}" > walkthrough-proof.json
-      # What a later run reads as proof; written only after the line above passed
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # What a later run reads as proof; written only after the line above passed, never for a branch push
+      - if: steps.result.outputs.proof != 'none'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: walkthrough-proof
           path: walkthrough-proof.json

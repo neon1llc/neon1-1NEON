@@ -114,6 +114,6 @@ Proposals, quotes, invoices, status reports, and closeout records print on one w
 
 ## Checks
 
-`layout/` measures every screen at zero tolerance, presses every control, and compares pictures on every push; `layout/README.md` says how. What it lets pass is in `layout/exceptions.mjs`, each with its reason.
+`layout/` measures every screen at zero tolerance, presses every control, and compares pictures on every dev push and pull request; `layout/README.md` says how. What it lets pass is in `layout/exceptions.mjs`, each with its reason.
 
 The item panel (`components/ItemPanel.tsx`) reads as facts, after Linear's issue page: status, owner, due, priority, start, part, and deliverable are one list of names and values with no box at rest (an empty date says "No date"), Save and Discard hold to the foot only while something typed is unsaved, and Delete sits in the "..." menu. The top bar's trail (`Trail` in `Shell.tsx`) shows only the way back on a phone. Every document (proposal, quote, invoice, status report, closeout) shares one toolbar (`components/DocTools.tsx`): back on the left, Word and Print or PDF on the right.
