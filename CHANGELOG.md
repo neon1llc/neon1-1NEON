@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Added
+- A free account's decision maker sees Approve, initials on a change, agreeing to a purchase, and Accept the handover, as the API and terms already allow, each after confirming it's them.
 - A project's decision maker (the client's admins when none is named) can accept, snooze, decline, or mark a request a duplicate.
 - Parts can run side by side.
 - A constraint can block work, and work can show it's blocked by one.

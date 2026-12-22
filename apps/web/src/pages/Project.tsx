@@ -310,7 +310,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // Changes and purchases waiting on the decision maker's initials
   const asks = initialsWaiting(items);
   // The decision maker initials anything; someone with an approval limit, what fits inside it
-  const mayInitial = !prospect && (canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok || asks.some((i) => canApprove(actor, access, p.people, isOwnOrg(org.slug), approvalAmount(i)).ok));
+  const mayInitial = (canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok || asks.some((i) => canApprove(actor, access, p.people, isOwnOrg(org.slug), approvalAmount(i)).ok));
   // A quick fix says "quote" where a project says "proposal" and "option", and asks for one approval
   const quick = isQuickFix(p);
   // Moving on past Decide needs an approved option (or a reason, given on the board)
@@ -383,7 +383,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (unissued && me.operator && canWrite) {
     text = <>Issue the proposal{cur ? `'s next revision, r${cur.p.rev + 1},` : ""} so the client can approve an option.</>;
     action = { to: `${base}/needs#options`, label: cur ? `Issue r${cur.p.rev + 1}` : "Issue the proposal" };
-  } else if (quick && proposed.length && !prospect && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
+  } else if (quick && proposed.length && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
     // The client approves one quote: its price, and that nothing is paid until the fix is accepted
     const q = OptionFields.parse(ready[0]?.fields ?? proposed[0]!.fields);
     if (ready.length && fresh) text = <>Approve the quote: <b>{proposed[0]!.title}</b>{q.cost ? `, ${q.cost}` : ""}. Nothing is paid up front; neon1 invoices once it's fixed and you've accepted it.</>;
@@ -393,7 +393,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (quick && proposed.length) {
     text = <>Waiting on {deciders.length ? deciders.join(" or ") : "an admin of the client"} to approve the quote.</>;
     action = { to: `${base}/needs#options`, label: "See the quote" };
-  } else if (proposed.length && !prospect && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
+  } else if (proposed.length && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
     if (ready.length && fresh) text = <>Choose an option: {ready.length} {ready.length === 1 ? "is" : "are"} ready for your approval in Proposal {proposalRef(cur!.p.number, cur!.p.rev)}.</>;
     else if (cur && !fresh) text = <>The prices in Proposal {proposalRef(cur.p.number, cur.p.rev)} are due a price check. Ask neon1 to refresh them, then choose.</>;
     else text = <>neon1 is preparing the proposal. You can read the options now and approve one once it's issued.</>;
@@ -404,7 +404,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (files.length && !me.operator) {
     text = <>Send {files.length} {files.length === 1 ? "file" : "files"} so the work can go on.</>;
     action = { to: `${base}/needs#files`, label: "Upload" };
-  } else if (handover.length && unsigned.length && handover.every((i) => i.status === "done") && !me.operator && !prospect && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
+  } else if (handover.length && unsigned.length && handover.every((i) => i.status === "done") && !me.operator && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
     // Every handover step is done: the decision maker's one signature accepts them
     text = quick ? <>neon1 says it's fixed. Check that it works, then accept it with one signature.</> : <>Every handover step is done. Check them, then accept the handover with one signature.</>;
     action = { to: `${base}/normalize`, label: quick ? "Check and accept" : "Review and accept" };
@@ -1541,12 +1541,12 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
 
 /** Options side by side: draft, shared for approval, approved; approving one from the issued revision records a decision */
 function Options({ items, all, docs, path, project }: { items: Item[]; all: Item[]; docs: DocumentRecord[]; path: string; project: Project }) {
-  const { org, access, canWrite, prospect } = useOrg();
+  const { org, access, canWrite } = useOrg();
   const me = useSession();
   const members = useMembers(org.id);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   // Only the named decision maker (or, with none named, a client admin) sees Approve
-  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
+  const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
   const deciders = project.people.filter((x) => x.role === "decision_maker").map((x) => names.get(x.userId) ?? "the decision maker");
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -1964,14 +1964,14 @@ function QuoteForm({ path, cur, option }: { path: string; cur?: ReturnType<typeo
  * and its receipt. Bought or installed without a receipt is flagged, not blocked
  */
 function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; path: string; project: Project; receipts: DocumentRecord[]; onStatus: (status: string) => void }) {
-  const { org, access, canWrite, prospect } = useOrg();
+  const { org, access, canWrite } = useOrg();
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
   const [open, setOpen] = useState(false);
   const [initials, setInitials] = useState("");
   const f = PurchaseFields.parse(item.fields);
-  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.amount).ok;
+  const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.amount).ok;
   const ready = receipts.filter((d) => d.uploaded);
   const needsReceipt = (item.status === "bought" || item.status === "done") && !receipts.length;
   const waitsOnAgreement = f.buyer === "neon1" && !f.agreed;
@@ -2026,7 +2026,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
 
 /** Under a handover step: who accepted it and when, or Accept for the decision maker */
 function Accept({ item, path, project }: { item: Item; path: string; project: Project }) {
-  const { org, access, prospect } = useOrg();
+  const { org, access } = useOrg();
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -2036,7 +2036,7 @@ function Accept({ item, path, project }: { item: Item; path: string; project: Pr
   const f = HandoffFields.safeParse(item.fields);
   const accepted = f.success ? f.data.accepted : undefined;
   if (accepted) return <p className="accepted-note">Accepted by {accepted.name}, {dateLabel(accepted.at.slice(0, 10))}{accepted.note ? `: ${accepted.note}` : ""}{accepted.signature ? `, signed "${accepted.signature.typedName}"` : ""}{accepted.quote && <span className="accepted-quote">“{accepted.quote.text}” {accepted.quote.mayQuote ? "neon1 may quote this, without names." : "Not for publishing."}</span>}</p>;
-  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
+  const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
   // A step already ticked waits for the one signature under the list; this accepts a step that isn't
   // done yet, on its own, which also marks it done
   if (!decider || item.status === "done") return null;
@@ -2068,7 +2068,7 @@ function Accept({ item, path, project }: { item: Item; path: string; project: Pr
  * them all (each step keeps its own signed record). Until then it says how many steps are left
  */
 function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; measures: Item[]; path: string; project: Project }) {
-  const { org, access, prospect } = useOrg();
+  const { org, access } = useOrg();
   const me = useSession();
   const toast = useToast();
   const refresh = useRefresh(org.id);
@@ -2079,7 +2079,7 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
   const waiting = steps.filter((i) => !i.fields.accepted);
   const left = steps.filter((i) => !isFinished(i.status)).length;
-  const decider = !prospect && canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
+  const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
   if (!steps.length || !waiting.length) return steps.length ? <p className="accepted-note handover-all">The handover is accepted: every step is signed for.</p> : null;
   // A measure with a starting number is taken again before the handover, so the result is a before and after
   const again = me.operator ? measures.filter((m) => { const f = MetricFields.safeParse(m.fields); return f.success && f.data.baseline !== undefined && !f.data.readings.length; }) : [];
