@@ -660,6 +660,8 @@ fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted
 .signin .lost .fine a { color: var(--m-muted, #CBD1CC); }
 
 /* Neo sits bottom-right inside the portal (n1chat-right), clear of the side rail; the public screens put it back bottom left (below) */
+/* On a phone with the Mini menu the icon rail stays on screen, and the panel opens beside it instead of under it */
+@media (max-width: 640px) { :root:has(.shell.mini) .n1chat { left: calc(var(--rail) + var(--sp-4)); width: calc(100% - var(--rail) - 2 * var(--sp-4)); max-width: none; } }
 
 /* --- Frame, rework: labeled menu on wide screens, search and help in the top bar, a phone tab bar --- */
 /* The chooser shows in full only where labels show; the initials box stands in elsewhere */
