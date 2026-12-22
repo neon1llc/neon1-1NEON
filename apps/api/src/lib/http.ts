@@ -6,6 +6,7 @@ import { DEFAULT_DEPOSIT_PERCENT, alignPrice, can, itemFields, type AccessLevel,
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { say } from "./invalid.ts";
 import { timeNow } from "./time.ts";
 
 
@@ -38,11 +39,11 @@ export function fail(status: 400 | 401 | 402 | 403 | 404 | 409 | 410 | 412 | 413
 }
 
 
-/** Parse and validate a JSON body; validation messages name the field that failed */
+/** Parse and validate a JSON body; a failure says in plain words what to fix (lib/invalid.ts), with the schema's own wording where it has one */
 export async function body<S extends z.ZodType>(c: Context, schema: S): Promise<z.infer<S>> {
   const raw = await c.req.json().catch(() => fail(400, "bad_json", "The request body isn't valid JSON."));
-  const r = schema.safeParse(raw);
-  if (!r.success) fail(400, "invalid", r.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
+  const r = schema.safeParse(raw, { error: say });
+  if (!r.success) fail(400, "invalid", [...new Set(r.error.issues.map((i) => i.message))].join(" "));
   return r.data;
 }
 
