@@ -93,7 +93,7 @@
     "The NEON path under the name shows the phase and lane it's in. Tap a phase to open its work.",
     "Pick how to look at it: Overview, Page to write together, Updates to talk it through, Work for what's being done, Plan for deliverables and parts, or NEON for each phase's work. Everyone sees the same work, and your pick is remembered.",
     "Updates is the conversation: write to everyone on the project. Each person gets it by email and can reply to that email.",
-    "Work lists the project's items, as a List, Board, Spreadsheet, Calendar, or Timeline. Filter with Add filter, and group or order under Display. The address keeps your view, so a link opens it. Deliverable and Part filters have a None choice for work with neither. neon1 saves views as tabs. One marked with the people icon is shared with everyone on the project, to open and not to change. Ask for something with Request something. Open an item for its labels, relations, and sub-items. neon1, or your decision maker (your admins when none is named), decides requests under Triage.",
+    "Work lists the project's items, as a List, Board, Spreadsheet, Calendar, or Timeline. Filter with Add filter, and group or order under Display. The address keeps your view, so a link opens it. Filter by No deliverable or No part for work with neither. neon1 saves views as tabs. One marked with the people icon is shared with everyone on the project, to open and not to change. Ask for something with Request something. Open an item for its labels, relations, and sub-items. neon1, or your decision maker (your admins when none is named), decides requests under Triage.",
     "Plan shows what's being delivered and when. A deliverable has a due date and how much of its work is done; a part is a stretch of days with its own progress. Tap an item to open it. Parts can run side by side. neon1 sets them up.",
     "Start with Next step, on Overview and in NEON.",
     "Once an option is approved, Kickoff lists what's still to settle. Each line opens the place to settle it.",
@@ -223,8 +223,8 @@
    "purpose": "Start a project on one screen.",
    "howto": [
     "Only the name is required.",
-    "Pick what kind of project it is (Blank, or a service), then name it. Every project has every view and opens on Overview.",
-    "More about it holds what done looks like, an example, the workflow, and measures.",
+    "Name it, then pick its type: Blank, a service, or Quick fix. Every project has every view and opens on Overview.",
+    "Type, Workflow, and Target date are menus under the summary.",
     "Ask for a quote or a proposal from inside the project."
    ],
    "tour": [
@@ -302,7 +302,7 @@
     "Add your LinkedIn, business page, and website, if you like. People in your organizations see them.",
     "Most changes save by themselves. Phone and text settings have their own Save.",
     "Choose what reaches you by email or text under Notifications.",
-    "Add a passkey, authenticator app, or text codes under Security. Admin actions need one.",
+    "Add a passkey, authenticator app, or text codes under Two-step verification. Admin actions need one.",
     "Under Help, replay the tour or bring back Get to know 1NEON. Sign out is below."
    ],
    "tour": [
