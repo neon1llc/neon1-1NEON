@@ -392,7 +392,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (quick && proposed.length && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
     // The client approves one quote: its price, and that nothing is paid until the fix is accepted
     const q = OptionFields.parse(ready[0]?.fields ?? proposed[0]!.fields);
-    if (ready.length && fresh) text = <>Approve the quote: <b>{proposed[0]!.title}</b>{q.cost ? `, ${q.cost}` : ""}. Nothing is paid up front; neon1 invoices once it's fixed and you've accepted it.</>;
+    if (ready.length && fresh) text = <>Approve the quote: <b>{proposed[0]!.title}</b>{q.cost ? `, ${q.cost}` : ""}. Nothing is paid up front; the price is charged to your saved card or bank account once you accept the fix.</>;
     else if (cur && !fresh) text = <>The price in Quote {proposalRef(cur.p.number, cur.p.rev)} is due a check. Ask neon1 to refresh it, then approve.</>;
     else text = <>neon1 is finishing the quote. You can read it now and approve it once it's issued.</>;
     action = { to: `${base}/needs#options`, label: ready.length && fresh ? "Approve the quote" : "See the quote" };
