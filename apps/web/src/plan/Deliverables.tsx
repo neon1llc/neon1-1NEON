@@ -4,17 +4,20 @@
 
 
 import { Plus } from "lucide-react";
+import { Link } from "react-router";
 import type { Item } from "@1neon/domain";
 import { RowMenu } from "../components/RowMenu.tsx";
 import { useAsk } from "../components/ui.tsx";
 import type { DeliverableRow } from "../lib/work.ts";
 import { Bar, Fold } from "./bits.tsx";
-import { dueWords, isComplete, itemsIn, lateWords, orderDeliverables, progressWords, unassignedCount } from "./planLogic.ts";
+import { deliverableWords, dueWords, isComplete, itemsIn, lateWords, orderDeliverables, unassignedCount } from "./planLogic.ts";
 
 
 // The deliverables, their items, and what editing may do
 export interface DeliverablesProps {
   rows: DeliverableRow[];
+  // The project's work address: where the open items outside a deliverable are listed
+  work?: string;
   items: Item[];
   today: string;
   // neon1, on a project that can still change: shows Add, Edit, and Delete
@@ -44,7 +47,7 @@ function ItemList({ list, onOpen, statusOf }: { list: Item[]; onOpen: (id: strin
 
 
 // The deliverables list, with progress from their items
-export function Deliverables({ rows, items, today, editable, onOpen, statusOf, onAdd, onEdit, onRemove }: DeliverablesProps) {
+export function Deliverables({ rows, items, today, work, editable, onOpen, statusOf, onAdd, onEdit, onRemove }: DeliverablesProps) {
   const ask = useAsk();
   // A client with nothing planned sees nothing here: no empty scaffold
   if (!editable && rows.length === 0) return null;
@@ -75,16 +78,16 @@ export function Deliverables({ rows, items, today, editable, onOpen, statusOf, o
               </header>
               {d.summary && <p className="small muted plan-sum-line">{d.summary}</p>}
               <p className="plan-meta small">
-                {due && <span className={due.late ? "due-late" : "muted"}>{due.text}{due.late > 0 && <> · {lateWords(due.late)}</>}</span>}
-                <span className="mono">{progressWords(d.progress)}</span>
+                {due && <span className="plan-due"><span className="muted">{due.text}</span>{due.late > 0 && <span className="tag plan-late due-late">{lateWords(due.late)}</span>}</span>}
+                <span className="mono">{deliverableWords(d.progress, due?.late ?? 0)}</span>
               </p>
-              <Bar progress={d.progress} />
+              <Bar progress={d.progress} late={due?.late ?? 0} />
               {mine.length > 0 && <Fold name="Items" count={mine.length}><ItemList list={mine} onOpen={onOpen} statusOf={statusOf} /></Fold>}
             </article>
           );
         })}
       </div>
-      {rows.length > 0 && loose > 0 && <p className="small muted plan-loose">{loose} open {loose === 1 ? "item isn't" : "items aren't"} in a deliverable.</p>}
+      {rows.length > 0 && loose > 0 && <p className="small muted plan-loose">{work ? <Link className="tap-link" to={work}>{loose} open {loose === 1 ? "item isn't" : "items aren't"} in a deliverable</Link> : <>{loose} open {loose === 1 ? "item isn't" : "items aren't"} in a deliverable</>}.</p>}
     </section>
   );
 }

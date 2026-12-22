@@ -3,7 +3,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { daysLate, layerProgress, worstFirst } from "./ui.tsx";
+import { currentLane, daysLate, layerProgress, stageSince, worstFirst } from "./ui.tsx";
 
 
 describe("days past a target", () => {
@@ -67,5 +67,29 @@ describe("layer progress", () => {
       { kind: "task", status: "cancelled" },
     ], layerOf);
     expect(p.execution).toEqual([1, 2]);
+  });
+});
+
+
+describe("the stage chip", () => {
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(2026, 11, 10, 15, 30)); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("says nothing on the day a stage began, else since the date", () => {
+    expect(stageSince(new Date(2026, 11, 10, 9).toISOString())).toBe("");
+    expect(stageSince(new Date(2026, 11, 3, 9).toISOString())).toBe("since Dec 3");
+  });
+});
+
+
+describe("the lane a project is in", () => {
+  const full = [{ id: "intake" }, { id: "test" }, { id: "measure" }];
+  it("is the lane of the project's stage in the workflow it uses now", () => {
+    expect(currentLane(full, "test")?.id).toBe("test");
+  });
+
+  it("falls back to the first shown lane when a switch left a stage the lanes lack", () => {
+    expect(currentLane([{ id: "a", hidden: true }, { id: "b" }], "verify")?.id).toBe("b");
+    expect(currentLane(full, "verify")?.id).toBe("intake");
   });
 });

@@ -5,12 +5,12 @@
 import type { ReactNode } from "react";
 import { Arr } from "../components/ui.tsx";
 import type { Progress } from "../lib/work.ts";
-import { fillOf, progressWords } from "./planLogic.ts";
+import { deliverableWords, fillOf } from "./planLogic.ts";
 
 
 /** How far something is, as the portal's own bar (.progress); the words are what a screen reader hears */
-export function Bar({ progress }: { progress: Progress }) {
-  return <div className="progress plan-bar" role="img" aria-label={progressWords(progress)}><i style={{ width: `${fillOf(progress)}%` }} /></div>;
+export function Bar({ progress, late = 0 }: { progress: Progress; late?: number }) {
+  return <div className="progress plan-bar" role="img" aria-label={deliverableWords(progress, late)}><i style={{ width: `${fillOf(progress)}%` }} /></div>;
 }
 
 

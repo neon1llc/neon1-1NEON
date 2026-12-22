@@ -5,7 +5,7 @@
 import { Item } from "@1neon/domain";
 import { describe, expect, it } from "vitest";
 import type { DeliverableRow, PartRow } from "../lib/work.ts";
-import { addDays, dayWords, dueWords, fillOf, isComplete, itemsIn, lateWords, nearestDeliverable, nextPartDates, orderDeliverables, orderParts, overWords, partNumber, pickable, progressWords, rangeWords, summaryLine, timingWords, unassignedCount } from "./planLogic.ts";
+import { addDays, dayWords, deliverableWords, dueWords, fillOf, isComplete, itemsIn, lateWords, nearestDeliverable, nextPartDates, orderDeliverables, orderParts, overWords, partNumber, pickable, progressWords, rangeWords, summaryLine, timingWords, unassignedCount } from "./planLogic.ts";
 
 
 const TODAY = "2026-12-14";
@@ -183,5 +183,26 @@ describe("a closed project's parts", () => {
     expect(overWords(open, true)).toBe("Project closed first");
     expect(overWords(open)).toBeUndefined();
     expect(overWords(later)).toBe("Done early");
+  });
+});
+
+
+describe("a long engagement's deliverables (the replayed CDA-E10 shape)", () => {
+  // Both due dates are behind the project's day, and nothing links to either
+  const NOW = "2027-06-01";
+  const both = [deliverable("archive", 0, 0, "2027-05-14"), deliverable("search", 0, 0, "2027-05-21")];
+  it("flags both late, and says what is missing instead of 'No work yet'", () => {
+    const late = both.map((d) => dueWords(d.dueDate, NOW, isComplete(d.progress))!);
+    expect(late.map((l) => l.late)).toEqual([18, 11]);
+    expect(late.map((l) => deliverableWords(both[0]!.progress, l.late))).toEqual(["Nothing linked", "Nothing linked"]);
+  });
+  it("says 'No work yet' only while nothing is linked and it is not late (not started, on time)", () => {
+    expect(deliverableWords({ done: 0, total: 0 }, 0)).toBe("No work yet");
+  });
+  it("keeps the count once work is linked, late or not", () => {
+    expect(deliverableWords({ done: 1, total: 4 }, 9)).toBe("1 of 4 done");
+  });
+  it("does not call a finished one late, even past its date (done late)", () => {
+    expect(dueWords("2027-05-14", NOW, isComplete({ done: 3, total: 3 }))?.late).toBe(0);
   });
 });

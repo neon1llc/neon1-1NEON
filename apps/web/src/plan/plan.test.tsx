@@ -50,6 +50,19 @@ describe("Deliverables", () => {
     expect(out).toContain('role="img" aria-label="1 of 2 done"');
     expect(out).toContain("No work yet");
   });
+  it("flags a late one with a badge, says what is missing when nothing is linked, and links the unlinked open items to Work", () => {
+    const late: DeliverableRow[] = [{ ...DELIVERABLES[1]!, dueDate: "2026-12-01" }];
+    const out = html(<D.Deliverables rows={late} editable={false} work="/o/acme/projects/APP-1/work?layout=list&deliverable=none" {...dProps} />);
+    expect(out).toContain('class="tag plan-late due-late">13d late');
+    expect(out).toContain("Nothing linked");
+    expect(out).not.toContain("No work yet");
+    expect(out).toContain('href="/o/acme/projects/APP-1/work?layout=list&amp;deliverable=none"');
+  });
+  it("keeps 'No work yet' for an empty deliverable that is not late", () => {
+    const out = html(<D.Deliverables rows={[{ ...DELIVERABLES[1]!, dueDate: "2026-12-30" }]} editable={false} {...dProps} />);
+    expect(out).toContain("No work yet");
+    expect(out).not.toContain("late");
+  });
   it("lists a deliverable's items behind a fold, each linking to its address, and counts the open ones outside any", () => {
     const out = html(<D.Deliverables rows={DELIVERABLES} editable={false} {...dProps} />);
     expect(out).toContain("<details");
