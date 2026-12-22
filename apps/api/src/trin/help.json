@@ -1,8 +1,8 @@
 {
- "ref": "content/ai-credits-1neon",
- "commit": "c04061e79c052c9399aebaacd170adf56c640822",
- "digest": "sha256:435c0748f6fea2af8c396968c4284afba96af06e838af9df9ab969f1c9d8809c",
- "chars": 91700,
+ "ref": "content-clean",
+ "commit": "3a44a28af88262b282055f343a733c988651f83a",
+ "digest": "sha256:461b890c153ebd8e4022094feda1e96865de8e56cf4eacefcc8998036d468874",
+ "chars": 91709,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -522,7 +522,7 @@
   {
    "title": "1NEON guide: projects, phases, lanes, and work — The service agreement",
    "href": "https://neon1.tech/knowledge/1neon/projects/#the-service-agreement",
-   "text": "The service agreement\nneon1's [service agreement](../engagement/service-agreement.md) covers every project with an organization, and anyone can read it at `/1NEON/agreement`. A client admin signs it once at `/1NEON/o/{org}/agreement` (from **Settings** or the notice under the options) with a typed name and the consent box, before the first approval. As they sign, they give the organization's legal name and mailing address, confirm they're authorized to sign for it, and choose about anonymized case studies (yes, decide later, no) and neon1's client list (ask first, yes, no). Nothing is selected for them. An admin can change either choice on the same page. The signature records the edition, a SHA-256 fingerprint of its text, the time, and where it came from, and the signed text can be downloaded. Edition 2.5 is signed before the next approval. Approvals made under an earlier edition keep its terms, and an earlier signer's case-study choice stays at decide later until an admin chooses. Changing a choice also asks the admin to confirm they're authorized to make it."
+   "text": "The service agreement\nneon1's [service agreement](../engagement/service-agreement.md) covers every project with an organization, and anyone can read it at `/1NEON/agreement`. A client admin signs it once at `/1NEON/o/{org}/agreement` (from **Settings** or the notice under the options) with a typed name and the consent box, before the first approval. As they sign, they give the organization's legal name and mailing address, confirm they're authorized to sign for it, and choose about anonymized case studies (yes, decide later, no) and neon1's client list (ask first, yes, no). Nothing is selected for them. An admin can change either choice on the same page. The signature records the edition, a SHA-256 fingerprint of its text, the time, and where it came from, and the signed text can be downloaded. Edition 2.5 or later is signed before the next approval. Approvals made under an earlier edition keep its terms, and an earlier signer's case-study choice stays at decide later until an admin chooses. Changing a choice also asks the admin to confirm they're authorized to make it."
   },
   {
    "title": "1NEON guide: projects, phases, lanes, and work — Purchases, hours, and handover",
