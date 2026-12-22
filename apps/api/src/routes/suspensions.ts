@@ -63,8 +63,9 @@ function suspendOrg(t: Tenant, s: Suspension | undefined, by: string, at: string
  * nothing names who: neon1-notify keeps only the source. A test organization is left out, and a failure never
  * undoes the suspension */
 export async function noticeSuspension(k: { d?: Pick<Kit["d"], "notifier"> }, source: "suspension-org" | "suspension-org-inactive" | "suspension-account" | "suspension-account-abuse", target: string, test?: boolean) {
-  if (test || !k.d?.notifier) return;
-  await k.d.notifier.notify({ severity: "info", title: "Suspension", text: "A suspension was recorded.", source, dedupeKey: target, channels: [] })
+  if (!k.d?.notifier) return;
+  // A test organization's is logged marked test, so a replay can follow it into admin's feed, which leaves it out
+  await k.d.notifier.notify({ severity: "info", title: "Suspension", text: "A suspension was recorded.", source, dedupeKey: target, channels: [], ...(test ? { test: true } : {}) })
     .catch((e) => console.error(JSON.stringify({ level: "error", message: "suspension notice failed", error: String(e).slice(0, 200) })));
 }
 

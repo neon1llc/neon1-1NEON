@@ -256,3 +256,16 @@ describe("super's chat inbox", () => {
     expect((await as(OP, `/t/${s.harbor.id}/chat`, "POST", { text: "Hi, it's Pradeep." })).status).toBe(201);
   });
 });
+
+
+describe("suspension notices", () => {
+  it("a test organization's goes to the notice log marked test; a real one goes unmarked", async () => {
+    const { noticeSuspension } = await import("./routes/suspensions.ts");
+    const sent: Record<string, unknown>[] = [];
+    const k = { d: { notifier: { notify: async (n: Record<string, unknown>) => { sent.push(n); return {}; } } } };
+    await noticeSuspension(k as never, "suspension-org-inactive", "t1", true);
+    await noticeSuspension(k as never, "suspension-org-inactive", "t2");
+    expect(sent.map((n) => [n.dedupeKey, n.test])).toEqual([["t1", true], ["t2", undefined]]);
+    expect(sent.every((n) => Array.isArray(n.channels) && (n.channels as unknown[]).length === 0)).toBe(true);
+  });
+});

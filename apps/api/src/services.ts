@@ -126,6 +126,8 @@ export interface NotifyRequest {
   url?: string;
   dedupeKey?: string;
   quiet?: boolean;
+  /** A test organization's notice: neon1-notify logs it, marked test, and sends it nowhere */
+  test?: boolean;
   channels?: ("email" | "push" | "sms")[];
   email?: {
     to?: string[];
