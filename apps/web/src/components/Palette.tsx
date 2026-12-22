@@ -8,14 +8,15 @@ import { allowed, type DocumentRecord, type ItemKind, KIND_LAYER, type Project }
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command, defaultFilter } from "cmdk";
 import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, SlidersHorizontal, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
-import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
 import { scoreAction, STEP_EMPTY, STEP_PLACEHOLDER, type ActionId } from "../lib/paletteActions.ts";
 import { read } from "../lib/reads.ts";
 import type { Me, MemberRow, OrgSummary, ProjectDetail } from "../lib/types.ts";
 import { recents } from "../lib/recent.ts";
-import { ActionHost, useActions } from "./PaletteActions.tsx";
+import { ActionsProvider, useActions, type ActionsData, type ActionsValue, type ActionsWays } from "./paletteCtx.ts";
+import { useMaybeOrg } from "./Shell.tsx";
 import { Avatar, Dialog, layerSlug } from "./ui.tsx";
 
 
@@ -66,9 +67,30 @@ const ACTION_ICON: Record<ActionId, ReactNode> = {
   duplicate: <FolderInput size={16} />, hours: <Clock size={16} />, newItem: <Plus size={16} />, openWork: <ListTodo size={16} />, goWork: <Kanban size={16} />, goPlan: <CalendarRange size={16} />, goOverview: <LayoutDashboard size={16} />,
 };
 
+const ActionSource = lazy(() => import("./PaletteActions.tsx").then((m) => ({ default: m.ActionSource })));
+
 /** The palette, with the actions of the project or item it was opened on (PaletteActions.tsx) */
 export function Palette(props: PaletteProps) {
-  return <ActionHost me={props.me} org={props.org} open={props.open} setOpen={props.setOpen}><PaletteBody {...props} /></ActionHost>;
+  const { me, org, open, setOpen } = props;
+  const loc = useLocation();
+  const inOrg = Boolean(useMaybeOrg());
+  // Actions load on a project's page, the one place they apply (the search itself is useful everywhere)
+  const onProject = Boolean(org) && inOrg && /\/projects\/(?!new(?:\/|$))[^/]+/.test(loc.pathname);
+  const [data, setData] = useState<ActionsData | null>(null);
+  const ways = useRef<ActionsWays | undefined>(undefined);
+  const value = useMemo<ActionsValue | null>(() => data && onProject ? {
+    ...data,
+    rows: (q) => ways.current?.rows(q) ?? [],
+    pick: (a) => ways.current?.pick(a),
+    choose: (r) => ways.current?.choose(r),
+    back: () => ways.current?.back() ?? false,
+  } : null, [data, onProject]);
+  return (
+    <ActionsProvider value={value}>
+      <PaletteBody {...props} />
+      {onProject && org && <Suspense fallback={null}><ActionSource me={me} org={org} open={open} setOpen={setOpen} publish={setData} ways={ways} /></Suspense>}
+    </ActionsProvider>
+  );
 }
 
 type PaletteProps = { me: Me; org?: OrgSummary; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void };

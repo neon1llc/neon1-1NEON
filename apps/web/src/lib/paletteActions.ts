@@ -5,6 +5,7 @@
 
 
 import { mayEditItem, PRIORITY_ORDER, plusDays, type Item } from "@1neon/domain";
+import { scoreAction } from "./paletteLabels.ts";
 import { PRIORITY_WORDS, statusChoices } from "./work.ts";
 
 
@@ -67,24 +68,6 @@ export function buildActions(c: ActionContext): PaletteAction[] {
 }
 
 
-/** How well an action answers what was typed, 0 to 1 (0 hides it). Every word must land: on the start of a word of the label (best),
- * inside the label, or in its keywords. Nothing typed ranks all at 1, so the list keeps its order */
-export function scoreAction(a: { label: string; words?: string }, search: string): number {
-  const typed = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (!typed.length) return 1;
-  const label = a.label.toLowerCase().replace(/…/g, "");
-  const parts = label.split(/\s+/);
-  const extra = (a.words ?? "").toLowerCase();
-  let total = 0;
-  for (const w of typed) {
-    // The first word of a label is its verb, so typing it ranks above a word further in
-    const s = parts[0]?.startsWith(w) ? 1 : parts.some((p) => p.startsWith(w)) ? 0.9 : label.includes(w) ? 0.7 : extra.split(/\s+/).some((p) => p.startsWith(w)) ? 0.5 : 0;
-    if (!s) return 0;
-    total += s;
-  }
-  return total / typed.length;
-}
-
 /** The actions that answer what was typed, best first, the list's order kept among equals */
 export function filterActions(list: PaletteAction[], search: string): PaletteAction[] {
   return list.map((a, i) => ({ a, i, s: scoreAction(a, search) })).filter((x) => x.s > 0).sort((x, y) => y.s - x.s || x.i - y.i).map((x) => x.a);
@@ -98,12 +81,6 @@ export type Step = { id: "status" | "priority" | "due" | "newItem" } | { id: "ho
 
 /** The level above a step: the list, except that the description of logged hours steps back to the hours */
 export const parentStep = (s: Step): Step | undefined => (s.id === "what" ? { id: "hours" } : undefined);
-
-/** What a step asks, as the box's placeholder */
-export const STEP_PLACEHOLDER: Record<Step["id"], string> = { status: "Status", priority: "Priority", due: "Due date", newItem: "New work item", hours: "Hours", what: "What was done" };
-
-/** What an empty step says about what it takes */
-export const STEP_EMPTY: Record<Step["id"], string> = { status: "No such status.", priority: "No such priority.", due: "Try today, fri, +3, or 2026-12-31.", newItem: "Type a title.", hours: "Quarter hours, up to 24.", what: "Three letters at least." };
 
 /** One choice in a step: `key` is what runs, `label` what it says */
 export interface StepRow { key: string; label: string; hint?: string }
@@ -163,3 +140,5 @@ export function stepRows(step: Step, search: string, today: string, c: { item?: 
     case "what": return search.trim().length >= 3 ? [{ key: search.trim(), label: `Log ${step.hours} h: ${search.trim()}` }] : [];
   }
 }
+
+export { scoreAction, STEP_EMPTY, STEP_PLACEHOLDER } from "./paletteLabels.ts";

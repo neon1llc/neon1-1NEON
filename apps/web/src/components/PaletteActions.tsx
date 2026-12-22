@@ -6,7 +6,7 @@
 
 import { currentDecision, datesProblem, hoursStanding, todayIn, type Item, type PriceTerms } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem as problemOf, qk, useProjects, useRefresh } from "../lib/hooks.ts";
@@ -15,6 +15,7 @@ import { read } from "../lib/reads.ts";
 import { openedBy } from "../lib/recent.ts";
 import type { Me, OrgSummary, ProjectDetail } from "../lib/types.ts";
 import { isWorkKind, logHours, PRIORITY_WORDS } from "../lib/work.ts";
+import type { ActionsData, ActionsWays } from "./paletteCtx.ts";
 import { useMoveItem } from "../work/MoveItem.tsx";
 import { useReport } from "../work/report.ts";
 import { statusWord } from "./ItemPanel.tsx";
@@ -22,34 +23,16 @@ import { useMaybeOrg, useOrg } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
 
 
-/** What the palette's body reads: the actions for this context, the open step, and the ways to take one */
-export interface ActionsValue {
-  heading: string;
-  actions: PaletteAction[];
-  step?: Step;
-  // What a step's box starts with (hours' description starts as the item's title)
-  prefill: string;
-  rows: (q: string) => StepRow[];
-  pick: (a: PaletteAction) => void;
-  choose: (r: StepRow) => void;
-  // Back one level; false when already at the list
-  back: () => boolean;
-}
-const Ctx = createContext<ActionsValue | null>(null);
-
-/** The actions where the palette was opened on a project or an item; null elsewhere */
-export const useActions = () => useContext(Ctx);
-
-
-/** Wraps the palette: actions need an organization (search also opens on pages outside one) */
-export function ActionHost({ me, org, open, setOpen, children }: { me: Me; org?: OrgSummary; open: boolean; setOpen: (v: boolean) => void; children: ReactNode }) {
+/** The actions on the open project or item, read and run here so the palette itself stays small. It shows nothing but the Move and Duplicate
+ * pickers (which outlive the palette); the palette reads `publish` for what to list and `ways` for how to act. Mounted on a project's page only */
+export function ActionSource({ me, org, open, setOpen, publish, ways }: { me: Me; org: OrgSummary; open: boolean; setOpen: (v: boolean) => void; publish: (d: ActionsData | null) => void; ways: MutableRefObject<ActionsWays | undefined> }) {
   const inOrg = useMaybeOrg();
-  if (!org || !inOrg) return <Ctx.Provider value={null}>{children}</Ctx.Provider>;
-  return <InOrg me={me} org={org} open={open} setOpen={setOpen}>{children}</InOrg>;
+  if (!inOrg) return null;
+  return <InOrg me={me} org={org} open={open} setOpen={setOpen} publish={publish} ways={ways} />;
 }
 
 
-function InOrg({ me, org, open, setOpen, children }: { me: Me; org: OrgSummary; open: boolean; setOpen: (v: boolean) => void; children: ReactNode }) {
+function InOrg({ me, org, open, setOpen, publish, ways }: { me: Me; org: OrgSummary; open: boolean; setOpen: (v: boolean) => void; publish: (d: ActionsData | null) => void; ways: MutableRefObject<ActionsWays | undefined> }) {
   const o = useOrg();
   const loc = useLocation();
   const nav = useNavigate();
@@ -157,19 +140,22 @@ function InOrg({ me, org, open, setOpen, children }: { me: Me; org: OrgSummary; 
     }
   };
 
-  const value: ActionsValue | null = project ? {
-    heading: item?.title ?? project.name,
-    actions,
-    step,
-    prefill: step?.id === "what" ? item?.title ?? "" : "",
-    rows: (q) => (step ? stepRows(step, q, today, { item, statusWord, dateLabel }) : []),
-    pick,
-    choose,
-    back: () => {
-      if (!step) return false;
-      setStep(parentStep(step));
-      return true;
-    },
-  } : null;
-  return <Ctx.Provider value={value}>{children}{mover.picker}</Ctx.Provider>;
+  // The ways to act are read when used; the list and the step are handed up when they change
+  const heading = item?.title ?? project?.name ?? "";
+  const prefill = step?.id === "what" ? item?.title ?? "" : "";
+  useEffect(() => {
+    ways.current = {
+      rows: (q) => (step ? stepRows(step, q, today, { item, statusWord, dateLabel }) : []),
+      pick,
+      choose,
+      back: () => {
+        if (!step) return false;
+        setStep(parentStep(step));
+        return true;
+      },
+    };
+  });
+  useEffect(() => { publish(project ? { heading, actions, step, prefill } : null); }, [Boolean(project), heading, actions, step, prefill]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => publish(null), []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <>{mover.picker}</>;
 }
