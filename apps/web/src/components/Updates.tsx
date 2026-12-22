@@ -27,7 +27,7 @@ type Entry =
   | { type: "event"; id: string; at: string; by: string; summary: string; action: string; target: string };
 
 // A change's line opens with the person's name in bold, so its summary drops the name and its verb runs on in lower case
-const whole = (text: string) => text.replace(/(\$[\d,]+)\.00\b/g, "$1");
+const whole = (text: string) => text.replace(/(\$[\d,]+)\.00\b/g, "$1").replace(/ \((?:needs|execution|observation|normalization|normalize)\)/g, "");
 const withoutName = (summary: string, by: string) => {
   summary = whole(summary);
   if (!by) return summary;

@@ -4078,3 +4078,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .all-settings .field :is(textarea, input) { width: 100%; }
 .all-settings .field input[type="datetime-local"] { max-width: 280px; }
 .all-settings .actions { display: flex; gap: var(--sp-2); }
+
+/* The standing chip stays whole beside a long title, and a tag after it keeps a gap */
+.page-title .health { white-space: nowrap; }
+.page-title .health + .tag { margin-inline-start: var(--sp-2); }

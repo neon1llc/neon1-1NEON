@@ -721,8 +721,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Measures and the project's own files sit in this column, so the two columns end near each other */}
         {metrics.length === 0 && projectDocs.length === 0 ? (
           <section className="card project-empty-pair" aria-label="Measures and project files">
-            <p className="small muted">{isClosed(stagesFor(org, p), p.stageId) ? "No measures were set." : <>No measures yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</>}</p>
-            <p className="small muted">No project files yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p>
+            <div><h2 className="card-h">Measures</h2><p className="small muted">{isClosed(stagesFor(org, p), p.stageId) ? "None were set." : <>None yet. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</>}</p></div>
+            <div><h2 className="card-h">Project files</h2><p className="small muted">None yet.{canWrite && <> <UploadButton target={{ projectId: p.id }} label="Upload" className="btn btn-ghost btn-sm inline-upload" /></>}</p></div>
           </section>
         ) : (
           <>

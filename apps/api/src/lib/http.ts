@@ -2,7 +2,7 @@
 // body parsing, permission checks, and small pure helpers.
 
 
-import { DEFAULT_DEPOSIT_PERCENT, KIND_LAYER, alignPrice, can, itemFields, type AccessLevel, type Action, type Actor, type Item, type Member, type Tenant, type User } from "@1neon/domain";
+import { DEFAULT_DEPOSIT_PERCENT, alignPrice, can, itemFields, type AccessLevel, type Action, type Actor, type Item, type Member, type Tenant, type User } from "@1neon/domain";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
@@ -105,9 +105,9 @@ export function defined<T extends object>(o: T): Partial<T> {
 }
 
 
-/** Readable item kind for audit summaries, such as "file request (needs)" */
+/** Readable item kind for audit summaries, such as "file request" */
 export function label(kind: Item["kind"]) {
-  return `${kind.replace("_", " ")} (${KIND_LAYER[kind]})`;
+  return kind.replace("_", " ");
 }
 
 

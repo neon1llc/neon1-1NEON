@@ -3,7 +3,7 @@
 
 
 import type { Project } from "@1neon/domain";
-import { todayIn } from "@1neon/domain";
+import { isClosed, stagesFor, todayIn } from "@1neon/domain";
 import { Link } from "react-router";
 import { useOrg } from "../components/Shell.tsx";
 import { useDeliverables, useParts } from "../lib/work.ts";
@@ -16,7 +16,8 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
   const { org } = useOrg();
   const ds = useDeliverables(org.id, p.id).data;
   const ps = useParts(org.id, p.id).data;
-  if (!ds || !ps) return null;
+  // A closed project has no work running; Plan keeps the record
+  if (!ds || !ps || isClosed(stagesFor(org, p), p.stageId)) return null;
   const today = todayIn(org.timeZone);
   const part = orderParts(ps).current;
   const next = nearestDeliverable(ds);
