@@ -4,7 +4,7 @@
 // for recommissioning from the banner. A suspension never deletes anything.
 
 
-import { inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
+import { balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -34,12 +34,12 @@ export async function lastActive(k: Pick<Kit, "repo" | "cfg">, t: Tenant): Promi
   return [t.createdAt, row?.at ? String(row.at) : "", worked, ...seen].filter(Boolean).sort().at(-1)!;
 }
 
-/** Work under way holds the inactivity clock: a paused project, a live care plan, or an invoice still open */
+/** Work under way holds the inactivity clock: a paused project, a live care plan, or an invoice still owing (a credit never holds it) */
 export async function engaged(k: Pick<Kit, "repo">, t: Tenant): Promise<boolean> {
   for (const p of (await k.repo.listProjects(t.id)).filter((x) => !x.deletedAt && !x.ended)) {
     if (p.paused) return true;
     const items = await k.repo.listItems(t.id, p.id);
-    if (items.some((i) => (i.kind === "care" && !["done", "cancelled"].includes(i.status)) || (i.kind === "invoice" && i.status === "issued"))) return true;
+    if (items.some((i) => (i.kind === "care" && !["done", "cancelled"].includes(i.status)) || (i.kind === "invoice" && i.status === "issued" && i.fields.type !== "credit" && balanceOf(i, items) > 0))) return true;
   }
   return false;
 }

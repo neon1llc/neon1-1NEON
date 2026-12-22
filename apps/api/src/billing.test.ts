@@ -220,7 +220,8 @@ describe("invoices", () => {
     expect((await call(OP, "POST", `${path}/invoices/${again.id}/void`, { version: again.version, reason: "Wrong amount" })).json.error).toBe("has_payments");
     const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: again.id, lines: [{ text: "Goodwill", unitCents: 225_000 }] });
     await call(OP, "POST", `${path}/invoices/${credit.json.id}/issue`, { version: credit.json.version });
-    // Credit plus payment cover it: nothing left to pay online
+    // Credit plus payment cover it: it's settled, and there's nothing left to pay online
+    expect((await repo.getItem(s.acme.id, again.projectId, again.id))?.status).toBe("paid");
     expect((await call(s.raj.email, "POST", `${path}/invoices/${again.id}/pay`)).json.error).toBe("not_open");
   });
 

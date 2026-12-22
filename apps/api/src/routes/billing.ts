@@ -286,9 +286,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Only hours logged by the draft's last edit: hours logged since aren't in its lines, so the next invoice bills them
     const hours = billsHours ? items.filter((i) => i.kind === "time" && !i.fields.invoiceId && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
     const stamped = hours.map((h) => repo.itemOp({ ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: h.version }));
-    // One transaction holds the invoice and its first 90 hours; the rest follow in further writes of up to 90
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...stamped.slice(0, 90), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${money(invoiceTotal(issued))}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}` })]);
-    for (let at = 90; at < stamped.length; at += 90) await repo.table.write(stamped.slice(at, at + 90));
+    // One transaction holds the invoice (and the invoice a credit settles) and its first 89 hours; the rest follow in writes of up to 90
+    // A credit that leaves its invoice owing nothing settles it, as a payment in full does
+    const target = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo && i.status === "issued") : undefined;
+    const settled = target && balanceOf(target, [...items.filter((i) => i.id !== it.id), next]) === 0 ? { ...target, status: "paid", completedAt: ts, version: target.version + 1, updatedAt: ts, updatedBy: actorId(c) } : undefined;
+    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(settled ? [repo.itemOp(settled, { version: target!.version })] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${money(invoiceTotal(issued))}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}` })]);
+    for (let at = 89; at < stamped.length; at += 90) await repo.table.write(stamped.slice(at, at + 90));
     await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
     return c.json(next);
   });
