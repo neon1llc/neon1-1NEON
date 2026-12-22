@@ -75,14 +75,15 @@ function InOrg({ me, org, open, setOpen, children }: { me: Me; org: OrgSummary; 
   // The Move picker is the item menu's own; once it moves the item, the panel's address goes
   const mover = useMoveItem(project?.id ?? "", () => nav(`${loc.pathname}${loc.search}`, { replace: true }));
   const move = item && items && o.canWrite ? mover.action(item, items) : undefined;
+  const copy = item && items && o.canWrite ? mover.duplicate(item, items) : undefined;
   const terms = (items ? currentDecision(items).decision?.fields.terms ?? {} : {}) as PriceTerms;
   const hourly = Boolean(items && hoursStanding(terms, items));
 
   const actions = useMemo(() => buildActions({
     item, planned: Boolean(item && isWorkKind(item.kind)), project: Boolean(project), archived: Boolean(project?.archived), lens, meId: me.user.id,
-    canWrite: o.canWrite, operator: me.operator, canMove: Boolean(move && !move.reason), hourly,
+    canWrite: o.canWrite, operator: me.operator, canMove: Boolean(move && !move.reason), canCopy: Boolean(copy), hourly,
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [item, project, lens, me.user.id, me.operator, o.canWrite, Boolean(move && !move.reason), hourly]);
+  }), [item, project, lens, me.user.id, me.operator, o.canWrite, Boolean(move && !move.reason), Boolean(copy), hourly]);
 
   // A closed palette starts at the list
   useEffect(() => { if (!open) setStep(undefined); }, [open]);
@@ -116,7 +117,7 @@ function InOrg({ me, org, open, setOpen, children }: { me: Me; org: OrgSummary; 
       case "goWork": return go(`${base}/projects/${key}/work`);
       case "goPlan": return go(`${base}/projects/${key}/plan`);
       case "goOverview": return go(`${base}/projects/${key}/overview`);
-      // Extension point: case "duplicate" lands with feat/pm-dup (Duplicate to project…)
+      case "duplicate": return done(() => { copy?.run(); });
       default: return undefined;
     }
   };

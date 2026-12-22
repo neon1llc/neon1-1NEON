@@ -19,13 +19,13 @@ beforeAll(async () => {
 
 
 const item = { id: "i1", kind: "task", status: "open", archivedAt: null, assigneeId: undefined, dueDate: undefined, startDate: undefined, priority: "none" } as unknown as NonNullable<ActionContext["item"]>;
-const base: ActionContext = { item, planned: true, project: true, archived: false, lens: "execute", meId: "me", canWrite: true, operator: false, canMove: true, hourly: false };
+const base: ActionContext = { item, planned: true, project: true, archived: false, lens: "execute", meId: "me", canWrite: true, operator: false, canMove: true, canCopy: true, hourly: false };
 const ids = (c: Partial<ActionContext>) => buildActions({ ...base, ...c }).map((a) => a.id);
 
 
 describe("buildActions", () => {
   it("offers a writer the whole set on an open item, in the order the panel reads", () => {
-    expect(ids({})).toEqual(["assign", "status", "due", "priority", "move", "newItem", "openWork", "goPlan", "goOverview"]);
+    expect(ids({})).toEqual(["assign", "status", "due", "priority", "move", "duplicate", "newItem", "openWork", "goPlan", "goOverview"]);
   });
 
   it("gives a reader only the actions that go somewhere", () => {
@@ -39,12 +39,13 @@ describe("buildActions", () => {
   it("keeps priority to plan work, move to where there is somewhere to go", () => {
     expect(ids({ planned: false })).not.toContain("priority");
     expect(ids({ canMove: false })).not.toContain("move");
+    expect(ids({ canCopy: false })).not.toContain("duplicate");
   });
 
   it("offers no change on what the panel will not edit: records, an operator's own hours, approved and put-away work", () => {
     for (const odd of [{ kind: "decision" }, { kind: "invoice" }, { kind: "time" }, { status: "approved", kind: "option" }, { archivedAt: "2026-12-01" }]) {
       const got = ids({ operator: false, item: { ...item, ...odd } as ActionContext["item"] });
-      expect(got.filter((x) => ["assign", "status", "due", "priority", "move"].includes(x))).toEqual([]);
+      expect(got.filter((x) => ["assign", "status", "due", "priority", "move", "duplicate"].includes(x))).toEqual([]);
     }
     // neon1 may edit its own hours and options, as the panel lets it
     expect(ids({ operator: true, item: { ...item, kind: "time" } as ActionContext["item"] })).toContain("status");
@@ -70,7 +71,7 @@ describe("buildActions", () => {
   });
 
   it("labels every action verb first", () => {
-    for (const a of buildActions({ ...base, operator: true, hourly: true })) expect(a.label).toMatch(/^(Assign|Set|Move|Log|New|Open|Go)\b/);
+    for (const a of buildActions({ ...base, operator: true, hourly: true })) expect(a.label).toMatch(/^(Assign|Set|Move|Duplicate|Log|New|Open|Go)\b/);
   });
 });
 

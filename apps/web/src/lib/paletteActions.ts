@@ -31,6 +31,8 @@ export interface ActionContext {
   operator: boolean;
   // The organization has another open project to move to
   canMove: boolean;
+  // The item may be copied (the picker's own rule: some kinds stay), to this project or another
+  canCopy: boolean;
   // The project prices by the hour (an estimate that Hours reads)
   hourly: boolean;
 }
@@ -51,7 +53,7 @@ export function buildActions(c: ActionContext): PaletteAction[] {
     add("due", "Set due date…", "step", "deadline when");
     if (c.planned) add("priority", "Set priority…", "step", "urgent high medium low");
     if (c.canMove) add("move", "Move to project…", "dialog", "transfer");
-    // Extension point: "duplicate" (Duplicate to project…) arrives with feat/pm-dup, which adds a duplicate mode to work/MoveItem.tsx
+    if (c.canCopy) add("duplicate", "Duplicate to project…", "dialog", "copy clone");
   }
   if (editable && c.operator && c.hourly) add("hours", "Log hours…", "step", "time billing estimate");
   if (c.project && editable) add("newItem", "New work item", "step", "add create task");
