@@ -7,7 +7,7 @@
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, InvoiceFields, Item, PaymentFields,
   balanceOf, canonical, cardExpired, clearingOn, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
-  PayHold, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn,
+  PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { fail, now } from "./lib/http.ts";
@@ -190,12 +190,13 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const stuck = ap?.status === "charging" && opts.stale && invoice.updatedAt < opts.stale;
   if (!ap || (ap.status !== "scheduled" && !stuck) || ap.on > today) return "skipped";
   const ts = now();
-  const write = (autopay: Autopay, from: Item) => repo.table.write([repo.itemOp({ ...from, fields: { ...from.fields, autopay }, version: from.version + 1, updatedAt: ts, updatedBy: "system" }, { version: from.version })]);
+  const write = (autopay: Autopay, from: Item, more: Record<string, unknown> = {}) => repo.table.write([repo.itemOp({ ...from, fields: { ...from.fields, ...more, autopay }, version: from.version + 1, updatedAt: ts, updatedBy: "system" }, { version: from.version })]);
   // The method was removed or has expired since: the invoice is paid another way
   const m = t.payMethod;
   if (!m || cardExpired(m, today)) {
     if (f.hold?.status === "held") await pay.release(f.hold.intent).catch(() => undefined);
-    await write({ ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } }, invoice);
+    // Without its charge the invoice is due on the agreement's terms
+    await write({ ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } }, invoice, { dueDate: dueUncharged(f, t.timeZone) });
     await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_off", target: invoice.id, summary: `${p.key}: ${String(f.number)} won't be charged automatically: ${m ? `${methodLabel(m)} has expired` : "no card or bank account is saved"}. Pay it from the invoice` })]);
     return "off";
   }

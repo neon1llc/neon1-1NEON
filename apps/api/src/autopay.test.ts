@@ -4,7 +4,7 @@
 // removing the method. Stripe is MemoryPayments; its events are signed as Stripe signs them.
 
 
-import { AUTOPAY_TEXT, InvoiceFields, plusBusinessDays, sha256Hex, todayIn, type Item } from "@1neon/domain";
+import { AUTOPAY_TEXT, InvoiceFields, plusBusinessDays, plusDays, sha256Hex, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { chargePaymentId, sweepAutopay } from "./charges.ts";
@@ -277,6 +277,9 @@ describe("other invoices", () => {
     const off = await call(s.dana.email, "POST", `${path}/invoices/${invoice.id}/autopay/off`);
     expect(off.status).toBe(200);
     expect(InvoiceFields.parse(off.json.fields).autopay).toMatchObject({ status: "off", off: { why: "another_way" } });
+    // Without its charge it's due on the agreement's 15 days, not the charge day
+    expect(InvoiceFields.parse(invoice.fields).dueDate).toBe(plusBusinessDays(today(), 3));
+    expect(InvoiceFields.parse(off.json.fields).dueDate).toBe(plusDays(today(), 15));
     expect(await sweepOn(plusBusinessDays(today(), 5))).toEqual({});
     expect(pay.charges).toHaveLength(0);
     // neon1 can't charge it after all
@@ -305,6 +308,7 @@ describe("other invoices", () => {
     expect(pay.detached).toEqual([m.id]);
     expect((await repo.getTenant(s.acme.id))!.payMethod).toBeUndefined();
     expect(InvoiceFields.parse((await repo.getItem(s.acme.id, invoice.projectId, invoice.id))!.fields).autopay).toMatchObject({ status: "off", off: { why: "removed" } });
+    expect(InvoiceFields.parse((await repo.getItem(s.acme.id, invoice.projectId, invoice.id))!.fields).dueDate).toBe(plusDays(today(), 15));
     expect(await sweepOn(plusBusinessDays(today(), 3))).toEqual({});
     void path;
   });

@@ -7,6 +7,7 @@
 
 import { z } from "zod";
 import { id, isoDate, type PayMethod } from "./model.ts";
+import { plusDays, todayIn } from "./timing.ts";
 
 
 /** The authorization's edition; a changed word means a new one, and new saves record it */
@@ -36,6 +37,16 @@ I authorize neon1 LLC to charge the card or debit the bank account I save here, 
 - any other invoice, except a deposit, ${AUTOPAY_NOTICE_DAYS} business days after it is issued. The invoice states the amount and the date. Before then I can choose to pay that invoice another way.
 
 An amount I dispute is not charged until the dispute is resolved. If a charge fails, neon1 may try once more ${AUTOPAY_RETRY_DAYS} business days later, and then sends the invoice to pay another way. An admin of my organization can remove or replace this method at any time in 1NEON; removing it stops future charges, not payments already started. For a bank account, this is also my authorization for these debits under the Nacha rules, and Stripe's own mandate applies.`;
+
+/**
+ * When an invoice is due once its automatic charge is turned off: the agreement's payment terms, counted
+ * from the day it was issued, and never earlier than the date it already carried
+ */
+export function dueUncharged(f: { issuedAt?: string | undefined; termsDays: number; dueDate?: string | undefined }, timeZone?: string): string | undefined {
+  if (!f.issuedAt) return f.dueDate;
+  const due = plusDays(todayIn(timeZone, new Date(f.issuedAt)), f.termsDays);
+  return f.dueDate && f.dueDate > due ? f.dueDate : due;
+}
 
 /** "Visa" from Stripe's "visa" */
 const BRANDS: Record<string, string> = { visa: "Visa", mastercard: "Mastercard", amex: "American Express", discover: "Discover", diners: "Diners Club", jcb: "JCB", unionpay: "UnionPay" };

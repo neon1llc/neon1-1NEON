@@ -6,7 +6,7 @@
 
 import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, canonical, creditRoomOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
+  balanceOf, canonical, dueUncharged, creditRoomOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -416,13 +416,13 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       for (const i of await repo.listItems(t.id, p.id)) {
         const ap = i.kind === "invoice" && i.status === "issued" ? InvoiceFields.parse(i.fields).autopay : undefined;
         if (ap?.status !== "scheduled") continue;
-        await repo.table.write([repo.itemOp({ ...i, fields: { ...i.fields, autopay: { ...ap, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "removed" } } }, version: i.version + 1, updatedAt: ts, updatedBy: u.id }, { version: i.version })]).catch(() => undefined);
+        await repo.table.write([repo.itemOp({ ...i, fields: { ...i.fields, dueDate: dueUncharged(InvoiceFields.parse(i.fields), t.timeZone), autopay: { ...ap, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "removed" } } }, version: i.version + 1, updatedAt: ts, updatedBy: u.id }, { version: i.version })]).catch(() => undefined);
       }
     }
     return c.json({ method: null });
   });
 
-  /** Pay this invoice another way: it isn't charged to the saved method, and stays due on its date */
+  /** Pay this invoice another way: it isn't charged to the saved method, and is due on the agreement's terms */
   app.post("/t/:tid/projects/:pid/invoices/:iid/autopay/off", async (c) => {
     need(c, "write");
     const p = await project(c);
@@ -432,9 +432,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const u = who(c).user;
     const ts = now();
     const t = c.get("tenant");
-    // Still due on the charge day, as the invoice said; the client pays it from the invoice by then
-    const next: Item = { ...it, fields: { ...f, autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "another_way" } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's still due ${longDay(f.dueDate ?? f.autopay.on)}` })]);
+    // Without its charge the invoice is due on the agreement's terms, counted from its issue day
+    const next: Item = { ...it, fields: { ...f, dueDate: dueUncharged(f, t.timeZone), autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "another_way" } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's due ${longDay(dueUncharged(f, t.timeZone) ?? f.autopay.on)}` })]);
     return c.json(next);
   });
 
