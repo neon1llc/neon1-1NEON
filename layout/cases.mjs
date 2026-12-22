@@ -77,7 +77,7 @@ const ONCE = [
   ["welcome", `${O}/workspace`, { welcome: true }],
   ["invoice", P("MORPH-1", "/execute"), { follow: 'a[href*="/invoices/"]' }],
   ["agreement", `${O}/agreement`],
-  ["new-project", `${O}/projects/new`],
+  ["new-project", `${O}/projects/new`, { focus: ".cp-name" }],
 ];
 
 // Every screen checked, for each role that sees it
@@ -106,7 +106,7 @@ export const CASES = [
   ...each(["admin"], [
     ["proposal", P("SRC-1", "/proposal")],
     ["agreement", `${O}/agreement`],
-    ["new-project", `${O}/projects/new`],
+    ["new-project", `${O}/projects/new`, { focus: ".cp-name" }],
     ["contact", "/contact"],
     ["quote", P("DOZER-1", "/overview")],
     ["not-found", "/nowhere"],

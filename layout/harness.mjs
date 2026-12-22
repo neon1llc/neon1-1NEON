@@ -162,6 +162,9 @@ export async function open(page, base, c) {
     await page.evaluate(() => localStorage.removeItem("layout.welcome"));
     await settle(page);
   }
+  // A field the page focuses on its own (New project's name) is focused again here, so a picture never depends on whether
+  // something drawn later took focus first
+  if (c.focus) { await page.locator(c.focus).first().focus(); await page.waitForTimeout(200); }
   // A state that needs a press (an open panel, the bell, the search box with letters in it)
   if (c.click) { await page.locator(c.click).first().click({ timeout: 8000 }); await page.waitForTimeout(500); }
   if (c.type) {
