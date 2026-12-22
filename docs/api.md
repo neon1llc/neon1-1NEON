@@ -26,6 +26,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/feedback` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/me` | Signed-in tenant member (route permission applies) | - | member.joined, member.signedin |
 | PATCH | `/me` | Signed-in tenant member (route permission applies) | none detected | none detected |
+| GET | `/me/ai-credit` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/me/confirm` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
 | POST | `/me/confirm/email` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
 | POST | `/me/confirm/text` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
@@ -147,6 +148,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | - | comment.created |
 | POST | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | body | comment.created |
 | DELETE | `/t/:tid/projects/:pid/items/:iid/comments/:cid` | Signed-in tenant member (route permission applies) | none detected | none detected |
+| POST | `/t/:tid/projects/:pid/items/:iid/duplicate` | Signed-in tenant member (route permission applies) | none detected | item.duplicated |
 | POST | `/t/:tid/projects/:pid/items/:iid/move` | Signed-in tenant member (route permission applies) | none detected | item.moved |
 | GET | `/t/:tid/projects/:pid/items/:iid/relations` | Signed-in tenant member (route permission applies) | - | relation.created, relation.deleted, deliverable.created, deliverable.updated |
 | POST | `/t/:tid/projects/:pid/items/:iid/triage` | Signed-in tenant member (route permission applies) | none detected | request.triaged, item.archived, item.restored |
