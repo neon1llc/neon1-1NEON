@@ -6,8 +6,8 @@
 //                        talk only to neon1.tech, so images pass through here, not straight to S3)
 // A screenshot must be a PNG or JPEG by its first bytes (the declared type isn't trusted), under a size cap,
 // within a count cap fixed when the report was made. It is stored under t/_bugs/<ref>/ in the documents
-// bucket, which is private, scanned by GuardDuty, and refuses reads until the scan tags it clean. Nothing
-// here deletes a screenshot. The report itself is the email: a report with screenshots waits in the table, at
+// bucket, which is private, scanned by GuardDuty, and refuses reads until the scan tags it clean. The
+// bucket's lifecycle deletes a screenshot after 90 days. The report itself is the email: a report with screenshots waits in the table, at
 // most 15 minutes, until each is scanned clean, then goes out with them attached (a scheduled pass does this once a
 // minute), and the waiting rows are removed. Otherwise the table keeps counters and a two-hour upload session.
 import { testRun } from "../dev-guard.ts";

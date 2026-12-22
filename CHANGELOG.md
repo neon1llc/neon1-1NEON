@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### Security
+- Bug-report screenshots are deleted after 90 days.
+
 ### Added
 - A quick fix that turns out bigger grows into a project (**Grow into a project**, neon1 only, until the fix is accepted). It keeps its key, quote, signature, hours, and history, and takes a type, its lanes, and the full proposal with no hour cap. The signed quote holds until the client approves revised terms in the next revision; hours already logged count toward them. MATRIS SERAPH-1 and case TSP-E11 show it.
 - A free account's admin can sign neon1's service agreement, which approving an option needs. Options still come only from neon1.
