@@ -1,8 +1,8 @@
 {
  "ref": "docs/pm-features",
- "commit": "a17323f1c0d1aa7d97bd3a3a72edd09a1efd7037",
- "digest": "sha256:3f2d8c86b459880e96429c4aaf2f97afa5ed8acc0a86217665d65ed7e7dec73d",
- "chars": 92717,
+ "commit": "25a2b323d5bd448bcd2a2782ac93017742062af7",
+ "digest": "sha256:29856507c6fa72cfc2a853bc2c5d8531e5cb35b415b9e78bcc80fd9148303306",
+ "chars": 92842,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -117,7 +117,7 @@
   {
    "title": "1NEON help: What can search find?",
    "href": "/1NEON/faqs#what-can-search-find",
-   "text": "What can search find?\nProjects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more."
+   "text": "What can search find?\nProjects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more. On an open item or project it also lists actions you can run, such as assign to me or set the due date; type to narrow them."
   },
   {
    "title": "1NEON help: Where is a status report?",
