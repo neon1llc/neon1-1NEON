@@ -2372,7 +2372,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 /* On the public bar the gear sits at the row's end, the switch right after it */
 .pub-gear { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: auto; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: transparent; color: var(--muted); cursor: pointer; }
 .pub-gear svg { width: 16px; height: 16px; }
-.pub-gear::after { content: ""; position: absolute; inset: -8px; }
+.pub-gear::after { content: ""; position: absolute; inset: -9px; }
 .pub-gear:hover { border-color: var(--accent); color: var(--accent); }
 .pub-gear + .theme-sw { margin-left: var(--sp-2); }
 
