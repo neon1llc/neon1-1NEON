@@ -60,6 +60,25 @@ variable "neo_monthly_usd" {
   type    = number
   default = 8
 }
+# The shared AI credit ledger (neon1-credits-<stage>, one table across Bright, 1NEON and admin). Empty keeps Neo and Trin on their
+# own monthly ceilings above; set, they draw on each account's free allowance and paid credit instead
+variable "credits_table_arn" {
+  type    = string
+  default = ""
+}
+variable "credits_table_name" {
+  type    = string
+  default = ""
+}
+# Each account's free AI credit a month and all accounts' free credit together, in millionths of a dollar
+variable "ai_free_monthly_micro" {
+  type    = number
+  default = 750000
+}
+variable "ai_free_pool_micro" {
+  type    = number
+  default = 15000000
+}
 # Trin, the project assistant: its answering model (a model or inference profile ID, such as qwen.qwen3-next-80b-a3b) and
 # the embedding model it searches an organization's own work with. Empty keeps Trin off
 variable "trin_model" {
@@ -288,6 +307,15 @@ data "aws_iam_policy_document" "api" {
     actions   = ["ses:SendEmail", "ses:SendRawEmail"]
     resources = [var.ses_identity_arn, "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:identity/neon1.tech", "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:identity/*@neon1.tech", "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:configuration-set/${var.ses_configuration_set}"]
   }
+  # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with Bright and admin
+  dynamic "statement" {
+    for_each = var.credits_table_arn == "" ? [] : [var.credits_table_arn]
+    content {
+      sid       = "Credits"
+      actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
+      resources = [statement.value, "${statement.value}/index/*"]
+    }
+  }
   # Trin: its answering model through its US profile, and the embedding model it searches with
   dynamic "statement" {
     for_each = var.trin_model == "" ? [] : [var.trin_model]
@@ -459,6 +487,9 @@ resource "aws_lambda_function" "api" {
       TRIN_MODEL                          = var.trin_model
       TRIN_EMBED                          = var.trin_embed
       TRIN_MONTHLY_USD                    = tostring(var.trin_monthly_usd)
+      CREDITS_TABLE                       = var.credits_table_name
+      AI_FREE_MONTHLY_MICRO               = tostring(var.ai_free_monthly_micro)
+      AI_FREE_POOL_MICRO                  = tostring(var.ai_free_pool_micro)
       RECORDS_BUCKET                      = var.records_bucket
       STRIPE_KEY_PARAM                    = aws_ssm_parameter.stripe_key.name
       STRIPE_WEBHOOK_PARAM                = aws_ssm_parameter.stripe_webhook.name

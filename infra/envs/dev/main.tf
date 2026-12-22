@@ -146,6 +146,9 @@ module "api" {
   reply_secret_parameter = "/neon1-notify/dev/reply_secret"
   neo_model              = var.neo_model
   neo_monthly_usd        = 2
+  # Neo and Trin draw on the shared AI credit ledger: each account's $0.75 a month, the $15 free pool, then paid credit
+  credits_table_name = "neon1-credits-dev"
+  credits_table_arn  = "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-credits-dev"
   # Trin answers with Qwen3 Next 80B (the public Neo's model) and searches with Titan; its month is capped at $5
   trin_model = "qwen.qwen3-next-80b-a3b"
   # Prospect sign-up, tried here first with Cloudflare's invisible always-pass test key

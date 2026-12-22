@@ -28,6 +28,8 @@ import { projectReplyByEmail } from "../routes/stream.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
 import { bedrockNeo } from "../neo/bedrock.ts";
+import { Credits, KvCreditStore } from "@neon1llc/credits";
+import { CreditsTable } from "./credits-table.ts";
 import { bedrockTrin } from "../trin/bedrock.ts";
 import { DEFAULT_BUDGET, priceFor } from "../routes/neo.ts";
 import { RealVetting } from "../vetting/real.ts";
@@ -163,6 +165,8 @@ const deps: Deps = {
   humanCheck,
   // The form checks that look outside: mail domains, websites, and places
   vetting: new RealVetting(),
+  // The shared AI credit ledger, the same table Bright and admin use, so one account has one balance
+  credits: cfg.creditsTable ? { ledger: new Credits(new KvCreditStore(new CreditsTable(cfg.creditsTable)), { freeMonthly: cfg.aiFreeMonthlyMicro!, freePool: cfg.aiFreePoolMicro!, enabled: cfg.aiEnabled, topUpUrl: "/bright/account/#credits" }), topUpUrl: "/bright/account/#credits" } : undefined,
   trin: cfg.trinModel ? { model: bedrockTrin(cfg.trinModel, cfg.trinEmbed ?? "amazon.titan-embed-text-v2:0"), modelId: cfg.trinModel, monthlyUsd: cfg.trinMonthlyUsd ?? 5 } : undefined,
   neo: cfg.neoModel ? { model: bedrockNeo(), modelId: cfg.neoModel, budget: { ...DEFAULT_BUDGET, price: priceFor(cfg.neoModel), monthlyUsd: cfg.neoMonthlyUsd ?? DEFAULT_BUDGET.monthlyUsd } } : undefined,
 };

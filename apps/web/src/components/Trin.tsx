@@ -9,6 +9,9 @@ import { Link, useLocation } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import { Reply } from "./Neo.tsx";
+import { AiNote } from "./AiNote.tsx";
+import { OutLink } from "./OutLink.tsx";
+import { creditRefusal, noteCost } from "../lib/aicredit.ts";
 
 
 // Questions that show what Trin is for; the summary is offered only with a project in view
@@ -21,6 +24,8 @@ interface Line {
   who: "you" | "bot";
   text: string;
   sources?: TrinReply["sources"];
+  // Where to add AI credit, when the line is the refusal that says to
+  topUp?: string;
 }
 
 
@@ -52,10 +57,11 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
       // The last few turns go with it, so follow-ups make sense
       const history = before.slice(-6).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), text: l.text.slice(0, 4000) }));
       const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history } });
+      noteCost(r.cost);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
     } catch (e) {
       setText((t) => t || q);
-      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: problem(e) }]);
+      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
     } finally {
       asking.current = false;
       setBusy(false);
@@ -77,6 +83,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
         {lines.map((l) => (
           <div key={l.id} className={`n1chat-msg n1chat-${l.who} n1chat-in`}>
             {l.who === "you" ? l.text : <Reply text={l.text} />}
+            {l.topUp && <p className="neo-note"><OutLink href={l.topUp}>Add credit</OutLink></p>}
             {/* Where it came from, numbered as the answer cites them */}
             {l.sources && l.sources.length > 0 && <Reply text={l.sources.map((x, n) => `${n + 1}. [${x.title.replace(/[[\]]/g, "")}](${x.href})`).join("\n")} />}
           </div>
@@ -96,7 +103,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
         />
         <button type="submit" className="n1chat-send" disabled={busy}>send</button>
       </form>
-      <p className="n1chat-note">Trin reads only {org.name}'s work, and changes nothing. <Link to="/faqs#what-is-trin" className="trin-about" onClick={close}>About Trin</Link></p>
+      <AiNote>Trin reads only {org.name}'s work, and changes nothing. <Link to="/faqs#what-is-trin" className="trin-about" onClick={close}>About Trin</Link></AiNote>
     </>
   );
 }

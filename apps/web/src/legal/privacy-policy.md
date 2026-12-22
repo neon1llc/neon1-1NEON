@@ -51,7 +51,7 @@ The portal is available to people invited by me or by an administrator of their 
 
 **Trin, the project assistant.** Inside an organization that has it, Trin answers questions about that organization's own work. When you ask it something, it sends your question, the last few turns of the conversation, and the parts of your organization's projects, items, and pages that best fit it to a model (Qwen3 Next 80B) that Amazon runs in Bedrock in the United States. To find those parts, it turns your organization's text into lists of numbers with an Amazon embedding model and keeps them, by organization, for up to 120 days; they're deleted with your organization's data. It doesn't read files, comments, chat, proposals, or invoices, sends nothing about other organizations, and can't change anything. The portal doesn't store your questions or Trin's answers, and its logs hold only counts, timing, and cost. Bedrock's own logging is off, and Amazon says Bedrock doesn't use prompts or answers to train models.
 
-**AI credit.** Bright's AI tools are paid for from a balance on your neon1 account. It records each use (when, which tool, how many tokens went in and out, and the cost) and each payment, never the text. To add credit you pay on Stripe's page, as for an invoice.
+**AI credit.** Bright's AI tools and Trin are paid for from one balance on your neon1 account. It records each use (when, which tool, how many tokens went in and out, and the cost) and each payment, never the text. To add credit you pay on Stripe's page, as for an invoice.
 
 Please don't put passwords, keys, or other secrets in the portal.
 

@@ -42,6 +42,11 @@ export interface Config {
   trinModel?: string;
   trinEmbed?: string;
   trinMonthlyUsd?: number;
+  // The shared AI credit table, and the free allowance and free pool in micro-dollars; without a table Neo and Trin keep their own caps
+  creditsTable?: string;
+  aiFreeMonthlyMicro?: number;
+  aiFreePoolMicro?: number;
+  aiEnabled?: boolean;
   /** SSM SecureString names holding the Stripe secret key and webhook secret; unset means no online payments */
   stripeKeyParam?: string;
   stripeWebhookParam?: string;
@@ -133,5 +138,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trinModel: env.TRIN_MODEL || undefined,
     trinEmbed: env.TRIN_EMBED || undefined,
     trinMonthlyUsd: Number(env.TRIN_MONTHLY_USD) > 0 ? Math.min(Number(env.TRIN_MONTHLY_USD), 20) : 5,
+    creditsTable: env.CREDITS_TABLE || undefined,
+    aiFreeMonthlyMicro: Number(env.AI_FREE_MONTHLY_MICRO) > 0 ? Number(env.AI_FREE_MONTHLY_MICRO) : 750_000,
+    aiFreePoolMicro: Number(env.AI_FREE_POOL_MICRO) > 0 ? Number(env.AI_FREE_POOL_MICRO) : 15_000_000,
+    aiEnabled: env.AI_ENABLED !== "false",
   };
 }
