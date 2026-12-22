@@ -251,6 +251,8 @@
 
 ### Fixed
 - An archived project shows no next step, and nothing on its Overview can be changed until it's unarchived.
+- Work left open on a closed or ended project no longer counts as overdue on Home, the calendar, or Coming up.
+- An ended project shows when it ended, with no health, next step, or active phase.
 - neon1's changes in Updates are signed by name.
 - A project whose workflow has no Observe tab no longer says to add measures there.
 - A long email address in a client's people on Clients, or in the agreement's signed notice and edition history, wraps on a phone instead of running past the edge.

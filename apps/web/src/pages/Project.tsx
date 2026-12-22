@@ -183,17 +183,17 @@ export function ProjectPage() {
       <div className="proj-meta mono small muted">{p.key}{bench && <> · Workbench</>}</div>
       <div className="proj-head">
         <h1 className="page-title">
-          {p.name} <Standing health={p.health} closed={closed} since={p.stageEnteredAt} />
+          {p.name} <Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} />
           {p.archived && <span className="tag warn">archived</span>}
         </h1>
         {/* How to look at it: the overview, the shared page, updates, a board, or a timeline */}
         <LensBar base={base} current={lens} pid={p.id} />
       </div>
       {/* The NEON path: where the project stands, and the way into each phase's work */}
-      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} progress={prog}
+      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} ended={!!p.ended} progress={prog}
         slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
       {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
-      {(lens === "overview" || lens === "steps") && (!p.archived || closed) && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
+      {(lens === "overview" || lens === "steps") && (!p.archived || closed) && (!p.ended || closed) && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
       {lens === "overview" && <Overview project={p} items={items} docs={detail.data.docs} base={base} />}
       {lens === "page" && <PageLens project={p} />}
       {lens === "updates" && <Suspense fallback={<ProjectWait kind="updates" />}><UpdatesLens project={p} base={base} /></Suspense>}
@@ -539,7 +539,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const metrics = items.filter((i) => i.kind === "metric" && (!isClosed(stagesFor(org, p), p.stageId) || (() => { const m = MetricFields.safeParse(i.fields); return m.success && (m.data.baseline !== undefined || m.data.readings.length > 0); })()));
   const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
   // A closed project's header says so; its health stops being a live assessment
-  const ended = isClosed(stagesFor(org, p), p.stageId);
+  // Closed with the work done, or ended before it: either way nothing more is asked of the project
+  const ended = !!p.ended || isClosed(stagesFor(org, p), p.stageId);
   const observes = stagesFor(org, p).some((x) => !x.hidden && x.layer === "observation") && !(isQuickFix(p) && !items.some((i) => KIND_LAYER[i.kind] === "observation") && !docs.some((d) => d.layer === "observation"));
   const noMeasures = (word: string) => (ended ? "None were set." : observes ? <>{word}. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</> : `${word}.`);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
@@ -638,7 +639,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         )}
         {!editing && <PageBrief project={p} base={base} />}
         {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
-        {!editing && !isBench(p) && !p.archived && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
+        {!editing && !isBench(p) && !p.archived && !ended && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
         {!editing && decision && <DecisionCard d={decision} names={names} />}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
       </section>

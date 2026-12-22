@@ -47,6 +47,15 @@ describe("closed projects on Home", () => {
     const closed = await call(OP, "POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: p.version, stageId: "closed" });
     expect(closed.json.stageId).toBe("closed");
     expect((await home()).some((w) => w.itemId === task.json.id)).toBe(false);
+    // Nor is it late anywhere: the calendar, Coming up, or Home's counts
+    const late = await call(OP, "PATCH", `${items}/${task.json.id}`, { version: task.json.version, dueDate: "2026-01-05" });
+    expect(late.status).toBe(200);
+    const cal = (await call(s.raj.email, "GET", `/t/${s.acme.id}/calendar`)).json;
+    expect([...cal.overdue, ...cal.entries].some((e: { itemId?: string }) => e.itemId === task.json.id)).toBe(false);
+    const up = (await call(s.raj.email, "GET", `/t/${s.acme.id}/upcoming`)).json;
+    expect(JSON.stringify(up)).not.toContain(task.json.id);
+    const glance = (await call(s.raj.email, "GET", `/t/${s.acme.id}/workspace`)).json.glance.find((g: { key: string }) => g.key === "SEC-1");
+    expect(glance.overdue).toBe(0);
     const back = await call(OP, "POST", `/t/${s.acme.id}/projects/${p.id}/move`, { version: closed.json.version, stageId: "care" });
     expect(back.status).toBe(200);
     expect((await home()).some((w) => w.itemId === task.json.id)).toBe(true);

@@ -199,12 +199,13 @@ export function workspaceRoutes(app: App, k: Kit) {
       const openWork = work.filter((i) => !["done", "approved", "declined", "returned"].includes(i.status));
       const next = openWork.filter((i) => i.dueDate && i.dueDate >= today).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
       const st = laneOf(p);
+      const over = !!p.ended || isClosed(stagesFor(t, p), p.stageId);
       glance.push({
-        key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: isClosed(stagesFor(t, p), p.stageId), health: p.health, targetDate: p.targetDate,
+        key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: over, health: p.health, targetDate: p.targetDate,
         done: work.length - openWork.length, total: work.length,
-        overdue: openWork.filter((i) => i.dueDate && i.dueDate < today).length,
-        blocked: openWork.filter((i) => i.status === "blocked").length,
-        next: next ? { title: next.title, date: next.dueDate!, itemId: next.id, kind: next.kind } : undefined,
+        overdue: over ? 0 : openWork.filter((i) => i.dueDate && i.dueDate < today).length,
+        blocked: over ? 0 : openWork.filter((i) => i.status === "blocked").length,
+        next: next && !over ? { title: next.title, date: next.dueDate!, itemId: next.id, kind: next.kind } : undefined,
       });
     }
     // Who's away in the next seven days, from leave on the organization's calendar
@@ -253,7 +254,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const events: { date: string; title: string; projectKey: string; kind: string; itemId?: string; overdue: boolean; mine: boolean; requestedTiming?: string }[] = [];
     const me = actorId(c);
     for (const p of live) {
-      const open = !isClosed(stagesFor(t, p), p.stageId);
+      const open = !p.ended && !isClosed(stagesFor(t, p), p.stageId);
       if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: p.targetDate < today, mine: false });
       for (const i of open ? await repo.listItems(t.id, p.id) : []) {
         if (!i.dueDate || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;
@@ -288,6 +289,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       byLayer[stagesFor(t, p).find((s) => s.id === p.stageId)?.layer ?? "needs"]!++;
       byHealth[p.health] = (byHealth[p.health] ?? 0) + 1;
       const items = await repo.listItems(t.id, p.id);
+      // Work left open on a closed or ended project is not late
+      const stopped = !!p.ended || isClosed(stagesFor(t, p), p.stageId);
       const created = new Map(items.map((i) => [i.id, i.createdAt]));
       for (const i of items) {
         if (i.kind === "metric") {
@@ -315,7 +318,7 @@ export function workspaceRoutes(app: App, k: Kit) {
           if (i.dueDate) (doneOn <= i.dueDate ? onTime++ : late++);
         } else if (i.status !== "approved" && i.status !== "cancelled") {
           open++;
-          if (i.dueDate && i.dueDate < today) overdue++;
+          if (!stopped && i.dueDate && i.dueDate < today) overdue++;
         }
       }
     }

@@ -214,7 +214,7 @@ export function Projects() {
                 {/* The facts after the name: columns on a wide screen, one wrapping line under the name on a phone */}
                 <span className="ptr-facts">
                   <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!closed && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
-                  <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} /></span>
+                  <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} /></span>
                   <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} /></span>
                   <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="sr">None</span>}</span>
                   <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} /></span>

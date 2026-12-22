@@ -26,6 +26,9 @@ export const DisputeInput = z.object({ version: z.number().int(), cents: z.numbe
 export const ResolveInput = z.object({ version: z.number().int(), note: z.string().trim().min(3).max(1000) });
 
 
+/** Join the parts of a feed line with one stop between them, whether or not a typed note brought its own */
+const sentences = (...parts: string[]) => parts.filter(Boolean).map((x) => x.trim().replace(/\.+$/, "")).join(". ").replace(/([!?])\. /g, "$1 ");
+
 export function contractRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 
@@ -139,7 +142,7 @@ export function contractRoutes(app: App, k: Kit) {
     const problem = pauseProblem(input.reason, s, today);
     if (problem) fail(409, "not_allowed", problem);
     const why = { waiting: `still waiting on you: ${p.waiting?.need ?? ""}`, overdue: "an undisputed amount is more than 7 days overdue after notice to pay", other: "" }[input.reason];
-    return c.json(await save(c, p, input.version, { paused: { ...event(c, input.note), reason: input.reason } }, "project.paused", `work paused${why ? `, ${why}` : ""}${input.note ? `. ${input.note}` : ""}. Your systems, data, and access are untouched`));
+    return c.json(await save(c, p, input.version, { paused: { ...event(c, input.note), reason: input.reason } }, "project.paused", sentences(`work paused${why ? `, ${why}` : ""}`, input.note, "Your systems, data, and access are untouched")));
   });
   app.post("/t/:tid/projects/:pid/resume", async (c) => {
     neon1(c);
@@ -157,7 +160,7 @@ export function contractRoutes(app: App, k: Kit) {
     const { s, today } = await states(c, p);
     const problem = endProblem(input.reason, s, today, input.noticeSent);
     if (problem) fail(409, "not_allowed", problem);
-    return c.json(await save(c, p, input.version, { ended: { ...event(c, input.note), reason: input.reason } }, "project.ended", `project ended: ${input.note}. You pay for work properly performed and approved purchases that can't be canceled or refunded. A final statement follows, any unearned balance is refunded, and your access and the work so far are handed over`));
+    return c.json(await save(c, p, input.version, { ended: { ...event(c, input.note), reason: input.reason } }, "project.ended", sentences(`project ended: ${input.note}`, "You pay for work properly performed and approved purchases that can't be canceled or refunded. A final statement follows, any unearned balance is refunded, and your access and the work so far are handed over")));
   });
 
   // --- Invoice disputes ------------------------------------------------------------------------

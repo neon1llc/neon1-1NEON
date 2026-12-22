@@ -28,12 +28,14 @@ export function phaseAt(stages: readonly PathStage[], stageId: string, closed: b
  * The path. `phases` are the ones this project shows (a Workbench shows Execute and whatever else holds
  * something), `open` is the phase on screen in the NEON view, and `names` renames a phase (Workbench)
  */
-export function NeonPath({ base, stages, stageId, since, closed, progress, phases = LAYERS, open, names, slim, onGo }: {
+export function NeonPath({ base, stages, stageId, since, closed, ended, progress, phases = LAYERS, open, names, slim, onGo }: {
   base: string;
   stages: readonly PathStage[];
   stageId: string;
   since: string;
   closed: boolean;
+  /** Ended before it closed: no phase is the current one */
+  ended?: boolean;
   progress: Record<Layer, [number, number]>;
   phases?: readonly Layer[];
   open?: Layer;
@@ -42,7 +44,8 @@ export function NeonPath({ base, stages, stageId, since, closed, progress, phase
   slim?: boolean;
   onGo?: (e: ReactMouseEvent, to: string, layer: Layer) => void;
 }) {
-  const at = phaseAt(stages, stageId, closed);
+  const stopped = !!ended && !closed;
+  const at = stopped ? -1 : phaseAt(stages, stageId, closed);
   const stageIndex = stages.findIndex((s) => s.id === stageId);
   return (
     <nav className={`neon-path${slim ? " slim" : ""}`} aria-label="NEON path" data-tour="layers">
@@ -51,7 +54,7 @@ export function NeonPath({ base, stages, stageId, since, closed, progress, phase
           const i = LAYERS.indexOf(l);
           const state = i < at ? "done" : i === at ? "now" : "ahead";
           const mine = stages.filter((s) => s.layer === l);
-          const here = mine.find((s) => s.id === stageId);
+          const here = stopped ? undefined : mine.find((s) => s.id === stageId);
           const [done, total] = progress[l];
           const to = `${base}/${layerSlug(l)}`;
           const name = names?.[l] ?? layerName(l);
@@ -73,7 +76,7 @@ export function NeonPath({ base, stages, stageId, since, closed, progress, phase
                   <span className="np-stages" aria-hidden="true">
                     {mine.map((s) => {
                       const si = stages.indexOf(s);
-                      return <i key={s.id} className={closed || si < stageIndex ? "past" : si === stageIndex ? "here" : ""} title={s.name} />;
+                      return <i key={s.id} className={closed || si < stageIndex ? "past" : si === stageIndex && !stopped ? "here" : ""} title={s.name} />;
                     })}
                   </span>
                 )}

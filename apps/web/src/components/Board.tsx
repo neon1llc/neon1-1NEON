@@ -296,7 +296,7 @@ export function Board({
                 {note?.(p) && <div className="note">{note(p)}</div>}
                 {/* The column already names the lane, so the card says only how long */}
                 <div className="meta">
-                  <Standing health={p.health} closed={isClosed(stages, s.id)} since={p.stageEnteredAt} />
+                  <Standing health={p.health} closed={isClosed(stages, s.id)} since={p.stageEnteredAt} ended={p.ended} />
                   {!isClosed(stages, s.id) && <span title={`Time in ${s.name}`}>{stageAge(p.stageEnteredAt)}{daysSince(p.stageEnteredAt) > 0 && " in lane"}</span>}
                 </div>
               </article>

@@ -273,7 +273,16 @@ export function worstFirst<P extends { health: HealthT; targetDate?: string }>(c
  * assessment. A closed project is finished, so it shows that and when instead: its last health was
  * about work that has ended, and showing it would read as a current status ("On track" on closed work)
  */
-export function Standing({ health, closed, since }: { health: HealthT; closed: boolean; since: string }) {
+export function Standing({ health, closed, since, ended }: { health: HealthT; closed: boolean; since: string; ended?: { at: string } }) {
+  // A project ended before its work finished has no health left to report
+  if (ended && !closed) {
+    return (
+      <span className="health h-closed">
+        <i aria-hidden="true" />
+        Ended {dateLabel(ended.at.slice(0, 10))}
+      </span>
+    );
+  }
   if (!closed) return <Health value={health} />;
   return (
     <span className="health h-closed" title={`Closed on ${dateLabel(since)}. The project page has the handover.`}>
