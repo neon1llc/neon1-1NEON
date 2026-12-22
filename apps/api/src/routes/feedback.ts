@@ -13,7 +13,7 @@ import { viewerIp } from "../lib/edge.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { feedbackMail, feedbackSubject, type Feedback } from "../lib/feedbackmail.ts";
 import { COUNTER_KEEP_S, CONTACT_TO } from "./contact.ts";
-import { WHERE } from "./bug.ts";
+import { refCode, WHERE } from "./bug.ts";
 
 // What kind of feedback it is, as the page's dropdown names it
 export const KIND = {
@@ -28,8 +28,6 @@ const WhereKey = z.enum(Object.keys(WHERE) as [keyof typeof WHERE, ...(keyof typ
 
 export const PER_SENDER_HOURLY = 5;
 export const DAILY = 50;
-// Reference characters: no 0/O or 1/I/L, so a reference read aloud or typed back stays unambiguous
-const REF_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
 const Body = z.object({
   kind: KindKey,
@@ -94,8 +92,7 @@ export function feedbackRoutes(app: App, k: Kit) {
     if ((await repo.table.increment("COUNTER", `FDB#${who}#${hour}`, 1, keep)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of feedback in an hour. Email hello@neon1.tech instead.");
     if ((await repo.table.increment("COUNTER", `FDB#${hour.slice(0, 10)}`, 1, keep)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
 
-    const bytes = crypto.getRandomValues(new Uint8Array(6));
-    const ref = `FDB-${[...bytes].map((b) => REF_CHARS[b % REF_CHARS.length]).join("")}`;
+    const ref = `FDB-${refCode()}`;
     const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };
     const { text, html } = feedbackMail(fb);
     await alertNeon1(d, { testRun: testRun(d.cfg, undefined, fb.email), severity: "info", title: `New feedback: ${fb.kind}`, text: `About ${fb.where}. It is in your email.`, source: "feedback", to: [d.cfg.feedbackTo ?? CONTACT_TO], mail: { subject: feedbackSubject(fb), text, html, replyTo: fb.email || undefined, as: "feedback" } });

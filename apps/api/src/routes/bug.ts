@@ -50,6 +50,18 @@ const SESSION_S = 2 * 60 * 60;
 // Reference characters: no 0/O or 1/I/L, so a reference read aloud or typed back stays unambiguous
 const REF_CHARS = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
+// Six reference characters, each equally likely: a byte's low five bits pick one, and 31 (past the end) draws again
+export function refCode(): string {
+  let code = "";
+  while (code.length < 6) {
+    for (const b of crypto.getRandomValues(new Uint8Array(8))) {
+      const i = b & 31;
+      if (i < REF_CHARS.length && code.length < 6) code += REF_CHARS[i];
+    }
+  }
+  return code;
+}
+
 const Report = z.object({
   where: WhereKey,
   what: z.string().trim().max(3000),
@@ -139,8 +151,7 @@ export function bugRoutes(app: App, k: Kit) {
     if ((await repo.table.increment("COUNTER", `BUG#${hour.slice(0, 10)}`, 1, keep())) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
 
     // A reference to quote, and a token that lets this page (and no one else) add the screenshots it declared
-    const bytes = crypto.getRandomValues(new Uint8Array(6));
-    const ref = `BUG-${[...bytes].map((b) => REF_CHARS[b % REF_CHARS.length]).join("")}`;
+    const ref = `BUG-${refCode()}`;
     const token = hex(crypto.getRandomValues(new Uint8Array(16)));
     if (m.images > 0) {
       await repo.table.write([{ put: { PK: "BUGSESSION", SK: ref, tokenHash: await sha(token), max: m.images, ttl: Math.floor(Date.now() / 1000) + SESSION_S }, guard: { create: true } }]);

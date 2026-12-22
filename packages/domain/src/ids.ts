@@ -30,9 +30,10 @@ export function slugify(name: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
+    // Dashes are single after the line above, so one at each end is all there is to trim
+    .replace(/^-|-$/g, "")
     .slice(0, 40)
-    .replace(/-+$/g, "") || "org";
+    .replace(/-$/, "") || "org";
 }
 
 

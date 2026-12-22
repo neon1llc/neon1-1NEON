@@ -21,6 +21,14 @@ describe("prospectMay", () => {
     }
   });
 
+  // Trailing slashes don't matter, and a long run of them is trimmed in linear time
+  it("ignores trailing slashes, however many", () => {
+    expect(prospectMay("POST", "/projects//")).toBe(true);
+    const started = Date.now();
+    expect(prospectMay("POST", "/".repeat(100_000) + "x")).toBe(false);
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
   // Anything that invites, signs, approves, or touches money is refused
   it("lets a free account invite and manage its few people (routes/members.ts holds the limits)", () => {
     for (const [m, p] of [["POST", "/members/invite"], ["PATCH", "/members/u1"], ["POST", "/members/u1/resend"]]) expect(prospectMay(m!, p!), `${m} ${p}`).toBe(true);

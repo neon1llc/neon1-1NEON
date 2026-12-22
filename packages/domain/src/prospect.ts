@@ -240,7 +240,10 @@ const ALLOWED: [method: string, path: RegExp][] = [
 export function prospectMay(method: string, rest: string): boolean {
   const m = method.toUpperCase();
   if (m === "GET" || m === "HEAD") return true;
-  const path = rest.replace(/\/+$/, "");
+  // Trailing slashes trimmed by index: a /+$ regex is quadratic on a long run of slashes
+  let end = rest.length;
+  while (end > 0 && rest[end - 1] === "/") end--;
+  const path = rest.slice(0, end);
   return ALLOWED.some(([am, re]) => am === m && re.test(path));
 }
 

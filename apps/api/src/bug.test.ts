@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { CONTACT_TO } from "./routes/contact.ts";
-import { MAX_IMAGE_BYTES, MAX_IMAGES, PER_SENDER_HOURLY, sweepBugs } from "./routes/bug.ts";
+import { MAX_IMAGE_BYTES, MAX_IMAGES, PER_SENDER_HOURLY, refCode, sweepBugs } from "./routes/bug.ts";
 import { rawMessage } from "./lib/mime.ts";
 import { browserName } from "./lib/bugmail.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./local.ts";
@@ -145,5 +145,18 @@ describe("the report email's parts", () => {
     // A newline in the subject can't start another header
     expect(raw).not.toMatch(/^Bcc:/m);
     expect(raw).toMatch(/Subject: =\?UTF-8\?B\?/);
+  });
+});
+
+// References use only the unambiguous characters, and every one of them turns up
+describe("refCode", () => {
+  it("draws six unambiguous characters, all 31 in use", () => {
+    const seen = new Set<string>();
+    for (let n = 0; n < 2000; n++) {
+      const code = refCode();
+      expect(code).toMatch(/^[2-9A-HJKMNP-Z]{6}$/);
+      for (const ch of code) seen.add(ch);
+    }
+    expect(seen.size).toBe(31);
   });
 });

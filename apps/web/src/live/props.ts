@@ -108,7 +108,10 @@ export class MailWindow {
     // read under another name and then set through the style object, which the policy allows. The
     // email looks as it would in a mail app, and the browser has nothing to refuse
     // A <style> block (a mail app's dark mode) is refused the same way, so it's left out: the inline styles carry the look
-    const html = m.html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "").replace(/(<[^>]*?\s)style=(?=["'])/g, "$1data-css=");
+    // Style blocks go until none are left, so one split around another can't reassemble
+    let html = m.html, last;
+    do { last = html; html = html.replace(/<style[^>]*>[\s\S]*?<\/style>/gi, ""); } while (html !== last);
+    html = html.replace(/(<[^>]*?\s)style=(?=["'])/g, "$1data-css=");
     const doc = new DOMParser().parseFromString(html, "text/html");
     const styled = [...doc.body.querySelectorAll<HTMLElement>("[data-css]")].map((el) => {
       const css = el.getAttribute("data-css") ?? "";
