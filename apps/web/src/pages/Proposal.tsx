@@ -290,14 +290,14 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
           <p className="sh-note">Prices are for the work described. A fixed price is the whole price for that work. An estimate is billed for the hours worked{DEMO ? "" : ", at the rate shown"}, and never above its high end unless you approve a change first. Accounts and subscriptions are in your name and billed to you directly, so nothing is marked up and nothing is lost if we stop working together. Items to buy are bought by you, unless you agree with your initials that neon1 buys them, paid back at cost with the receipt.</p>
         </Part>
 
-        {/* Shared and individual responsibilities, in the "You will / I will" pairs of neon1's proposals */}
+        {/* Shared and individual responsibilities, in the "You will / neon1 will" pairs of neon1's proposals */}
         <Part title="What each of us will do">
           <table className="sh-table halves">
-            <thead><tr><th>You will</th><th>I will</th></tr></thead>
+            <thead><tr><th>You will</th><th>neon1 will</th></tr></thead>
             <tbody>
               <tr><td>Name one person who decides{s.deciders.length ? ` (${s.deciders.join(" or ")})` : ""}, and answer questions within two business days.</td><td>Say when I'm working, what I'll do, and answer your questions within one business day.</td></tr>
               <tr><td>Give the access listed below, in your own accounts{s.assets.length ? `: ${s.assets.join(", ")}` : ""}.</td><td>Use only the access the work needs, keep your information confidential, and hand back or remove it at handover.</td></tr>
-              {s.files.length > 0 && <tr><td>Send what I asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
+              {s.files.length > 0 && <tr><td>Send what neon1 asked for: {s.files.join("; ")}.</td><td>Keep what you send in this project only, and use it only for this work.</td></tr>}
               <tr><td>Make time for testing and a short training for the people who'll use it.</td><td>Test against the measures above, show you the result, and train your team.</td></tr>
               <tr><td>Buy what the chosen option lists, in your name, and keep the receipts with the project.</td><td>Leave a runbook and every login in your name, and fix defects found in the first 30 days at no charge.</td></tr>
             </tbody>
@@ -312,7 +312,6 @@ function Proposal({ snapshot: s, rev, latestRev, decided, inForce, timeZone, slu
             <li>Neither of us adds work or cost without a written change, which becomes the next revision of this proposal.</li>
             <li>For questions or changes, reply in 1NEON, upload a marked-up copy of this document, write to hello@neon1.tech, or call +1 424-326-3661.</li>
           </Points>
-          <p className="sh-note">Your trust and your privacy mean everything to me.</p>
           {decided.length ? decided.map((d) => {
             const a = acceptanceOf(d);
             if (!a) return null;

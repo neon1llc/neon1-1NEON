@@ -87,7 +87,7 @@ export function optionsEmail(o: { org: string; projectKey: string; proposal: str
     action: { label: o.quick ? "Review the quote" : "Review the options", url: o.url },
     why: o.named ? `You're a decision maker for ${o.projectKey} on 1NEON.` : `You're an admin of ${o.org} on 1NEON.`,
     settingsUrl: o.settingsUrl,
-    more: ["Reply to this email to reach me."],
+    more: ["Reply to this email to reach neon1."],
   });
   return { subject: subjectOf(kind, o.quick ? o.projectKey : `${o.projectKey}, ${summary[0]!.toLowerCase()}${summary.slice(1)}`, 90), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
 }
@@ -110,7 +110,7 @@ export function decisionEmail(t: Tenant, list: ClientDecision[], reminder: boole
     action: { label: one ? "Decide in 1NEON" : "See what needs you", url: one ? url(one) : `${home}/workspace` },
     why: unnamed ? `You're an admin of ${t.name} on 1NEON.` : `You decide for ${t.name} on 1NEON.`,
     settingsUrl: `${portal}me#notifications`,
-    more: ["Reply to this email to reach me."],
+    more: ["Reply to this email to reach neon1."],
   });
   return { subject: subjectOf(kind, one ? `${one.projectKey ? `${one.projectKey} ` : ""}${one.title}` : t.name), ...mail, as: "portal" as SenderKind, replyTo: "hello@neon1.tech" };
 }
@@ -257,7 +257,7 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
           try {
             await repo.table.write([
               { put: { PK: `T#${t.id}`, SK: `REMIND#inv#${i.id}`, at: at.toISOString() }, guard: { create: true } },
-              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. Pay it from the invoice, or tell me which part you dispute` }),
+              repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.reminded", target: i.id, summary: `${p.key}: ${f.number} was due ${longDay(f.dueDate)}, and ${money(owed)} is still owed. Pay it from the invoice, or say which part you dispute` }),
             ]);
             sent++;
           } catch {

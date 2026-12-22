@@ -417,7 +417,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
       facts: [],
       action: { label: "Open 1NEON", url: portal },
       why: `You have a free 1NEON account for ${t.name}, and nothing has changed in it for a while.`,
-      more: ["Reply to this email to reach me."],
+      more: ["Reply to this email to reach neon1."],
     });
     return { subject: subjectOf("Checking in", t.name), ...mail, as: "trial" as SenderKind, replyTo: "hello@neon1.tech" };
   }

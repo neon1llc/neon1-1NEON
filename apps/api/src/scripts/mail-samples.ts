@@ -73,7 +73,7 @@ export function samples(): Sample[] {
 
   // 1NEON Billing: invoices and payments
   add("1neon-billing-invoice", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "invoice.issued", summary: "FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026", ...project, important: true, button: "See the invoice" }));
-  add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. Pay it from the invoice, or tell me which part you dispute", ...project, important: true, button: "See the invoice" }));
+  add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. Pay it from the invoice, or say which part you dispute", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-payment", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.failed", summary: "FLOW-1: the bank payment of $1,200.00 on INV-0007 didn't go through. $1,200.00 is still owed", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-received", "billing", noticeEmail({ ...client, by: "The payment page (Stripe)", byEmail: undefined, action: "payment.received", summary: "FLOW-1: $1,200.00 received on INV-0007, paid in full", ...project, important: true, button: "See the invoice" }));
 

@@ -262,7 +262,7 @@ export function dormantEmail(t: Tenant, when: string, url: string) {
     facts: [],
     action: { label: "Open 1NEON", url },
     why: "A suspension deletes nothing, and you can ask to recommission it any time.",
-    more: ["Reply to this email to reach me."],
+    more: ["Reply to this email to reach neon1."],
   });
   return { subject: subjectOf(`Sign in by ${when}`, t.name), ...mail };
 }

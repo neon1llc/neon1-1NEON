@@ -44,7 +44,7 @@ export function workDueEmail(t: Tenant, list: Due[], today: string, portal: stri
     action: { label: one ? `Open ${one.p.key}` : "See your work", url: one ? url(one) : `${home}/workspace` },
     why: `Work is assigned to you in ${t.name}${free ? "'s free account" : ""} on 1NEON.`,
     settingsUrl: `${portal}me#notifications`,
-    more: ["Reply to this email to reach me."],
+    more: ["Reply to this email to reach neon1."],
   });
   return { subject: subjectOf("Work due", one ? `${one.p.key} ${one.i.title}` : t.name), ...mail, as: (free ? "trial" : "portal") as SenderKind, replyTo: "hello@neon1.tech" };
 }

@@ -36,7 +36,7 @@ export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: s
       facts: [],
       action: { label: "Open the conversation", url: o.url },
       before: ["Everyone in your organization's chat can see it."],
-      why: `You wrote to neon1 in 1NEON chat. I read it ${REPLY_HOURS_TEXT}.`,
+      why: `You wrote to neon1 in 1NEON chat. neon1 reads it ${REPLY_HOURS_TEXT}.`,
     }),
     as: "portal" as const,
   };
