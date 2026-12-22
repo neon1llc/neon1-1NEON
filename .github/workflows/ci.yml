@@ -90,6 +90,9 @@ jobs:
   # darkest looks (`npm run a11y` runs all four). It reports without blocking until the baseline matches the current screens
   a11y:
     name: ci-a11y
+    # A report, not a gate: dev, pull requests and manual runs only, and not again on inputs that already passed
+    needs: layout-proof
+    if: needs.layout-proof.outputs.skip != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/dev')
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -126,8 +129,30 @@ jobs:
 
   # Every screen as every kind of person, measured: spacing, alignment, overlaps, touch targets. Every control pressed, and
   # the main screens compared with their baseline pictures. layout/README.md says how to read a failure
+  # Whether these exact inputs already passed the layout checks in a push run (SUITE=layout in walkthroughs-proof.mjs):
+  # a branch that passed and then merged into dev unchanged, or a release commit, needn't run them again
+  layout-proof:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.proof.outputs.skip }}
+      fingerprint: ${{ steps.proof.outputs.fingerprint }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: proof
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUITE: layout
+        run: node scripts/walkthroughs-proof.mjs | tee -a "$GITHUB_OUTPUT"
+
   layout-part:
     name: layout (${{ matrix.name }})
+    needs: layout-proof
+    if: needs.layout-proof.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     container:
@@ -187,11 +212,20 @@ jobs:
   # One result for the parts
   layout:
     name: ci-layout
-    needs: layout-part
+    needs: [layout-proof, layout-part]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.layout-part.result }}" = success
+      # The parts passed, or were skipped on a proof from an earlier run of the same inputs
+      - run: |
+          { test "${{ needs.layout-part.result }}" = success || { test "${{ needs.layout-part.result }}" = skipped && test "${{ needs.layout-proof.outputs.skip }}" = true; }; } || exit 1
+          printf '{"fingerprint":"%s","site":"none"}\n' "${{ needs.layout-proof.outputs.fingerprint }}" > layout-proof.json
+      # What a later run reads as proof; written only after the line above passed
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: layout-proof
+          path: layout-proof.json
+          retention-days: 30
 
   # Whether these exact inputs already passed the walkthroughs in CI (scripts/walkthroughs-proof.mjs): a release commit that
   # only moves the changelog, the API, the docs or the release number is the dev commit that passed, so it needn't play them
