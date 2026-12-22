@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v0.29.1 - 2026-12-21
+
+### Fixed
+- Pay on an invoice opens Stripe's checkout again. Stripe stopped accepting the old way of naming payment methods (API 2026-09-30), so Pay failed with an error. A retry after a failed attempt no longer reuses that attempt's request key, so it can't be refused for an hour.
+
 ## v0.29.0 - 2026-11-25
 
 ### Added
