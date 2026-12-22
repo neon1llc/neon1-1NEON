@@ -1,5 +1,10 @@
-// scripts/walkthroughs-proof.mjs - Says whether this commit's walkthroughs already passed in CI on identical inputs.
+// scripts/walkthroughs-proof.mjs - Says whether this commit's walkthroughs (or, with SUITE=layout, its layout and
+// accessibility checks) already passed in CI on identical inputs.
 // Prints key=value lines for $GITHUB_OUTPUT: fingerprint, site, skip (true or false).
+//
+// The layout checks open a preview build on the MATRIS fixture with the site's styles copied into layout/site, so
+// their fingerprint covers the whole app (the web app imports API code), the packages, layout, a11y and tokens, and
+// no live site.
 //
 // The walkthroughs play the built web app (apps/web, packages) against the site's shared styles, which they fetch
 // from the live neon1.tech. So the fingerprint is the hash of every tracked file those depend on (the web app, the
@@ -8,8 +13,9 @@
 // docs, the infra or the release number keeps the fingerprint of the dev commit it came from. Any other difference
 // gives another fingerprint, and the whole suite runs.
 //
-// A run counts as proof only if it uploaded a walkthrough-proof artifact: the artifact is written after the
-// walkthroughs passed (or after they were skipped on this same proof), on the dev or main branch. Any error, here or
+// A run counts as proof only if it uploaded the suite's proof artifact: the artifact is written after the suite
+// passed (or after it was skipped on this same proof), in a successful push run on any branch of this repo (a fork
+// can't push here, so it can't plant one), or on main. Any error, here or
 // in the gh calls, means skip=false: the suite runs.
 
 import { execFileSync } from "node:child_process";
@@ -19,7 +25,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 // Everything the walkthroughs depend on; a change to any of it needs a fresh run
-const INPUTS = ["apps/web", "packages", "scripts", "package-lock.json", "tsconfig.base.json", ".nvmrc", ".github"];
+const SUITE = process.env.SUITE === "layout" ? "layout" : "walkthrough";
+const INPUTS = SUITE === "layout"
+  ? ["apps", "packages", "layout", "a11y", "tokens", "scripts", "package-lock.json", "tsconfig.base.json", ".nvmrc", ".github"]
+  : ["apps/web", "packages", "scripts", "package-lock.json", "tsconfig.base.json", ".nvmrc", ".github"];
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...opts });
 
 // A hash of the inputs at a revision, ignoring the package version
@@ -40,10 +49,11 @@ async function liveSite() {
 // Recent successful CI and deploy runs that could vouch for these inputs
 function proofs() {
   const found = [];
-  const sources = [["ci.yml", "dev"], ["ci.yml", "main"], ["deploy.yml", "main"]];
-  for (const [workflow, branch] of sources) {
-    const list = JSON.parse(run("gh", ["run", "list", "--workflow", workflow, "--branch", branch, "--status", "success", "--limit", "12", "--json", "databaseId,headSha"]));
-    for (const r of list) found.push(r);
+  // A feature branch that passed and then merged into dev unchanged is the usual match
+  const sources = [["ci.yml", ["--event", "push"], 30], ["ci.yml", ["--branch", "main"], 12], ["deploy.yml", ["--branch", "main"], 12]];
+  for (const [workflow, filter, limit] of sources) {
+    const list = JSON.parse(run("gh", ["run", "list", "--workflow", workflow, ...filter, "--status", "success", "--limit", String(limit), "--json", "databaseId,headSha"]));
+    for (const r of list) if (!found.some((f) => f.databaseId === r.databaseId)) found.push(r);
   }
   return found;
 }
@@ -53,19 +63,19 @@ async function main() {
   let fp = "", site = "", skip = false;
   try {
     fp = fingerprint("HEAD");
-    site = await liveSite();
+    site = SUITE === "layout" ? "none" : await liveSite();
     for (const r of proofs()) {
       const dir = mkdtempSync(join(tmpdir(), "proof-"));
-      try { run("gh", ["run", "download", String(r.databaseId), "-n", "walkthrough-proof", "-D", dir]); } catch { continue; }
+      try { run("gh", ["run", "download", String(r.databaseId), "-n", `${SUITE}-proof`, "-D", dir]); } catch { continue; }
       const file = readdirSync(dir).find((f) => f.endsWith(".json"));
       if (!file) continue;
       const proof = JSON.parse(readFileSync(join(dir, file), "utf8"));
-      if (proof.fingerprint === fp && proof.site === site) { skip = true; console.error(`proof: run ${r.databaseId} (${r.headSha.slice(0, 7)}) passed on these inputs and site v${site}`); break; }
+      if (proof.fingerprint === fp && proof.site === site) { skip = true; console.error(`proof: run ${r.databaseId} (${r.headSha.slice(0, 7)}) passed ${SUITE} checks on these inputs (site ${site})`); break; }
     }
-    if (!skip) console.error("proof: no earlier passing run has these inputs and this live site; the walkthroughs run");
+    if (!skip) console.error(`proof: no earlier passing run has these ${SUITE} inputs; the checks run`);
   } catch (e) {
     skip = false;
-    console.error(`proof: ${String(e.message ?? e).split("\n")[0]}; the walkthroughs run`);
+    console.error(`proof: ${String(e.message ?? e).split("\n")[0]}; the ${SUITE} checks run`);
   }
   console.log(`fingerprint=${fp}\nsite=${site}\nskip=${skip}`);
 }
