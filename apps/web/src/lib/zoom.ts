@@ -4,6 +4,7 @@
 // and, on a phone, up and down too; on a wide screen the page does the up and down.
 
 
+// Zoom bounds, as a scale
 export const ZOOM_MIN = 0.1;
 export const ZOOM_MAX = 2;
 /** The menu's percents; the buttons go from one to the next */
@@ -15,6 +16,7 @@ const GLIDE = 180;
 // Wheel turns this near in time are one pinch, in ms
 const PINCH_GAP = 250;
 
+// Keep a zoom in bounds; with reduced motion, a zoom jumps instead of easing
 const clamp = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, z));
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
 const page = () => (document.documentElement.classList.contains("body-scrolls") ? document.body : (document.scrollingElement ?? document.documentElement));
@@ -183,6 +185,7 @@ export function makeZoom() {
   };
 }
 
+// A board's zoom controller
 export type Zoom = ReturnType<typeof makeZoom>;
 
 /** The project boards (Projects and All clients), and a project's Work board */

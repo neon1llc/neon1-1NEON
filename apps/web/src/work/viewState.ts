@@ -19,6 +19,7 @@ const LANES = ["open", "doing", "blocked", "done"];
 
 // --- The address ----------------------------------------------------------------
 
+// A comma list from the address, trimmed, without blanks
 const list = (sp: URLSearchParams, key: string) => (sp.get(key) ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
 /** Whether the address holds any of the view's own parameters (not just the layout or a saved view's id) */

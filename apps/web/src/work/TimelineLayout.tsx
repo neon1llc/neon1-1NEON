@@ -17,6 +17,7 @@ import { nestedIds } from "./viewState.ts";
 import type { WorkLayoutProps } from "./types.ts";
 
 
+// What a drag on a timeline bar changes
 type Mode = "move" | "start" | "end";
 
 // A press that moves less than this many pixels is a click, not a drag

@@ -22,6 +22,7 @@ const TEXTS_FROM = "1NEON · (844) 701-1281";
 // The owner's mobile, made up
 const MOBILE = "(555) 010-2030";
 
+// The live engine, loaded when first used; a phone is 640px wide or less
 const engine = async () => (await liveEngine())!;
 const phone = () => innerWidth <= 640;
 
@@ -476,6 +477,7 @@ const calendar: Show = {
 };
 
 
+// Asking Trin about the work
 const trin: Show = {
   id: "trin",
   title: "Ask Trin about the work",
@@ -515,4 +517,5 @@ const trin: Show = {
 };
 
 
+// Every short, in menu order
 export const SHORTS: Show[] = [PREVIEW, JOURNEY, invite, passkey, authenticator, texts, calendar, trin];

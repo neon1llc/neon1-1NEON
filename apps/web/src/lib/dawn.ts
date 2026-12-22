@@ -5,6 +5,7 @@
 // The site's own switch does the same in neon1.tech's js/theme.js, so the two feel alike.
 
 
+// Reduced motion, by the device or the profile, skips the dawn
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "off";
 
 

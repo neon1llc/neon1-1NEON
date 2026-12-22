@@ -9,6 +9,7 @@ import { dawn } from "./dawn.ts";
 import { isDarkLook, isSentinel, normalizeLook, onLookChange, readLook, resolveTheme, styleChoice } from "./style.ts";
 
 
+// The device's dark and reduced-motion settings
 const deviceDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -53,6 +54,7 @@ export function onPainted(cb: (viaTransition: boolean) => void): () => void {
 }
 
 
+// The pending end of a flicker
 let flickerTimer = 0;
 /** The neon parts flicker as the theme changes, the site's way (css: .flick-on / .flick-off on the page element); Sentinel never does */
 function flicker(toDark: boolean) {
@@ -83,6 +85,7 @@ export function paintTheme({ instant = false }: { instant?: boolean } = {}) {
 }
 
 
+// Set once the watchers are in place
 let watching = false;
 /** Once at startup: every way the choice can change repaints the page from the saved choice */
 export function watchTheme() {

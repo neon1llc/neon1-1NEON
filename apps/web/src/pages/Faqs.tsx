@@ -15,6 +15,7 @@ import source from "../help/faqs.md?raw";
 import { marker, matches, parse, type Question } from "../lib/faq.ts";
 
 
+// The FAQ, parsed once from its source
 const FAQ = parse(source);
 
 

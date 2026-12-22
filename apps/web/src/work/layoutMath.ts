@@ -9,6 +9,7 @@ import { PRIORITY_ORDER, WORK_STATUSES, isOpenWork, isOverdue, priorityOf, setta
 // --- Dates ----------------------------------------------------------------------
 // Dates are ISO days ("2026-12-15"), counted in UTC so no time zone or daylight change moves one
 
+// One day in milliseconds
 const DAY = 86_400_000;
 
 /** Whole days from 1970-01-01 to an ISO day */
@@ -158,6 +159,7 @@ export function setStart(item: Pick<Item, "startDate" | "dueDate">, start: strin
 
 // --- Timeline -------------------------------------------------------------------
 
+// The timeline's scales
 export type Zoom = "week" | "month" | "quarter";
 
 /** The scale of each zoom: its words, how many days the chart shows at least, and how many days before and after the work it keeps */

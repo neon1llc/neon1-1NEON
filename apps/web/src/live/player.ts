@@ -74,6 +74,7 @@ export interface View {
 // Thrown through a running section when someone jumps elsewhere; never shown
 class Cut extends Error {}
 
+// Wait, in milliseconds
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // Typing at a steady, readable pace (before speed scaling): an even beat per letter with a little
 // give, a slightly longer one between words, and a small breath after punctuation
@@ -235,6 +236,7 @@ document.addEventListener("click", (e) => {
 // another in a few milliseconds, so the next page would be asked for first and the slide's page drawn
 // over it. While the player runs fast the browser's transitions are put away, and pages change at once
 
+// A document that may have view transitions
 type Slides = { startViewTransition?: unknown };
 // The browser's transition function while it's put away
 let held: unknown;

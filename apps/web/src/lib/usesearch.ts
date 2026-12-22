@@ -7,6 +7,7 @@ import { useLocation } from "react-router";
 import { openedBy, remember } from "./recent.ts";
 
 
+// Search's state for the open organization, with its recents
 export function useSearch(uid: string, tid: string | undefined, setOpen: (open: boolean) => void) {
   const loc = useLocation();
   useEffect(() => {

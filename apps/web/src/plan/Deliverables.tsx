@@ -12,6 +12,7 @@ import { Bar, Fold } from "./bits.tsx";
 import { dueWords, isComplete, itemsIn, lateWords, orderDeliverables, progressWords, unassignedCount } from "./planLogic.ts";
 
 
+// The deliverables, their items, and what editing may do
 export interface DeliverablesProps {
   rows: DeliverableRow[];
   items: Item[];
@@ -42,6 +43,7 @@ function ItemList({ list, onOpen, statusOf }: { list: Item[]; onOpen: (id: strin
 }
 
 
+// The deliverables list, with progress from their items
 export function Deliverables({ rows, items, today, editable, onOpen, statusOf, onAdd, onEdit, onRemove }: DeliverablesProps) {
   const ask = useAsk();
   // A client with nothing planned sees nothing here: no empty scaffold

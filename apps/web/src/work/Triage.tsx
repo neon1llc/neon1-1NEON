@@ -14,6 +14,7 @@ import { Pop } from "./Pop.tsx";
 import { useReport } from "./report.ts";
 
 
+// Triage answers
 type Ask = "accept" | "snooze" | "duplicate" | "decline";
 
 /** The decision as the person who asked reads it, or nothing while it is pending */

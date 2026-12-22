@@ -16,6 +16,7 @@ import { problem, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 
 
+// Platform settings: any pause, sign-up state, and the timers
 interface Platform { pause: Pause | null; signup: { open: boolean; configured: boolean; paused: boolean }; timers: Timer[] }
 
 /** A datetime-local value as an ISO time in the reader's own zone */
@@ -23,6 +24,7 @@ const localToIso = (v: string) => (v ? new Date(v).toISOString() : undefined);
 const inAnHour = () => { const d = new Date(Date.now() + 3_600_000); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 
 
+// neon1's settings for the whole platform
 export function AllSettings() {
   const qc = useQueryClient();
   const toast = useToast();

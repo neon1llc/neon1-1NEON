@@ -10,6 +10,7 @@ import { prefs } from "./prefs.ts";
 /** One thing opened: a project (by its key), a work item (by id, with its project's key), or a file (by id) */
 export interface Recent { k: "project" | "item" | "file"; id: string; pk?: string }
 
+// How many of each kind are kept, under a key per person and organization
 const KEEP = 5;
 const keyOf = (userId: string, orgId: string) => `1neon.recent.${userId}.${orgId}`;
 

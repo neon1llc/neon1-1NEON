@@ -24,4 +24,5 @@ function set(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* private mode or full */ }
 }
 
+// Device preferences: read and write
 export const prefs = { get, set };

@@ -17,6 +17,7 @@ import { api } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 
 
+// The current agreement, any signature, and earlier signed editions
 type AgreementResponse = { edition: string; text: string; hash: string; signed?: Signature; history: (Signature & { text?: string })[]; choices: (ChoiceValues & { name: string; at: string })[]; required: boolean };
 
 

@@ -6,6 +6,7 @@
 import { useSyncExternalStore } from "react";
 
 
+// The previewed menu style, and who to tell when it changes
 let menu: string | undefined;
 const listeners = new Set<() => void>();
 

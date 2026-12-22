@@ -12,6 +12,7 @@ import { Bar } from "./bits.tsx";
 import "./plan.css";
 
 
+// The plan at a glance
 export function PlanGlance({ project: p, base }: { project: Project; base: string }) {
   const { org } = useOrg();
   const ds = useDeliverables(org.id, p.id).data;

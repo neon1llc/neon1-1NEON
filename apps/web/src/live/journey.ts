@@ -13,6 +13,7 @@ import { MailWindow } from "./props.ts";
 import { PRADEEP } from "./seed.ts";
 
 
+// The live engine, loaded when first used
 const engine = async () => (await liveEngine())!;
 
 // Noor, who isn't a client of anyone yet, and her business as she types it at sign-up

@@ -25,6 +25,7 @@ export interface PublicNeo {
   show: (id: string) => void;
 }
 
+// The mounted window, if any, and who to tell when it changes
 let current: PublicNeo | undefined;
 const listeners = new Set<() => void>();
 

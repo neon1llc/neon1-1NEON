@@ -6,6 +6,7 @@ import { BENCH, CUSTOM_START, NEON, QUICK, stepsOf, type Workflow } from "./mode
 import type { LabProps, ScreenId } from "./WorkflowLab.tsx";
 
 
+// The ways a new project can start, each with its workflow and first step
 type WayId = "bench" | "proposal" | "neon" | "quick" | "custom";
 const WAYS: { id: WayId; name: string; line: string; path: string[]; workflow: Workflow; stepId: string; screen: ScreenId }[] = [
   { id: "bench", name: "Work it out together", line: "One shared page for notes, to-dos, and files.", path: ["Open", "Done"], workflow: BENCH, stepId: "open", screen: "bench" },
@@ -18,6 +19,7 @@ const MORE: typeof WAYS = [
 ];
 
 
+// Name a project and pick how it starts
 export function Start({ projects, save, as, open }: LabProps) {
   const [name, setName] = useState("");
   // A client starts loose; neon1 starts on NEON

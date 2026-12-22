@@ -78,6 +78,7 @@ export const KIND_LABEL: Record<ItemKind, [string, string]> = {
 // Sensitive data a project holds, in words (Trin leaves flagged projects out)
 const FLAG_WORDS = { pii: "Personal data", phi: "Health data", payment: "Payment card data" } as const;
 
+// The item kinds added in a layer
 const KINDS_IN = (layer: Layer) => (Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => KIND_LAYER[k] === layer && !["decision", "proposal", "invoice", "payment", "time", "milestone"].includes(k));
 // Every work item is done or not done, with a checkbox, so each counted need can be finished. Options
 // finish by approval, measures by reaching their target, and decisions and updates are records
@@ -242,6 +243,7 @@ const CLIENT_STEP: Record<string, string> = {
 };
 
 
+// What the project needs next, and who it's waiting on
 function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
   const { org, access, canWrite: mayWrite, prospect } = useOrg();
   // An archived project takes no changes until it is unarchived
@@ -527,6 +529,7 @@ function InMotion({ project: p, items, base }: { project: Project; items: Item[]
   );
 }
 
+// The project's Overview
 function Overview({ project: p, items, docs, base }: { project: Project; items: Item[]; docs: DocumentRecord[]; base: string }) {
   const { org, canWrite: mayWrite, access, prospect, mayName } = useOrg();
   // An archived project reads only; unarchiving it, at the column's foot, is the one change left
@@ -1192,6 +1195,7 @@ function hashText(s: string): string {
 // After a decision, a request says whether it changes what was approved; a yes goes into the next revision
 const SCOPE = [["yes", "Yes, it changes it"], ["no", "No"], ["unsure", "Not sure"]] as const;
 
+// Add an item of one kind
 function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
   const { org } = useOrg();
   const toast = useToast();
@@ -1848,6 +1852,7 @@ function termChanges(was: OptionFieldsT, now: OptionFieldsT, wasItem: Item, nowI
   return out;
 }
 
+// An option's history across revisions
 function OptionStory({ option, all, quick = false }: { option: Item; all: Item[]; quick?: boolean }) {
   // A quick fix's history names its revisions as quotes, as the rest of its screens do
   const moments = optionHistory(option, all).map((m) => (quick ? { ...m, text: m.text.replace(/\bProposal (\d)/g, "Quote $1") } : m));

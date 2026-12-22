@@ -19,6 +19,7 @@ import { FICTIONAL } from "../lib/docx.ts";
 import { useProject, useProjects } from "../lib/hooks.ts";
 
 
+// Payment methods and invoice types in words
 const METHOD: Record<PaymentMethod, string> = { ach: "Bank transfer (ACH)", card: "Card", check: "Check", zelle: "Zelle", wire: "Wire", other: "Other" };
 const TYPE: Record<string, string> = { deposit: "Deposit", progress: "Progress", final: "Final", reimbursement: "Purchases at cost", retainer: "Care plan", credit: "Credit" };
 

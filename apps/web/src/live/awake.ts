@@ -11,6 +11,7 @@ let lock: Lock | undefined;
 let wanted = false;
 let asking = false;
 
+// Ask for a wake lock, where the browser has one
 async function hold() {
   const wake = (navigator as Navigator & { wakeLock?: { request: (type: "screen") => Promise<Lock> } }).wakeLock;
   if (!wake || lock || asking || !wanted || document.hidden) return;
@@ -28,6 +29,7 @@ async function hold() {
   asking = false;
 }
 
+// Release the wake lock
 function drop() {
   const held = lock;
   lock = undefined;

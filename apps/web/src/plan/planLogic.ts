@@ -8,6 +8,7 @@ import { isOpenWork, isPlannable, RECORD_KINDS, type Item } from "@1neon/domain"
 import type { DeliverableRow, PartRow, Progress } from "../lib/work.ts";
 
 
+// One day in milliseconds, and short month names
 const DAY = 86_400_000;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 
@@ -16,6 +17,7 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export const daysBetween = (from: string, to: string): number => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY);
 
 
+// "1 day" or "3 days"
 const days = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 
 

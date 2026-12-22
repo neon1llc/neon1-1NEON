@@ -25,6 +25,7 @@ type Line = string | [string, string];
 type Item = { text: string; state?: "done" | "now" | "picked" | "set-aside"; tag?: string };
 type Card = { title: string; lines: Line[]; list?: Item[]; piece?: Piece };
 
+// Lowercase the first letter, to run a phrase into a sentence
 const lower = (s: string) => `${s.charAt(0).toLowerCase()}${s.slice(1)}`;
 
 

@@ -23,9 +23,11 @@ import type { ProspectsResponse } from "../lib/prospect.ts";
 import { read } from "../lib/reads.ts";
 
 
+// The client list and suspension records, as the API returns them
 interface ClientsResponse { clients: ClientRow[]; tags: string[] }
 interface SuspensionsResponse { requests: Recommission[]; accounts: { tenantId: string; userId: string; suspended: Suspension }[] }
 
+// The client list's query key
 const KEY = ["clients"];
 
 /** Whole days since a date, as "3 d", "5 mo", or "2 yr" */
@@ -169,11 +171,13 @@ function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
 }
 
 
+// An action waiting on its confirm dialog
 type Pending =
   | { kind: "access"; mode: "suspend" | "off"; ids: string[]; what: string; person?: { tid: string; userId: string } }
   | { kind: "tag"; remove?: boolean; ids: string[]; what: string };
 
 
+// neon1's list of every organization, with bulk actions
 export function Clients() {
   const qc = useQueryClient();
   const toast = useToast();

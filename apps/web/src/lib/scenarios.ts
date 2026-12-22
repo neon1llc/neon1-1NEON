@@ -10,6 +10,7 @@ import { DEFAULT_DEPOSIT_PERCENT, DEPOSIT_PERCENT, dollars, hoursRange, hoursTex
 import { ACCESS_REVIEW, canaryTable, costTable, evalTable, exceptionTable, FILES, FULL_COMPARISON, monthly, restoreTable, RESTORE_AFTER, RESTORE_FIRST, ROLLBACK_MINUTES, ruleTable, vlanTable, type Kind, type Table } from "./artifacts.ts";
 
 
+// The demo's made-up clients
 export type ScenarioId = "harborline" | "quillwork" | "fenwick";
 export const SCENARIO_IDS: ScenarioId[] = ["harborline", "quillwork", "fenwick"];
 export const DEFAULT_SCENARIO: ScenarioId = "harborline";
@@ -26,6 +27,7 @@ export interface Hour { work: string; hours: number; when: number; phase: "plan"
 /** A piece of real work shown on the sample page: working (runs here on made-up data) or an illustration */
 export interface Piece { title: string; kind: Kind; layer: "needs" | "execution" | "observation" | "next"; note: string; table?: Table; diagram?: "network" }
 
+// One demo client and its engagement
 export interface Scenario {
   id: ScenarioId;
   /** The family of work, as neon1 names it, for the picker and the sample page */
@@ -102,6 +104,7 @@ const H_REVISED = [...H_ID,
   { work: "A second dry run, and a week beside the Monday count", hours: 4 },
 ];
 
+// Harborline's scenario
 const HARBORLINE: Scenario = {
   id: "harborline",
   family: "Business systems integration",
@@ -296,6 +299,7 @@ const HARBORLINE: Scenario = {
 
 // --- 2. Quillwork Software: cloud modernization --------------------------------------------------------------
 
+// Quillwork's scenario
 const QUILLWORK: Scenario = {
   id: "quillwork",
   family: "Cloud modernization",
@@ -467,6 +471,7 @@ const QUILLWORK: Scenario = {
 
 // --- 3. Fenwick & Marsh Architects: connected infrastructure and security readiness -------------------------
 
+// Fenwick's scenario
 const FENWICK: Scenario = {
   id: "fenwick",
   family: "Connected infrastructure and security readiness",
@@ -645,6 +650,7 @@ const FENWICK: Scenario = {
 /** The optional care that follows handover, as each engagement names it */
 export const CARE: Record<ScenarioId, string> = { harborline: "Monthly updates and backup check", quillwork: "Yearly cost review", fenwick: "Quarterly access review" };
 
+// Every scenario by ID; an unknown ID gets the default
 export const SCENARIOS: Record<ScenarioId, Scenario> = { harborline: HARBORLINE, quillwork: QUILLWORK, fenwick: FENWICK };
 export const scenarioOf = (id: string | null | undefined): Scenario => SCENARIOS[id as ScenarioId] ?? SCENARIOS[DEFAULT_SCENARIO];
 

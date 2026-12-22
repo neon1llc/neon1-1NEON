@@ -33,6 +33,7 @@ function OpenPanel({ item, path, label }: { item: Item; path: string; label: str
 const said = (e: unknown) => (clashed(e) ? "Someone changed this first. Close it and open it again to see the latest." : problem(e));
 
 
+// The project's Plan lens
 export function PlanLens({ project: p, items, kindLabel }: { project: Project; items: Item[]; kindLabel: (k: ItemKind) => string }) {
   const { org, canWrite } = useOrg();
   const me = useSession();

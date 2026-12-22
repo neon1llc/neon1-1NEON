@@ -13,6 +13,7 @@ import { Pop } from "./Pop.tsx";
 import { PROPS, PROP_WORDS, type Prop, type WorkViewState } from "./types.ts";
 
 
+// Grouping and sort choices, with their labels
 const GROUPS: [ViewGroup, string][] = [["none", "None"], ["status", "State"], ["priority", "Priority"], ["assignee", "Assignee"], ["label", "Label"], ["deliverable", "Deliverable"], ["part", "Part"], ["kind", "Kind"], ["parent", "Parent"]];
 const ORDERS: [ViewSort["field"], string][] = [["priority", "Priority"], ["dueDate", "Due date"], ["startDate", "Start date"], ["status", "State"], ["title", "Title"], ["updated", "Last updated"], ["created", "Created"], ["rank", "Manual"]];
 

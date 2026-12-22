@@ -33,8 +33,10 @@ interface Field {
   set: (vals: string[]) => Partial<ViewFilter>;
 }
 
+// Triage states with their labels
 const TRIAGE: [string, string][] = [["pending", "Pending"], ["accepted", "Accepted"], ["declined", "Declined"], ["snoozed", "Snoozed"], ["duplicate", "Duplicate"]];
 
+// Each filter: its values, and how it reads and writes the filter
 const FIELDS: Field[] = [
   { id: "status", label: "State", multi: true, values: (o) => o.statuses, get: (f) => f.statuses ?? [], set: (v) => ({ statuses: v.length ? v : undefined }) },
   { id: "priority", label: "Priority", multi: true, values: (o) => PRIORITY_ORDER.map((p) => [p, o.priorities[p] ?? p]), get: (f) => f.priorities ?? [], set: (v) => ({ priorities: v.length ? (v as ViewFilter["priorities"]) : undefined }) },

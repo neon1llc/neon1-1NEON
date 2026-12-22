@@ -19,6 +19,7 @@ import { Start } from "./Start.tsx";
 import "./lab.css";
 
 
+// The lab's screens, in tab order
 const SCREENS = [
   { id: "start", name: "Start" },
   { id: "neon", name: "NEON" },
@@ -40,6 +41,7 @@ export interface LabProps {
 }
 
 
+// The workflow lab: sample projects shared by every screen
 export function WorkflowLab() {
   useDocumentScroll();
   const [look, setLook] = useSiteTheme();

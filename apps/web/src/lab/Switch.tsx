@@ -6,6 +6,7 @@ import { Dialog } from "../components/ui.tsx";
 import { BENCH, CUSTOM_START, NEON, QUICK, REASONS, landing, stepOf, stepsOf, type Project, type Reason, type WorkflowId } from "./model.ts";
 
 
+// Every workflow a project can switch to
 export const ALL = [NEON, BENCH, QUICK, CUSTOM_START];
 
 
@@ -47,6 +48,7 @@ export function SwitchDialog({ open, project, onClose, onSwitch }: { open: boole
 }
 
 
+// The approval gate: moving past it asks for a reason
 export function GateDialog({ open, to, onClose, onMove }: { open: boolean; to: string; onClose: () => void; onMove: (reason: string) => void }) {
   const [why, setWhy] = useState("");
   useEffect(() => { if (open) setWhy(""); }, [open]);

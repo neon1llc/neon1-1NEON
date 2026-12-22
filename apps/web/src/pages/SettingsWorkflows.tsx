@@ -39,6 +39,7 @@ const byPhase = (stages: Stage[]) => LAYERS.flatMap((l) => stages.filter((s) => 
 const tidy = (ws: Workflow[]) => ws.map((w) => ({ ...w, stages: byPhase(w.stages) }));
 
 
+// The organization's workflows in Settings
 export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; prospect: boolean }) {
   const { org, summary, access } = useOrg();
   const qc = useQueryClient();

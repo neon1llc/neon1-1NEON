@@ -19,6 +19,7 @@ export function useLaneCount() {
   return lanes;
 }
 
+// Placeholder rows while the list loads
 const rows = [0, 1, 2, 3, 4, 5];
 
 

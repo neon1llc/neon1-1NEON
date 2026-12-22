@@ -6,8 +6,10 @@
 import type { TrinModel } from "../../../api/src/trin/trin.ts";
 
 
+// A piece the search found, as the prompt lists it
 interface Piece { n: number; title: string; text: string }
 
+// Read the pieces and today's date back out of the prompt
 const pieces = (m: string): Piece[] => [...m.matchAll(/<piece n="(\d+)" title="([^"]*)"[^>]*>\n([\s\S]*?)\n<\/piece>/g)].map(([, n, title, text]) => ({ n: Number(n), title: title!, text: text! }));
 const today = (m: string) => /^Today: (\S+)/m.exec(m)?.[1] ?? new Date().toISOString().slice(0, 10);
 // An item's first line, as gather() writes it: "task in KEY (status, due DATE, no owner)"
@@ -30,6 +32,7 @@ function stuck(ps: Piece[], on: string) {
 }
 
 
+// The scripted model: answers from the found pieces, no network
 export const scriptedTrin: TrinModel = {
   async embed(texts) {
     return texts.map(() => [1, 0, 0, 0]);

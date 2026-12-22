@@ -11,6 +11,7 @@ import { MailWindow } from "./props.ts";
 import { OWNER } from "./seed.ts";
 
 
+// The live engine, loaded when first used
 const engine = async () => (await liveEngine())!;
 
 // Thrown inside the sign-in to skip the mail's show while catching up; caught right there

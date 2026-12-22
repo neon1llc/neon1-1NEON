@@ -13,6 +13,7 @@ import { Bar, Fold } from "./bits.tsx";
 import { orderParts, overWords, partNumber, progressWords, rangeWords, timingWords } from "./planLogic.ts";
 
 
+// The parts, their items, and what editing may do
 export interface PartsProps {
   rows: PartRow[];
   items: Item[];
@@ -61,6 +62,7 @@ function PartRowView({ part, today, ended, ...rest }: { part: PartRow; today: st
 }
 
 
+// The parts list; nothing to show when it's empty and read-only
 export function Parts({ rows, items, today, ended, editable, onAdd, onEdit, onRemove, onAddWork }: PartsProps) {
   if (!editable && rows.length === 0) return null;
   const { running, upcoming, past } = orderParts(rows, ended);

@@ -43,6 +43,7 @@ const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "A
 const zoneChoices = (current: string) => [...new Set(["UTC", ...(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : []), current])].sort();
 
 
+// The person's own profile and settings
 export function MePage() {
   const me = useSession();
   const signOut = useSignOut();

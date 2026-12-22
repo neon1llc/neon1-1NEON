@@ -15,6 +15,7 @@ export type Way = "next" | "back";
 // their profile. That choice is kept in this browser and marks the page (html[data-motion="off"]),
 // which the stylesheet reads to turn every animation and transition off, the same as the device setting
 
+// The saved motion choice, and the device's own reduced-motion setting
 const MOTION_KEY = "1neon.motion";
 const device = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The device asks for less motion, so the profile's choice can't turn it back on */

@@ -10,14 +10,17 @@ import type { NavigationType } from "react-router";
 import { pageScroller, pageTop } from "./edge.ts";
 
 
+// Saved spots by history entry; only the latest 100 are kept
 const KEY = "1neon.entries";
 const KEEP = 100;
 let spots: Record<string, number> | undefined;
 
+// Session storage, when the browser allows it
 const store = (): Storage | undefined => {
   try { return window.sessionStorage; } catch { return undefined; }
 };
 
+// The saved spots, read once
 function load(): Record<string, number> {
   if (spots) return spots;
   try { spots = JSON.parse(store()?.getItem(KEY) ?? "{}") as Record<string, number>; } catch { spots = {}; }

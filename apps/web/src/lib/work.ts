@@ -45,6 +45,7 @@ export const wk = {
 
 // --- Fetchers ---------------------------------------------------------------------
 
+// A project's API path
 const base = (tid: string, pid: string) => `/t/${tid}/projects/${pid}`;
 
 /** The project's labels, in its order */

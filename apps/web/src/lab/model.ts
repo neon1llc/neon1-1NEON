@@ -36,12 +36,14 @@ export type WorkflowId = "neon" | "bench" | "quick" | "custom";
 export interface Workflow { id: WorkflowId; name: string; hint: string; groups: Group[] }
 
 
+// One step: its board state, whose turn it is, when it's done, and its action
 const step = (id: string, name: string, state: StateId, who: Side, doneWhen: string, action: string, todo: string[], event?: Step["event"]): Step =>
   ({ id, name, state, who, doneWhen, action, todo, event });
 // A group of one step, for workflows whose path is flat
 const flat = (s: Step): Group => ({ id: s.id, name: s.name, hint: "", steps: [s] });
 
 
+// The full NEON path
 export const NEON: Workflow = {
   id: "neon",
   name: "NEON",
@@ -66,6 +68,7 @@ export const NEON: Workflow = {
   ],
 };
 
+// The workbench: one open stream, no steps to walk
 export const BENCH: Workflow = {
   id: "bench",
   name: "Workbench",
@@ -76,6 +79,7 @@ export const BENCH: Workflow = {
   ],
 };
 
+// A quick fix: quote, fix, accept, fixed
 export const QUICK: Workflow = {
   id: "quick",
   name: "Quick fix",
@@ -88,6 +92,7 @@ export const QUICK: Workflow = {
   ],
 };
 
+// The custom workflow a new one starts from
 export const CUSTOM_START: Workflow = {
   id: "custom",
   name: "Event rollout",
@@ -103,9 +108,11 @@ export const CUSTOM_START: Workflow = {
 };
 
 
+// A workflow's steps in order, across its groups
 export const stepsOf = (w: Workflow) => w.groups.flatMap((g) => g.steps);
 
 
+// A lab project: its workflow, current step, and what has been ticked or approved
 export interface Project {
   key: string;
   org: string;
@@ -119,9 +126,11 @@ export interface Project {
   archived?: Reason;
 }
 
+// Why a project is archived
 export const REASONS = ["Canceled", "Tabled", "Replaced"] as const;
 export type Reason = (typeof REASONS)[number];
 
+// The step after the current one, and whether a to-do on the current step is ticked
 export const nextStep = (p: Project): Step | undefined => stepsOf(p.workflow)[stepsOf(p.workflow).indexOf(stepOf(p)) + 1];
 export const isTicked = (p: Project, item: string) => !!p.ticked?.includes(`${stepOf(p).id}:${item}`);
 // Everything a hand-moved step asks for is done, so its move is one tap
@@ -149,6 +158,7 @@ export const needsReason = (p: Project, to: Step) =>
   !p.approved && p.workflow.id !== "bench" && stateIndex(stepOf(p).state) < stateIndex("doing") && stateIndex(to.state) >= stateIndex("doing") && to.state !== "done";
 
 
+// The sample projects the lab opens with
 export const SEED: Project[] = [
   { key: "FLOW-1", org: "Harborline", name: "Stock reconciliation report", workflow: NEON, stepId: "decide", approved: false },
   { key: "PRJ-4", org: "Harborline", name: "Front desk tidy-up", workflow: BENCH, stepId: "open", approved: false },

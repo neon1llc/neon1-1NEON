@@ -16,6 +16,7 @@ const SEND_MS = 500;
 // Updates this page applied from the server, so they aren't sent back
 const REMOTE = Symbol("remote");
 
+// Yjs updates travel as base64
 const enc = (u: Uint8Array) => {
   let s = "";
   for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000));
