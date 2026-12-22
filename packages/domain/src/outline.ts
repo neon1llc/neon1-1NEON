@@ -42,7 +42,7 @@ export interface Outline {
   level: "started" | "outlined" | "complete";
 }
 
-// An answer counts only once it has some real words in it
+// An answer counts only once it is at least WORDS characters long, trimmed
 const said = (s: string | undefined) => (s ?? "").trim().length >= WORDS;
 
 

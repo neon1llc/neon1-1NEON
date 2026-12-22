@@ -105,7 +105,7 @@ async function trial(browser, win, c, seq, start, keep) {
   } finally { await page.context().close(); }
 }
 
-// Differences that count, those within tolerance, and run counts
+// Findings that repeated, those seen on only one run, and run counts
 const real = [], noise = [];
 let ran = 0, skipped = 0;
 for (const win of windows) {

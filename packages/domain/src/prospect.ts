@@ -196,11 +196,11 @@ const ALLOWED: [method: string, path: RegExp][] = [
   ["PATCH", /^\/projects\/[^/]+$/],
   ["DELETE", /^\/projects\/[^/]+$/],
   ["POST", /^\/projects\/[^/]+\/move$/],
-  // Recording its own yes: approving an option, agreeing to a purchase, initials on a change, and accepting a handover step or the whole handover.
-  // Each still asks the decision maker (the free admin, when none is named) to confirm it's them
   // neon1's service agreement, which approving an option needs; options still come only from neon1
   ["POST", /^\/agreement\/sign$/],
   ["PUT", /^\/agreement\/choices$/],
+  // Recording its own yes: approving an option, agreeing to a purchase, initials on a change, and accepting a handover step or the whole handover.
+  // Each still asks the decision maker (the free admin, when none is named) to confirm it's them
   ["POST", /^\/projects\/[^/]+\/items\/[^/]+\/approve$/],
   ["POST", /^\/projects\/[^/]+\/items\/[^/]+\/agree$/],
   ["POST", /^\/projects\/[^/]+\/items\/[^/]+\/approve-change$/],
