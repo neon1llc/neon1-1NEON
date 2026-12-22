@@ -208,3 +208,25 @@ describe("MATRIS fixture", () => {
     expect(((await call(OPS[1]!, "GET", `${base}/views`)).json as { views: unknown[] }).views.length).toBeGreaterThanOrEqual(2);
   });
 });
+
+describe("MATRIS moves work between its projects", () => {
+  it("holds a task already moved in, and moves another across by its roles", async () => {
+    const projects = await repo.listProjects(m.tenant.id);
+    const tank = projects.find((p) => p.key === "TANK-1")!, pwr = projects.find((p) => p.key === "PWR-1")!;
+    const came = (await repo.listItems(m.tenant.id, pwr.id)).find((i) => i.title === "Count the spare door sensors at the depot")!;
+    expect((await repo.listComments(m.tenant.id, pwr.id, came.id)).length).toBe(1);
+    expect((await repo.listAudit(m.tenant.id, 500)).filter((e) => e.action === "item.moved").map((e) => e.summary).sort()).toEqual([`PWR-1: moved "${came.title}" here from TANK-1`, `TANK-1: moved "${came.title}" to PWR-1`]);
+
+    // Reporting exists only in TANK-1: the move makes it in PWR-1, and a viewer can't move anything
+    const report = (await repo.listItems(m.tenant.id, tank.id)).find((i) => i.title === "Monthly openings report")!;
+    const path = `${base}/projects/${tank.id}/items/${report.id}/move`;
+    expect((await call(as("ines"), "POST", path, { version: report.version, toProjectId: pwr.id })).status).toBe(403);
+    expect((await call(as("felicity"), "POST", path, { version: report.version, toProjectId: pwr.id })).status).toBe(200);
+    const now = (await repo.getItem(m.tenant.id, pwr.id, report.id))!;
+    expect(now.projectId).toBe(pwr.id);
+    const labels = await repo.listLabels(m.tenant.id, pwr.id);
+    expect(labels.filter((l) => l.name === "Reporting")).toHaveLength(1);
+    expect(now.labelIds).toEqual([labels.find((l) => l.name === "Reporting")!.id]);
+    expect(await repo.getItem(m.tenant.id, tank.id, report.id)).toBeUndefined();
+  });
+});

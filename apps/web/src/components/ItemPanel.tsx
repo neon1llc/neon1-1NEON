@@ -14,6 +14,7 @@ import { useOpenItem } from "../lib/itemRoute.ts";
 import { read } from "../lib/reads.ts";
 import { PRIORITY_WORDS, archiveChoice, isWorkKind, useDeliverables, useLabels, useParts } from "../lib/work.ts";
 import { useArchive } from "../work/Archive.tsx";
+import { useMoveItem } from "../work/MoveItem.tsx";
 import { Labels } from "../work/Labels.tsx";
 import { LabelsManager } from "../work/LabelsManager.tsx";
 import { BlockedLine, Relations } from "../work/Relations.tsx";
@@ -258,6 +259,8 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const mayTriage = useMayTriage(project.data?.project);
   const openItem = useOpenItem();
   const archive = useArchive(org.id, pid);
+  // Moving to another project closes the panel: the item is no longer in this one
+  const mover = useMoveItem(pid, onClose);
   const [managing, setManaging] = useState(false);
   const today = todayIn(org.timeZone);
   const [base, setBase] = useState(item);
@@ -404,7 +407,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           {/* Put finished work away, or bring it back (neon1's), and delete. A refusal shows its reason in the menu */}
           {(() => {
             const choice = archiveChoice(item);
+            // Typed text that isn't saved asks first, as closing does
+            const go = canWrite ? mover.action(item, projectItems) : undefined;
             const actions = [
+              ...(go ? [{ ...go, run: () => (dirty ? void leave().then((ok) => ok && go.run()) : go.run()) }] : []),
               ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? archive.put(item).then((ok) => ok && onClose()) : archive.restore(item)) }] : []),
               ...(mayDelete ? [{ label: "Delete", danger: true, run: () => void remove() }] : []),
             ];
@@ -538,6 +544,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           <ul className="feed">{thread.data!.history.map((h) => <li key={h.id}><span>{h.summary} <small className="by">{nameOf(h.actorId)}</small><Changes e={h} /></span><time>{ago(h.at)}</time></li>)}</ul>
         </details>
       )}
+      {mover.picker}
       {labels && projectItems && <LabelsManager open={managing} onClose={() => setManaging(false)} tid={org.id} pid={pid} labels={labels} items={projectItems} />}
       {/* Yours beside theirs for each field the person changed; Keep mine saves those fields over theirs */}
       <ConflictDialog

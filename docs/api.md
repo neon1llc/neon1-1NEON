@@ -147,9 +147,10 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | - | comment.created |
 | POST | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | body | comment.created |
 | DELETE | `/t/:tid/projects/:pid/items/:iid/comments/:cid` | Signed-in tenant member (route permission applies) | none detected | none detected |
+| POST | `/t/:tid/projects/:pid/items/:iid/move` | Signed-in tenant member (route permission applies) | none detected | item.moved |
 | GET | `/t/:tid/projects/:pid/items/:iid/relations` | Signed-in tenant member (route permission applies) | - | relation.created, relation.deleted, deliverable.created, deliverable.updated |
 | POST | `/t/:tid/projects/:pid/items/:iid/triage` | Signed-in tenant member (route permission applies) | none detected | request.triaged, item.archived, item.restored |
-| POST | `/t/:tid/projects/:pid/items/:iid/unarchive` | Signed-in tenant member (route permission applies) | none detected | item.restored |
+| POST | `/t/:tid/projects/:pid/items/:iid/unarchive` | Signed-in tenant member (route permission applies) | none detected | item.restored, item.moved |
 | GET | `/t/:tid/projects/:pid/labels` | Signed-in tenant member (route permission applies) | - | label.created, label.updated, label.deleted |
 | POST | `/t/:tid/projects/:pid/labels` | Signed-in tenant member (route permission applies) | none detected | label.created, label.updated, label.deleted |
 | DELETE | `/t/:tid/projects/:pid/labels/:lid` | Signed-in tenant member (route permission applies) | none detected | label.deleted, relation.created, relation.deleted |

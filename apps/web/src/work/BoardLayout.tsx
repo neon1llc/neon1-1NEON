@@ -9,6 +9,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent } from "react";
 import { statusWord } from "../components/ItemPanel.tsx";
 import { RowMenu } from "../components/RowMenu.tsx";
+import { useMoveItem } from "./MoveItem.tsx";
 import { PRIORITY_WORDS } from "../lib/work.ts";
 import { workZoom } from "../lib/zoom.ts";
 import { Card, QuickAdd, useOptimistic } from "./cards.tsx";
@@ -101,6 +102,7 @@ export function BoardLayout(p: WorkLayoutProps) {
   const field = boardField(p.view.group);
   // Moving cards is neon1's: a client reads the board
   const live = p.editable && p.operator;
+  const mover = useMoveItem(p.project.id);
   const items = useMemo(() => p.items.map(o.of), [p.items, o]);
   const columns = useColumns(p, field, items);
   // A card moved from the keyboard gets its focus back in its new column
@@ -123,6 +125,15 @@ export function BoardLayout(p: WorkLayoutProps) {
   };
   // Where the card may go from here: the columns it can take, in order
   const targets = (i: Item, from: string) => columns.filter((c) => c.key !== from && canTake(field, i, c.key));
+  // A card's menu: a column it can go to, and another project (a card the kind keeps in its project has none)
+  const menuOf = (i: Item, from: string) => {
+    const go = mover.action(i);
+    const actions = [
+      ...targets(i, from).map((c) => ({ label: `Move to ${c.label}`, run: () => { back.current = { id: i.id, until: Date.now() + FOCUS_HOLD }; move(i.id, from, c.key); } })),
+      ...(go ? [go] : []),
+    ];
+    return actions.length ? <RowMenu label={`More for ${i.title}`} actions={actions} /> : undefined;
+  };
   // Alt with an arrow moves the focused card a column left or right, to the nearest column that takes it
   const nudge = (i: Item, from: string) => (e: KeyboardEvent) => {
     if (!e.altKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
@@ -146,6 +157,7 @@ export function BoardLayout(p: WorkLayoutProps) {
   if (!items.length && !live) return <p className="helper wk-empty">Nothing here.</p>;
   return (
     <section ref={board} className="wk-bd" aria-label="Board">
+      {mover.picker}
       <div className="wk-bd-in">
       {columns.map((col) => {
         const cards = cardsIn(field, items, col.key);
@@ -167,7 +179,7 @@ export function BoardLayout(p: WorkLayoutProps) {
                 item={i}
                 p={p}
                 skip={SAID[field]}
-                menu={live && targets(i, col.key).length > 0 ? <RowMenu label={`More for ${i.title}`} actions={targets(i, col.key).map((c) => ({ label: `Move to ${c.label}`, run: () => { back.current = { id: i.id, until: Date.now() + FOCUS_HOLD }; move(i.id, col.key, c.key); } }))} /> : undefined}
+                menu={live ? menuOf(i, col.key) : undefined}
                 onKeyDown={live ? nudge(i, col.key) : undefined}
                 onDrag={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id, from: col.key })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
               />

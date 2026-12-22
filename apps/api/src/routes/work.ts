@@ -7,12 +7,14 @@
 
 import {
   ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
-  TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  canTriage, isOwnOrg, newId, normalizeRelation, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
+  MoveItemInput, TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
+  MOVE_WRITES, canTriage, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
 } from "@1neon/domain";
 import type { Context } from "hono";
-import { actorId, body, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
+import { actorId, body, byRank, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import type { WriteOp } from "../store/types.ts";
+import { itemQuota } from "../lib/guards.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
 import { replayKey } from "./items.ts";
@@ -317,6 +319,57 @@ export function workRoutes(app: App, k: Kit) {
     const next: Item = { ...item, archivedAt: undefined, version: item.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(next, { version: input.version }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "item.restored", target: item.id, summary: `${p.key}: restored "${item.title}" from the archive` })]);
     return c.json(next);
+  });
+
+  // --- Move ----------------------------------------------------------------------
+
+  // Work changes projects within its organization. The item keeps its id, comments, files, and history; it
+  // takes its sub-items along (the item itself leaves its parent), carries its labels by name, and loses what only the
+  // old project knows: deliverable, part, and relations to items that stay. All of it lands in one write
+  app.post("/t/:tid/projects/:pid/items/:iid/move", async (c) => {
+    need(c, "write");
+    const p = await project(c);
+    const item = await itemOf(p, c);
+    const input = await body(c, MoveItemInput);
+    if (input.toProjectId === p.id) fail(400, "invalid", "It is already in this project.");
+    const to = await repo.getProject(p.tenantId, input.toProjectId);
+    if (!to || to.deletedAt) fail(404, "not_found", "That project doesn't exist or was deleted.");
+    if (to.archived) fail(409, "archived", `${to.key} is archived. Unarchive it to move work there.`);
+    for (const x of [p, to]) if (x.ended) fail(409, "ended", `${x.key}'s work has ended, so it takes no more moves.`);
+    const items = await repo.listItems(p.tenantId, p.id);
+    const stays = moveProblem(items, item.id);
+    if (stays) fail(409, "not_movable", stays);
+    const set = moveSet(items, item.id);
+    const moving = new Set(set.map((i) => i.id));
+    const [labels, targetLabels, relations, targetItems, docs, quota] = await Promise.all([
+      repo.listLabels(p.tenantId, p.id), repo.listLabels(p.tenantId, to.id), repo.listRelations(p.tenantId, p.id), repo.listItems(p.tenantId, to.id), repo.listDocs(p.tenantId, p.id), itemQuota(k, c, to.id),
+    ]);
+    const used = [...new Set(set.flatMap((i) => i.labelIds ?? []))].filter((l) => labels.some((x) => x.id === l));
+    const plan = planLabels(used, labels, targetLabels, () => newId("l"), Math.max(0, MAX_LABELS - targetLabels.length));
+    const ts = now();
+    const by = actorId(c);
+    const last = targetItems.sort(byRank).at(-1)?.rank;
+    const landed = movedItems(set, { projectId: to.id, lastRank: last, labelMap: plan.map, at: ts, by });
+    const { along, dropped } = splitRelations(relations, moving);
+    const files = docs.filter((x) => x.itemId && moving.has(x.itemId));
+    const threads = (await Promise.all(set.map((i) => repo.listComments(p.tenantId, p.id, i.id)))).flat();
+    const lines = moveLines(p.key, to.key, item, { subs: set.length - 1, relations: dropped.length, labels: plan.lost });
+    const ops: WriteOp[] = [
+      ...set.map((i, n) => ({ delete: keys.item(p.tenantId, p.id, i.id), guard: { version: n === 0 ? input.version : i.version } })),
+      ...landed.map((i) => repo.itemOp(i, { create: true })),
+      ...plan.make.map((l) => repo.labelOp(Label.parse({ tenantId: p.tenantId, projectId: to.id, id: l.id, name: l.name, color: l.color, ...(l.parentId ? { parentId: l.parentId } : {}), version: 1, createdAt: ts, updatedAt: ts, updatedBy: by }), { create: true })),
+      ...dropped.map((r) => ({ delete: keys.relation(p.tenantId, p.id, r.id) })),
+      ...along.flatMap((r) => [{ delete: keys.relation(p.tenantId, p.id, r.id) }, repo.relationOp({ ...r, projectId: to.id }, { create: true })]),
+      ...threads.flatMap((m) => [{ delete: keys.comment(m.tenantId, m.projectId, m.itemId, m.at, m.id) }, repo.commentOp({ ...m, projectId: to.id })]),
+      ...files.flatMap((x) => [{ delete: keys.doc(x.tenantId, x.projectId, x.id) }, repo.docOp({ ...x, projectId: to.id, version: x.version + 1, updatedAt: ts, updatedBy: by }, { create: true })]),
+      ...quota,
+      repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "item.moved", target: item.id, summary: lines.out }),
+      repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "item.moved", target: item.id, summary: lines.in }),
+    ];
+    if (ops.length > MOVE_WRITES) fail(400, "too_big", `That is more than one move holds: ${set.length} ${set.length === 1 ? "item" : "items"} with their comments and files. Move its sub-items in smaller groups.`);
+    await repo.table.write(ops);
+    await repo.clearEditing(p.tenantId, p.id, item.id, by);
+    return c.json({ item: landed[0], moved: landed.length, to: { id: to.id, key: to.key, name: to.name }, left: { relations: dropped.length, labels: plan.lost } });
   });
 
   // --- Saved views ----------------------------------------------------------------

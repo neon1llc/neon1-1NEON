@@ -9,6 +9,7 @@
 
 ### Added
 - Home's Needs you leads with **Assigned to you**: your open work that is late or due within a week, soonest first, five rows and a link to the rest in Work. One email on business days names what is overdue or due tomorrow, on by default and off under **Work due** in the profile's Notifications.
+- Work can move to another open project of the organization, from an item's menu (**Move to project**) or a board card's. A task, milestone, risk, check, incident, or request nobody has decided keeps its id, comments, files, and history, takes its sub-items along, and carries its labels by name; its deliverable, part, and relations to work that stays are left behind and counted in both projects' activity. Options, decisions, invoices, hours, changes, and purchases stay. Editors, admins, and neon1 move work; viewers read.
 - A quick fix that turns out bigger grows into a project (**Grow into a project**, neon1 only, until the fix is accepted). It keeps its key, quote, signature, hours, and history, and takes a type, its lanes, and the full proposal with no hour cap. The signed quote holds until the client approves revised terms in the next revision; hours already logged count toward them. MATRIS NIOBE-1 and case TSP-E11 show it.
 - A free account's admin can sign neon1's service agreement, which approving an option needs. Options still come only from neon1.
 - A free account's decision maker sees Approve, initials on a change, agreeing to a purchase, and Accept the handover, as the API and terms already allow, each after confirming it's them.
