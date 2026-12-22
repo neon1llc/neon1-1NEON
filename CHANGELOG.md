@@ -103,6 +103,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Sign-up and sign-in field messages are amber in light mode too, not muted like other notes.
 - Create account can always be pressed: what's missing is said beside each field, and the first one gets focus.
 - On Home, the View button's arrow follows the word, so it no longer reads as Back.
 - On phones every project view shows its name.

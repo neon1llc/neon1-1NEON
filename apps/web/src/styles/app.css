@@ -2309,10 +2309,11 @@ ul.md-says { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--
     line-height: 15px; border-left: 1px solid rgba(0, 255, 65, .16); }
   .signin .signup-form .full { grid-column: 1 / -1; text-align: center; }
   /* What follows the fields keeps its own rows, so none of it fills the error's row when there's no error */
-  .signin .signup-form .su-end1 { grid-row: 4; }
-  .signin .signup-form .su-end2 { grid-row: 5; }
-  .signin .signup-form .su-end3 { grid-row: 6; }
-  .signin .signup-form .su-end4 { grid-row: 7; }
+  .signin .signup-form #su-terms-error { grid-row: 4; }
+  .signin .signup-form .su-end1 { grid-row: 5; }
+  .signin .signup-form .su-end2 { grid-row: 6; }
+  .signin .signup-form .su-end3 { grid-row: 7; }
+  .signin .signup-form .su-end4 { grid-row: 8; }
   .signin .signup-form .btn-primary.full { justify-self: center; width: min(360px, 100%); }
 }
 /* A field's message, and the field itself, in amber: the neon green already means "fine" and red clashes
@@ -2595,6 +2596,8 @@ html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); c
 .signin.awake .signin-h, .signin.awake .lost-title { color: var(--text); }
 .signin.awake .signin-lead, .signin.awake .field-label { color: var(--muted); }
 .signin.awake .fine, .signin.awake .fine a, .signin.awake .linkish { color: var(--muted); }
+/* A field's message stays amber on the day look too, not muted like other fine print */
+.signin.awake .field-error { color: var(--amber); }
 .signin.awake input { background: var(--bg); color: var(--text); border-color: var(--line-strong); }
 .signin.awake .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); box-shadow: none; }
 .signin.awake .btn-ghost { color: var(--accent); border-color: var(--accent); }
