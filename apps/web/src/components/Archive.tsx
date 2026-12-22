@@ -10,6 +10,7 @@ import { ago, dateLabel, Dialog, useAsk, useToast } from "./ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
+import { Problem } from "./Reads.tsx";
 
 
 // The organization a Delete or Reset acts on
@@ -132,6 +133,8 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
   const refresh = useRefresh();
   const q = useQuery({ queryKey: ["archives"], queryFn: () => read<{ archives: ArchiveSummary[] }>("/archives", { archives: "array" }) });
   const rows = shownArchives(q.data?.archives ?? [], test);
+  // A failed load must not read as nothing archived: this card is the way back for a deleted or reset organization
+  if (q.isError && !q.data) return <section className="card clients-asks" aria-label="Archived"><h2 className="card-h">Archived</h2><Problem error={q.error} reads={[q]} compact /></section>;
   if (!rows.length) return null;
   const restore = async (a: ArchiveSummary) => {
     const what = a.kind === "delete" ? `Restore ${a.name}?` : `Undo ${a.name}'s reset?`;
