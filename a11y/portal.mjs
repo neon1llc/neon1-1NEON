@@ -302,11 +302,16 @@ async function auditReflow(page, meta) {
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-// New project keeps Create off until it has a name, and its property menus open and close from the keyboard.
+// New project keeps Create pressable (GOV.UK and NN/g: never a disabled submit) and refuses a name of only spaces with
+// an announced error, staying on the form. Its property menus open and close from the keyboard.
 async function auditFormError(page, meta) {
   if (!meta.route.endsWith("/projects/new")) return;
   const create = page.getByRole("button", { name: "Create project" });
-  if (!await create.isDisabled().catch(() => false)) failures.push({ type: "create-enabled-without-name", ...meta });
+  await page.getByLabel("Project name").fill("   ");
+  await create.click();
+  const refused = await page.getByRole("alert").filter({ hasText: "Enter a project name." }).isVisible().catch(() => false);
+  if (!refused || !page.url().endsWith("/projects/new")) failures.push({ type: "create-without-name-not-refused", ...meta });
+  await page.getByLabel("Project name").fill("");
   await page.locator(".cp-prop").first().click();
   await page.waitForTimeout(50);
   await auditAxe(page, meta, "type-menu");
