@@ -29,8 +29,11 @@ function build(o: { test?: boolean; machine?: boolean; operator?: boolean; acces
   });
   app.onError((e, c) => c.json({ error: (e as { code?: string }).code ?? e.message }, ((e as { status?: number }).status ?? 500) as 400));
   clockRoutes(app as never, { repo, d: {}, cfg: {}, drainNow: async () => undefined } as never);
+  // A route registered after the clock, as every organization route is: what its date rules go by
+  app.get("/t/t1/offset", (c) => c.json({ ms: (c.get("clockMs" as never) as number | undefined) ?? 0 }));
   const call = (method: string, b?: unknown) => app.request("/t/t1/dev/clock", { method, headers: { "content-type": "application/json" }, ...(b ? { body: JSON.stringify(b) } : {}) });
-  return { call, rows };
+  const offset = async () => ((await (await app.request("/t/t1/offset")).json()) as { ms: number }).ms;
+  return { call, rows, offset };
 }
 
 
@@ -64,5 +67,13 @@ describe("test clock", () => {
   it("won't run more than 400 days ahead", async () => {
     const { call } = build({});
     expect((await call("POST", { advance: "401d" })).status).toBe(400);
+  });
+
+  it("runs a machine session's requests in a test organization on its clock, and nobody else's", async () => {
+    const mine = build({});
+    await mine.call("POST", { advance: "12d" });
+    expect(await mine.offset()).toBe(12 * 86_400_000);
+    expect(await build({ test: false }).offset()).toBe(0);
+    expect(await build({ machine: false }).offset()).toBe(0);
   });
 });

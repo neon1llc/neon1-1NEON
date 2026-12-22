@@ -1,7 +1,7 @@
 // apps/api/src/clock.ts - Dev's test clock, after Stripe's test clocks: a test organization's own time, moved forward
 // on demand so scenario steps that wait days (quiet-prospect and inactivity emails, decision and invoice reminders,
 // held assessment requests) happen in seconds. Advancing runs those passes for that organization alone, as of its
-// clock; the regular passes keep real time. Only a machine session (machine.ts) in an organization marked test may
+// clock; the regular passes keep real time. A machine session's requests there run on it too (nowFor). Only a machine session (machine.ts) in an organization marked test may
 // read or move it, and only forward. Built only with MACHINE_SIGNIN=1, like replay.ts (check-prod-build.mjs).
 // Usage: POST /t/:tid/dev/clock {advance: "3d"} -> {offsetMs, now, ran}; GET /t/:tid/dev/clock -> {offsetMs, now}
 
@@ -64,6 +64,15 @@ export function clockRoutes(app: App, k: Kit) {
     if (!actor.operator && c.get("access") !== "admin") fail(403, "forbidden", "Only neon1 or an admin here can move this clock.");
     return tenant;
   };
+
+  // Requests run on the clock too: a machine session in a test organization gets its date rules (a pause's notice
+  // period, ending, the pay notice) as of that organization's time, so a scenario can reach them (http.ts nowFor)
+  app.use("/t/:tid/*", async (c, next) => {
+    const tenant = c.get("tenant") as Tenant | undefined;
+    const { jti } = who(c);
+    if (tenant?.test === true && jti && await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK)) c.set("clockMs", await clockOffset(k, tenant.id));
+    await next();
+  });
 
   app.get("/t/:tid/dev/clock", async (c) => {
     const t = await allowed(c);

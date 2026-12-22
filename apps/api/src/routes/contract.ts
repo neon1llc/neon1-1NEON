@@ -8,7 +8,7 @@
 import { ContractEvent, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
-import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
+import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { closingDraft, currentDecision } from "./items.ts";
 
@@ -36,7 +36,7 @@ export function contractRoutes(app: App, k: Kit) {
   };
   const event = (c: Context<Env>, note = ""): ContractEvent => {
     const u = who(c).user;
-    return { at: now(), by: u.id, name: u.name || u.email, note };
+    return { at: nowFor(c).toISOString(), by: u.id, name: u.name || u.email, note };
   };
   /** Save the project with one change, guarded on the version the person saw, and audit it */
   async function save(c: Context<Env>, p: Project, version: number, change: Partial<Project>, action: string, summary: string, extra: Parameters<typeof repo.table.write>[0] = []) {
@@ -49,7 +49,7 @@ export function contractRoutes(app: App, k: Kit) {
   const states = async (c: Context<Env>, p: Project) => {
     const t = c.get("tenant");
     const items = await repo.listItems(p.tenantId, p.id);
-    const today = todayIn(t.timeZone);
+    const today = todayIn(t.timeZone, nowFor(c));
     return { items, today, s: contractStates(p, items, today, t.timeZone) };
   };
 
