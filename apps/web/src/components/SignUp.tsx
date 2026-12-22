@@ -12,6 +12,9 @@ import { elapsedSince, needsOrg, orgRequired, signUpBody, signUpGaps, signUpProb
 import { loadTurnstile, widgetOptions } from "../lib/turnstile.ts";
 import { OutLink } from "./OutLink.tsx";
 import type { Step } from "./Shell.tsx";
+import "../styles/split/public-work.css";
+import "../styles/split/public.css";
+import "../styles/split/home-public-work.css";
 
 
 /** The sign-up form, or the words for when it's closed. `onStep` receives the API's sign-in answer;

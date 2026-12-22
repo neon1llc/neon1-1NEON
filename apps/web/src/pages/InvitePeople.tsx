@@ -8,6 +8,7 @@ import { useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
+import "../styles/split/settings.css";
 
 
 /** Admins can paste addresses and customize individual invitations before sending */

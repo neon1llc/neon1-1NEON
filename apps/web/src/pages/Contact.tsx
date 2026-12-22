@@ -10,6 +10,7 @@ import { answering, hourWord, WEEK } from "../lib/hours.ts";
 import { OutLink } from "../components/OutLink.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { BOOK_A_CALL } from "../lib/prospect.ts";
+import "../styles/split/settings.css";
 
 
 // The contact form on the website, where a need can be written out without an account

@@ -1,0 +1,130 @@
+/* apps/web/src/styles/split/public.css - Rules only the public pages use, split from app.css so sign-in and the frame don't wait for them. */
+
+.hub .big { font: 600 var(--fs-2xl) var(--mono); color: var(--accent); }
+/* --- FAQs --- */
+.faq-search { margin: var(--sp-2) 0 var(--sp-2); }
+.example .top-acts { display: flex; gap: var(--sp-2); align-items: center; }
+/* Each button keeps one line; on a phone the crumb wraps instead */
+.example .top-acts .btn { white-space: nowrap; }
+/* A phone has room for the buttons and the switch only: the crumb keeps "1NEON" and the demo button says "Demo" */
+.example .top-acts .narrow-only { display: none; }
+@media (max-width: 640px) {
+  .example .crumb-tail { display: none; }
+}
+@media (max-width: 480px) {
+  .example .top-acts .wide-only { display: none; }
+}
+@media (max-width: 480px) {
+  .example .top-acts .narrow-only { display: inline; }
+}
+@media (max-width: 480px) {
+  .example .top-acts { gap: var(--sp-1); }
+}
+.example-layer { margin-top: var(--sp-7); scroll-margin-top: 80px; }
+.example-h { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-2xl); margin: 0 0 var(--sp-1); }
+.example-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); margin-top: var(--sp-3); }
+.example-list { list-style: none; padding: 0; margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); }
+.example-list li::before { content: ""; position: absolute; left: 0; top: 4px; width: 14px; height: 14px; border-radius: var(--r-pill); border: 1.5px solid var(--line-strong); }
+.example-list li.done::before, .example-list li.picked::before { background: var(--accent); border-color: var(--accent); }
+.example-list li.now::before { border-color: var(--accent); box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 10px var(--accent); }
+.example-list li.set-aside { color: var(--muted); }
+.example-list li.set-aside::before { border-style: dashed; }
+/* Which sample: three cards that wrap, the current one marked */
+.example-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--sp-2); margin: var(--sp-5) 0 var(--sp-3); }
+/* "On this page", as the Knowledge Center has it: a bar that stays under the top bar, names the layer in view, and opens the list of layers */
+.example .toc-bar { position: sticky; top: calc(var(--top-h) + var(--demo-h, 0px)); z-index: 5; margin: var(--sp-4) calc(50% - 50vw) var(--sp-4); background: color-mix(in srgb, var(--panel) 94%, transparent); -webkit-backdrop-filter: saturate(1.8) blur(16px); backdrop-filter: saturate(1.8) blur(16px); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-pop); }
+.toc-in { max-width: 920px; margin: 0 auto; padding: 0 var(--gut, var(--sp-5)); }
+.toc-head:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.toc-bar[data-open] .toc-head .arr { transform: rotate(-90deg); }
+.toc-bar[data-open] .toc-body { grid-template-rows: 1fr; }
+.toc-body li a small { font: var(--fs-xs) var(--sans); color: var(--muted); }
+.toc-body li ol a, .toc-side li ol a { padding: var(--sp-1) 0; font-size: var(--fs-sm); }
+@media (min-width: 1420px) {
+  .example .toc-bar { display: none; }
+}
+@media (min-width: 1420px) {
+  .toc-side-title { margin: 0 0 var(--sp-2); font: 600 var(--fs-xs) var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+}
+@media (min-width: 1420px) {
+  .toc-side li > a small { display: none; }
+}
+/* A piece of the work itself: its kind, a note, and the table, scrolling inside the card on a phone */
+.piece-kind { margin: var(--sp-1) 0 var(--sp-1); }
+.piece-scroll { margin-top: var(--sp-2); }
+.piece-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); font-size: var(--fs-sm); min-width: 520px; }
+.piece-table th.num { text-align: right; }
+.piece-diagram { width: 100%; height: auto; margin-top: var(--sp-2); }
+.piece-diagram .pd-fw { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.piece-diagram .pd-box { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
+.piece-diagram .pd-guest { stroke-dasharray: 5 4; }
+.piece-diagram .pd-l { stroke: var(--line-strong); stroke-width: 1.5; }
+.piece-diagram text { fill: var(--text, currentColor); font-size: var(--fs-xs); }
+.piece-diagram .pd-b { font-weight: 600; font-size: var(--fs-ui); }
+.piece-diagram .pd-s { fill: var(--muted); font-size: var(--fs-xs); }
+.example-end { margin: var(--sp-7) 0 var(--sp-5); }
+@media (max-width: 640px) {
+  .example .top-acts a[href="/"] { display: none; }
+}
+@media (max-width: 360px) {
+  .example .top-acts { gap: var(--sp-1); }
+}
+/* --- FAQ links (2026-11-10): each answer ends with a way to copy its own address --- */
+.faq-link { margin: var(--sp-2) 0 0; }
+/* The sign-up form's hidden field sits far off-screen: out of sight and reach for people, still filled by bots that fill every field */
+.hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+/* The hint's second sentence, and the free-accounts link under Create account, never split: when the line runs out they wrap as a whole */
+.signin .signup-form :is(.face-hint, .next-hint) .whole { white-space: nowrap; }
+/* Sign-up's two columns, stacked on a phone: each a column of fields with the form's own spacing.
+   City and state share a row at any width, the state narrower */
+.signin .signup-form .su-col { display: grid; gap: var(--sp-3); align-content: start; min-width: 0; }
+.signin .signup-form .su-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(164px, 1fr); gap: var(--sp-2); }
+@media (max-width: 520px) {
+  .signin .signup-form .su-pair { grid-template-columns: minmax(0, 1fr); }
+}
+/* form.signup-form outweighs ".signin form.stack", whose single column would otherwise win */
+@media (min-width: 760px) {
+  .signin form.signup-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0;
+    grid-template-areas: "err err" "need opt" "terms hint"; text-align: left; }
+}
+@media (min-width: 760px) {
+  .signin .signup-form input:not([type="checkbox"]) { text-align: left; }
+}
+@media (min-width: 760px) {
+  .signin .signup-form .su-error { grid-area: err; }
+}
+@media (min-width: 760px) {
+  .signin .signup-form .su-need { grid-area: need; padding-right: var(--sp-5); }
+}
+@media (min-width: 760px) {
+  .signin .signup-form label.su-terms { grid-area: terms; align-self: center; padding-right: var(--sp-5); }
+}
+@media (min-width: 760px) {
+  .signin .signup-form .full { grid-column: 1 / -1; text-align: center; }
+}
+/* What follows the fields keeps its own rows, so none of it fills the error's row when there's no error */
+@media (min-width: 760px) {
+  .signin .signup-form #su-terms-error { grid-row: 4; }
+}
+@media (min-width: 760px) {
+  .signin .signup-form .su-end1 { grid-row: 5; }
+}
+@media (min-width: 760px) {
+  .signin .signup-form .su-end2 { grid-row: 6; }
+}
+@media (min-width: 760px) {
+  .signin .signup-form .su-end3 { grid-row: 7; }
+}
+@media (min-width: 760px) {
+  .signin .signup-form .su-end4 { grid-row: 8; }
+}
+/* The FAQs and legal pages sit under the fixed bar */
+.pub-page { padding-top: calc(64px + env(safe-area-inset-top) + 28px); }
+/* Awake sign-up: the divider lines and the terms line take the light palette (the dark ones were pale green on white) */
+.signin.awake .signup-form .su-opt, .signin.awake .signup-form .face-hint { border-color: var(--line); }
+.signin.awake .signup-form select.unpicked { color: var(--muted); }
+/* /1NEON/example: how the sample project got ready (pages/Example.tsx) */
+.ready-pct { font: 600 var(--fs-ui) var(--mono); color: var(--accent); margin-left: var(--sp-1); }
+.ready-example { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
+.ready-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); }
+.ready-path .ready-pct { margin: 0; }
+.outline-example { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-3); }

@@ -20,6 +20,9 @@ import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
 import { prefs } from "../lib/prefs.ts";
 import { projectZoom } from "../lib/zoom.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // How the list can be ordered, in plain words

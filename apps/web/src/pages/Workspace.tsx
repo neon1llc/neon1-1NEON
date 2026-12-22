@@ -34,6 +34,8 @@ import { compact, presetOf, reconcile, tidy, COLS, type Breakpoint, type Size } 
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { dayName, dueSummary, groupNeeds } from "../lib/needs.ts";
 import { Act } from "../components/Act.tsx";
+import "../styles/split/home-public-work.css";
+import "../styles/split/home.css";
 
 
 // The words and icon for each kind of thing waiting on someone

@@ -14,6 +14,9 @@ import { signInWithCode, walkTo } from "./opening.ts";
 import { PRADEEP } from "./seed.ts";
 import { CHOSEN, COLLEAGUE, MONEY, OWNER, S, SUMMARY } from "./scenario.ts";
 import { FULL_LENGTH } from "./where.ts";
+import "../styles/split/public-work.css";
+import "../styles/split/public.css";
+import "../styles/split/home-public-work.css";
 
 
 // The client's organization, and the project once it exists

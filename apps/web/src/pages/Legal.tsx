@@ -13,6 +13,9 @@ import { useSiteTheme } from "../lib/sitetheme.ts";
 import cookies from "../legal/cookie-notice.md?raw";
 import privacy from "../legal/privacy-policy.md?raw";
 import terms from "../legal/terms-of-use.md?raw";
+import "../styles/split/public-work.css";
+import "../styles/split/public.css";
+import "../styles/split/home-public-work.css";
 
 
 // Privacy, terms, and cookies are copies of neon1-corpus policies, written by scripts/legal.mjs: edit

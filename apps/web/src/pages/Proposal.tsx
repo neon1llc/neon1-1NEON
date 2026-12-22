@@ -17,6 +17,9 @@ import { Empty, useToast } from "../components/ui.tsx";
 import { DEMO } from "../lib/api.ts";
 import { downloadDocx, FICTIONAL, type Acceptance } from "../lib/docx.ts";
 import { problem, useMembers, useProject, useProjects } from "../lib/hooks.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 /** An option's details as written: paragraphs, "- " lists, and short "Label:" lines as subheads */

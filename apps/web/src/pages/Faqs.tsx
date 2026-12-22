@@ -13,6 +13,9 @@ import { useDocumentScroll } from "../lib/edge.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import source from "../help/faqs.md?raw";
 import { marker, matches, parse, type Question } from "../lib/faq.ts";
+import "../styles/split/public-work.css";
+import "../styles/split/public.css";
+import "../styles/split/home-public-work.css";
 
 
 // The FAQ, parsed once from its source

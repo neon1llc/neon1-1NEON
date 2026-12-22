@@ -21,6 +21,9 @@ import { api } from "../lib/api.ts";
 import { problem, useSubmit } from "../lib/hooks.ts";
 import type { ProspectsResponse } from "../lib/prospect.ts";
 import { read } from "../lib/reads.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // The client list and suspension records, as the API returns them

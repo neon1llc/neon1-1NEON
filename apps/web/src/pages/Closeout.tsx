@@ -16,6 +16,9 @@ import { closeout, type CloseoutLine } from "../lib/closeout.ts";
 import { downloadCloseoutDocx } from "../lib/docx.ts";
 import { useMembers, useProject, useProjects } from "../lib/hooks.ts";
 import { closeoutClosing, usd } from "../lib/reportText.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 /** A closeout line: the words, with who and when at the right */
