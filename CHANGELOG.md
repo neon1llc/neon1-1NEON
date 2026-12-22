@@ -268,7 +268,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
-- Home opens sooner on a phone: the session check starts before the script arrives, Home's reads start as soon as it answers, Home's page code downloads beside the script for someone last seen signed in, and Zod no longer loads with the first screen. On an emulated Pixel 7 on Slow 4G, Home's main content shows at about 3.4 s, down from 4.4 s. A first-download size check (`scripts/web-build-budget.mjs`) now fails when the entry, its styles, or Home's code grow.
+- Home opens sooner on a phone: the session check starts before the script arrives, Home's reads start as soon as it answers, Home's page code downloads beside the script for someone last seen signed in, and Zod no longer loads with the first screen. On an emulated Pixel 7 on Slow 4G, Home's main content shows at about 3.4 s, down from 4.4 s. Home's cards are now measured in one pass, which halves the layout passes on load. A first-download size check (`scripts/web-build-budget.mjs`) now fails when the entry, its styles, or Home's code grow.
 - At 400% zoom or with wider text spacing, invoices, proposals, hours, long addresses, and your profile fit the screen, and the top bar scrolls away to leave room for the page.
 - Ticking off or reopening a task is announced to screen readers, and the payment window keeps keyboard focus while it pays.
 - The outbox is no longer read whole on every write and every minute, which had cost millions of read units a night once a backlog built up. The worker also delivers up to 200 due rows a pass, eight at a time, instead of 25, so the queue keeps up.

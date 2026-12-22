@@ -128,6 +128,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
     if (!el || !onFit || hold || !width) return;
     const rows: Record<string, number> = {};
     let pxChanged = false;
+    const measured: [string, HTMLElement][] = [];
     for (const node of el.querySelectorAll<HTMLElement>(".tile[data-id]")) {
       const id = node.dataset.id!;
       // A body can hold more than one card (Next step and its request form): measure them all, stacked
@@ -139,9 +140,14 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
       const last = parts[parts.length - 1]!;
       if (last.scrollHeight > last.clientHeight + 1 && !last.querySelector("a[href], button, input, select, textarea, [tabindex]")) last.tabIndex = 0;
       else if (last.getAttribute("tabindex") === "0" && last.scrollHeight <= last.clientHeight + 1) last.removeAttribute("tabindex");
-      body.classList.add("measuring");
-      const naturalPx = Math.max(body.scrollHeight - 1, body.getBoundingClientRect().height);
-      body.classList.remove("measuring");
+      measured.push([id, body]);
+    }
+    // Every card is measured in one pass (all marked, all read, all unmarked), so the page lays out once, not once per card
+    for (const [, body] of measured) body.classList.add("measuring");
+    const naturals = measured.map(([, body]) => Math.max(body.scrollHeight - 1, body.getBoundingClientRect().height));
+    for (const [, body] of measured) body.classList.remove("measuring");
+    for (const [i, [id]] of measured.entries()) {
+      const naturalPx = naturals[i]!;
       if (Math.abs((naturalPx_.current[id] ?? -1) - naturalPx) > 0.5) { naturalPx_.current[id] = naturalPx; pxChanged = true; }
       const h = Math.min(40, Math.max(2, Math.ceil((naturalPx + gap) / sy)));
       // Reported only when it changes, and at most a few times a second, so a fit can never chase itself

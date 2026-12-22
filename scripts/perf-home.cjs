@@ -70,6 +70,7 @@ const server = http.createServer(async (req, res) => {
     const page = await ctx.newPage();
     const cdp = await ctx.newCDPSession(page);
     await cdp.send("Network.enable");
+    await cdp.send("Performance.enable");
     await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
     await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
@@ -92,6 +93,8 @@ const server = http.createServer(async (req, res) => {
     // Settled: nothing in flight for a moment, then take the paints
     await page.waitForLoadState("networkidle", { timeout: 120000 }).catch(() => undefined);
     await page.waitForTimeout(1000);
+    // Layout and style passes the page ran: steady under a busy machine, unlike times
+    const counts = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.filter((x) => /^(LayoutCount|RecalcStyleCount)$/.test(x.name)).map((x) => [x.name, x.value]));
     const m = await page.evaluate(() => ({ lcp: window.__lcp.t, lcpEl: window.__lcp.el, fcp: performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? 0, tasks: window.__tasks, title: document.title, path: location.pathname }));
     // A request's depth: how many requests had to finish before it could start (its initiator's chain)
     const byUrl = new Map([...reqs.values()].map((r) => [r.url.split("?")[0], r]));
@@ -102,6 +105,8 @@ const server = http.createServer(async (req, res) => {
     const sum = (f) => list.filter(f).reduce((a, r) => a + r.bytes, 0);
     out.push({
       ...m,
+      layouts: counts.LayoutCount,
+      styles: counts.RecalcStyleCount,
       requests: list.length,
       depth: Math.max(...list.map((r) => depth(r))),
       scriptKB: +(sum((r) => r.type === "Script") / 1024).toFixed(1),
@@ -115,7 +120,7 @@ const server = http.createServer(async (req, res) => {
   await browser.close();
   server.close();
   const med = (k) => { const v = out.map((o) => o[k]).sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
-  const summary = { mode, runs, median: Object.fromEntries(["fcp", "lcp", "requests", "depth", "scriptKB", "styleKB", "totalKB", "api"].map((k) => [k, Math.round(med(k) * 10) / 10])), lcpElements: out.map((o) => `${Math.round(o.lcp)}ms ${o.lcpEl}`), landed: out[0].path, longTasks: out[Math.floor(out.length / 2)].tasks.map((t) => t.join("+")).join(" ") };
+  const summary = { mode, runs, median: Object.fromEntries(["fcp", "lcp", "layouts", "styles", "requests", "depth", "scriptKB", "styleKB", "totalKB", "api"].map((k) => [k, Math.round(med(k) * 10) / 10])), lcpElements: out.map((o) => `${Math.round(o.lcp)}ms ${o.lcpEl}`), landed: out[0].path, longTasks: out[Math.floor(out.length / 2)].tasks.map((t) => t.join("+")).join(" ") };
   if (flags.has("--waterfall")) console.log(out[Math.floor(out.length / 2)].waterfall.join("\n"));
   console.log(flags.has("--json") ? JSON.stringify(summary) : JSON.stringify(summary, null, 1));
 })().catch((e) => { console.error(e); process.exit(1); });
