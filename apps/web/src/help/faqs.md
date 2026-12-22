@@ -189,7 +189,7 @@ Usually an estimate, and the option says which. **How this adds up** shows the w
 In **Hours**, under Execute. Each entry has its date, what it went to, and its length in quarter hours. Billed hours carry the invoice's number. On a fixed price, hours are a record, not a bill. [Watch it](/1NEON/live?play=build).
 
 ### What if the work needs more hours than the estimate?
-The high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
+The high end is the most you pay for the approved work. Hours past it are listed, not billed. At 80% of the high end the Hours line and bar say so, and neon1 and your decision maker are told once. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
 
 ### Where are invoices and payments?
 **Files** lists every issued invoice, unpaid first, with its amount and project. A project's **Invoices**, under Execute, shows what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).

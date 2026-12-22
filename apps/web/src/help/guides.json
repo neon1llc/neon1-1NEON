@@ -156,7 +156,7 @@
    "howto": [
     "Tap an item's title for its owner, due date, details, and comments.",
     "You buy listed purchases in your organization's name and attach the receipt. neon1 buys one only after the decision maker initials it, and bills it at cost.",
-    "neon1 logs hours. On an estimate, they're shown against its range.",
+    "neon1 logs hours. On an estimate, they're shown against its range, and from 80% of the high end a line and an amber bar say so, red at the end.",
     "Open an invoice to read, print, or pay it, or to dispute part of it.",
     "A change that moves the agreed time or cost waits for the decision maker's initials, or someone with a limit if its dollar amount is inside their limit.",
     "A risk is what could stop the agreed result, with an owner and a next review date.",
