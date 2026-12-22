@@ -1471,7 +1471,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The rail's sixteen rows share what's left of the height: 120px is the mark row plus everything that is not a row (rules, padding),
    measured 2026-11-22 as 178px at 64px bars. 40px at the most, 24px at the least, where the rail scrolls */
 /* Rows shrink only when the window is too short for the rail's rows (12 since the layers left the menu) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), 46px); }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--view-k)), 2px)); }
 /* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
    is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
 /* Open, the rows keep the collapsed rail's size, so the icon boxes and the switcher never change size or place */
