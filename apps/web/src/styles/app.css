@@ -280,15 +280,8 @@ a.org { text-decoration: none; }
 /* A suspension's banner: the read-only bar's look, wrapping on a phone, its button in the bar's own ink */
 .suspend-bar { flex-wrap: wrap; row-gap: var(--sp-1); }
 .suspend-bar .linkish { color: inherit; font-weight: 700; }
-/* Potentials: a request's reason in full, and the suspended list's rows */
-.recommission-why { white-space: pre-wrap; }
-/* The rows carry their own padding, so the card adds none (it doubled the inset) */
-.card.suspended-list { list-style: none; padding: 0; }
-/* Name, link, and tags on one line with a real gap, never a typed space */
-.suspended-list .sus-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
-.suspended-list li > span { display: grid; gap: var(--sp-1); }
-.suspended-list li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-bottom: 1px solid var(--soft); }
-.suspended-list li:last-child { border-bottom: 0; }
+
+
 /* The page's content is 1280px wide at the 15px base, plus the gutter either side, centered: at 1440 the gutters are the same 28px, and a wider
    screen leaves equal space on both sides instead of all of it on the right */
 .content { padding: var(--sp-5); max-width: calc(1280px + 2 * var(--gut)); width: 100%; margin-inline: auto; }
@@ -786,8 +779,8 @@ dialog.sheet { margin: 0 0 0 auto; height: 100%; max-height: 100%; max-width: 42
 .welcome-acts .btn-primary { grid-column: 1 / -1; }
 @media (max-width: 640px) {
   dialog.sheet { inset: auto 0 0 0; margin: 0; height: fit-content; max-height: 85vh; width: 100%; max-width: 100%; border-radius: var(--r) var(--r) 0 0; }
-  .actions.stack-sm { display: grid; }
-  .actions.stack-sm .btn { width: 100%; }
+
+
 }
 /* Search palette */
 dialog.palette { margin-top: 12vh; padding: 0; max-width: 600px; }
@@ -879,7 +872,7 @@ dialog.palette .dlg { padding: 0; }
 /* Needs you under small heads by when (Linear's My issues, GitHub's inbox). A row is one link: its end is the verb when that says
    more than Open, else the quiet arrow, and the link's layer covers the row so pressing anywhere opens it */
 .todo-when { margin: 0; padding: 0 0 var(--sp-1); font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.todo-when.w-late { color: var(--red); }
+
 .todo-groups > .todo-when:not(:first-child) { padding-top: var(--sp-4); }
 .todo-groups > :last-child > :last-child { padding-bottom: 0; }
 .todo li { position: relative; }
@@ -960,7 +953,7 @@ button.link:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
    ways inside itself (no column snapping, which pinned a drag to one axis) and is no taller than the section's
    viewport, so all of it is reachable. At its top or bottom edge the same swipe moves the page */
 @media (max-width: 640px) {
-  .board, .lens-board { overflow: auto; overscroll-behavior: auto; scroll-snap-type: none; max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); }
+  .board { overflow: auto; overscroll-behavior: auto; scroll-snap-type: none; max-height: calc(100dvh - 2 * var(--top-h) - env(safe-area-inset-bottom) - var(--sp-4)); }
   /* A column and a bit of the next, of the width the board really has: the icon rail takes some of the screen's */
   .board-in { --board-col: calc(var(--board-w, 100vw) * .82); }
 }
@@ -1333,13 +1326,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 @media (min-width: 521px) { .ag-group li > .s { text-align: right; } }
 @media (max-width: 520px) { .ag-group ul { --ag-cols: 52px minmax(0, 1fr); } .ag-group .s { grid-column: 2; } }
 
-/* --- Charts: Home's Visuals cards --- */
-.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: var(--sp-3); margin: var(--sp-2) 0 var(--sp-4); }
-.kpi { display: grid; gap: var(--sp-0); padding: var(--sp-3) var(--sp-4); }
-.kpi b { font: 600 var(--fs-2xl) var(--mono); color: var(--accent); }
-.kpi span { font-size: var(--fs-sm); }
-.kpi small { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.kpi small.warn { color: var(--red); }
+
 .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: var(--sp-4); }
 .charts > .chart { min-width: 0; }
 /* The counting notes sit one gap (16px) below the charts, like the charts do from each other */
@@ -1560,7 +1547,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .piece-diagram { width: 100%; height: auto; margin-top: var(--sp-2); }
 .piece-diagram .pd-fw { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .piece-diagram .pd-box { fill: none; stroke: var(--line-strong); stroke-width: 1.5; }
-.piece-diagram .pd-guest { stroke-dasharray: 5 4; }
+
 .piece-diagram .pd-l { stroke: var(--line-strong); stroke-width: 1.5; }
 .piece-diagram text { fill: var(--text, currentColor); font-size: var(--fs-xs); }
 .piece-diagram .pd-b { font-weight: 600; font-size: var(--fs-ui); }
@@ -1633,15 +1620,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .notify-phone > .field-label { font: var(--fs-xs) var(--mono); margin-bottom: var(--sp-1); }
 .notify-texts { display: grid; gap: var(--sp-2); padding: var(--sp-1) 0 var(--sp-3); min-width: 0; }
 .notify-texts-title { padding: 0; margin: 0; font-weight: normal; font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.notify-text-kinds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-1) var(--sp-4); }
-.notify-kind { display: flex; gap: var(--sp-2); align-items: center; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
-.notify-kind.off { color: var(--muted); cursor: default; }
-.notify-text-kinds input { width: var(--sp-5); height: var(--sp-5); min-height: 0; accent-color: var(--accent); }
 
-/* New project: one measure per card; four across on wide screens, name on its own row on phones */
-.metric-draft { padding: var(--sp-3); display: grid; gap: var(--sp-2); grid-template-columns: 2fr 1fr 1fr 1fr; align-items: end; }
-.metric-draft .rm { grid-column: 1 / -1; justify-self: end; }
-@media (max-width: 640px) { .metric-draft { grid-template-columns: 1fr 1fr 1fr; } .metric-draft .mt { grid-column: 1 / -1; } }
 
 /* Required fields: a small superscript asterisk after the label, keyed once on the form */
 /* A required field's asterisk: its shape is shared with neon1.tech (.req in shared/neon1.css); 1NEON colors
@@ -1725,8 +1704,6 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    tabs, and the sample project's contents. Same row, smaller and muted, so no row grows */
 .nav .lbl .sub { margin-left: var(--sp-2); font: var(--fs-xs) var(--sans); color: var(--muted); }
 .nav a.active .lbl .sub { font-weight: 400; color: color-mix(in srgb, var(--muted) 65%, var(--text)); }
-.tabs .tab-name .sub { margin-left: var(--sp-1); font: var(--fs-xs) var(--sans); color: var(--muted); }
-.tabs a.active .tab-name .sub { color: inherit; }
 
 
 /* --- Option comparison basis (2026-11-10) ---
@@ -1758,8 +1735,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .neo-steps { list-style: none; margin: 0; padding: 0 !important; display: grid; gap: var(--sp-1); }
 .neo-step { display: grid; grid-template-columns: 18px 1fr; gap: var(--sp-1); }
 .neo-mark { font: 600 var(--fs-sm) var(--mono); color: var(--muted); }
-.neo-done .neo-mark { color: var(--accent); }
-.neo-fail .neo-mark, .neo-error { color: var(--red); }
+
+.neo-error { color: var(--red); }
 .neo-error { display: block; font-size: var(--fs-xs); margin-top: var(--sp-0); }
 .neo-warn, .neo-note { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
 .neo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); font-size: var(--fs-sm); }
@@ -1925,9 +1902,8 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .glance .section-h small a { font: var(--fs-xs) var(--sans); color: var(--accent); }
 @media (max-width: 520px) { .glance li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name health" "stage stage" "bar bar" "meta meta"; } }
 .away .updates li { padding: var(--sp-1) 0; }
-/* A stage section a link arrived at is marked for a moment */
-.stage-sec { scroll-margin-top: calc(var(--top-h) + var(--sp-4)); border-radius: var(--r-sm); transition: background .6s ease; }
-.stage-sec.is-target { background: var(--accent-soft); }
+
+
 /* Nothing in a Home card scrolls sideways. The date is a fixed column; the title and its meta wrap inside their own
    columns (a grid item is allowed to shrink, and a long unbroken word breaks) */
 .cal .agenda > *, .cal .ag-group, .cal .ag-group .fold-body, .cal .ag-group ul, .cal .ag-group li { min-width: 0; }
@@ -1968,7 +1944,7 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 /* A dispute's notice holds its one action, at the left under the words */
 .dispute-notice p { margin: 0; }
 .dispute-notice .actions { justify-content: flex-start; margin-top: var(--sp-2); }
-.pp-note { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--accent); background: var(--accent-soft); font-size: var(--fs-sm); }
+
 /* Where a copy stands: a draft, an earlier revision, or one past its price check (grayed, still readable) */
 .pp-state { max-width: 860px; margin: 0 auto var(--sp-3); padding: var(--sp-2) var(--sp-3); border-left: 3px solid var(--line-strong); background: var(--frame); color: var(--text); font-size: var(--fs-sm); }
 .pp-state.warn { border-left-color: var(--amber); }
@@ -2379,11 +2355,9 @@ a.out:hover .out-arrow, a.out:focus-visible .out-arrow { transform: translate(1p
 .face-form .face-pair select { width: 100%; }
 .face-form .actions { margin-top: var(--sp-1); }
 .field-error { color: var(--amber); }
-@media (max-width: 520px) { .prospect-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 /* The four actions: one row where they fit; on a phone two by two (Promote, Suspend / Keep, Delete),
    each half the card wide, so the card stays short */
-.prospect-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-@media (max-width: 520px) { .prospect-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .prospect-actions .btn { width: 100%; } }
 
 
 /* --- Motion -----------------------------------------------------------------------------------------
@@ -2924,10 +2898,8 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 /* Get to know 1NEON */
 .guide-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .guide-links li { display: grid; gap: var(--sp-0); }
-/* A project's outline on its Overview */
-.outline-box { display: grid; gap: var(--sp-1); }
-.outline-go { display: flex; gap: var(--sp-3); flex-wrap: wrap; }
-.notice.outline-box { border-color: var(--line-strong); background: var(--accent-soft); color: inherit; }
+
+
 @media (max-width: 520px) {
   .outline-list li { grid-template-columns: minmax(0, 1fr); }
 }
@@ -3228,11 +3200,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .effort i.on:nth-child(2) { background: color-mix(in srgb, var(--accent) 52%, transparent); border-color: transparent; }
 .effort i.on:nth-child(3) { background: color-mix(in srgb, var(--accent) 76%, transparent); border-color: transparent; }
 .effort i.on:nth-child(4) { background: var(--accent); border-color: transparent; }
-/* The path it follows, pinned to the card's foot so rows line up */
-.tpl-path { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: auto; padding-top: var(--sp-3); }
-.tpl-path b { font: 600 var(--fs-xs) var(--mono); padding: var(--sp-0) var(--sp-2); border-radius: var(--r-sm); border: 1px solid var(--line-strong); color: var(--muted); }
-.tpl-path.neon b { min-width: 24px; text-align: center; color: var(--badge-ink); border-color: transparent; }
-.tpl-path.neon b.l-needs { background: var(--l1); } .tpl-path.neon b.l-execution { background: var(--l2); } .tpl-path.neon b.l-observation { background: var(--l3); } .tpl-path.neon b.l-next { background: var(--l4); }
+
 
 /* Desktop: working pages spread over two columns instead of one long one. Reading order runs down the left
    column, then the right; wide blocks (options, the notification table) sit between and take both.
@@ -3608,17 +3576,8 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 }
 /* The stage in the meta line: a quiet control that lists every stage */
 .proj-meta { margin: 0; display: flex; align-items: center; gap: var(--sp-1); flex-wrap: wrap; }
-.stage-pill { position: relative; display: inline-flex; }
-.stage-pill > button { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--ctl-h-sm); padding: 0 var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-pill); background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
-.stage-pill > button:hover, .stage-pill > button:focus-visible, .stage-pill[data-open] > button { border-color: var(--accent); color: var(--accent); }
-.stage-pill .arr { transition: transform var(--t-open) var(--ease-open); }
-.stage-pill[data-open] .arr { transform: rotate(-90deg); }
-.stage-list { position: absolute; z-index: 30; top: calc(100% + var(--sp-1)); left: 0; min-width: 200px; margin: 0; padding: var(--sp-1); list-style: none; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); box-shadow: var(--shadow-pop); counter-reset: stage; }
-.stage-list li { padding: var(--sp-1) var(--sp-2); border-radius: calc(var(--r-sm) - 2px); color: var(--muted); counter-increment: stage; }
-.stage-list li::before { content: counter(stage) ". "; }
-.stage-list li.done { color: var(--text); }
-.stage-list li.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-@media (pointer: coarse) { .stage-pill > button { min-height: var(--hit); } }
+
+
 /* Updates: the box to write in, then the stream, newest first. Messages, status updates, and comments are
    rows with an avatar; changes are single muted lines between them, as in GitHub's timeline */
 /* A reading column, centred under the path so a wide screen has even margins instead of an empty right half */
@@ -3671,32 +3630,18 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .wait-cards span, .wait-rows span { display: block; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
 .wait-rows { display: grid; gap: var(--sp-2); min-height: calc(var(--sp-7) * 2); }
 @media (max-width: 640px) { .project-wait { min-height: calc(var(--sp-7) * 3); padding: var(--sp-3); } .wait-cards { grid-template-columns: 1fr; } }
-.lens-board { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: var(--sp-3); margin-top: var(--sp-3); overflow-x: auto; padding-bottom: var(--sp-2); min-width: 0; max-width: 100%; position: relative; }
-@media (max-width: 760px) { .lens-board { grid-template-columns: repeat(4, 82%); } }
-.lens-col { display: grid; gap: var(--sp-2); align-content: start; padding: var(--sp-3); border-radius: var(--r); background: var(--accent-soft); min-height: 120px; }
-.lens-col.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
-.lens-col .section-h { margin: 0; }
-.lens-slot { display: grid; gap: var(--sp-1); }
+
+
 .lens-card { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
 .lens-card[draggable="true"] { cursor: grab; }
 .lens-card .item-open { text-align: left; font-size: var(--fs-ui); }
 .lens-card.is-done .item-open { color: var(--muted); text-decoration: line-through; }
-.lens-meta { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
-.lens-meta:empty { display: none; }
-.lens-move { width: auto; font-size: var(--fs-xs); padding: var(--sp-0) var(--sp-1); border-radius: var(--r-sm); justify-self: start; color: var(--muted); }
-@media (pointer: coarse) { .lens-move { font-size: var(--fs-input); } }
+
+
 .lens-add { display: flex; gap: var(--sp-1); align-items: center; }
 .lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: var(--fs-input); }
 .lens-add input[type="date"] { flex: none; width: auto; }
-.lens-time { margin: var(--sp-3) auto 0; max-width: 760px; display: grid; gap: var(--sp-3); }
-.lens-track { list-style: none; margin: 0; padding: 0 0 0 var(--sp-4); border-left: 2px solid var(--line); display: grid; gap: var(--sp-2); }
-.lens-month { font: var(--fs-xs) var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: var(--sp-3) 0 0 calc(-1 * var(--sp-4) - 1px); padding-left: var(--sp-4); }
-.lens-month:first-child { margin-top: 0; }
-.lens-stop { position: relative; }
-.lens-stop::before { content: ""; position: absolute; left: calc(-1 * var(--sp-4) - 6px); top: var(--sp-3); width: 10px; height: 10px; border-radius: 50%; background: var(--panel); border: 2px solid var(--accent); }
-.lens-mark { position: relative; font-size: var(--fs-sm); font-weight: 600; color: var(--accent); }
-.lens-mark::before { content: ""; position: absolute; left: calc(-1 * var(--sp-4) - 7px); top: 50%; width: 12px; height: 2px; background: var(--accent); }
-.lens-undated { display: grid; gap: var(--sp-2); }
+
 
 /* New project (pages/NewProject.tsx): the kinds of project are cards up front; More folds the rest */
 
@@ -3910,9 +3855,8 @@ p:has(> .inline-upload) { display: flex; flex-wrap: wrap; align-items: center; g
 .stage.read.off { color: var(--muted); }
 @media (max-width: 760px) { .stage.head { display: none; } .stage.read { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name layer" "exit limit"; gap: var(--sp-0) var(--sp-2); } .stage.read .ctl { display: none; } }
 .flow-when { margin: 0 0 var(--sp-2); max-width: 70ch; font-size: var(--fs-sm); }
-.flow-type { display: inline-flex; align-items: center; gap: var(--sp-2); margin-inline-start: auto; font-size: var(--fs-sm); color: var(--muted); }
-.flow-starters { grid-column: 1 / -1; margin: 0; }
-@media (max-width: 760px) { .flow-type { margin-inline-start: 0; } }
+
+
 .flow-copy { display: grid; gap: var(--sp-3); max-width: 640px; margin: var(--sp-2) 0 var(--sp-4); padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--panel); }
 .flow-copy > label { display: grid; gap: var(--sp-1); font-size: var(--fs-sm); color: var(--muted); }
 .flow-copy fieldset { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); margin: 0; padding: 0; border: 0; }
