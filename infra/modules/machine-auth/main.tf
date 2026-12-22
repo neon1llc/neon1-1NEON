@@ -23,6 +23,7 @@ variable "test_identities" {
 }
 
 
+# The account ID, for the boundary and parameter ARNs
 data "aws_caller_identity" "current" {}
 
 
@@ -34,6 +35,7 @@ data "archive_file" "fn" {
 }
 
 
+# Only Lambda may assume the function's role
 data "aws_iam_policy_document" "trust" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -52,6 +54,7 @@ resource "aws_iam_role" "fn" {
   permissions_boundary = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${var.boundary}"
 }
 
+# Write its own logs and read the one signing key parameter
 data "aws_iam_policy_document" "fn" {
   statement {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
@@ -68,12 +71,14 @@ resource "aws_iam_role_policy" "fn" {
   policy = data.aws_iam_policy_document.fn.json
 }
 
+# Its log group, made here so retention is set
 resource "aws_cloudwatch_log_group" "fn" {
   name              = "/aws/lambda/${var.name}-machine-auth"
   retention_in_days = var.log_retention_days
 }
 
 
+# The trigger function; a sign-in step waits on it, so it gets a short timeout
 resource "aws_lambda_function" "fn" {
   function_name    = "${var.name}-machine-auth"
   role             = aws_iam_role.fn.arn

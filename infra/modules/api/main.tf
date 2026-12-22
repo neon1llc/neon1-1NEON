@@ -135,6 +135,7 @@ variable "log_retention_days" {
 
 # Account and region, for ARNs that can't come from another resource
 data "aws_region" "current" {}
+# The account ID, for ARNs built from names
 data "aws_caller_identity" "current" {}
 
 
@@ -159,6 +160,7 @@ data "archive_file" "trigger_placeholder" {
 # --- Roles ---
 
 
+# Only Lambda may assume the API's role
 data "aws_iam_policy_document" "lambda_trust" {
   statement {
     actions = ["sts:AssumeRole"]
@@ -385,6 +387,7 @@ resource "random_password" "origin_secret" {
   special = false
 }
 
+# Kept in SSM so the CloudFront stack outside this repo can read it and send it
 resource "aws_ssm_parameter" "origin_secret" {
   name        = "/1neon/${var.env}/origin_secret"
   description = "Secret header CloudFront adds to 1NEON API requests"
@@ -500,6 +503,7 @@ resource "aws_lambda_permission" "sms_inbound" {
 }
 
 
+# Replies to texts reach the API only while texts are live
 resource "aws_sns_topic_subscription" "sms_inbound" {
   count      = var.texts_live ? 1 : 0
   topic_arn  = var.sms_inbound_topic_arn

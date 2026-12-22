@@ -3,6 +3,7 @@
 # bottom of this file.
 
 
+# The account ID, for ARNs built from names
 data "aws_caller_identity" "current" {}
 
 
@@ -121,6 +122,7 @@ import {
   to = module.sms.aws_pinpointsmsvoicev2_phone_number.notify
   id = "phone-a146035facd5411888e8b680bcc4f08d"
 }
+# The texting number, adopted by the import above rather than created
 module "sms" {
   source = "../../modules/sms"
   name   = local.name

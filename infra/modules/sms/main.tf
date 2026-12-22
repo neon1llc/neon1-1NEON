@@ -8,6 +8,7 @@ variable "name" { type = string }
 variable "two_way_enabled" { type = bool }
 
 
+# The account ID, for ARNs built from names
 data "aws_caller_identity" "current" {}
 
 

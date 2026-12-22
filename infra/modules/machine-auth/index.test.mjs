@@ -8,6 +8,7 @@ import { test } from "node:test";
 process.env.TEST_IDENTITIES = "test@example.com,ops@example.com";
 const { handler, expected, isTestIdentity } = await import("./index.mjs");
 
+// A key long enough to pass the length check
 const KEY = "k".repeat(40);
 const POOL = "us-east-1_pool";
 const key = async () => KEY;

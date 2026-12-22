@@ -22,6 +22,7 @@ locals {
 }
 
 
+# The account ID, for ARNs built from names
 data "aws_caller_identity" "current" {}
 
 
@@ -200,6 +201,7 @@ module "machine_auth" {
 # --- Values site-dev reads ---
 
 
+# The bucket and API domains, published for the site's dev stack to route to
 resource "aws_ssm_parameter" "edge" {
   for_each = {
     app_bucket_domain = module.hosting.bucket_domain
