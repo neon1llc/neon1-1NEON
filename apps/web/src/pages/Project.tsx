@@ -677,7 +677,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           {!isBench(p) && running && me.operator && canWrite && !p.archived && workflowsOf(org).length > 1 && <p className="helper">A change moves it to the matching lane.</p>}
           {/* Status updates are written where every update lives, with the health that goes with them */}
           <div className="actions">
-            {!p.archived && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>Post an update</Link>}
+            {!p.archived && !ended && <Link className="btn btn-ghost btn-sm" to={`${base}/updates#status`}>Post an update</Link>}
             <Link className="btn btn-ghost btn-sm" to={`${base}/status-report`}>Status report</Link>
           </div>
           {p.flags.length > 0 && <div className="small"><span className="tag warn">Holds {p.flags.map((f) => FLAG_WORDS[f].toLowerCase()).join(", ")}</span></div>}
@@ -1024,7 +1024,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
         )}
         {/* Once every handover step is done, the decision maker accepts them all with one signature */}
         {kind === "handoff" && <AcceptHandover steps={handoffSteps(list)} measures={items.filter((i) => i.kind === "metric")} path={path} project={project} />}
-        {kind === "update" && canWrite && !project.archived && <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/updates#status`}>Post an update</Link>}
+        {kind === "update" && canWrite && !project.archived && !isClosed(stagesFor(org, project), project.stageId) && <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/updates#status`}>Post an update</Link>}
       </section>
     );
   };

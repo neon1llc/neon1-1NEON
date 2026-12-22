@@ -6,7 +6,7 @@
 // (health chosen as you write), GitHub's timeline.
 
 
-import { KIND_LAYER, type ItemKind, type Project } from "@1neon/domain";
+import { isClosed, KIND_LAYER, stagesFor, type ItemKind, type Project } from "@1neon/domain";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
@@ -108,7 +108,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
         <form className="say" onSubmit={(e) => { e.preventDefault(); if (note.trim()) void send(); }}>
           <textarea ref={box} aria-label="Write to everyone on this project" placeholder={health ? "How is it going? The first line is the headline." : "Write to everyone on this project. They can reply by email."} value={note} onChange={(e) => setNote(e.target.value)} rows={3} maxLength={4000} />
           <div className="say-acts">
-            {canWrite && (
+            {canWrite && !isClosed(stagesFor(org, p), p.stageId) && (
               <select aria-label="Send as" value={health} onChange={(e) => setHealth(e.target.value)}>
                 <option value="">Message</option>
                 {(["on_track", "at_risk", "off_track"] as const).map((h) => <option key={h} value={h}>Status: {HEALTH_LABEL[h]}</option>)}
