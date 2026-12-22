@@ -96,3 +96,26 @@ describe("test clock", () => {
     expect(await build({ machine: false }).offset()).toBe(0);
   });
 });
+
+
+describe("passes on one organization's clock", () => {
+  it("ends a timed suspension for that organization alone, without reading every organization", async () => {
+    const { liftDue } = await import("./routes/clients.ts");
+    const writes: unknown[] = [];
+    const t = { id: "t1", name: "Test org", version: 3, suspended: { until: "2027-03-01T00:00:00.000Z" } };
+    const repo = {
+      table: { write: async (ops: unknown[]) => { writes.push(...ops); }, get: async () => undefined },
+      listTenants: async () => { throw new Error("read every organization"); },
+      listMembers: async () => [],
+      tenantOp: (next: unknown) => ({ put: next }),
+      auditOp: (e: { action: string }) => ({ audit: e.action }),
+    };
+    const before = await liftDue({ repo } as never, new Date("2027-02-28T00:00:00Z"), { only: t as never });
+    expect(before.lifted).toBe(0);
+    const r = await liftDue({ repo } as never, new Date("2027-03-02T00:00:00Z"), { only: t as never });
+    expect(r.lifted).toBe(1);
+    expect(writes).toContainEqual({ audit: "access.recommissioned" });
+    // No hourly claim row: the clock may cross the same hour again in another organization
+    expect(writes.some((w) => JSON.stringify(w).includes("LIFT#"))).toBe(false);
+  });
+});

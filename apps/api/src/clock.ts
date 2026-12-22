@@ -1,6 +1,6 @@
 // apps/api/src/clock.ts - Dev's test clock, after Stripe's test clocks: a test organization's own time, moved forward
 // on demand so scenario steps that wait days (quiet-prospect and inactivity emails, decision and invoice reminders,
-// held assessment requests) happen in seconds. Advancing runs those passes for that organization alone, as of its
+// held assessment requests, timed suspensions ending, archives past their keep date) happen in seconds. Advancing runs those passes for that organization alone, as of its
 // clock; the regular passes keep real time. A machine session's requests there run on it too (nowFor). Only a machine session (machine.ts) in an organization marked test may
 // read or move it, and only forward. Built only with MACHINE_SIGNIN=1, like replay.ts (check-prod-build.mjs).
 // Usage: POST /t/:tid/dev/clock {advance: "3d"} -> {offsetMs, now, ran}; GET /t/:tid/dev/clock -> {offsetMs, now}
@@ -18,6 +18,8 @@ import { sweepDormant } from "./routes/suspensions.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "./routes/reminders.ts";
 import { sweepRequests } from "./routes/requests.ts";
+import { liftDue } from "./routes/clients.ts";
+import { sweepArchives } from "./routes/archive.ts";
 
 
 // The clock's row, beside the organization's own
@@ -49,6 +51,9 @@ export async function runPasses(k: Kit, t: Tenant, at: Date, drain = true) {
     nudges: await pass(sweepOutlineNudges(k, at, { only: t })),
     reminders: await pass(sweepDecisionReminders(k, at, { only: t })),
     overdue: await pass(sweepOverdueInvoices(k, at, { only: t })),
+    // A timed suspension or turn-off ends, and an archive past its keep date is purged, as of this clock too
+    lifted: await pass(liftDue(k, at, { only: t })),
+    archives: await pass(sweepArchives(k, { at, only: t.id })),
   };
   // Mail the passes queued goes now, not at the next minute
   if (drain) await k.drainNow([]).catch(() => undefined);
