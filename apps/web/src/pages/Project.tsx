@@ -78,7 +78,7 @@ export const KIND_LABEL: Record<ItemKind, [string, string]> = {
 // Sensitive data a project holds, in words (Trin leaves flagged projects out)
 const FLAG_WORDS = { pii: "Personal data", phi: "Health data", payment: "Payment card data" } as const;
 
-const KINDS_IN = (layer: Layer) => (Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => KIND_LAYER[k] === layer && !["decision", "proposal", "invoice", "payment", "time", "milestone"].includes(k));
+const KINDS_IN = (layer: Layer) => (Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => KIND_LAYER[k] === layer && !["decision", "proposal", "invoice", "payment", "time"].includes(k));
 // Every work item is done or not done, with a checkbox, so each counted need can be finished. Options
 // finish by approval, measures by reaching their target, and decisions and updates are records
 const CHECKABLE = new Set<ItemKind>((Object.keys(KIND_LAYER) as ItemKind[]).filter((k) => !["option", "metric", "decision", "update", "purchase", "proposal", "constraint", "invoice", "payment", "time"].includes(k)));
@@ -962,6 +962,8 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     if (kind === "task") return (
       <section className="kind-group headed" key={kind}>
         <h2 className="section-h">Tasks <small>{countable.length ? `${doneCount}/${countable.length}` : 0}</small>{countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
+        {/* Add the title and details together, then use Work to organize the tasks */}
+        {canWrite && <AddItem kind="task" path={path} taken={list.map((i) => i.title)} />}
         <Link className="btn btn-ghost btn-sm" to={`/o/${org.slug}/projects/${project.key}/work`}>{list.length ? "Open in Work" : "Plan the work"}</Link>
       </section>
     );
@@ -1137,11 +1139,13 @@ const SCOPE = [["yes", "Yes, it changes it"], ["no", "No"], ["unsure", "Not sure
 
 function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; path: string; taken: string[]; decided?: boolean; addLabel?: string }) {
   const { org } = useOrg();
+  const members = useMembers(org.id);
   const toast = useToast();
   const refresh = useRefresh(org.id);
   // Closed to a link until someone adds; extra holds the measure, option, and requirement fields
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
+  const [work, setWork] = useState({ owner: "", start: "", due: "", priority: "none" });
   const [body, setBody] = useState("");
   const [extra, setExtra] = useState({ unit: "", baseline: "", target: "", cost: "" });
   const [priority, setPriority] = useState<"must" | "should" | "could" | "">("should");
@@ -1189,11 +1193,16 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
   const send = (item: { title: string; body: string; fields: Record<string, unknown> }) => runAdd(async () => {
     const snapshot = { title, body };
     try {
-      await api(`${path}/items`, { method: "POST", body: { kind, ...item, requestId: requestId(item) } });
+      // Keep dates and ownership with the first save of a task or milestone.
+      const schedule = kind === "task" || kind === "milestone"
+        ? { assigneeId: work.owner || undefined, startDate: work.start || undefined, dueDate: work.due || undefined, priority: work.priority }
+        : {};
+      await api(`${path}/items`, { method: "POST", body: { kind, ...item, ...schedule, requestId: requestId({ ...item, ...schedule }) } });
       session.current = "";
       if (latest.current.title === snapshot.title && latest.current.body === snapshot.body) {
         setTitle("");
         setBody("");
+        setWork({ owner: "", start: "", due: "", priority: "none" });
         setOpen(false);
       } else {
         toast(`Added "${item.title}". Your newer text is still here.`);
@@ -1249,6 +1258,18 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
       {/* The title wraps as it grows; Enter adds the item, as a one-line field would */}
       <textarea rows={1} className="title-line" aria-label={`${label} title`} placeholder={guide ? `e.g. ${guide.title}` : label} value={title} onChange={(e) => setTitle(e.target.value.replace(/\n/g, " "))} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); if (title.trim() && kind !== "risk") submit(); } }} maxLength={160} required autoFocus />
       {guide && !title && <Starters kind={kind} taken={taken} onPick={setTitle} />}
+      {/* Schedule work while its title and details are still in the create form. */}
+      {(kind === "task" || kind === "milestone") && <div className="form">
+        <label>Owner<select value={work.owner} onChange={e => setWork({ ...work, owner: e.target.value })}>
+          <option value="">No one yet</option>
+          {members.data?.filter(m => m.status !== "deactivated").map(m => <option key={m.userId} value={m.userId}>{m.name || m.email}</option>)}
+        </select></label>
+        <label>Start date<input type="date" value={work.start} max={work.due || undefined} onChange={e => setWork({ ...work, start: e.target.value })} /></label>
+        <label>Due date<input type="date" value={work.due} min={work.start || undefined} onChange={e => setWork({ ...work, due: e.target.value })} /></label>
+        <label>Priority<select value={work.priority} onChange={e => setWork({ ...work, priority: e.target.value })}>
+          {["none", "low", "medium", "high", "urgent"].map(v => <option key={v} value={v}>{v === "none" ? "No priority" : v[0]!.toUpperCase() + v.slice(1)}</option>)}
+        </select></label>
+      </div>}
       {/* Requirements: how much it matters, as three chips */}
       {kind === "requirement" && (
         <div className="line"><span className="small muted">This is a</span><Pick label="Priority" options={PRIORITY} value={priority} onChange={setPriority} /></div>
