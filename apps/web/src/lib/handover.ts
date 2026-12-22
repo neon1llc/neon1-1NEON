@@ -1,7 +1,10 @@
 // apps/web/src/lib/handover.ts - The short version of a closed project's handover: what changed, the
 // measured result, and who owns what now, worked out from the project's own items so it can't drift.
 
-import { currentDecision, metricReached, MetricFields } from "@1neon/domain";
+import { currentDecision, metricReached, MetricFields, TEMPLATES } from "@1neon/domain";
+
+// Titles a template seeds; a system still carrying one, unassigned and never started, is a placeholder nobody filled in
+const SEEDED = new Set(TEMPLATES.flatMap((t) => t.items.filter((i) => i.kind === "asset").map((i) => i.title)));
 
 
 /** The fields of an item the summary reads; the portal's Item satisfies it */
@@ -78,7 +81,7 @@ export function handoverSummary(items: HandoverItem[], names: Map<string, string
       reached: metricReached(i.fields),
     }];
   }).slice(0, MAX);
-  const owners = items.filter((i) => i.kind === "asset").map((i) => ({ title: i.title, owner: i.assigneeId ? names.get(i.assigneeId) : undefined })).slice(0, MAX);
+  const owners = items.filter((i) => i.kind === "asset" && !(SEEDED.has(i.title) && !i.assigneeId && i.status !== "done")).map((i) => ({ title: i.title, owner: i.assigneeId ? names.get(i.assigneeId) : undefined })).slice(0, MAX);
   const steps = handoffSteps(items);
   const handoff: [number, number] = [steps.filter((i) => i.status === "done").length, steps.length];
   const empty = !agreed && !changes.length && !results.length && !owners.length && !steps.length;

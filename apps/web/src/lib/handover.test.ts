@@ -44,6 +44,12 @@ describe("handover summary", () => {
     expect(s.owners).toEqual([{ title: "Google Workspace", owner: "Maria Lopez" }, { title: "Router", owner: undefined }]);
   });
 
+  it("leaves out a seeded system nobody filled in", () => {
+    const s = handoverSummary([item("asset", "Systems and data it reads from or writes to"), item("asset", "Router")], names);
+    expect(s.owners.map((o) => o.title)).toEqual(["Router"]);
+    expect(handoverSummary([item("asset", "Systems and data it reads from or writes to", { assigneeId: "u1" })], names).owners).toHaveLength(1);
+  });
+
   it("keeps cancelled steps out of acceptance and the handoff count", () => {
     const active = item("handoff", "Receiver", { status: "done" });
     const cancelled = item("handoff", "Unused starter", { status: "cancelled" });
