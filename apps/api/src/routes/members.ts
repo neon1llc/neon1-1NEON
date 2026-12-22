@@ -61,6 +61,8 @@ export function memberRoutes(app: App, k: Kit) {
     await mayManage(c);
     const t = c.get("tenant");
     const { people } = await body(c, InviteInput);
+    // Once a client admin removes neon1, only the restore route (which asks them to confirm it's them) brings it back
+    if (t.neon1Out && people.some((p) => cfg.operatorEmails.includes(p.email.toLowerCase()))) fail(409, "neon1_out", "neon1's access was removed. Give it back from Settings, which asks you to confirm it's you.");
     // A free account invites two more editors and up to five viewers, never admins
     if (isProspect(t)) {
       if (people.some((p) => p.access === "admin")) fail(403, "free_access", "A free account invites people as editors or viewers.");

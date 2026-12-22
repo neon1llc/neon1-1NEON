@@ -152,6 +152,9 @@ describe("role boundaries across tenant APIs", () => {
     expect((await call(OP, "GET", `/t/${s.acme.id}/projects`)).status).toBe(404);
     expect((await call(OP, "GET", "/all/projects")).json.orgs.some((o: { id: string }) => o.id === s.acme.id)).toBe(false);
     expect((await repo.listAudit(s.acme.id)).some((e) => e.action === "org.neon1_removed")).toBe(true);
+    // An invite can't bring neon1 back around the restore route's confirmation
+    expect((await call(ADMIN, "POST", `/t/${s.acme.id}/members/invite`, { people: [{ email: OP, access: "admin" }] })).json.error).toBe("neon1_out");
+    expect((await call(OP, "GET", `/t/${s.acme.id}/projects`)).status).toBe(404);
     expect((await call(ADMIN, "POST", `/t/${s.acme.id}/neon1/restore`)).status).toBe(200);
     expect((await call(OP, "GET", `/t/${s.acme.id}/projects`)).status).toBe(200);
   });
