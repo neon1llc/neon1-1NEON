@@ -345,8 +345,8 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
           <span className="n1chat-tabs">
             <Mark />
             <span className="n1chat-tablist" role="tablist">
-              {neo && <button type="button" role="tab" aria-selected={tab === "neo"} className="n1chat-title n1chat-tab" onClick={() => setTab("neo")}><span className="n1chat-tab-name">Neo</span></button>}
-              {withTrin && <button type="button" role="tab" aria-selected={tab === "trin"} className="n1chat-title n1chat-tab" onClick={() => setTab("trin")}><span className="n1chat-tab-name">Trin</span></button>}
+              {neo && <button type="button" role="tab" aria-selected={tab === "neo"} className="n1chat-title n1chat-tab" onClick={() => setTab("neo")}><span className="n1chat-tab-name">Neo</span><span className="n1chat-tab-tag">AI</span></button>}
+              {withTrin && <button type="button" role="tab" aria-selected={tab === "trin"} className="n1chat-title n1chat-tab" onClick={() => setTab("trin")}><span className="n1chat-tab-name">Trin</span><span className="n1chat-tab-tag">AI</span></button>}
               <button type="button" role="tab" aria-selected={tab === "pradeep"} className="n1chat-title n1chat-tab" onClick={() => setTab("pradeep")}><span className="n1chat-tab-name">{me.operator ? "Chat" : "neon1"}</span>{unread > 0 && tab !== "pradeep" && <b className="talk-badge">{unread}</b>}</button>
             </span>
           </span>

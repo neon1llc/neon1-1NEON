@@ -103,6 +103,10 @@
 - Search also finds work items by their details.
 
 ### Changed
+- On phones every project view shows its name.
+- New project has a labeled box for the name and summary, and says so when the name is blank.
+- A project's Next step says in plain words what neon1 is doing; a free account is pointed to the assessment request.
+- Neo and Trin are marked AI in the chat window, and the neon1 tab says it is a person.
 - 1NEON loads faster, most noticeably on a phone's first visit.
 - The menu, top bar, page and phone tab bar are drawn from the pinned `@neon1llc/portal` parts (`lib/portal/`), checked like the shared stylesheets; the markup is unchanged.
 - The menu-fit hook (`lib/menufit.ts`) is a copy of the pinned `@neon1llc/ui` package, checked like the shared stylesheets; no behavior change.

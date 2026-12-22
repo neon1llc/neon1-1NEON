@@ -35,7 +35,7 @@ export function PublicTalk({ org, me, demo, trin = false }: { org?: ChatOrg; me:
   const aria = `Chat: Neo${withTrin ? ", Trin," : ""} or ${me.operator ? "members" : "neon1"}`;
   useEffect(() => {
     if (!neo || !withTrin) return;
-    const t = neo.addTab({ id: "trin", label: "Trin", hint: "Automated answers from this organization's work", launcher: { label: "", aria }, });
+    const t = neo.addTab({ id: "trin", label: "Trin", tag: "AI", hint: "Automated answers from this organization's work", launcher: { label: "", aria }, });
     setTrinTab(t);
     return () => { t.remove(); setTrinTab(undefined); };
   }, [neo, withTrin, aria]);
