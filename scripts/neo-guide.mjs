@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 
+// The corpus ref to export from is required
 const ref = process.argv[2];
 if (!ref) {
   console.error("Name a neon1-corpus ref: node scripts/neo-guide.mjs v0.24.0");

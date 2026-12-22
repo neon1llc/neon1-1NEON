@@ -24,6 +24,7 @@ const STEP = 18;
 const FEW = 6;
 const cases = CASES.filter((c) => PICTURED.includes(c.name) && (!args.only || new RegExp(args.only).test(c.name)));
 
+// Serve the built app; list the screens that changed
 const site = await serve();
 const changed = [];
 let taken = 0;

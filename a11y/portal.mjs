@@ -398,6 +398,7 @@ for (const [roleName, role] of ROLES_SELECTED) for (const [themeName, theme] of 
 await browser.close();
 server.close();
 
+// A finding's key with IDs in its route replaced, so one problem on many records counts once
 function manualKey(item) {
   const route = (item.route ?? "").replace(/\/o\/[^/]+/g, "/o/:org").replace(/\/projects\/(?!new(?:\/|$))[^/]+/g, "/projects/:project").replace(/\/invoices\/[^/]+/g, "/invoices/:invoice");
   if (item.type === "target-size-under-24") return `${item.type}|${route}|${(item.targets ?? []).map((target) => target.selector.replace(/#item-[A-Za-z0-9_-]+/g, "#item-*")).sort().join(",")}`;

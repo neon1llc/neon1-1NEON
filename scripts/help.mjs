@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+// The corpus ref to copy from is required
 const ref = process.argv[2];
 if (!ref) {
   console.error("Name a neon1-corpus ref: node scripts/help.mjs v0.55.0");
@@ -23,6 +24,7 @@ const out = join(dirname(fileURLToPath(import.meta.url)), "../apps/web/src/help"
 // Corpus pages the FAQs link to by file, as the portal's own pages
 const PAGES = { "../policies/terms.md": "/1NEON/terms", "../policies/privacy.md": "/1NEON/privacy", "../policies/cookies.md": "/1NEON/cookies" };
 
+// A corpus page's body without its front matter
 const body = (text, from) => {
   const b = text.replace(/^---\n[\s\S]*?\n---\n+/, "");
   if (b === text || !b.startsWith("# ")) throw new Error(`${from} has no front matter or no title`);
@@ -73,6 +75,7 @@ function guides(text) {
   return { pages, free };
 }
 
+// Check out the corpus at the ref in a temporary folder, then copy from it
 const dir = mkdtempSync(join(tmpdir(), "corpus-"));
 try {
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();

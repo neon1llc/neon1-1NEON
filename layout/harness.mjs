@@ -11,6 +11,7 @@ import { chromium, devices, webkit } from "playwright";
 import { PEOPLE } from "./cases.mjs";
 
 
+// The repo root and the layout build the checks serve
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 export const APP = process.env.LAYOUT_APP || join(ROOT, "apps/web/dist-layout/1NEON");
 const SITE = process.env.LAYOUT_SITE || join(ROOT, "layout/site");

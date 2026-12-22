@@ -14,6 +14,7 @@ export const PEOPLE = {
   nobody: "",
 };
 
+// Addresses inside the MATRIS sample organization
 const O = "/o/matris";
 const P = (key, rest = "") => `${O}/projects/${key}${rest}`;
 // One address opened as several people gives one case per person
@@ -79,6 +80,7 @@ const ONCE = [
   ["new-project", `${O}/projects/new`],
 ];
 
+// Every screen checked, for each role that sees it
 export const CASES = [
   ...each(["operator", "admin", "editor", "viewer"], SHARED),
   ...each(["operator"], ONCE),

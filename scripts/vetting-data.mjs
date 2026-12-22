@@ -13,6 +13,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 
 
+// Where the lists go, and the date they're stamped with
 const out = new URL("../apps/api/src/vetting/", import.meta.url);
 const today = new Date().toISOString().slice(0, 10);
 

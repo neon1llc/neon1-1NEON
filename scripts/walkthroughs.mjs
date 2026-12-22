@@ -20,6 +20,7 @@ import { chromium, firefox, webkit } from "playwright";
 
 // --- What to run ------------------------------------------------------------------------
 
+// A --name value from the command line, or the fallback
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(`--${name}`);
   return i > 0 ? process.argv[i + 1] : fallback;
@@ -61,6 +62,7 @@ const RETRIES = Number(arg("retries", process.env.CI ? "1" : "0"));
 
 // --- A small server for the build -----------------------------------------------------------
 
+// The repo root and the built app the walkthroughs serve
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const APP = join(ROOT, "apps/web/dist/1NEON");
 const SITE_DIR = process.env.NEON1_SITE_DIR;
@@ -158,6 +160,7 @@ async function until(page, test, what, limit = LIMIT) {
   throw new Error(`timed out waiting for ${what}; last seen "${s?.title}" / "${s?.line}" / card "${s?.card}"`);
 }
 
+// The address a walkthrough starts at
 const address = (show, engagement) => {
   if (show === "demo") return `${BASE}/1NEON/demo/`;
   const q = [show === "preview" ? "" : `play=${show}`, engagement ? `scenario=${engagement}` : ""].filter(Boolean).join("&");
@@ -168,6 +171,7 @@ const press = (page, label) => page.locator(".live-card .live-btn", { hasText: l
 
 // --- What visitors do --------------------------------------------------------------------------
 
+// Each scenario's checks on the page
 const SCENARIOS = {
   /** The interactive demo (not a walkthrough): its landing takes the site's bar and the chosen theme, Neo sits bottom left
    * there and bottom right once a person is picked, and "report a bug" is a new-tab link inside */
@@ -312,6 +316,7 @@ const SCENARIOS = {
 
 // --- Running ---------------------------------------------------------------------------------
 
+// One browser for every run; jobs queue the combinations
 const browser = await engine.launch();
 const jobs = [];
 for (const show of shows) for (const size of sizes) for (const scenario of scenarios) jobs.push({ show, size, scenario });
@@ -340,6 +345,7 @@ if (shard) {
 const failures = [];
 let done = 0;
 
+// Runs that passed only on a retry, reported at the end
 const retried = [];
 
 /** One walkthrough, one screen size, one scenario, in a fresh browser profile at double speed */

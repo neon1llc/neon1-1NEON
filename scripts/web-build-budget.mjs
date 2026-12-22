@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 
+// The repo root, found from this script
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(SCRIPT_DIR, "..");
 const OUT = join(ROOT, "apps/web/dist/1NEON/assets");
@@ -23,6 +24,7 @@ for (const name of names) {
   groups.set(key, total);
 }
 
+// Chunk groups with a recorded size, and the errors found
 const expected = new Set(Object.keys(config.baselineBytes));
 const errors = [];
 const allowance = 1 + config.allowancePercent / 100;
@@ -44,6 +46,7 @@ for (const [key, current] of [...groups].sort((a, b) => a[0].localeCompare(b[0])
 
 for (const key of expected) errors.push(`missing chunk group ${key}; review the changed chunk inventory and baseline`);
 
+// The whole build against the sum of its recorded sizes
 const total = [...groups.values()].reduce((sum, group) => sum + group.bytes, 0);
 const totalBaseline = Object.values(config.baselineBytes).reduce((sum, bytes) => sum + bytes, 0);
 const totalCap = Math.ceil(totalBaseline * allowance);

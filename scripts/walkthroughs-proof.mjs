@@ -18,9 +18,11 @@ import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+// Everything the walkthroughs depend on; a change to any of it needs a fresh run
 const INPUTS = ["apps/web", "packages", "scripts", "package-lock.json", "tsconfig.base.json", ".nvmrc", ".github"];
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"], ...opts });
 
+// A hash of the inputs at a revision, ignoring the package version
 export function fingerprint(rev) {
   const files = run("git", ["ls-tree", "-r", rev, "--", ...INPUTS]);
   const pkg = JSON.parse(run("git", ["show", `${rev}:package.json`]));
@@ -28,12 +30,14 @@ export function fingerprint(rev) {
   return createHash("sha256").update(files).update(JSON.stringify(pkg)).digest("hex");
 }
 
+// The version of neon1.tech now live, which the walkthroughs load
 async function liveSite() {
   const res = await fetch(`${process.env.NEON1_SITE ?? "https://neon1.tech"}/version.json`, { signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`site version: ${res.status}`);
   return String((await res.json()).version);
 }
 
+// Recent successful CI and deploy runs that could vouch for these inputs
 function proofs() {
   const found = [];
   const sources = [["ci.yml", "dev"], ["ci.yml", "main"], ["deploy.yml", "main"]];
@@ -44,6 +48,7 @@ function proofs() {
   return found;
 }
 
+// Skip when a passing run matches the fingerprint and site; print the outputs either way
 async function main() {
   let fp = "", site = "", skip = false;
   try {

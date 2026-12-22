@@ -16,6 +16,7 @@ const looks = args.looks?.split(",") ?? LOOKS;
 const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.name));
 const people = [...new Set(cases.map((c) => c.as))];
 
+// Serve the built app; findings are keyed so a repeat on another screen adds a place
 const site = await serve();
 const findings = new Map();
 let opened = 0;
@@ -29,6 +30,7 @@ function add(f, where) {
   findings.set(key, was);
 }
 
+// Run the in-page layout rules on one screen and record what they find
 async function measure(page, where, screen) {
   const { findings: list } = await page.evaluate((o) => window.__layout.run(o), { touchScreen: !!SCREENS[screen].touch, allow: OFF_TOKEN, rounding: ROUNDING });
   for (const f of list) add(f, where);
@@ -61,6 +63,7 @@ for (const screen of screens) {
 }
 site.close();
 
+// Report the findings, sorted by rule, and save them with --out
 const list = [...findings.values()].map((f) => ({ ...f, where: [...f.where] })).sort((a, b) => a.rule.localeCompare(b.rule) || b.where.length - a.where.length);
 if (args.out) await writeFile(args.out, JSON.stringify(list, null, 1));
 for (const f of list) console.log(`${f.rule}: ${f.at}${f.label ? ` "${f.label}"` : ""}: ${f.detail} (${f.where.length}x, ${f.where[0]})`);

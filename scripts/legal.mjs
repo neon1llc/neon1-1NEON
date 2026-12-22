@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 // --- Inputs ---
 
 
+// The corpus ref to copy from is required
 const ref = process.argv[2];
 if (!ref) {
   console.error("Name a neon1-corpus ref: node scripts/legal.mjs v0.42.0");
@@ -37,6 +38,7 @@ const DOCS = {
 // --- Fetch: a shallow copy of the corpus at that ref ---
 
 
+// Check out the corpus at the ref in a temporary folder, then copy from it
 const dir = mkdtempSync(join(tmpdir(), "corpus-"));
 try {
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();

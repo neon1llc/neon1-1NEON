@@ -2,6 +2,7 @@
 // lists what differs: the page's own marks, every element that is on one side only, and every box, color, and size that moved.
 
 
+// Numbers within a tolerance, and the numbers in a style value
 const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const nums = (s) => (s.match(/-?[\d.]+/g) ?? []).map(Number);
 const same = (a, b, tol) => a.length === b.length && a.every((n, i) => near(n, b[i], tol));

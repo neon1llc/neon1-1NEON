@@ -32,12 +32,14 @@ const WINDOWS = {
 const SCREENS = /^(operator|admin)-(home|projects|projects-board|projects-timeline|overview|work-(list|board|sheet|calendar|timeline|list-long|empty)|plan|updates|neon|files|people|settings|me|new-project)$|^operator-all-projects$|^nobody-sign-in$/;
 const CORE_SCREENS = /^(operator-home|operator-work-list|admin-me)$/;
 
+// The windows and cases this run covers; --core keeps the short list
 const windows = (args.core ? "desk,iphone" : args.screens ?? "desk,desk-webkit,phone,iphone").split(",").map((w) => WINDOWS[w] ?? (() => { throw new Error(`no window ${w}`); })());
 const cases = CASES.filter((c) => (args.core ? CORE_SCREENS : args.only ? new RegExp(args.only) : SCREENS).test(c.name));
 const sequences = SEQUENCES.filter((s) => (!args.core || s.core) && (!args.seq || new RegExp(args.seq).test(s.id)));
 const out = args.out ?? here("./chaos-out");
 if (args.list) { console.log(sequences.map((s) => s.id).join("\n")); process.exit(0); }
 
+// Serve the built app and make the output folder
 const site = await serve();
 await mkdir(out, { recursive: true });
 const SNAP = here("./chaos/snap.js"), FAULT = here("./chaos/fault.js");
@@ -52,6 +54,7 @@ async function calm(page) {
   return page.evaluate(() => window.__chaos.running());
 }
 
+// Settle the page, then picture it and read its measurements
 async function look(page, win) {
   const stuck = await calm(page);
   return { stuck, snap: await page.evaluate(() => window.__chaos.snap()), focus: await page.evaluate(() => window.__chaos.focused()), win };
@@ -102,6 +105,7 @@ async function trial(browser, win, c, seq, start, keep) {
   } finally { await page.context().close(); }
 }
 
+// Differences that count, those within tolerance, and run counts
 const real = [], noise = [];
 let ran = 0, skipped = 0;
 for (const win of windows) {

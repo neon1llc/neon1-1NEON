@@ -17,10 +17,12 @@ const look = args.look ?? "sentinel-light";
 const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.name));
 const PAGES = 3;
 
+// Serve the built app; findings are keyed so a repeat adds a place
 const site = await serve();
 const findings = new Map();
 let pressed = 0;
 
+// Record a finding unless a listed exception covers it
 function add(rule, at, detail, where) {
   if (EXCEPTIONS.some((e) => e.rule === rule && at.includes(e.at) && (!e.detail || e.detail.test(detail)))) return;
   const key = `${rule} | ${at} | ${detail}`;
@@ -61,6 +63,7 @@ function watch() {
 const saved = (page) => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
 const restore = (page, was) => page.goto(site.base + PLAIN).then(() => page.evaluate(async (w) => { for (const d of await indexedDB.databases()) await new Promise((done) => { const r = indexedDB.deleteDatabase(d.name); r.onsuccess = r.onerror = done; r.onblocked = () => setTimeout(done, 300); }); const [l, s] = JSON.parse(w); localStorage.clear(); sessionStorage.clear(); for (const k in l) localStorage.setItem(k, l[k]); for (const k in s) sessionStorage.setItem(k, s[k]); }, was)).catch(() => {});
 
+// Press through every case on each screen in its own browser
 const seen = new Set();
 for (const screen of screens) {
   const browser = await SCREENS[screen].engine.launch();
@@ -141,6 +144,7 @@ for (const screen of screens) {
 }
 site.close();
 
+// Report the findings, sorted by rule, and save them with --out
 const list = [...findings.values()].sort((a, b) => a.rule.localeCompare(b.rule));
 if (args.out) await writeFile(args.out, JSON.stringify(list, null, 1));
 for (const f of list) console.log(`${f.rule}: ${f.at}: ${f.detail} (${f.where})`);

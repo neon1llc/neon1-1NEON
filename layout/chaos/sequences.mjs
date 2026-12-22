@@ -7,6 +7,7 @@
 import { PLAIN, settle } from "../harness.mjs";
 
 
+// The control that opens each overlay
 export const TRIGGERS = {
   menu: "button.menu-btn:visible", search: ".search-btn:visible", help: ".help-btn:visible", pages: "button[aria-label=Pages]:visible",
   bell: ".bell-btn:visible", view: ".vm-btn:visible", display: "button.wk-add:has-text('Display'):visible", item: "button.item-open:visible", neo: ".n1chat-launch:visible",
@@ -65,10 +66,12 @@ export function kit(page, base, c, win, look) {
   return t;
 }
 
+// Every ordered pair of looks, and the overlays a sequence can open
 const pairs = LOOKS.flatMap((a) => LOOKS.filter((b) => b !== a).map((b) => [a, b]));
 const OVERLAYS = ["search", "help", "pages", "bell", "view", "display", "item", "neo"];
 const NEXT = { menu: "search", search: "help", help: "bell", bell: "menu", pages: "search", view: "bell" };
 
+// Each sequence: the steps to its end state, which a fresh load must match
 export const SEQUENCES = [
   // --- Looks ---
   ...pairs.map(([a, b]) => ({

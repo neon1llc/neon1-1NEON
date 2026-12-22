@@ -65,6 +65,7 @@ export function readPdf(buffer) {
 }
 
 
+// Serve the built app and open one browser for every print
 const site = await serve();
 const browser = await chromium.launch();
 const findings = [];

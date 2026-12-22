@@ -106,6 +106,7 @@ function read() {
 
 // ---- Filters ----
 
+// Lists and boards the filter sweep visits; `by` marks a board
 const PLACES = [
   { name: "operator-all-projects" }, { name: "operator-all-projects-board", by: true },
   { name: "operator-projects", more: true }, { name: "operator-projects-board", by: true, search: true }, { name: "operator-projects-timeline" },
@@ -113,6 +114,7 @@ const PLACES = [
   { name: "admin-projects", more: true }, { name: "admin-projects-board", by: true, search: true },
 ];
 
+// Every filter combination on each place, on one screen
 async function filters(screen) {
   const browser = await SCREENS[screen].engine.launch();
   await Promise.all([0, 1, 2].map(async (lane) => {
@@ -265,6 +267,7 @@ function focusAll(shapeSrc) {
   return { out, n: set.length };
 }
 
+// Every control above a board or list, in every state, on one screen
 async function controls(screen) {
   const browser = await SCREENS[screen].engine.launch(), touch = !!SCREENS[screen].touch;
   const queue = CASES.filter((c) => only.test(c.name)), src = `(${shape.toString()})`;
@@ -323,8 +326,10 @@ async function controls(screen) {
 
 // ---- Zoom ----
 
+// The boards the zoom sweep checks
 const BOARDS = ["operator-all-projects-board", "operator-projects-board", "admin-projects-board", "operator-work-board", "admin-work-board"];
 
+// Zoom each board in and out, by control and by gesture, on one screen
 async function zoom(screen) {
   const browser = await SCREENS[screen].engine.launch(), touch = !!SCREENS[screen].touch;
   for (const name of BOARDS.filter((b) => only.test(b))) {
@@ -419,6 +424,7 @@ if (parts.includes("zoom")) for (const s of windows(["iphone", "phone", "desktop
 if (parts.includes("controls")) for (const s of windows(["iphone", "desktop"])) await controls(s);
 site.close();
 
+// Report every finding, sorted by rule
 const list = [...findings.values()].sort((a, b) => a.rule.localeCompare(b.rule));
 for (const f of list) console.log(`${f.rule}: ${f.detail} (${f.where}${f.n > 1 ? `, and ${f.n - 1} more` : ""})`);
 console.log(`\n${list.length ? "FAIL" : "PASS"}: ${list.length} findings from ${states} states`);
