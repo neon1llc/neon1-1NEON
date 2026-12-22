@@ -49,6 +49,8 @@ function keepFocus(root: HTMLElement) {
     if (!(el instanceof HTMLElement)) return;
     const holders: HTMLElement[] = [];
     for (let n = el.parentElement; n; n = n.parentElement) holders.push(n);
+    // A timeline bar reached by key scrolls clear of the sticky names and dates
+    if (el.matches(".wk-tl-track > :focus-visible")) el.scrollIntoView?.({ block: "nearest", inline: "nearest" });
     trail.push({ el, holders });
     if (trail.length > 12) trail.shift();
   });
