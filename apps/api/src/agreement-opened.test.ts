@@ -1,6 +1,6 @@
 // apps/api/src/agreement-opened.test.ts - Agreement reads stay in the authorized audit trail.
 
-import { AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, sha256Hex } from "@1neon/domain";
+import { AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, sha256Hex } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { lastActive } from "./routes/suspensions.ts";
@@ -66,7 +66,7 @@ describe("agreement access audit", () => {
     const member = (await repo.getMember(s.acme.id, s.dana.id))!;
     await repo.saveMember({ ...member, access: "viewer", version: member.version + 1 }, { version: member.version });
     const tenant = (await repo.getTenant(s.acme.id))!;
-    const old = EARLIER_AGREEMENTS[0]!;
+    const old = EARLIER_AGREEMENTS.find((a) => !AGREEMENT_ACCEPTED.includes(a.edition))!;
     const prior = tenant.agreements![0]!;
     await repo.saveTenant({ ...tenant, agreements: [{ ...prior, ref: old.edition, hash: old.hash }], version: tenant.version + 1 }, tenant.version);
     const r = await request(s.dana.email, agreement());
