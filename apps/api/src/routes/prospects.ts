@@ -431,7 +431,7 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
     figure: { kind: "date", value: when, note: "Add or change anything before then to keep it" },
     facts: [],
     action: { label: "Open 1NEON to keep it", url: portal },
-    why: `A final notice comes after three quiet weeks, and the account is deleted nine days later.`,
+    why: `You have a free 1NEON account for ${t.name}.`,
     more: [["You can ", { label: "sign up again", url: signup }, " any time. Reply to this email to talk."]],
   });
   return { subject: subjectOf(`Free account closes ${when}`, t.name), ...mail, as: "trial" as SenderKind, replyTo: "hello@neon1.tech" };

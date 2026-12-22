@@ -259,14 +259,14 @@ describe("every email", () => {
 
 
 describe("the free account's final notice", () => {
-  it("says what the clock does: a notice after three quiet weeks, deleted nine days later", async () => {
-    // The words below are the clock's numbers, so a change to the clock has to change them
+  it("says the closing date once, in the figure, and keeps the clock's mechanics out of the small print", async () => {
     expect(PROSPECT_FINAL_DAYS).toBe(21);
     expect(PROSPECT_GRACE_DAYS).toBe(9);
     const { quietEmail } = await import("./routes/prospects.ts");
     const m = quietEmail({ name: "Kim Dental" } as Tenant, "https://x/1NEON/", "final", "December 9, 2026", "https://x/1NEON/?signup=1");
-    expect(m.text).toContain("A final notice comes after three quiet weeks, and the account is deleted nine days later.");
-    expect(m.text).not.toContain("close after three quiet weeks");
+    expect(m.text).toContain("December 9, 2026");
+    expect(m.text).toContain("You have a free 1NEON account for Kim Dental.");
+    expect(m.text).not.toMatch(/quiet weeks|nine days later/);
   });
 });
 
@@ -353,14 +353,14 @@ describe("the mail layout's parts", () => {
     expect(list.text).toContain("Added: Nightly <i>sync</i>");
   });
 
-  it("leads a quote with its money: one priced option is the figure, several keep the list with a price on each row, and an option without numbers shows none", async () => {
+  it("lists a quote's options with a price on each row, one option or several, and an option without numbers shows none", async () => {
     const { optionsEmail } = await import("./routes/reminders.ts");
     const mk = (...fields: (object | undefined)[]) => optionsEmail({ org: "H", projectKey: "FLOW-1", proposal: "Quote 0041-r1", after: fields.map((f, i) => ({ id: `o${i}`, title: `Option ${i}`, version: 1, ...(f ? { fields: f } : {}) })) as never, named: true, quick: true, url: "https://x", settingsUrl: "https://x/me" });
     const fixed = mk({ pricing: "fixed", cost: "$1,700 fixed" });
-    expect(fixed.text).toContain("$1,700, fixed, for Option 0");
-    expect(fixed.html).toContain("font:700 34px/1.15");
+    expect(fixed.text).toContain("Option 0. $1,700 fixed");
+    expect(fixed.html).not.toContain("font:700 34px/1.15");
     expect(fixed.text).not.toContain("Total");
-    expect(mk({ pricing: "estimate", rateCents: 15000, hoursLow: 20, hoursHigh: 24 }).text).toContain("$3,000 to $3,600, estimate, for Option 0");
+    expect(mk({ pricing: "estimate", rateCents: 15000, hoursLow: 20, hoursHigh: 24 }).text).toContain("Option 0. $3,000 to $3,600 estimate");
     const several = mk({ pricing: "fixed", cost: "$1,700 fixed" }, { pricing: "estimate", rateCents: 15000, hoursLow: 20, hoursHigh: 24 });
     expect(several.text).toContain("Option 0. $1,700 fixed");
     expect(several.text).toContain("Option 1. $3,000 to $3,600 estimate");

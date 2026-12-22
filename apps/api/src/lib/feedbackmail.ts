@@ -45,6 +45,5 @@ export function feedbackMail(f: Feedback) {
     action: f.email ? { label: "Reply to them", url: replyTo(f.email, feedbackSubject(f)) } : undefined,
     why: "Someone sent this with Feedback on neon1.tech or in 1NEON.",
     ...(f.email ? {} : { more: ["They left no email."] }),
-    textHead: `${f.ref}  ${f.kind}  ${f.where}`,
   });
 }

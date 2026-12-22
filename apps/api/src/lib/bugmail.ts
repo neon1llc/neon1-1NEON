@@ -71,6 +71,5 @@ export function bugMail(r: BugReport, shots: Shot[], notes: string[]) {
     action: r.email ? { label: "Reply to the reporter", url: replyTo(r.email, bugSubject(r)) } : undefined,
     why: "Someone sent this with Report a bug on neon1.tech or in 1NEON.",
     ...(r.email ? {} : { more: ["The reporter left no email."] }),
-    textHead: `${r.ref}  ${r.where}`,
   });
 }
