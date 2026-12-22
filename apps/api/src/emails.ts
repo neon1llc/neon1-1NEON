@@ -123,7 +123,7 @@ const LABELS: Record<string, string> = {
   "proposal.issued": "Proposal issued", "proposal.refresh_asked": "Refresh asked", "purchase.agreed": "Purchase agreed", "change.agreed": "Change approved", "handoff.accepted": "Handover accepted",
   "agreement.signed": "Agreement signed", "agreement.choices": "Agreement choices changed", "invoice.issued": "Invoice issued", "invoice.voided": "Invoice voided", "invoice.drafted": "Invoice drafted", "invoice.disputed": "Invoice disputed", "invoice.dispute_resolved": "Dispute answered", "invoice.reminded": "Invoice overdue", "invoice.autopay_off": "Paying another way", "hours.warned": "Hours near the high end", "billing.method_saved": "Card or bank account saved", "billing.method_removed": "Card or bank account removed",
   "project.handed_over": "Work handed over", "project.waiting": "Waiting on you", "project.waiting_cleared": "No longer waiting on you", "project.paused": "Work paused", "project.resumed": "Work resumed", "project.ended": "Project ended",
-  "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed",
+  "payment.started": "Payment started", "payment.received": "Payment received", "payment.failed": "Payment failed", "payment.held": "Amount held",
   "project.moved": "Project moved", "project.created": "Project created", "project.trashed": "Project moved to Trash", "project.updated": "Project updated",
   "project.decider_changed": "Decision maker changed", "project.grown": "Quick fix grew into a project", "org.stages": "Stages changed", "org.profile": "Profile changed", "org.created": "Organization created",
   "comment.created": "New comment", "request.assessment": "Assessment requested", "request.call": "Call requested",

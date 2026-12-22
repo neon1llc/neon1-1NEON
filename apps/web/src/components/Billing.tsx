@@ -574,6 +574,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
+                {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
                 {f.autopay?.status === "scheduled" && inv.status === "issued" && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
                 {f.autopay?.status === "off" && f.autopay.off?.why === "another_way" && inv.status === "issued" && <span className="muted">paying another way</span>}
                 {f.voided && <span className="muted">voided: {f.voided.reason}</span>}

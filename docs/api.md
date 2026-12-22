@@ -164,7 +164,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/pay-notice` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/t/:tid/projects/:pid/progress` | Signed-in tenant member (route permission applies) | - | request.triaged, item.archived, item.restored |
 | POST | `/t/:tid/projects/:pid/proposals` | Signed-in tenant member (route permission applies) | none detected | option.quoted, project.moved |
-| POST | `/t/:tid/projects/:pid/proposals/:iid/refresh` | Signed-in tenant member (route permission applies) | none detected | proposal.refresh_asked |
+| POST | `/t/:tid/projects/:pid/proposals/:iid/refresh` | Signed-in tenant member (route permission applies) | none detected | proposal.refresh_asked, purchase.agreed |
 | POST | `/t/:tid/projects/:pid/quote` | Signed-in tenant member (route permission applies) | none detected | option.quoted, project.moved, proposal.refresh_asked |
 | GET | `/t/:tid/projects/:pid/relations` | Signed-in tenant member (route permission applies) | - | relation.created, relation.deleted, deliverable.created |
 | POST | `/t/:tid/projects/:pid/relations` | Signed-in tenant member (route permission applies) | none detected | relation.created, relation.deleted, deliverable.created, deliverable.updated, deliverable.deleted |

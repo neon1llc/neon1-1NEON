@@ -1,5 +1,5 @@
 // apps/api/src/autopay.test.ts - A client's saved card or bank account: saving it under the payment
-// authorization, a quick fix charged when its handover is accepted, other invoices charged after their
+// authorization, a quick fix held when its handover is accepted and charged when neon1 issues its reviewed invoice, other invoices charged after their
 // notice days, paying another way, failures and the one retry, bank debits that clear or bounce, and
 // removing the method. Stripe is MemoryPayments; its events are signed as Stripe signs them.
 
@@ -123,38 +123,83 @@ describe("a quick fix", () => {
     expect(approved.json.error).toBe("pay_method_needed");
   });
 
-  it("is charged its price when the handover is accepted, and paid", async () => {
+  /** Accept the fix, then return its final draft */
+  async function accepted(path: string, step: Item) {
+    const r = await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
+    expect(r.status).toBe(200);
+    return (await invoices(path))[0]!;
+  }
+  const issue = async (path: string, inv: Item) => call(OP, "POST", `${path}/invoices/${inv.id}/issue`, { version: inv.version });
+
+  it("holds its price when the fix is accepted, and takes the reviewed total from the hold when neon1 issues it", async () => {
     await saveMethod("card");
     const { path, approved, step } = await quickFix(25_000);
     expect(approved.status).toBe(201);
-    const r = await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
+    const draft = await accepted(path, step);
+    // Nothing is taken yet: the price is held on the card and the invoice waits for neon1's review
+    expect(draft.status).toBe("draft");
+    const hold = InvoiceFields.parse(draft.fields).hold!;
+    expect(hold).toMatchObject({ amountCents: 25_000, method: "Visa •••• 4242", status: "held" });
+    expect(pay.holds.get(hold.intent)).toBe(25_000);
+    expect(pay.charges[0]).toMatchObject({ hold: true, key: `hold-${draft.id}` });
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "payment.held")?.summary).toMatch(/\$250\.00 held on Visa •••• 4242, not taken/);
+    // neon1 adds sales tax in review; the total still fits the hold only if it's no more, so take tax off the price instead
+    const reviewed = await call(OP, "PATCH", `${path}/invoices/${draft.id}`, { version: draft.version, lines: [{ ...InvoiceFields.parse(draft.fields).lines[0]!, unitCents: 23_000 }], taxCents: 2_000 });
+    expect(reviewed.status).toBe(200);
+    const r = await issue(path, reviewed.json as Item);
     expect(r.status).toBe(200);
+    expect(r.json.charged).toBe("charged");
     const [inv] = await invoices(path);
     expect(inv!.status).toBe("paid");
     const f = InvoiceFields.parse(inv!.fields);
-    expect(f.autopay).toMatchObject({ status: "done", tries: 1, method: "Visa •••• 4242", on: today() });
+    expect(f.hold!.status).toBe("captured");
+    expect(f.autopay).toMatchObject({ status: "done", on: today() });
     expect(f.dueDate).toBe(today());
-    expect(pay.charges[0]).toMatchObject({ amountCents: 25_000, kind: "card", key: `ap-${inv!.id}-1` });
-    const audit = await repo.listAudit(s.acme.id);
-    expect(audit.find((e) => e.action === "invoice.issued")?.summary).toMatch(/Charged to Visa •••• 4242 now$/);
-    expect(audit.some((e) => e.action === "payment.received")).toBe(true);
-    // Stripe's own event for the same charge, arriving after, changes nothing
-    await hook("payment_intent.succeeded", { object: "payment_intent", id: "pi_test_1", status: "succeeded", amount: 25_000, payment_method_types: ["card"], metadata: { autopay: "1", tenantId: s.acme.id, projectId: inv!.projectId, invoiceId: inv!.id } });
+    expect(pay.captured).toEqual([{ intent: hold.intent, amountCents: 25_000 }]);
+    expect(pay.charges).toHaveLength(1);
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.issued")?.summary).toMatch(/Charged to Visa •••• 4242 now$/);
+    // Stripe's own event for the capture, arriving after, changes nothing
+    await hook("payment_intent.succeeded", { object: "payment_intent", id: hold.intent, status: "succeeded", amount: 25_000, metadata: { autopay: "1", tenantId: s.acme.id, projectId: inv!.projectId, invoiceId: inv!.id } });
     expect((await itemsOf(path)).filter((i) => i.kind === "payment")).toHaveLength(1);
   });
 
-  it("retries a declined card once, three business days later, then waits for another way", async () => {
+  it("frees the hold and charges afresh when the reviewed total is more, such as approved extra hours", async () => {
     await saveMethod("card");
-    pay.next = ["insufficient_funds", "insufficient_funds"];
     const { path, step } = await quickFix(25_000);
+    const draft = await accepted(path, step);
+    const hold = InvoiceFields.parse(draft.fields).hold!;
+    const lines = [...InvoiceFields.parse(draft.fields).lines, { text: "Extra hour approved by Priya", qty: 1, unitCents: 14_000 }];
+    const reviewed = await call(OP, "PATCH", `${path}/invoices/${draft.id}`, { version: draft.version, lines });
+    expect((await issue(path, reviewed.json as Item)).json.charged).toBe("charged");
+    const [inv] = await invoices(path);
+    expect(inv!.status).toBe("paid");
+    expect(pay.released).toEqual([hold.intent]);
+    expect(pay.charges.at(-1)).toMatchObject({ amountCents: 39_000 });
+    expect(pay.charges.at(-1)!.hold).toBeUndefined();
+    expect(InvoiceFields.parse(inv!.fields).hold!.status).toBe("released");
+  });
+
+  it("frees the hold when neon1 deletes the draft", async () => {
+    await saveMethod("card");
+    const { path, step } = await quickFix();
+    const draft = await accepted(path, step);
+    expect((await call(OP, "DELETE", `${path}/items/${draft.id}?version=${draft.version}`)).status).toBe(200);
+    expect(pay.released).toEqual([InvoiceFields.parse(draft.fields).hold!.intent]);
+  });
+
+  it("is charged at issue when the card can't be held, and retries a decline once, three business days later", async () => {
+    await saveMethod("card");
+    pay.next = ["insufficient_funds", "insufficient_funds", "insufficient_funds"];
+    const { path } = await quickFix(25_000);
     await call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN });
     let [inv] = await invoices(path);
+    expect(InvoiceFields.parse(inv!.fields).hold).toBeUndefined();
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "payment.failed")?.summary).toMatch(/couldn't be held/);
+    expect((await issue(path, inv!)).json.charged).toBe("failed");
+    [inv] = await invoices(path);
     expect(inv!.status).toBe("issued");
     const retryOn = plusBusinessDays(today(), 3);
     expect(InvoiceFields.parse(inv!.fields).autopay).toMatchObject({ status: "scheduled", tries: 1, on: retryOn, last: { reason: "The bank declined it for insufficient funds" } });
-    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "payment.failed")?.summary).toMatch(/It's tried again on/);
-    void step;
-    // Not before its day
     expect(await sweepOn(today())).toEqual({});
     expect(await sweepOn(retryOn)).toEqual({ failed: 1 });
     [inv] = await invoices(path);
@@ -165,11 +210,24 @@ describe("a quick fix", () => {
 
   it("doesn't retry a card whose bank wants the client to confirm it", async () => {
     await saveMethod("card");
-    pay.next = ["authentication_required"];
+    pay.next = ["authentication_required", "authentication_required"];
     const { path } = await quickFix();
     await call(s.raj.email, "POST", `${path}/handover/accept`, { signature: SIGN });
+    const [draft] = await invoices(path);
+    await issue(path, draft!);
     const [inv] = await invoices(path);
     expect(InvoiceFields.parse(inv!.fields).autopay).toMatchObject({ status: "failed", last: { reason: "The card's bank asked you to confirm the charge" } });
+  });
+
+  it("charges a bank account when neon1 issues the reviewed invoice, with no hold", async () => {
+    await saveMethod("ach");
+    pay.next = ["processing"];
+    const { path, step } = await quickFix(25_000);
+    const draft = await accepted(path, step);
+    expect(InvoiceFields.parse(draft.fields).hold).toBeUndefined();
+    expect(pay.charges).toHaveLength(0);
+    expect((await issue(path, draft)).json.charged).toBe("started");
+    expect(pay.charges[0]).toMatchObject({ kind: "ach", amountCents: 25_000 });
   });
 });
 

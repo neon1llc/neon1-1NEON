@@ -51,9 +51,6 @@ A deliverable is something you're getting, with a due date and how much of its w
 ### What are labels, relations, and sub-items?
 Open an item. Labels group work, and one can sit under another. Relations say what an item blocks, what blocks it, what it relates to, or what it repeats. Sub-items are its steps. Editors change them; everyone reads them.
 
-### Can work move to another project?
-Yes. An item's menu has **Move to project**. Its sub-items go with it, and its comments and files stay with it. Its deliverable, part, and relations to work that stays behind are left off, and each project's activity says what moved.
-
 ### What happens to a request?
 neon1, or your decision maker (your admins when none is named), accepts it, snoozes it to a day, marks it a duplicate, or declines it with a reason. You see the answer on the request.
 ### What can search find?
@@ -99,7 +96,7 @@ Open it, choose **Delete** from its More menu (•••), and confirm. Approved
 Under **Projects**, **Timeline** draws each project from start to target date. The line is today, the diamond the target, and the red stretch time past it. In a project, **Work** has a Timeline of its items. [Watch it](/1NEON/live?play=care).
 
 ### Is there a simpler way for a small job?
-Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**: an admin saves a card or bank account if none is saved, and you sign once. When it's fixed, you accept that one step with your signature, and the quoted price is charged to the saved card or account. Your organization still signs the service agreement once before its first approval.
+Yes. For a fix of a few hours, I start a **Quick fix** with no proposal. I send one quote: an estimate capped at the most hours quoted, or a fixed price when the job is small and well defined. Nothing is paid up front. **Next step** says **Approve the quote**: an admin saves a card or bank account if none is saved, and you sign once. When it's fixed, you accept that one step with your signature, and the price is held on the saved card, not taken. neon1 reviews the final invoice, adding any sales tax and extra hours you approved, and it's charged when it's issued. Your organization still signs the service agreement once before its first approval.
 
 ### What if a quick fix turns out bigger?
 neon1 grows it into a project. It keeps its key, the quote you signed, the hours worked, and every comment. The signed quote holds until you approve revised terms, issued as the next revision, and the hours already worked count toward them. Once you've accepted the fix, more work is a new project.
@@ -170,7 +167,7 @@ A sign-in with your face, fingerprint, or device PIN instead of a code. It's phi
 ## Your account
 
 ### How do I change my name or the look?
-Open your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. The theme and dark mode switches are at the bottom of the menu. [Watch it](/1NEON/live?play=profile).
+Open your profile from the menu, under **Account**, to change your name, title, time zone, menu, or notifications. Most changes save by themselves. Settings, at the top of the menu, sets theme, light or dark, size, and motion. [Watch it](/1NEON/live?play=profile).
 ### I lost my phone or my authenticator app.
 You can still sign in with an emailed code. The second step is only for admin actions. If you have another method, confirm with it, then remove the lost one and add a new one. If you've lost every method, email [hello@neon1.tech](mailto:hello@neon1.tech) from your account's address. Email alone isn't enough, since a stolen mailbox is what the second step guards against, so I confirm who you are by calling a number already on record (never one from the email), plus another admin's written OK if your organization has one. Then I remove the lost methods, record it, and email you. Only admin actions wait meanwhile. There's no self-service reset.
 
@@ -192,13 +189,13 @@ Usually an estimate, and the option says which. **How this adds up** shows the w
 In **Hours**, under Execute. Each entry has its date, what it went to, and its length in quarter hours. Billed hours carry the invoice's number. On a fixed price, hours are a record, not a bill. [Watch it](/1NEON/live?play=build).
 
 ### What if the work needs more hours than the estimate?
-The high end is the most you pay for the approved work. Hours past it are listed, not billed. At 80% of the high end the Hours line and bar say so, and neon1 and your decision maker are told once. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
+The high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
 
 ### Where are invoices and payments?
 **Files** lists every issued invoice, unpaid first, with its amount and project. A project's **Invoices**, under Execute, shows what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).
 
 ### Can we save a card or bank account?
-Yes. An admin saves one under **Settings**, through Stripe, and can replace or remove it there. A quick fix needs one and is charged when you accept it. Other invoices, except deposits, are charged three business days after they're issued. The invoice and its email show the day, and **Pay another way** before then lets you pay it differently. A disputed amount isn't charged. If a charge fails, it's tried once more three business days later, and then you pay the invoice another way. 1NEON never sees your card or bank details.
+Yes. An admin saves one under **Settings**, through Stripe, and can replace or remove it there. A quick fix needs one: accepting it holds the price on the card, and the reviewed invoice is charged when neon1 issues it. Other invoices, except deposits, are charged three business days after they're issued. The invoice and its email show the day, and **Pay another way** before then lets you pay it differently. A disputed amount isn't charged. If a charge fails, it's tried once more three business days later, and then you pay the invoice another way. 1NEON never sees your card or bank details.
 
 ### What if my bank payment doesn't go through?
 No money moved. The invoice reopens with the failed payment listed, and 1NEON tells you and neon1 that day. Choose **Pay again** or another way to pay. Nothing is added to what you owe.

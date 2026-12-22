@@ -13,7 +13,7 @@ import { keys, type Repo } from "../store/repo.ts";
 import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
 import { noteHoursBurn } from "../lib/hoursBurn.ts";
-import { chargeable, chargeInvoice, issueInvoice } from "../charges.ts";
+import { holdQuickFix, releaseHold } from "../charges.ts";
 
 
 // Edit markers last two minutes; the editor's browser renews them while the form is open
@@ -248,6 +248,7 @@ export function itemRoutes(app: App, k: Kit) {
       { delete: keys.item(p.tenantId, p.id, item.id), guard: { version } },
       repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.deleted`, target: item.id, summary: `${p.key}: removed ${label(item.kind)} "${item.title}"` }),
     ]);
+    await releaseHold(k, item);
     return c.json({ ok: true });
   });
 
@@ -287,7 +288,7 @@ export function itemRoutes(app: App, k: Kit) {
     const tenant = c.get("tenant");
     if (!isOwnOrg(tenant.slug) && !agreementCovers(tenant.agreements)) fail(409, "agreement_needed", `Sign neon1's service agreement (edition ${AGREEMENT_EDITION}) first. It covers every project, and you sign it once.`);
     // A quick fix asks for nothing up front: it's charged to the saved card or bank account at handover, so one is saved first
-    if (isQuickFix(p) && !isOwnOrg(tenant.slug) && k.d.payments && !tenant.payMethod) fail(409, "pay_method_needed", "Save a card or bank account for your organization first. The quick fix is charged to it when you accept the handover, and nothing before.");
+    if (isQuickFix(p) && !isOwnOrg(tenant.slug) && k.d.payments && !tenant.payMethod) fail(409, "pay_method_needed", "Save a card or bank account for your organization first. Nothing is taken before neon1 issues the final invoice, after you accept the fix.");
     const of = OptionFields.parse(option.fields);
     const neon1Buys = of.purchases.filter((x) => x.buyer === "neon1");
     const ts = now();
@@ -448,16 +449,14 @@ export function itemRoutes(app: App, k: Kit) {
    * saved card or bank account at once, as the client agreed when approving it. Without a saved method
    * (or for any other project) the draft waits for neon1 as before. The acceptance stands whatever the charge does
    */
-  async function billQuickFix(c: Context<Env>, p: Project, draft: Item, by: string) {
+  /** A quick fix's handover accepted: its price is held on the saved card until neon1 issues the reviewed invoice */
+  async function billQuickFix(c: Context<Env>, p: Project, draft: Item) {
     const t = c.get("tenant");
-    const today = todayIn(t.timeZone, nowFor(c));
-    const f = InvoiceFields.parse(draft.fields);
-    if (!isQuickFix(p) || f.type !== "final" || !chargeable(t, f.type, f.lines.reduce((n, l) => n + Math.round(l.qty * l.unitCents), 0) + f.taxCents, today)) return undefined;
+    if (!isQuickFix(p) || draft.fields.type !== "final") return undefined;
     try {
-      const issued = await issueInvoice(k, t, p, draft, "system", today, { chargeNow: true });
-      return await chargeInvoice(k, t, p, issued.id, today);
+      return await holdQuickFix(k, t, p, draft, todayIn(t.timeZone, nowFor(c)));
     } catch (e) {
-      console.error(JSON.stringify({ level: "error", message: "quick fix charge failed", project: p.id, error: String(e).slice(0, 200) }));
+      console.error(JSON.stringify({ level: "error", message: "quick fix hold failed", project: p.id, error: String(e).slice(0, 200) }));
       return "error";
     }
   }
@@ -529,7 +528,7 @@ export function itemRoutes(app: App, k: Kit) {
     const handed = steps.every((i) => i.status === "done") ? followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by) : undefined;
     await repo.table.write([repo.itemOp(next, { version: it.version }), ...(final ? [repo.itemOp(final, { create: true })] : []), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
     await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${it.id}-v${next.version}.json`, next);
-    if (final) await billQuickFix(c, p, final, by);
+    if (final) await billQuickFix(c, p, final);
     return c.json(next);
   });
 
@@ -572,8 +571,8 @@ export function itemRoutes(app: App, k: Kit) {
       repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: accepted[0]!.id, summary: `${p.key}: ${name} accepted the handover (${accepted.length} ${accepted.length === 1 ? "step" : "steps"})${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` }),
     ]);
     for (const next of accepted) await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${next.id}-v${next.version}.json`, next);
-    const charged = final ? await billQuickFix(c, p, final, by) : undefined;
-    return c.json({ accepted, final: Boolean(final), charged });
+    const held = final ? await billQuickFix(c, p, final) : undefined;
+    return c.json({ accepted, final: Boolean(final), held });
   });
 }
 

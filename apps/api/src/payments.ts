@@ -63,12 +63,14 @@ export interface ChargeRequest {
   // One charge per key: a retry of the same try never charges twice
   key: string;
   metadata: { tenantId: string; projectId: string; invoiceId: string };
+  // Only authorize a card now (a hold); capture takes the money later, or release frees it
+  hold?: boolean;
 }
 
 /** How a charge went: paid; a bank debit on its way; or refused, with Stripe's code */
 export interface ChargeResult {
   intent?: string;
-  status: "succeeded" | "processing" | "failed";
+  status: "succeeded" | "processing" | "failed" | "held";
   code?: string;
 }
 
@@ -94,6 +96,10 @@ export interface Payments {
   saved(setupIntent: string): Promise<SavedMethod | undefined>;
   // Charge a saved method
   charge(r: ChargeRequest): Promise<ChargeResult>;
+  // Take up to the held amount from a card hold; "failed" when the hold has lapsed or was released
+  capture(intent: string, amountCents: number): Promise<ChargeResult>;
+  // Free a card hold without taking anything
+  release(intent: string): Promise<void>;
   // Forget a saved method at Stripe, so it can't be charged again
   detach(paymentMethod: string): Promise<void>;
   // Dev's stand-in for the hosted save page (devpaymethod.ts): true only on a test-mode key; saves Stripe's test card with no page
@@ -302,9 +308,11 @@ export class StripePayments implements Payments {
     if (r.kind === "card") f.set("statement_descriptor_suffix", r.invoiceNumber.replace(/[^A-Za-z0-9]/g, "").slice(0, 12));
     for (const [k, v] of Object.entries(r.metadata)) f.set(`metadata[${k}]`, v);
     f.set("metadata[autopay]", "1");
+    if (r.hold) f.set("capture_method", "manual");
     try {
       const pi = await this.api<{ id: string; status: string; last_payment_error?: { code?: string; decline_code?: string } }>("POST", "payment_intents", f, r.key);
       if (pi.status === "succeeded") return { intent: pi.id, status: "succeeded" };
+      if (pi.status === "requires_capture") return { intent: pi.id, status: "held" };
       if (pi.status === "processing") return { intent: pi.id, status: "processing" };
       return { intent: pi.id, status: "failed", code: pi.status === "requires_action" ? "authentication_required" : pi.last_payment_error?.decline_code ?? pi.last_payment_error?.code ?? pi.status };
     } catch (e) {
@@ -312,6 +320,27 @@ export class StripePayments implements Payments {
       // A refused card comes back as 402 with the intent it made; anything else (a bad key, Stripe down) is thrown, so the try runs again later
       if (x.status === 402) return { intent: x.intent, status: "failed", code: x.code };
       throw e;
+    }
+  }
+
+  async capture(intent: string, amountCents: number): Promise<ChargeResult> {
+    try {
+      const pi = await this.api<{ id: string; status: string }>("POST", `payment_intents/${encodeURIComponent(intent)}/capture`, new URLSearchParams({ amount_to_capture: String(amountCents) }), `cap-${intent}-${amountCents}`);
+      return pi.status === "succeeded" ? { intent: pi.id, status: "succeeded" } : { intent: pi.id, status: "failed", code: pi.status };
+    } catch (e) {
+      // A hold that lapsed or was released can't be captured: the invoice is charged afresh instead
+      const x = e as { status?: number; code?: string };
+      if (x.status === 400 || x.status === 402) return { intent, status: "failed", code: x.code ?? "hold_lapsed" };
+      throw e;
+    }
+  }
+
+  async release(intent: string) {
+    try {
+      await this.api("POST", `payment_intents/${encodeURIComponent(intent)}/cancel`, new URLSearchParams());
+    } catch (e) {
+      // Already released, lapsed, or captured: nothing is held
+      if ((e as { status?: number }).status !== 400) throw e;
     }
   }
 
@@ -377,7 +406,29 @@ export class MemoryPayments implements Payments {
     this.charges.push(r);
     const intent = `pi_test_${this.charges.length}`;
     const how = this.next.shift() ?? "succeeded";
+    if (r.hold && how === "succeeded") {
+      this.holds.set(intent, r.amountCents);
+      return { intent, status: "held" };
+    }
     return how === "succeeded" || how === "processing" ? { intent, status: how } : { intent, status: "failed", code: how };
+  }
+
+  // Card holds by intent, with the amount still held; captured and released ones are listed
+  holds = new Map<string, number>();
+  captured: { intent: string; amountCents: number }[] = [];
+  released: string[] = [];
+
+  async capture(intent: string, amountCents: number): Promise<ChargeResult> {
+    const held = this.holds.get(intent);
+    if (held === undefined || amountCents > held) return { intent, status: "failed", code: "hold_lapsed" };
+    this.holds.delete(intent);
+    this.captured.push({ intent, amountCents });
+    return { intent, status: "succeeded" };
+  }
+
+  async release(intent: string) {
+    this.holds.delete(intent);
+    this.released.push(intent);
   }
 
   async detach(paymentMethod: string) {
@@ -430,8 +481,14 @@ export class DemoPayments implements Payments {
   }
 
   async charge(r: ChargeRequest): Promise<ChargeResult> {
-    return { intent: `pi_demo_${Date.now().toString(36)}${++this.n}`, status: r.kind === "ach" ? "processing" : "succeeded" };
+    return { intent: `pi_demo_${Date.now().toString(36)}${++this.n}`, status: r.kind === "ach" ? "processing" : r.hold ? "held" : "succeeded" };
   }
+
+  async capture(intent: string): Promise<ChargeResult> {
+    return { intent, status: "succeeded" };
+  }
+
+  async release() {}
 
   async detach() {}
 

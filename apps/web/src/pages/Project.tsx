@@ -401,7 +401,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (quick && proposed.length && canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok) {
     // The client approves one quote: its price, and that nothing is paid until the fix is accepted
     const q = OptionFields.parse(ready[0]?.fields ?? proposed[0]!.fields);
-    if (ready.length && fresh) text = <>Approve the quote: <b>{proposed[0]!.title}</b>{q.cost ? `, ${q.cost}` : ""}. Nothing is paid up front; the price is charged to your saved card or bank account once you accept the fix.</>;
+    if (ready.length && fresh) text = <>Approve the quote: <b>{proposed[0]!.title}</b>{q.cost ? `, ${q.cost}` : ""}. Nothing is paid up front. When you accept the fix, its price is held on your card, and the final invoice is charged after neon1 reviews it.</>;
     else if (cur && !fresh) text = <>The price in Quote {proposalRef(cur.p.number, cur.p.rev)} is due a check. Ask neon1 to refresh it, then approve.</>;
     else text = <>neon1 is finishing the quote. You can read it now and approve it once it's issued.</>;
     action = { to: `${base}/needs#options`, label: ready.length && fresh ? "Approve the quote" : "See the quote" };
@@ -443,7 +443,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (quick && approved && unsigned.length && handover.length) {
     // A quick fix's work: hours under Execute, then its one step, which the client accepts to close it
     const waiting = handover.every((i) => i.status === "done");
-    text = waiting ? <>Waiting on {deciders.length ? deciders.join(" or ") : "an admin of the client"} to check the fix and accept it. {org.payMethod ? <>Accepting charges it to {methodLabel(org.payMethod)}.</> : "Accepting drafts the final invoice."}</>
+    text = waiting ? <>Waiting on {deciders.length ? deciders.join(" or ") : "an admin of the client"} to check the fix and accept it. {org.payMethod ? <>Accepting holds the price on {methodLabel(org.payMethod)}; the final invoice is charged after neon1 reviews it.</> : "Accepting drafts the final invoice."}</>
       : me.operator ? <>Log your hours under Execute. When it works, tick <b>{handover.find((i) => i.status !== "done")!.title}</b> under Normalize, and the client accepts it with one signature.</>
       : <>neon1 is on the fix. You'll be asked to check it and accept it once it's done.</>;
     if (me.operator && !waiting) action = { to: `${base}/normalize`, label: "Open the step" };
@@ -1704,8 +1704,8 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
       <GrowFix all={all} path={path} project={project} />
       {/* The one thing that stands between a decision maker and Approve, said before they press it */}
       {!signed && decider && !decided && items.some((o) => o.status === "proposed") && <AgreementNeeded />}
-      {/* A quick fix is charged at handover to the saved card or bank account, so one is saved before approving */}
-      {needsMethod && <PayMethodCard id="quick-pay" lead="The fix is charged to it when you accept it as done, and nothing before." />}
+      {/* A quick fix is held on the saved card at handover and charged once neon1 issues the reviewed invoice, so one is saved before approving */}
+      {needsMethod && <PayMethodCard id="quick-pay" lead="Nothing is taken until neon1 issues the final invoice, after you accept the fix." />}
       <div className="options">
         {items.map((o) => {
           // Fields are validated on read, so a malformed option can't break the board
@@ -2160,8 +2160,8 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   const accept = async () => {
     setBusy(true);
     try {
-      const r = await api<{ charged?: string }>(`${path}/handover/accept`, { method: "POST", body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
-      toast(r.charged === "charged" ? "Accepted and paid. The receipt is under Invoices." : r.charged === "started" ? "Accepted. The bank payment clears in a few business days." : r.charged ? "Accepted. The charge didn't go through, so the invoice shows how to pay." : "Handover accepted");
+      const r = await api<{ held?: string }>(`${path}/handover/accept`, { method: "POST", body: { note, quote: quoteInput(quote), signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      toast(r.held === "held" ? "Accepted. The price is held on your card until neon1 sends the final invoice." : "Handover accepted");
       setOpen(false);
     } catch (e) {
       toast(problem(e));
@@ -2172,7 +2172,7 @@ function AcceptHandover({ steps, measures, path, project }: { steps: Item[]; mea
   return (
     <div className="handover-all card">
       {quick
-        ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{org.payMethod && <> Accepting charges it to {methodLabel(org.payMethod)}.</>}</p>
+        ? <p style={{ margin: 0 }}><b>neon1 says it's fixed.</b> Check that it works, then accept it with one signature.{org.payMethod && <> Accepting holds the price on {methodLabel(org.payMethod)} until neon1 sends the final invoice.</>}</p>
         : <p style={{ margin: 0 }}><b>Every step is done.</b> Accept the handover with one signature: it signs for {waiting.length === steps.length ? (steps.length === 1 ? "the one step" : `all ${steps.length} steps`) : `the ${waiting.length} ${waiting.length === 1 ? "step" : "steps"} not yet accepted`}, and neon1 prepares the final invoice.</p>}
       {open ? (
         <form className="accept-form" onSubmit={(e) => { e.preventDefault(); if (signReady(sign) && !busy) void accept(); }}>
