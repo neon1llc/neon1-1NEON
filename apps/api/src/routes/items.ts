@@ -5,7 +5,7 @@
 import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
-import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env } from "../lib/http.ts";
+import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { itemQuota } from "../lib/guards.ts";
 import { viewerIp } from "../lib/edge.ts";
@@ -267,7 +267,7 @@ export function itemRoutes(app: App, k: Kit) {
     const snap = rev.p.snapshot.options.find((o) => o.id === option.id);
     if (!snap) fail(409, "not_in_revision", `This option isn't part of Proposal ${proposalRef(rev.p.number, rev.p.rev)}. Ask neon1 to issue the next revision.`);
     if (snap.version !== option.version) fail(409, "changed_since_issue", `This option changed after Proposal ${proposalRef(rev.p.number, rev.p.rev)} was issued. neon1 issues the next revision before it can be approved.`);
-    if (priceCheckDue(rev.p, todayIn(c.get("tenant").timeZone))) fail(409, "price_check", `The prices in Proposal ${proposalRef(rev.p.number, rev.p.rev)} were checked over ${PRICE_CHECK_DAYS} days ago. Ask neon1 to refresh it, then approve.`);
+    if (priceCheckDue(rev.p, todayIn(c.get("tenant").timeZone, nowFor(c)))) fail(409, "price_check", `The prices in Proposal ${proposalRef(rev.p.number, rev.p.rev)} were checked over ${PRICE_CHECK_DAYS} days ago. Ask neon1 to refresh it, then approve.`);
     // A client signs neon1's service agreement (the current edition) before approving paid work
     const tenant = c.get("tenant");
     if (!isOwnOrg(tenant.slug) && !agreementCovers(tenant.agreements)) fail(409, "agreement_needed", `Sign neon1's service agreement (edition ${AGREEMENT_EDITION}) first. It covers every project, and you sign it once.`);

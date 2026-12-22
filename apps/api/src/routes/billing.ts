@@ -11,7 +11,7 @@ import {
   longDay,
 } from "@1neon/domain";
 import type { Context } from "hono";
-import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
+import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
@@ -274,7 +274,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const to = members.find((m) => m.userId === dm?.userId) ?? members.find((m) => m.access === "admin" && !cfg.operatorEmails.includes(m.email));
     const ts = now();
     const issued = InvoiceFields.parse({
-      ...f, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: actorId(c), dueDate: plusDays(todayIn(t.timeZone), f.termsDays),
+      ...f, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: actorId(c), dueDate: plusDays(todayIn(t.timeZone, nowFor(c)), f.termsDays),
       billTo: { org: t.name, name: to?.name || undefined, email: to?.email },
     });
     issued.hash = await sha256Hex(canonical({ ...issued, hash: undefined, total: invoiceTotal(issued) }));

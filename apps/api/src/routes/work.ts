@@ -11,7 +11,7 @@ import {
   canTriage, isOwnOrg, newId, normalizeRelation, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
 } from "@1neon/domain";
 import type { Context } from "hono";
-import { actorId, body, check, fail, need, now, who, type Env } from "../lib/http.ts";
+import { actorId, body, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
@@ -204,7 +204,7 @@ export function workRoutes(app: App, k: Kit) {
     need(c, "read");
     const p = await project(c);
     const [list, items] = await Promise.all([repo.listParts(p.tenantId, p.id), repo.listItems(p.tenantId, p.id)]);
-    const today = todayIn(c.get("tenant").timeZone);
+    const today = todayIn(c.get("tenant").timeZone, nowFor(c));
     return c.json({ parts: list.map((s) => ({ ...s, state: partState(s, today), progress: partProgress(s, items) })) });
   });
 
@@ -278,7 +278,7 @@ export function workRoutes(app: App, k: Kit) {
     if (item.archivedAt) fail(409, "archived", "This item is archived. Restore it to make changes.");
     const input = await body(c, TriageInput);
     const items = await repo.listItems(p.tenantId, p.id);
-    const problem = triageProblem(item, input, items.filter((i) => i.kind === "request"), todayIn(c.get("tenant").timeZone));
+    const problem = triageProblem(item, input, items.filter((i) => i.kind === "request"), todayIn(c.get("tenant").timeZone, nowFor(c)));
     if (problem) fail(400, "invalid", problem);
     const ts = now();
     const triage = Triage.parse({ state: input.state, until: input.until, duplicateOf: input.duplicateOf, note: input.note, by: actorId(c), at: ts });
