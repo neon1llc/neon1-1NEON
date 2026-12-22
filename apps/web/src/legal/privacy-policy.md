@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-*Last updated December 22, 2026.* This edition adds that neon1.tech counts visits to its public pages unless you turn it off, that texts now say what happened and where, and that a deletion or reset is archived for up to 30 days first.
+*Last updated December 22, 2026.* This edition adds [Bright](#bright), neon1's place to learn and be tutored: who can use it, how children's and teens' information is handled, who sees what, when consent withdrawn means erasure, and how long an inactive account is kept. The edition before it added that neon1.tech counts visits to its public pages unless you turn it off, that texts say what happened and where, and that a deletion or reset is archived for up to 30 days first.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -51,6 +51,8 @@ The portal is available to people invited by me or by an administrator of their 
 
 **Trin, the project assistant.** Inside an organization that has it, Trin answers questions about that organization's own work. When you ask it something, it sends your question, the last few turns of the conversation, and the parts of your organization's projects, items, and pages that best fit it to a model (Qwen3 Next 80B) that Amazon runs in Bedrock in the United States. To find those parts, it turns your organization's text into lists of numbers with an Amazon embedding model and keeps them, by organization, for up to 120 days; they're deleted with your organization's data. It doesn't read files, comments, chat, proposals, or invoices, sends nothing about other organizations, and can't change anything. The portal doesn't store your questions or Trin's answers, and its logs hold only counts, timing, and cost. Bedrock's own logging is off, and Amazon says Bedrock doesn't use prompts or answers to train models.
 
+**AI credit.** Bright's AI tools are paid for from a balance on your neon1 account. It records each use (when, which tool, how many tokens went in and out, and the cost) and each payment, never the text. To add credit you pay on Stripe's page, as for an invoice.
+
 Please don't put passwords, keys, or other secrets in the portal.
 
 ### Free accounts
@@ -78,6 +80,44 @@ Much of my work happens in your accounts and systems rather than in 1NEON. There
 ### Regulated data
 
 The portal and my standard services aren't designed for health records, payment card data, or similar regulated personal data. I won't take on work involving such data until the right agreement is signed first, such as a [business associate agreement](https://neon1.tech/knowledge/templates/business-associate-agreement/) for health information.
+
+## Bright
+
+Bright, at neon1.tech/bright, is neon1's place to learn and be tutored. It's in development and isn't open yet. It uses your neon1 account, so everything above about accounts, sign-in, providers, storage, and security applies to it too. This section adds what is particular to Bright.
+
+### Who can use it
+
+- Adults can learn on their own or be tutored.
+- Teens 13 to 17 can learn on their own. Tutoring turns on only once a parent or guardian is linked.
+- Children under 13 join only through a parent's or guardian's own verified account. The parent gives the child a single-use sign-in code or QR code, so a child needs no email address or password.
+
+### Children's and teens' information
+
+For a learner, Bright holds a name, a birth month and year (to set the age group), the devices signed in, and what the learner does: lesson progress, self-checks, practice answers, skill levels, notebook entries, messages, sessions, assignments, and recaps. For a child under 13, the parent agrees to each use of the child's information separately, gets an email confirming it with a link to withdraw, and can withdraw at any time. Bright keeps a record of each consent. It has no ads and no third-party analytics, never sells information, and doesn't share it except with the providers listed above. Every message between a tutor and a learner under 18 is visible to the learner's guardian, and Bright has no private channel.
+
+### Who sees what
+
+- **You and your work.** Your notebook and pages are private to you. Only what you choose to share is shared.
+- **Guardians.** A guardian of a learner under 18 sees the sessions, assignments, messages, recaps, and skill levels, and can get a weekly email of what moved. A guardian's access ends automatically when the learner turns 18.
+- **Tutor.** Pradeep Tathineni teaches in Bright. He sees the sessions, assignments, messages, and levels of the learners he teaches. For a teen he teaches, he also sees the teen's own practice: lesson progress, self-checks, skill levels, and practice history. A teen can't hide it. A teen's notebook and pages stay private. For an adult, solo study stays private.
+- **Tutoring for an adult.** A tutor can't turn tutoring on for an adult alone. It becomes an invitation the adult accepts.
+- **A colleague who helps with a learner under 18** sees nothing until the learner's guardian approves. A colleague for an adult sees only the subjects the adult's tutoring grants.
+- **Supporters** are adults an adult learner chooses, such as a family member. A supporter sees only what the learner grants, subject by subject, and nothing by default. The learner can take a grant back at any time.
+- **Teachers and onlookers** are adults a guardian or an adult learner invites. Each sees only the subjects chosen for them.
+
+### Withdrawing consent and erasure
+
+If a parent withdraws consent for a child under 13 without asking me to erase, I erase the child's Bright data 30 days later. I email the parent 7 days before, and the parent can download a copy meanwhile. Giving consent again cancels it.
+
+A request to erase, or to download a copy, has a 14-day grace period, during which you can cancel it. Erasure removes the learner's records, files, device sign-ins, and invitations. Bright keeps the consent record and a note that the erasure happened.
+
+### Inactive learners
+
+If a learner hasn't studied for a while, Bright emails a nudge to continue or to ask their tutor for help, after 7, 21, and 45 days. Each kind of email can be switched on or off for each person in their Bright account. A minor's guardians get a copy, and their choices apply to the teen's emails too. After 12 months without study I delete the learner's Bright data, after a warning at 11 months to the learner and any guardian, with a copy of their data offered first. Studying again cancels it. Accounts with tutoring on are kept while it continues. Deleting Bright data never deletes the shared neon1 account.
+
+### AI in Bright
+
+A tutor can have an AI model draft a recap or a message from the tutor's own notes. Names, email addresses, and phone numbers are removed before the text is sent to an Anthropic model that Amazon runs in Bedrock in the United States. Bright's assistant is for adults only and answers from public course content. Amazon says Bedrock doesn't use prompts or answers to train models, and I don't use Bright information to train them either.
 
 ## How I use it
 
@@ -126,10 +166,12 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Portal server logs (request time, route, IP address, status, and errors, never what you sent) | 90 days |
 | Neo's logs (timing, length, and errors, never the text) | 14 days |
 | Trin's search index (lists of numbers made from your organization's text) | Up to 120 days, and deleted with your organization's data |
+| AI credit records (the date, which tool, how many words the model read and wrote, and what it cost, never your question or the answer) | 7 years, as payment records |
 | Contact form counters | A day after their first count |
 | Free accounts (everything in them, including files, trashed projects too) | Deleted 30 days after the last change anyone in the account made, unless we're working together or I've told you I'm keeping it. Home shows the date, and **Keep it** adds 30 days to it, once. A suspended account waits for my review instead. You can ask me to delete one sooner. Check-ins come after 7 and 14 days and a final notice after 21 |
 | A deleted account's sign-in details, security and audit records, queued notices, and unsent requests | Removed when the account is deleted. Delivery records, server logs, and backups follow their own periods |
 | A protected identifier made from a deleted account's confirmed mobile number | Kept for 30 days to prevent immediate reuse in 1NEON, then deleted. It cannot be used to send messages |
+| Bright learner data | After 12 months without study, with a warning at 11 months. 30 days after a parent withdraws consent for a child under 13 without asking to erase, with a reminder 7 days before. 14 days after a request to erase. The consent record and a note that the erasure happened are kept |
 | What a request to delete or reset clears | Archived, closed to everyone and restorable, then deleted within 30 days of the request |
 | A record that a deletion happened: when, how much was removed, and who asked | Kept |
 | An unconfirmed sign-up, and sign-up counters (one-way fingerprints of addresses and emails) | One day, and two days |
@@ -176,7 +218,7 @@ The website sets one cookie for visit counts, unless you turn them off. The port
 
 ## Children
 
-neon1's services are for adults and businesses. I don't knowingly collect information from children under 13.
+neon1's services are for adults and businesses, except [Bright](#bright), which welcomes learners of any age. Outside Bright I don't knowingly collect information from children under 13. In Bright, a child under 13 joins only through a parent's account and the parent's consent.
 
 ## Changes
 
