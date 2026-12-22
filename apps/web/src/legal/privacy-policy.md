@@ -115,7 +115,7 @@ If a learner hasn't studied for a while, Bright emails a nudge to continue or to
 
 ### AI in Bright
 
-A tutor can have an AI model draft a recap or a message from the tutor's own notes. For a child under 13, that happens only if the parent chose AI drafts when giving consent. Names, email addresses, and phone numbers are removed before the text is sent to an Anthropic model that Amazon runs in Bedrock in the United States. Bright's assistant is for adults only and answers from public course content. Amazon says Bedrock doesn't use prompts or answers to train models, and I don't use Bright information to train them either.
+A tutor can have an AI model draft a recap or a message from the tutor's own notes. For a child under 13, that happens only if the parent chose AI drafts when giving consent. For a teen 13 to 17, it happens only once the teen or a guardian turns AI drafts on in **Account**, and either can turn them off again. Names, email addresses, and phone numbers are removed before the text is sent to an Anthropic model that Amazon runs in Bedrock in the United States. Bright's assistant is for adults only and answers from public course content. Amazon says Bedrock doesn't use prompts or answers to train models, and I don't use Bright information to train them either.
 
 ## How I use it
 
