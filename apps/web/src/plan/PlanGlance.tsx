@@ -3,11 +3,11 @@
 
 
 import type { Project } from "@1neon/domain";
-import { isClosed, stagesFor, todayIn } from "@1neon/domain";
+import { clockDay, isClosed, stagesFor, todayIn } from "@1neon/domain";
 import { Link } from "react-router";
 import { useOrg } from "../components/Shell.tsx";
 import { useDeliverables, useParts } from "../lib/work.ts";
-import { dueWords, isComplete, lateWords, nearestDeliverable, orderParts, progressWords, timingWords } from "./planLogic.ts";
+import { deliverableWords, dueWords, isComplete, lateWords, nearestDeliverable, orderParts, progressWords, timingWords } from "./planLogic.ts";
 import { Bar } from "./bits.tsx";
 import "./plan.css";
 
@@ -19,7 +19,7 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
   const ps = useParts(org.id, p.id).data;
   // A closed project has no work running; Plan keeps the record
   if (!ds || !ps || isClosed(stagesFor(org, p), p.stageId)) return null;
-  const today = todayIn(org.timeZone);
+  const today = clockDay(p, todayIn(org.timeZone));
   const part = orderParts(ps).running[0];
   const next = nearestDeliverable(ds);
   if (!part && !next) return null;
@@ -37,7 +37,7 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
         )}
         {next && due && (
           <li className="plan-g-item">
-            <span className="plan-g-top"><b>{next.name}</b><span className="small mono">{progressWords(next.progress)}</span></span>
+            <span className="plan-g-top"><b>{next.name}</b><span className="small mono">{deliverableWords(next.progress, due.late)}</span></span>
             <span className={`small ${due.late ? "due-late" : "muted"}`}>{due.late > 0 ? lateWords(due.late) : due.text}</span>
             <Bar progress={next.progress} />
           </li>
