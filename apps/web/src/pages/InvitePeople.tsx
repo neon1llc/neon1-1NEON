@@ -32,10 +32,16 @@ export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => v
     setBusy(true);
     setError("");
     try {
-      // Say what actually happened: sent now, or queued to retry (People shows when it goes out)
+      // Say what actually happened: sent now, queued to retry (People shows when it goes out), or already in the organization
       const out = await api<MemberRow[]>(`/t/${org.id}/members/invite`, { method: "POST", body: { people: list.map((email) => ({ email, ...details[email], access: details[email]?.access ?? access })) } });
-      const sent = out.filter((m) => m.invite?.state === "sent").length;
-      toast(sent === out.length ? (out.length === 1 ? `Invitation sent to ${list[0]}` : `${out.length} invitations sent`) : `${out.length === 1 ? "Invitation" : "Invitations"} queued. People shows when ${out.length === 1 ? "it goes" : "they go"} out.`);
+      const there = out.filter((m) => m.status === "joined");
+      const fresh = out.filter((m) => m.status !== "joined");
+      const sent = fresh.filter((m) => m.invite?.state === "sent").length;
+      const said = [
+        fresh.length === 0 ? "" : sent === fresh.length ? (fresh.length === 1 ? `Invitation sent to ${fresh[0]!.email}` : `${fresh.length} invitations sent`) : `${fresh.length === 1 ? "Invitation" : "Invitations"} queued. People shows when ${fresh.length === 1 ? "it goes" : "they go"} out`,
+        there.length === 0 ? "" : `Already in ${org.name}: ${there.map((m) => m.email).join(", ")}`,
+      ].filter(Boolean);
+      toast(`${said.join(". ")}.`);
       setEmails("");
       onClose();
     } catch (e) {
@@ -69,7 +75,7 @@ export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => v
             <div><label htmlFor={`invite-name-${index}`}>Name (optional)</label><input id={`invite-name-${index}`} value={details[email]?.name ?? ""} maxLength={80} onChange={(e) => customize(email, { name: e.target.value })} /></div>
             <div><label htmlFor={`invite-title-${index}`}>Title (optional)</label><input id={`invite-title-${index}`} value={details[email]?.title ?? ""} maxLength={80} onChange={(e) => customize(email, { title: e.target.value })} /></div>
             <div><label htmlFor={`invite-access-${index}`}>Access</label><select id={`invite-access-${index}`} value={details[email]?.access ?? ""} onChange={(e) => customize(email, { access: (e.target.value || undefined) as AccessLevel | undefined })}>
-              <option value="">Default ({access})</option>
+              <option value="">Default ({accessLabels[access]})</option>
               {levels.map((a) => <option key={a} value={a}>{accessLabels[a]}</option>)}
             </select></div>
           </fieldset>
