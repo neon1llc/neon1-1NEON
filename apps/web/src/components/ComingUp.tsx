@@ -140,7 +140,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
               onClick={() => setPicked(d === picked ? undefined : d)} aria-pressed={d === picked}
               aria-label={`${dayName(d)}${list.length ? `, ${list.length} ${list.length === 1 ? "thing" : "things"}` : ""}`} title={list.map((e) => `${KIND_WORD[e.kind] ?? "Item"}: ${e.title}`).join("\n") || undefined}>
               <span className="num">{Number(d.slice(8))}</span>
-              <span className="marks">{list.slice(0, 3).map((e, i) => <i key={i} className={`mark k-${e.kind}${e.mine ? " mine" : ""}${e.done ? " done" : ""}`} />)}{list.length > 3 && <b>+{list.length - 3}</b>}</span>
+              <span className="marks" aria-hidden="true">{list.slice(0, 3).map((e, i) => <i key={i} className={`mark k-${e.kind}${e.mine ? " mine" : ""}${e.done ? " done" : ""}`} />)}{list.length > 3 && <b>+{list.length - 3}</b>}</span>
             </button>
           );
         })}

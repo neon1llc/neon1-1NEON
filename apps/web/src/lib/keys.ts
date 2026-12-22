@@ -16,9 +16,52 @@ const inField = (t: EventTarget | null) => t instanceof Element && t.matches(FIE
 const visible = (el: Element) => !el.closest("[inert]") && (el as HTMLElement).offsetParent !== null;
 
 
+// A press often removes or disables the control that had focus (a busy button, a panel that closes, a button that becomes
+// a form), which drops a keyboard user at the top of the page. Focus is put back: on the same control once it can take
+// it; from a closed window or menu, on what opened it; otherwise on the first control of what still holds its place
+function keepFocus(root: HTMLElement) {
+  const trail: { el: HTMLElement; holders: HTMLElement[] }[] = [];
+  let timer = 0;
+  const off = (el: Element) => el.matches(":disabled");
+  const takes = (el: HTMLElement) => el.isConnected && !off(el) && !el.closest("[inert]") && el.getClientRects().length > 0;
+  const restore = () => {
+    const now = document.activeElement;
+    const last = trail[trail.length - 1];
+    if (!last || !root.hasAttribute("data-keys") || (now && now !== document.body)) return;
+    const { el, holders } = last;
+    // Busy: the next change to the page brings this round again
+    if (el.isConnected && off(el) && el.getClientRects().length) return;
+    if (takes(el)) return el.focus();
+    const over = holders.find((h) => h.matches("dialog, [role=dialog], [role=alertdialog], [role=menu], [popover], .menu"));
+    if (over && !takes(over)) {
+      const opener = [...trail].reverse().find((t) => !over.contains(t.el) && takes(t.el));
+      if (opener) return opener.el.focus();
+    }
+    const holder = holders.find((h) => h.isConnected && h.getClientRects().length);
+    const next = holder && holder !== document.body ? [...holder.querySelectorAll<HTMLElement>(FOCUSABLE)].find(takes) : undefined;
+    if (next) return next.focus();
+    const main = document.getElementById("main");
+    if (main) { main.tabIndex = -1; main.focus({ preventScroll: true }); }
+  };
+  const soon = () => { window.clearTimeout(timer); timer = window.setTimeout(restore, 80); };
+  addEventListener("focusin", (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLElement)) return;
+    const holders: HTMLElement[] = [];
+    for (let n = el.parentElement; n; n = n.parentElement) holders.push(n);
+    trail.push({ el, holders });
+    if (trail.length > 12) trail.shift();
+  });
+  addEventListener("focusout", soon);
+  new MutationObserver(() => { if (root.hasAttribute("data-keys") && document.activeElement === document.body) soon(); })
+    .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["disabled", "hidden", "open", "style", "class"] });
+}
+
+
 /** Installs the listeners once; main.tsx calls it at start */
 export function keyboardSemantics() {
   const root = document.documentElement;
+  keepFocus(root);
   // Arrows inside a field move the text caret, not focus, so they don't count there
   addEventListener("keydown", (e) => {
     if (MOVES.has(e.key) && !(e.key.startsWith("Arrow") && inField(e.target))) root.dataset.keys = "";

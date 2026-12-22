@@ -233,6 +233,16 @@ const mountChat = () => import(/* @vite-ignore */ CHAT)
     };
     document.addEventListener("pointerdown", dismissNeo, true);
     document.addEventListener("click", dismissNeo, true);
+    // Neither is it left open over what the keyboard has moved to (WCAG 2.4.11)
+    document.addEventListener("focusin", (event) => {
+      const el = event.target;
+      const panel = document.querySelector(".n1chat:not([hidden])");
+      if (!(el instanceof Element) || !panel || !document.documentElement.hasAttribute("data-keys") || el.closest(".n1chat, .n1chat-launch")) return;
+      requestAnimationFrame(() => {
+        const a = el.getBoundingClientRect();
+        if (panel.contains(document.elementFromPoint(a.left + a.width / 2, a.top + a.height / 2))) neo.close();
+      });
+    });
   })
   .catch(() => undefined);
 if (!LIVE) void mountChat();

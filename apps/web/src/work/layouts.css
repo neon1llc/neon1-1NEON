@@ -193,6 +193,8 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl-gh > span { position: sticky; inset-inline-start: 0; z-index: 3; padding: var(--sp-2) var(--sp-3); background: var(--panel); border-inline-end: 1px solid var(--line); }
 .wk-tl-gh small { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-tl-track { position: relative; }
+/* A bar or milestone reached by keyboard clears the sticky names and dates */
+.wk-tl-track > button:focus-visible { scroll-margin-inline-start: calc(var(--tl-title) + var(--sp-3)); scroll-margin-block-start: calc(var(--sp-5) * 4); }
 .wk-tl-bar, .wk-tl-ms { all: unset; box-sizing: border-box; position: absolute; top: calc((var(--tl-row) - var(--sp-4)) / 2); cursor: pointer; }
 .wk-tl-bar { inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); min-width: var(--sp-4); height: var(--sp-4); border-radius: var(--r-sm); }
 .wk-tl-bar::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--sp-5); translate: 0 -50%; } /* a 24px target on any pointer; the thin bar is what's drawn */
