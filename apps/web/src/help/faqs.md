@@ -51,13 +51,10 @@ A deliverable is something you're getting, with a due date and how much of its w
 ### What are labels, relations, and sub-items?
 Open an item. Labels group work, and one can sit under another. Relations say what an item blocks, what blocks it, what it relates to, or what it repeats. Sub-items are its steps. Editors change them; everyone reads them.
 
-### Can work move or be copied to another project?
-Yes. An item's menu has **Move to project**. Its sub-items go with it, and its comments and files stay with it. Its deliverable, part, and relations to work that stays behind are left off, and each project's activity says what moved. **Duplicate to project** copies an item and its sub-items into this project or another, as to do with no hours logged. The copy keeps its dates, assignee, and labels, and leaves comments, files, relations, deliverable, and part behind.
-
 ### What happens to a request?
 neon1, or your decision maker (your admins when none is named), accepts it, snoozes it to a day, marks it a duplicate, or declines it with a reason. You see the answer on the request.
 ### What can search find?
-Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more. On an open item or project it also lists actions you can run, such as assign to me or set the due date; type to narrow them.
+Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more.
 
 ### Where is a status report?
 On a project's **Overview**, under Status. It's one page you can print or download as Word: where the project stands, what was done, what's next, and what's needed from you.
@@ -192,7 +189,7 @@ Usually an estimate, and the option says which. **How this adds up** shows the w
 In **Hours**, under Execute. Each entry has its date, what it went to, and its length in quarter hours. Billed hours carry the invoice's number. On a fixed price, hours are a record, not a bill. [Watch it](/1NEON/live?play=build).
 
 ### What if the work needs more hours than the estimate?
-The high end is the most you pay for the approved work. Hours past it are listed, not billed. At 80% of the high end the Hours line and bar say so, and neon1 and your decision maker are told once. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
+The high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
 
 ### Where are invoices and payments?
 **Files** lists every issued invoice, unpaid first, with its amount and project. A project's **Invoices**, under Execute, shows what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).
@@ -236,7 +233,7 @@ One of neon1's two chat assistants. Neo answers about neon1 from its published p
 No. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Trin keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](/1NEON/privacy) has the details.
 
 ### How does AI credit work?
-Every account gets $0.75 of free credit each month, which Trin and Bright's AI tools share. When it's gone, add credit in your [Bright account](/bright/account/#credits). You pay what the AI costs plus the card or bank fee, nothing more, and unused credit never expires and is refundable. [How I work with AI](/knowledge/policies/ai-use/) has the details.
+Every account gets $0.75 of free credit each month, which Trin and Bright's AI tools share. When it's gone, Trin waits for next month's. Credit you add later costs what the AI costs plus the card or bank fee, nothing more, never expires, and is refundable. [How I work with AI](/knowledge/policies/ai-use/) has the details.
 
 ### Can I message you directly?
 Yes. Open the round Neo button at the bottom of any page and choose **neon1**. Everyone in your organization sees the conversation, with names, and **private** keeps one message between you and me. You can edit your own messages, and a reply also comes to your email. I pause chat for anyone who spams or abuses it.
