@@ -174,7 +174,7 @@ export function WorkspacePage() {
   const calOverdue = (cal.data?.overdue?.length ?? 0) + (cal.data?.entries ?? []).filter((e) => e.overdue && !e.done).length;
   const calCounts = cnt(calOverdue, week.filter((e) => e.source === "work" && e.mine).length, week.filter((e) => e.source !== "work").length);
   const waiting = ws.data?.waiting ?? [];
-  // Late work that isn't the reader's to do (a neon1 target, someone else's task): listed apart, never "all caught up"
+  // Late work the reader does not own (a neon1 target, someone else's task): listed apart, never "all caught up"
   const elsewhere = lateElsewhere(cal.data, lateCount);
   const clear = caughtUp({ loaded: Boolean(ws.data), calendarLoaded: Boolean(cal.data), waiting: n, late: Math.max(elsewhere.count, calOverdue) });
   const due = bp === "narrow" || shown < n ? { late: 0, week: 0 } : dueSummary(waiting, today);
@@ -352,9 +352,9 @@ export function WorkspacePage() {
             ))}
           </div>
         )}
-        {elsewhere.count > 0 && (small ? <p className="muted small">{elsewhere.count} late, not yours</p> : (
+        {elsewhere.count > 0 && (small ? <p className="muted small">{elsewhere.count} late in your projects</p> : (
           <div className="todo-groups late-elsewhere">
-            <h3 className="todo-when w-late">Late, not yours</h3>
+            <h3 className="todo-when w-late">Late in your projects</h3>
             {elsewhere.rows.length === 0 ? <p className="muted small">{elsewhere.count} late or blocked in your projects.</p> : (
               <ul className="todo">
                 {elsewhere.rows.slice(0, view === "M" ? 3 : 8).map((r) => (
