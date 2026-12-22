@@ -638,7 +638,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         )}
         {!editing && <PageBrief project={p} base={base} />}
         {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
-        {!editing && !isBench(p) && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
+        {!editing && !isBench(p) && !p.archived && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
         {!editing && decision && <DecisionCard d={decision} names={names} />}
         {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
       </section>
@@ -699,7 +699,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Project roles, with a fallback for people who left the organization */}
         <section className="card" id="people">
           <div className="card-head"><h2 className="card-h">People</h2>{canWrite && <Act icon={Pencil} label="Edit people" run={() => setPeopleOpen(true)} />}</div>
-          {!isBench(p) && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
+          {!isBench(p) && !p.archived && !decision && !isClosed(stagesFor(org, p), p.stageId) && !p.people.some((x) => x.role === "decision_maker") && <p className="notice small">No decision maker yet. An admin of your organization can approve options{mayName ? ", or name a decision maker under People" : ""}.</p>}
           {p.people.length === 0 ? (took.length === 0 ? <p className="muted small">No roles named yet.</p> : <>
             {/* No roles set: who has worked on it, as GitHub lists an issue's participants */}
             <div className="rows rows-people">
