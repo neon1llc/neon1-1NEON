@@ -15,6 +15,7 @@ MAP=(
   "ui:src/menufit.ts:apps/web/src/lib/menufit.ts"
   "ui:src/prefs.js:apps/web/src/lib/ui/prefs.js"
   "ui:src/pairs.js:apps/web/src/lib/ui/pairs.js"
+  "ui:src/gear.js:apps/web/src/lib/ui/gear.js"
   "ui:src/settings.js:apps/web/src/lib/ui/settings.js"
   "portal:src/frame.tsx:apps/web/src/lib/portal/frame.tsx"
   "portal:src/slot.tsx:apps/web/src/lib/portal/slot.tsx"

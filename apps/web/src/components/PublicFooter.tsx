@@ -2,7 +2,7 @@
 
 
 import { Link } from "react-router";
-import { gearSvg } from "../lib/ui/settings.js";
+import { gearSvg } from "../lib/ui/gear.js";
 import { ReportBug } from "./BugReport.tsx";
 import { OutLink } from "./OutLink.tsx";
 
