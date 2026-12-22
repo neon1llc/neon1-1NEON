@@ -1,6 +1,7 @@
 // apps/web/vite.config.ts - Vite build for the web app.
 
 
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -14,6 +15,8 @@ export default defineConfig({
   // Asset URLs and the router both live under /1NEON/ on neon1.tech
   base: "/1NEON/",
   plugins: [react()],
+  // The same bundle reads the API's request clock, which uses a Node-only store
+  resolve: { alias: { "node:async_hooks": fileURLToPath(new URL("./src/lib/async-hooks-browser.ts", import.meta.url)) } },
   // The demo engine bundles the API's routes; dev machine sign-in (apps/api/src/machine.ts) never belongs in a browser
   define: { "process.env.MACHINE_SIGNIN": JSON.stringify("") },
   // Same-origin in dev too: the API proxy keeps cookies and paths identical to production
