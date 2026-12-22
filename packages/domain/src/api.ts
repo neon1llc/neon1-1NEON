@@ -215,12 +215,14 @@ export const UpdateItemInput = z.object({
 
 // --- Work planning (work.ts): labels, relations, deliverables, parts, triage, archive, saved views ---
 
+// Labels nest one under another and carry a color
 export const CreateLabelInput = z.object({ name: z.string().trim().min(1).max(40), color: LabelColor, parentId: id.optional() });
 export const UpdateLabelInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(40).optional(), color: LabelColor.optional(), parentId: id.nullable().optional() });
 
 // `from` is `type` `to`: "a blocked_by b" is stored as "b blocks a"
 export const CreateRelationInput = z.object({ from: id, to: id, type: RelationInput });
 
+// Deliverables: what a project hands over, with a name and summary
 export const CreateDeliverableInput = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(500).default(""), dueDate: z.string().date().optional() });
 export const UpdateDeliverableInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(120).optional(), summary: z.string().max(500).optional(), dueDate: z.string().date().nullable().optional() });
 

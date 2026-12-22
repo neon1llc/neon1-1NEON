@@ -38,6 +38,7 @@ export const WHERE = {
 } as const;
 const WhereKey = z.enum(Object.keys(WHERE) as [keyof typeof WHERE, ...(keyof typeof WHERE)[]]);
 
+// Reports allowed per sender an hour, and in all a day
 export const PER_SENDER_HOURLY = 5;
 export const DAILY = 50;
 // Screenshots: at most this many per report, this many bytes each, and caps per sender and per day

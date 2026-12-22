@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { Event, Header, type Case } from "./schema.ts";
 
 
+// Case files live in the repo's docs/cases, one folder per lane
 export const CASES_DIR = resolve(import.meta.dirname, "../../../../docs/cases");
 
 // The folder each case prefix lives in

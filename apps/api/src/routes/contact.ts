@@ -13,6 +13,7 @@ import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts"
 import { alertNeon1 } from "../lib/alert.ts";
 
 
+// Where messages go, and how many are allowed per sender an hour and in all a day
 export const CONTACT_TO = "hello@neon1.tech";
 export const PER_SENDER_HOURLY = 5;
 export const DAILY = 50;

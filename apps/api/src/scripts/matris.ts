@@ -22,6 +22,7 @@ if (!process.argv.includes("--yes")) {
   process.exit(0);
 }
 
+// The dev table and file bucket, reached directly
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
 const s3 = new S3Client({ region: "us-east-1" });
 const repo = new Repo(new DynamoTable(TO.table));
@@ -50,6 +51,7 @@ if (tid) {
   console.log(`reset: ${doomed.length} rows, ${objs.Contents?.length ?? 0} files`);
 }
 
+// Write MATRIS again, keeping its IDs, then upload its files
 const m = await seedMatris(repo, { operators: OPERATORS, tenantId: tid, clientId: was?.clientId });
 for (const f of m.files) await s3.send(new PutObjectCommand({ Bucket: TO.docs, Key: f.key, Body: f.body, ContentType: f.contentType }));
 

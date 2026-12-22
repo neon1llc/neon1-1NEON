@@ -401,9 +401,11 @@ export type ViewFilter = z.infer<typeof ViewFilter>;
 export const ViewGroup = z.enum(["none", "status", "priority", "assignee", "label", "deliverable", "part", "kind", "parent"]);
 export type ViewGroup = z.infer<typeof ViewGroup>;
 
+// The field a view sorts by, and its direction
 export const ViewSort = z.object({ field: z.enum(["priority", "dueDate", "startDate", "status", "title", "updated", "created", "rank"]), dir: z.enum(["asc", "desc"]).default("asc") });
 export type ViewSort = z.infer<typeof ViewSort>;
 
+// A view is the person's own, or shared with the organization's neon1 people
 export const ViewVisibility = z.enum(["personal", "shared"]);
 export type ViewVisibility = z.infer<typeof ViewVisibility>;
 

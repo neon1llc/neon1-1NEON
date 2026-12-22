@@ -19,6 +19,7 @@ const KEEP_S = 2 * 24 * 60 * 60;
 const PREVIEW = 140;
 
 
+// A message's preview: one line, cut at PREVIEW characters
 const gist = (s: string) => { const t = s.replace(/\s+/g, " ").trim(); return t.length <= PREVIEW ? t : `${t.slice(0, PREVIEW - 1)}…`; };
 
 /** What a change produces: the chat's new summary, an optional new message, and other writes for the same transaction */

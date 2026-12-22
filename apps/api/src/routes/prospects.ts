@@ -19,6 +19,7 @@ import type { WriteOp } from "../store/types.ts";
 import { SIGNUP_PK, SIGNUP_SWITCH, signupOpen } from "./signup.ts";
 
 
+// One day in milliseconds
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 
@@ -116,6 +117,7 @@ interface PurgeJob {
   version: number;
 }
 
+// What the purge steps need from the kit
 type PurgeKit = Pick<Kit, "repo" | "d" | "cfg">;
 
 

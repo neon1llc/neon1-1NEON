@@ -26,6 +26,7 @@ const KindKey = z.enum(Object.keys(KIND) as [keyof typeof KIND, ...(keyof typeof
 // What it is about: the places the bug form names, the same ?from= values
 const WhereKey = z.enum(Object.keys(WHERE) as [keyof typeof WHERE, ...(keyof typeof WHERE)[]]);
 
+// Feedback allowed per sender an hour, and in all a day
 export const PER_SENDER_HOURLY = 5;
 export const DAILY = 50;
 

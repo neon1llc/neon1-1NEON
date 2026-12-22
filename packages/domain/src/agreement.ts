@@ -192,6 +192,7 @@ export const AGREEMENT_CHOICES = [
 export const UNCHOSEN: ChoiceValues = { caseStudies: "later", naming: "ask" };
 
 
+// The signer's answers to the agreement's two choices
 export type ChoiceValues = { caseStudies: "yes" | "later" | "no"; naming: "ask" | "yes" | "no" };
 /** A signing form's picks so far: nothing until the signer chooses */
 export type ChoicePicks = { caseStudies?: ChoiceValues["caseStudies"]; naming?: ChoiceValues["naming"] };

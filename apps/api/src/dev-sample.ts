@@ -28,6 +28,7 @@ const at = process.argv.indexOf("--operator");
 const operator = (at > 0 ? process.argv[at + 1] : "pradeep@neon1.tech")?.trim().toLowerCase();
 if (!operator?.endsWith("@neon1.tech")) throw new Error("dev-sample: --operator must be a neon1.tech address");
 
+// The dev table, reached directly
 const client = new DynamoDBClient({ region: "us-east-1" });
 const db = DynamoDBDocumentClient.from(client);
 

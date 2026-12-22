@@ -5,6 +5,7 @@
 export interface ClockStore { getStore(): number | undefined; run<R>(ahead: number, f: () => R): R }
 
 
+// The clock store this process uses, if any
 let store: ClockStore | undefined;
 
 

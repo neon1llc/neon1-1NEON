@@ -75,6 +75,7 @@ export function clockMiddleware(k: Pick<Kit, "repo">) {
 }
 
 
+// Test clock routes: read and move a test organization's clock
 export function clockRoutes(app: App, k: Kit) {
   // Only a machine session, only in a test organization, and only someone who may run it (neon1, or an admin there)
   const allowed = async (c: Context<Env>) => {

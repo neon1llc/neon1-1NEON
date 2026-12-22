@@ -20,6 +20,7 @@ import type { Tenant } from "@1neon/domain";
 import { outlineEmail } from "../routes/nudges.ts";
 import { dormantEmail } from "../routes/suspensions.ts";
 
+// One rendered mail, named for its file, with the sender it goes out as
 export interface Sample { name: string; as: SenderKind; subject: string; text: string; html: string; replyTo?: string; attachments?: Attachment[] }
 
 // A 1x1 PNG, enough for the bug report's inline screenshot

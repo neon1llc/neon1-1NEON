@@ -10,6 +10,7 @@ import { factMail, subjectOf } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
 
 
+// One day in milliseconds
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Days after the last change that each tip email goes, in order; none after the last */

@@ -82,6 +82,7 @@ export interface ServiceStatus {
 
 // --- Bulk actions -------------------------------------------------------------
 
+// One action on up to 200 organizations at once
 export const BulkAction = z.enum(["tag", "untag", "suspend", "off", "open"]);
 export type BulkAction = z.infer<typeof BulkAction>;
 export const BulkInput = z.object({
@@ -136,6 +137,7 @@ export interface Timer { id: string; group: "Free accounts" | "Clients" | "Decis
 // A list of day counts in words: "3, 7, and 14 days"
 const days = (xs: readonly number[], unit = "days") => `${xs.length > 2 ? `${xs.slice(0, -1).join(", ")}, and ${xs.at(-1)}` : xs.join(" and ")} ${unit}`;
 
+// Settings' timer list; keep each value in step with where it is stated
 export const TIMERS: Timer[] = [
   { id: "free-checkins", group: "Free accounts", label: "Check-in emails after the last change", value: days(PROSPECT_NUDGE_DAYS), stated: "Privacy policy" },
   { id: "free-final", group: "Free accounts", label: "Final notice after the last change", value: `${PROSPECT_FINAL_DAYS} days`, stated: "Privacy policy" },

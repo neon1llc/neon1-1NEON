@@ -190,6 +190,7 @@ export function noticeSender(o: Pick<NoticeOpts, "trial" | "operator" | "importa
 // Events whose time is the record, so their mail keeps a When row: decisions, agreements, and signatures
 const RECORDED = new Set(["decision.approved", "decision.changed", "agreement.signed", "agreement.choices", "change.agreed", "purchase.agreed", "handoff.accepted"]);
 
+// Dates as the billing summaries write them, short or long month
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DATE = /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.? (\d{1,2}), (\d{4})\b/;
 // "Dec 4, 2026" and "December 4, 2026" both read as the long form

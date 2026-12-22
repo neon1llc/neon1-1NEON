@@ -13,6 +13,7 @@ import { alertNeon1 } from "../lib/alert.ts";
 import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
 
+// Each organization's reminder state lives in this one row
 const ROW = "REMIND#decisions";
 // A decision already older than this when first seen starts its clock now, with no first email
 const FRESH_MS = 24 * 60 * 60 * 1000;
@@ -44,6 +45,7 @@ async function waitingIn(repo: Kit["repo"], t: Tenant, today: string): Promise<W
 /** Asked of the first admin while a project has no decision maker */
 export const NAME_ONE = "No decision maker is named yet. Name one on the project, or decide yourself.";
 
+// An option as an issued revision froze it
 type Option = ProposalFields["snapshot"]["options"][number];
 
 /** What an issued revision changed in the options, against the one before it */

@@ -7,6 +7,7 @@
 // the inline look is already readable.
 import { MARK, esc } from "../mail.ts";
 
+// Mail colors: brand green, panel paper, ink, muted text and rule lines
 const BRAND = "#035704", PAPER = "#F2F4F2", INK = "#12241A", MUTED = "#56665c", LINE = "rgba(18,36,26,.14)";
 // LINE over PAPER, as a solid color for the empty segments of a progress bar
 const TRACK = "#D3D7D4";
@@ -127,6 +128,7 @@ const dot = (v: string) => {
   return d ? `<span class="${d[0]}" style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${d[1]};margin-right:7px;vertical-align:middle;font-size:0;line-height:0"></span>` : "";
 };
 
+// A figure set off from what follows by a rule above it
 const RULED = `border-top:1px solid ${LINE};margin:0 0 20px`;
 // A ruled figure that runs straight into the facts shares its last rule with their first
 const JOINED = `border-top:1px solid ${LINE};margin:0`;

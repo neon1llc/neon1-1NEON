@@ -17,6 +17,7 @@ import type { WriteOp } from "../store/types.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 
 
+// One day in milliseconds
 const DAY_MS = 24 * 60 * 60 * 1000;
 // Recommission requests live under one key, so super's list is one read
 const REQ_PK = "RECOMMISSION";

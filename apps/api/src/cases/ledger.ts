@@ -17,6 +17,7 @@ type LedgerInvoice = {
   hours?: { described: number; logged: number };
 };
 
+// A time entry and the project it's for
 type LedgerTime = { project?: string; fields: Time };
 
 // Case references name returned records rather than their generated IDs.

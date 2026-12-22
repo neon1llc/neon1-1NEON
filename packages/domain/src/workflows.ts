@@ -55,6 +55,7 @@ const full: Workflow = {
 /** The workflows issued with 1NEON. They can be read and copied, never changed */
 export const BUILT_IN_WORKFLOWS: readonly Workflow[] = [core, { id: ESTABLISHED, name: "Established", stages: DEFAULT_STAGES }, full];
 
+// Built-in workflows can't be changed
 export const isBuiltIn = (id: string) => BUILT_IN_WORKFLOWS.some((w) => w.id === id);
 
 /** The scheme every organization starts with: Established for everything */

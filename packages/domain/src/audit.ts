@@ -98,6 +98,7 @@ export const AuditAction = z.enum([
 ]);
 export type AuditAction = z.infer<typeof AuditAction>;
 
+// Each action's tier, whether the changes feed shows it, and its plain name
 export const AUDIT_CATALOG = [
   { name: "accept", tier: "audit", feed: true, meaning: "Accept" },
   { name: "access.suspended", tier: "audit", feed: true, meaning: "Access Suspended" },
