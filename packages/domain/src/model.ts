@@ -285,10 +285,7 @@ export function themeOf(stored: unknown): Theme {
 }
 
 
-/** The menu as it reads today: only a saved "mini" keeps the slim menu showing */
-export function menuOf(stored: unknown): "default" | "mini" {
-  return stored === "mini" ? "mini" : "default";
-}
+export { menuOf } from "./plain.ts";
 
 
 /** A person, across organizations. Operator and strong sign-in come from sign-in, never from a form */
@@ -523,11 +520,7 @@ export const KIND_LAYER: Record<ItemKind, Layer> = {
 };
 
 
-/**
- * Kinds that are records, not work to finish: decisions, updates, proposal revisions, constraints,
- * invoices, payments, and hours. They never count toward progress, open work, or what's overdue
- */
-export const RECORD_KINDS: ReadonlySet<string> = new Set<ItemKind>(["decision", "update", "proposal", "constraint", "invoice", "payment", "time"]);
+export { RECORD_KINDS } from "./plain.ts";
 
 
 /** Statuses a person may set on each kind; "approved" comes only from the approve route */
@@ -549,8 +542,7 @@ export const STATUSES: Partial<Record<ItemKind, readonly string[]>> = {
 export const WORK_STATUSES = ["backlog", "open", "doing", "blocked", "done", "cancelled"] as const;
 
 
-/** Has this status ended the work, finished or dropped? Cancelled work is never open or overdue */
-export const isFinished = (status: string) => status === "done" || status === "cancelled";
+export { isFinished } from "./plain.ts";
 
 
 /** May a person set `status` on an item of `kind`? */

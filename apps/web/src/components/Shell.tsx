@@ -7,7 +7,11 @@ import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useL
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
-import { type Action, actionOn, allowed, isOwnOrg, mayNameDecider, menuOf, PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain";
+// Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
+import type { Action } from "@1neon/domain";
+import { actionOn, allowed, isOwnOrg, mayNameDecider } from "@1neon/domain/src/access.ts";
+import { menuOf } from "@1neon/domain/src/plain.ts";
+import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
 import { passkeyAssertion } from "../lib/passkey.ts";

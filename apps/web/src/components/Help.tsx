@@ -2,7 +2,9 @@
 // sheet on every page, and the short spotlight tours both start. Tours use driver.js (MIT).
 
 
-import { nameProblem, type User } from "@1neon/domain";
+// Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
+import type { User } from "@1neon/domain";
+import { nameProblem } from "@1neon/domain/src/forms.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import type { Driver, DriveStep } from "driver.js";
 import "driver.js/dist/driver.css";

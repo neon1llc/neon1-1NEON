@@ -4,7 +4,9 @@
 // only say so and offer the way back.
 
 
-import { suspendText, type Suspension, type SuspendWhy } from "@1neon/domain";
+// Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
+import type { Suspension, SuspendWhy } from "@1neon/domain";
+import { suspendText } from "@1neon/domain/src/suspend-text.ts";
 import { ShieldCheck, RotateCcw } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";

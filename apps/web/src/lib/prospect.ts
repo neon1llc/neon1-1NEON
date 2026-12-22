@@ -3,7 +3,9 @@
 // words for it. The rules themselves live in packages/domain/src/prospect.ts, shared with the API.
 
 
-import { isProspect, isSuspended, PROSPECT_LIMITS, type Tenant } from "@1neon/domain";
+// Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
+import type { Tenant } from "@1neon/domain";
+import { isProspect, isSuspended, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 
 
 /** The same link neon1.tech uses for "Book a call" */

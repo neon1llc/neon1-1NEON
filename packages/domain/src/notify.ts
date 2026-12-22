@@ -2,7 +2,8 @@
 // group has an importance and default email and text choices that people can change in their profile.
 
 
-import { z } from "zod";
+// A person's choices per group are the schema in notify-prefs.ts, kept apart so the web app's first download needs no Zod
+import type { NotifyPrefs } from "./notify-prefs.ts";
 
 
 /** How much a notification matters: critical ones email by default, info ones never light the bell */
@@ -87,9 +88,6 @@ export function groupOf(action: string): NotifyGroup {
 }
 
 
-/** A person's choices per group; missing groups use the group's defaults */
-export const NotifyPrefs = z.record(z.string().max(24), z.object({ email: z.boolean(), sms: z.boolean() }));
-export type NotifyPrefs = z.infer<typeof NotifyPrefs>;
 
 
 /** Should this person get an email (or a text) for this action? */

@@ -8,7 +8,10 @@ import { BellIcon, CheckCheck, Receipt } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
-import { DEFAULT_TIME_ZONE, NOTIFY_GROUPS, todayIn, type AuditEvent, type Layer, type Level } from "@1neon/domain";
+// Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
+import type { AuditEvent, Layer, Level } from "@1neon/domain";
+import { NOTIFY_GROUPS } from "@1neon/domain/src/notify.ts";
+import { DEFAULT_TIME_ZONE, todayIn } from "@1neon/domain/src/timing.ts";
 import { api } from "../lib/api.ts";
 import { read } from "../lib/reads.ts";
 import { gate, Stale } from "./Reads.tsx";

@@ -2,7 +2,10 @@
 // layer badges, toasts, the are-you-sure dialog, conflict dialog.
 
 
-import { LAYER_LETTER, LAYER_NAMES, RECORD_KINDS, isFinished, type Health as HealthT, type Layer } from "@1neon/domain";
+// Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
+import type { Health as HealthT, Layer } from "@1neon/domain";
+import { LAYER_LETTER, LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
+import { isFinished, RECORD_KINDS } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { firstControl, needsInitialFocus } from "../lib/dialogfocus.ts";
 import "../lib/page-index-a11y.ts";

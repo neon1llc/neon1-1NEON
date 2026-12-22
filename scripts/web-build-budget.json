@@ -1,6 +1,6 @@
 {
   "allowancePercent": 10,
-  "entryBytes": 658757,
+  "entryBytes": 513139,
   "baselineBytes": {
     "user": 1173,
     "ScrollX": 225,
@@ -28,7 +28,7 @@
     "Contact": 4813,
     "contact": 9663,
     "DocTools": 8982,
-    "Documents": 4939,
+    "Documents": 6151,
     "engine": 528097,
     "Example": 18028,
     "Faqs": 35763,
@@ -79,19 +79,12 @@
     "Neo": 26898,
     "PublicTalk": 1538,
     "SignUp": 10982,
-    "agreement": 12558,
-    "api": 19431,
-    "archive": 632,
-    "billing": 12011,
-    "chat": 5226,
-    "clients": 3937,
-    "decisions": 1954,
-    "lifecycle": 3006,
     "outline": 2255,
     "pairings": 10480,
-    "proposal": 3552,
-    "requests": 232,
-    "workflows": 2607
+    "workflows": 2607,
+    "invoiceWords": 189,
+    "plain": 29353,
+    "schemas": 185027
   },
   "notes": {
     "dev 2026-12-21 lighter entry": "The entry fell from 944,676 to 786,913 bytes: driver.js loads with the first tour, search (Palette and cmdk) when first opened, and file upload, the Word helpers, and Home's new-account cards with the pages that use them. entryBytes caps the one script every visit downloads; index also counts the editor's libraries.",
@@ -116,6 +109,7 @@
     "dev 2026-12-21 visit counting": "Legal grew by the cookie notice and privacy policy text for opt-in visit counting on neon1.tech.",
     "dev 2026-12-21 invoice discussion": "Invoice adds the existing-authorized comment list, composer, deletion confirmation, and secret warning (+2,211 raw bytes). Rollup extracts the shared secret detector into a 434-byte group. The total build remains below its existing cap.",
     "dev 2026-12-22 lighter entry": "The entry fell from 788,188 to 742,725 bytes (gzip 248 KB to 235 KB): sign-up, the signed-in Neo panel, the public chat launcher (with Talk and Trin), and \"Confirm it's you\" load when first needed. Confirm, Neo, PublicTalk, and SignUp are those chunks. engine's baseline takes the 528,097 bytes dev already built (it had passed its cap with the approver-limit work).",
-    "dev 2026-12-22 domain tree-shaking": "@1neon/domain declares \"sideEffects\": false and the web build treats z.* calls as pure, so Rollup drops domain modules and schemas a chunk never uses. The entry fell from 742,725 to 658,757 bytes (gzip 235 KB to 209 KB). The domain modules the lazy pages share (agreement, api, archive, billing, chat, clients, decisions, lifecycle, outline, pairings, proposal, requests, workflows) are now chunks of their own; BoardLayout and SheetLayout take a few hundred bytes of shared helpers Rollup placed there."
+    "dev 2026-12-22 domain tree-shaking": "@1neon/domain declares \"sideEffects\": false and the web build treats z.* calls as pure, so Rollup drops domain modules and schemas a chunk never uses. The entry fell from 742,725 to 658,757 bytes (gzip 235 KB to 209 KB). The domain modules the lazy pages share (agreement, api, archive, billing, chat, clients, decisions, lifecycle, outline, pairings, proposal, requests, workflows) are now chunks of their own; BoardLayout and SheetLayout take a few hundred bytes of shared helpers Rollup placed there.",
+    "dev 2026-12-22 schemas chunk": "Zod and the domain modules that declare schemas are one chunk, schemas (185,027), that the first page needing them brings in; the schema-free values the entry reads (access, defaults, forms, notify, plain, prospect, suspend-text, timing) are the plain chunk (29,353), preloaded with the entry. The entry imports them by subpath (@1neon/domain/src/...), not the package barrel, which would tie it to every schema. Entry 658,757 -> 513139 bytes (gzip 209 KB -> 165 KB, 176 KB with plain). Documents and invoiceWords moved with other work on dev. The per-module domain groups from earlier today (agreement, api, archive, billing, chat, clients, decisions, lifecycle, proposal, requests) are now inside schemas."
   }
 }
