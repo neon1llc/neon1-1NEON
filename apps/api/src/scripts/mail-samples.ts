@@ -67,6 +67,10 @@ export function samples(): Sample[] {
   add("1neon-client-update", "portal", noticeEmail({ ...client, action: "project.updated", summary: "FLOW-1: updated the project", ...project, important: false, changes: ["health At risk → On track", "next step Review the export → Send the sample file"] }));
   add("1neon-client-decision", "portal", noticeEmail({ ...client, by: "You", action: "decision.approved", summary: 'FLOW-1: approved A1 "Nightly stock sync" (version 2), signed by Tomas Greer', ...project, important: true }));
 
+  // Written notices under the agreement, which email whatever the preferences say
+  add("1neon-billing-pay-notice", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "project.pay_notice", summary: "FLOW-1: Pay the overdue undisputed amount. If it stays unpaid, the affected work may pause from December 16, 2026", ...project, important: true }));
+  add("1neon-client-end-notice", "portal", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "project.end_notice", summary: "FLOW-1: this project may end on or after January 6, 2027 unless the delay is resolved: the sample file and the SKU list", ...project, important: true }));
+
   // 1NEON Billing: invoices and payments
   add("1neon-billing-invoice", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", byEmail: "pradeep@neon1.tech", action: "invoice.issued", summary: "FLOW-1: issued INV-0007 for $1,200.00, due December 4, 2026", ...project, important: true, button: "See the invoice" }));
   add("1neon-billing-overdue", "billing", noticeEmail({ ...client, by: "Pradeep Tathineni", action: "invoice.reminded", summary: "FLOW-1: INV-0007 was due December 4, 2026, and $1,200.00 is still owed. Pay it from the invoice, or tell me which part you dispute", ...project, important: true, button: "See the invoice" }));

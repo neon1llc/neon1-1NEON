@@ -82,7 +82,7 @@ export function contractRoutes(app: App, k: Kit) {
     // Handed over again (after fixes): the first delivery date stands, since the defect period runs from it
     const handover = p.handover ? { ...p.handover, note: `${p.handover.note} ${input.note}`.trim().slice(0, 1000) } : event(c, input.note);
     const next = await save(c, p, input.version, { handover }, "project.handed_over",
-      `handed over${p.handover ? " again" : ""}: ${input.note.replace(/[.!?]$/, "")}. Please review it by ${due}.`,
+      `handed over${p.handover ? " again" : ""}: ${input.note.replace(/[.!?]$/, "")}. Review it by ${due}.`,
       draft ? [repo.itemOp(draft, { create: true })] : []);
     return c.json(next);
   });
@@ -117,7 +117,7 @@ export function contractRoutes(app: App, k: Kit) {
     if (s.payNotice) fail(409, "already_noticed", "Notice to pay is already sent.");
     const from = dateLabelOf(plusBusinessDays(today, PAY_NOTICE_BUSINESS_DAYS));
     return c.json(await save(c, p, input.version, { payNotice: { ...event(c, input.note), invoices: s.overdue } }, "project.pay_notice",
-      `please pay the overdue undisputed amount. If it stays unpaid, the affected work may pause from ${from}${input.note ? `. ${input.note}` : ""}`));
+      `Pay the overdue undisputed amount. If it stays unpaid, the affected work may pause from ${from}${input.note ? `. ${input.note}` : ""}`));
   });
 
   /** Written notice of an intended ending for a delay, at least 14 days ahead */

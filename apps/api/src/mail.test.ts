@@ -102,6 +102,14 @@ describe("notice emails", () => {
     expect(m.subject).not.toContain("plan.pdf");
   });
 
+  it("titles the written notices to pay and of an ending, not 'Update'", async () => {
+    const { noticeEmail } = await import("./emails.ts");
+    const pay = noticeEmail({ ...base, trial: false, orgName: "Harborline", action: "project.pay_notice", summary: "FLOW-1: Pay the overdue undisputed amount. If it stays unpaid, the affected work may pause from December 16, 2026", projectKey: "FLOW-1", projectUrl: "https://x/p/FLOW-1" });
+    expect(pay.subject).toBe("Notice to pay: FLOW-1 · Harborline");
+    const end = noticeEmail({ ...base, trial: false, orgName: "Harborline", action: "project.end_notice", summary: "FLOW-1: this project may end on or after January 6, 2027 unless the delay is resolved: the sample file", projectKey: "FLOW-1", projectUrl: "https://x/p/FLOW-1" });
+    expect(end.subject).toBe("Notice of ending: FLOW-1 · Harborline");
+  });
+
   it("puts the project and organization under the headline, not in rows", async () => {
     const { noticeEmail } = await import("./emails.ts");
     const m = noticeEmail({ ...base, trial: false, orgName: "Harborline", action: "task.created", summary: 'FLOW-1: added task "Map the stock export"', projectKey: "FLOW-1", projectUrl: "https://x/p/FLOW-1" });

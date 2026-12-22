@@ -76,7 +76,7 @@ describe("handover, review, and acceptance", () => {
     expect(st).toMatchObject({ acceptance: "pending", reviewLate: false });
     expect(st.reviewDue > todayIn()).toBe(true);
     const audit = (await repo.listAudit(s.acme.id)).find((e) => e.action === "project.handed_over")!;
-    expect(audit.summary).toMatch(/Please review it by/);
+    expect(audit.summary).toMatch(/\. Review it by/);
     // Weeks of silence later, it still isn't accepted, and the review is only late
     expect(contractStates(p, items, "2099-01-01")).toMatchObject({ acceptance: "pending", reviewLate: true });
   });
