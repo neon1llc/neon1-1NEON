@@ -108,8 +108,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/projects` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/t/:tid/projects` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | DELETE | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | version, confirm | project.trashed |
-| GET | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | - | project.opened_sensitive, project.updated, project.decider_changed |
-| PATCH | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | none detected | project.updated, project.decider_changed |
+| GET | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | - | project.opened_sensitive, project.updated, project.limit_changed, project.decider_changed |
+| PATCH | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | none detected | project.updated, project.limit_changed, project.decider_changed |
 | GET | `/t/:tid/projects/:pid/contract` | Signed-in tenant member (route permission applies) | - | none detected |
 | GET | `/t/:tid/projects/:pid/deliverables` | Signed-in tenant member (route permission applies) | - | deliverable.created, deliverable.updated, deliverable.deleted, part.created |
 | POST | `/t/:tid/projects/:pid/deliverables` | Signed-in tenant member (route permission applies) | none detected | deliverable.created, deliverable.updated, deliverable.deleted, part.created, part.updated |
@@ -118,7 +118,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/edits` | Signed-in tenant member (route permission applies) | recordId | project.moved |
 | DELETE | `/t/:tid/projects/:pid/edits/:recordId` | Signed-in tenant member (route permission applies) | none detected | project.moved |
 | POST | `/t/:tid/projects/:pid/end` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
-| POST | `/t/:tid/projects/:pid/end-notice` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed |
+| POST | `/t/:tid/projects/:pid/end-notice` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/handover` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/handover/accept` | Signed-in tenant member (route permission applies) | recordId | handoff.accepted |
 | POST | `/t/:tid/projects/:pid/invoices` | Signed-in tenant member (route permission applies) | none detected | invoice.drafted |
