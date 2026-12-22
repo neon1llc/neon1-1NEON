@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { askBlocker, fileLimitsLine, limitedProspect, prospectEverywhere, prospectState, stateLabel } from "./prospect.ts";
-import { elapsedSince, signUpBody, signUpProblems, signUpReady } from "./signup.ts";
+import { elapsedSince, signUpBody, signUpGaps, signUpProblems, signUpReady } from "./signup.ts";
 import { widgetOptions } from "./turnstile.ts";
 
 
@@ -102,5 +102,16 @@ describe("why Request assessment is off", () => {
 describe("a free account's file limits", () => {
   it("states the numbers the API refuses at", () => {
     expect(fileLimitsLine()).toBe("Up to 10 files, 25 MB each and 50 MB in all.");
+  });
+});
+
+
+describe("signUpGaps", () => {
+  const empty = { email: "", name: "", kind: "", org: "", link: "", terms: false };
+  it("names every empty required field, in form order", () => {
+    expect(Object.keys(signUpGaps(empty))).toEqual(["email", "name", "kind", "terms"]);
+  });
+  it("keeps the typed-value message and adds what is still empty", () => {
+    expect(Object.keys(signUpGaps({ ...empty, email: "nope", kind: "small" }))).toEqual(["email", "name", "org", "terms"]);
   });
 });

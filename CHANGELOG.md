@@ -103,6 +103,8 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Create account can always be pressed: what's missing is said beside each field, and the first one gets focus.
+- On Home, the View button's arrow follows the word, so it no longer reads as Back.
 - On phones every project view shows its name.
 - New project has a labeled box for the name and summary, and says so when the name is blank.
 - A project's Next step says in plain words what neon1 is doing; a free account is pointed to the assessment request.

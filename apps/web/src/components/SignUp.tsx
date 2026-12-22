@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { DESCRIBES, FOUND_VIA, OUTSIDE_US, US_STATES } from "@1neon/domain";
 import { Link } from "react-router";
 import { api, HttpError, Unconfirmed } from "../lib/api.ts";
-import { elapsedSince, needsOrg, orgRequired, signUpBody, signUpProblems, signUpReady, type SignUpInfo } from "../lib/signup.ts";
+import { elapsedSince, needsOrg, orgRequired, signUpBody, signUpGaps, signUpProblems, signUpReady, type SignUpInfo } from "../lib/signup.ts";
 import { loadTurnstile, widgetOptions } from "../lib/turnstile.ts";
 import { OutLink } from "./OutLink.tsx";
 import type { Step } from "./Shell.tsx";
@@ -133,7 +133,15 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, token]);
   const submit = () => {
-    if (!ready || busy || waiting) return;
+    if (busy || waiting) return;
+    // Too early: say what's missing beside each field and go to the first
+    if (!ready) {
+      const gaps = signUpGaps(fields);
+      setFieldErrs(gaps);
+      const first = Object.keys(gaps)[0];
+      if (first) document.getElementById(`su-${first === "place" ? "city" : first}`)?.focus();
+      return;
+    }
     if (siteKey && !token) setWaiting(true);
     else void send(token);
   };
@@ -149,7 +157,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
     );
   }
   return (
-    <form className="stack signup-form" name="signup" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="stack signup-form" name="signup" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {error && <p className="notice full su-error" role="alert">{error}</p>}
       {/* Two columns on a wide screen (styles: "Sign-up, wide"): what's needed, marked with a green
           asterisk, on the left; what's optional on the right, past a faint line. One column on a phone */}
@@ -221,12 +229,13 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
       </div>
       {/* The portal's terms, opened in a new tab so what's typed here stays */}
       <label className="remember agree su-terms">
-        <input type="checkbox" required checked={terms} onChange={(e) => setTerms(e.target.checked)} />
+        <input id="su-terms" type="checkbox" required checked={terms} onChange={(e) => edit("terms", setTerms)(e.target.checked)} {...invalid("terms", problem("terms"))} />
         <span>I agree to the <Link to="/terms" target="_blank" rel="noopener">terms of use</Link></span>
       </label>
+      {problem("terms") && <p className="fine field-error full" id="su-terms-error" role="status">{problem("terms")}</p>}
       {/* Turnstile draws here only if Cloudflare needs the person to do something */}
       <div ref={box} className="check full su-end1" />
-      <button className="btn btn-primary full su-end2" type="submit" disabled={!ready || busy || waiting}>{busy || waiting ? "One moment…" : "Create account"}</button>
+      <button className="btn btn-primary full su-end2" type="submit" disabled={busy || waiting}>{busy || waiting ? "One moment…" : "Create account"}</button>
       {/* The link moves to the next line as a whole when the line runs out (styles: .whole) */}
       <p className="fine next-hint full su-end3">You'll get a code by email to finish. No password. <OutLink className="whole" href="/knowledge/guides/free-accounts/">How accounts work</OutLink></p>
       <p className="fine full su-end4"><button className="linkish" type="button" onClick={onBack}>Back to sign-in</button></p>

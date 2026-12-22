@@ -40,8 +40,8 @@ export const orgRequired = (kind: string) => needsOrg(kind) && kind !== "other";
 /**
  * What the form can tell before sending, field by field: the same rules the API runs first (forms.ts),
  * so most problems show beside their field at once. The API's outside checks (a mail domain, a website
- * that answers, a real place) come back the same way after sending. Empty fields that are required are
- * left to the button, which stays off until they're filled; this only speaks about what was typed
+ * that answers, a real place) come back the same way after sending. This only speaks about what was
+ * typed; signUpGaps adds the empty required fields on send
  */
 export function signUpProblems(f: SignUpFields): Record<string, string> {
   const out: Record<string, string> = {};
@@ -58,6 +58,24 @@ export function signUpProblems(f: SignUpFields): Record<string, string> {
   const foundOther = f.found === "other" ? textProblem(f.foundOther ?? "", "where you found neon1") : undefined;
   if (foundOther) out.foundOther = foundOther;
   return out;
+}
+
+
+/** What to show when the form is sent too early: each empty required field, plus signUpProblems.
+ * Keys follow the form's order, so the first one is where focus goes */
+export function signUpGaps(f: SignUpFields): Record<string, string> {
+  const need: [string, boolean, string][] = [
+    ["email", !f.email.trim(), "Enter your email address."],
+    ["name", !f.name.trim(), "Enter your name."],
+    ["kind", !f.kind, "Choose what describes you."],
+    ["kindOther", f.kind === "other" && !f.kindOther?.trim(), "Say what describes you."],
+    ["org", orgRequired(f.kind) && !f.org.trim(), "Enter your organization's name."],
+    ["foundOther", f.found === "other" && !f.foundOther?.trim(), "Say where you found neon1."],
+    ["terms", !f.terms, "Agree to the terms of use."],
+  ];
+  const all: Record<string, string> = { ...Object.fromEntries(need.filter(([, empty]) => empty).map(([k, , words]) => [k, words])), ...signUpProblems(f) };
+  const order = ["email", "name", "kind", "kindOther", "org", "link", "place", "found", "foundOther", "terms"];
+  return Object.fromEntries(order.filter((k) => all[k]).map((k) => [k, all[k]!]));
 }
 
 
