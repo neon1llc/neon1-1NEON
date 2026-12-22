@@ -235,6 +235,8 @@ export const Tenant = z.object({
   // A test organization for neon1's own checks: left out of All clients, the Prospects page, neon1's notices
   // and requests (marked [TEST]), the tip and quiet-prospect emails, and the quiet-prospect deletion
   test: z.boolean().optional(),
+  // A test organization made by a machine session is archived after this time, so replays don't pile up
+  testUntil: z.string().optional(),
   // Suspended as a whole: every member but super reads only (suspension.ts)
   suspended: Suspension.optional(),
   // Turned off as a whole: nobody but super opens it (docs/clients.md)

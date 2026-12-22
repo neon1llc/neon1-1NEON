@@ -132,3 +132,21 @@ describe("Reset", () => {
     expect((await repo.listAudit(t.id, 50)).some((e) => e.action === "org.reset")).toBe(true);
   });
 });
+
+
+describe("test organizations past their time", () => {
+  it("archives a machine-made test organization once its time is up, and leaves the rest alone", async () => {
+    const { sweepTestOrgs, TEST_ORG_DAYS } = await import("./routes/archive.ts");
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, test: true, testUntil: new Date(Date.now() + DAY).toISOString(), version: t.version + 1 }, t.version);
+    // Not yet due, and a real organization or a test one with no time set never is
+    expect(await sweepTestOrgs(kit())).toEqual({ archived: 0 });
+    expect(await sweepTestOrgs(kit(), { at: new Date(Date.now() + 2 * DAY) })).toEqual({ archived: 1 });
+    const after = (await repo.getTenant(s.acme.id))!;
+    expect(after.status).toBe("archived");
+    expect(Date.parse(after.archive!.purgeOn) - Date.now()).toBeGreaterThan((TEST_ORG_DAYS - 1) * DAY);
+    expect((await repo.listTenants()).filter((x) => x.status === "archived")).toHaveLength(1);
+    // Already archived: a second pass does nothing
+    expect(await sweepTestOrgs(kit(), { at: new Date(Date.now() + 2 * DAY) })).toEqual({ archived: 0 });
+  });
+});

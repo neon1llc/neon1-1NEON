@@ -6,6 +6,8 @@ import { checkFace } from "../lib/vet.ts";
 import { CreateTenantInput, DEFAULT_STAGES, can, formatClientId, isOwnOrg, isProspect, newId, slugify, type Tenant, flowOf, placeIn } from "@1neon/domain";
 import { body, check, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { replayExempt } from "../replay.ts";
+import { testUntilFrom } from "./archive.ts";
 import { ConflictError } from "../store/types.ts";
 
 
@@ -29,6 +31,7 @@ export function orgRoutes(app: App, k: Kit) {
       clientId: formatClientId(n),
       name: input.name,
       ...(input.test ? { test: true, tags: ["test"] } : {}),
+      ...(input.test && await replayExempt(k, c, { test: true }) ? { testUntil: testUntilFrom(t) } : {}),
       ...(input.place ? { place: input.place } : {}),
       ...(input.link ? { link: input.link } : {}),
       status: "active",

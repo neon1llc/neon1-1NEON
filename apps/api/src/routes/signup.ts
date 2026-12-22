@@ -7,6 +7,7 @@
 
 
 import { cleanName, orgNameProblem, DEFAULT_STAGES, DESCRIBES, DESCRIBES_KEYS, FOUND_KEYS, FOUND_VIA, PORTAL_TERMS_EDITION, PublicFace, describesLabel, foundLabel, formatProspectId, MIN_TEXT, newId, slugify, type Member, type Tenant, type User } from "@1neon/domain";
+import { testUntilFrom } from "./archive.ts";
 import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textProblem, type FieldProblems } from "../lib/vet.ts";
 import type { Vetting } from "../vetting/types.ts";
 import type { Context } from "hono";
@@ -234,7 +235,7 @@ export async function claimSignup(k: Pick<Kit, "repo" | "cfg">, email: string): 
     ...(pending.place ? { place: String(pending.place).slice(0, 80) } : {}),
     ...(pending.link ? { link: String(pending.link).slice(0, 200) } : {}),
     status: "active",
-    ...(pending.test === true ? { test: true } : {}),
+    ...(pending.test === true ? { test: true, testUntil: testUntilFrom(ts) } : {}),
     stages: DEFAULT_STAGES,
     prospect: { since: ts, terms: String(pending.terms ?? PORTAL_TERMS_EDITION).slice(0, 20), from: pending.from ? String(pending.from).slice(0, 64) : undefined, ...prospectAnswers(pending) },
     version: 1,

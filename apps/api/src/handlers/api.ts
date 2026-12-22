@@ -11,7 +11,7 @@ import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
-import { sweepArchives } from "../routes/archive.ts";
+import { sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
 import { sweepDormant } from "../routes/suspensions.ts";
 import { liftDue } from "../routes/clients.ts";
 import { sweepOutlineNudges } from "../routes/nudges.ts";
@@ -238,6 +238,8 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     // Free-account deletions under way go on every minute until each is done and checked
     // Archives whose days are up: a deleted organization starts its purge, a reset's copy goes (routes/archive.ts)
     const archives = Date.now() < end - 1_000 ? await beforeDeadline(sweepArchives({ repo, d: deps, cfg }, { deadline: end - 600 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
+    // Machine-made test organizations past their time are archived, once an hour
+    const testOrgs = new Date().getUTCMinutes() === 7 && Date.now() < end - 1_000 ? await beforeDeadline(sweepTestOrgs({ repo, d: deps, cfg }, { deadline: end - 600 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     const purges = Date.now() < end - 1_000 ? await beforeDeadline(finishPurges({ repo, d: deps, cfg }, { deadline: end - 500 }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // One line per pass in CloudWatch's embedded metric format: counts and queue age only, never
     // addresses or bodies. Written to stdout directly, because the JSON log wrapper would hide the
@@ -250,8 +252,8 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     const workdue = Date.now() < end - 1_000 ? await beforeDeadline(sweepWorkDue({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
     const autopay = Date.now() < end - 1_000 ? await beforeDeadline(sweepAutopay({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
-    process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue, workdue, autopay })}\n`);
-    return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, purges, reminders, overdue, workdue, autopay };
+    process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, testOrgs, purges, reminders, overdue, workdue, autopay })}\n`);
+    return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, testOrgs, purges, reminders, overdue, workdue, autopay };
   }
   return http(event as Parameters<typeof http>[0], context);
 };

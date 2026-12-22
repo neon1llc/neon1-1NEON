@@ -244,6 +244,24 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
 }
 
 
+/** Days a machine-made test organization lives before it is archived, and days its archive stays restorable */
+export const TEST_ORG_DAYS = 7;
+export const testUntilFrom = (ts: string) => new Date(Date.parse(ts) + TEST_ORG_DAYS * 864e5).toISOString();
+
+/** Test organizations past their time are archived, a few a pass, so replays' leftovers stop being read by every
+ * timed pass (403 of them cost about $20 in reads on 2026-12-22). Real time, not the organization's test clock */
+export async function sweepTestOrgs(k: ArchiveKit, opts: { at?: Date; deadline?: number; max?: number } = {}) {
+  const at = (opts.at ?? new Date()).toISOString();
+  let archived = 0;
+  for (const t of await k.repo.listTenants()) {
+    if (archived >= (opts.max ?? 50) || (opts.deadline && Date.now() > opts.deadline)) break;
+    if (t.test !== true || !t.testUntil || t.testUntil > at || t.archive || t.hold || t.deletingAt || t.prospect?.deletingAt) continue;
+    await archiveOrg(k, t, "system", { days: TEST_ORG_DAYS }).then(() => archived++, () => undefined);
+  }
+  return { archived };
+}
+
+
 // Super's archive routes: list, delete, reset, restore and hold
 export function archiveRoutes(app: App, k: Kit) {
   const { repo } = k;
