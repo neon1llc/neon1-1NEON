@@ -18,7 +18,7 @@ import type { Repo } from "../store/repo.ts";
 import type { Case, Event } from "./schema.ts";
 
 
-// The neon1 operator every case acts as
+// The neon1 operator's address; a case's "op" actor acts as it
 export const OPERATOR = "pradeep@neon1.tech";
 
 // How 1NEON handled an event: natively, by a workaround, not at all (a gap), or outside it

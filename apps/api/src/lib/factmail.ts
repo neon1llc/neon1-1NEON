@@ -128,7 +128,7 @@ const dot = (v: string) => {
   return d ? `<span class="${d[0]}" style="display:inline-block;width:8px;height:8px;border-radius:4px;background:${d[1]};margin-right:7px;vertical-align:middle;font-size:0;line-height:0"></span>` : "";
 };
 
-// A figure set off from what follows by a rule above it
+// A figure's table with a rule above it and space below
 const RULED = `border-top:1px solid ${LINE};margin:0 0 20px`;
 // A ruled figure that runs straight into the facts shares its last rule with their first
 const JOINED = `border-top:1px solid ${LINE};margin:0`;

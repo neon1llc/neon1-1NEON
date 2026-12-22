@@ -97,7 +97,7 @@ interface Inventory {
   accounts: { uid: string; email: string }[];
 }
 
-// A prospect marked for deletion: when, why, and how far the purge has gone
+// An organization marked for deletion: when, why, and how far the purge has gone
 interface PurgeJob {
   PK: string;
   SK: string;
@@ -150,7 +150,6 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
 }
 
 
-/** Every partition, file, and leaving person of an organization, as it is now */
 // The organization's rows outside its own partitions
 async function globalRowsOf(repo: PurgeKit["repo"], tid: string): Promise<{ PK: string; SK: string }[]> {
   const watch = (await repo.table.query("DOCWATCH", `${tid}#`)).map((r) => ({ PK: String(r.PK), SK: String(r.SK) }));
@@ -186,7 +185,7 @@ export async function copyRecords(k: PurgeKit, t: Tenant, at: Date, path = `dele
 }
 
 
-// Count everything the prospect's purge would delete: its rows and its files
+// Every partition, file, and leaving person of an organization, as it is now
 async function take(k: PurgeKit, t: Tenant): Promise<Inventory> {
   const { repo, cfg } = k;
   const tid = t.id;
@@ -505,7 +504,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
 }
 
 
-// neon1's prospect routes: the list, suspend, hold, release, resume, promote and delete
+// neon1's prospect routes: the list, suspend, hold, release, resume, promote, delete and the sign-up switch
 export function prospectRoutes(app: App, k: Kit) {
   const { repo } = k;
 

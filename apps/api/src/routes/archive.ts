@@ -52,7 +52,7 @@ interface ArchiveRow {
 }
 
 
-// Write in batches of 25, DynamoDB's limit; quiet writes skip the change log
+// Write in batches of 25, DynamoDB's limit; quiet writes queue no notices
 async function writeAll(k: ArchiveKit, ops: WriteOp[], quiet = false) {
   for (let i = 0; i < ops.length; i += 25) await (quiet ? writeQuietly(k.repo.table, ops.slice(i, i + 25)) : k.repo.table.write(ops.slice(i, i + 25)));
 }
