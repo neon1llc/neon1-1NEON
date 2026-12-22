@@ -98,7 +98,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/members` | Signed-in tenant member (route permission applies) | - | none detected |
 | PATCH | `/t/:tid/members/:uid` | Signed-in tenant member (route permission applies) | none detected | member.updated, project.updated |
 | POST | `/t/:tid/members/:uid/resend` | Signed-in tenant member (route permission applies) | none detected | member.updated, project.updated |
-| POST | `/t/:tid/members/invite` | Signed-in tenant member (route permission applies) | none detected | member.invited |
+| POST | `/t/:tid/members/invite` | Signed-in tenant member (route permission applies) | none detected | member.updated, member.invited |
 | POST | `/t/:tid/neon1/remove` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/neon1/restore` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/t/:tid/notifications` | Signed-in tenant member (route permission applies) | - | none detected |
