@@ -28,5 +28,5 @@ export default defineConfig({
     },
   },
   // dist/1NEON mirrors the bucket's 1NEON/ prefix; source maps are built but never linked or uploaded
-  build: { outDir: "dist/1NEON", emptyOutDir: true, sourcemap: "hidden" },
+  build: { outDir: "dist/1NEON", emptyOutDir: true, sourcemap: "hidden", rollupOptions: { treeshake: { manualPureFunctions: ["z"] } } },
 });
