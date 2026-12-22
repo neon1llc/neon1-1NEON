@@ -223,6 +223,10 @@ describe("invoices", () => {
     // Credit plus payment cover it: it's settled, and there's nothing left to pay online
     expect((await repo.getItem(s.acme.id, again.projectId, again.id))?.status).toBe("paid");
     expect((await call(s.raj.email, "POST", `${path}/invoices/${again.id}/pay`)).json.error).toBe("not_open");
+    // Voiding the credit leaves it owing again, so it's open again
+    const cr = await repo.getItem(s.acme.id, again.projectId, credit.json.id);
+    expect((await call(OP, "POST", `${path}/invoices/${credit.json.id}/void`, { version: cr!.version, reason: "Entered on the wrong invoice" })).status).toBe(200);
+    expect((await repo.getItem(s.acme.id, again.projectId, again.id))?.status).toBe("issued");
   });
 
   /** A second deposit invoice on the same project, issued */

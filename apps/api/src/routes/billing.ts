@@ -318,8 +318,11 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       void _was;
       return repo.itemOp({ ...h, fields, version: h.version + 1, updatedAt: ts, updatedBy: u.id }, { version: h.version });
     });
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...freed.slice(0, 90), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
-    for (let at = 90; at < freed.length; at += 90) await repo.table.write(freed.slice(at, at + 90));
+    // A credit that had settled its invoice leaves it owing again once voided, so that invoice is open again
+    const was = it.fields.type === "credit" ? items.find((i) => i.id === it.fields.appliesTo && i.status === "paid") : undefined;
+    const reopened = was && balanceOf(was, [...items.filter((i) => i.id !== it.id), next]) > 0 ? { ...was, status: "issued", completedAt: undefined, version: was.version + 1, updatedAt: ts, updatedBy: u.id } : undefined;
+    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(reopened ? [repo.itemOp(reopened, { version: was!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
+    for (let at = 89; at < freed.length; at += 90) await repo.table.write(freed.slice(at, at + 90));
     await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
     return c.json(next);
   });
