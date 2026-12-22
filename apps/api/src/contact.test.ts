@@ -57,7 +57,7 @@ describe("contact form", () => {
   });
   it("says how they found neon1 when picked, and refuses an answer not on the list", async () => {
     await send({ ...good, found: "linkedin" });
-    expect(mailer.sent[0]!.text).toMatch(/Found neon1 through\s+LinkedIn/);
+    expect(mailer.sent[0]!.text).toMatch(/Found neon1 via\s+LinkedIn/);
     await send(good);
     expect(mailer.sent[1]!.text).not.toContain("Found neon1");
     expect((await send({ ...good, found: "billboard" })).status).toBe(400);
@@ -68,7 +68,7 @@ describe("contact form", () => {
     const b = (await r.json()) as { current: { fields: Record<string, string> } };
     expect(Object.keys(b.current.fields).sort()).toEqual(["email", "foundOther", "name"]);
     expect((await send({ ...good, name: "Madonna", found: "other", foundOther: "A podcast" })).status).toBe(200);
-    expect(mailer.sent[0]!.text).toMatch(/Found neon1 through\s+A podcast/);
+    expect(mailer.sent[0]!.text).toMatch(/Found neon1 via\s+A podcast/);
   });
   it("refuses an empty or too-short message, name, or answer, each by its field", async () => {
     const r = await send({ ...good, today: "hi", name: "L", company: "x", found: "other", foundOther: "ab" });

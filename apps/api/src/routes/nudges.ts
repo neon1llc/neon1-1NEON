@@ -59,7 +59,7 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
   const tip = (x: Unfinished) => `${outlineTip(x.missing)[0]!.toUpperCase()}${outlineTip(x.missing).slice(1)}.`;
   const mail = factMail({
     kicker: free ? "free account tip" : "outline tip",
-    title: one ? `${one.p.key} is ${one.have} of ${parts} parts written` : `${shown.length} outlines to finish`,
+    title: one ? `Finish the ${one.p.key} outline` : `${shown.length} outlines to finish`,
     sub: one ? one.p.name : t.name,
     preheader: one ? `${one.p.key}: ${outlineTip(one.missing)}.` : `${shown.length} outlines to finish in ${atEnd(t.name)}`,
     intro: ["A few words on what's missing sharpen the assessment and our call."],

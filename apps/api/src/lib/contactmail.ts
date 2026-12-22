@@ -14,7 +14,7 @@ export interface ContactMessage {
   today: string; // "What happens today"
   better: string; // "What would be better", may be empty
   timing: string;
-  found: string; // "Found neon1 through", already worded; empty when not said
+  found: string; // "Found neon1 via", already worded; empty when not said
   localTime: string; // their clock when they sent it, already worded; empty when the zone was unknown
   at: Date;
   zone: string; // the zone the sent time reads in (neon1's)
@@ -48,7 +48,7 @@ export function contactMail(m: ContactMessage) {
       { k: "From", v: `${m.name} <${m.email}>` },
       { k: "About", v: m.about },
       ...(m.timing ? [{ k: "Timing", v: m.timing }] : []),
-      ...(m.found ? [{ k: "Found neon1 through", v: m.found }] : []),
+      ...(m.found ? [{ k: "Found neon1 via", v: m.found }] : []),
       ...(m.localTime ? [{ k: "Their local time", v: m.localTime }] : []),
       { k: "Sent", v: sentAt(m.at, m.zone).replace(/^Sent /, "") },
     ],

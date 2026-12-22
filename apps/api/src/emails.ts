@@ -104,8 +104,8 @@ export function passkeyEmail(opts: { url: string; what?: string; email?: string;
 
 /** Notice that a sign-in method was removed or replaced */
 export function factorRemovedEmail(opts: { url: string; what: string; how: "removed" | "replaced"; email?: string; at?: Date; zone?: string }) {
-  const after = opts.how === "replaced" ? "Codes from the old one no longer work." : "It can no longer confirm admin actions.";
-  return securityEmail({ ...opts, effect: `${after} Other sessions must confirm again before admin actions.` });
+  const after = opts.how === "replaced" ? "Codes from the old one no longer work" : "It can no longer confirm admin actions";
+  return securityEmail({ ...opts, effect: `${after}, and other sessions must confirm again before their next one.` });
 }
 
 

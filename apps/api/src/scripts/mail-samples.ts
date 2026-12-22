@@ -12,7 +12,7 @@ import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts"
 import { feedbackMail, feedbackSubject } from "../lib/feedbackmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "../lib/chatmail.ts";
 import { messageMail } from "../lib/messagemail.ts";
-import { codeEmail, factorRemovedEmail, inviteEmail, noticeEmail, passkeyEmail, prospectFacts, requestEmail, signInCodeEmail } from "../emails.ts";
+import { approveCodeEmail, codeEmail, factorRemovedEmail, inviteEmail, noticeEmail, passkeyEmail, prospectFacts, requestEmail, signInCodeEmail } from "../emails.ts";
 import { quietEmail } from "../routes/prospects.ts";
 import { decisionEmail, optionsEmail } from "../routes/reminders.ts";
 import { fromHeader, type SenderKind } from "../mail.ts";
@@ -81,6 +81,8 @@ export function samples(): Sample[] {
 
   // 1NEON Security: codes and sign-in method changes
   add("1neon-security-signin-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/1NEON/", at }));
+  add("1neon-security-gate-code", "security", signInCodeEmail({ code: "482913", portal: "https://dev.neon1.tech/", at, gate: true }));
+  add("1neon-security-approve-code", "security", approveCodeEmail({ code: "771204", portal: "https://dev.neon1.tech/1NEON/", at }));
   add("1neon-security-email-code", "security", codeEmail({ kind: "email confirmation", title: "Confirm your email", says: "Your 1NEON confirmation code is", lead: "Enter it in 1NEON to confirm this address.", subject: "Confirm your email for 1NEON", code: "305918", portal: "https://dev.neon1.tech/1NEON/" }));
   add("1neon-security-passkey", "security", passkeyEmail({ url: "https://dev.neon1.tech/1NEON/me", email: "tomas@example.com", at }));
   add("1neon-security-factor-removed", "security", factorRemovedEmail({ url: "https://dev.neon1.tech/1NEON/me", what: "Your authenticator app", how: "removed", email: "tomas@example.com", at }));

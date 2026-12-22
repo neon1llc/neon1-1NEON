@@ -257,7 +257,7 @@ export function dormantEmail(t: Tenant, when: string, url: string) {
     title: `Sign in to keep ${t.name} active`,
     preheader: `Without a sign-in by ${when}, it's suspended.`,
     intro: ["Signing in is enough."],
-    figure: { kind: "date", value: when, note: "The day it's suspended if nobody signs in" },
+    figure: { kind: "date", value: when, note: "Suspended if nobody signs in by then" },
     facts: [],
     action: { label: "Open 1NEON", url },
     why: "A suspension deletes nothing, and you can ask to recommission it any time.",
