@@ -42,7 +42,7 @@ describe("report a bug", () => {
     const t = mailer.sent[0]!.text;
     expect(t).toContain(j.ref);
     expect(t).not.toMatch(/Reference\s/);
-    expect(t.split("\n").slice(0, 2)).toEqual([expect.stringContaining(j.ref), "Neo chat"]);
+    expect(t.split("\n").slice(0, 2)).toEqual([expect.stringMatching(new RegExp(`^${j.ref}: \\S`)), "Neo chat"]);
     expect(t).toMatch(/Page\s+https:\/\/neon1.tech\/knowledge\//);
     expect(t).not.toContain("?q=x");
     expect(t).toMatch(/Device\s+.*390x844/);
