@@ -3,6 +3,7 @@
 
 
 import { z } from "zod";
+import type { AiCost } from "./neo.ts";
 
 
 /** A question, the project in view (answers lean toward it), and the last few turns */
@@ -17,4 +18,5 @@ export type TrinAsk = z.infer<typeof TrinAsk>;
 export interface TrinReply {
   answer: string;
   sources: { title: string; href: string }[];
+  cost?: AiCost;
 }

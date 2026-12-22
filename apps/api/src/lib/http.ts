@@ -15,6 +15,8 @@ export interface Who {
   actor: Actor;
   // The sign-in session, for marking it strong after a passkey or authenticator check
   jti?: string;
+  // The Cognito subject, the account id every neon1 product shares (AI credit is kept under it); absent in local dev
+  sub?: string;
 }
 
 
@@ -31,7 +33,7 @@ export const nowFor = (_c: Context<Env>) => timeNow();
 
 
 /** Stop the request with a JSON error the web app can show as written */
-export function fail(status: 400 | 401 | 403 | 404 | 409 | 410 | 412 | 413 | 415 | 428 | 429 | 502 | 503, error: string, message: string, current?: unknown, detail?: unknown): never {
+export function fail(status: 400 | 401 | 402 | 403 | 404 | 409 | 410 | 412 | 413 | 415 | 428 | 429 | 502 | 503, error: string, message: string, current?: unknown, detail?: unknown): never {
   throw new HTTPException(status, { res: Response.json({ error, message, current, detail }, { status }) });
 }
 

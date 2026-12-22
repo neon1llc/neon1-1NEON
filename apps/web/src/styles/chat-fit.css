@@ -29,3 +29,7 @@ body:has(.shell.mini) .n1chat.n1chat-right { left: auto; right: max(var(--neo-ga
   }
   html.kb-open body:has(.shell) .n1chat :is(.n1chat-human, .n1chat-bug) { display: none; }
 }
+
+/* The note row carries the AI credit balance at its end (AiNote.tsx): the same small, muted text, wrapping under the note on a narrow window */
+.n1chat-credit { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--sp-3); row-gap: 0; }
+.n1chat-bal { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }

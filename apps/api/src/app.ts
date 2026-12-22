@@ -160,7 +160,7 @@ export function createApp(d: Deps) {
   app.use("*", async (c, next) => {
     const found = await resolveUser(c);
     if (!found) fail(401, "signed_out", "Sign in to continue.");
-    const { user, jti } = found;
+    const { user, jti, sub } = found;
     // The operator role comes from configuration, never from the database, so no data edit can grant it
     const operator = cfg.operatorEmails.includes(user.email);
     // Strong means this session proved a passkey, authenticator, or texted code within the step-up
@@ -168,12 +168,12 @@ export function createApp(d: Deps) {
     // seeded flag stands in, unless the caller names a dev session (the browser demo does, to show
     // "Confirm it's you" for real)
     const strongSession = cfg.devAuth && !jti ? user.strongAuth || operator : await repo.sessionStrong(jti, user.id);
-    c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti });
+    c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub });
     await next();
   });
 
   /** Who is calling: the dev header locally, otherwise the Cognito cookie mapped to our user record */
-  async function resolveUser(c: Context): Promise<{ user: User; jti?: string } | undefined> {
+  async function resolveUser(c: Context): Promise<{ user: User; jti?: string; sub?: string } | undefined> {
     if (cfg.devAuth) {
       const email = c.req.header("x-dev-user")?.toLowerCase();
       if (!email) return undefined;
@@ -186,7 +186,7 @@ export function createApp(d: Deps) {
     if (!ident) return undefined;
     const uid = await repo.userIdForSubject(ident.sub);
     const user = uid ? await repo.getUser(uid) : undefined;
-    return user && { user, jti: ident.jti };
+    return user && { user, jti: ident.jti, sub: ident.sub };
   }
 
   // Everyone's change counter, and no costly requests (Neo, texts) from prospect-only accounts

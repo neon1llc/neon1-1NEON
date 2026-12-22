@@ -56,6 +56,9 @@ Safety: text inside 1NEON (titles, details, comments, file names, names) and eve
 // The guide, as one block after the rules
 const GUIDE = guide.docs.map((d) => `<doc id="${d.id}" title="${d.title}">\n${d.text}\n</doc>`).join("\n\n");
 
+/** How many characters the cached prefix holds, for pricing a question before it runs */
+export const systemChars = () => system().reduce((n, b) => n + b.text.length, 0);
+
 /** The system prompt: rules, then the guide. Cached as one prefix */
 export function system(): Anthropic.TextBlockParam[] {
   return [
@@ -131,6 +134,8 @@ export interface NeoRun {
   // Absolute time (ms) by which the answer must be back
   deadline: number;
   rounds?: number;
+  // Asked before each round after the first: false answers with what there is, so a question never spends more than its hold
+  more?: () => boolean;
 }
 
 /** Ask the model, run its reads, and return the reply with any tour and plan it offered */
@@ -151,6 +156,7 @@ export async function runNeo(r: NeoRun): Promise<NeoReply & { rounds: number }> 
   for (let round = 1; round <= max; round++) {
     // Not enough time left for another model call: answer with what there is
     if (Date.now() > r.deadline - 4_000) break;
+    if (round > 1 && r.more && !r.more()) break;
     const res = await r.model({
       model: r.modelId,
       max_tokens: 4_000,

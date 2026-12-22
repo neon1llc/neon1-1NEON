@@ -9,6 +9,7 @@ import type { Config } from "../config.ts";
 import type { Directory, HumanCheck, Mailer, Notifier, Pusher, Storage, Texter } from "../services.ts";
 import type { Repo } from "../store/repo.ts";
 import type { NeoModel } from "../neo/agent.ts";
+import type { AiCredits } from "./credits.ts";
 import type { NeoBudget } from "../routes/neo.ts";
 import type { TrinModel } from "../trin/trin.ts";
 import type { WriteOp } from "../store/types.ts";
@@ -42,6 +43,9 @@ export interface Deps {
   neo?: { model: NeoModel; modelId: string; budget?: NeoBudget };
   // Optional: Trin, the project assistant (Bedrock in production), with the month's spend cap. Without it, /trin answers 503
   trin?: { model: TrinModel; modelId: string; monthlyUsd: number };
+  // Optional: the shared AI credit ledger. With it, Neo and Trin draw on each account's free allowance and paid credit
+  // (lib/credits.ts); without it they keep their own caps
+  credits?: AiCredits;
   // Optional: Stripe for card and bank payments. Without it, invoices are paid by check, Zelle, or wire
   payments?: Payments;
   // Optional: locked, write-once copies of signed and issued records (S3 Object Lock in production)

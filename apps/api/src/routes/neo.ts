@@ -5,13 +5,17 @@
 // Reads go through this same app as the caller: each one is an in-process GET carrying the caller's
 // own cookie (or dev headers), so it passes the same sign-in, membership, and permission checks a
 // page's request does. Spend is capped twice before the model is called: questions per person per
-// day, and the whole month's estimated model cost, which is counted as each model call finishes.
+// day, and the whole month's estimated model cost, which is counted as each model call finishes. Where the shared AI
+// credit ledger is on (lib/credits.ts), the month's cost is the ledger's instead: each account's free allowance, then its paid credit.
 
 
 import { NeoAsk, type NeoReply } from "@1neon/domain";
+import { costOf } from "@neon1llc/credits";
+import { accountOf, creditOf, priced, refuse, tokensIn } from "../lib/credits.ts";
 import { body, fail, who } from "../lib/http.ts";
+import { nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { runNeo, GUIDE_INFO, type NeoRead } from "../neo/agent.ts";
+import { runNeo, systemChars, GUIDE_INFO, type NeoRead } from "../neo/agent.ts";
 
 
 /** What Neo's model costs, in US dollars per million tokens, and the caps on spending it */
@@ -36,11 +40,20 @@ export const priceFor = (modelId: string): NeoBudget["price"] => (/claude-sonnet
 
 // One question may take this long in all; the function and the HTTP API allow 28 seconds
 const DEADLINE_MS = 24_000;
+// What an answer is held for on the credit ledger: a reply of this many tokens, and up to three rounds of the model
+const ANSWER_TOKENS = 1_200;
+const ROUNDS_HELD = 3;
 
 
 // The Neo assistant route
 export function neoRoutes(app: App, k: Kit) {
   const { d, repo } = k;
+
+  // The signed-in person's AI credit: what is left, what is free this month, and where to add more. 404 where credit is off
+  app.get("/me/ai-credit", async (c) => {
+    if (!d.credits) fail(404, "not_found", "Not found.");
+    return c.json(await creditOf(d.credits, accountOf(c), nowFor(c)));
+  });
 
   app.post("/neo", async (c) => {
     const { user } = who(c);
@@ -56,8 +69,32 @@ export function neoRoutes(app: App, k: Kit) {
     }
     const month = day.slice(0, 7);
     const spentMicros = Number((await repo.table.get("COUNTER", `NEO#${month}`))?.n ?? 0);
-    if (spentMicros >= budget.monthlyUsd * 1_000_000) {
+    // With the AI credit ledger on, the month's limit is the ledger's: each account's free allowance and the free pool, then paid credit
+    if (!d.credits && spentMicros >= budget.monthlyUsd * 1_000_000) {
       fail(429, "neo_month", "Neo has reached this month's limit and is resting until the 1st. Email hello@neon1.tech for a direct answer.");
+    }
+
+    // AI credit, where it is on: the worst of three rounds is set aside (the guide is written to the cache once, then
+    // read), and a refusal gives back the day's question it counted
+    const ai = d.credits;
+    let held: { id: string; micros: number } | undefined;
+    const spentTokens = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    const guideTokens = tokensIn(systemChars());
+    const askTokens = tokensIn(ask.messages.reduce((n, m) => n + m.content.length, 0)) + 1_500;
+    if (ai) {
+      if (!priced(d.neo.modelId)) fail(503, "neo_unavailable", "Neo couldn't answer. Try again.");
+      const r = await ai.ledger.reserve({
+        accountId: accountOf(c),
+        feature: "neo",
+        model: d.neo.modelId,
+        inputTokens: Math.ceil(guideTokens * (1.25 + 2 * 0.1) + ROUNDS_HELD * askTokens),
+        maxOutputTokens: ROUNDS_HELD * ANSWER_TOKENS,
+      });
+      if (!r.ok) {
+        await repo.table.increment("COUNTER", `NEO#${user.id}#${day}`, -1).catch(() => undefined);
+        refuse(r, "neo");
+      }
+      held = { id: r.reservationId, micros: r.heldMicros };
     }
 
     // Reads as the caller: the same headers that identified them, sent back through this app. The edge secret goes
@@ -83,22 +120,40 @@ export function neoRoutes(app: App, k: Kit) {
       context,
       read,
       deadline: started + DEADLINE_MS,
+      // A later round runs only while what is spent, and a read round more, still fits what was held
+      more: held && (() => costOf(d.neo!.modelId, spentTokens.input, spentTokens.output, spentTokens.cacheRead, spentTokens.cacheWrite).total + costOf(d.neo!.modelId, askTokens, ANSWER_TOKENS / 2, guideTokens, 0).total <= held!.micros),
       spend: async (u) => {
+        spentTokens.input += u.input_tokens ?? 0;
+        spentTokens.output += u.output_tokens ?? 0;
+        spentTokens.cacheRead += u.cache_read_input_tokens ?? 0;
+        spentTokens.cacheWrite += u.cache_creation_input_tokens ?? 0;
         const p = budget.price;
         // Dollars per million tokens is millionths of a dollar per token
         const micros = Math.ceil((u.input_tokens ?? 0) * p.input + (u.output_tokens ?? 0) * p.output + (u.cache_creation_input_tokens ?? 0) * p.cacheWrite + (u.cache_read_input_tokens ?? 0) * p.cacheRead);
         spent += micros;
         await repo.table.increment("COUNTER", `NEO#${month}`, micros);
       },
-    }).catch((e: Error) => {
-      // A model or network error: logged by class name only, never the conversation
+    }).catch(async (e: Error) => {
+      // A model or network error: logged by class name only, never the conversation. The hold is given back: a failed answer costs nothing
       console.error(JSON.stringify({ level: "error", message: "neo failed", error: e.name, status: (e as { status?: number }).status }));
+      if (ai && held) await ai.ledger.release({ reservationId: held.id }).catch(() => undefined);
       fail(503, "neo_unavailable", "Neo couldn't answer. Try again.");
     });
 
+    // What it really used is charged, free credit first; a ledger that can't record it is logged, never shown as a failed answer
+    let cost: NeoReply["cost"];
+    if (ai && held) {
+      try {
+        const s = await ai.ledger.settle({ reservationId: held.id, usage: { inputTokens: spentTokens.input, outputTokens: spentTokens.output, cacheReadTokens: spentTokens.cacheRead, cacheWriteTokens: spentTokens.cacheWrite } });
+        cost = { micro: s.chargedMicros, leftMicro: s.balanceMicros };
+      } catch (e) {
+        console.error(JSON.stringify({ level: "error", message: "neo settle failed", error: (e as Error).name }));
+      }
+    }
+
     // One line per question: sizes, rounds, time, and cost only, never what was asked or answered
     console.log(JSON.stringify({ message: "neo", rounds: result.rounds, ms: Date.now() - started, micros: spent, tour: Boolean(result.tour), plan: result.plan?.steps.length ?? 0, guide: GUIDE_INFO.commit.slice(0, 7) }));
-    const reply: NeoReply = { reply: result.reply, tour: result.tour, plan: result.plan };
+    const reply: NeoReply = { reply: result.reply, tour: result.tour, plan: result.plan, cost };
     return c.json(reply);
   });
 }

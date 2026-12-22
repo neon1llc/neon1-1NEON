@@ -15,6 +15,9 @@ import { askNeo, blocks, fit, keep, runStep, type List, type Piece, type Turn } 
 import { navigate, refreshAll } from "../lib/nav.ts";
 import { api } from "../lib/api.ts";
 import { Talk, useUnread, type ChatOrg } from "./Talk.tsx";
+import { AiNote } from "./AiNote.tsx";
+import { OutLink } from "./OutLink.tsx";
+import { creditRefusal, noteCost } from "../lib/aicredit.ts";
 import { TrinChat } from "./Trin.tsx";
 
 
@@ -30,6 +33,8 @@ interface Msg {
   text: string;
   tour?: NeoTour;
   plan?: NeoPlan;
+  // Where to add AI credit, when the reply is the refusal that says to
+  topUp?: string;
 }
 
 
@@ -310,12 +315,13 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
     try {
       const r = await askNeo(messages, loc.pathname.startsWith("/1NEON") ? loc.pathname : `/1NEON${loc.pathname}`);
       if (gen !== generation.current) return;
+      noteCost(r.cost);
       add({ who: "bot", text: r.reply || "That one is for a person. Email hello@neon1.tech.", tour: r.tour, plan: r.plan });
       setHistory([...messages, { role: "assistant", content: keep(r.reply || "No answer.") }]);
     } catch (e) {
       if (gen !== generation.current) return;
       setText((t) => t || q);
-      add({ who: "bot", text: problem(e) });
+      add({ who: "bot", text: problem(e), topUp: creditRefusal(e)?.topUpUrl });
     } finally {
       asking.current = false;
       if (gen === generation.current) setBusy(false);
@@ -387,6 +393,7 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
                 </div>
               )}
               {m.plan && <Plan plan={m.plan} />}
+              {m.topUp && <p className="neo-note"><OutLink href={m.topUp}>Add credit</OutLink></p>}
             </div>
           ))}
           {busy && <div className="n1chat-msg n1chat-bot n1chat-typing n1chat-in" aria-label="Neo is typing"><span /><span /><span /></div>}
@@ -405,7 +412,7 @@ export function Neo({ open, setOpen, org, me, neo = true, trin = false }: { open
           />
           <button type="submit" className="n1chat-send" disabled={busy}>send</button>
         </form>
-        <p className="n1chat-note">Neo reads only what you can open, and changes nothing unless you say yes.</p>
+        <AiNote>Neo reads only what you can open, and changes nothing unless you say yes.</AiNote>
         </>
       )}
     </div>
