@@ -31,7 +31,8 @@ let taken = 0;
 
 // The whole page in one picture: the portal scrolls inside its window, so the window grows to hold it
 async function picture(page, width, height) {
-  await page.addStyleTag({ content: ".av { background: #777 !important; } * { caret-color: transparent !important; }" });
+  // The sign-in rain draws random letters on every load, even still, so it is left out of the picture
+  await page.addStyleTag({ content: ".av { background: #777 !important; } * { caret-color: transparent !important; } #rain, #lens { visibility: hidden !important; }" });
   // An invoice's record number is made from its time, to the millisecond
   await page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) w.currentNode.data = w.currentNode.data.replace(/\b(?=[0-9a-f]*\d)[0-9a-f]{16}\b/g, "0".repeat(16)); });
   const tall = await page.evaluate(() => Math.max(...[...document.querySelectorAll("html, body, main, main *")].filter((e) => !e.closest("details:not([open]) > :not(summary)")).map((e) => e.scrollHeight)));
