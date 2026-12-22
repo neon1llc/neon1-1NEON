@@ -2,6 +2,8 @@
 // Tab, checked for a visible focus ring that nothing covers, and worked with keys. Also records what a screen
 // reader would be told after each step: live regions, the window that takes focus, and the names in the
 // accessibility tree. It is not a real screen reader.
+// The live run makes a Quick list in a test client and archives it.
+// Usage: STATE=op.json npm run a11y:journeys
 // Usage: npm run build --workspace @1neon/web && npm run a11y:journeys [-- --only create,pay --verbose]
 
 
@@ -15,8 +17,10 @@ const PRADEEP = "pradeep@neon1.tech";
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : ""; };
 const only = arg("only").split(",").filter(Boolean);
 const verbose = process.argv.includes("--verbose");
+// STATE, a signed-in operator's storage state, runs the live journey on a test client of a deployed site instead
+const { STATE, BASE = "https://dev.neon1.tech", ORG = "pickle-works-test" } = process.env;
 
-const site = await serve();
+const site = STATE ? { base: BASE, close: () => {} } : await serve();
 const browser = await chromium.launch();
 const failures = [];
 
@@ -65,6 +69,8 @@ class Keys {
     const el = target.first();
     await el.waitFor({ state: "visible", timeout: 8000 }).catch(() => { throw new Error(`not on the page: ${what}`); });
     const has = () => el.evaluate((n) => n === document.activeElement);
+    // A field the page focused itself shows its caret and border, without the keyboard ring
+    const given = (await has()) && (await el.evaluate((n) => n.matches("input[type=text], input:not([type]), textarea")));
     for (let i = 0; !(await has()); i++) {
       if (i > 250) throw new Error(`not reachable by Tab: ${what}`);
       await this.page.keyboard.press("Tab");
@@ -82,7 +88,7 @@ class Keys {
       const clear = pts.some(([x, y]) => { const t = document.elementFromPoint(x, y); return t && (n.contains(t) || t.contains(n) || t.closest("label")?.contains(n)); });
       return { ring, clear };
     });
-    if (!seen.ring) this.fail(`no visible focus on ${what}`);
+    if (!seen.ring && !given) this.fail(`no visible focus on ${what}`);
     if (!seen.clear) this.fail(`focus hidden behind something on ${what}`);
     return el;
   }
@@ -231,9 +237,33 @@ const JOURNEYS = {
 };
 
 
-for (const [name, run] of Object.entries(JOURNEYS)) {
+// The Quick list on the deployed portal: real sign-in, real API
+const LIVE = {
+  async live(k) {
+    const title = `Keyboard run ${new Date().toISOString().slice(0, 16)}`;
+    await k.go(`/1NEON/o/${ORG}/projects/new`);
+    await k.type(k.page.getByLabel("Project name"), "Project name", title);
+    await k.press(k.button(/^Workflow:/), "Workflow menu");
+    await k.press(k.page.getByRole("menuitemradio", { name: /Quick list/ }), "Quick list");
+    await k.press(k.button("Create project"), "Create project");
+    await k.shows(title, "the Quick list opens");
+    await k.go(`${new URL(k.page.url()).pathname.replace(/\/(overview)?$/, "")}/work`);
+    await k.type(k.page.getByRole("textbox", { name: "Add a task" }), "Add a task", "Order receipt paper");
+    await k.page.keyboard.press("Enter");
+    await k.shows("Order receipt paper", "the task is added");
+    await k.press(k.button("Mark done: Order receipt paper"), "Mark done");
+    await k.told(/done/i, "ticking it");
+    await k.go(new URL(k.page.url()).pathname.replace(/\/work$/, "/overview"));
+    await k.press(k.button("Archive"), "Archive");
+    const confirm = k.page.getByRole("dialog").getByRole("button", { name: /Archive/ });
+    if (await confirm.count()) await k.press(confirm, "confirm the archive");
+  },
+};
+
+
+for (const [name, run] of Object.entries(STATE ? LIVE : JOURNEYS)) {
   if (only.length && !only.includes(name)) continue;
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  const context = await browser.newContext({ storageState: STATE, viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   await context.addInitScript(listen);
   const page = await context.newPage();
   page.on("pageerror", (e) => failures.push(`${name}: page error ${e.message}`));
