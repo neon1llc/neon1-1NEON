@@ -21,6 +21,7 @@ import { problem } from "../lib/hooks.ts";
 import { useQueryClient } from "@tanstack/react-query";
 import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
+import "../styles/split/settings.css";
 
 
 // Organization details for everyone; stage editing for admins

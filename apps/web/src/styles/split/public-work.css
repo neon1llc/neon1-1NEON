@@ -1,0 +1,288 @@
+/* apps/web/src/styles/split/public-work.css - Rules only the public and work pages use, split from app.css so sign-in and the frame don't wait for them. */
+
+.lens-bar a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+:is(.board-in, .wk-bd-in) .row-menu-list { zoom: calc(1 / var(--zoom, 1)); }
+.pcard .k > span:first-child { white-space: nowrap; }
+.lane ~ .lane .ptr.head + .ptr { border-top: 0; border-radius: var(--r) var(--r) 0 0; }
+.meter span.bar i.on { background: var(--accent); }
+/* A table in text (components/Markdown.tsx): cells wrap at a readable width, and a table wider than the page scrolls sideways in its box */
+.md-table { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); }
+/* Actions: a fixed column for three closed buttons; one opening to its name grows leftward over the row
+   (a solid fill, so it reads over the text) instead of narrowing the name, so nothing moves */
+.file-ask { display: flex; gap: var(--sp-1); flex-wrap: wrap; align-items: center; margin-top: var(--sp-2); }
+.meter { grid-template-columns: 58px 84px 1fr; }
+/* --- Board: a whole card opens the project; the move control is a small pill --- */
+.pcard { position: relative; }
+.pcard .move select { max-width: 120px; }
+.comment-box:focus-within { outline: 2px solid var(--focus); border-color: transparent; }
+.ptr:first-child { border-radius: var(--r) var(--r) 0 0; }
+.ptr:last-child { border-radius: 0 0 var(--r) var(--r); }
+.ptr:has(.ptr-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ptr:first-child { border-top: 0; }
+.ptable.wait .ptr { pointer-events: none; }
+/* On a phone each project is two lines: its name with the menu beside it, then lane, health, whose move it is, and target in one wrapping line.
+     The menu spans both lines, so its 44px target never pushes the facts further than the row gap from the name */
+@media (max-width: 640px) {
+  .ptable { display: block; }
+}
+@media (max-width: 640px) {
+  .ptr.head { display: none; }
+}
+/* People is the Projects table with its own columns: person with title, email and links, seen, access, and the row's "..." */
+.ptable.people { grid-template-columns: minmax(0, 2fr) minmax(0, 2.2fr) minmax(0, .9fr) 8rem var(--ctl-h-sm); }
+.ptr.gone .av { filter: grayscale(1); }
+/* One line: face, name, access, and "..."; email, links, and last seen follow under the name */
+@media (max-width: 640px) {
+  .ptable.people .ptr { grid-template-columns: auto minmax(0, 1fr) auto auto; row-gap: var(--sp-0); align-items: center; }
+}
+@media (max-width: 640px) {
+  .ptable.people { container-type: inline-size; }
+}
+@media (max-width: 640px) {
+  .tl-row { grid-template-columns: minmax(0, 1fr) 36px; gap: var(--sp-1); }
+}
+.add-form { display: grid; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-3); }
+.pp-state.warn { border-left-color: var(--amber); }
+/* The approval screen restates the terms being accepted */
+.terms-list { display: grid; grid-template-columns: max-content 1fr; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-ui); }
+.terms-list dt { color: var(--muted); }
+@media (max-width: 480px) {
+  .terms-list { grid-template-columns: 1fr; }
+}
+.purchase-meta { display: flex; gap: var(--sp-1) var(--sp-3); flex-wrap: wrap; align-items: center; margin-top: var(--sp-1); font-size: var(--fs-sm); }
+.purchase-meta .tag { white-space: normal; }
+/* The signature box: a typed name set apart like a signature line, and the consent beneath it */
+.sign-box { display: grid; gap: var(--sp-1); margin: var(--sp-3) 0 var(--sp-1); }
+/* --- Signing and billing ------------------------------------------------------------------ */
+.sign-box .sign-name { font: italic var(--fs-xl)/1.2 Georgia, "Times New Roman", serif; border: 0; border-bottom: 1.5px solid var(--text); border-radius: 0; background: transparent; padding: var(--sp-1) var(--sp-0); max-width: 420px; }
+.sign-card { --card-gap: var(--sp-2); margin-top: var(--sp-5); display: grid; gap: var(--card-gap); }
+.sign-card > :is(.section-h, .card-h):first-child + .agree-choices { margin-top: 0; }
+/* The agreement's choices: one group per question, every option the same weight, each row a full target */
+.agree-choices { display: grid; gap: var(--sp-3); margin: var(--sp-2) 0; }
+:root .agree-choices label { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; padding: var(--sp-1) 0; font: 400 var(--fs-sm) / 1.4 var(--sans); color: var(--text); text-transform: none; letter-spacing: normal; cursor: pointer; }
+:root .agree-choices label b { font-weight: 500; }
+@media (pointer: coarse) {
+  :root .agree-choices label { min-height: var(--hit); align-items: center; }
+}
+.quote-fields { display: grid; gap: var(--sp-1); }
+/* Under the handover steps: how many are left, or the one signature that accepts them all */
+.handover-all { margin: var(--sp-2) 0 0; }
+.basis-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0; }
+.basis-table th { text-align: left; font-weight: 400; padding: var(--sp-0) var(--sp-2) var(--sp-0) 0; vertical-align: top; }
+.basis-table td { text-align: right; white-space: nowrap; padding: var(--sp-0) 0; vertical-align: top; font-family: var(--mono); font-size: var(--fs-xs); }
+.basis-table tr + tr th, .basis-table tr + tr td { border-top: 1px solid var(--line); }
+.basis-table .total th, .basis-table .total td { font-weight: 600; border-top: 1.5px solid var(--line-strong); }
+.basis-h { margin: var(--sp-2) 0 var(--sp-0); font: var(--fs-xs) var(--mono); letter-spacing: .04em; color: var(--muted); }
+.basis-pay { margin: 0; padding-left: var(--sp-4); }
+/* Hours on an estimate: where the total stands against the range, then every entry */
+.hours-at { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.hours-at > p { max-width: 72ch; }
+.hours-bar { position: relative; height: 8px; border-radius: var(--r-pill); background: var(--line); overflow: hidden; }
+.hours-bar b { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: .55; }
+.hours-table { width: 100%; border-collapse: collapse; margin: var(--sp-1) 0 var(--sp-2); }
+.hours-table th { text-align: left; font: var(--fs-xs) var(--mono); color: var(--muted); font-weight: 400; padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; border-bottom: 1px solid var(--line-strong); }
+.hours-table td { padding: var(--sp-2) var(--sp-2) var(--sp-2) 0; border-bottom: 1px solid var(--line); vertical-align: middle; height: calc(var(--ctl-h-sm) + var(--sp-2)); }
+.hours-table .row-end { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.hours-table .num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.hours-table .nowrap { white-space: nowrap; }
+.hours-table td:last-child, .hours-table th:last-child { padding-right: 0; text-align: right; }
+.hours-add { display: flex; gap: var(--sp-2); flex-wrap: wrap; align-items: flex-end; }
+.hours-add .grow { flex: 1 1 240px; }
+.hours-add input[type="number"] { max-width: 96px; }
+/* On a phone each entry is two lines: the work with its hours at the right, then the date with the billing tag or Delete at the right */
+@media (max-width: 560px) {
+  .hours-table thead { display: none; }
+}
+@media (max-width: 560px) {
+  .hours-table tr { display: grid; grid-template-columns: minmax(min-content, 1fr) auto auto; grid-template-areas: "work work hours" "date bill bill"; align-items: center; gap: var(--sp-0) var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 560px) {
+  .hours-table td { border: 0; padding: 0; height: auto; }
+}
+@media (max-width: 560px) {
+  .hours-table td:nth-child(1) { grid-area: date; color: var(--muted); }
+}
+@media (max-width: 560px) {
+  .hours-table td:nth-child(2) { grid-area: work; }
+}
+@media (max-width: 560px) {
+  .hours-table td:nth-child(3) { grid-area: hours; }
+}
+@media (max-width: 560px) {
+  .hours-table td:last-child { grid-area: bill; text-align: right; }
+}
+@media (max-width: 560px) {
+  .hours-table .act-slot { margin-block: 0; }
+}
+/* An invoice row: number, type, and state on one line, amounts and payments under it */
+.invoice-head { display: flex; gap: var(--sp-2); align-items: center; flex-wrap: wrap; }
+.dc-ribbon { margin: 0; padding: var(--sp-2) var(--sp-4); background: #fff4d6; color: #5c4400; font: var(--fs-xs) var(--mono); text-align: center; border-bottom: 1px solid #f0dca0; }
+.dc-grid { display: grid; grid-template-columns: 1fr 1.15fr; min-height: 460px; }
+.dc-summary { padding: var(--sp-5) var(--sp-6); background: #f6f8fa; border-right: 1px solid #e3e8ee; }
+.dc-back { display: inline-block; margin-bottom: var(--sp-4); color: #4f566b; font-size: var(--fs-sm); }
+.dc-merchant { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-5); font-weight: 600; }
+.dc-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--sp-1); background: #0d0208; color: #6cffa8; font: 600 var(--fs-xs) var(--mono); }
+.dc-label { margin: 0; color: #4f566b; font-size: var(--fs-ui); }
+.dc-amount { margin: var(--sp-0) 0 var(--sp-1); font-size: var(--fs-3xl); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.dc-pay { padding: var(--sp-5) var(--sp-6); }
+.dc-pay form { display: grid; gap: var(--sp-1); }
+.dc-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1); }
+.dc-methods { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); }
+.dc-card, .dc-bank { display: grid; gap: var(--sp-1); }
+.dc-list { display: grid; gap: var(--sp-2); }
+.dc-test { justify-self: start; margin-top: var(--sp-1); }
+.dc-submit { margin-top: var(--sp-3); width: 100%; justify-content: center; padding: var(--sp-3); font-size: var(--fs-md); }
+.dc-fine { text-align: center; }
+.dc-wait, .dc-done { display: grid; justify-items: center; align-content: center; gap: var(--sp-3); min-height: 340px; text-align: center; }
+.dc-spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #e3e8ee; border-top-color: #1a1f36; animation: dc-spin .8s linear infinite; }
+.dc-tick { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #1f8a4c; color: var(--on-color); font-size: var(--fs-2xl); }
+@media (prefers-reduced-motion: reduce) {
+  .dc-spin { animation-duration: 2.4s; }
+}
+@media (max-width: 700px) {
+  .dc-grid { grid-template-columns: 1fr; min-height: 0; }
+}
+@media (max-width: 700px) {
+  .dc-summary { padding: var(--sp-3) var(--sp-4) var(--sp-3); border-right: 0; border-bottom: 1px solid #e3e8ee; }
+}
+@media (max-width: 700px) {
+  .dc-back { margin-bottom: var(--sp-2); }
+}
+@media (max-width: 700px) {
+  .dc-merchant { margin-bottom: var(--sp-1); }
+}
+@media (max-width: 700px) {
+  .dc-amount { margin: 0 0 var(--sp-0); font-size: var(--fs-2xl); }
+}
+@media (max-width: 700px) {
+  .dc-pay { padding: var(--sp-4) var(--sp-4) var(--sp-5); }
+}
+.demo-bank { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
+.notice .agreement-back { flex: none; }
+@media (hover: none) {
+  .row-menu-btn { opacity: .65; }
+}
+.row-menu-list { position: fixed; inset: auto; margin: 0; overflow: auto; overscroll-behavior: contain; display: grid; min-width: 180px; max-width: calc(100vw - 2 * var(--sp-2)); color: var(--text); padding: var(--sp-1); background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); }
+.row-menu-list button:hover, .row-menu-list button:focus-visible { background: var(--accent-soft); outline: none; }
+.row-menu-list button.danger { color: var(--red); }
+/* An invoice's lines: words, then the amount, then remove; the total under them */
+fieldset.inv-lines { border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--sp-2) var(--sp-3) var(--sp-3); margin: var(--sp-2) 0 0; display: grid; gap: var(--sp-2); min-width: 0; }
+.inv-line { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: var(--sp-2); align-items: center; }
+.inv-line:not(:has(.icon-act)) { grid-template-columns: minmax(0, 1fr) 130px; }
+.inv-lines-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); flex-wrap: wrap; margin-top: var(--sp-0); }
+@media (max-width: 420px) {
+  .inv-line { grid-template-columns: minmax(0, 1fr) 110px auto; }
+}
+.hours-add > div { min-width: 0; }
+ol.story li.is-approved::before, ol.story li.is-paid::before { background: var(--accent); border-color: var(--accent); }
+ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var(--red); }
+/* The board card's small stage menu keeps its compact size */
+@supports (appearance: base-select) {
+  .pcard .move select::picker-icon { font-size: var(--arr-fs-sm, var(--fs-md)); }
+}
+.ready-bar { display: block; height: 6px; border-radius: var(--sp-0); background: var(--line); overflow: hidden; }
+@media (pointer: coarse) {
+  .pcard .move select { min-height: var(--hit); }
+}
+.cp-name { font: 600 var(--fs-lg) var(--sans); }
+.cp-sum { resize: none; field-sizing: content; min-height: var(--hit); }
+.cp-prop { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--hit); padding: 0 var(--sp-3); border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); color: var(--text); font: var(--fs-sm) var(--sans); cursor: pointer; transition: border-color var(--t-hover) var(--ease); }
+.cp-prop:hover, .cp-prop[aria-expanded="true"] { border-color: var(--accent); }
+.cp-prop > svg { color: var(--muted); flex: none; }
+.cp-menu button { position: relative; display: grid; gap: var(--sp-0); width: 100%; text-align: start; padding: var(--sp-2) var(--sp-6) var(--sp-2) var(--sp-2); }
+.cp-date { display: flex; gap: var(--sp-2); align-items: center; }
+/* Project lenses (pages/Lenses.tsx): a segmented switch like Notion's and Asana's view tabs, icons with
+   short names */
+.lens-bar { margin: var(--sp-3) 0; overflow-x: auto; }
+@media (max-width: 520px) {
+  .lens-bar { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 520px) {
+  .lens-bar a svg { display: none; }
+}
+/* A reading column, centred under the path so a wide screen has even margins instead of an empty right half */
+.lens-updates { max-width: 760px; margin-inline: auto; }
+.lens-updates .say textarea { min-height: 88px; resize: vertical; }
+/* On a phone Neo's launcher holds the bottom right corner, so Send sits at the start of its row */
+.stream { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+/* A face sits on the middle of its message's first line, which starts lower inside a box */
+.stream > li > .av { margin-top: calc((var(--line-1, var(--fs-md) * 1.6) - 28px) / 2 + var(--box-top, 0px)); }
+.stream > :is(.s-message, .s-update) { --box-top: calc(var(--sp-2) + 1px); }
+@media (pointer: coarse) {
+  .stream > li:has(.s-head > .act-slot) > .av { --line-1: var(--hit); }
+}
+/* On touch the delete button is a full target, so the line it sits on grows to hold it and it never covers the message */
+.stream .s-title { margin: var(--sp-1) 0 0; font-weight: 600; }
+.stream time { white-space: nowrap; }
+.neon-path { margin: var(--sp-4) 0 var(--sp-3); }
+.neon-path ol { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); border-radius: var(--r); box-shadow: var(--lift-1); }
+.neon-path li + li { margin-left: -1px; }
+.neon-path li:first-child a { border-radius: var(--r) 0 0 var(--r); padding-left: var(--sp-4); }
+.neon-path li:last-child a { border-radius: 0 var(--r) var(--r) 0; }
+.neon-path li:only-child a { border-radius: var(--r); }
+/* The point between two phases: a turned square on the earlier phase's edge, in its own fill */
+.neon-path li:not(:last-child) a::before { content: ""; position: absolute; z-index: 1; top: 50%; right: calc(-1 * var(--sp-2)); width: var(--sp-3); height: var(--sp-3); translate: 0 -50%; rotate: 45deg; background: var(--np-bg); border: solid var(--line-strong); border-width: 1px 1px 0 0; }
+.neon-path a:focus-visible { z-index: 3; outline: 2px solid var(--focus); outline-offset: -2px; border-radius: inherit; }
+@media (max-width: 760px) {
+  .neon-path li:first-child a { padding-left: var(--sp-2); }
+}
+/* --- Overview: what's due next and what was last said, under the summary --- */
+.in-motion { display: grid; gap: var(--sp-5); }
+@media (max-width: 380px) {
+  .neon-path a, .neon-path li:first-child a { padding-inline: var(--sp-1); }
+}
+/* The slim path, above every view but NEON's own: phase names on one quiet line, the current one with its stage */
+.neon-path.slim { margin: var(--sp-3) 0; }
+/* The narrowest phones: less side padding, so "Normalize" fits whole */
+.neon-path.slim ol { box-shadow: none; grid-auto-columns: auto; }
+/* each phase takes the room its words need, so none is cut */
+.neon-path.slim a { min-height: var(--sp-6); padding-block: var(--sp-1); column-gap: var(--sp-2); grid-template-columns: auto minmax(0, 1fr); }
+.neon-path.slim :is(.np-count, .np-stages) { display: none; }
+@media (max-width: 640px) {
+  .neon-path.slim a, .neon-path.slim li:first-child a { grid-template-columns: minmax(0, 1fr); padding: var(--sp-1) var(--sp-2); align-content: center; }
+}
+@media (max-width: 380px) {
+  .neon-path.slim a, .neon-path.slim li:first-child a { padding-inline: var(--sp-2) var(--sp-1); }
+}
+@media (max-width: 380px) {
+  .lens-bar a.on > svg { display: none; }
+}
+/* Layer pages, structure (2026-12-09). Both columns start level: a column break drops the top margin of the
+   heading it lands on, so no group heading carries one (the group's bottom margin spaces them). A row's date,
+   tags, owner, and Delete hold the right edge, so they line up down a list. A group's Add sits beside its name
+   whether it holds anything or not, as Linear's groups do, and its form opens under the name */
+.kinds .kind-group > .section-h:first-child { margin-top: 0; }
+.done-items { flex: 1 0 100%; }
+.done-items > summary h3 { margin: 0; font: inherit; }
+.done-items .fold-body { padding-top: var(--sp-1); }
+.ctr { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--sp-2) var(--sp-3); border-top: 1px solid var(--line); }
+.ctr:first-child { border-top: 0; }
+.ctr.head { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.ctr.picked { background: var(--accent-soft); }
+@media (hover: hover) {
+  .ctr:not(.head):not(.picked):hover { background: var(--accent-soft); }
+}
+@media (max-width: 640px) {
+  .ctr.head > :not(.ct-pick, .ct-all) { display: none; }
+}
+@media (max-width: 640px) {
+  .ctr.head { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-0); }
+}
+@media (max-width: 640px) {
+  .ctr:not(.head) { grid-template-columns: var(--hit) repeat(4, minmax(0, 1fr)) var(--hit); column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; }
+}
+@media (max-width: 640px) {
+  .ctr > [role="cell"]:nth-child(4) { grid-area: 2 / 2; }
+}
+@media (max-width: 640px) {
+  .ctr > [role="cell"]:nth-child(5) { grid-area: 2 / 3; }
+}
+@media (max-width: 640px) {
+  .ctr > [role="cell"]:nth-child(6) { display: none; }
+}
+@media (max-width: 640px) {
+  .ctr > [role="cell"]:nth-child(7) { grid-area: 2 / 4 / 3 / 7; }
+}
+@media (max-width: 640px) {
+  .ctr > [role="cell"]:nth-child(3) { display: none; }
+}

@@ -16,6 +16,9 @@ import { api } from "../lib/api.ts";
 import { dots } from "../lib/dots.ts";
 import { problem, useMembers, useRefresh } from "../lib/hooks.ts";
 import type { MemberRow } from "../lib/types.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // Invitations load only when an admin opens the form

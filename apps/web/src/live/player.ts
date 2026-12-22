@@ -17,6 +17,9 @@ import { PLAY, PROJECT, remember } from "./where.ts";
 // The show in play, for main.tsx (the Trin walkthrough mounts the chat window its tab lives in)
 export { PLAY };
 import { lessMotion } from "../lib/motion.ts";
+import "../styles/split/public-work.css";
+import "../styles/split/public.css";
+import "../styles/split/home-public-work.css";
 
 
 /** One major section of a show */

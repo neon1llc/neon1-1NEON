@@ -16,6 +16,9 @@ import { dots } from "../lib/dots.ts";
 import { STATE_WORDS, type InvoiceState } from "../lib/invoiceWords.ts";
 import { read } from "../lib/reads.ts";
 import { Act } from "../components/Act.tsx";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // What the hub reads: the finished uploads, and project names to show beside them

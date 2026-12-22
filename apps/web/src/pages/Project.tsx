@@ -37,6 +37,9 @@ import type { EditMarker } from "../lib/types.ts";
 import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
 import { methodLabel } from "@1neon/domain";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // Plan loads when its view opens

@@ -19,6 +19,9 @@ import { prefs } from "../lib/prefs.ts";
 import { read } from "../lib/reads.ts";
 import { projectZoom } from "../lib/zoom.ts";
 import type { AllProjects } from "../lib/types.ts";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // One remembered view for lists of projects, shared with the Projects page

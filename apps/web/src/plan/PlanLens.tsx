@@ -20,6 +20,9 @@ import { Parts } from "./Parts.tsx";
 import { DeliverableDialog, PartDialog, PickDialog } from "./PlanForms.tsx";
 import { nextPartDates, summaryLine } from "./planLogic.ts";
 import "./plan.css";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 /** The one open item's panel; its open state is the address (#item-<id>) */

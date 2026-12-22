@@ -15,6 +15,9 @@ import { api, Unconfirmed } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
 import type { Project } from "@1neon/domain";
 import { Pop } from "../work/Pop.tsx";
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
 
 
 // The kinds of work, Blank first, then lightest to most involved, Quick fix among them

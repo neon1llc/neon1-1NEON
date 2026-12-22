@@ -18,6 +18,10 @@ import { api, DEMO } from "../lib/api.ts";
 import { FICTIONAL } from "../lib/docx.ts";
 import { problem, useProject, useProjects, useRefresh } from "../lib/hooks.ts";
 
+import "../styles/split/work.css";
+import "../styles/split/public-work.css";
+import "../styles/split/home-public-work.css";
+
 
 // Payment methods and invoice types in words
 const METHOD: Record<PaymentMethod, string> = { ach: "Bank transfer (ACH)", card: "Card", check: "Check", zelle: "Zelle", wire: "Wire", other: "Other" };
