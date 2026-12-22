@@ -53,6 +53,7 @@ export function usePageBrief(p: Project) {
 }
 
 
+// Nothing when the project has no page yet
 export function PageBrief({ project: p, base }: { project: Project; base: string }) {
   const brief = usePageBrief(p);
   if (!brief) return null;

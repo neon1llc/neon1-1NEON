@@ -24,6 +24,7 @@ const SECTIONS: Record<string, [string, string[]][]> = {
 };
 
 
+// Pick the project to show on its path
 export function Path({ projects, save, as, open, selected }: LabProps) {
   // The asked-for project when it runs on a path, else the NEON sample
   const p = projects.find((x) => x.key === selected && x.workflow.id !== "bench") ?? projects.find((x) => x.key === "FLOW-1" && x.workflow.id !== "bench") ?? projects.find((x) => x.key === "SEC-1") ?? projects.find((x) => x.workflow.id !== "bench")!;
@@ -31,6 +32,7 @@ export function Path({ projects, save, as, open, selected }: LabProps) {
 }
 
 
+// One project's path: its groups, current step and action
 function PathPage({ p, save, as, open }: { p: Project } & Pick<LabProps, "save" | "as" | "open">) {
   const steps = stepsOf(p.workflow);
   const now = stepOf(p);

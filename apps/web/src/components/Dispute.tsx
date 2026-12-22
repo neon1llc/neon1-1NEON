@@ -15,6 +15,7 @@ import { problem, useRefresh } from "../lib/hooks.ts";
 const sentence = (t: string) => (/[.!?]$/.test(t.trim()) ? t.trim() : `${t.trim()}.`);
 
 
+// An invoice dispute: the client raises it, neon1 answers it
 export function InvoiceDispute({ invoice, items, project, path }: { invoice: Item; items: Item[]; project: Project; path: string }) {
   const { org, access } = useOrg();
   const me = useSession();

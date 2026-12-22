@@ -5,6 +5,7 @@
 import type { BoardBy } from "./Board.tsx";
 
 
+// The last choice, held in memory only; lanes until someone switches
 let last: BoardBy | undefined;
 export const readBoardBy = (d: BoardBy = "lanes"): BoardBy => last ?? d;
 

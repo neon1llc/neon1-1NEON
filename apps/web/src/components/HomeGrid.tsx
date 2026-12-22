@@ -21,6 +21,7 @@ export interface Counts { urgent: number; suggested: number; general: number }
 // words: what its counts are called; long: its head is crowded (the calendar's), so the words wait for a wider card
 export interface Tile { id: string; title: string; sizes: Size[]; counts?: Counts; words?: Words; long?: boolean; fit?: boolean; free?: boolean; body: (view: string) => ReactNode }
 
+// A card being moved or resized: its start point and the cell it started from
 type Hold = { id: string; mode: "move" | "w" | "h" | "wh"; x0: number; y0: number; top0: number; origin: Cell; dx: number; dy: number; target: Cell; preset?: string; preview: Cell[] };
 
 // Long-press length; a finger that travels farther than SLOP first is scrolling, not picking up
@@ -69,6 +70,7 @@ function HeadCounts({ host, counts, words, long }: { host: RefObject<HTMLElement
 }
 
 
+// Home's cards on the grid; while arranging, they move and resize
 export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit }: {
   tiles: Tile[]; cells: Cell[]; bp: Breakpoint; arranging: boolean;
   onChange: (cells: Cell[]) => void; onHide: (id: string) => void;

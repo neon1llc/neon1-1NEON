@@ -9,6 +9,7 @@ import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 
+// Phone width, watched: there the bar scrolls sideways and marks the edge with more beyond
 const PHONE = "(max-width: 640px)";
 const phone = (on: () => void) => { const m = matchMedia(PHONE); m.addEventListener("change", on); return () => m.removeEventListener("change", on); };
 const isPhone = () => matchMedia(PHONE).matches;

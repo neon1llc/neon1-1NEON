@@ -11,12 +11,14 @@ import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 
 
+// The organization a Delete or Reset acts on
 export interface EndTarget {
   id: string;
   name: string;
   test?: boolean;
 }
 
+// What a Reset can keep, as its checkboxes name them
 const KEEPS: { key: keyof ResetKeep; label: string }[] = [
   { key: "people", label: "People" },
   { key: "settings", label: "Settings and workflows" },

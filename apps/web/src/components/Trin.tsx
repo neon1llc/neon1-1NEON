@@ -15,6 +15,7 @@ import { Reply } from "./Neo.tsx";
 const STARTERS = ["What's stuck right now?", "What should we do next?", "What did we decide?"];
 const IN_VIEW = "Summarize this project";
 
+// One line in the Trin conversation
 interface Line {
   id: number;
   who: "you" | "bot";

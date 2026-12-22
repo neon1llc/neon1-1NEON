@@ -7,6 +7,7 @@ import { CUSTOM_START, STATES, stateName, stepsOf, type StateId, type Step, type
 import type { LabProps } from "./WorkflowLab.tsx";
 
 
+// Workflows to start from
 const COPIES = [
   { id: "event", name: "Event rollout (saved)", steps: stepsOf(CUSTOM_START) },
   { id: "simple", name: "Three steps", steps: [
@@ -17,6 +18,7 @@ const COPIES = [
 ];
 
 
+// Edit one project's custom phases
 export function CustomEditor({ projects, save, open, selected }: LabProps) {
   const target = projects.find((p) => p.key === selected) ?? projects.find((p) => p.key === "NET-3")!;
   const [steps, setSteps] = useState<Step[]>(target.workflow.id === "custom" ? stepsOf(target.workflow) : stepsOf(CUSTOM_START));

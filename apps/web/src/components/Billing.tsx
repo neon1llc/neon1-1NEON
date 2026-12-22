@@ -52,6 +52,7 @@ const PAID_NOTE = "Card payments show as paid in a moment. Bank payments show as
 /** What the demo's Checkout address carries: the session, the amount, and the invoice it pays */
 type DemoSession = { id: string; amountCents: number; invoiceNumber: string; metadata: { tenantId: string; projectId: string; invoiceId: string } };
 
+// Read the demo Checkout address back into its session
 const demoSession = (url: string): DemoSession => {
   const q = new URLSearchParams(url.slice(url.indexOf("?") + 1));
   return { id: q.get("session")!, amountCents: Number(q.get("amount")), invoiceNumber: q.get("invoice")!, metadata: { tenantId: q.get("tenantId")!, projectId: q.get("projectId")!, invoiceId: q.get("invoiceId")! } };
@@ -471,6 +472,7 @@ export function Hours({ items, path }: { items: Item[]; path: string }) {
 
 // --- Invoices ----------------------------------------------------------------------------------
 
+// Invoice types, states and payment methods in words
 const TYPE_WORDS: Record<InvoiceType, string> = { deposit: "Deposit", progress: "Progress", final: "Final", reimbursement: "Purchases at cost", retainer: "Care plan", credit: "Credit" };
 const STATE_WORDS = { draft: "draft, only neon1 sees it", open: "open", partly_paid: "partly paid", clearing: "bank payment clearing", overdue: "overdue", paid: "paid", void: "void", credit: "credit" } as const;
 const METHOD_WORDS: Record<PaymentMethod, string> = { ach: "bank transfer (ACH)", card: "card", check: "check", zelle: "Zelle", wire: "wire", other: "other" };

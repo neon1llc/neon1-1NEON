@@ -56,6 +56,7 @@ const matches = (words: string[], text: string) => { const t = text.toLowerCase(
 const ID_IN_VALUE = /^(item|person|file|recent \S+) \S+ /i;
 const rank = (value: string, search: string, keywords?: string[]) => defaultFilter!(value.replace(ID_IN_VALUE, "$1 "), search, keywords);
 
+// The command palette: go anywhere, run a command, or open help
 export function Palette({ me, org, open, setOpen, onHelp, onTour }: { me: Me; org?: OrgSummary; open: boolean; setOpen: (v: boolean) => void; onHelp: () => void; onTour: () => void }) {
   const nav = useNavigate();
   // Operator commands stay in the All clients frame when it owns the current page

@@ -54,6 +54,7 @@ function useAt() {
   return (time: string) => (zone ? `${time} ${zone}` : time);
 }
 
+// The month calendar card on Home
 export function ComingUp({ tid, base }: { tid: string; base: string }) {
   const { canWrite } = useOrg();
   const at = useAt();

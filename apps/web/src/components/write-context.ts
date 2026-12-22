@@ -12,6 +12,7 @@ export interface Open {
   id: string;
 }
 
+// The sheet's opener, provided by the app shell
 export const WriteCtx = createContext<{ open: (x?: Open) => void }>({ open: () => {} });
 /** Open the Pages sheet, on a page or on the list */
 export const useWrite = () => useContext(WriteCtx);

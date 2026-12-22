@@ -104,6 +104,7 @@ const lastSeen = () => {
 };
 
 
+// The app's frame for every page: header, menus, and the page below
 export function Root() {
   // A walkthrough rewinding to a section's start remounts everything below, fresh
   const [epoch, setEpoch] = useState(0);
@@ -776,6 +777,7 @@ function currentMenuLook(theme: string) {
 }
 
 
+// The menu's mode or family switch
 function MenuThemeControls({ theme, kind }: { theme: string; kind: "mode" | "family" }) {
   // The mode and family switches are two instances; both redraw from the saved choice on any change, here or in another tab
   const [look, setLook] = useState(() => currentMenuLook(theme));

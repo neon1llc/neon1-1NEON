@@ -10,6 +10,7 @@ import type { Me } from "../lib/types.ts";
 export const wantsLinks = (me: Me) => me.user.linksCard !== "hidden" && !me.user.linkedin && !me.user.businessLinkedin && !me.user.website;
 
 
+// Nothing once the profile has a link
 export function LinksCard({ me }: { me: Me }) {
   if (!wantsLinks(me)) return null;
   return (

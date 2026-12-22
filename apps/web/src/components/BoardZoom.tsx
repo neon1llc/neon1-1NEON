@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 import { ZOOM_STEPS, type Zoom } from "../lib/zoom.ts";
 
 
+// A board's zoom: out, a list of steps and Fit, and in
 export function BoardZoom({ zoom }: { zoom: Zoom }) {
   const now = Math.round(useSyncExternalStore(zoom.on, zoom.get, () => 1) * 100);
   const step = ZOOM_STEPS.some((s) => s === now);

@@ -14,6 +14,7 @@ import { problem, useRefresh } from "../lib/hooks.ts";
 import { todayIn } from "@1neon/domain";
 
 
+// The open form: which notice is being written, its text and reason
 type Form = { kind: "handover" | "waiting" | "pause" | "end"; text: string; reason: string; noticeSent?: string };
 
 

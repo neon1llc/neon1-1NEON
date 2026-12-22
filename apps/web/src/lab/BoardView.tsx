@@ -8,6 +8,7 @@ import { STATES, isReady, needsReason, nextStep, stateName, stepOf, stepsOf, typ
 import type { LabProps } from "./WorkflowLab.tsx";
 
 
+// The board across every lab project
 export function BoardView({ projects, save, as, open }: LabProps) {
   // A phone opens on the first state that has something in it for this viewer
   const [tab, setTab] = useState<StateId>(() => (STATES.find((s) => projects.some((p) => !p.archived && stepOf(p).state === s.id && stepOf(p).who === as))?.id ?? "shaping"));

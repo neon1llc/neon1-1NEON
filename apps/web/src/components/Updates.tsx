@@ -47,6 +47,7 @@ function foldRuns<T extends { type: string; id: string; at: string }>(entries: T
   return out;
 }
 
+// The Updates lens: the writing box, then the stream
 export function UpdatesLens({ project: p, base }: { project: Project; base: string }) {
   const { org, canWrite, mayOn } = useOrg();
   const toast = useToast();

@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 
 
+// A labeled region that scrolls sideways and takes keyboard focus
 export function ScrollX({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return <div className={`scroll-x scroll-x-block${className ? ` ${className}` : ""}`} role="region" aria-label={label} tabIndex={0}>{children}</div>;
 }

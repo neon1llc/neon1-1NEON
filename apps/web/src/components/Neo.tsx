@@ -60,6 +60,7 @@ function useLight() {
 
 // --- Reply text: paragraphs, lists, bold, and links (inside 1NEON through the router; links that leave the app open a new tab and take the site's northeast arrow, n1chat-ext) ---
 
+// One line of a reply: plain text, bold and links
 function Line({ parts }: { parts: Piece[] }) {
   return (
     <>
@@ -78,6 +79,7 @@ function Items({ list }: { list: List }) {
   return list.kind === "ul" ? <ul>{rows}</ul> : <ol>{rows}</ol>;
 }
 
+// A reply's text as paragraphs and lists
 export function Reply({ text }: { text: string }) {
   return (
     <>
@@ -106,6 +108,7 @@ async function arrive(path: string, at?: string) {
   for (let waited = 0; waited < 3000 && at && !spot(at); waited += 100) await new Promise((r) => setTimeout(r, 100));
 }
 
+// Load the tour library and open the first stop, then walk the tour
 export async function startTour(tour: NeoTour) {
   const steps = tour.steps;
   const [{ driver }] = await Promise.all([import("driver.js"), arrive(steps[0]!.path, steps[0]!.at)]);
@@ -139,6 +142,7 @@ export async function startTour(tour: NeoTour) {
 
 // --- Plans: the steps, "Want me to do it?", and each step's outcome ---
 
+// A plan Neo offers: run it step by step, stop, or decline
 function Plan({ plan }: { plan: NeoPlan }) {
   const [states, setStates] = useState<StepState[]>(() => plan.steps.map(() => ({ state: "todo" })));
   const [phase, setPhase] = useState<"offer" | "running" | "stopped" | "done" | "declined">("offer");

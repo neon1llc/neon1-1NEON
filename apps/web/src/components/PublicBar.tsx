@@ -10,6 +10,7 @@ import type { SiteTheme } from "../lib/sitetheme.ts";
 import { Arr } from "./ui.tsx";
 
 
+// Light or dark, within the site's chosen theme family
 export function ThemeSwitch({ theme, onChange }: { theme: SiteTheme; onChange: (t: SiteTheme) => void }) {
   // The mode changes within the family chosen on the landing
   const dark = theme === "plugged" || theme === "desert-of-the-real";

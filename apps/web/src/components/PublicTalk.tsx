@@ -13,6 +13,7 @@ import { Talk, useUnread, type ChatOrg } from "./Talk.tsx";
 import { TrinChat } from "./Trin.tsx";
 
 
+// The chat tab, beside Neo in the public window
 export function PublicTalk({ org, me, demo, trin = false }: { org?: ChatOrg; me: { id: string; operator: boolean }; demo: boolean; trin?: boolean }) {
   const neo = usePublicNeo();
   const loc = useLocation();

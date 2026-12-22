@@ -119,6 +119,7 @@ export function runTour(steps: Step[], onDone?: () => void) {
   });
 }
 
+// Run a guided tour over the given steps, then call onDone
 function drive(driver: typeof import("driver.js").driver, list: DriveStep[], onDone?: () => void) {
   const d = driver({
     steps: list,

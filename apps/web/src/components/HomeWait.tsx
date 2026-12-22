@@ -8,9 +8,11 @@
 import { levelRow, type Breakpoint, type Cell } from "../lib/homeGrid.ts";
 
 
+// Where each card sat last time, saved per organization and breakpoint
 export interface Box { id: string; title: string; x: number; y: number; w: number; h: number }
 export interface Boxes { bp: Breakpoint; width: number; height: number; tiles: Box[] }
 
+// Saved in local storage, when the browser allows it
 const KEY = (orgId: string) => `1neon.homeBoxes.${orgId}`;
 type Store = Pick<Storage, "getItem" | "setItem">;
 const local = (): Store | undefined => { try { return window.localStorage; } catch { return undefined; } };

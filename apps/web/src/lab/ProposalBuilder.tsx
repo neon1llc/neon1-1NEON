@@ -8,6 +8,7 @@ import { BENCH, NEON, QUICK } from "./model.ts";
 import type { LabProps } from "./WorkflowLab.tsx";
 
 
+// A proposal line, an option, and the parts lines are written under
 interface Line { id: number; text: string }
 interface Option { id: string; title: string; price: string; time: string }
 const PARTS = [
@@ -17,6 +18,7 @@ const PARTS = [
 ] as const;
 type PartId = (typeof PARTS)[number]["id"];
 
+// How the work can run once signed: each workflow and its starting step
 const RUNS = [
   { w: NEON, stepId: "build" },
   { w: BENCH, stepId: "open" },
@@ -24,6 +26,7 @@ const RUNS = [
 ];
 
 
+// The proposal workspace for one project
 export function ProposalBuilder({ projects, save, as, open, selected }: LabProps) {
   const p = projects.find((x) => x.key === selected) ?? { key: "FLOW-9", org: "Harborline", name: "Stock reconciliation report", workflow: NEON, stepId: "propose", approved: false };
   const [lines, setLines] = useState<Record<PartId, Line[]>>({

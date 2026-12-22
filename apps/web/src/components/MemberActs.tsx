@@ -11,8 +11,10 @@ import type { MemberRow } from "../lib/types.ts";
 import { ago, Avatar, Dialog } from "./ui.tsx";
 
 
+// What can be done to a member's access
 export type MemberAct = "deactivate" | "reactivate" | "suspend" | "recommission";
 
+// Each access level's name and what it allows
 const ACCESS_WORD: Record<AccessLevel, string> = { viewer: "Viewer", editor: "Editor", admin: "Admin" };
 const ACCESS_HINT: Record<AccessLevel, string> = { viewer: "Reads, comments, and approves when named decision maker.", editor: "Also adds and changes work.", admin: "Also manages people and settings." };
 

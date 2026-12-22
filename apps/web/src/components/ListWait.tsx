@@ -3,6 +3,7 @@
 // No shimmer, as Home's wait (HomeWait.tsx). Aria-busy tells a screen reader it is loading; the empty rows stay out of its way.
 
 
+// Varied bar widths so the pale rows don't look like a grid
 const WIDTHS = ["62%", "48%", "70%", "55%", "66%", "44%"];
 
 /** The head's column names and `rows` pale rows; `all` is the All clients table, which has no menu column */

@@ -9,6 +9,7 @@ import { ReportBug } from "./BugReport.tsx";
 import { OutLink } from "./OutLink.tsx";
 
 
+// The backslash between footer links, hidden from screen readers
 const Sep = () => <span className="sep" aria-hidden="true">\</span>;
 
 

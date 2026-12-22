@@ -7,6 +7,7 @@ import { BENCH } from "./model.ts";
 import type { LabProps } from "./WorkflowLab.tsx";
 
 
+// The kinds of entry, with their names and prompts
 type Kind = "note" | "todo" | "file" | "link";
 const KINDS: { id: Kind; name: string; many: string; hint: string }[] = [
   { id: "note", name: "Note", many: "Notes", hint: "Write a note" },
@@ -16,6 +17,7 @@ const KINDS: { id: Kind; name: string; many: string; hint: string }[] = [
 ];
 interface Entry { id: number; kind: Kind; text: string; by: string; done?: boolean; quoted?: boolean }
 
+// Sample entries the lab starts with
 const SEEDED: Entry[] = [
   { id: 3, kind: "todo", text: "List every device on the front desk", by: "neon1" },
   { id: 2, kind: "note", text: "The scheduler and the card reader share one old router. It drops twice a week.", by: "Tomas" },
@@ -23,6 +25,7 @@ const SEEDED: Entry[] = [
 ];
 
 
+// The workbench for one project
 export function Bench({ projects, save, as, open, selected }: LabProps) {
   const p = projects.find((x) => x.key === selected && x.workflow.id === "bench") ?? projects.find((x) => x.key === "PRJ-4") ?? { key: "PRJ-4", org: "Harborline", name: "Front desk tidy-up", workflow: BENCH, stepId: "open", approved: false };
   // A project just created starts empty

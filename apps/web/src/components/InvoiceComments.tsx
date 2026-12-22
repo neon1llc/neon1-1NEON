@@ -14,6 +14,7 @@ import { useOrg } from "./Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "./ui.tsx";
 
 
+// A comment as the API returns it
 interface Comment {
   id: string;
   authorId: string;

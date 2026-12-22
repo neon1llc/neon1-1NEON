@@ -14,6 +14,7 @@ import { Act } from "./Act.tsx";
 import { Arr } from "./ui.tsx";
 
 
+// The View menu's groups, and one card's row in it
 export type Group = "todo" | "movement" | "visuals" | "shortcuts";
 // mirror: repeats items another card shows, so it never adds to the button
 export interface ViewRow { id: string; title: string; group: Group; shown: boolean; counts: Counts; mirror?: boolean }
@@ -42,6 +43,7 @@ function Totals({ rows }: { rows: ViewRow[] }) {
 }
 
 
+// Home's View menu: show or hide each card, arrange, tidy, or reset
 export function HomeViews({ rows, ready = true, arranging, onToggle, onArrange, onTidy, onReset }: {
   rows: ViewRow[]; ready?: boolean; arranging: boolean; onToggle: (id: string) => void; onArrange: () => void; onTidy: () => void; onReset: () => void;
 }) {

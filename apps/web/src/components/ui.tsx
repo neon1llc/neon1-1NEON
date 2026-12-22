@@ -51,6 +51,7 @@ export function Arr({ dir = "left", mixed, className }: { dir?: "left" | "right"
   return <span className={`arr${dir === "left" ? "" : ` arr-${dir}`}${mixed ? " arr-mixed" : ""}${className ? ` ${className}` : ""}`} aria-hidden="true" />;
 }
 
+// A project's health: a dot and its label
 export function Health({ value }: { value: HealthT }) {
   return (
     <span className={`health h-${value}`}>
@@ -195,6 +196,7 @@ export function gist(text: string, max: number) {
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2))}…`;
 }
 
+// How long ago, in a few words: "never" without a time
 export function ago(iso?: string) {
   if (!iso) return "never";
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
@@ -371,6 +373,7 @@ export function AskProvider({ children }: { children: ReactNode }) {
 
 // --- Dialog ------------------------------------------------------------------
 
+// What Tab may land on inside a dialog
 const DIALOG_FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
 /** A native modal dialog with an explicit Tab boundary for browser support; content mounts while open so `autoFocus` works */
