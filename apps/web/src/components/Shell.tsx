@@ -796,34 +796,25 @@ function currentMenuLook(theme: string) {
 }
 
 
-// The menu's mode or family switch
-function MenuThemeControls({ theme, kind }: { theme: string; kind: "mode" | "family" }) {
-  // The mode and family switches are two instances; both redraw from the saved choice on any change, here or in another tab
+// The menu's light/dark switch; the theme itself is chosen in Settings
+function MenuThemeControls({ theme }: { theme: string }) {
+  // It redraws from the saved choice on any change, here or in another tab
   const [look, setLook] = useState(() => currentMenuLook(theme));
   useEffect(() => {
     setLook(currentMenuLook(theme));
     return onLookChange(() => setLook(currentMenuLook(theme)));
   }, [theme]);
   const dark = isDarkLook(look);
-  const family = isSentinel(look) ? "sentinel" : "matrix";
   // Each click reads the saved choice afresh, so flipping one axis never puts back an old value of the other
-  const pick = (flip: "mode" | "family") => {
+  const pick = () => {
     const now = currentMenuLook(theme);
-    const nowDark = isDarkLook(now), nowFamily = isSentinel(now) ? "sentinel" : "matrix";
-    const next = flip === "mode" ? lookFor(nowFamily, !nowDark) : lookFor(nowFamily === "sentinel" ? "matrix" : "sentinel", nowDark);
+    const next = lookFor(isSentinel(now) ? "sentinel" : "matrix", !isDarkLook(now));
     // Saving announces the pick to this page and other tabs; the page repaints from the saved choice (lib/themepaint.ts)
     saveLook(next);
   };
-  if (kind === "family") {
-    return <button className="menu-theme-switch style-switch" type="button" role="switch" aria-checked={family === "sentinel"} aria-label="Sentinel theme" title={`Switch to ${family === "sentinel" ? "Matrix" : "Sentinel"}`} onClick={() => pick("family")}>
-      <svg className="switch-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5v6M12 3.5v9M17 3.5v5M7 14v6.5M12 16.5v4M17 12v8.5" /></svg>
-      <svg className="switch-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8h17v11.5h-17zM8.5 8V5.5h7V8M3.5 13h17" /></svg>
-      <span className="switch-knob" aria-hidden="true" />
-    </button>;
-  }
   return (
     <>
-      <button className="menu-theme-switch" type="button" role="switch" aria-checked={dark} aria-label="Dark mode" title={`Switch to ${dark ? "light" : "dark"} mode`} onClick={() => pick("mode")}>
+      <button className="menu-theme-switch" type="button" role="switch" aria-checked={dark} aria-label="Dark mode" title={`Switch to ${dark ? "light" : "dark"} mode`} onClick={pick}>
         <Sun className="switch-sun" size={14} aria-hidden="true" /><Moon className="switch-moon" size={14} aria-hidden="true" /><span className="switch-knob" aria-hidden="true" />
       </button>
       <span className="sr" aria-live="polite">{sharedThemeChoice() ? "Shared theme preference active" : `Using your saved ${theme} theme`}</span>
@@ -1082,9 +1073,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             <span className="ico mark" aria-hidden="true"><Rings /></span>
             <span className="lbl">1NEON</span>
           </Link>
-          {/* The way out, then the light or dark switch at the row's end (in line with the look switch below): a round control the
+          {/* The way out, then the light or dark switch at the row's end (the theme is chosen in Settings): a round control the
               toggle's height that opens to its name on the first press and signs out on the second. Its one home is here */}
-          {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} kind="mode" /></span>}
+          {open && <span className="head-acts"><SignOutButton /><SettingsButton /><MenuThemeControls theme={me.user.theme} /></span>}
         </>}
         switcher={<>
         <div className="org-full"><OrgChooser current={org} all={all} shown={open} /></div>
@@ -1121,7 +1112,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
             </span>
             <span className="lbl"><Wm /></span>
           </a>
-          {open && <MenuThemeControls theme={me.user.theme} kind="family" />}
         </>}
       >
         {(navOrg || all) && <MenuList>

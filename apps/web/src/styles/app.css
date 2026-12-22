@@ -2243,7 +2243,6 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .menu-theme-switch:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .menu-theme-switch:hover { border-color: var(--accent); }
 .menu-theme-switch:active { background: var(--accent-soft); }
-.style-switch .switch-knob { opacity: .7; }
 @media (forced-colors: active) { .menu-theme-switch .switch-knob { border: 1px solid ButtonText; } .menu-theme-switch svg { color: ButtonText; opacity: 1; } }
 .side .site-end .lbl { text-transform: lowercase; }
 .side .who-link { border-radius: var(--r-sm); }

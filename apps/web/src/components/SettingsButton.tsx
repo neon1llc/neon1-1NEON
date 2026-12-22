@@ -1,4 +1,4 @@
-// apps/web/src/components/SettingsButton.tsx - The gear that opens the shared settings dialog (theme pair, mode, size, motion), the same one neon1.tech's footer opens.
+// apps/web/src/components/SettingsButton.tsx - The gear that opens the shared settings dialog (theme, mode, size, motion), the same one neon1.tech's footer opens.
 
 
 import { gearSvg } from "../lib/ui/settings.js";

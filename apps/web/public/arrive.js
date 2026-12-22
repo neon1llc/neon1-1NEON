@@ -27,7 +27,7 @@ try {
 } catch { /* storage blocked: the app sets its look once it loads */ }
 
 
-// The shared preference record (theme pair, mode, size; lib/ui/prefs.js): this product's own copy, else the n1_look cookie
+// The shared preference record (theme, mode, size; lib/ui/prefs.js): this product's own copy, else the n1_look cookie
 // ("theme.mode.scale.motion") or its mirror. Paints the pair, the mode and the size before the first frame
 try {
   const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
