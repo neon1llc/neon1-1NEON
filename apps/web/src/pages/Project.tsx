@@ -850,6 +850,9 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
 
 
 /** A measure: latest reading (or the baseline), the range, and progress toward the target */
+// Numbers read with thousands separators, as the handover and invoices print them
+const num = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
 function MetricCard({ item, path, today = "", onReading }: { item: Item; path: string; today?: string; onReading?: (value: number, at: string) => Promise<boolean> }) {
   // Fields are validated on read, so a malformed record can't break the page
   const m = MetricFields.parse(item.fields);
@@ -869,12 +872,12 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
         <DeleteItem item={item} path={path} label="Measure" />
       </div>
       <ItemPanel item={item} label="Measure" path={path} open={open} onClose={() => setOpen(false)} />
-      <div className="val">{latest ? `${latest.value}${m.unit ? ` ${m.unit}` : ""}` : m.baseline !== undefined ? `${m.baseline}${m.unit ? ` ${m.unit}` : ""}` : "–"}</div>
+      <div className="val">{latest ? `${num(latest.value)}${m.unit ? ` ${m.unit}` : ""}` : m.baseline !== undefined ? `${num(m.baseline)}${m.unit ? ` ${m.unit}` : ""}` : "–"}</div>
       <div className="range">{latest ? `Latest, ${dateLabel(latest.at)}` : "Where it starts. No readings yet"}</div>
       <div className="range">
         {m.limit
-          ? m.target !== undefined ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {m.target} {m.unit}</> : <>No limit set yet</>
-          : <>{latest && m.baseline !== undefined && <>From {m.baseline} · </>}{m.target !== undefined ? <>Target {m.target} {m.unit} · </> : <>No target yet · </>}{betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
+          ? m.target !== undefined ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {num(m.target)} {m.unit}</> : <>No limit set yet</>
+          : <>{latest && m.baseline !== undefined && <>From {num(m.baseline)} · </>}{m.target !== undefined ? <>Target {num(m.target)} {m.unit} · </> : <>No target yet · </>}{betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
       </div>
       {limitBreached(m) && <div className="small warn-text" role="status">{m.limit === "max" ? "Over" : "Under"} the limit</div>}
       {/* The trend once there's something to trend; a lone starting dot says nothing */}
