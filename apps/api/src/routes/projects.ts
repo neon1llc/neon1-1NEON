@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -205,6 +205,7 @@ export function projectRoutes(app: App, k: Kit) {
     if (!who(c).actor.operator) fail(403, "neon1_only", "neon1 grows a quick fix into a project.");
     const p = await project(c);
     const input = await body(c, GrowProjectInput);
+    if (!(SERVICE_TYPES as readonly string[]).includes(input.type)) fail(400, "invalid", "Pick a project type.");
     if (input.version !== p.version) fail(409, "conflict", "This project changed since you opened it. Review it again.", p);
     const org = c.get("tenant");
     const was = stagesFor(org, p);

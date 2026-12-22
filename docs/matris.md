@@ -51,7 +51,7 @@ In neon1llc.test@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filt
 | | Decision overdue, reminded twice, neon1 told | SRC-1 (Felicity) |
 | | Comment threads on options and file requests | SRC-1, MORPH-1 |
 | | Quick fix: quote waiting for approval | DOZER-1 |
-| | Quick fix grown into a project: approved quote holds, revised terms drafted | SERAPH-1 |
+| | Quick fix grown into a project: approved quote holds, revised terms drafted | NIOBE-1 |
 | | Approved, terms revised (smaller deposit), first decision superseded with a reason | MORPH-1 |
 | | Waiting on the client (contract state) | MORPH-1 |
 | | Paused, with a draft invoice | CYPH-1 |

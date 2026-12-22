@@ -358,13 +358,13 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
 
   // A quick fix that turned out bigger: approved at 3 to 5 hours, 4 logged, then grown into a Networks
   // project in place. The quote still holds; neon1's revised terms (a new switch, 16 to 24 hours) wait to be issued
-  const seraph = await project({ key: "SERAPH-1", name: "Tower 7 backhaul keeps dropping", template: "network_systems", stageId: "build", health: "at_risk", made: -14, moved: -10, people: [lead, dm],
+  const niobe = await project({ key: "NIOBE-1", name: "Tower 7 backhaul keeps dropping", template: "network_systems", stageId: "build", health: "at_risk", made: -14, moved: -10, people: [lead, dm],
     grew: { at: day(-6), by: neon1.id, name: "neon1", from: QUICK_FIX, note: "The switch is failing, not its settings. It needs replacing." } });
-  const sq = await approve(seraph, "Fix the Tower 7 backhaul drops", "Find why the backhaul link drops and fix its settings.", { pricing: "estimate", rateCents: 15_000, hoursLow: 3, hoursHigh: 5, cost: "$450 to $750 estimate", hours: "3 to 5 hours", depositPercent: 0, recommended: true, timeline: "This week" }, felicity!, -12);
-  await issueProposal(repo, t, seraph, { id: neon1.id, name: "neon1" }, "", new Date(day(-13)));
-  await hours(seraph, [[-11, 2.5, "Logs from the switch: port flaps every 40 minutes"], [-7, 1.5, "Swapped the optic; drops continue, switch is failing"]]);
-  await audit(day(-6), neon1.id, "project.grown", seraph.id, "SERAPH-1 grew from a quick fix into a Networks, connected devices, and IoT project. The approved quote stays in force until a revised proposal is approved. The switch is failing, not its settings. It needs replacing.");
-  await item(seraph, "option", "Replace the Tower 7 switch (revised)", { status: "draft", ago: -5, body: "Replace the failing switch, move the backhaul and its VLANs over, and watch it for a week.", fields: { pricing: "estimate", rateCents: 15_000, hoursLow: 16, hoursHigh: 24, cost: "$2,400 to $3,600 estimate", hours: "16 to 24 hours", depositPercent: 0, recommended: true, timeline: "Two weeks", revises: sq.opt.id } });
+  const sq = await approve(niobe, "Fix the Tower 7 backhaul drops", "Find why the backhaul link drops and fix its settings.", { pricing: "estimate", rateCents: 15_000, hoursLow: 3, hoursHigh: 5, cost: "$450 to $750 estimate", hours: "3 to 5 hours", depositPercent: 0, recommended: true, timeline: "This week" }, felicity!, -12);
+  await issueProposal(repo, t, niobe, { id: neon1.id, name: "neon1" }, "", new Date(day(-13)));
+  await hours(niobe, [[-11, 2.5, "Logs from the switch: port flaps every 40 minutes"], [-7, 1.5, "Swapped the optic; drops continue, switch is failing"]]);
+  await audit(day(-6), neon1.id, "project.grown", niobe.id, "NIOBE-1 grew from a quick fix into a Networks, connected devices, and IoT project. The approved quote stays in force until a revised proposal is approved. The switch is failing, not its settings. It needs replacing.");
+  await item(niobe, "option", "Replace the Tower 7 switch (revised)", { status: "draft", ago: -5, body: "Replace the failing switch, move the backhaul and its VLANs over, and watch it for a week.", fields: { pricing: "estimate", rateCents: 15_000, hoursLow: 16, hoursHigh: 24, cost: "$2,400 to $3,600 estimate", hours: "16 to 24 hours", depositPercent: 0, recommended: true, timeline: "Two weeks", revises: sq.opt.id } });
 
   // Build (board): approved, deposit paid, terms revised, invoice disputed, waiting on MATRIS
   const morph = await project({ key: "MORPH-1", name: "Billing on AWS, part 2: self-service portal", stageId: "build", health: "at_risk", made: -60, moved: -30, lens: "board", targetDate: date(20),

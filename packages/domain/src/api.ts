@@ -7,7 +7,6 @@ import { z } from "zod";
 import { AccessLevel, CalEventKind, CalRepeat, Health, HomeLayouts, Hours, ItemKind, Layer, Pricing, Priority, ProjectPerson, ProjectRole, Scheme, Theme, Tour, TriageState, Workflow, email, id, ChoiceFields, Quote, Blueprint } from "./model.ts";
 import { LabelColor, RelationInput, ViewFilter, ViewGroup, ViewSort, ViewVisibility, datesProblem, partDatesProblem } from "./work.ts";
 import { QUICK_FIX_MAX_HOURS } from "./defaults.ts";
-import { SERVICE_TYPES } from "./pairings.ts";
 import { isTimeZone } from "./timing.ts";
 
 
@@ -145,7 +144,8 @@ export const UpdateProjectInput = z.object({
 // neon1 grows a quick fix into a full project of a type, with a note on why; nothing else changes until the client approves a revised proposal
 export const GrowProjectInput = z.object({
   version: z.number().int(),
-  type: z.enum(SERVICE_TYPES),
+  // One of pairings.ts SERVICE_TYPES, checked by the route (kept out of here so the schemas stay small)
+  type: z.string().trim().min(1).max(40),
   note: z.string().trim().max(1000).default(""),
 });
 export type GrowProjectInput = z.infer<typeof GrowProjectInput>;
