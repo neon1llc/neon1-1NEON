@@ -9,6 +9,8 @@ import type { Attachment } from "./mime.ts";
 
 /** One alert to neon1: what its email says, who gets it, and how loud it is */
 export interface Alert {
+  /** Whether this comes from a test run, which reaches nobody: every caller has to say */
+  testRun: boolean;
   severity: "important" | "info";
   // Words for the phone push: who and what, never anyone's message text
   title: string;
@@ -29,6 +31,7 @@ const b64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
 
 /** Send the alert. A failed email throws, so the caller's retry or error path still runs; a failed push never does */
 export async function alertNeon1(d: Pick<Deps, "mailer" | "pusher" | "notifier">, a: Alert, signal?: AbortSignal) {
+  if (a.testRun) return;
   if (d.notifier) {
     const r = await d.notifier.notify({
       severity: a.severity, title: a.title, text: a.text, source: a.source, ...(a.url ? { url: a.url } : {}), ...(a.quiet ? { quiet: true } : {}),

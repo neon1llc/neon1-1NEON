@@ -64,7 +64,7 @@ describe("chat alerts through the service", () => {
 
 
 describe("alertNeon1", () => {
-  const alert = { severity: "info" as const, title: "T", text: "x", source: "test", to: ["hello@neon1.tech"], mail: { subject: "S", text: "t", html: "<p>h</p>", as: "bugs" as const, replyTo: "a@b.example", attachments: [{ name: "a.png", type: "image/png", bytes: new Uint8Array([1, 2, 3]), cid: "c1" }] } };
+  const alert = { testRun: false, severity: "info" as const, title: "T", text: "x", source: "test", to: ["hello@neon1.tech"], mail: { subject: "S", text: "t", html: "<p>h</p>", as: "bugs" as const, replyTo: "a@b.example", attachments: [{ name: "a.png", type: "image/png", bytes: new Uint8Array([1, 2, 3]), cid: "c1" }] } };
 
   it("passes attachments as base64 and keeps Reply-To", async () => {
     await alertNeon1({ mailer, pusher, notifier }, alert);

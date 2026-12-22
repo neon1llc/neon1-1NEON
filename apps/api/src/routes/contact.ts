@@ -112,7 +112,7 @@ export function contactRoutes(app: App, k: Kit) {
       zone: DEFAULT_TIME_ZONE, // goes to neon1, so the sent time reads in neon1's zone
     });
     // From "neon1 Reach" (the website's contact form); dev's mailer marks the sender name itself
-    if (!testRun(d.cfg, undefined, m.email)) await alertNeon1(d, { severity: "important", title: `Contact: ${m.company || m.name}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: contactSubject({ name: m.name, company: m.company }), text, html, replyTo: m.email, as: "requests" } });
+    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: contactSubject({ name: m.name, company: m.company }), text, html, replyTo: m.email, as: "requests" } });
     return c.json({ ok: true });
   });
 }

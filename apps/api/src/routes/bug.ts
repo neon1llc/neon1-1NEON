@@ -196,7 +196,7 @@ async function deliver(d: Pick<Deps, "mailer" | "pusher" | "notifier" | "cfg">, 
   const attach: Attachment[] = files.map((f, i) => ({ ...f, cid: `shot${i + 1}@neon1` }));
   const shots: Shot[] = attach.map((a) => ({ name: a.name, type: a.type, size: a.bytes.length, cid: a.cid! }));
   const { text, html } = bugMail(r, shots, notes);
-  if (!testRun(d.cfg, undefined, r.email)) await alertNeon1(d, { severity: "info", title: "New bug report", text: `${r.email ? "A visitor who left an email" : "A visitor"} reported a bug. It is in your email.`, source: "bug-report", to: [d.cfg.bugTo ?? CONTACT_TO], mail: { subject: bugSubject(r), text, html, replyTo: r.email || undefined, as: "bugs", attachments: attach } });
+  await alertNeon1(d, { testRun: testRun(d.cfg, undefined, r.email), severity: "info", title: "New bug report", text: `${r.email ? "A visitor who left an email" : "A visitor"} reported a bug. It is in your email.`, source: "bug-report", to: [d.cfg.bugTo ?? CONTACT_TO], mail: { subject: bugSubject(r), text, html, replyTo: r.email || undefined, as: "bugs", attachments: attach } });
 }
 
 /**

@@ -101,6 +101,12 @@ describe("asking to be recommissioned", () => {
     const alert = mailer.sent.find((m) => m.to === "hello@neon1.tech");
     expect(alert?.subject).toMatch(/Recommission request/);
     expect(alert?.text).toContain("I was out on leave.");
+    // A test organization's request reaches nobody at neon1
+    const t = (await repo.getTenant(tid))!;
+    await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
+    const before = mailer.sent.length;
+    expect((await as(PRIYA, `/t/${tid}/recommission`, "POST", { scope: "org", reason: "Replay." })).status).not.toBe(500);
+    expect(mailer.sent.slice(before).filter((m) => m.to === "hello@neon1.tech")).toHaveLength(0);
     // One open request per thing asked for
     expect((await as(PRIYA, `/t/${tid}/recommission`, "POST", { scope: "account", userId: s.dana.id, reason: "He's back." })).status).toBe(409);
     const list = await json(await as(OP, "/suspensions"));

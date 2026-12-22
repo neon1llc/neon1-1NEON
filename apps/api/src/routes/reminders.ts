@@ -205,6 +205,7 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
       });
       try {
         await alertNeon1(d, {
+          testRun: false,
           severity: "important", title: `Decision waiting: ${t.name}`, text: `${stuck.map((x) => `${x.projectKey ?? "Agreement"} ${x.title}`).join("; ")}. Both reminders are done.`, source: "decision-reminders",
           url: `${portal}o/${t.slug}/workspace`, to: cfg.operatorEmails, mail: { subject: subjectOf("Follow up", t.name), text: mail.text, html: mail.html, as: "alerts" },
         });

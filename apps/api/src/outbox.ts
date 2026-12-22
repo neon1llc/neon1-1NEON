@@ -428,7 +428,7 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
     return [{
       key: "owner",
       channel: "email",
-      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { severity: "important", title: `Chat: ${thread.orgName}`, text: `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, replyThread: { kind: "chat", ref: p.tenantId } } }, signal),
+      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: false, severity: "important", title: `Chat: ${thread.orgName}`, text: `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, replyThread: { kind: "chat", ref: p.tenantId } } }, signal),
     }];
   }
   const targets: Target[] = cfg.operatorEmails.map((to) => ({ key: to, channel: "email" as const, send: (signal: AbortSignal) => d.mailer.send(to, mail.subject, mail.text, mail.html, undefined, signal, undefined, mail.as) }));
@@ -561,6 +561,6 @@ async function chatFlagTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: 
   return [{
     key: "owner",
     channel: "email",
-    send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { severity: "important", title: `Chat flagged: ${org.name}`, text: `${p.name}: ${p.reason}`.replace(/\S+@\S+\.\w+/g, "an address"), source: "chat", url, quiet: true, to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as } }, signal),
+    send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: false, severity: "important", title: `Chat flagged: ${org.name}`, text: `${p.name}: ${p.reason}`.replace(/\S+@\S+\.\w+/g, "an address"), source: "chat", url, quiet: true, to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as } }, signal),
   }];
 }

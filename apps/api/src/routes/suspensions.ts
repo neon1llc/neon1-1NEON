@@ -4,6 +4,7 @@
 // for recommissioning from the banner. A suspension never deletes anything.
 
 
+import { testRun } from "../dev-guard.ts";
 import { balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
@@ -241,7 +242,7 @@ export function suspensionRoutes(app: App, k: Kit) {
       why: "You're super in 1NEON, and someone suspended asked to be recommissioned.",
     });
     const subject = subjectOf("Recommission request", t.name);
-    await alertNeon1(k.d, { severity: "important", title: "Recommission request", text: "Someone suspended asked to be recommissioned.", source: "recommission", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${subject}` : subject, text: mail.text, html: mail.html, replyTo: user.email, as: "requests" } }).catch((e) => console.error(JSON.stringify({ level: "error", message: "recommission alert failed", tenant: t.id, error: String(e).slice(0, 200) })));
+    await alertNeon1(k.d, { testRun: testRun(k.cfg, t, user.email), severity: "important", title: `Recommission request: ${t.name}`, text: `${user.name || "Someone"} asked to recommission ${ask.scope === "org" ? "the organization" : uid === user.id ? "their own account" : `${r.userName}'s account`}.`, url: `${k.cfg.publicUrl}/1NEON/all/clients`, source: "recommission", to: [CONTACT_TO], mail: { subject, text: mail.text, html: mail.html, replyTo: user.email, as: "requests" } }).catch((e) => console.error(JSON.stringify({ level: "error", message: "recommission alert failed", tenant: t.id, error: String(e).slice(0, 200) })));
     return c.json({ request: r }, 201);
   });
 }
