@@ -248,7 +248,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
         <label className="field-label" htmlFor="ask-note">What should neon1 keep in mind?<sup className="req" aria-hidden="true">*</sup></label>
         <textarea id="ask-note" rows={3} maxLength={NOTE_MAX} required readOnly={locked} aria-readonly={locked} value={shownNote} onChange={(e) => setNote(e.target.value)} onBlur={() => setTouched(true)} aria-invalid={touched && Boolean(noteProblem)} aria-describedby={touched && noteProblem ? "ask-note-h ask-note-e" : "ask-note-h"} placeholder="e.g. the intake form matters most. We're on Google Workspace. Nothing can change during tax season" />
         {/* The helper is fixed text; a problem is a separate line under it, after the field has been left */}
-        {!locked && <small id="ask-note-h" className="helper">At least {minNote} characters.{wait > 0 && ` It reaches me ${wait} minutes after you request it, so you can still change it.`}</small>}
+        {!locked && <small id="ask-note-h" className="helper">At least {minNote} characters.{wait > 0 && ` neon1 gets it ${wait} minutes after you request it, so you can still change it.`}</small>}
         {touched && noteProblem && <small id="ask-note-e" className="helper warn" role="alert">{noteProblem}</small>}
         <fieldset className="ns-projects" disabled={locked || busy}>
           <legend>{list.length === 1 ? "Project to include" : `Projects to include (up to ${limit})`}</legend>
@@ -292,7 +292,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
             </ul>
           </>
         )}
-        <p className="muted small">{wait > 0 ? `It reaches me ${wait} minutes after your last change, so you can edit or withdraw it until then. After that, an edit sends me an update.` : "An edit sends me an update."}</p>
+        <p className="muted small">{wait > 0 ? `neon1 gets it ${wait} minutes after your last change, so you can edit or withdraw it until then. After that, an edit sends an update.` : "An edit sends neon1 an update."}</p>
         <div className="actions">
           <button className="btn btn-primary" type="button" disabled={busy} onClick={() => void save()}>{short.length ? "Submit request anyway" : "Submit request"}</button>
           <button className="btn btn-ghost" type="button" onClick={() => setReview(false)} autoFocus>Keep editing</button>
