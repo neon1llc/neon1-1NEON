@@ -78,6 +78,8 @@ export function NewProject() {
 
   // Create the project with its type's starter items, then open it on Overview
   const create = async () => {
+    // The browser asks for an empty name; this catches one that is only spaces
+    if (!name.trim()) return setError("Enter a project name.");
     setBusy(true);
     setError("");
     try {
@@ -100,8 +102,8 @@ export function NewProject() {
     <>
       <h1 className="page-title">New project</h1>
       <form className="form cp" data-tour="wizard" onSubmit={(e) => { e.preventDefault(); void create(); }}>
-        <input className="cp-name" aria-label="Project name" autoComplete="off" autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required placeholder="Project name" />
-        <textarea className="cp-sum" aria-label={quick ? "What's wrong?" : "Summary"} value={projectSummary} onChange={(e) => setSummary(e.target.value)} maxLength={500} rows={1} placeholder={quick ? "What's wrong?" : "Add a short summary"} />
+        <label className="cp-field">Project name<input className="cp-name" autoComplete="off" autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required /></label>
+        <label className="cp-field">{quick ? "What's wrong?" : "Summary (optional)"}<textarea className="cp-sum" value={projectSummary} onChange={(e) => setSummary(e.target.value)} maxLength={500} rows={2} /></label>
         <div className="cp-props" role="group" aria-label="Project properties">
           <Prop id="type" open={open} setOpen={setOpen} label="Type" icon={<LayoutGrid size={16} aria-hidden="true" />} value={<>{type.name}<span className="tag">{type.keyPrefix}</span></>} wide>
             <ul className="wk-menu cp-menu" role="menu">
@@ -138,7 +140,7 @@ export function NewProject() {
         {error && <p className="notice" role="alert">{error}</p>}
         <div className="actions cp-acts">
           <Link className="btn btn-ghost" to={projects}>Cancel</Link>
-          <button className="btn btn-primary" type="submit" disabled={!name.trim() || busy}>{busy ? "Creating…" : unsure ? "Check again" : "Create project"}</button>
+          <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? "Creating…" : unsure ? "Check again" : "Create project"}</button>
         </div>
       </form>
     </>

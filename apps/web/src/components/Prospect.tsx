@@ -111,7 +111,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
     ? <span className="helper next-call">Rather talk it through? <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>Message neon1</button> or <Link to="/contact">contact neon1</Link></span>
     : callAsked
       ? <span className="helper next-call" role="status">Call requested {dateLabel(callAsked.at)}. You can ask again from {dateLabel(callAsked.again)}. Or {chat}.</span>
-      : <span className="helper next-call">To talk first, <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask me to email you</button>.</span>;
+      : <span className="helper next-call">To talk first, <button type="button" className="linkish" onClick={() => dispatchEvent(new Event("1neon:chat"))}>message neon1</button>, <OutLink href={BOOK_A_CALL}>book a 30-minute call</OutLink>, or <button type="button" className="linkish" onClick={() => { setError(""); setCallOpen(true); }}>ask for an email</button>.</span>;
   const refresh = () => qc.invalidateQueries({ queryKey: ["requests", orgId] });
 
   const startEdit = () => {

@@ -3477,9 +3477,9 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* New project (NewProject.tsx), after Linear's and Plane's create dialogs: a title-sized name, a summary, and one
    row of property buttons whose menus hold the choices */
 .form.cp { max-width: 44rem; display: grid; gap: var(--sp-3); }
-.cp-name { font: 600 var(--fs-xl) var(--sans); padding: var(--sp-2) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
-.cp-sum { font: var(--fs-md) var(--sans); padding: var(--sp-2) 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; resize: none; field-sizing: content; min-height: calc(var(--sp-6) + var(--sp-2)); }
-.cp-name:focus-visible, .cp-sum:focus-visible { outline: none; border-bottom-color: var(--accent); }
+.cp-field { display: grid; gap: var(--sp-1); }
+.cp-name { font: 600 var(--fs-lg) var(--sans); }
+.cp-sum { resize: none; field-sizing: content; min-height: var(--hit); }
 .cp-props { position: relative; display: flex; flex-wrap: wrap; gap: var(--sp-2); padding-top: var(--sp-2); }
 /* On a phone a menu opens across the row's full width, under the buttons */
 @media (max-width: 640px) {
@@ -3587,13 +3587,12 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .page-text p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: var(--muted); float: left; height: 0; pointer-events: none; }
 
 /* Project lenses (pages/Lenses.tsx): a segmented switch like Notion's and Asana's view tabs, icons with
-   short names; on a phone the names stay, the row scrolls if it must */
+   short names */
 .lens-bar { margin: var(--sp-3) 0; overflow-x: auto; }
-/* Phones: the four lenses that aren't open show their icon only (the name stays for screen readers), so all
-   five fit without scrolling */
+/* Phones: names without icons, so all five are named and fit without scrolling */
 @media (max-width: 520px) {
   .lens-bar { width: 100%; justify-content: space-between; }
-  .lens-bar a:not(.on) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lens-bar a svg { display: none; }
   .lens-bar a { padding: 0 var(--sp-2); }
 }
 /* The stage in the meta line: a quiet control that lists every stage */
@@ -3994,7 +3993,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
   .rp.rp-wrap > .rp-acts { display: none; }
   .rp.rp-wrap > .rp-more { display: flex; grid-column: 3; grid-row: 1 / span 4; align-self: center; }
 }
-@media (pointer: coarse) { :root:root .form.cp input.cp-name { font-size: var(--fs-xl); } }
+@media (pointer: coarse) { :root:root .form.cp input.cp-name { font-size: var(--fs-lg); } }
 
 
 /* --- All clients: Clients (pages/Clients.tsx) and Settings (pages/AllSettings.tsx), docs/clients.md ---------------

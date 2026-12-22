@@ -229,6 +229,19 @@ function askWords(i: Item): ReactNode {
 }
 
 
+// What a client reads for each default step; a custom step shows its name
+const CLIENT_STEP: Record<string, string> = {
+  intake: "neon1 is checking the fit and will set up a first call.",
+  listen: "neon1 is learning how this works today.",
+  propose: "neon1 is writing your options.",
+  decide: "neon1 is preparing the decision.",
+  build: "neon1 is doing the work.",
+  verify: "neon1 is checking that it works.",
+  handover: "neon1 is preparing the handover.",
+  care: "neon1 is looking after it.",
+};
+
+
 function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
   const { org, access, canWrite: mayWrite, prospect } = useOrg();
   // An archived project takes no changes until it is unarchived
@@ -425,8 +438,9 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     text = <>Share an option with the client so they can approve it.</>;
     action = { to: `${base}/needs#options`, label: "Open options" };
   } else if (stage?.exit && !drives && !me.operator) {
-    // A client reads where the work stands and who has it; nothing here is theirs to do
-    text = <><b>{stage.name}</b> is with neon1. It's done when: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{ahead && !gated ? <> Then neon1 moves the project to <b>{nextName}</b>.</> : ""} Nothing needs you right now.</>;
+    // A client reads what neon1 is doing, in their words; a free account's outline waits on their own request
+    text = prospect ? <>This is your outline. Add what you can, then request an assessment from Home.</>
+      : <>Nothing needs you right now. {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>;
   } else if (stage?.exit) {
     text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> When it is, move it to <b>{nextName}</b>.</> : ""}</>;
     if (drives && !gated) move = ahead;

@@ -35,13 +35,13 @@ export function PublicTalk({ org, me, demo, trin = false }: { org?: ChatOrg; me:
   const aria = `Chat: Neo${withTrin ? ", Trin," : ""} or ${me.operator ? "members" : "neon1"}`;
   useEffect(() => {
     if (!neo || !withTrin) return;
-    const t = neo.addTab({ id: "trin", label: "Trin", hint: "Answers from this organization's work", launcher: { label: "", aria }, });
+    const t = neo.addTab({ id: "trin", label: "Trin", hint: "Automated answers from this organization's work", launcher: { label: "", aria }, });
     setTrinTab(t);
     return () => { t.remove(); setTrinTab(undefined); };
   }, [neo, withTrin, aria]);
   useEffect(() => {
     if (!neo || !canTalk) return;
-    const t = neo.addTab({ id: "pradeep", label: me.operator ? "Chat" : "neon1", hint: me.operator ? "Members write here" : "Replies by email", launcher: { label: "", aria }, onselect: setActive });
+    const t = neo.addTab({ id: "pradeep", label: me.operator ? "Chat" : "neon1", hint: me.operator ? "Members write here" : "A person, replies by email", launcher: { label: "", aria }, onselect: setActive });
     setTab(t);
     return () => { t.remove(); setTab(undefined); setActive(false); };
   }, [neo, canTalk, me.operator, trinTab, aria]); // eslint-disable-line react-hooks/exhaustive-deps

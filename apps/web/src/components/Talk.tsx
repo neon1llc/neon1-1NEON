@@ -249,7 +249,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
     <>
       {/* One short line above the conversation, which scrolls under it */}
       {operator && <p className="talk-hint"><button type="button" className="n1chat-tool" onClick={inbox}>inbox</button> {org.name}</p>}
-      {h && !operator && <p className="talk-hint">{h.open ? "neon1 is reading now." : `neon1 reads ${nextWindow(h.nextAt)}.`}{note ? ` ${note}` : ""}</p>}
+      {h && !operator && <p className="talk-hint">{h.open ? "neon1 is reading now." : `neon1 next reads messages ${nextWindow(h.nextAt)}.`}{note ? ` ${note}` : ""}</p>}
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
