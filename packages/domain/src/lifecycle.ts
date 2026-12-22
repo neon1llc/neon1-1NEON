@@ -104,8 +104,16 @@ export function pauseProblem(reason: "waiting" | "overdue" | "other", s: Contrac
 
 
 /** Why an ending for a delay can't be recorded yet, or undefined */
-export function endProblem(reason: "notice" | "waiting" | "other", s: ContractStates, today: string): string | undefined {
+export function endProblem(reason: "notice" | "waiting" | "other", s: ContractStates, today: string, noticeSent?: string): string | undefined {
   if (s.ended) return "This project has already ended.";
+  // Ending on written notice: the notice went out by message or email, so the date it was sent is the record,
+  // and the agreement's days must have run
+  if (reason === "notice") {
+    if (!noticeSent) return "Say the date the written notice was sent.";
+    if (noticeSent > today) return "The notice can't be dated in the future.";
+    const from = plusDays(noticeSent, END_NOTICE_DAYS);
+    if (today < from) return `The agreement allows ending on written notice from ${from}: ${END_NOTICE_DAYS} days after the notice was sent.`;
+  }
   if (reason === "waiting") {
     if (!s.waiting) return "Record what you're waiting on first, with Waiting on you.";
     if (!s.endNotice) return "Send notice of the intended ending first.";

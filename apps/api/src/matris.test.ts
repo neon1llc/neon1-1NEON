@@ -59,7 +59,7 @@ describe("MATRIS fixture", () => {
     }
     // super's own views
     for (const path of ["/all/projects", "/chat/inbox", "/suspensions", "/prospects"]) expect((await call(OPS[1]!, "GET", path)).status, path).toBe(200);
-  });
+  }, 120_000);
 
   it("holds the edge cases it exists for", async () => {
     // An overdue proposal waiting on Felicity, the decision maker

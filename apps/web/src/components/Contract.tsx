@@ -14,7 +14,7 @@ import { problem, useRefresh } from "../lib/hooks.ts";
 import { todayIn } from "@1neon/domain";
 
 
-type Form = { kind: "handover" | "waiting" | "pause" | "end"; text: string; reason: string };
+type Form = { kind: "handover" | "waiting" | "pause" | "end"; text: string; reason: string; noticeSent?: string };
 
 
 /** The contract lines and, for neon1, the actions that record them */
@@ -48,7 +48,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
     if (form.kind === "handover") return send("handover", { note: text }, "Handover recorded. The client is asked to review it.");
     if (form.kind === "waiting") return send("waiting", { need: text }, "Recorded. The client is told what's needed.");
     if (form.kind === "pause") return send("pause", { reason: form.reason, note: text }, "Work paused. The client is told.");
-    return send("end", { reason: form.reason, note: text }, "Project ended. The client is told.");
+    return send("end", { reason: form.reason, note: text, ...(form.reason === "notice" ? { noticeSent: form.noticeSent } : {}) }, "Project ended. The client is told.");
   };
   const acceptance = { none: "No handover steps", pending: "Not yet accepted", partial: "Partly accepted", accepted: "Accepted" }[s.acceptance];
   const op = me.operator;
@@ -93,11 +93,16 @@ export function ContractStates({ project, items, path }: { project: Project; ite
               </select>
             </label>
           )}
+          {form.kind === "end" && form.reason === "notice" && (
+            <label>Notice sent on
+              <input type="date" value={form.noticeSent ?? ""} max={today} onChange={(e) => setForm({ ...form, noticeSent: e.target.value })} required />
+            </label>
+          )}
           <label>{{ handover: "What was handed over (deliverables, documentation, access)", waiting: "What you need from the client", pause: "Note to the client (optional)", end: "Note to the client" }[form.kind]}
             <textarea rows={2} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} maxLength={form.kind === "waiting" ? 500 : 1000} required={form.kind !== "pause"} />
           </label>
           <div className="line">
-            <button className="btn btn-primary btn-sm" disabled={busy || (form.kind !== "pause" && form.text.trim().length < 3)}>{{ handover: "Record and tell the client", waiting: "Tell the client", pause: "Pause and tell the client", end: "End and tell the client" }[form.kind]}</button>
+            <button className="btn btn-primary btn-sm" disabled={busy || (form.kind !== "pause" && form.text.trim().length < 3) || (form.kind === "end" && form.reason === "notice" && !form.noticeSent)}>{{ handover: "Record and tell the client", waiting: "Tell the client", pause: "Pause and tell the client", end: "End and tell the client" }[form.kind]}</button>
             <button type="button" className="btn btn-ghost btn-sm" onClick={() => setForm(undefined)}>Cancel</button>
           </div>
         </form>

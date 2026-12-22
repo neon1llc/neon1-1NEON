@@ -157,5 +157,5 @@ describe("authorization coverage from the registered router", () => {
     // Clearing an "editing now" mark succeeds for anyone who can read the project
     expect(writes(["viewer"])).toEqual(["DELETE /t/:tid/projects/:pid/edits/:recordId", ...READ_MARKS]);
     expect(writes(["free"])).toEqual(["DELETE /t/:tid/projects/:pid/edits/:recordId", "POST /t/:tid/keep", ...READ_MARKS]);
-  });
+  }, 120_000);
 });

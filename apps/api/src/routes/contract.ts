@@ -20,7 +20,7 @@ const Versioned = { version: z.number().int() };
 export const HandoverInput = z.object({ ...Versioned, note: z.string().trim().min(3).max(1000) });
 export const WaitingInput = z.object({ ...Versioned, need: z.string().trim().min(3).max(500) });
 export const PauseInput = z.object({ ...Versioned, reason: z.enum(["waiting", "overdue", "other"]), note: Note });
-export const EndInput = z.object({ ...Versioned, reason: z.enum(["notice", "waiting", "other"]), note: z.string().trim().min(3).max(1000) });
+export const EndInput = z.object({ ...Versioned, reason: z.enum(["notice", "waiting", "other"]), note: z.string().trim().min(3).max(1000), noticeSent: z.string().date().optional() });
 export const ClearInput = z.object({ ...Versioned, note: Note });
 export const DisputeInput = z.object({ version: z.number().int(), cents: z.number().int().positive(), reason: z.string().trim().min(3).max(1000) });
 export const ResolveInput = z.object({ version: z.number().int(), note: z.string().trim().min(3).max(1000) });
@@ -155,7 +155,7 @@ export function contractRoutes(app: App, k: Kit) {
     const p = await project(c);
     const input = await body(c, EndInput);
     const { s, today } = await states(c, p);
-    const problem = endProblem(input.reason, s, today);
+    const problem = endProblem(input.reason, s, today, input.noticeSent);
     if (problem) fail(409, "not_allowed", problem);
     return c.json(await save(c, p, input.version, { ended: { ...event(c, input.note), reason: input.reason } }, "project.ended", `project ended: ${input.note}. You pay for work properly performed and approved purchases that can't be canceled or refunded. A final statement follows, any unearned balance is refunded, and your access and the work so far are handed over`));
   });

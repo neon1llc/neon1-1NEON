@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { ownerOf, waitingOn } from "./lifecycle.ts";
+import { contractStates, endProblem, ownerOf, waitingOn } from "./lifecycle.ts";
 
 
 const event = { at: "2026-12-01T10:00:00.000Z", by: "u1", name: "neon1", note: "" };
@@ -44,5 +44,20 @@ describe("a project's owner in a list", () => {
   it("is nobody when only contacts and observers are on it", () => {
     expect(ownerOf({ people: [person("t", "tech_contact"), person("o", "observer")] })).toBeUndefined();
     expect(ownerOf({ people: [] })).toBeUndefined();
+  });
+});
+
+
+describe("ending on written notice", () => {
+  const s = contractStates({ waiting: undefined, paused: undefined, ended: undefined, handover: undefined, payNotice: undefined, endNotice: undefined }, [], "2027-03-01");
+  it("needs the date the notice was sent", () => {
+    expect(endProblem("notice", s, "2027-03-01")).toMatch(/date the written notice/);
+  });
+  it("waits for the notice period to run", () => {
+    expect(endProblem("notice", s, "2027-03-01", "2027-02-25")).toMatch(/from 2027-03-11/);
+    expect(endProblem("notice", s, "2027-03-11", "2027-02-25")).toBeUndefined();
+  });
+  it("refuses a notice dated in the future", () => {
+    expect(endProblem("notice", s, "2027-03-01", "2027-03-05")).toMatch(/future/);
   });
 });
