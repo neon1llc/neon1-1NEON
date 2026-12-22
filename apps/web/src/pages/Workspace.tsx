@@ -21,7 +21,8 @@ import { ago, gist, Arr, Changes, dateLabel, daysLate, Due, Health, LAYERS, laye
 import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
 import { api } from "../lib/api.ts";
-import { problem, qk } from "../lib/hooks.ts";
+import { problem } from "../lib/hooks.ts";
+import { calendarRead, insightsRead, workspaceRead } from "../lib/homeReads.ts";
 import { noun } from "../lib/plural.ts";
 import { failureOf, hidesData, read } from "../lib/reads.ts";
 import type { CalendarMonth, Me, Workspace } from "../lib/types.ts";
@@ -108,13 +109,13 @@ export function WorkspacePage() {
   const [params] = useSearchParams();
   const showAll = params.get("needs") === "all";
   // Counts, waiting items, and activity in one call, refreshed every 30 seconds
-  const ws = useQuery({ queryKey: [...qk.workspace(org.id), showAll ? "all" : "preview"], queryFn: () => read<Workspace>(`/t/${org.id}/workspace${showAll ? "?waiting=all" : ""}`, { counts: "object", waiting: "array", activity: "array" }), refetchInterval: 30_000 });
+  const ws = useQuery({ ...workspaceRead(org.id, showAll), refetchInterval: 30_000 });
   // The same reads Next step and the account card make (shared cache), so Home knows whether they have anything to show
   const asked = useQuery({ queryKey: ["requests", org.id], queryFn: () => read<{ projects: { decided?: boolean; outline?: { missing: unknown[] } }[]; assessment?: { sentAt?: string } }>(`/t/${org.id}/requests`, { projects: "array" }), enabled: canWrite && !me.operator });
   // The calendar's month in view, shared with Coming up, for what's overdue and due this week
-  const cal = useQuery({ queryKey: ["calendar", org.id, "now"], queryFn: () => read<CalendarMonth>(`/t/${org.id}/calendar`, { today: "string", entries: "array" }), refetchInterval: 60_000 });
+  const cal = useQuery({ ...calendarRead(org.id), refetchInterval: 60_000 });
   // The charts' numbers, the same read Neo uses
-  const charts = useQuery({ queryKey: ["insights", org.id], queryFn: () => read<Charts>(`/t/${org.id}/insights`, { work: "object", decisions: "object", measures: "object", weeks: "array", byHealth: "object" }) });
+  const charts = useQuery(insightsRead<Charts>(org.id));
   const keep = useQuery({ queryKey: ["keep", org.id], queryFn: () => read<Keep>(`/t/${org.id}/keep`, {}), enabled: prospect && !me.operator });
   useTopBar(<Trail full={<>{org.name}</>} short={org.name} />, [org.name]);
   const c = ws.data?.counts;

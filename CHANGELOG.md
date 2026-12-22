@@ -110,6 +110,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Home opens sooner on a slow phone: its reads start beside the organization's.
 - Sign-in and the portal's frame open sooner on a phone: styles only some pages use now load with those pages (first stylesheet 50 to 37 KB gzip).
 - Sign-up and sign-in field messages are amber in light mode too, not muted like other notes.
 - Files lists every issued invoice, unpaid first, with its amount, project, and whether it's paid.

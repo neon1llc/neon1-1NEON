@@ -14,6 +14,7 @@ import { menuOf } from "@1neon/domain/src/plain.ts";
 import { PROSPECT_FINAL_DAYS, PROSPECT_GRACE_DAYS, PROSPECT_LIMITS } from "@1neon/domain/src/prospect.ts";
 import { api, DEMO as IN_DEMO, LIVE as IN_LIVE, devUser, HttpError, pickPerson, resetDemo, Unconfirmed } from "../lib/api.ts";
 import { failureOf, read } from "../lib/reads.ts";
+import { startHomeReads } from "../lib/homeReads.ts";
 import { passkeyAssertion } from "../lib/passkey.ts";
 import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
@@ -572,6 +573,10 @@ export function OrgLayout() {
   const summary = me.orgs.find((o) => o.slug === slug);
   // 1NEON paused as a whole reads only, like a suspension (components/PauseBar.tsx)
   const paused = Boolean(useStatus().data?.pause);
+  // Opening on Home: its reads start now, beside the organization's, not after it
+  const { pathname } = useLocation();
+  const home = pathname.endsWith("/workspace") && !summary?.off ? summary?.id : undefined;
+  useEffect(() => { if (home) startHomeReads(qc, home); }, [home, qc]);
   const org = useQuery({ queryKey: ["org", summary?.id], queryFn: () => read<OrgResponse>(`/t/${summary!.id}`, { org: "object", access: "string" }), enabled: Boolean(summary) && !summary?.off });
   // A 403 or 404 for an organization in my list means my access changed: refresh the list, which drops it
   const lost = org.isError && failureOf(org.error) === "unavailable";
