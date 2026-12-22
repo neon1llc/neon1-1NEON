@@ -49,18 +49,7 @@ variable "texts_live" {
   type    = bool
   default = false
 }
-# Neo's model on Bedrock (an inference profile ID, such as us.anthropic.claude-sonnet-5-5). Empty keeps
-# Neo off: no permission, no setting, and the panel says Neo isn't available
-variable "neo_model" {
-  type    = string
-  default = ""
-}
-# The month's ceiling for Neo's estimated model spend, in dollars
-variable "neo_monthly_usd" {
-  type    = number
-  default = 8
-}
-# The shared AI credit ledger (neon1-credits-<stage>, one table across Bright, 1NEON and admin). Empty keeps Neo and Trin on their
+# The shared AI credit ledger (neon1-credits-<stage>, one table across Bright, 1NEON and admin). Empty keeps Trin on its
 # own monthly ceilings above; set, they draw on each account's free allowance and paid credit instead
 variable "credits_table_arn" {
   type    = string
@@ -329,18 +318,6 @@ data "aws_iam_policy_document" "api" {
       ]
     }
   }
-  # Neo: one model through one cross-region inference profile, which routes to the model in any US region
-  dynamic "statement" {
-    for_each = var.neo_model == "" ? [] : [var.neo_model]
-    content {
-      sid     = "Neo"
-      actions = ["bedrock:InvokeModel"]
-      resources = [
-        "arn:aws:bedrock:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:inference-profile/${statement.value}",
-        "arn:aws:bedrock:us-*::foundation-model/${replace(statement.value, "/^(us|global)\\./", "")}",
-      ]
-    }
-  }
 }
 
 
@@ -482,8 +459,6 @@ resource "aws_lambda_function" "api" {
       SES_CONFIGURATION_SET               = var.ses_configuration_set
       SMS_FROM                            = var.texts_live ? var.sms_number_arn : ""
       OPERATOR_EMAILS                     = var.operator_emails
-      NEO_MODEL                           = var.neo_model
-      NEO_MONTHLY_USD                     = tostring(var.neo_monthly_usd)
       TRIN_MODEL                          = var.trin_model
       TRIN_EMBED                          = var.trin_embed
       TRIN_MONTHLY_USD                    = tostring(var.trin_monthly_usd)

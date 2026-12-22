@@ -31,12 +31,20 @@ export function PublicTalk({ org, me, demo, trin = false }: { org?: ChatOrg; me:
   const only = loc.pathname.startsWith("/all/clients") && new URLSearchParams(loc.search).get("kind") === "free" ? ("potential" as const) : undefined;
   const canTalk = me.operator || Boolean(org);
 
+  // The launcher is the public window's own button; it gets data-tour="neo", the name the page tours point at
+  useEffect(() => {
+    if (!neo) return;
+    const el = document.querySelector(".n1chat-launch");
+    el?.setAttribute("data-tour", "neo");
+    return () => el?.removeAttribute("data-tour");
+  }, [neo]);
+
   // Add the tabs while this is mounted, in their order after Neo: Trin (inside one organization), then the chat
   const withTrin = trin && Boolean(org);
   const aria = `Chat: Neo${withTrin ? ", Trin," : ""} or ${me.operator ? "members" : "neon1"}`;
   useEffect(() => {
     if (!neo || !withTrin) return;
-    const t = neo.addTab({ id: "trin", label: "Trin", tag: "AI", hint: "Automated answers from this organization's work", launcher: { label: "", aria }, });
+    const t = neo.addTab({ id: "trin", label: "Trin", tag: "AI", hint: "Automated answers from this organization's work, and how to use 1NEON", launcher: { label: "", aria }, });
     setTrinTab(t);
     return () => { t.remove(); setTrinTab(undefined); };
   }, [neo, withTrin, aria]);

@@ -11,7 +11,8 @@ import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { cite, gather, material, nudges, RULES, search } from "../trin/trin.ts";
 import { EMBED_PER_MTOK, MODELS } from "@neon1llc/credits";
-import { accountOf, priced, refuse, tokensIn } from "../lib/credits.ts";
+import { accountOf, creditOf, priced, refuse, tokensIn } from "../lib/credits.ts";
+import { nowFor } from "../lib/http.ts";
 
 
 // Prices in dollars per million tokens (AWS Price List, us-east-1, 2026-11-26): the answering model in and out, and
@@ -22,15 +23,21 @@ const DAILY_PER_PERSON = 40;
 const FREE_ORG = 100_000;
 const FREE_ALL = 1_000_000;
 // What a question is held for on the ledger: the most that is sent to the model (ten pieces, the history, the rules) and the
-// most that is embedded (120 new pieces), at the model's own prices
+// most that is embedded (120 new pieces, and the how-to pieces the first time anyone asks), at the model's own prices
 const PIECES_CHARS = 10 * 1_800;
-const NEW_EMBED_CHARS = 120 * 1_200;
+const NEW_EMBED_CHARS = 120 * 1_200 + 100_000;
 const ANSWER_TOKENS = 700;
 
 
 // The Trin route, which answers from the organization's records
 export function trinRoutes(app: App, k: Kit) {
   const { d, repo } = k;
+
+  // The signed-in person's AI credit: what is left, what is free this month, and where to add more. 404 where credit is off
+  app.get("/me/ai-credit", async (c) => {
+    if (!d.credits) fail(404, "not_found", "Not found.");
+    return c.json(await creditOf(d.credits, accountOf(c), nowFor(c)));
+  });
 
   app.post("/t/:tid/trin", async (c) => {
     need(c, "read");

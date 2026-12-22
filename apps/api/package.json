@@ -12,7 +12,6 @@
   "dependencies": {
     "@1neon/domain": "0.1.0",
     "@anthropic-ai/bedrock-sdk": "^1.2.1",
-    "@anthropic-ai/sdk": "^1.18.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1163.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.1187.0",
     "@aws-sdk/client-dynamodb": "^3.1187.0",

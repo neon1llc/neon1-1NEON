@@ -1427,26 +1427,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* A linked question clears the sticky bar (an FAQ link from Trin or ? lands on it) */
 .faq[id] { scroll-margin-top: calc(var(--top-h) + var(--sp-4)); }
 
-/* --- Neo for signed-in people (components/Neo.tsx): the public window's look, with plans and tours --- */
-/* Where the signed-in Neo is on, the public one steps aside */
-body:has(.n1neo) .n1chat-portal { display: none !important; }
-.n1neo .n1chat-msg p, .n1neo .n1chat-msg ul, .n1neo .n1chat-msg ol { margin: 0 0 var(--sp-1); }
-.n1neo .n1chat-msg > :last-child { margin-bottom: 0; }
-.n1neo .n1chat-msg ul, .n1neo .n1chat-msg ol { padding-left: var(--sp-4); }
-/* A plan: its steps with a mark each, then "Want me to do it?" */
-.neo-plan { margin-top: var(--sp-2); padding: var(--sp-2); border: 1px solid var(--line); border-radius: var(--r-sm); display: grid; gap: var(--sp-1); }
-.neo-plan-title { font: 600 var(--fs-sm) var(--mono); color: var(--accent); }
-.neo-steps { list-style: none; margin: 0; padding: 0 !important; display: grid; gap: var(--sp-1); }
-.neo-step { display: grid; grid-template-columns: 18px 1fr; gap: var(--sp-1); }
-.neo-mark { font: 600 var(--fs-sm) var(--mono); color: var(--muted); }
-.neo-done .neo-mark { color: var(--accent); }
-.neo-fail .neo-mark { color: var(--red); }
-
-.neo-error { color: var(--red); }
-.neo-error { display: block; font-size: var(--fs-xs); margin-top: var(--sp-0); }
-.neo-warn, .neo-note { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
-.neo-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-2); font-size: var(--fs-sm); }
-.neo-acts .n1chat-send, .neo-acts .n1chat-tool { padding: var(--sp-1) var(--sp-3); cursor: pointer; }
+/* A note under a Trin reply (Add credit) */
+.neo-note { margin: 0; font-size: var(--fs-xs); color: var(--muted); }
 
 /* A template card shows where keyboard focus is, apart from the selected border (AP-01) */
 .option:has(input[type="radio"]:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }

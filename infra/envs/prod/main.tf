@@ -101,8 +101,6 @@ module "api" {
   # Project messages carry a Reply-To on neon1-notify's reply domain, signed with its secret
   reply_domain           = "r.neon1.tech"
   reply_secret_parameter = "/neon1-notify/prod/reply_secret"
-  neo_model              = var.neo_model
-  neo_monthly_usd        = var.neo_monthly_usd
   # Prospect sign-up with Cloudflare's invisible Turnstile; the secret is in SSM, put in by hand
   signup             = true
   turnstile_site_key = "0x4AAAAAAGCHPE2pRvBUzJiO"

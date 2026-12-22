@@ -63,19 +63,3 @@ variable "texts_live" {
 }
 
 
-# The signed-in Neo (plans and runs workflows) is off until its planning is proven and a model this account can use is available
-# (Sonnet 5.5 is "not available for this account", 2026-11-20). The chat with Pradeep does not need it: it is a tab in the public Neo.
-# To turn the signed-in Neo on, the neon1-boundary-1neon boundary in neon1-aws-core/github must first allow
-# bedrock:InvokeModel on the profile, then name it here
-variable "neo_model" {
-  description = "Bedrock inference profile ID for the signed-in Neo, or empty to keep it off."
-  type        = string
-  default     = ""
-}
-
-# Neo stops for the month once its estimated model spend reaches this many dollars
-variable "neo_monthly_usd" {
-  description = "Monthly ceiling for Neo's estimated model spend, in dollars."
-  type        = number
-  default     = 8
-}

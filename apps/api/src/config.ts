@@ -34,15 +34,11 @@ export interface Config {
   operatorEmails: string[];
   /** Local development only: trust an `x-dev-user` header instead of Cognito */
   devAuth: boolean;
-  /** Neo's model on Bedrock (an inference profile ID); unset means Neo is off */
-  neoModel?: string;
-  /** The month's ceiling for Neo's model spend, in US dollars */
-  neoMonthlyUsd?: number;
   // Trin, the project assistant: its answering model (a Bedrock inference profile), embedding model, and month's cap
   trinModel?: string;
   trinEmbed?: string;
   trinMonthlyUsd?: number;
-  // The shared AI credit table, and the free allowance and free pool in micro-dollars; without a table Neo and Trin keep their own caps
+  // The shared AI credit table, and the free allowance and free pool in micro-dollars; without a table Trin keeps their own caps
   creditsTable?: string;
   aiFreeMonthlyMicro?: number;
   aiFreePoolMicro?: number;
@@ -117,7 +113,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     smsAllowedDestinations: env.APP_ENV === "dev" ? [] : undefined,
     operatorEmails: (env.OPERATOR_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
     devAuth,
-    neoModel: env.NEO_MODEL || undefined,
     // A missing, zero, or nonsense value falls back to $8, never to unlimited
     stripeKeyParam: env.STRIPE_KEY_PARAM || undefined,
     stripeWebhookParam: env.STRIPE_WEBHOOK_PARAM || undefined,
@@ -134,7 +129,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     notifyFunction: env.NOTIFY_FUNCTION || undefined,
     originSecret: env.ORIGIN_SECRET || undefined,
     originLock: env.ORIGIN_LOCK?.trim().toLowerCase() === "on",
-    neoMonthlyUsd: Number(env.NEO_MONTHLY_USD) > 0 ? Math.min(Number(env.NEO_MONTHLY_USD), 50) : 8,
     trinModel: env.TRIN_MODEL || undefined,
     trinEmbed: env.TRIN_EMBED || undefined,
     trinMonthlyUsd: Number(env.TRIN_MONTHLY_USD) > 0 ? Math.min(Number(env.TRIN_MONTHLY_USD), 20) : 5,

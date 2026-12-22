@@ -3,7 +3,7 @@
 
 
 import { z } from "zod";
-import type { AiCost } from "./neo.ts";
+import type { AiCost } from "./ai.ts";
 
 
 /** A question, the project in view (answers lean toward it), and the last few turns */

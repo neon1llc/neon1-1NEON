@@ -255,12 +255,11 @@ describe("the prospect, once the code is proved", () => {
     expect((await as(form.email, `/t/${tid}/docs`, "POST", { name: "more.png", contentType: "image/png", size: 1000, layer: "needs" })).status).toBe(409);
   });
 
-  it("can't invite, change settings, or use Neo or texts", async () => {
+  it("can't invite, change settings, or use texts", async () => {
     const { tid } = await prospect();
     expect((await as(form.email, `/t/${tid}/members/invite`, "POST", { people: [{ email: "x@example.com", access: "viewer" }] })).status).toBe(403);
     expect((await as(form.email, `/t/${tid}/stages`, "PUT", { stages: [] })).status).toBe(403);
     expect((await as(form.email, `/t/${tid}/agreement/sign`, "POST", {})).status).toBe(403);
-    expect((await as(form.email, "/neo", "POST", { question: "hi" })).status).toBe(403);
     expect((await as(form.email, "/me/phone/verify", "POST", {})).status).toBe(403);
   });
 

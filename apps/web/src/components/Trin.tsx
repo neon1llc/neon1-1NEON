@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
-import { Reply } from "./Neo.tsx";
+import { Reply } from "./Reply.tsx";
 import { AiNote } from "./AiNote.tsx";
 import { OutLink } from "./OutLink.tsx";
 import { creditRefusal, noteCost } from "../lib/aicredit.ts";

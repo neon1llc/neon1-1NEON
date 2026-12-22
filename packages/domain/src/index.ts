@@ -16,7 +16,7 @@ export * from "./notify-prefs.ts";
 export * from "./plain.ts";
 export * from "./suspend-text.ts";
 export * from "./timing.ts";
-export * from "./neo.ts";
+export * from "./ai.ts";
 export * from "./changes.ts";
 export * from "./proposal.ts";
 export * from "./agreement.ts";
