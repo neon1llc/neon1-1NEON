@@ -515,3 +515,27 @@ export function runView(view: Pick<SavedView, "filter" | "group" | "sort">, item
   for (const i of sorted) for (const k of keysOf(i)) groups.set(k, [...(groups.get(k) ?? []), i]);
   return [...groups].map(([key, list]) => ({ key, items: list }));
 }
+
+
+/** The field a closed project's set-aside starter keeps its status in, so reopening puts it back */
+export const SET_ASIDE = "notNeededFrom";
+
+
+/**
+ * What closing a project sets aside, as Linear cancels a completed project's leftover issues: starter
+ * items from its template that nobody changed (still on their first version, made with the project)
+ * and that are still waiting to be done. Measures, options, purchases, and records stay as they are
+ */
+export function untouchedStarters(p: { createdAt: string }, items: readonly Item[]): Item[] {
+  return items.filter((i) => i.version === 1 && i.createdAt === p.createdAt && !i.archivedAt && (i.status === "open" || i.status === "backlog")
+    && !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase"].includes(i.kind));
+}
+
+
+/** A set-aside starter as it was before the project closed, or undefined for any other item */
+export function restoredStarter(i: Item): Item | undefined {
+  const was = i.fields[SET_ASIDE];
+  if (i.status !== "cancelled" || typeof was !== "string") return undefined;
+  const { [SET_ASIDE]: _gone, ...fields } = i.fields;
+  return { ...i, status: was, fields };
+}

@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor } from "@1neon/domain";
+import { CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -222,6 +222,22 @@ export function projectRoutes(app: App, k: Kit) {
     const next: Project = { ...p, stageId: stage.id, rank: rankBetween(input.after ?? "", input.before ?? ""), stageEnteredAt: stageChanged ? ts : p.stageEnteredAt, version: p.version + 1, updatedAt: ts, updatedBy: actorId(c) };
     const summary = stageChanged ? `Moved ${p.key} to ${stage.name}${input.reason ? ` (${input.reason})` : ""}` : `Reordered ${p.key}`;
     await repo.table.write([repo.projectOp(next, { version: input.version }), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.moved", target: p.id, summary })]);
+    // Closing sets aside the template's untouched starters as cancelled; reopening puts them back as they were
+    const closing = stageChanged && isClosed(lanes, stage.id) && !isClosed(lanes, p.stageId);
+    const reopening = stageChanged && isClosed(lanes, p.stageId) && !isClosed(lanes, stage.id);
+    if (closing || reopening) {
+      const items = await repo.listItems(t.id, p.id);
+      const changed = closing
+        ? untouchedStarters(p, items).map((i) => ({ was: i, now: { ...i, status: "cancelled", fields: { ...i.fields, [SET_ASIDE]: i.status } } }))
+        : items.flatMap((i) => { const back = restoredStarter(i); return back ? [{ was: i, now: back }] : []; });
+      let n = 0;
+      for (let at = 0; at < changed.length; at += 20) {
+        // Someone editing one at the same moment keeps their change; the rest still go through
+        const ops = changed.slice(at, at + 20).map(({ was, now: x }) => repo.itemOp({ ...x, version: was.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: was.version }));
+        await repo.table.write(ops).then(() => { n += ops.length; }, (e) => { if (!(e instanceof ConflictError)) throw e; });
+      }
+      if (n) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.updated", target: p.id, summary: closing ? `${p.key}: ${n} template ${n === 1 ? "item nobody used was" : "items nobody used were"} cancelled as not needed` : `${p.key}: ${n} template ${n === 1 ? "item" : "items"} set aside at closing ${n === 1 ? "is" : "are"} open again` })]);
+    }
     return c.json(next);
   });
 

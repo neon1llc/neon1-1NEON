@@ -52,3 +52,32 @@ describe("closed projects on Home", () => {
     expect((await home()).some((w) => w.itemId === task.json.id)).toBe(true);
   });
 });
+
+
+describe("closing a project", () => {
+  it("cancels the template's untouched starters as not needed, keeps the used ones, and reopening puts them back", async () => {
+    const made = await call(OP, "POST", `/t/${s.acme.id}/projects`, { name: "Cloud move", template: "cloud_migration" });
+    expect(made.status).toBe(201);
+    const path = `/t/${s.acme.id}/projects/${made.json.id}`;
+    const list = async () => (await repo.listItems(s.acme.id, made.json.id));
+    const starters = (await list()).filter((i) => i.status === "open" && !["metric", "option", "purchase"].includes(i.kind));
+    expect(starters.length).toBeGreaterThan(1);
+    // One the team used: it stays open through the close
+    const used = starters[0]!;
+    expect((await call(OP, "PATCH", `${path}/items/${used.id}`, { version: used.version, title: `${used.title} (checked)` })).status).toBe(200);
+    const closed = await call(OP, "POST", `${path}/move`, { version: made.json.version, stageId: "closed", reason: "Done another way" });
+    expect(closed.status).toBe(200);
+    const after = await list();
+    expect(after.find((i) => i.id === used.id)!.status).toBe("open");
+    const setAside = after.filter((i) => i.fields.notNeededFrom);
+    expect(setAside.length).toBe(starters.length - 1);
+    expect(setAside.every((i) => i.status === "cancelled")).toBe(true);
+    const back = await call(OP, "POST", `${path}/move`, { version: closed.json.version, stageId: "care" });
+    expect(back.status).toBe(200);
+    const again = await list();
+    for (const i of starters.slice(1)) {
+      const now = again.find((x) => x.id === i.id)!;
+      expect([now.status, now.fields.notNeededFrom]).toEqual(["open", undefined]);
+    }
+  });
+});
