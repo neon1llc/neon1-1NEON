@@ -8,15 +8,9 @@
 - Bug-report screenshots are deleted after 90 days.
 
 ### Added
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
 - Search (Ctrl or ⌘ K) runs actions on the open item or project: **Assign to me**, **Set status**, **Set due date**, **Set priority**, **Move to project**, **Duplicate to project**, **Log hours** (neon1), **New work item**, and ways to Work, Plan, and Overview. Type to narrow them with the results; Esc or Backspace goes back a step. Readers see only the ways around.
->>>>>>> 5a9c1458 (feat(web): Duplicate to project in the palette's actions)
 - Trin also answers how to do things in 1NEON, from the 1NEON guide and FAQ, with a link to where it found each answer. Neo is the same public Neo everywhere; the signed-in Neo, its plans and tours, and its model setting are gone.
-=======
 - Search (Ctrl or ⌘ K) runs actions on the open item or project: **Assign to me**, **Set status**, **Set due date**, **Set priority**, **Move to project**, **Log hours** (neon1), **New work item**, and ways to Work, Plan, and Overview. Type to narrow them with the results; Esc or Backspace goes back a step. Readers see only the ways around.
->>>>>>> c8f84bb1 (feat(web): quick actions in the command palette)
 - Trin (and Neo, where its signed-in model is on) is paid for from the same AI credit as Bright: $0.75 free a month, then credit at cost. Each answer shows what it cost and what's left, and an empty balance links to Add credit. The old monthly dollar limits no longer apply once the balance is wired.
 - **Settings**, a gear at the top of the menu and on the sign-in bar, sets theme (Sentinel, Matrix, or one of four new pairs: Harbor, Ember, Dusk, Ink), light, dark or system, size (100, 112, 125%, which Neo's button follows), and motion. The choice is one shared record across neon1.tech and 1NEON; **Use here only** keeps 1NEON's own.
 - Home's Needs you leads with **Assigned to you**: your open work that is late or due within a week, soonest first, five rows and a link to the rest in Work. One email on business days names what is overdue or due tomorrow, on by default and off under **Work due** in the profile's Notifications.
