@@ -6,6 +6,7 @@ import { DEFAULT_DEPOSIT_PERCENT, KIND_LAYER, alignPrice, can, itemFields, type 
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { timeNow } from "./time.ts";
 
 
 /** The signed-in person and the actor that permission checks use */
@@ -18,16 +19,15 @@ export interface Who {
 
 
 // Per-request values set by middleware: who is calling, and the tenant a /t/:tid route resolved
-// clockMs: how far a test organization's own clock runs ahead, set only on dev for a machine session there (clock.ts)
-export type Env = { Variables: { who: Who; tenant: Tenant; access: AccessLevel | undefined; member: Member | undefined; clockMs?: number } };
+export type Env = { Variables: { who: Who; tenant: Tenant; access: AccessLevel | undefined; member: Member | undefined } };
 
 
 // Timestamps are ISO strings in UTC, as the schemas expect
-export const now = () => new Date().toISOString();
+export const now = () => timeNow().toISOString();
 
 
 /** The time a request's date rules go by: real time, except a test organization's own clock on dev (clock.ts) */
-export const nowFor = (c: Context<Env>) => new Date(Date.now() + (c.get("clockMs") ?? 0));
+export const nowFor = (_c: Context<Env>) => timeNow();
 
 
 /** Stop the request with a JSON error the web app can show as written */

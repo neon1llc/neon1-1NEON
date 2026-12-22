@@ -12,6 +12,7 @@ import { z } from "zod";
 import { body, fail, who, type Env } from "./lib/http.ts";
 import type { App, Kit } from "./lib/kit.ts";
 import { machineSessionKey } from "./replay.ts";
+import { clockAhead } from "./lib/time.ts";
 import { sweepQuietProspects } from "./routes/prospects.ts";
 import { sweepDormant } from "./routes/suspensions.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
@@ -54,6 +55,24 @@ export async function runPasses(k: Kit, t: Tenant, at: Date) {
 }
 
 
+/**
+ * Requests run on the clock too: a machine session in a test organization gets its date rules (a pause's notice
+ * period, ending, the pay notice) as of that organization's time, and its writes are stamped with that time
+ * (lib/time.ts), so the passes that read activity agree. Registered right after the organization is loaded
+ */
+export function clockMiddleware(k: Pick<Kit, "repo">) {
+  return async (c: Context<Env>, next: () => Promise<void>) => {
+    const tenant = c.get("tenant") as Tenant | undefined;
+    const { jti } = who(c);
+    if (tenant?.test === true && jti && await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK)) {
+      const ahead = await clockOffset(k, tenant.id);
+      if (ahead) return clockAhead.run(ahead, () => next());
+    }
+    await next();
+  };
+}
+
+
 export function clockRoutes(app: App, k: Kit) {
   // Only a machine session, only in a test organization, and only someone who may run it (neon1, or an admin there)
   const allowed = async (c: Context<Env>) => {
@@ -64,15 +83,6 @@ export function clockRoutes(app: App, k: Kit) {
     if (!actor.operator && c.get("access") !== "admin") fail(403, "forbidden", "Only neon1 or an admin here can move this clock.");
     return tenant;
   };
-
-  // Requests run on the clock too: a machine session in a test organization gets its date rules (a pause's notice
-  // period, ending, the pay notice) as of that organization's time, so a scenario can reach them (http.ts nowFor)
-  app.use("/t/:tid/*", async (c, next) => {
-    const tenant = c.get("tenant") as Tenant | undefined;
-    const { jti } = who(c);
-    if (tenant?.test === true && jti && await k.repo.table.get(machineSessionKey(jti).PK, machineSessionKey(jti).SK)) c.set("clockMs", await clockOffset(k, tenant.id));
-    await next();
-  });
 
   app.get("/t/:tid/dev/clock", async (c) => {
     const t = await allowed(c);

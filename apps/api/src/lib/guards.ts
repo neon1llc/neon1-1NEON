@@ -10,6 +10,7 @@ import { fail, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
 import type { WriteOp } from "../store/types.ts";
 import { replayExempt } from "../replay.ts";
+import { timeNow } from "./time.ts";
 
 
 // Changes one person may make, for everyone and, tighter, for a prospect's own people
@@ -96,7 +97,7 @@ export function prospectGuard(k: Pick<Kit, "repo">) {
       // A real change that landed starts the quiet-prospect clock again (routes/prospects.ts). Marking
       // reading notifications and edit markers don't count
       if (changes(c) && c.res.status < 400 && !/^\/(notifications\/|projects\/[^/]+\/edits)/.test(rest)) {
-        await k.repo.table.write([{ put: { PK: `T#${tenant.id}`, SK: "ACTIVE", at: new Date().toISOString() }, guard: { always: true } }]).catch(() => undefined);
+        await k.repo.table.write([{ put: { PK: `T#${tenant.id}`, SK: "ACTIVE", at: timeNow().toISOString() }, guard: { always: true } }]).catch(() => undefined);
       }
       return;
     }

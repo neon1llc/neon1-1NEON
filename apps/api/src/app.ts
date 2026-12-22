@@ -24,7 +24,7 @@ import { fromEdge } from "./lib/edge.ts";
 import { installOutbox } from "./lib/transactions.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { devMailRoutes } from "./devmail.ts";
-import { clockRoutes } from "./clock.ts";
+import { clockMiddleware, clockRoutes } from "./clock.ts";
 import { signupRoutes } from "./routes/signup.ts";
 import { keepRoutes, prospectRoutes } from "./routes/prospects.ts";
 import { suspensionRoutes } from "./routes/suspensions.ts";
@@ -217,6 +217,8 @@ export function createApp(d: Deps) {
 
   app.use("/t/:tid/*", loadTenant);
   app.use("/t/:tid", loadTenant);
+  // Dev's test clock: a machine session in a test organization runs on that organization's time (clock.ts)
+  if (process.env.MACHINE_SIGNIN === "1" && cfg.env === "dev") app.use("/t/:tid/*", clockMiddleware(k));
   // A prospect's own people: the allowlist, a tighter change counter, and nothing while suspended
   app.use("/t/:tid/*", prospectGuard(k));
   app.use("/t/:tid", prospectGuard(k));

@@ -6,6 +6,7 @@
 import type { AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
+import { timeNow } from "../lib/time.ts";
 
 
 // Key layout. Tenant data lives under T#{tid}, project contents under T#{tid}#P#{pid},
@@ -716,7 +717,7 @@ export class Repo {
 
   // Audit rows sort by time within the tenant and expire after three years. `at` is passed only for a
   // moment already fixed elsewhere (a proposal's issue time, the seeded examples); everything else is now
-  auditOp(e: Omit<AuditEvent, "id" | "at">, at = new Date().toISOString()): WriteOp {
+  auditOp(e: Omit<AuditEvent, "id" | "at">, at = timeNow().toISOString()): WriteOp {
     const id = newId();
     const ttl = Math.floor(Date.now() / 1000) + 3 * 365 * 24 * 3600;
     return { put: { PK: keys.audit(e.tenantId), SK: `${at}#${id}`, type: "audit", id, at, ttl, ...e }, guard: { always: true } };

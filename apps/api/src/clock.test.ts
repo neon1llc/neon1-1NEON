@@ -3,7 +3,8 @@
 
 import { Hono } from "hono";
 import { describe, expect, it } from "vitest";
-import { clockRoutes, parseAdvance } from "./clock.ts";
+import { clockMiddleware, clockRoutes, parseAdvance } from "./clock.ts";
+import { timeNow } from "./lib/time.ts";
 
 
 // An app with only the clock, the organization and caller set as the tenant middleware would, and a table in memory
@@ -28,9 +29,10 @@ function build(o: { test?: boolean; machine?: boolean; operator?: boolean; acces
     await next();
   });
   app.onError((e, c) => c.json({ error: (e as { code?: string }).code ?? e.message }, ((e as { status?: number }).status ?? 500) as 400));
+  app.use("/t/:tid/*", clockMiddleware({ repo } as never) as never);
   clockRoutes(app as never, { repo, d: {}, cfg: {}, drainNow: async () => undefined } as never);
   // A route registered after the clock, as every organization route is: what its date rules go by
-  app.get("/t/t1/offset", (c) => c.json({ ms: (c.get("clockMs" as never) as number | undefined) ?? 0 }));
+  app.get("/t/t1/offset", (c) => c.json({ ms: Math.round((timeNow().getTime() - Date.now()) / 1000) * 1000 }));
   const call = (method: string, b?: unknown) => app.request("/t/t1/dev/clock", { method, headers: { "content-type": "application/json" }, ...(b ? { body: JSON.stringify(b) } : {}) });
   const offset = async () => ((await (await app.request("/t/t1/offset")).json()) as { ms: number }).ms;
   return { call, rows, offset };
