@@ -30,6 +30,9 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/me/confirm` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
 | POST | `/me/confirm/email` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
 | POST | `/me/confirm/text` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
+| GET | `/me/credits` | Signed-in tenant member (route permission applies) | - | none detected |
+| POST | `/me/credits/checkout` | Signed-in tenant member (route permission applies) | none detected | none detected |
+| GET | `/me/credits/quote` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/me/passkey/finish` | Signed-in tenant member (route permission applies) | credential, z.unknown()) | none detected |
 | POST | `/me/passkey/start` | Signed-in tenant member (route permission applies) | credential, z.unknown()) | none detected |
 | POST | `/me/phone/confirm` | Signed-in tenant member (route permission applies) | code | none detected |
@@ -39,7 +42,6 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | DELETE | `/me/totp` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/me/totp/confirm` | Signed-in tenant member (route permission applies) | code | none detected |
 | POST | `/me/totp/start` | Signed-in tenant member (route permission applies) | code | none detected |
-| POST | `/neo` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/orgs` | Signed-in tenant member (route permission applies) | none detected | org.created |
 | POST | `/orgs/:tid/archive` | Signed-in tenant member (route permission applies) | on, note | none detected |
 | POST | `/orgs/:tid/downgrade` | Signed-in tenant member (route permission applies) | keep | account.recommissioned |
@@ -76,7 +78,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | DELETE | `/t/:tid/billing/method` | Signed-in tenant member (route permission applies) | none detected | billing.method_removed, invoice.autopay_off |
 | GET | `/t/:tid/billing/method` | Signed-in tenant member (route permission applies) | - | billing.method_removed |
 | POST | `/t/:tid/billing/method/confirm` | Signed-in tenant member (route permission applies) | saved | billing.method_removed, invoice.autopay_off |
-| POST | `/t/:tid/billing/method/setup` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.method_removed, invoice.autopay_off |
+| POST | `/t/:tid/billing/method/setup` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.method_removed |
 | GET | `/t/:tid/calendar` | Signed-in tenant member (route permission applies) | - | calendar.created |
 | GET | `/t/:tid/chat` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/t/:tid/chat` | Signed-in tenant member (route permission applies) | text, private, to | none detected |
