@@ -18,6 +18,7 @@ import type { PaymentEvent } from "../payments.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
 import { chargeInvoice, issueInvoice, keep as keepRecord, recordCharge, saveMethod, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
+import { bookSession } from "../lib/credits.ts";
 
 
 // The agreement's hash is worked out once; the text only changes with a new edition (a new deploy)
@@ -67,6 +68,18 @@ export function stripeWebhook(app: App, k: Kit) {
     }
     const s = e.session;
     if (!s || s.mode === "setup") return;
+    // Added AI credit (routes/credits.ts): booked on the shared ledger, once per session, whoever sees the event first
+    if (s.metadata.kind === "ai_credits") {
+      const credits = k.d.credits;
+      if (credits?.checkout && /^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type)) {
+        const paid = await credits.checkout.read(s.id);
+        if (paid?.status === "paid") {
+          await bookSession(credits.ledger, paid.accountId, paid);
+          await repo.table.write([{ delete: { PK: `CREDITPEND#${paid.accountId}`, SK: paid.id } }]);
+        }
+      }
+      return;
+    }
     const { tenantId, projectId, invoiceId } = s.metadata;
     if (!tenantId || !projectId || !invoiceId) return;
     const invoice = await repo.getItem(tenantId, projectId, invoiceId);

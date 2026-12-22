@@ -1,0 +1,111 @@
+// apps/web/src/components/AiCredit.tsx - AI credit on the profile: what is left, and adding more at cost with the exact breakdown.
+// The flow and prices of Bright's Account page (one balance, the same quote), in 1NEON's own parts: Stripe Checkout takes the
+// payment and brings the person back here, where the credit is booked. Where credit is off the API answers 404 and nothing shows.
+
+
+import { useEffect, useState } from "react";
+import { api, HttpError } from "../lib/api.ts";
+import { problem } from "../lib/hooks.ts";
+import { loadAiCredit, money } from "../lib/aicredit.ts";
+import { Pick } from "./Guide.tsx";
+
+
+interface Quote { creditMicro: number; chargeMicro: number; feeMicro: number; feePercent: number; charge: string; fee: string; credit: string }
+interface Entry { id: string; kind: string; at: string; micro: number; bucket: string; feature?: string; inputTokens?: number; outputTokens?: number }
+interface State {
+  freeMicro: number; paidMicro: number; availableMicro: number; freeOpen: boolean; pending: number;
+  topUp?: { card: Quote[]; bank: Quote[] }; topUpLimits: { minDollars: number; maxDollars: number }; history: Entry[];
+}
+
+const WHAT: Record<string, string> = { "trin": "Trin", "neo": "Neo", "bright.draft": "Bright draft", "bright.assistant": "Bright assistant", "bright.interactive": "Bright tool" };
+const METHODS = [["bank", "Bank"], ["card", "Card"]] as const;
+const OTHER = "other";
+
+
+export function AiCredit() {
+  const [state, setState] = useState<State>();
+  const [method, setMethod] = useState<"card" | "bank">("bank");
+  const [pick, setPick] = useState<string>("0");
+  const [custom, setCustom] = useState("25");
+  const [typed, setTyped] = useState<{ card: Quote; bank: Quote } | string>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+
+  // Coming back from Stripe, the read below books what was paid
+  const read = () => api<State>("/me/credits").then((s) => { setState(s); void loadAiCredit(true); }, (e) => { if (!(e instanceof HttpError && e.status === 404)) setError(problem(e)); });
+  useEffect(() => { void read(); }, []);
+  useEffect(() => { if (state && location.hash === "#credits") document.getElementById("credits")?.scrollIntoView({ block: "start" }); }, [state]);
+
+  // A typed amount is priced by the server a moment after the last keystroke
+  useEffect(() => {
+    if (pick !== OTHER) return;
+    setTyped(undefined);
+    const timer = window.setTimeout(() => {
+      api<{ card: Quote; bank: Quote }>(`/me/credits/quote?dollars=${encodeURIComponent(custom)}`).then(setTyped, (e) => setTyped(problem(e)));
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [pick, custom]);
+
+  if (!state) return null;
+  const limits = state.topUpLimits;
+  const q = pick === OTHER ? (typeof typed === "object" ? typed[method] : undefined) : state.topUp?.[method]?.[Number(pick)];
+
+  async function add() {
+    if (!q) return;
+    setBusy(true); setError(undefined);
+    try {
+      const out = await api<{ url: string }>("/me/credits/checkout", { method: "POST", body: { dollars: Math.round(q.creditMicro / 1_000_000), method } });
+      location.assign(out.url);
+    } catch (e) { setError(problem(e)); setBusy(false); }
+  }
+
+  return (
+    <section className="card small ai-credit" id="credits" aria-labelledby="ai-credit-h">
+      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Trin and Bright's AI tools draw on one balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
+      <p className="ai-credit-left"><b>{money(state.availableMicro)}</b> available{state.paidMicro > 0 && <span className="muted"> · {money(state.paidMicro)} added</span>}</p>
+      {state.pending > 0 && <p className="muted" role="status">A payment is still clearing. A bank debit can take a few business days.</p>}
+      {state.topUp && (
+        <fieldset className="ai-credit-add">
+          <legend>Add credit</legend>
+          <Pick label="Amount" value={pick} onChange={(v) => v && setPick(v)}
+            options={[...state.topUp.card.map((c, i) => [String(i), c.credit.replace(".00", "")] as const), [OTHER, "Other"] as const]} />
+          {pick === OTHER && (
+            <label className="ai-credit-custom">
+              <span>Dollars ({limits.minDollars} to {limits.maxDollars})</span>
+              <input type="number" inputMode="numeric" min={limits.minDollars} max={limits.maxDollars} step={1} value={custom} onChange={(e) => setCustom(e.target.value)} />
+            </label>
+          )}
+          <Pick label="How to pay" value={method} onChange={(v) => v && setMethod(v)} options={METHODS} />
+          {pick === OTHER && typeof typed === "string" && <p className="muted" role="alert">{typed}</p>}
+          {q && (
+            <dl className="ai-credit-sum">
+              <div><dt>You pay</dt><dd>{q.charge}</dd></div>
+              <div><dt>{method === "bank" ? "Bank" : "Card"} fee ({q.feePercent}%)</dt><dd>−{q.fee}</dd></div>
+              <div><dt>Credit added</dt><dd><b>{q.credit}</b></dd></div>
+            </dl>
+          )}
+          {error && <p className="muted" role="alert">{error}</p>}
+          <button className="btn btn-primary" type="button" disabled={busy || !q} onClick={() => void add()}>{q ? `Add ${q.credit}` : "Add credit"}</button>
+        </fieldset>
+      )}
+      <details className="ai-credit-how">
+        <summary>How the price is set</summary>
+        <p>Each AI call costs what Amazon Bedrock charges for its tokens, plus $0.000025 for the servers that run it. Credit is added at exactly what you pay minus the {method === "bank" ? "bank" : "card"} fee, so nothing is added for profit. It never expires and unused credit is refundable.</p>
+      </details>
+      {state.history.length > 0 && (
+        <details className="ai-credit-log">
+          <summary>Recent activity</summary>
+          <ul>
+            {state.history.map((e) => (
+              <li key={e.id}>
+                <span>{new Date(e.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+                <span>{e.kind === "usage" ? `${WHAT[e.feature ?? ""] ?? "AI"}${e.bucket === "free" ? ", free" : ""}` : e.kind === "purchase" ? "Credit added" : e.kind === "refund" ? "Refund" : "Fee adjustment"}</span>
+                <span className="num">{e.micro > 0 ? "+" : "−"}{money(Math.abs(e.micro))}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </section>
+  );
+}

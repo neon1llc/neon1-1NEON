@@ -18,6 +18,7 @@ import { problem } from "../lib/hooks.ts";
 import { passkeyCreation } from "../lib/passkey.ts";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useHelp } from "../components/Help.tsx";
+import { AiCredit } from "../components/AiCredit.tsx";
 import { previewMenu } from "../lib/preview.ts";
 import { ReportBug } from "../components/BugReport.tsx";
 import { askToConfirm, TotpSetup } from "../components/Confirm.tsx";
@@ -373,6 +374,7 @@ export function MePage() {
         </div>
         </div>
       </div>
+        <AiCredit />
         {/* Each notification kind keeps its email and text choices together */}
         <div className="card small notify" id="notifications">
           <header className="card-top"><h2 className="card-h">Notifications</h2><p>Everything shows under the bell. Choose what also reaches you by email or text. Important ones email you by default.</p></header>
