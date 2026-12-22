@@ -68,6 +68,8 @@ export const Event = z.object({
     bind: z.string().regex(/^[a-z]+:[a-z0-9-]+$/).optional(),
     // Where the ID is in the reply when it isn't `id` (a dotted path, e.g. "project.id")
     pick: z.string().optional(),
+    // More names from the same reply, each with where it is (e.g. {"edition:agr": "edition"})
+    binds: z.record(z.string().regex(/^[a-z]+:[a-z0-9-]+$/), z.string()).optional(),
     // The actor proves it's them first (passkey or emailed code), as approvals and signatures require
     confirm: z.boolean().optional(),
   }).nullable().optional(),

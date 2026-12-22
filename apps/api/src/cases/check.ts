@@ -69,6 +69,7 @@ export function checkCase(c: Case): Finding[] {
         if (!bound.has(`${m[1]}:${m[2]}`)) err(`{${m[1]}:${m[2]}} used before it is bound`, e.seq);
       }
       if (e.call.bind) bound.add(e.call.bind);
+      for (const k of Object.keys(e.call.binds ?? {})) bound.add(k);
       if (e.call.method === "POST" && e.call.path === "/auth/signup") bound.add("org:main");
       if (e.call.method !== "JOB" && e.actor === "system") err("system acts only through JOB calls", e.seq);
     }
