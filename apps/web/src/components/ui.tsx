@@ -3,7 +3,8 @@
 
 
 // Straight from schema-free domain modules, not the package barrel, so the first download carries no Zod (vite.config.ts)
-import type { Health as HealthT, Layer } from "@1neon/domain";
+import { betterWhen, type Health as HealthT, type Layer, MetricFields } from "@1neon/domain";
+import { withUnit } from "../lib/handover.ts";
 import { LAYER_LETTER, LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
 import { isFinished, RECORD_KINDS } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -231,6 +232,44 @@ export function inStageFor(iso: string) {
   const n = daysSince(iso);
   return n === 0 ? "since today" : `for ${n} day${n === 1 ? "" : "s"}`;
 }
+/** The same on the stage chip: nothing on the day it started, else "since Dec 3" */
+export function stageSince(iso: string) {
+  return daysSince(iso) === 0 ? "" : `since ${dateLabel(iso.slice(0, 10))}`;
+}
+
+/**
+ * The lane a project is in, read from the lanes it uses now. A project whose stage isn't among them
+ * (it changed workflow and the id has no twin) sits in the first shown lane, so the path and Next step
+ * both start from the same place
+ */
+export function currentLane<S extends { id: string; hidden?: boolean }>(lanes: readonly S[], stageId: string): S | undefined {
+  return lanes.find((s) => s.id === stageId) ?? lanes.find((s) => !s.hidden) ?? lanes[0];
+}
+
+/**
+ * What a measure card says under its title. With no reading it says so once, with where it starts and
+ * its target or limit only when they are set, so there is never a lone baseline or a row of dashes
+ */
+export function measureLines(m: ReturnType<typeof MetricFields.parse>): { head: string; detail: string } {
+  const latest = m.readings.at(-1);
+  const way = betterWhen(m) === "down" ? "lower is better" : "higher is better";
+  if (m.limit) {
+    const limit = m.target !== undefined ? `Limit: ${m.limit === "max" ? "at most" : "at least"} ${withUnit(m.target, m.unit)}` : "";
+    return { head: latest ? `Latest, ${dateLabel(latest.at)}` : "No readings yet", detail: limit || (latest ? "No limit set yet" : "") };
+  }
+  const from = m.baseline !== undefined ? `${latest ? "From" : "Starts at"} ${withUnit(m.baseline, m.unit)}` : "";
+  const target = m.target !== undefined ? `Target ${withUnit(m.target, m.unit)}` : latest ? "No target yet" : "";
+  const parts = [from, target].filter(Boolean);
+  return { head: latest ? `Latest, ${dateLabel(latest.at)}` : "No readings yet", detail: parts.length || latest ? [...parts, way].join(" · ") : "" };
+}
+
+
+/** Who set a project's health, for a client: a member by name, else neon1 (who is no member of their organization) */
+export function assessorName(by: string | undefined, names: Map<string, string>): string {
+  return by ? names.get(by) ?? "neon1" : "someone";
+}
+
+
 /** The same, short enough for lists and cards, still in words: "new today", "1 day", "12 days" */
 export function stageAge(iso: string) {
   const n = daysSince(iso);
