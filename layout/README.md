@@ -1,6 +1,6 @@
 # Layout checks
 
-Six checks open the portal on the MATRIS fixture, in a real browser, with a fixed clock, as every kind of person. They run in CI on every push (`ci-layout`) and fail on any finding.
+Six checks open the portal on the MATRIS fixture, in a real browser, with a fixed clock, as every kind of person. They run in CI on every push (`ci-layout`) and fail on any finding; a push whose inputs already passed in an earlier push run (a branch merged into dev unchanged, a release commit) reuses that result.
 
 | Command | What it does | Fails on |
 |---|---|---|
