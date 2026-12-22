@@ -19,6 +19,7 @@ export interface Source {
   file(downloadPath: string): Promise<ArrayBuffer>;
 }
 
+// Reports each step of the export in words
 export type Progress = (said: string) => void;
 
 /** One entry for the zip writer (client-zip's input shape) */
@@ -36,6 +37,7 @@ export type Gathered = { at: string; held: Held[]; files: Planned[]; members: Me
 
 // --- Reading the records ----------------------------------------------------------------------
 
+// One project with its items and files
 type Detail = { project: Project; items: Item[]; docs: DocumentRecord[] };
 
 /** Read every project (live and, where the API allows, in Trash), every member, and the file index */
@@ -90,6 +92,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
 
 // --- The records as files ---------------------------------------------------------------------
 
+// Cents as a plain dollar amount for the CSV tables; blank when unknown
 const dollars = (cents: number | undefined) => (cents === undefined ? "" : (cents / 100).toFixed(2));
 
 /** organization.json, the CSV tables, and each project's project.json, as [path, text] */

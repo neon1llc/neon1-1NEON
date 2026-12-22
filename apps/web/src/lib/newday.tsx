@@ -5,6 +5,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 
 
+// Today as the browser sees it, to notice the date changing
 const today = () => new Date().toDateString();
 
 /** Starting over would drop what someone has typed, so the new day waits for an open window or a field in use */

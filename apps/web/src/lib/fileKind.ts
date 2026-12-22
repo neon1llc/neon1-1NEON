@@ -1,6 +1,7 @@
 // apps/web/src/lib/fileKind.ts - A file's kind as a short tag, drawn from its name: PDF, ZIP, TXT, MD, SQL, XLS, IMG.
 
 
+// The short label each file extension shows
 const KINDS: Record<string, string> = {
   pdf: "PDF", zip: "ZIP", tar: "ZIP", gz: "ZIP", "7z": "ZIP", txt: "TXT", md: "MD", sql: "SQL",
   xls: "XLS", xlsx: "XLS", xlsm: "XLS", csv: "XLS", doc: "DOC", docx: "DOC", ppt: "PPT", pptx: "PPT", json: "JSON",

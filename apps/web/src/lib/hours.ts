@@ -3,6 +3,7 @@
 // reader's clock says; the hour is read from the instant with Intl, so a change of daylight saving needs no rule here.
 
 
+// neon1's time zone, which the hours below are in
 export const ZONE = "America/New_York";
 
 /** Monday first. Hours are whole hours on a 24-hour clock: from, until */

@@ -15,6 +15,7 @@ export interface Head {
 }
 
 
+// The public site's address, and the description signed-in pages share
 const SITE = "https://neon1.tech";
 const PORTAL = "1NEON client portal by neon1.";
 

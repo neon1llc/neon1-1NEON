@@ -1,6 +1,7 @@
 // apps/web/src/lib/homeCounts.ts - What the View button says: only what hidden cards hold, counted once.
 
 
+// A card's counts by urgency, and what Home holds for each card
 export interface Counts { urgent: number; suggested: number; general: number }
 export interface Held { shown: boolean; counts: Counts; mirror?: boolean }
 

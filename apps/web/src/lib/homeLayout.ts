@@ -15,6 +15,7 @@ export interface Layout { hidden: string[]; shown?: string[]; wide?: Cell[]; nar
 const EMPTY: Layout = { hidden: [] };
 const localKey = (userId: string, orgId: string) => `1neon.home.${userId}.${orgId}`;
 
+// The layout saved in this browser, if any
 function fromBrowser(userId: string, orgId: string): Layout | undefined {
   try { return JSON.parse(prefs.get(localKey(userId, orgId)) ?? "null") ?? undefined; } catch { return undefined; }
 }

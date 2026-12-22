@@ -22,6 +22,7 @@ export type Folder = Pick<FileSystemDirectoryHandle, "getDirectoryHandle" | "rem
  * is still running, so only one this old counts as dead */
 export const STALE_MS = 24 * 60 * 60_000;
 
+// Web Lock name prefix: an export holds its lock while it runs
 const LOCK = "1neon-export:";
 
 

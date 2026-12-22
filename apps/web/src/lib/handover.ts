@@ -36,6 +36,7 @@ export interface HandoverResult {
   reached?: boolean;
 }
 
+// Everything the handover page shows, read from the project's records
 export interface Handover {
   /** The agreed option, as approved, and the finished changes */
   agreed?: string;

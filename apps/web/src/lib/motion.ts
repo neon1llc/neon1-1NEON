@@ -44,6 +44,7 @@ export function setLessMotion(on: boolean) {
 // and turns the arrow the right way. The same rule as watchDirection in neon1.tech's shared/motion.js,
 // but one listener for the whole page, so selects React draws later are covered too
 
+// Mark the select up or down by the room for its list
 function aimDropdown(select: HTMLSelectElement, rowPx = 38, maxPx = 320, pad = 10) {
   const r = select.getBoundingClientRect();
   const need = Math.min(maxPx, select.options.length * rowPx + pad, innerHeight * 0.6);

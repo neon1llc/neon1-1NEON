@@ -96,6 +96,7 @@ export const COST_LINES: { line: string; before: number; after: number }[] = [
 ];
 export const monthly = (side: "before" | "after") => COST_LINES.reduce((n, l) => n + l[side], 0);
 
+// The cost lines as a before-and-after table, with the monthly totals
 export function costTable(): Table {
   return {
     head: ["Line", "Before", "After"],
@@ -123,6 +124,7 @@ export const ROLLBACK_LOG: [string, string][] = [
 ];
 export const ROLLBACK_MINUTES = 4;
 
+// The canary runs as a table, one row per run
 export function canaryTable(): Table {
   return {
     head: ["Run", "Jobs", "Identical", "Failed", "What happened"],

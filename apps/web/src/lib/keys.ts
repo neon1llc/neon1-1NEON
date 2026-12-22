@@ -11,6 +11,7 @@ const FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled]):not([t
 // The page's regions in reading order; each is reached with F6 (Shift+F6 goes back)
 const REGIONS = [".side", "header.top", "#main", ".tabbar", ".n1chat"];
 
+// Keys typed in a field are the field's; shortcuts only reach visible, active controls
 const inField = (t: EventTarget | null) => t instanceof Element && t.matches(FIELD);
 const visible = (el: Element) => !el.closest("[inert]") && (el as HTMLElement).offsetParent !== null;
 

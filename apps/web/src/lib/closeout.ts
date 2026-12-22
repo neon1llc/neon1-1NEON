@@ -29,6 +29,7 @@ export interface Closeout {
   budget?: ReportBudget;
 }
 
+// Each layer's NEON phase name
 const PHASE: Record<string, string> = { needs: "Needs", execution: "Execute", observation: "Observe", next: "Normalize" };
 
 /** A closeout record from the caller's readable project records; it never reads more than the page does */

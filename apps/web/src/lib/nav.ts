@@ -1,6 +1,7 @@
 // apps/web/src/lib/nav.ts - The router's navigate, for code outside React (the live playback)
 
 
+// Navigate with a full page load until the router hands in its own
 let go: (to: string) => void = (to) => { location.href = to; };
 
 /** Set once by main.tsx when the router exists */

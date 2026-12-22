@@ -126,6 +126,7 @@ export type NotIncluded = { what: string; why: string; partial: boolean; changed
 /** Which of the export's own reads the API answered ("unavailable": an older API without the route) */
 export type Reads = { trash: "included" | "unavailable"; history: "included" | "unavailable" };
 
+// manifest.json: what was exported, what was held back, and whether it's complete
 export type Manifest = {
   format: "1neon-export/1";
   exportedAt: string;
@@ -192,6 +193,7 @@ export function manifest(input: { org: Tenant; at: string; held: Held[]; reads: 
 
 // --- Complete or partial, in words ------------------------------------------------------------
 
+// "1 file" or "3 files"
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 /** The one line that opens README.txt and ends the Settings status */

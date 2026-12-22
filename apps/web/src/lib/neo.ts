@@ -13,6 +13,7 @@ import type { Me, ProjectDetail } from "./types.ts";
 
 // --- The conversation -----------------------------------------------------------------
 
+// One turn in the Neo conversation
 export interface Turn {
   role: "user" | "assistant";
   content: string;

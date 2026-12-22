@@ -4,9 +4,11 @@
 // control is shifted once by the difference between its viewBox center and its drawn bounds' center (getBBox,
 // in viewBox units, scaled to the icon's size). Runs on what's in the page and on what's added later.
 
+// The icons inside icon-only controls; each is shifted once
 const ICONS = ":is(.act, .icon-btn, .icon-act, .bell-btn) > svg.lucide, :is(.act, .icon-btn, .icon-act) > svg.help-mark";
 const done = new WeakSet<SVGSVGElement>();
 
+// Shift one icon so its drawn shape sits on its box's center
 function center(svg: SVGSVGElement) {
   if (done.has(svg)) return;
   const vb = svg.viewBox.baseVal;
@@ -25,6 +27,7 @@ function center(svg: SVGSVGElement) {
   done.add(svg);
 }
 
+// Center every matching icon, at most once a frame
 let queued = false;
 function run() {
   queued = false;

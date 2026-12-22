@@ -27,6 +27,7 @@ export function sizeAt(s: Size, bp: Breakpoint): Size {
 /** The preset a cell's size is, if any */
 export const presetOf = (c: Pick<Cell, "w" | "h">, sizes: Size[]) => sizes.find((s) => s.w === c.w && s.h === c.h)?.key;
 
+// Two different cells share any space
 const overlaps = (a: Cell, b: Cell) => a.id !== b.id && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 /** Pack every card as high as it can go, keeping the reading order (row, then column). `fixed` stays put */
