@@ -360,6 +360,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
   /** Open Stripe's page that saves a card or bank account, under the authorization the admin agreed to */
   app.post("/t/:tid/billing/method/setup", async (c) => {
     clientAdmin(c);
+    // Saving a way to pay is confirmed like a signature: "confirm it's you" first
+    await k.approving(c);
     const input = await body(c, z.object({ hash: z.string(), consent: z.literal(true), back: z.string().max(200).regex(/^\/1NEON\/[A-Za-z0-9/_?=&.-]*$/).optional() }));
     if (!k.d.payments) fail(503, "payments_off", "Saving a card or bank account isn't set up yet.");
     if (input.hash !== (await authorizationHash())) fail(409, "authorization_changed", "The payment authorization changed since you opened it. Read it again, then save.");
@@ -393,6 +395,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
   /** Remove the saved method: nothing more is charged to it, and invoices waiting for a charge are paid another way */
   app.delete("/t/:tid/billing/method", async (c) => {
     clientAdmin(c);
+    await k.approving(c);
     const t = c.get("tenant");
     const m = t.payMethod;
     if (!m) return c.json({ method: null });

@@ -157,7 +157,7 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
     } : undefined;
     const number = String(f.number);
     const said = status === "pending" ? `${p.key}: a bank payment of ${money(r.amountCents)} on ${number} was started from ${label}. It takes a few business days to clear`
-      : status === "failed" ? `${p.key}: the charge of ${money(r.amountCents)} to ${label} on ${number} didn't go through. ${failureWords(r.code)}. ${retryOn ? `I'll try again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}`
+      : status === "failed" ? `${p.key}: the charge of ${money(r.amountCents)} to ${label} on ${number} didn't go through. ${failureWords(r.code)}. ${retryOn ? `It's tried again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}`
       : undefined;
     try {
       return (await writePayment(k, p, invoice, {
@@ -225,7 +225,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     const now_ = await repo.getItem(t.id, p.id, invoice.id);
     const retryOn = retryable(tries, r.code) ? plusBusinessDays(today, AUTOPAY_RETRY_DAYS) : undefined;
     if (now_) await write({ ...charging, status: retryOn ? "scheduled" : "failed", on: retryOn ?? charging.on, last: { at: ts, reason: failureWords(r.code) } }, now_);
-    await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(r.code)}. ${retryOn ? `I'll try again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}` })]);
+    await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(r.code)}. ${retryOn ? `It's tried again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}` })]);
     return "failed";
   }
   await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent, status: r.status, amountCents: amount, kind: m.kind, code: r.code }, today);

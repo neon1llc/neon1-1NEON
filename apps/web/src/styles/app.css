@@ -1996,6 +1996,12 @@ body:has(.n1neo) .n1chat-portal { display: none !important; }
 .sign-box .sign-name { font: italic var(--fs-xl)/1.2 Georgia, "Times New Roman", serif; border: 0; border-bottom: 1.5px solid var(--text); border-radius: 0; background: transparent; padding: var(--sp-1) var(--sp-0); max-width: 420px; }
 .sign-box .sign-consent, .agree-fields .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--fs-sm); line-height: 1.4; }
 .sign-box .sign-consent input, .agree-fields .sign-consent input { margin-top: var(--sp-0); flex: none; }
+/* The payment authorization before Stripe's page: read in place, scrolled when the card is short */
+.pay-auth { max-height: min(40vh, 320px); overflow-y: auto; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.pay-auth > :first-child { margin-top: 0; }
+.pay-method .sign-consent { display: flex; gap: var(--sp-2); align-items: flex-start; min-height: 44px; font-size: var(--fs-sm); line-height: 1.4; }
+.pay-method .sign-consent input { margin-top: var(--sp-0); flex: none; }
+.pay-method-saved { margin: 0; }
 .sign-card { --card-gap: var(--sp-2); margin-top: var(--sp-5); display: grid; gap: var(--card-gap); }
 .sign-card > :is(.section-h, .card-h):first-child + .agree-choices { margin-top: 0; }
 /* The agreement's choices: one group per question, every option the same weight, each row a full target */

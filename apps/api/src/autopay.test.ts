@@ -152,7 +152,7 @@ describe("a quick fix", () => {
     expect(inv!.status).toBe("issued");
     const retryOn = plusBusinessDays(today(), 3);
     expect(InvoiceFields.parse(inv!.fields).autopay).toMatchObject({ status: "scheduled", tries: 1, on: retryOn, last: { reason: "The bank declined it for insufficient funds" } });
-    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "payment.failed")?.summary).toMatch(/I'll try again on/);
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "payment.failed")?.summary).toMatch(/It's tried again on/);
     void step;
     // Not before its day
     expect(await sweepOn(today())).toEqual({});

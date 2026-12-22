@@ -13,10 +13,10 @@ import { gate } from "../components/Reads.tsx";
 import { longDate, Part, Sheet } from "../components/Sheet.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
-import { Empty } from "../components/ui.tsx";
-import { DEMO } from "../lib/api.ts";
+import { Empty, useToast } from "../components/ui.tsx";
+import { api, DEMO } from "../lib/api.ts";
 import { FICTIONAL } from "../lib/docx.ts";
-import { useProject, useProjects } from "../lib/hooks.ts";
+import { problem, useProject, useProjects, useRefresh } from "../lib/hooks.ts";
 
 
 // Payment methods and invoice types in words
@@ -33,6 +33,8 @@ export function InvoicePage() {
   const detail = useProject(org.id, pid);
   const me = useSession();
   const [pay, payPage] = usePay(`/t/${org.id}/projects/${pid}`);
+  const toast = useToast();
+  const refresh = useRefresh(org.id);
   const base = `/o/${summary.slug}/projects/${key}`;
   useTopBar(<Trail full={<><Link to={`/o/${summary.slug}/projects`}>Projects</Link> / <Link to={base}>{key}</Link> / Invoice</>} up={{ label: key ?? "Project", to: base }} />, [key, summary.slug]);
   const it = detail.data?.items.find((i) => i.id === iid && i.kind === "invoice");
@@ -61,6 +63,16 @@ export function InvoicePage() {
   // A disputed part waits for its answer, so Pay asks only for the rest
   const due = undisputedOn(it, items);
   const failed = failedOn(it, items);
+  // Before its day, the client chooses to pay it from here instead of the saved method
+  const payAnotherWay = async () => {
+    try {
+      await api(`/t/${org.id}/projects/${pid}/invoices/${it.id}/autopay/off`, { method: "POST" });
+      toast(`It won't be charged. Pay it by ${longDate(f.dueDate ?? f.autopay!.on)}.`);
+    } catch (e) {
+      toast(problem(e));
+    }
+    refresh();
+  };
   const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.appliesTo === it.id).map((i) => InvoiceFields.parse(i.fields));
   const reduces = f.appliesTo ? items.find((i) => i.id === f.appliesTo) : undefined;
   // The hours this invoice bills, entry by entry: the ones stamped with it once issued; on a draft
@@ -91,7 +103,9 @@ export function InvoicePage() {
       {payPage}
       {/* A bank payment on its way, or one the bank refused, is said before anything else */}
       {clearing.map((x, i) => <p key={i} className="pp-state" role="status">A bank payment of {money(x.amountCents)} was started on {longDate(x.receivedAt)}. It takes a few business days to clear, and you'll be told when it does.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing more to pay."}</p>)}
-      {failed && <p className="pp-state warn" role="status">The bank payment of {money(failed.amountCents)} started on {longDate(failed.receivedAt)} didn't go through, so no money moved and {money(payable)} is still owed. {me.operator ? "The client can pay again, by bank or card, or another way." : "You can pay again, by bank or card, or one of the other ways below."}</p>}
+      {/* Charged to the saved card or bank account on its day, unless the client pays it another way first */}
+      {f.autopay?.status === "scheduled" && it.status === "issued" && due > 0 && <p className="pp-state" role="status">{f.autopay.method} is charged {money(due)} on {longDate(f.autopay.on)}.{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
+      {failed && <p className="pp-state warn" role="status">{failed.method === "card" ? <>The charge of {money(failed.amountCents)} on {longDate(failed.receivedAt)}</> : <>The bank payment of {money(failed.amountCents)} started on {longDate(failed.receivedAt)}</>} didn't go through{f.autopay?.last?.reason ? ` (${f.autopay.last.reason.toLowerCase()})` : ""}, so no money moved and {money(payable)} is still owed. {me.operator ? "The client can pay again, by bank or card, or another way." : "You can pay again, by bank or card, or one of the other ways below."}</p>}
       {it.status === "draft" && <p className="pp-state" role="status">Draft, only neon1 sees it. Issuing numbers it and shows it to the client.</p>}
       {state === "void" && <p className="pp-state warn" role="status">Void{f.voided ? `: ${f.voided.reason}` : ""}. Nothing is owed on it.</p>}
       <InvoiceDispute invoice={it} items={items} project={detail.data!.project} path={`/t/${org.id}/projects/${pid}`} />
@@ -100,7 +114,7 @@ export function InvoicePage() {
         kind={f.type === "credit" ? "Credit" : "Invoice"} who={`For ${f.billTo?.org ?? org.name}`}
         title={`${f.type === "credit" ? "Credit" : "Invoice"} ${f.number ?? "(draft)"}`}
         amount={amount}
-        line={[[TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" ? undefined : f.termsDays ? `Due in ${f.termsDays} days` : "Due on receipt"]]}
+        line={[[TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" ? undefined : f.autopay && f.dueDate ? `Due ${longDate(f.dueDate)}` : f.termsDays ? `Due in ${f.termsDays} days` : "Due on receipt"]]}
         foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample" : undefined }}
         address={false}
       >
