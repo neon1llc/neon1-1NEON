@@ -175,7 +175,7 @@ export function WorkspacePage() {
   const calCounts = cnt(calOverdue, week.filter((e) => e.source === "work" && e.mine).length, week.filter((e) => e.source !== "work").length);
   const waiting = ws.data?.waiting ?? [];
   // Late work the reader does not own (a neon1 target, someone else's task): listed apart, never "all caught up"
-  const elsewhere = lateElsewhere(cal.data, lateCount);
+  const elsewhere = lateElsewhere(cal.data, lateCount, waiting);
   const clear = caughtUp({ loaded: Boolean(ws.data), calendarLoaded: Boolean(cal.data), waiting: n, late: Math.max(elsewhere.count, calOverdue) });
   const due = bp === "narrow" || shown < n ? { late: 0, week: 0 } : dueSummary(waiting, today);
   const lateBy = (w: (typeof waiting)[number]) => daysLate(w.dueDate, false, today);

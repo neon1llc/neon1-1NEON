@@ -8,8 +8,9 @@ import type { CalEntry, CalendarMonth, Workspace } from "./types.ts";
 export interface LateRow { key: string; title: string; date: string; projectKey?: string; target: boolean }
 
 /** Everything overdue on the calendar that isn't the reader's own work, oldest first, each once */
-export function lateElsewhere(cal: Pick<CalendarMonth, "entries" | "overdue"> | undefined, glanceLate = 0): { rows: LateRow[]; count: number } {
-  const seen = new Set<string>();
+export function lateElsewhere(cal: Pick<CalendarMonth, "entries" | "overdue"> | undefined, glanceLate = 0, waiting: { itemId: string }[] = []): { rows: LateRow[]; count: number } {
+  // What already waits on the reader is listed under Needs you, not again here
+  const seen = new Set<string>(waiting.map((w) => w.itemId));
   const rows: LateRow[] = [];
   const all: CalEntry[] = [...(cal?.overdue ?? []), ...(cal?.entries ?? []).filter((e) => e.overdue)];
   for (const e of all) {

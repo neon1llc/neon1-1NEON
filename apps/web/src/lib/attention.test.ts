@@ -7,6 +7,10 @@ import type { CalEntry } from "./types.ts";
 const e = (o: Partial<CalEntry>): CalEntry => ({ date: "2027-03-15", title: "t", kind: "task", source: "work", done: false, overdue: true, mine: false, ...o });
 
 describe("lateElsewhere", () => {
+  it("leaves out what already waits on the reader", () => {
+    const own = e({ title: "Photos", date: "2027-01-11", itemId: "w1" });
+    expect(lateElsewhere({ overdue: [own], entries: [] }, 0, [{ itemId: "w1" }]).rows).toEqual([]);
+  });
   it("lists an overdue neon1 target as late, once, oldest first", () => {
     const target = e({ source: "target", title: "Research archive target", date: "2028-09-15", projectKey: "CLD-1" });
     const r = lateElsewhere({ overdue: [target], entries: [target, e({ title: "Older", date: "2028-01-02", itemId: "i1" })] });
