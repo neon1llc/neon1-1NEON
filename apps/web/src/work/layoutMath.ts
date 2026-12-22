@@ -162,7 +162,7 @@ export function setStart(item: Pick<Item, "startDate" | "dueDate">, start: strin
 // The timeline's scales
 export type Zoom = "week" | "month" | "quarter";
 
-/** The scale of each zoom: its words, how many days the chart shows at least, and how many days before and after the work it keeps */
+/** The scale of each zoom: its words, how many days the chart shows at least, and the days of padding after the last work (at most 14 of them before the first) */
 export const ZOOMS: Record<Zoom, { label: string; least: number; pad: number }> = {
   week: { label: "Week", least: 56, pad: 14 },
   month: { label: "Month", least: 120, pad: 30 },

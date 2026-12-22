@@ -8,7 +8,7 @@
 import { levelRow, type Breakpoint, type Cell } from "../lib/homeGrid.ts";
 
 
-// Where each card sat last time, saved per organization and breakpoint
+// Where each card sat last time, with the breakpoint and width it was measured at
 export interface Box { id: string; title: string; x: number; y: number; w: number; h: number }
 export interface Boxes { bp: Breakpoint; width: number; height: number; tiles: Box[] }
 

@@ -13,7 +13,7 @@ import { LIVE } from "./api.ts";
 const rows = new Map<string, string[]>();
 const readers = new Map<string, Set<() => void>>();
 
-// Call `read` when this item's first row changes; returns the unsubscribe
+// Call `read` when this item's list of rows changes; returns the unsubscribe
 function watch(itemId: string, read: () => void): () => void {
   const set = readers.get(itemId) ?? new Set();
   readers.set(itemId, set.add(read));
