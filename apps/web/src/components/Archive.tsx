@@ -2,6 +2,7 @@
 // list in Clients (routes/archive.ts). Both actions archive first for the days super picks, so either can be
 // restored until its purge date. A fresh passkey or code check comes from the API's fresh_auth_required.
 
+import { shownArchives } from "../lib/archives.ts";
 import { ARCHIVE_DEFAULT_DAYS, archiveMaxDays, keepText, type ArchiveSummary, type ResetKeep } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -125,12 +126,12 @@ export function HoldDialog({ org, held, open, onClose }: { org: EndTarget; held:
 
 
 /** Clients' Archived card: what is archived, when each goes, and Restore */
-export function ArchivedList() {
+export function ArchivedList({ test = false }: { test?: boolean }) {
   const ask = useAsk();
   const toast = useToast();
   const refresh = useRefresh();
   const q = useQuery({ queryKey: ["archives"], queryFn: () => read<{ archives: ArchiveSummary[] }>("/archives", { archives: "array" }) });
-  const rows = q.data?.archives ?? [];
+  const rows = shownArchives(q.data?.archives ?? [], test);
   if (!rows.length) return null;
   const restore = async (a: ArchiveSummary) => {
     const what = a.kind === "delete" ? `Restore ${a.name}?` : `Undo ${a.name}'s reset?`;

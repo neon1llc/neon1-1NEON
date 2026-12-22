@@ -336,7 +336,6 @@ export function Clients() {
         <button type="button" className="chip" aria-pressed={test} onClick={() => setParam("test", test ? undefined : "1")}>Show test</button>
       </FilterBar>
 
-      <ArchivedList />
       {requests.length > 0 && (
         <section className="card clients-asks" aria-label="Requests">
           <h2 className="card-h">Asked to recommission</h2>
@@ -443,6 +442,10 @@ export function Clients() {
           })}
         </div>
       )}
+
+      {/* What was deleted or reset waits under the list, as an archive does in Linear and Stripe: the requests and the
+          organizations come first, and test archives show only with Show test */}
+      <ArchivedList test={test} />
 
       <NewOrg open={adding} onClose={() => setAdding(false)} />
       <AccessDialog open={pending?.kind === "access"} onClose={() => setPending(undefined)} what={pending?.kind === "access" ? pending.what : ""} mode={pending?.kind === "access" ? pending.mode : "suspend"} go={(note, until) => accessGo(pending as Extract<Pending, { kind: "access" }>, note, until)} />
