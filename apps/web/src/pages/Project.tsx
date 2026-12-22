@@ -1897,7 +1897,7 @@ function GrowFix({ all, path, project }: { all: Item[]; path: string; project: P
   const grow = () => run(async () => {
     try {
       await api(`${path}/grow`, { method: "POST", body: { version: project.version, type, note } });
-      toast(decided ? "Now a project. Revise terms on the quote and issue r2 for the client to approve." : "Now a project. Add options and issue the proposal.");
+      toast(decided ? "Now a project. Revise terms on the quote, then issue the next revision." : revisions(all).length ? "Now a project. Change the options, then issue the next revision." : "Now a project. Add options and issue the proposal.");
       setOpen(false);
     } catch (e) {
       toast(problem(e));
