@@ -1,5 +1,6 @@
 // apps/api/src/autopay.live.test.ts - The saved card or bank account against Stripe's test mode, end to end:
-// the setup page opens, a card and a bank account are saved, a quick fix is charged at acceptance, an
+// the setup page opens, a card and a bank account are saved, a quick fix is held at acceptance and charged
+// from the hold once its reviewed invoice is issued (or afresh when the total is over the hold), an
 // invoice is charged after its notice, a decline is retried, a bank debit clears, and paying another way
 // stops the charge. 1NEON runs in this process with an in-memory store; Stripe is real, in test mode.
 // Runs only with a test key: STRIPE_LIVE_TEST_KEY=rk_test_... npx vitest run src/autopay.live.test.ts
@@ -121,18 +122,37 @@ describe.skipIf(!KEY.startsWith("rk_test_") && !KEY.startsWith("sk_test_"))("sav
     return { it, f: InvoiceFields.parse(it.fields) };
   };
 
-  it("saves a card, and a quick fix is charged when it's accepted", async () => {
+  it("saves a card, holds a quick fix's price at acceptance, and takes the reviewed total from the hold", async () => {
     const m = await save(card("pm_card_visa"));
     expect(m).toMatchObject({ kind: "card", brand: "visa", last4: "4242" });
     const { path, approved, step } = await quickFix(31_500);
     expect(approved.status).toBe(201);
-    const r = await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
-    expect(r.status).toBe(200);
+    expect((await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN })).status).toBe(200);
+    const [draft] = await invoices(path);
+    const hold = InvoiceFields.parse(draft!.fields).hold!;
+    expect(hold.status).toBe("held");
+    expect(await stripe<{ status: string; amount_capturable: number }>("GET", `payment_intents/${hold.intent}`)).toMatchObject({ status: "requires_capture", amount_capturable: 31_500 });
+    // neon1's review lowers the price and adds sales tax, inside the hold
+    const reviewed = await call(OP, "PATCH", `${path}/invoices/${draft!.id}`, { version: draft!.version, lines: [{ ...InvoiceFields.parse(draft!.fields).lines[0]!, unitCents: 29_000 }], taxCents: 2_320 });
+    const issuedR = await call(OP, "POST", `${path}/invoices/${draft!.id}/issue`, { version: reviewed.json.version });
+    expect(issuedR.json.charged).toBe("charged");
     const [inv] = await invoices(path);
     expect(inv!.status).toBe("paid");
-    const f = InvoiceFields.parse(inv!.fields);
-    const pi = await stripe<{ status: string; amount: number; off_session?: boolean; metadata: Record<string, string> }>("GET", `payment_intents/${f.autopay!.last!.intent}`);
-    expect(pi).toMatchObject({ status: "succeeded", amount: 31_500, metadata: { autopay: "1", tenantId: s.acme.id } });
+    const pi = await stripe<{ status: string; amount_received: number; metadata: Record<string, string> }>("GET", `payment_intents/${hold.intent}`);
+    expect(pi).toMatchObject({ status: "succeeded", amount_received: 31_320, metadata: { autopay: "1", tenantId: s.acme.id } });
+  });
+
+  it("frees the hold and charges afresh when approved extra hours put the total over it", async () => {
+    const { path, step } = await quickFix(20_000);
+    await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
+    const [draft] = await invoices(path);
+    const hold = InvoiceFields.parse(draft!.fields).hold!;
+    const lines = [...InvoiceFields.parse(draft!.fields).lines, { text: "Extra hour approved", qty: 1, unitCents: 14_000 }];
+    const reviewed = await call(OP, "PATCH", `${path}/invoices/${draft!.id}`, { version: draft!.version, lines });
+    expect((await call(OP, "POST", `${path}/invoices/${draft!.id}/issue`, { version: reviewed.json.version })).json.charged).toBe("charged");
+    expect((await stripe<{ status: string }>("GET", `payment_intents/${hold.intent}`)).status).toBe("canceled");
+    const [inv] = await invoices(path);
+    expect(inv!.status).toBe("paid");
   });
 
   it("charges an invoice on its charge date, and pay another way stops it", async () => {

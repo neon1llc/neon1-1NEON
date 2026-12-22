@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
-import { AUTOPAY_EDITION, AUTOPAY_TEXT, methodLabel } from "@1neon/domain";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, isQuickFix, methodLabel } from "@1neon/domain";
 import { chargeInvoice, issueInvoice, keep as keepRecord, recordCharge, saveMethod, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 
@@ -254,8 +254,13 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (it.status !== "draft") fail(409, "already_issued", "This invoice is already issued.");
     const input = await body(c, IssueInvoiceInput);
     if (input.version !== it.version) fail(409, "conflict", "This draft changed since you opened it.", it);
-    const next = await issueInvoice(k, c.get("tenant"), p, it, actorId(c), todayIn(c.get("tenant").timeZone, nowFor(c)));
-    return c.json(next);
+    const t = c.get("tenant"), today = todayIn(t.timeZone, nowFor(c));
+    // A quick fix's final invoice is charged as it's issued: neon1 has reviewed it, and the client accepted the fix
+    const now_ = isQuickFix(p) && it.fields.type === "final";
+    const next = await issueInvoice(k, t, p, it, actorId(c), today, { chargeNow: now_ });
+    if (!now_ || !next.fields.autopay) return c.json(next);
+    const charged = await chargeInvoice(k, t, p, next.id, today);
+    return c.json({ ...((await repo.getItem(p.tenantId, p.id, next.id)) ?? next), charged });
   });
 
   /** Void an issued invoice nobody has paid on, with a reason. It stays on record, marked void */

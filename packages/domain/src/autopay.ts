@@ -20,6 +20,9 @@ export const AUTOPAY_TRIES = 2;
 /** Business days between a failed charge and its retry */
 export const AUTOPAY_RETRY_DAYS = 3;
 
+/** Days a quick fix's card hold is relied on: card networks let a hold lapse after about a week */
+export const AUTOPAY_HOLD_DAYS = 6;
+
 /** Invoice types charged to the saved method. A deposit is paid from the invoice, and a credit takes money back */
 export const AUTOPAY_TYPES: readonly string[] = ["progress", "final", "reimbursement", "retainer"];
 
@@ -28,7 +31,7 @@ export const AUTOPAY_TEXT = `Payment authorization, edition ${AUTOPAY_EDITION}
 
 I authorize neon1 LLC to charge the card or debit the bank account I save here, for my organization, for invoices issued under neon1's service agreement:
 
-- a quick fix's quoted price, when the handover is accepted;
+- a quick fix's final invoice, on the day neon1 issues it after reviewing the work. When I accept the fix, its quoted price is held on a card, not taken, until then. The invoice can add sales tax and extra hours or purchases I approved;
 - any other invoice, except a deposit, ${AUTOPAY_NOTICE_DAYS} business days after it is issued. The invoice states the amount and the date. Before then I can choose to pay that invoice another way.
 
 An amount I dispute is not charged until the dispute is resolved. If a charge fails, neon1 may try once more ${AUTOPAY_RETRY_DAYS} business days later, and then sends the invoice to pay another way. An admin of my organization can remove or replace this method at any time in 1NEON; removing it stops future charges, not payments already started. For a bank account, this is also my authorization for these debits under the Nacha rules, and Stripe's own mandate applies.`;
@@ -61,6 +64,20 @@ export const Autopay = z.object({
   off: z.object({ by: id, name: z.string().max(80), at: isoDate, why: z.enum(["another_way", "removed", "disputed"]) }).optional(),
 });
 export type Autopay = z.infer<typeof Autopay>;
+
+
+/** A quick fix's card hold, placed when its handover is accepted and kept on its final invoice's draft until neon1 issues it */
+export const PayHold = z.object({
+  intent: z.string().max(80),
+  amountCents: z.number().int().positive(),
+  method: z.string().max(120),
+  pm: z.string().max(80),
+  at: isoDate,
+  // The last day the hold is relied on; after it the invoice is charged afresh
+  until: z.string().date(),
+  status: z.enum(["held", "captured", "released", "lapsed"]).default("held"),
+});
+export type PayHold = z.infer<typeof PayHold>;
 
 /**
  * Should a failed charge be tried again? Not after the last try, nor when only the client can fix it:

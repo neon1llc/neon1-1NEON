@@ -5,9 +5,9 @@
 
 
 import {
-  AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, InvoiceFields, Item, PaymentFields,
+  AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, InvoiceFields, Item, PaymentFields,
   balanceOf, canonical, cardExpired, clearingOn, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
-  payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn,
+  PayHold, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { fail, now } from "./lib/http.ts";
@@ -194,6 +194,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   // The method was removed or has expired since: the invoice is paid another way
   const m = t.payMethod;
   if (!m || cardExpired(m, today)) {
+    if (f.hold?.status === "held") await pay.release(f.hold.intent).catch(() => undefined);
     await write({ ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } }, invoice);
     await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_off", target: invoice.id, summary: `${p.key}: ${String(f.number)} won't be charged automatically: ${m ? `${methodLabel(m)} has expired` : "no card or bank account is saved"}. Pay it from the invoice` })]);
     return "off";
@@ -210,7 +211,32 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const tries = stuck ? ap.tries : ap.tries + 1;
   const charging = Autopay.parse({ ...ap, status: "charging", tries, method: methodLabel(m), pm: m.id });
   try { await write(charging, invoice); } catch { return "skipped"; }
-  let r: ChargeResult;
+  let r: ChargeResult | undefined;
+  // A quick fix's card hold covers the reviewed total when it still stands: take that much from it.
+  // A total over the hold, or a hold that lapsed, frees it and charges the invoice afresh
+  const hold = f.hold?.status === "held" ? f.hold : undefined;
+  if (hold) {
+    const fits = amount <= hold.amountCents && today <= hold.until && hold.pm === m.id;
+    try {
+      if (fits) r = await pay.capture(hold.intent, amount);
+      if (!r || r.status !== "succeeded") {
+        await pay.release(hold.intent);
+        r = undefined;
+      }
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "autopay hold capture failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
+      const now_ = await repo.getItem(t.id, p.id, invoice.id);
+      if (now_) await write({ ...charging, status: "scheduled", tries: tries - 1 }, now_).catch(() => undefined);
+      return "error";
+    }
+    const now_ = await repo.getItem(t.id, p.id, invoice.id);
+    const held: PayHold = { ...hold, status: r ? "captured" : fits ? "lapsed" : "released" };
+    if (now_) await repo.table.write([repo.itemOp({ ...now_, fields: { ...now_.fields, hold: held }, version: now_.version + 1, updatedAt: now(), updatedBy: "system" }, { version: now_.version })]).catch(() => undefined);
+  }
+  if (r) {
+    await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent!, status: "succeeded", amountCents: amount, kind: "card" }, today);
+    return "charged";
+  }
   try {
     r = await pay.charge({ customer: m.customer, paymentMethod: m.id, mandate: m.mandate, kind: m.kind, amountCents: amount, invoiceNumber: String(f.number), description: `${t.name}, ${p.key} ${p.name}`, key: `ap-${invoice.id}-${tries}`, metadata: { tenantId: t.id, projectId: p.id, invoiceId: invoice.id } });
   } catch (e) {
@@ -228,7 +254,9 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(r.code)}. ${retryOn ? `It's tried again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}` })]);
     return "failed";
   }
-  await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent, status: r.status, amountCents: amount, kind: m.kind, code: r.code }, today);
+  // A charge is never asked to hold, so "held" can't come back here
+  const status = r.status === "held" ? "failed" : r.status;
+  await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent, status, amountCents: amount, kind: m.kind, code: r.code }, today);
   return r.status === "succeeded" ? "charged" : r.status === "processing" ? "started" : "failed";
 }
 
@@ -294,4 +322,48 @@ export async function saveMethod(k: K, s: SavedMethod, who: { id: string; name: 
   await keep(k, `t/${t.id}/pay-method/${ts}.json`, payMethod);
   if (was && was.id !== s.id) await d.payments?.detach(was.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
   return payMethod;
+}
+
+
+/**
+ * A quick fix's handover accepted: hold its final draft's total on the saved card, so neon1 can review
+ * the invoice (sales tax, approved extra hours) before anything is taken. Issuing the reviewed invoice
+ * then takes it from the hold (chargeInvoice). A bank account can't be held; it is charged when the
+ * invoice is issued. Returns what happened
+ */
+export async function holdQuickFix(k: K, t: Tenant, p: Project, draft: Item, today: string): Promise<"held" | "failed" | "skipped" | "error"> {
+  const { repo, d } = k;
+  const f = InvoiceFields.parse(draft.fields);
+  const total = invoiceTotal(f);
+  const m = chargeable(t, f.type, total, today);
+  if (!d.payments || !m || m.kind !== "card" || draft.status !== "draft" || f.hold) return "skipped";
+  let r: ChargeResult;
+  try {
+    r = await d.payments.charge({ customer: m.customer, paymentMethod: m.id, kind: "card", amountCents: total, invoiceNumber: p.key, description: `${t.name}, ${p.key} ${p.name}`, key: `hold-${draft.id}`, metadata: { tenantId: t.id, projectId: p.id, invoiceId: draft.id }, hold: true });
+  } catch (e) {
+    console.error(JSON.stringify({ level: "error", message: "quick fix hold failed to run", project: p.id, error: String(e).slice(0, 200) }));
+    return "error";
+  }
+  const label = methodLabel(m);
+  if (r.status !== "held" || !r.intent) {
+    await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: draft.id, summary: `${p.key}: ${money(total)} couldn't be held on ${label}. ${failureWords(r.code)}. The final invoice is charged to the card when neon1 issues it, or you can pay it another way` })]);
+    return "failed";
+  }
+  const hold = PayHold.parse({ intent: r.intent, amountCents: total, method: label, pm: m.id, at: now(), until: plusDays(today, AUTOPAY_HOLD_DAYS), status: "held" });
+  const ts = now();
+  await repo.table.write([
+    repo.itemOp({ ...draft, fields: { ...draft.fields, hold }, version: draft.version + 1, updatedAt: ts, updatedBy: "system" }, { version: draft.version }),
+    repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.held", target: draft.id, summary: `${p.key}: ${money(total)} held on ${label}, not taken. neon1 reviews the final invoice and charges it from the hold` }),
+  ]);
+  return "held";
+}
+
+
+/** A draft deleted while it holds money on a card: free the hold */
+export async function releaseHold(k: K, draft: Item) {
+  const hold = draft.kind === "invoice" ? InvoiceFields.safeParse(draft.fields).data?.hold : undefined;
+  if (hold?.status !== "held" || !k.d.payments) return;
+  try { await k.d.payments.release(hold.intent); } catch (e) {
+    console.error(JSON.stringify({ level: "error", message: "hold release failed", invoice: draft.id, error: String(e).slice(0, 200) }));
+  }
 }

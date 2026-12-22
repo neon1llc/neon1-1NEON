@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { id, isoDate, Signature, type Item } from "./model.ts";
 import { SIGN_CONSENT } from "./agreement.ts";
-import { Autopay } from "./autopay.ts";
+import { Autopay, PayHold } from "./autopay.ts";
 
 
 // --- Signatures ----------------------------------------------------------------------
@@ -118,6 +118,7 @@ export const InvoiceFields = z.object({
   }).optional(),
   // Charged to the organization's saved card or bank account on its day (autopay.ts), set when issued
   autopay: Autopay.optional(),
+  hold: PayHold.optional(),
 });
 export type InvoiceFields = z.infer<typeof InvoiceFields>;
 
