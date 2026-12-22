@@ -51,6 +51,9 @@ A deliverable is something you're getting, with a due date and how much of its w
 ### What are labels, relations, and sub-items?
 Open an item. Labels group work, and one can sit under another. Relations say what an item blocks, what blocks it, what it relates to, or what it repeats. Sub-items are its steps. Editors change them; everyone reads them.
 
+### Can work move to another project?
+Yes. An item's menu has **Move to project**. Its sub-items go with it, and its comments and files stay with it. Its deliverable, part, and relations to work that stays behind are left off, and each project's activity says what moved.
+
 ### What happens to a request?
 neon1, or your decision maker (your admins when none is named), accepts it, snoozes it to a day, marks it a duplicate, or declines it with a reason. You see the answer on the request.
 ### What can search find?
@@ -189,7 +192,7 @@ Usually an estimate, and the option says which. **How this adds up** shows the w
 In **Hours**, under Execute. Each entry has its date, what it went to, and its length in quarter hours. Billed hours carry the invoice's number. On a fixed price, hours are a record, not a bill. [Watch it](/1NEON/live?play=build).
 
 ### What if the work needs more hours than the estimate?
-The high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
+The high end is the most you pay for the approved work. Hours past it are listed, not billed. At 80% of the high end the Hours line and bar say so, and neon1 and your decision maker are told once. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit.
 
 ### Where are invoices and payments?
 **Files** lists every issued invoice, unpaid first, with its amount and project. A project's **Invoices**, under Execute, shows what's paid and left on each. Each opens on neon1's letterhead with its number, lines, due date, and how to pay, ready to print or save as a PDF. [Watch it](/1NEON/live?play=pay).
