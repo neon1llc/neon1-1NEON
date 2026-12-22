@@ -249,7 +249,9 @@ export function Board({
             {shown.map((s) => {
         const cards = byStage(s.id);
         // Work-in-progress limits are advice: the count turns amber, nothing is blocked
-        const overLimit = s.wipLimit !== undefined && cards.length > s.wipLimit;
+        // Work in progress counts only projects still running: an ended one waits to be moved, it takes no capacity
+        const active = cards.filter((p) => !p.ended).length;
+        const overLimit = s.wipLimit !== undefined && active > s.wipLimit;
         // The column's cards other than the one held, which is where the slot's index counts
         const rest = cards.filter((x) => x.id !== dragging);
         return (
@@ -265,7 +267,7 @@ export function Board({
             {/* Column header: name and count against its limit */}
             <header>
               <h3><span className="nm">{s.name}</span></h3>
-              <span className={`n${overLimit ? " over" : ""}`}>{cards.length}{s.wipLimit ? ` · limit ${s.wipLimit}` : ""}</span>
+              <span className={`n${overLimit ? " over" : ""}`}>{s.wipLimit ? `${active} · limit ${s.wipLimit}` : cards.length}</span>
             </header>
             {/* Always there, so every column has the same head rows to share */}
             <div className="exit">{s.exit && `Move on when: ${s.exit}`}</div>
@@ -285,7 +287,7 @@ export function Board({
                 onClickCapture={(e) => { if (Date.now() - justDropped.current < 400) { e.preventDefault(); e.stopPropagation(); } }}
               >
                 {/* Project key, its organization on All clients, name, then where it stands: health and days in
-                    stage while open; for a closed project, that it's closed and when, never a health */}
+                    stage while open; for a closed or ended project, that it's closed or ended and when, never a health or an age */}
                 <div className="k">
                   <span>{p.key}</span>
                   {orgName?.(p) && <span className="tag client">{orgName(p)}</span>}
@@ -297,7 +299,7 @@ export function Board({
                 {/* The column already names the lane, so the card says only how long */}
                 <div className="meta">
                   <Standing health={p.health} closed={isClosed(stages, s.id)} since={p.stageEnteredAt} ended={p.ended} />
-                  {!isClosed(stages, s.id) && <span title={`Time in ${s.name}`}>{stageAge(p.stageEnteredAt)}{daysSince(p.stageEnteredAt) > 0 && " in lane"}</span>}
+                  {!isClosed(stages, s.id) && !p.ended && <span title={`Time in ${s.name}`}>{stageAge(p.stageEnteredAt)}{daysSince(p.stageEnteredAt) > 0 && " in lane"}</span>}
                 </div>
               </article>
               </div>
