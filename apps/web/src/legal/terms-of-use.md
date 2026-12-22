@@ -26,8 +26,8 @@ Anyone can make a free account from neon1.tech to describe their projects' needs
 
 - **Who can sign up.** You must be at least 18 and sign up for yourself or an organization you're allowed to act for. Use your own email address, which the emailed code confirms. One account per person.
 - **What it's for.** Describing your needs and sharing files that help me understand them, so I can advise you, suggest options, and propose a conversation. Nothing in it is an offer, a quote, or an agreement to any work until we sign an agreement or proposal.
-- **Limits.** A free account holds you and up to two more editors, up to five viewers, a few projects and items, and a small number of documents and pictures (sizes and kinds are shown when you upload). Some features, such as proposals, billing, and the assistant, open once we agree to work together. I may change these limits.
-- **Who sees it.** Only you and I see what you put in a free account.
+- **Limits.** A free account holds you and up to two more editors, up to five viewers, a few projects and items, and a small number of documents and pictures (sizes and kinds are shown when you upload). Some features, such as proposals and billing, open once we agree to work together. I may change these limits.
+- **Who sees it.** Only you, the people you add, and I see what you put in a free account.
 - **Quiet accounts.** I may email you to check in, and send a final notice, before an account with no changes is deleted along with its projects and files, on the schedule in the [privacy policy](https://neon1.tech/1NEON/privacy). Working together, or my telling you I'm keeping it, stops the deletion. **Keep it** on Home extends the date once. You can sign up again any time.
 - **Becoming a client.** If we agree to work together, I convert your account into a client account. Your content stays, and these terms' client sections apply.
 - **Suspension.** I may pause, turn off, or delete a free account that breaks these terms, looks automated, or puts the portal or others at risk, without notice where security requires it. A suspended account isn't deleted on that schedule. It waits until I've reviewed it.

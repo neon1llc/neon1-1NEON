@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-*Last updated December 22, 2026.* This edition adds [Bright](#bright), neon1's place to learn and be tutored: who can use it, how children's and teens' information is handled, who sees what, when consent withdrawn means erasure, and how long an inactive account is kept. The edition before it added that neon1.tech counts visits to its public pages unless you turn it off, that texts say what happened and where, and that a deletion or reset is archived for up to 30 days first.
+*Last updated December 22, 2026.* This edition names saved cards and bank accounts, and the provider that carries Bright's live sessions. The edition before it added [Bright](#bright), neon1's place to learn and be tutored: who can use it, how children's and teens' information is handled, who sees what, when consent withdrawn means erasure, and how long an inactive account is kept. An earlier edition added that neon1.tech counts visits to its public pages unless you turn it off, that texts say what happened and where, and that a deletion or reset is archived for up to 30 days first.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -41,9 +41,9 @@ The portal is available to people invited by me or by an administrator of their 
 - **Authenticator app key:** if you set up an authenticator app, the portal creates the app's secret key and keeps it, encrypted, so it can check your 6-digit codes. Only the portal's server reads it, you see it once during setup, and it's deleted when you remove the app. 
 - **Project content:** what you and your colleagues add, such as requirements, decisions, tasks, metrics, comments, and files. Every uploaded file is scanned for malware (Amazon GuardDuty) before anyone can download it, and a file that fails the scan is blocked.
 - **Signatures:** when you sign the service agreement (with your case-study and naming choices, and any later change to them), approve an option, or accept a handover (including any words you leave about the work and whether I may quote them), the portal records your name, email address, the time, your IP address and browser, and a fingerprint of exactly what you signed, so either of us can later show what was agreed.
-- **Invoices and payments:** invoices name your organization and the person they're billed to. When you pay online, you enter your card or bank details on Stripe's own payment page. I never see or store them. Stripe receives the amount, the invoice number, a short description naming your organization and project, and your email address, and tells the portal whether the payment succeeded. Payments by check or transfer are recorded by hand.
+- **Invoices and payments:** invoices name your organization and the person they're billed to. When you pay online, you enter your card or bank details on Stripe's own payment page. I never see or store them. An admin can save a card or US bank account with Stripe for automatic charges. 1NEON keeps its brand or bank, last four digits, and expiry, who saved it, and the authorization they agreed to, which is kept like a signature. Stripe receives the amount, the invoice number, a short description naming your organization and project, and your email address, and tells the portal whether the payment succeeded. Payments by check or transfer are recorded by hand.
 - **Activity records:** who changed what and when, kept as an audit trail so both sides have a reliable history of the work, including handovers, review requests, invoice disputes, reminders, pauses, and endings.
-- **Chat with neon1:** messages you send me in 1NEON's chat. Everyone in your organization can read its ordinary messages. A message marked private can be read only by its author and me, and I can read every message in your organization's chat; private doesn't mean encrypted end to end. If you edit a message, I keep its earlier versions with it. Chat messages are part of your organization's project records and are kept and deleted like them. To limit abuse, the chat counts messages per person and per network address, using a one-way code of the address, not the address itself. I may flag, mute, or ban someone from chat, and the chat mutes someone automatically for a day after repeated refused messages. Your browser keeps an unsent draft on your device.
+- **Chat with neon1:** messages you send me in 1NEON's chat. Everyone in your organization can read its ordinary messages. A message marked private can be read only by its author and me, and I can read every message in your organization's chat; private doesn't mean encrypted end to end. If you edit a message, I keep up to 20 earlier versions with it. Chat messages are part of your organization's project records and are kept and deleted like them. To limit abuse, the chat counts messages per person and per network address, using a one-way code of the address, not the address itself. I may flag, mute, or ban someone from chat, and the chat mutes someone automatically for a day after repeated refused messages. Your browser keeps an unsent draft on your device.
 
 **Emails and texts.** The portal emails you what you need (invitations, sign-in and confirmation codes, security notices, and invoices) and notices about the kinds of changes you choose, each of which you can turn off in your profile. If you add a mobile number and agree to texts, 1NEON first texts a 6-digit code to confirm the number is yours (only a one-way code of it is stored, and it expires in 10 minutes). After that, it texts you about the kinds of changes you choose. Each text says what happened, with your organization's name, the project, who did it, and sometimes an item's title, plus a link that opens it after you sign in. It never carries amounts, message text, or files. Changing your number turns texts off until the new number is confirmed. Frequency varies with your projects, up to 10 notices a day. Message and data rates may apply. Reply STOP to opt out or HELP for help, or turn texts off in your profile at any time. A STOP reply is recorded, and turning texts back on needs a new code. I use your mobile number and text-message consent to send the notices you choose, manage opt-outs, and prevent misuse. I keep the limited records described in the retention schedule below. I never sell or share mobile numbers or text consent for another party's marketing.
 
@@ -63,7 +63,7 @@ You can make your own 1NEON account from neon1.tech to describe your projects' n
 - **A one-way fingerprint of your IP address,** used to limit how many sign-ups come from one place, and kept with your account's sign-up record. The address itself isn't stored.
 - **What you add:** the projects, needs, comments, and files you put in the account, as in any portal account, and any assessment or call you ask for from it, which reaches me by email.
 
-Only you and I see a free account. I use it to understand your needs, advise you, suggest options, and offer to talk. I don't add you to a mailing list. The portal emails you your sign-in codes and, if nothing in the account changes, check-ins and a final notice on the schedule below.
+Only you, the people you add, and I see a free account. I use it to understand your needs, advise you, suggest options, and offer to talk. I don't add you to a mailing list. The portal emails you your sign-in codes and, if nothing in the account changes, check-ins and a final notice on the schedule below.
 
 
 ### Work on your own systems
@@ -91,7 +91,7 @@ Bright, at neon1.tech/bright, is neon1's place to learn and be tutored. It's in 
 
 ### Children's and teens' information
 
-For a learner, Bright holds a name, a birth month and year (to set the age group), the devices signed in, and what the learner does: lesson progress, self-checks, practice answers, skill levels, notebook entries, messages, sessions, assignments, and recaps. For a child under 13, the parent agrees to each use of the child's information separately, gets an email confirming it with a link to withdraw, and can withdraw at any time. Bright keeps a record of each consent. It has no ads and no third-party analytics, never sells information, and doesn't share it except with the providers listed above. Every message between a tutor and a learner under 18 is visible to the learner's guardian, and Bright has no private channel.
+For a learner, Bright holds a name, a birth month and year (to set the age group), the devices signed in, and what the learner does: lesson progress, self-checks, practice answers, skill levels, notebook entries, messages, sessions, assignments, and recaps. For a child under 13, the parent agrees to each use of the child's information separately, gets an email confirming it with a link to withdraw, and can withdraw at any time. Bright keeps a record of each consent. It has no ads and no third-party analytics, never sells information, and doesn't share it except with the providers listed below. Live sessions carry audio and video through LiveKit and are never recorded. Every message between a tutor and a learner under 18 is visible to the learner's guardian, and Bright has no private channel.
 
 ### Who sees what
 
@@ -142,6 +142,7 @@ I use a small number of service providers, all based in the United States, each 
 | Google (Google Workspace) | My business email and calendar | Emails you send me, contact form messages, and bookings |
 | Calendly | Booking calls from the website | What you enter when you book |
 | Cloudflare (Turnstile) | Tells people from automated scripts on the 1NEON sign-up form | Your IP address and browser details while you fill in the sign-up form |
+| LiveKit | Carries live audio and video in Bright sessions, with nothing recorded | Audio, video, shared screens, and display names during a session |
 
 I disclose information only to these providers, when the law requires it, or to protect the rights and safety of people using neon1's services. If I add a provider that receives your information, I'll update this list first.
 
@@ -164,7 +165,7 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Portal server logs (request time, route, IP address, status, and errors, never what you sent) | 90 days |
 | Neo's logs (timing, length, and errors, never the text) | 14 days |
 | Trin's search index (lists of numbers made from your organization's text) | Up to 120 days, and deleted with your organization's data |
-| AI credit records (the date, which tool, how many words the model read and wrote, and what it cost, never your question or the answer) | 7 years, as payment records |
+| AI credit records (the date, which tool, how many tokens went in and out, and what it cost, never your question or the answer) | 7 years, as payment records |
 | Contact form counters | A day after their first count |
 | Free accounts (everything in them, including files, trashed projects too) | Deleted 30 days after the last change anyone in the account made, unless we're working together or I've told you I'm keeping it. Home shows the date, and **Keep it** adds 30 days to it, once. A suspended account waits for my review instead. You can ask me to delete one sooner. Check-ins come after 7 and 14 days and a final notice after 21 |
 | A deleted account's sign-in details, security and audit records, queued notices, and unsent requests | Removed when the account is deleted. Delivery records, server logs, and backups follow their own periods |
@@ -212,7 +213,7 @@ Your organization's administrator controls who can access its workspace. If a re
 
 ## Cookies and browser storage
 
-The website sets one cookie for visit counts, unless you turn them off. The portal uses only the cookies it needs to sign you in, so it shows no consent banner. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) lists each one and how long it lasts. Any other optional cookie or storage will ask for your consent first.
+The website sets one cookie for visit counts, unless you turn them off, and one that remembers the look you pick. The portal uses only the cookies it needs to sign you in, so it shows no consent banner. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) lists each one and how long it lasts. Any other optional cookie or storage will ask for your consent first.
 
 ## Children
 
