@@ -4,6 +4,7 @@
 
 
 import { z } from "zod";
+import { betterWhen, KIND_LAYER, LAYERS, stepOf } from "./plain.ts";
 
 
 // Shared field shapes. IDs are URL-safe because they appear in routes and keys
@@ -19,7 +20,7 @@ export type AccessLevel = z.infer<typeof AccessLevel>;
 
 /** The four layers of every project: Needs, Execute, Observe, Normalize. Normalize is stored
  * as "next", its earlier name; Execute and Observe keep the keys "execution" and "observation" */
-export const Layer = z.enum(["needs", "execution", "observation", "next"]);
+export const Layer = z.enum(LAYERS);
 export type Layer = z.infer<typeof Layer>;
 
 
@@ -87,11 +88,8 @@ export const Stage = z.object({
 export type Stage = z.infer<typeof Stage>;
 
 
-/** The step a lane stands for, if any */
-export function stepOf(s: { id: string; step?: Step } | undefined): Step | undefined {
-  if (!s) return undefined;
-  return s.step ?? ((Step.options as readonly string[]).includes(s.id) ? (s.id as Step) : undefined);
-}
+/** The step a lane stands for, if any (plain.ts, so the first download needs no schema) */
+export { stepOf } from "./plain.ts";
 
 
 /** A named set of lanes. Core, Established, and Full come with 1NEON (defaults.ts); an organization can
@@ -516,36 +514,8 @@ export function isClosed(stages: readonly { id: string; step?: Step }[], stageId
 }
 
 
-/** Which layer tab each kind of item lives under */
-export const KIND_LAYER: Record<ItemKind, Layer> = {
-  request: "needs",
-  discovery: "needs",
-  asset: "needs",
-  requirement: "needs",
-  option: "needs",
-  decision: "needs",
-  file_request: "needs",
-  constraint: "needs",
-  proposal: "needs",
-  task: "execution",
-  milestone: "execution",
-  change: "execution",
-  risk: "execution",
-  update: "execution",
-  purchase: "execution",
-  invoice: "execution",
-  payment: "execution",
-  time: "execution",
-  signoff: "execution",
-  metric: "observation",
-  check: "observation",
-  incident: "observation",
-  handoff: "next",
-  runbook: "next",
-  training: "next",
-  care: "next",
-  retro: "next",
-};
+/** Which layer tab each kind of item lives under (plain.ts, so Home needs no schema) */
+export { KIND_LAYER } from "./plain.ts";
 
 
 export { RECORD_KINDS } from "./plain.ts";
@@ -1008,12 +978,8 @@ export type AuditEvent = z.infer<typeof AuditEvent>;
 
 
 /** Metric progress: (latest - baseline) / (target - baseline), clamped to 0..1 */
-/** Which way is better: a target below the baseline always means lower is better, whatever was stored */
-export function betterWhen(m: z.infer<typeof MetricFields>): "up" | "down" {
-  if (m.limit) return m.limit === "max" ? "down" : "up";
-  if (m.baseline !== undefined && m.target !== undefined && m.target !== m.baseline) return m.target < m.baseline ? "down" : "up";
-  return m.direction;
-}
+/** Which way is better (plain.ts) */
+export { betterWhen } from "./plain.ts";
 
 
 export function metricProgress(m: z.infer<typeof MetricFields>): number | undefined {

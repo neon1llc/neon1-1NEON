@@ -8,7 +8,8 @@
 
 
 import { GuideCard, KeepCard, NextStep, ProspectNote } from "../components/Prospect.tsx";
-import { KIND_LAYER, Layer, type ItemKind } from "@1neon/domain";
+import { KIND_LAYER, LAYERS as LAYER_KEYS } from "@1neon/domain/src/plain.ts";
+import type { ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleCheck, CircleHelp, FilePlus2, FileUp, Folder, FolderPlus, Kanban, ListTodo, MessageSquare, PenLine, Play, Receipt, SlidersHorizontal, UserPlus } from "lucide-react";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -395,7 +396,7 @@ export function WorkspacePage() {
   // medium, and in one line beside the bar across the page
   function byLayer(view: string) {
     const live = glance.filter((g) => !g.closed);
-    const per = Layer.options.map((l) => ({ l, n: live.filter((g) => g.layer === l).length }));
+    const per = LAYER_KEYS.map((l) => ({ l, n: live.filter((g) => g.layer === l).length }));
     return (
       <section className={`card layers v-${view}`}>
         <h2 className="section-h">Projects by phase</h2>

@@ -5,7 +5,8 @@
 
 
 import { HttpError } from "../lib/api.ts";
-import { joinPlace, linkedinLink, LINKEDIN_HINT, normalizeLink, OUTSIDE_US, placeShapeProblem, splitPlace, US_STATES, type Tenant } from "@1neon/domain";
+import { joinPlace, linkedinLink, LINKEDIN_HINT, normalizeLink, OUTSIDE_US, placeShapeProblem, splitPlace, US_STATES } from "@1neon/domain/src/forms.ts";
+import type { Tenant } from "@1neon/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../lib/api.ts";

@@ -2,6 +2,9 @@
 // measured result, and who owns what now, worked out from the project's own items so it can't drift.
 
 import { currentDecision, metricReached, MetricFields, TEMPLATES } from "@1neon/domain";
+import { withUnit } from "./withunit.ts";
+
+export { withUnit };
 
 // Titles a template seeds; a system still carrying one, unassigned and never started, is a placeholder nobody filled in
 const SEEDED = new Set(TEMPLATES.flatMap((t) => t.items.filter((i) => i.kind === "asset").map((i) => i.title)));
@@ -52,18 +55,6 @@ export interface Handover {
 
 // At most this many of each, so the box stays a summary; the tabs hold the full lists
 const MAX = 3;
-
-// A number in the measure's unit, as people write it ("$1,450", "45 min", "12%", "3")
-export function withUnit(value: number | undefined, unit: string) {
-  if (value === undefined) return undefined;
-  const n = Math.abs(value).toLocaleString("en-US", { maximumFractionDigits: 2 });
-  const sign = value < 0 ? "-" : "";
-  // One of a unit reads in the singular: "1 day", not "1 days"
-  const u = Math.abs(value) === 1 ? unit.trim().replace(/^([A-Za-z]{2,}[^suis\s])s\b/, "$1") : unit.trim();
-  if (u === "$" || u.toUpperCase() === "USD") return `${sign}$${n}`;
-  return u === "%" ? `${sign}${n}%` : u ? `${sign}${n} ${u}` : `${sign}${n}`;
-}
-
 
 /** Cancelled steps remain in the record but do not require acceptance. */
 export function handoffSteps<T extends { kind: string; status: string }>(items: T[]): T[] {

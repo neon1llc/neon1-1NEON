@@ -99,6 +99,11 @@ export class Unconfirmed extends Error {
 const deadline = (ms: number) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
 
 
+declare global {
+  interface Window { __n1me?: Promise<Response> }
+}
+
+
 /** Call the API. The x-1neon header satisfies the CSRF check; cookies ride along automatically */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = { "x-1neon": "1" };
@@ -111,13 +116,16 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   let r: Response;
   let text: string;
   try {
-    r = await send(BASE + path, {
+    // The session check arrives started by the page (public/arrive.js); this takes its answer once
+    const early = path === "/me" && !pickPerson ? window.__n1me : undefined;
+    if (early) window.__n1me = undefined;
+    r = (await early?.catch(() => undefined)) ?? (await send(BASE + path, {
       method,
       headers,
       credentials: "same-origin",
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: deadline(write ? WRITE_DEADLINE : READ_DEADLINE),
-    });
+    }));
     // Empty bodies (204) come back as undefined. The deadline covers the body too
     text = await r.text();
   } catch (e) {

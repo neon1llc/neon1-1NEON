@@ -309,3 +309,36 @@ export function assessmentNoteProblem(text: string): string | undefined {
 
 /** A name that ends a sentence: "MATRIS, Inc." already carries the period, "Acme" gets one */
 export const atEnd = (name: string): string => (name.trimEnd().endsWith(".") ? name.trimEnd() : `${name.trimEnd()}.`);
+
+
+/**
+ * A business's website or public page as typed ("kimbakery.com", "https://g.page/...") made into a full
+ * https address, or undefined when it isn't a web address with a real-looking host. Only http and https
+ * pass, so nothing typed here can become a script link
+ */
+export function normalizeLink(typed: string): string | undefined {
+  const t = typed.trim();
+  if (!t || /\s/.test(t)) return undefined;
+  let u: URL;
+  try {
+    u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);
+  } catch {
+    return undefined;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) || u.username || u.password) return undefined;
+  const out = u.toString();
+  return out.length <= 200 ? out : undefined;
+}
+
+
+/** A LinkedIn address of the wanted kind, written in full; undefined if it's something else */
+export function linkedinLink(typed: string, kind: "person" | "company"): string | undefined {
+  const full = normalizeLink(typed);
+  if (!full) return undefined;
+  const u = new URL(full);
+  const path = u.pathname.replace(/\/+$/, "");
+  if (!/(^|\.)linkedin\.com$/.test(u.hostname) || !(kind === "person" ? /^\/in\/[^/]+$/ : /^\/(company|school|showcase)\/[^/]+$/).test(path)) return undefined;
+  return `https://www.linkedin.com${path}`;
+}
+export const LINKEDIN_HINT = { person: "Enter your LinkedIn profile address, like linkedin.com/in/your-name.", company: "Enter a LinkedIn company page, like linkedin.com/company/your-business." } as const;

@@ -11,41 +11,15 @@ import { isTimeZone } from "./timing.ts";
 
 
 // Organizations (operator only)
-/**
- * A business's website or public page as typed ("kimbakery.com", "https://g.page/...") made into a full
- * https address, or undefined when it isn't a web address with a real-looking host. Only http and https
- * pass, so nothing typed here can become a script link
- */
-export function normalizeLink(typed: string): string | undefined {
-  const t = typed.trim();
-  if (!t || /\s/.test(t)) return undefined;
-  let u: URL;
-  try {
-    u = new URL(/^[a-z][a-z0-9+.-]*:/i.test(t) ? t : `https://${t}`);
-  } catch {
-    return undefined;
-  }
-  if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
-  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/i.test(u.hostname) || u.username || u.password) return undefined;
-  const out = u.toString();
-  return out.length <= 200 ? out : undefined;
-}
+// The link rules live in forms.ts, which needs no schema library, so the web app can run them without Zod
+import { linkedinLink, LINKEDIN_HINT, normalizeLink } from "./forms.ts";
+export { linkedinLink, LINKEDIN_HINT, normalizeLink };
 
 // A city and state, as typed
 const Place = z.string().trim().max(80).default("");
 // A website or public page; "" for none, otherwise it must make a real address
 const Link = z.string().trim().max(200).default("").refine((v) => v === "" || normalizeLink(v) !== undefined, "Enter a web address, like yourbusiness.com.").transform((v) => (v ? normalizeLink(v)! : ""));
 
-/** A LinkedIn address of the wanted kind, written in full; undefined if it's something else */
-export function linkedinLink(typed: string, kind: "person" | "company"): string | undefined {
-  const full = normalizeLink(typed);
-  if (!full) return undefined;
-  const u = new URL(full);
-  const path = u.pathname.replace(/\/+$/, "");
-  if (!/(^|\.)linkedin\.com$/.test(u.hostname) || !(kind === "person" ? /^\/in\/[^/]+$/ : /^\/(company|school|showcase)\/[^/]+$/).test(path)) return undefined;
-  return `https://www.linkedin.com${path}`;
-}
-export const LINKEDIN_HINT = { person: "Enter your LinkedIn profile address, like linkedin.com/in/your-name.", company: "Enter a LinkedIn company page, like linkedin.com/company/your-business." } as const;
 const linkedin = (kind: "person" | "company") => z.string().trim().max(200).refine((v) => v === "" || linkedinLink(v, kind) !== undefined, LINKEDIN_HINT[kind]).transform((v) => (v ? linkedinLink(v, kind)! : ""));
 
 /** Where neon1 can see an organization from outside: a place, a link, both, or neither. Both are

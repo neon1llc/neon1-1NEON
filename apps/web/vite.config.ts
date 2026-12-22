@@ -2,7 +2,7 @@
 
 
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 
 // The neon1.tech site serves the shared design files; set NEON1_SITE to a local site server instead
@@ -13,15 +13,46 @@ const site = process.env.NEON1_SITE ?? "https://neon1.tech";
 // so the entry (sign-in and the frame) carries neither; plain values the entry needs live in schema-free modules
 const SCHEMAS = /node_modules\/zod\/|packages\/domain\/src\/(api|archive|audit|billing|chat|clients|model|neo|notify-prefs|proposal|suspension|trin|work)\.ts$/;
 // Named, so the schema chunk can't take them in as its dependencies: the schema-free modules the entry reads
-const PLAIN = /packages\/domain\/src\/(plain|suspend-text|defaults|prospect|timing|forms|access|notify)\.ts$/;
+const PLAIN = /packages\/domain\/src\/(plain|suspend-text|defaults|prospect|timing|forms|outline|requests|access|notify)\.ts$/;
 const schemas = (id: string) => (SCHEMAS.test(id) ? "schemas" : PLAIN.test(id) ? "plain" : undefined);
+
+
+// Home's page code (the Workspace page and what it imports) is named in a meta tag, so public/arrive.js can fetch it
+// beside the bundle for someone last seen signed in, instead of after the session check and the route
+const homeChunks = (): Plugin => ({
+  name: "home-chunks",
+  transformIndexHtml: {
+    order: "post",
+    handler(_html, ctx) {
+      const bundle = ctx.bundle;
+      if (!bundle) return;
+      const chunks = Object.values(bundle).filter((o) => o.type === "chunk");
+      const entry = chunks.find((c) => c.isEntry);
+      const home = chunks.find((c) => c.facadeModuleId?.endsWith("/pages/Workspace.tsx"));
+      if (!entry || !home) return;
+      // The page and its static imports, minus what the page already loads (the entry and its imports)
+      const have = new Set<string>();
+      const walk = (name: string, into: Set<string>) => {
+        if (into.has(name)) return;
+        into.add(name);
+        const c = bundle[name];
+        if (c?.type === "chunk") for (const i of c.imports) walk(i, into);
+      };
+      walk(entry.fileName, have);
+      const want = new Set<string>();
+      walk(home.fileName, want);
+      const files = [...want].filter((f) => !have.has(f) && f.endsWith(".js"));
+      return [{ tag: "meta", attrs: { name: "home-chunks", content: files.map((f) => `/1NEON/${f}`).join(",") }, injectTo: "head-prepend" }];
+    },
+  },
+});
 
 
 // Served from neon1.tech/1NEON/; locally the API runs on :8787 and is proxied
 export default defineConfig({
   // Asset URLs and the router both live under /1NEON/ on neon1.tech
   base: "/1NEON/",
-  plugins: [react()],
+  plugins: [react(), homeChunks()],
   // The demo engine bundles the API's routes; dev machine sign-in (apps/api/src/machine.ts) never belongs in a browser
   define: { "process.env.MACHINE_SIGNIN": JSON.stringify("") },
   // Same-origin in dev too: the API proxy keeps cookies and paths identical to production

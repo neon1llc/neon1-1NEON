@@ -11,7 +11,9 @@ import { api, BASE_PATH, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { dateLabel, Dialog, useToast } from "./ui.tsx";
-import { assessmentNoteProblem, listWords, outlineTip, requestAgainAt, requestOpen, type Outline } from "@1neon/domain";
+import { assessmentNoteProblem } from "@1neon/domain/src/forms.ts";
+import { listWords, outlineTip, type Outline } from "@1neon/domain/src/outline.ts";
+import { requestAgainAt, requestOpen } from "@1neon/domain/src/requests.ts";
 import { askBlocker, BOOK_A_CALL } from "../lib/prospect.ts";
 import type { Me, OrgResponse } from "../lib/types.ts";
 

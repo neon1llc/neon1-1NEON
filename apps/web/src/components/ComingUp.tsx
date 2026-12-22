@@ -7,7 +7,8 @@
 // (closed): the events that come back every week or month.
 
 
-import { KIND_LAYER, type CalEvent, type ItemKind } from "@1neon/domain";
+import { KIND_LAYER } from "@1neon/domain/src/plain.ts";
+import type { CalEvent, ItemKind } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";

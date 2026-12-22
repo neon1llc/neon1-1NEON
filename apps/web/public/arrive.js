@@ -25,3 +25,31 @@ try {
   if (sentinel) document.documentElement.setAttribute("data-style", "sentinel");
   document.documentElement.setAttribute("data-theme", dark ? "matrix" : "awake");
 } catch { /* storage blocked: the app sets its look once it loads */ }
+
+
+// Start the session check now, before the bundle arrives: the app's first read of /me takes this answer
+// (lib/api.ts), so on a slow phone the request no longer waits behind the script. Real portal only; the
+// demo, the walkthroughs, and a branch preview answer in the browser
+if (/^\/1NEON(\/|$)/.test(location.pathname) && !/^\/1NEON\/(demo|live)(\/|$)/.test(location.pathname) && !/\.html$/.test(location.pathname)) {
+  try {
+    window.__n1me = fetch("/1NEON/api/me", { headers: { "x-1neon": "1" }, credentials: "same-origin" });
+    // Unhandled if the app never asks (a stale tab): the failure belongs to the app's own retry
+    window.__n1me.catch(() => undefined);
+  } catch { /* no fetch: the app asks for itself */ }
+}
+
+
+// Last seen signed in, on Home: fetch Home's page code now too, so it arrives beside the bundle, not after
+// the session check and the route. The build lists the files in the page's home-chunks tag
+try {
+  const home = /^\/1NEON\/(o\/[^/]+\/workspace)?\/?$/.test(location.pathname);
+  const list = document.querySelector('meta[name="home-chunks"]');
+  if (home && list && localStorage.getItem("1neon.last") === "in") {
+    for (const href of list.content.split(",")) {
+      const link = document.createElement("link");
+      link.rel = "modulepreload";
+      link.href = href;
+      document.head.appendChild(link);
+    }
+  }
+} catch { /* the page code loads when the route needs it */ }

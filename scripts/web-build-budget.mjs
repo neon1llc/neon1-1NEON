@@ -61,6 +61,20 @@ console.log(`ENTRY                    ${String(entrySize).padStart(10)}         
 if (!entry) errors.push("no entry script found in index.html");
 else if (entrySize > entryCap) errors.push(`entry: ${entrySize} bytes exceeds ${entryCap} (${config.allowancePercent}% over ${config.entryBytes})`);
 
+// What a visit downloads before Home shows, gzipped: the entry, the scripts and styles named in index.html,
+// and Home's page code (the home-chunks tag read by public/arrive.js). Counted apart from the per-group caps above
+// so a script moving into the entry's imports, or a new preload, still shows as growth
+const html = await readFile(join(OUT, "..", "index.html"), "utf8");
+const first = new Set();
+for (const m of html.matchAll(/(?:src|href)="\/1NEON\/(assets\/[^"]+\.(?:js|css))"/g)) first.add(m[1]);
+for (const href of /name="home-chunks" content="([^"]*)"/.exec(html)?.[1].split(",").filter(Boolean) ?? []) first.add(href.replace(/^\/1NEON\//, ""));
+let firstGzip = 0;
+for (const file of first) firstGzip += gzipSync(await readFile(join(OUT, "..", file)), { level: 9 }).byteLength;
+const firstAllowance = config.firstLoadAllowancePercent ?? config.allowancePercent;
+const firstCap = Math.ceil(config.firstLoadGzipBytes * (1 + firstAllowance / 100));
+console.log(`FIRST LOAD (gzip)        ${String(firstGzip).padStart(10)}             ${firstCap}  ${first.size} files`);
+if (firstGzip > firstCap) errors.push(`first load: ${firstGzip} gzip bytes exceeds ${firstCap} (${firstAllowance}% over ${config.firstLoadGzipBytes}); the entry, its preloads, its styles, and Home's page code`);
+
 if (errors.length) {
   console.error("\nWeb build budget exceeded:");
   for (const error of errors) console.error(`- ${error}`);
