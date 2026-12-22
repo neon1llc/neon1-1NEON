@@ -1040,9 +1040,6 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   const signedPanel = Boolean(me.neo);
   // A suspended person reads only, and the API refuses their questions, so Trin isn't offered
   const held = Boolean(useContext(OrgCtx)?.suspension) && !me.operator;
-  // Free accounts don't have Trin (the API refuses them), judged by the organization in view
-  const navData = useQuery({ queryKey: ["org", navOrg?.id], queryFn: () => read<OrgResponse>(`/t/${navOrg!.id}`, { org: "object", access: "string" }), enabled: Boolean(me.trin && navOrg && !navOrg.off) && !me.operator });
-  const trin = Boolean(me.trin) && !held && !limitedProspect(navData.data?.org, me.operator);
   const base = navOrg ? `/o/${navOrg.slug}` : "";
   // Home: the organization's Home, All clients' board for an operator there, or the app's landing
   const home = navOrg ? `${base}/workspace` : all ? "/all/workflow" : "/";
@@ -1184,8 +1181,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       <ConfirmDialog me={me} />
       {/* Neo for signed-in people, where a model is wired; elsewhere the public Neo stays */}
       {/* The signed-in Neo (two tabs, and plans it can run) where it's on; everywhere else the public Neo, with the chat as a second tab */}
-      {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={trin} />}
-      {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={trin} />}
+      {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={Boolean(me.trin) && !held} />}
+      {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} />}
     </Shell>
   );
 }

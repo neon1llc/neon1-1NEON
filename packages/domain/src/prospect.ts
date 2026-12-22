@@ -186,6 +186,8 @@ export const isSuspended = (t: Pick<Tenant, "prospect"> | undefined) => Boolean(
 const ALLOWED: [method: string, path: RegExp][] = [
   // Where they're based and their link, which sign-up asked for
   ["PUT", /^\/profile$/],
+  // Ask Trin, with a smaller monthly cap of its own (routes/trin.ts)
+  ["POST", /^\/trin$/],
   // Two more editors and up to five viewers (routes/members.ts holds the counts and the access)
   ["POST", /^\/members\/invite$/],
   ["POST", /^\/members\/[^/]+\/resend$/],

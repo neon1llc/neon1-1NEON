@@ -48,6 +48,15 @@ async function call(method: string, path: string, body?: unknown, as = OP) {
 
 
 describe("trin", () => {
+  it("caps free organizations below the shared month, leaving clients theirs", async () => {
+    const free = (await repo.getTenant(s.acme.id))!;
+    await repo.table.write([{ put: { PK: "COUNTER", SK: `TRIN#${new Date().toISOString().slice(0, 7)}#free`, n: 1_000_000 }, guard: { always: true } }]);
+    const ask = () => call("POST", `/t/${free.id}/trin`, { question: "What's stuck?" });
+    expect((await ask()).status).toBe(200);
+    await repo.saveTenant({ ...free, prospect: { since: new Date().toISOString() } as never, version: free.version + 1 }, free.version);
+    expect((await ask()).status).toBe(429);
+  });
+
   it("answers from this organization only, with sources", async () => {
     const r = await call("POST", `/t/${s.acme.id}/trin`, { question: "What's waiting on the stock exports?" });
     expect(r.status).toBe(200);

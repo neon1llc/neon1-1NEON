@@ -207,8 +207,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   const welcomeTour = useCallback(() => {
     setSheet(false);
     setWelcome(false);
-    setTimeout(() => runTour([...FRAME, chatStep(Boolean(me.neo), withTrin && !limitedProspect(qc.getQueryData<OrgResponse>(["org", orgId])?.org, me.operator), me.operator), ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
-  }, [key, saveTour, me.neo, me.operator, withTrin, orgId, qc]);
+    setTimeout(() => runTour([...FRAME, chatStep(Boolean(me.neo), withTrin, me.operator), ...GUIDES[key].tour, LAST], () => void saveTour("done")), 250);
+  }, [key, saveTour, me.neo, me.operator, withTrin]);
 
   // Offer the tour once per browser session while it's new or postponed
   useEffect(() => {
@@ -233,7 +233,7 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   const nameError = name.trim() ? nameProblem(name, { neon1: me.operator }) : undefined;
   const free = limitedProspect(orgId ? qc.getQueryData<OrgResponse>(["org", orgId])?.org : undefined, me.operator);
   const merged = { ...GUIDES[key], ...(free ? FREE[key] : undefined) };
-  const g = withTrin && !free && (key === "home" || key === "project") ? { ...merged, howto: [...merged.howto, TRIN_TIP] } : merged;
+  const g = withTrin && (key === "home" || key === "project") ? { ...merged, howto: [...merged.howto, TRIN_TIP] } : merged;
   return (
     <HelpCtx.Provider value={value}>
       {children}

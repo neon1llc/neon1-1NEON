@@ -95,8 +95,8 @@ export function prospectGuard(k: Pick<Kit, "repo">) {
       if (changes(c) && !(process.env.MACHINE_SIGNIN === "1" && (await replayExempt(k, c, tenant)))) await countChange(k, "PROSPECT", user.id, WRITE_LIMITS.prospect);
       await next();
       // A real change that landed starts the quiet-prospect clock again (routes/prospects.ts). Marking
-      // reading notifications and edit markers don't count
-      if (changes(c) && c.res.status < 400 && !/^\/(notifications\/|projects\/[^/]+\/edits)/.test(rest)) {
+      // reading notifications, asking Trin, and edit markers don't count
+      if (changes(c) && c.res.status < 400 && !/^\/(trin$|notifications\/|projects\/[^/]+\/edits)/.test(rest)) {
         await k.repo.table.write([{ put: { PK: `T#${tenant.id}`, SK: "ACTIVE", at: timeNow().toISOString() }, guard: { always: true } }]).catch(() => undefined);
       }
       return;
