@@ -579,6 +579,10 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await comment(pwr, came.id, lennon!, -3, "Fourteen on the shelf, two with cracked housings.");
   await audit(day(-4), neon1.id, "item.moved", came.id, `TANK-1: moved "${came.title}" to PWR-1`);
   await audit(day(-4), neon1.id, "item.moved", came.id, `PWR-1: moved "${came.title}" here from TANK-1`);
+  // A copy made into TANK-1: it starts open and unlabeled, keeps the date and owner, and both projects' activity says where it came from
+  const copied = await item(tank1, "task", "Photograph the meter readings before the tests", { ago: -2, priority: "medium", dueDate: date(3), assigneeId: lennon!.id });
+  await audit(day(-2), neon1.id, "item.duplicated", copied.id, `PWR-1: duplicated "${copied.title}" to TANK-1`);
+  await audit(day(-2), neon1.id, "item.duplicated", copied.id, `TANK-1: duplicated from PWR-1: "${copied.title}"`);
   await item(pwr, "request", "Add the two rooftop sites to the audit", { ago: -2, updatedBy: felicity!.id });
   await item(pwr, "request", "A one-page power status for the board", { ago: -6, updatedBy: jorgeus!.id, triage: triage("accepted", -5, { note: "Added as the battery health report's summary page." }) });
   for (const uid of new Set([neon1.id, pradeep.id])) {

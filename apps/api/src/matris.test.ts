@@ -209,6 +209,23 @@ describe("MATRIS fixture", () => {
   });
 });
 
+describe("MATRIS copies work between its projects", () => {
+  it("holds a copy in TANK-1 with both projects' activity lines, and copies another across by its roles", async () => {
+    const projects = await repo.listProjects(m.tenant.id);
+    const tank = projects.find((p) => p.key === "TANK-1")!, pwr = projects.find((p) => p.key === "PWR-1")!;
+    const title = "Photograph the meter readings before the tests";
+    expect((await repo.listItems(m.tenant.id, tank.id)).filter((i) => i.title === title).length).toBe(1);
+    expect((await repo.listAudit(m.tenant.id, 500)).filter((e) => e.action === "item.duplicated").map((e) => e.summary).sort()).toEqual([`PWR-1: duplicated "${title}" to TANK-1`, `TANK-1: duplicated from PWR-1: "${title}"`]);
+    const src = (await repo.listItems(m.tenant.id, pwr.id)).find((i) => i.title === title)!;
+    const path = `${base}/projects/${pwr.id}/items/${src.id}/duplicate`;
+    expect((await call(as("ines"), "POST", path, { version: src.version, toProjectId: tank.id })).status).toBe(403);
+    const r = await call(as("felicity"), "POST", path, { version: src.version, toProjectId: tank.id });
+    expect(r.status).toBe(201);
+    expect(await repo.getItem(m.tenant.id, pwr.id, src.id)).toMatchObject({ version: src.version });
+  });
+});
+
+
 describe("MATRIS moves work between its projects", () => {
   it("holds a task already moved in, and moves another across by its roles", async () => {
     const projects = await repo.listProjects(m.tenant.id);

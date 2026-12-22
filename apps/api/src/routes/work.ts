@@ -7,8 +7,8 @@
 
 import {
   ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
-  MoveItemInput, TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  MOVE_WRITES, canTriage, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
+  DuplicateItemInput, MoveItemInput, TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
+  MOVE_WRITES, canTriage, duplicateLines, duplicateProblem, duplicatedItems, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
 } from "@1neon/domain";
 import type { Context } from "hono";
 import { actorId, body, byRank, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
@@ -370,6 +370,50 @@ export function workRoutes(app: App, k: Kit) {
     await repo.table.write(ops);
     await repo.clearEditing(p.tenantId, p.id, item.id, by);
     return c.json({ item: landed[0], moved: landed.length, to: { id: to.id, key: to.key, name: to.name }, left: { relations: dropped.length, labels: plan.lost } });
+  });
+
+  // --- Duplicate -----------------------------------------------------------------
+
+  // A copy of an item, with its sub-items, in this project or another of the organization. The original stays as it is.
+  // The copy has new ids, starts as open with no hours logged, carries labels by name, and has no deliverable, part,
+  // relations, comments, or files. One write, and a copy past the cap of a move is refused
+  app.post("/t/:tid/projects/:pid/items/:iid/duplicate", async (c) => {
+    need(c, "write");
+    const p = await project(c);
+    const item = await itemOf(p, c);
+    const input = await body(c, DuplicateItemInput);
+    if (input.version !== item.version) fail(409, "conflict", "This item changed since you opened it. Reload it and try again.");
+    const to = input.toProjectId === p.id ? p : await repo.getProject(p.tenantId, input.toProjectId);
+    if (!to || to.deletedAt) fail(404, "not_found", "That project doesn't exist or was deleted.");
+    if (to.archived) fail(409, "archived", `${to.key} is archived. Unarchive it to copy work there.`);
+    if (to.ended) fail(409, "ended", `${to.key}'s work has ended, so it takes no more work.`);
+    const items = await repo.listItems(p.tenantId, p.id);
+    const stays = duplicateProblem(items, item.id);
+    if (stays) fail(409, "not_copyable", stays);
+    const set = moveSet(items, item.id);
+    const [labels, targetLabels, targetItems, quota] = await Promise.all([
+      repo.listLabels(p.tenantId, p.id), to.id === p.id ? [] : repo.listLabels(p.tenantId, to.id), to.id === p.id ? items : repo.listItems(p.tenantId, to.id), itemQuota(k, c, to.id, set.length),
+    ]);
+    const known = to.id === p.id ? labels : targetLabels;
+    const used = [...new Set(set.flatMap((i) => i.labelIds ?? []))].filter((l) => labels.some((x) => x.id === l));
+    const plan = planLabels(used, labels, known, () => newId("l"), Math.max(0, MAX_LABELS - known.length));
+    const ts = now();
+    const by = actorId(c);
+    // Beside its original in its own project, else at the end of the target's list
+    const sorted = targetItems.sort(byRank);
+    const beside = to.id === p.id;
+    const copies = duplicatedItems(set, { projectId: to.id, lastRank: beside ? item.rank : sorted.at(-1)?.rank, before: beside ? sorted.find((i) => i.rank > item.rank)?.rank : undefined, labelMap: plan.map, makeId: () => newId("i"), at: ts, by });
+    const lines = duplicateLines(p.key, to.key, item);
+    const ops: WriteOp[] = [
+      ...copies.map((i) => repo.itemOp(i, { create: true })),
+      ...plan.make.map((l) => repo.labelOp(Label.parse({ tenantId: p.tenantId, projectId: to.id, id: l.id, name: l.name, color: l.color, ...(l.parentId ? { parentId: l.parentId } : {}), version: 1, createdAt: ts, updatedAt: ts, updatedBy: by }), { create: true })),
+      ...quota,
+      repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "item.duplicated", target: copies[0]!.id, summary: lines.out }),
+      ...(lines.in ? [repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "item.duplicated", target: copies[0]!.id, summary: lines.in })] : []),
+    ];
+    if (ops.length > MOVE_WRITES) fail(400, "too_big", `That is more than one copy holds: ${set.length} ${set.length === 1 ? "item" : "items"}. Copy its sub-items in smaller groups.`);
+    await repo.table.write(ops);
+    return c.json({ item: copies[0], copied: copies.length, to: { id: to.id, key: to.key, name: to.name }, left: { labels: plan.lost } }, 201);
   });
 
   // --- Saved views ----------------------------------------------------------------

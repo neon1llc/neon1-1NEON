@@ -152,14 +152,14 @@ export async function projectQuota(k: Pick<Kit, "repo">, c: Context<Env>): Promi
 }
 
 
-/** Before a new item: at most PROSPECT_LIMITS.itemsPerProject in one project (same lock pattern) */
-export async function itemQuota(k: Pick<Kit, "repo">, c: Context<Env>, pid: string): Promise<WriteOp[]> {
+/** Before new items (one, or `adding` at once): at most PROSPECT_LIMITS.itemsPerProject in one project (same lock pattern) */
+export async function itemQuota(k: Pick<Kit, "repo">, c: Context<Env>, pid: string, adding = 1): Promise<WriteOp[]> {
   if (!limited(c)) return [];
   const tid = c.get("tenant").id;
   const op = await lock(k, tid, `items#${pid}`);
   // Finished work frees its room: only open items count
   const items = (await k.repo.listItems(tid, pid)).filter((i) => !isFinished(i.status) && !i.archivedAt);
-  if (items.length >= PROSPECT_LIMITS.itemsPerProject) fail(409, "quota_items", `A new account holds up to ${PROSPECT_LIMITS.itemsPerProject} items in a project. ${QUOTA_NEXT}`);
+  if (items.length + adding > PROSPECT_LIMITS.itemsPerProject) fail(409, "quota_items", `A new account holds up to ${PROSPECT_LIMITS.itemsPerProject} items in a project. ${QUOTA_NEXT}`);
   return [op];
 }
 
