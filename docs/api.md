@@ -150,7 +150,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/move` | Signed-in tenant member (route permission applies) | version, confirm | project.moved, project.updated, project.trashed |
 | GET | `/t/:tid/projects/:pid/parts` | Signed-in tenant member (route permission applies) | - | part.created, part.updated, part.deleted |
 | POST | `/t/:tid/projects/:pid/parts` | Signed-in tenant member (route permission applies) | none detected | part.created, part.updated, part.deleted |
-| DELETE | `/t/:tid/projects/:pid/parts/:sid` | Signed-in tenant member (route permission applies) | none detected | part.deleted, request.triaged, item.archived, item.restored |
+| DELETE | `/t/:tid/projects/:pid/parts/:sid` | Signed-in tenant member (route permission applies) | none detected | part.deleted, request.triaged, item.archived |
 | PATCH | `/t/:tid/projects/:pid/parts/:sid` | Signed-in tenant member (route permission applies) | none detected | part.updated, part.deleted, request.triaged |
 | POST | `/t/:tid/projects/:pid/pause` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed |
 | POST | `/t/:tid/projects/:pid/pay-notice` | Signed-in tenant member (route permission applies) | none detected | none detected |
