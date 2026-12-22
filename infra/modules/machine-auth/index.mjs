@@ -15,7 +15,7 @@ const INBOXES = (process.env.TEST_IDENTITIES ?? "").split(",").map((s) => s.trim
 const KEY_CACHE_MS = 300_000;
 
 
-// The last fetched key and when, kept for the life of the container
+// The last fetched key and when; reused until KEY_CACHE_MS passes, then fetched again
 let cached = { at: 0, key: "" };
 
 /** The machine key from SSM, cached per container */
