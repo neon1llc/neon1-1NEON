@@ -69,7 +69,7 @@ In neon1llc.test@gmail.com, the label neon1/MATRIS holds all MATRIS mail: a filt
 | | A smaller set so lists differ: 3 labels, 1 deliverable, 1 relation, 6 tasks, 2 requests | MORPH-1 |
 | | Saved views "Overdue" and "Waiting on client by deliverable" for each neon1 operator | super: Work view |
 | | Views shared with a project: "Not in a part yet" and "No deliverable, high or urgent" (TANK-1, made by Pradeep) and "Loose work" (PWR-1, made by neon1). The first two use the None filters. Everyone on the project reads them; only the maker or a neon1 admin changes them; clients see them as tabs with no menu | super and every client role: Work view tabs |
-| | Overlapping parts are refused with the part and its dates named, so the state never exists; the refusal shows in the Add part form by choosing dates inside a running part | super: Plan, Add part |
+| | Parts may share days; each running one shows as its own card, the one ending soonest first | super: Plan, Add part |
 | | Risks open, being mitigated, and closed; high/high with owner and mitigation; one became a change | MORPH-1 |
 | | Open risk with an owner, mitigation, and next review | APOC-1 |
 | | Updates: messages to everyone, one answered by email reply | MORPH-1 |

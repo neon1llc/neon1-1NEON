@@ -1,16 +1,17 @@
 // apps/api/src/routes/work.ts - Planning on a project's work, after Plane: labels, relations between
 // items, deliverables, parts, roll-up, request triage, archive, and neon1's saved views. Everyone on a
 // project reads these; editors change labels and relations; deliverables state what the client is buying
-// and parts plan when, so neon1 sets them; triage, archive, and saved views are neon1's alone.
+// and parts plan when, so neon1 sets them, as it alone archives and saves views. Triage is neon1's and the
+// client's decision maker's (their admins when none is named).
 
 
 import {
   ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
   TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  clashWords, newId, normalizeRelation, pairOf, partClash, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
+  canTriage, isOwnOrg, newId, normalizeRelation, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
 } from "@1neon/domain";
 import type { Context } from "hono";
-import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
+import { actorId, body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError } from "../store/types.ts";
@@ -29,17 +30,15 @@ const CLEAR_BATCH = 90;
 export function workRoutes(app: App, k: Kit) {
   const { repo, project } = k;
 
-  /** neon1's own tools: deliverables, parts, triage, archive, saved views */
+  /** neon1's own tools: deliverables, parts, archive, saved views */
   const neon1 = (c: Context<Env>, what: string) => {
     if (!who(c).actor.operator) fail(403, "neon1_only", `${what} are neon1's.`);
   };
 
-  /** Refuse part dates that disagree (400) or share a day with another part (409, naming that part and its dates) */
-  function refusePart(next: { id?: string; startDate: string; endDate: string }, others: readonly Part[]) {
+  /** Refuse part dates that disagree. Parts may share days: streams run side by side */
+  function refusePart(next: { startDate: string; endDate: string }) {
     const dates = partDatesProblem(next.startDate, next.endDate);
     if (dates) fail(400, "invalid", dates);
-    const clash = partClash(next, others);
-    if (clash) fail(409, "parts_overlap", clashWords(next, clash), undefined, { partId: clash.id, name: clash.name, startDate: clash.startDate, endDate: clash.endDate });
   }
 
   /** One item of the project in :iid, or 404 */
@@ -216,7 +215,7 @@ export function workRoutes(app: App, k: Kit) {
     const input = await body(c, CreatePartInput);
     const have = await repo.listParts(p.tenantId, p.id);
     if (have.length >= MAX_PARTS) fail(400, "too_many", `A project holds ${MAX_PARTS} parts at most.`);
-    refusePart(input, have);
+    refusePart(input);
     const ts = now();
     const s = Part.parse({ ...input, tenantId: p.tenantId, projectId: p.id, id: newId("s"), version: 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
     await repo.table.write([repo.partOp(s, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.created", target: s.id, summary: `${p.key}: added part "${s.name}"` })]);
@@ -231,7 +230,7 @@ export function workRoutes(app: App, k: Kit) {
     if (!s) fail(404, "not_found", "That part no longer exists.");
     const input = await body(c, UpdatePartInput);
     const next: Part = { ...s, name: input.name ?? s.name, summary: input.summary ?? s.summary, startDate: input.startDate ?? s.startDate, endDate: input.endDate ?? s.endDate, version: s.version + 1, updatedAt: now(), updatedBy: actorId(c) };
-    refusePart(next, await repo.listParts(p.tenantId, p.id));
+    refusePart(next);
     await repo.table.write([repo.partOp(next, { version: input.version }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "part.updated", target: s.id, summary: `${p.key}: changed part "${s.name}"${s.name === next.name ? "" : ` to "${next.name}"`}` })]);
     return c.json(next);
   });
@@ -270,11 +269,11 @@ export function workRoutes(app: App, k: Kit) {
 
   // --- Request triage -------------------------------------------------------------
 
-  // neon1 decides what to do with a request: accept, decline, snooze to a date, or mark a duplicate
+  // neon1 or the client's approver decides what to do with a request: accept, decline, snooze to a date, or mark a duplicate
   app.post("/t/:tid/projects/:pid/items/:iid/triage", async (c) => {
-    need(c, "write");
-    neon1(c, "Triage decisions");
+    need(c, "approve");
     const p = await project(c);
+    check(canTriage(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
     const item = await itemOf(p, c);
     if (item.archivedAt) fail(409, "archived", "This item is archived. Restore it to make changes.");
     const input = await body(c, TriageInput);
@@ -283,7 +282,9 @@ export function workRoutes(app: App, k: Kit) {
     if (problem) fail(400, "invalid", problem);
     const ts = now();
     const triage = Triage.parse({ state: input.state, until: input.until, duplicateOf: input.duplicateOf, note: input.note, by: actorId(c), at: ts });
-    const next: Item = { ...item, triage, version: item.version + 1, updatedAt: ts, updatedBy: actorId(c) };
+    // Accepted work joins the plan as to do; a request that sat in the backlog moves out of it
+    const status = input.state === "accepted" && item.status === "backlog" ? "open" : item.status;
+    const next: Item = { ...item, triage, status, version: item.version + 1, updatedAt: ts, updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(next, { version: input.version }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "request.triaged", target: item.id, summary: `${p.key}: ${input.state === "duplicate" ? "marked a request a duplicate" : `${input.state} a request`}: "${item.title}"` })]);
     return c.json(next);
   });

@@ -3,7 +3,7 @@
 
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { archiveProblem, isOpenWork, isPlannable, triageOf, type Deliverable, type Item, type Label, type Part, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { archiveProblem, isOpenWork, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
 import { api } from "./api.ts";
 import { read } from "./reads.ts";
 
@@ -162,7 +162,7 @@ export function usePartWrites(tid: string, pid: string) {
   };
 }
 
-/** Triage a request, and put finished work away or bring it back (neon1 only) */
+/** Triage a request (canTriage), and put finished work away or bring it back (neon1 only) */
 export function useItemWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/items`;
   return {
@@ -214,7 +214,7 @@ export function relationGroups<T extends { type: RelationView }>(rows: readonly 
 export function openBlockers(rows: readonly { type: RelationView; itemId: string }[], items: ReadonlyMap<string, Pick<Item, "id" | "title" | "kind" | "status" | "archivedAt">>): Item["title"][] {
   return rows.filter((r) => r.type === "blocked_by").flatMap((r) => {
     const x = items.get(r.itemId);
-    return x && isOpenWork(x) ? [x.title] : [];
+    return x && isRelatable(x.kind) && !isFinished(x.status) && !x.archivedAt ? [x.title] : [];
   });
 }
 
@@ -223,7 +223,7 @@ export function openBlockers(rows: readonly { type: RelationView; itemId: string
 export function relatable<T extends Pick<Item, "id" | "kind" | "title">>(item: Pick<Item, "id">, items: readonly T[], rows: readonly { itemId: string }[], text: string): T[] {
   const taken = new Set([item.id, ...rows.map((r) => r.itemId)]);
   const q = text.trim().toLowerCase();
-  return items.filter((i) => !taken.has(i.id) && isPlannable(i.kind) && (!q || i.title.toLowerCase().includes(q)));
+  return items.filter((i) => !taken.has(i.id) && isRelatable(i.kind) && (!q || i.title.toLowerCase().includes(q)));
 }
 
 

@@ -25,7 +25,7 @@ import { WorkWait } from "./WorkWait.tsx";
 import { LAYOUTS, WarmLayouts } from "./layouts.tsx";
 import { PRIORITY_WORDS } from "./ListLayout.tsx";
 import { UnsavedBar, useStrip, ViewTabs } from "./SavedViews.tsx";
-import { TriageInbox } from "./Triage.tsx";
+import { TriageInbox, useMayTriage } from "./Triage.tsx";
 import type { WorkLayoutProps } from "./types.ts";
 import { useWorkView } from "./useWorkView.ts";
 import { blankView, differs, type Names } from "./viewState.ts";
@@ -59,6 +59,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const [managing, setManaging] = useState(false);
   const open = useOpenItem();
   const operator = me.operator;
+  const mayTriage = useMayTriage(p);
   const editable = canWrite && !p.archived;
   const today = clockDay(p, todayIn(org.timeZone));
   const path = `/t/${org.id}/projects/${p.id}`;
@@ -137,15 +138,15 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),
   };
   const openItem = items.find((i) => hash === `#item-${i.id}`);
-  // neon1's request inbox, first in the strip: its own address (?inbox=1), so Back and a link keep it
-  const inbox = operator && sp.get("inbox") === "1";
+  // The request inbox, first in the strip, for whoever decides requests: its own address (?inbox=1), so Back and a link keep it
+  const inbox = mayTriage && sp.get("inbox") === "1";
   const waiting = triageCount(work, today);
   // The working view isn't the saved one it came from, or isn't saved at all
   const unsaved = operator && (v.dirty || (!v.loaded && differs(v.state, blankView(v.state.layout))));
 
   return (
     <section className="wk" aria-label="Work">
-      <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={operator ? { count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) } : undefined} />
+      <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={mayTriage && (operator || waiting > 0 || inbox) ? { count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) } : undefined} />
       {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
         onManageLabels={editable ? () => setManaging(true) : undefined}

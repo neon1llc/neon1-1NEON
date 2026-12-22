@@ -100,7 +100,7 @@ describe("order", () => {
   it("sorts parts into the one running, those to come soonest first, and those over latest first", () => {
     const list = [part("p1", "2026-11-02", "2026-11-13"), part("p4", "2027-01-05", "2027-01-16"), part("p2", "2026-12-08", "2026-12-19"), part("p3", "2026-12-21", "2027-01-02"), part("p0", "2026-10-05", "2026-10-16")];
     const o = orderParts(list);
-    expect(o.current?.id).toBe("p2");
+    expect(o.running.map((p) => p.id)).toEqual(["p2"]);
     expect(o.upcoming.map((p) => p.id)).toEqual(["p3", "p4"]);
     expect(o.past.map((p) => p.id)).toEqual(["p1", "p0"]);
   });
@@ -174,8 +174,8 @@ describe("a closed project's parts", () => {
   const later = part("later", "2099-01-01", "2099-02-01", 5, 5);
   const open = part("open", "2099-03-01", "2099-04-01", 1, 4);
   it("are all over, and nothing is next", () => {
-    const { current, upcoming, past } = orderParts([later, open], true);
-    expect([current, upcoming.length, past.length]).toEqual([undefined, 0, 2]);
+    const { running, upcoming, past } = orderParts([later, open], true);
+    expect([running.length, upcoming.length, past.length]).toEqual([0, 0, 2]);
     expect(summaryLine([], [later, open], "2026-12-21", true)).toBe("");
   });
   it("say how each one ended", () => {

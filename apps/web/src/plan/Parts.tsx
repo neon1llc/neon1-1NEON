@@ -63,14 +63,14 @@ function PartRowView({ part, today, ended, ...rest }: { part: PartRow; today: st
 
 export function Parts({ rows, items, today, ended, editable, onAdd, onEdit, onRemove, onAddWork }: PartsProps) {
   if (!editable && rows.length === 0) return null;
-  const { current, upcoming, past } = orderParts(rows, ended);
+  const { running, upcoming, past } = orderParts(rows, ended);
   const row = { today, ended, items, editable, onEdit, onRemove, onAddWork };
   return (
     <section className="plan-sec" aria-labelledby="plan-p">
       <h2 className="section-h" id="plan-p">Parts{rows.length > 0 && <small>{rows.length}</small>}{editable && <button type="button" className="btn btn-ghost btn-sm plan-add" onClick={onAdd}><Plus size={14} aria-hidden="true" />Add part</button>}</h2>
       {rows.length === 0 && <p className="small muted">None yet.</p>}
-      {current && (
-        <article className="card plan-now" aria-labelledby={`pp-${current.id}`}>
+      {running.map((current) => (
+        <article key={current.id} className="card plan-now" aria-labelledby={`pp-${current.id}`}>
           <header className="plan-head">
             <div>
               <p className="eyebrow">Now · Part {partNumber(rows, current.id).n} of {rows.length}</p>
@@ -82,7 +82,7 @@ export function Parts({ rows, items, today, ended, editable, onAdd, onEdit, onRe
           <p className="plan-meta small"><span className="muted">{rangeWords(current, today)} · {timingWords(current, today)}</span><span className="mono">{progressWords(current.progress)}</span></p>
           <Bar progress={current.progress} />
         </article>
-      )}
+      ))}
       {upcoming.length > 0 && (
         <div className="plan-group">
           <h3 className="plan-group-h">Upcoming <small>{upcoming.length}</small></h3>

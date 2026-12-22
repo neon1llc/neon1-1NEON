@@ -104,14 +104,14 @@ export function nearestDeliverable(list: readonly DeliverableRow[]): Deliverable
 }
 
 
-/** A project's parts by where they stand: the one running now, those to come (soonest first), and those over (latest
+/** A project's parts by where they stand: those running now (the one ending soonest first), those to come (soonest first), and those over (latest
  * first). A part to come whose work is all finished early is over too: it no longer "starts in 126 days". Once the project
  * is closed, every part is over */
-export function orderParts(list: readonly PartRow[], ended = false): { current: PartRow | undefined; upcoming: PartRow[]; past: PartRow[] } {
+export function orderParts(list: readonly PartRow[], ended = false): { running: PartRow[]; upcoming: PartRow[]; past: PartRow[] } {
   const byStart = (a: PartRow, b: PartRow) => a.startDate.localeCompare(b.startDate);
   const early = (p: PartRow) => ended || (p.state === "upcoming" && isComplete(p.progress));
   return {
-    current: ended ? undefined : list.find((p) => p.state === "current"),
+    running: ended ? [] : list.filter((p) => p.state === "current").sort((a, b) => a.endDate.localeCompare(b.endDate)),
     upcoming: list.filter((p) => p.state === "upcoming" && !early(p)).sort(byStart),
     past: list.filter((p) => p.state === "past" || early(p)).sort((a, b) => byStart(b, a)),
   };
@@ -129,9 +129,10 @@ export function partNumber(list: readonly PartRow[], id: string): { n: number; o
 export function summaryLine(deliverables: readonly DeliverableRow[], parts: readonly PartRow[], today: string, ended = false): string {
   const out: string[] = [];
   if (deliverables.length) out.push(`Deliverables ${deliverables.filter((d) => isComplete(d.progress)).length} of ${deliverables.length} done`);
-  const { current, upcoming } = orderParts(parts, ended);
-  if (current) {
-    const { n, of } = partNumber(parts, current.id);
+  const { running, upcoming } = orderParts(parts, ended);
+  if (running.length > 1) out.push(`${running.length} parts under way`);
+  else if (running[0]) {
+    const { n, of } = partNumber(parts, running[0].id);
     out.push(`Part ${n} of ${of}`);
   } else if (upcoming[0]) out.push(`Next part starts ${dayWords(upcoming[0].startDate, today)}`);
   return out.join(" · ");

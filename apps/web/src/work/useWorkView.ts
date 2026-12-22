@@ -34,7 +34,7 @@ export function useWorkView({ pid, items, today, names, layouts, implied, saved,
   implied?: string;
   saved: readonly SavedView[];
   lanes: boolean;
-  // A client's view: put-away work and request triage are neon1's, so they never filter it
+  // A client's view: put-away work and triage filters are neon1's, so they never filter it
   calm?: boolean;
   settling?: ReadonlySet<string>;
 }) {

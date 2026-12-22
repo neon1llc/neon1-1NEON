@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
+import { AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env } from "../lib/http.ts";
@@ -61,8 +61,13 @@ export function itemRoutes(app: App, k: Kit) {
   app.post("/t/:tid/projects/:pid/items", async (c) => {
     const p = await project(c);
     const input = await body(c, CreateItemInput);
-    // Anyone who can read may submit a request (intake); everything else needs write
-    need(c, input.kind === "request" ? "comment" : "write");
+    // Anyone who can read may submit a request or report an incident (intake); everything else needs write
+    const intake = input.kind === "request" || input.kind === "incident";
+    need(c, intake ? "comment" : "write");
+    // A report from someone who can't change work says what happened and how urgent; planning it is others'
+    if (input.kind === "incident" && !can(who(c).actor, "write", c.get("access")).ok) {
+      delete input.assigneeId; delete input.parentId; delete input.deliverableId; delete input.partId; delete input.status; delete input.dueDate; delete input.startDate; delete input.estimateHours; delete input.loggedHours; delete input.labelIds;
+    }
     if (input.kind === "decision") fail(400, "invalid", "Decisions are recorded by approving an option.");
     // A prospect's projects hold a limited number of items (lib/guards.ts)
     const quota = await itemQuota(k, c, p.id);

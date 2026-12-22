@@ -112,24 +112,11 @@ describe("parts", () => {
   });
 
   it("never end before they start", () => {
-    expect(partProblem({ startDate: "2026-12-05", endDate: "2026-12-01" }, [])).toMatch(/before the start/);
-    expect(partProblem({ startDate: "2026-12-05", endDate: "2026-12-05" }, [])).toBeUndefined();
+    expect(partProblem({ startDate: "2026-12-05", endDate: "2026-12-01" })).toMatch(/before the start/);
+    expect(partProblem({ startDate: "2026-12-05", endDate: "2026-12-05" })).toBeUndefined();
     expect(CreatePartInput.safeParse({ name: "P", startDate: "2026-12-05", endDate: "2026-12-01" }).success).toBe(false);
     expect(UpdatePartInput.safeParse({ version: 1, startDate: "2026-12-05", endDate: "2026-12-01" }).success).toBe(false);
     expect(UpdatePartInput.safeParse({ version: 1, endDate: "2026-12-01" }).success).toBe(true);
-  });
-
-  it("don't overlap another part of the project, a shared end and start day included", () => {
-    const have = [part("a", "2026-12-01", "2026-12-14"), part("b", "2026-12-22", "2026-12-31")];
-    expect(partProblem({ startDate: "2026-12-10", endDate: "2026-12-20" }, have)).toBe("Overlaps a, Dec 1 to Dec 14. Pick dates after Dec 14.");
-    expect(partProblem({ startDate: "2026-12-14", endDate: "2026-12-20" }, have)).toMatch(/^Overlaps a, /);
-    // Before the clash, it says before; another year names the year
-    expect(partProblem({ startDate: "2026-11-20", endDate: "2026-12-01" }, have)).toBe("Overlaps a, Dec 1 to Dec 14. Pick dates before Dec 1.");
-    expect(partProblem({ startDate: "2027-01-02", endDate: "2027-01-09" }, [part("y", "2026-12-30", "2027-01-03")])).toBe("Overlaps y, Dec 30, 2026 to Jan 3. Pick dates after Jan 3.");
-    expect(partProblem({ startDate: "2026-12-15", endDate: "2026-12-21" }, have)).toBeUndefined();
-    expect(partProblem({ startDate: "2026-11-01", endDate: "2027-01-31" }, have)).toMatch(/^Overlaps/);
-    // A part is never in the way of itself
-    expect(partProblem({ id: "a", startDate: "2026-12-02", endDate: "2026-12-15" }, have)).toBeUndefined();
   });
 
   it("read as upcoming, current, or past, both end days counting as current", () => {

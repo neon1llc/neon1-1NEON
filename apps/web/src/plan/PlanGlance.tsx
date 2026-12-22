@@ -19,7 +19,7 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
   // A closed project has no work running; Plan keeps the record
   if (!ds || !ps || isClosed(stagesFor(org, p), p.stageId)) return null;
   const today = todayIn(org.timeZone);
-  const part = orderParts(ps).current;
+  const part = orderParts(ps).running[0];
   const next = nearestDeliverable(ds);
   if (!part && !next) return null;
   const due = next && dueWords(next.dueDate, today, isComplete(next.progress));

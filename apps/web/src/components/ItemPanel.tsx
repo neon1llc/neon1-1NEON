@@ -3,7 +3,7 @@
 // and Linear use, so a list stays short and every detail is one tap away.
 
 
-import { BasisLine, itemRefusal, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
+import { isRelatable, BasisLine, itemRefusal, DEFAULT_DEPOSIT_PERCENT, MetricFields, OptionFields, PRIORITY_ORDER, PurchaseFields, PurchaseLine, STATUSES, WORK_STATUSES, datesProblem, itemFields, hoursRange, hoursText, paymentPlan, priceLine, priceOf, todayIn, type AuditEvent, type Item, type ItemKind, type Price, looksSecret, SECRET_HINT } from "@1neon/domain";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
 import { useQuery } from "@tanstack/react-query";
 import { Ban, Circle, CircleAlert, CircleCheck, CircleDashed, CircleDot, RotateCcw, Trash2, X } from "lucide-react";
@@ -18,7 +18,7 @@ import { Labels } from "../work/Labels.tsx";
 import { LabelsManager } from "../work/LabelsManager.tsx";
 import { BlockedLine, Relations } from "../work/Relations.tsx";
 import { SubItems } from "../work/SubItems.tsx";
-import { TriageActions, triageLine } from "../work/Triage.tsx";
+import { TriageActions, triageLine, useMayTriage } from "../work/Triage.tsx";
 import { RowMenu } from "./RowMenu.tsx";
 import "../work/planning.css";
 import { gate } from "./Reads.tsx";
@@ -253,6 +253,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const parts = useParts(org.id, open && planned ? pid : undefined).data;
   const deliverables = useDeliverables(org.id, open && planned ? pid : undefined).data;
   const projectItems = project.data?.items;
+  const mayTriage = useMayTriage(project.data?.project);
   const openItem = useOpenItem();
   const archive = useArchive(org.id, pid);
   const [managing, setManaging] = useState(false);
@@ -471,13 +472,13 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           </>
         )}
       </div>
-      {/* A request's decision, quietly; neon1 decides here as in the inbox */}
+      {/* A request's decision, quietly; who may triage decides here as in the inbox */}
       {item.kind === "request" && (() => {
         const said = triageLine(item, projectItems ?? [], today);
-        return (said || (me.operator && !item.archivedAt)) ? (
+        return (said || (mayTriage && !item.archivedAt)) ? (
           <div className="pl-triage">
             {said && <span className="tag">{said}</span>}
-            {me.operator && !item.archivedAt && projectItems && <TriageActions item={item} items={projectItems} tid={org.id} pid={pid} today={today} />}
+            {mayTriage && !item.archivedAt && projectItems && <TriageActions item={item} items={projectItems} tid={org.id} pid={pid} today={today} />}
           </div>
         ) : null;
       })()}
@@ -504,9 +505,9 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {planned && projectItems && (
         <>
           <SubItems item={item} items={projectItems} tid={org.id} path={path} editable={canWrite} onOpen={openItem} />
-          <Relations item={item} items={projectItems} tid={org.id} pid={pid} editable={canWrite} onOpen={openItem} />
         </>
       )}
+      {isRelatable(item.kind) && projectItems && <Relations item={item} items={projectItems} tid={org.id} pid={pid} editable={canWrite} onOpen={openItem} />}
       {/* The conversation: newest at the bottom, like a chat */}
       <h3 className="section-h">Comments</h3>
       {/* A failure says so with Try again; with no comments yet, only the box shows */}

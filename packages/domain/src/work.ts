@@ -18,6 +18,9 @@ export const priorityOf = (i: Pick<Item, "priority">): Priority => i.priority ??
 /** Records (decisions, invoices, hours...) are not work to plan, so they take none of these fields */
 export const isPlannable = (kind: string) => !RECORD_KINDS.has(kind);
 
+/** What can take a relation: planned work, and a constraint, so a hard date shows as blocking what it limits */
+export const isRelatable = (kind: string) => isPlannable(kind) || kind === "constraint";
+
 
 /** Work still to do: planned work that isn't done, cancelled, or put away. Cancelled is never open */
 export function isOpenWork(i: Pick<Item, "kind" | "status" | "archivedAt">): boolean {
@@ -285,7 +288,7 @@ export function relationProblem(a: string, b: string, items: readonly Pick<Item,
   for (const x of [a, b]) {
     const it = items.find((i) => i.id === x);
     if (!it) return "Both items must be in this project.";
-    if (!isPlannable(it.kind)) return "Records can't be related.";
+    if (!isRelatable(it.kind)) return "Records can't be related.";
   }
   const pair = pairOf(a, b);
   if (existing.some((r) => pairOf(r.from, r.to) === pair)) return "These two items are already related. Remove that relation to choose another.";
@@ -329,7 +332,7 @@ export function deliverableProgress(d: Pick<Deliverable, "id">, items: readonly 
 // --- Parts ------------------------------------------------------------------------
 
 /** A time-boxed slice of a project's work, like a sprint, that neon1 plans. Everyone on the project reads
- * it, with its progress; an item joins by naming it (Item.partId). A project's parts never overlap */
+ * it, with its progress; an item joins by naming it (Item.partId). Parts may share days, as parallel streams do */
 export const Part = z.object({
   tenantId: id,
   projectId: id,
@@ -347,36 +350,8 @@ export type Part = z.infer<typeof Part>;
 export const partDatesProblem = (startDate: string, endDate: string): string | undefined => (endDate < startDate ? "The end date can't be before the start date." : undefined);
 
 
-const MONTH_ABBR = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "Jan 5", or "Jan 5, 2028" when `iso` falls in another year than `near` */
-const dayName = (iso: string, near: string) => {
-  const [y, m, d] = iso.split("-").map(Number) as [number, number, number];
-  return `${MONTH_ABBR[m - 1]} ${d}${iso.slice(0, 4) === near.slice(0, 4) ? "" : `, ${y}`}`;
-};
-
-/** The other part that shares a day with `next` (days are inclusive, so a part that ends the day another
- * starts overlaps it), or undefined. `next` itself is skipped by id */
-export function partClash<T extends Pick<Part, "id" | "name" | "startDate" | "endDate">>(next: { id?: string; startDate: string; endDate: string }, others: readonly T[]): T | undefined {
-  return others.find((o) => o.id !== next.id && o.startDate <= next.endDate && next.startDate <= o.endDate);
-}
-
-/** The refusal for a clash, naming the part and its dates, and where the dates could go instead */
-export function clashWords(next: { startDate: string }, clash: Pick<Part, "name" | "startDate" | "endDate">): string {
-  const span = `${dayName(clash.startDate, next.startDate)} to ${dayName(clash.endDate, next.startDate)}`;
-  const pick = next.startDate < clash.startDate ? `before ${dayName(clash.startDate, next.startDate)}` : `after ${dayName(clash.endDate, next.startDate)}`;
-  return `Overlaps ${clash.name}, ${span}. Pick dates ${pick}.`;
-}
-
-/**
- * Why `next` can't be saved as a part, or undefined when it can: its dates agree, and no other part of the
- * project shares a day with it. `others` are the project's parts
- */
-export function partProblem(next: { id?: string; startDate: string; endDate: string }, others: readonly Pick<Part, "id" | "name" | "startDate" | "endDate">[]): string | undefined {
-  const dates = partDatesProblem(next.startDate, next.endDate);
-  if (dates) return dates;
-  const clash = partClash(next, others);
-  return clash ? clashWords(next, clash) : undefined;
-}
+/** Why `next` can't be saved as a part, or undefined when it can: its dates agree */
+export const partProblem = (next: { startDate: string; endDate: string }): string | undefined => partDatesProblem(next.startDate, next.endDate);
 
 
 /** Where a part stands on `today`: not begun, running (both end days count), or over */

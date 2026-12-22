@@ -95,6 +95,14 @@ export function canApprove(
 }
 
 
+/** Who may decide a request (accept, decline, snooze, mark a duplicate): neon1, and whoever on the client's
+ * side may approve on the project, so the client's own reviewer can turn one down (Jira Service
+ * Management's customer approvers) */
+export function canTriage(actor: Actor, access: AccessLevel | undefined, people: readonly { userId: string; role: string }[], ownOrg = false): Decision {
+  return actor.operator ? can(actor, "write", access) : canApprove(actor, access, people, ownOrg);
+}
+
+
 /**
  * Who may name or change a project's decision maker (owner policy, 2026-11-09): only an admin member
  * of the client, in a confirmed session. Editors still edit the work and its other people, but an

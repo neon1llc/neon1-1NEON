@@ -122,7 +122,7 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
         onRemove={(s) => void remove(s.name, () => pw.remove.mutateAsync({ id: s.id, version: s.version }))} />
       {editable && <>
         <DeliverableDialog open={dlg?.kind === "deliverable"} onClose={close} initial={dlg?.kind === "deliverable" ? dlg.at : undefined} onSave={saveDeliverable(dlg?.kind === "deliverable" ? dlg.at : undefined)} />
-        <PartDialog open={dlg?.kind === "part"} onClose={close} initial={dlg?.kind === "part" ? dlg.at : undefined} start={fresh.start} end={fresh.end} others={parts} onSave={savePart(dlg?.kind === "part" ? dlg.at : undefined)} />
+        <PartDialog open={dlg?.kind === "part"} onClose={close} initial={dlg?.kind === "part" ? dlg.at : undefined} start={fresh.start} end={fresh.end} onSave={savePart(dlg?.kind === "part" ? dlg.at : undefined)} />
         <PickDialog open={dlg?.kind === "pick"} onClose={close} part={dlg?.kind === "pick" ? dlg.at : undefined} items={items} statusOf={statusOf} onAdd={dlg?.kind === "pick" ? addWork(dlg.at) : async () => undefined} />
       </>}
       {openItem && <OpenPanel item={openItem} path={path} label={kindLabel(openItem.kind)} />}

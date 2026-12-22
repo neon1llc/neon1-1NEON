@@ -977,8 +977,9 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     const { open: openItems, done: doneItems } = partitionProjectItems(list, settling);
     const countable = list.filter((i) => i.status !== "cancelled");
     const doneCount = countable.filter((i) => i.status === "done").length;
-    // Viewers see only groups with content, plus Requests, which they may add to
-    if (!list.length && !canWrite && kind !== "request") return null;
+    // Viewers see only groups with content, plus Requests and Incidents, which they may add to
+    const intake = kind === "request" || kind === "incident";
+    if (!list.length && !canWrite && !intake) return null;
     // A quick fix keeps its few groups; any other appears once something is in it
     const quick = isQuickFix(project);
     if (quick && !list.length && !QUICK_GROUPS.has(kind)) return null;
@@ -995,9 +996,9 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
       <section className="kind-group headed" key={kind} id={kind === "option" ? "options" : kind === "file_request" ? "files" : kind === "change" ? "changes" : kind === "purchase" ? "purchases" : undefined}>
         {/* Checkable groups show done of total, like the tabs; options and records show how many */}
         <h2 className="section-h">{quick && kind === "option" ? "Quote" : KIND_LABEL[kind][1]} <small>{CHECKABLE.has(kind) && list.length ? `${doneCount}/${countable.length}` : list.length}</small>{CHECKABLE.has(kind) && countable.length > 1 && <span className="progress kind-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * doneCount / countable.length)}%` }} /></span>}</h2>
-        {/* Anyone may add a request; options come from neon1; everything else from editors */}
+        {/* Anyone may add a request or report an incident; options come from neon1; everything else from editors */}
         {/* A quick fix has one quote, written in its own form, so it has no Add option */}
-        {kind !== "update" && (kind === "request" || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
+        {kind !== "update" && (intake || (canWrite && (kind !== "option" || (me.operator && !quick)))) && <AddItem kind={kind} path={path} taken={list.map((i) => i.title)} decided={Boolean(currentDecision(items).option)} />}
         {/* Options compare side by side, measures show as cards, everything else as rows */}
         {kind === "option" ? (
           <Options items={list} all={items} docs={docs} path={path} project={project} />

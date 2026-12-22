@@ -222,6 +222,12 @@ describe("access levels", () => {
     const pid = projects.json[0].id;
     expect((await call("viewer@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/projects/${pid}/items`, { kind: "request", title: "Can we add text reminders?" })).status).toBe(201);
     expect((await call("viewer@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/projects/${pid}/items`, { kind: "task", title: "x" })).status).toBe(403);
+    // A viewer can report a problem, and only report it: planning fields are left out
+    const report = await call("viewer@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/projects/${pid}/items`, { kind: "incident", title: "Accents print as boxes", priority: "urgent", dueDate: "2027-01-01", status: "done" });
+    expect(report.status).toBe(201);
+    expect(report.json).toMatchObject({ priority: "urgent", status: "open" });
+    expect(report.json.dueDate).toBeUndefined();
+    expect((await call("viewer@harborlineoutfitters.example", "PATCH", `/t/${s.acme.id}/projects/${pid}/items/${report.json.id}`, { version: 1, title: "Changed" })).status).toBe(403);
     expect((await call("viewer@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/projects`, { name: "x" })).status).toBe(403);
   });
 

@@ -1,14 +1,14 @@
-// apps/web/src/work/Triage.tsx - Request triage, neon1's: an inbox of the requests nobody has decided yet, and
+// apps/web/src/work/Triage.tsx - Request triage: an inbox of the requests nobody has decided yet, and
 // the four decisions on each. After Plane's intake (accept, decline, snooze, mark a duplicate) and Linear's
 // triage inbox. It sits in the Work view as the first tab, with the count waiting; decided requests stay in
 // the list under the Triage filter. The person who asked reads the decision as a quiet line on the request.
 
 
-import type { Item, TriageState } from "@1neon/domain";
+import { canTriage, isOwnOrg, type Item, type Project, type TriageState } from "@1neon/domain";
 import { useState, type ReactNode } from "react";
 import { statusWord } from "../components/ItemPanel.tsx";
+import { useOrg, useSession } from "../components/Shell.tsx";
 import { ago, dateLabel, useToast } from "../components/ui.tsx";
-import { api } from "../lib/api.ts";
 import { dayAfter, pendingRequests, triageWords, useItemWrites } from "../lib/work.ts";
 import { Pop } from "./Pop.tsx";
 import { useReport } from "./report.ts";
@@ -19,6 +19,14 @@ type Ask = "accept" | "snooze" | "duplicate" | "decline";
 /** The decision as the person who asked reads it, or nothing while it is pending */
 export function triageLine(item: Item, items: readonly Item[], today: string) {
   return triageWords(item, today, { item: (id) => items.find((i) => i.id === id)?.title, date: dateLabel });
+}
+
+
+/** Whether to show the decisions, by the route's own rule (canTriage) */
+export function useMayTriage(project: Pick<Project, "people"> | undefined) {
+  const { org, access } = useOrg();
+  const me = useSession();
+  return Boolean(project) && canTriage({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project!.people, isOwnOrg(org.slug)).ok;
 }
 
 
@@ -38,9 +46,7 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
 
   const send = async (input: { state: TriageState; until?: string; duplicateOf?: string; note?: string }, said: string) => {
     try {
-      const next = await writes.triage.mutateAsync({ id: item.id, version: item.version, ...input });
-      // Accepted work joins the plan as to do; a request that sat in the backlog moves out of it
-      if (input.state === "accepted" && next.status === "backlog") await api(`/t/${tid}/projects/${pid}/items/${item.id}`, { method: "PATCH", body: { version: next.version, status: "open" } });
+      await writes.triage.mutateAsync({ id: item.id, version: item.version, ...input });
       toast(`${said}: ${item.title}`);
       close();
     } catch (e) {
@@ -87,7 +93,7 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
 }
 
 
-/** The inbox: requests waiting on neon1, oldest first, each with its four decisions */
+/** The inbox: requests waiting on a decision, oldest first, each with its four decisions */
 export function TriageInbox({ items, tid, pid, today, onOpen }: { items: readonly Item[]; tid: string; pid: string; today: string; onOpen: (item: Item) => void }) {
   const waiting = pendingRequests(items, today).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   if (!waiting.length) return <p className="helper wk-empty">Nothing waiting.</p>;

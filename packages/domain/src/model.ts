@@ -565,7 +565,7 @@ export const Hours = z.number().min(0).max(1000).refine((h) => Number.isInteger(
 
 
 /** Where an intake request stands: waiting for neon1, accepted, declined, snoozed until a date, or a
- * duplicate of another request. Set only by neon1 (work.ts has the rules); no triage reads as pending */
+ * duplicate of another request. Set by neon1 or the client's approver (canTriage); no triage reads as pending */
 export const TriageState = z.enum(["pending", "accepted", "declined", "snoozed", "duplicate"]);
 export type TriageState = z.infer<typeof TriageState>;
 export const Triage = z.object({
@@ -611,7 +611,7 @@ export const Item = z.object({
   // neon1's estimate and the hours logged against this item alone; work.ts rolls them up to its parents
   estimateHours: Hours.optional(),
   loggedHours: Hours.optional(),
-  // Requests only: neon1's triage decision
+  // Requests only: the triage decision
   triage: Triage.optional(),
   // Put away, never deleted: done or cancelled work that neon1 hid from lists. Restoring clears it
   archivedAt: isoDate.optional(),

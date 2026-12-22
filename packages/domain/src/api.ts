@@ -220,7 +220,7 @@ export const CreateRelationInput = z.object({ from: id, to: id, type: RelationIn
 export const CreateDeliverableInput = z.object({ name: z.string().trim().min(1).max(120), summary: z.string().max(500).default(""), dueDate: z.string().date().optional() });
 export const UpdateDeliverableInput = z.object({ version: z.number().int(), name: z.string().trim().min(1).max(120).optional(), summary: z.string().max(500).optional(), dueDate: z.string().date().nullable().optional() });
 
-// A part's end never comes before its start; overlap with the project's other parts is checked by the route (work.ts partProblem)
+// A part's end never comes before its start; parts may share days
 export const CreatePartInput = z.object({ name: z.string().trim().min(1).max(60), summary: z.string().max(500).default(""), startDate: z.string().date(), endDate: z.string().date() }).superRefine((p, ctx) => {
   const problem = partDatesProblem(p.startDate, p.endDate);
   if (problem) ctx.addIssue({ code: "custom", path: ["endDate"], message: problem });
@@ -231,7 +231,7 @@ export const UpdatePartInput = z.object({ version: z.number().int(), name: z.str
   if (problem) ctx.addIssue({ code: "custom", path: ["endDate"], message: problem });
 });
 
-// neon1's triage of one request; `until` and `duplicateOf` go with their states only (work.ts triageProblem)
+// The triage of one request; `until` and `duplicateOf` go with their states only (work.ts triageProblem)
 export const TriageInput = z.object({ version: z.number().int(), state: TriageState, until: z.string().date().optional(), duplicateOf: id.optional(), note: z.string().trim().max(500).default("") });
 
 // Archiving and restoring name the version they act on
@@ -380,7 +380,7 @@ export interface ApiError {
   error: string;
   message: string;
   current?: unknown;
-  // What a refusal names: a part's overlap carries the part it clashes with
+  // What a refusal names, for the screen to act on
   detail?: unknown;
 }
 

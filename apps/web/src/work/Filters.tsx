@@ -26,7 +26,7 @@ interface Field {
   id: string;
   label: string;
   multi: boolean;
-  // Only neon1 sees these: put-away work and request triage
+  // Only neon1 sees these filters: put-away work and request triage
   operator?: boolean;
   values: (o: FilterOptions) => [string, string][];
   get: (f: ViewFilter) => string[];

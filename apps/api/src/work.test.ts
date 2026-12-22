@@ -240,6 +240,16 @@ describe("relations", () => {
     }
   });
 
+  it("show a constraint blocking a task, and refuse other records", async () => {
+    const window = await make({ kind: "constraint", title: "Build window" }, OP);
+    const score = await make({ title: "Score vendors" });
+    const r = await call(EDITOR, "POST", rel(), { from: score.id, to: window.id, type: "blocked_by" });
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ kind: "blocks", from: window.id, to: score.id });
+    const news = await make({ kind: "update", title: "News", fields: { health: "on_track" } }, OP);
+    expect((await call(EDITOR, "POST", rel(), { from: news.id, to: score.id, type: "blocks" })).status).toBe(409);
+  });
+
   it("read a duplicate from the original as duplicated_by", async () => {
     const a = await make({ title: "Original" });
     const b = await make({ title: "Copy" });
@@ -331,23 +341,12 @@ describe("parts", () => {
     expect(trail.map((a) => a.action)).toEqual(expect.arrayContaining(["part.created", "part.updated"]));
   });
 
-  it("refuse dates that end before they start, and parts that share a day", async () => {
+  it("refuse dates that end before they start, and let parts run side by side", async () => {
     expect((await part({ startDate: "2026-12-10", endDate: "2026-12-01" })).status).toBe(400);
     const a = (await part()).json;
-    const clash = await part({ name: "Clash", startDate: "2026-12-10", endDate: "2026-12-20" });
-    // A refusal that names the part it clashes with, its dates, and where to go instead
-    expect(clash.status).toBe(409);
-    expect(clash.json).toMatchObject({ error: "parts_overlap", message: `Overlaps ${a.name}, Dec 1 to Dec 14. Pick dates after Dec 14.`, detail: { partId: a.id, name: a.name, startDate: "2026-12-01", endDate: "2026-12-14" } });
-    // Ending the day the other starts is an overlap too
-    expect((await part({ name: "Touch", startDate: "2026-11-20", endDate: "2026-12-01" })).status).toBe(409);
-    const b = await part({ name: "Part 2", startDate: "2026-12-15", endDate: "2026-12-28" });
-    expect(b.status).toBe(201);
-    // An edit is held to the same rules, against the dates as stored
-    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-15" })).status).toBe(409);
+    expect((await part({ name: "Alongside", startDate: "2026-12-10", endDate: "2026-12-20" })).status).toBe(201);
     expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-11-01" })).status).toBe(400);
-    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-13" })).status).toBe(200);
-    // A part's own days aren't in its way
-    expect((await call(OP, "PATCH", `${base()}/parts/${b.json.id}`, { version: 1, startDate: "2026-12-14" })).status).toBe(200);
+    expect((await call(OP, "PATCH", `${base()}/parts/${a.id}`, { version: 1, endDate: "2026-12-15" })).status).toBe(200);
   });
 
   it("take items in and out, and only items of the project join", async () => {
@@ -396,12 +395,15 @@ describe("request triage", () => {
   const req = (as = ADMIN) => make({ kind: "request", title: "Add a printer" }, as);
   const triage = (as: string, it: Item, body: Record<string, unknown>) => call(as, "POST", `${base()}/items/${it.id}/triage`, { version: it.version, ...body });
 
-  it("is neon1's alone", async () => {
+  it("is neon1's and the client's approver's, not an editor's or a viewer's", async () => {
     const r = await req();
-    for (const as of [EDITOR, ADMIN, VIEWER]) expect((await triage(as, r, { state: "accepted" })).status, as).toBe(403);
+    for (const as of [EDITOR, VIEWER]) expect((await triage(as, r, { state: "accepted" })).status, as).toBe(403);
     const ok = await triage(OP, r, { state: "accepted", note: "Fits the care plan." });
     expect(ok.status).toBe(200);
     expect(ok.json.triage).toMatchObject({ state: "accepted", note: "Fits the care plan." });
+    // With no decision maker named, the client's admin decides; accepting moves backlog work to to do
+    const later = await make({ kind: "request", title: "A second screen", status: "backlog" });
+    expect((await triage(ADMIN, later, { state: "accepted" })).json).toMatchObject({ status: "open", triage: { state: "accepted" } });
   });
 
   it("snoozes to a later day, declines, and goes back to pending", async () => {
