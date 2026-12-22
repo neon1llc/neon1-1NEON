@@ -586,3 +586,8 @@
 @media (max-width: 640px) {
   .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
 }
+
+/* At 400% zoom a long name and address wrap in full */
+@media (max-width: 400px) {
+  .ct-hit, .ct-hit > a { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+}

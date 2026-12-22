@@ -263,3 +263,12 @@
   .doc-sheet a { color: inherit; text-decoration: none; }
   .doc-sheet .sh-titles { max-width: 5.1in; }
 }
+
+/* At 400% zoom figures and labels wrap, and a table that still can't fit scrolls inside itself */
+@media screen and (max-width: 640px) {
+  .doc-sheet .sh-table .sh-num { white-space: normal; }
+  .doc-sheet .sh-table.cards td { flex-wrap: wrap; }
+}
+@media screen and (max-width: 400px) {
+  .doc-sheet .sh-table:not(.cards) { display: block; overflow-x: auto; }
+}

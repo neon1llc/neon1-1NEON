@@ -2919,3 +2919,21 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 /* The standing chip stays whole beside a long title, and a tag after it keeps a gap */
 .page-title .health { white-space: nowrap; }
 .page-title .health + .tag { margin-inline-start: var(--sp-2); }
+
+/* A phone-width window under 320px tall is a zoomed one: the top bar scrolls away so the page keeps the height */
+@media (max-width: 640px) and (max-height: 320px) {
+  .top { position: static; }
+  .example .toc-bar, .tl-row.head { top: 0; }
+}
+
+/* Zoomed or with wider text spacing, long addresses and labels wrap instead of pushing the page sideways */
+.lead { overflow-wrap: anywhere; }
+.example .top-acts { flex-wrap: wrap; justify-content: flex-end; }
+.zoom { flex: 0 1 auto; min-width: 0; }
+.zoom select { min-width: 0; max-width: 100%; }
+.wk-disp > .zoom { flex: 0 1 auto; min-width: 0; }
+@media (max-width: 400px) {
+  .hours-table :is(.nowrap, .num) { white-space: normal; }
+  .hours-table .tag { white-space: normal; }
+  .settings, .settings-main { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+}

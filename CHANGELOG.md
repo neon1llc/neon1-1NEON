@@ -268,6 +268,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- At 400% zoom or with wider text spacing, invoices, proposals, hours, long addresses, and your profile fit the screen, and the top bar scrolls away to leave room for the page.
 - Ticking off or reopening a task is announced to screen readers, and the payment window keeps keyboard focus while it pays.
 - The outbox is no longer read whole on every write and every minute, which had cost millions of read units a night once a backlog built up. The worker also delivers up to 200 due rows a pass, eight at a time, instead of 25, so the queue keeps up.
 - Keyboard: focus stays put when a button goes busy, turns into a form, or closes a panel; it's never left hidden under the top bar, the sticky names of a timeline, or Neo; and Tab out of Notifications closes the list.
