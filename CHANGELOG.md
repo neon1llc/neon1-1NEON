@@ -120,6 +120,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Outbound arrows sit on the text's x-height midline (they sat about 1 pixel high), from the shared tokens (0.1.10).
 - With the Mini menu on a phone, the Neo and Trin panel opens beside the icon rail instead of under it.
 - The menu's Sentinel/Matrix switch is gone; Sentinel and Matrix are themes like the rest, chosen in Settings. The menu keeps its light/dark switch.
 - On a desktop with a mouse, the top bar, menu rows, rail, icons, and logo grow with the window in the shared steps (bar 68px from 1200, 74px from 1600, 80px from 1900), and the page column widens with them, so a wide screen holds less empty space either side. Phones are unchanged.
