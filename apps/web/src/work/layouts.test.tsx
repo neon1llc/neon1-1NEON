@@ -15,6 +15,8 @@ vi.mock("../components/ItemPanel.tsx", () => {
   return { STATUS_WORDS: words, statusWord: (_k: string, s: string) => words[s] ?? s, waitsOn: () => undefined };
 });
 vi.mock("../components/Shell.tsx", () => ({ useOrg: () => ({}), useSession: () => ({}) }));
+// The move picker reads the organization's projects, so the layouts' markup tests leave it out
+vi.mock("./MoveItem.tsx", () => ({ useMoveItem: () => ({ action: () => undefined, picker: null }) }));
 vi.stubGlobal("location", { pathname: "/1NEON/o/acme/projects/APP-1/work" });
 
 const TODAY = "2026-12-15";

@@ -166,6 +166,9 @@ export function usePartWrites(tid: string, pid: string) {
 /** The projects work can move to from `pid`: open ones, not trashed, archived, or ended */
 export const targetsFor = (projects: readonly Project[] | undefined, pid: string) => (projects ?? []).filter((x) => x.id !== pid && !x.archived && !x.deletedAt && !x.ended);
 
+/** Move an item to another project of the organization. No refetch here: the caller closes what shows the item first */
+export const moveItem = (tid: string, pid: string, id: string, version: number, toProjectId: string) => api<MoveResult>(`${base(tid, pid)}/items/${id}/move`, { method: "POST", body: { version, toProjectId } });
+
 /** What a move answers: the item as it now stands, how many items moved, where, and what stayed behind */
 export interface MoveResult { item: Item; moved: number; to: { id: string; key: string; name: string }; left: { relations: number; labels: number } }
 
@@ -176,7 +179,6 @@ export function useItemWrites(tid: string, pid: string) {
     triage: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; state: TriageState; until?: string; duplicateOf?: string; note?: string }) => api<Item>(`${p}/${id}/triage`, { method: "POST", body: b })),
     archive: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api<Item>(`${p}/${id}/archive`, { method: "POST", body: { version } })),
     unarchive: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api<Item>(`${p}/${id}/unarchive`, { method: "POST", body: { version } })),
-    move: useProjectWrite(tid, pid, ({ id, version, toProjectId }: { id: string; version: number; toProjectId: string }) => api<MoveResult>(`${p}/${id}/move`, { method: "POST", body: { version, toProjectId } })),
   };
 }
 
