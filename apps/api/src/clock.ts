@@ -95,7 +95,7 @@ export function clockRoutes(app: App, k: Kit) {
 
   app.post("/t/:tid/dev/clock", async (c) => {
     const t = await allowed(c);
-    const b = await body(c, z.object({ advance: z.string().max(8) }));
+    const b = await body(c, z.object({ advance: z.string().max(8), quiet: z.boolean().optional() }));
     const step = parseAdvance(b.advance);
     if (!step) fail(400, "invalid", "advance: a whole number of m, h, or d, like 3d.");
     const was = await clockOffset(k, t.id);
@@ -106,10 +106,11 @@ export function clockRoutes(app: App, k: Kit) {
     // The passes run once for each day the clock crosses, then at the new time, as the daily schedule would have:
     // a reminder that leads to a suspension a week later needs the days between (a week at a time past 120 days)
     // The request has about 29 seconds, so the days between stop after 15 and the passes then run at the new time
-    // The first move only puts the organization on its scenario's calendar: nothing happened in the days it skips,
+    // The first move (or any marked quiet, as a driver sends until its scenario starts) only puts the organization
+    // on its scenario's calendar: nothing happened in the days it skips,
     // so they get no passes, and its activity is marked at the new time (sign-up was stamped in real time, which the
     // inactivity passes would otherwise read as weeks of silence and start deleting a free account)
-    const first = was === 0;
+    const first = was === 0 || b.quiet === true;
     if (first) await k.repo.table.write([{ put: { PK: `T#${t.id}`, SK: "ACTIVE", at: new Date(base + offsetMs).toISOString() }, guard: { always: true } }]);
     const days = first ? 0 : Math.floor(step / 86_400_000);
     const stride = days > 120 ? 7 : 1;
@@ -120,7 +121,7 @@ export function clockRoutes(app: App, k: Kit) {
     }
     const at = new Date(base + offsetMs);
     // Read again: the passes act on the organization as it is now
-    ran = await runPasses(k, (await k.repo.getTenant(t.id)) ?? t, at);
+    if (!first) ran = await runPasses(k, (await k.repo.getTenant(t.id)) ?? t, at);
     return c.json({ offsetMs, now: at.toISOString(), ran, days, crossed });
   });
 }

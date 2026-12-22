@@ -65,6 +65,10 @@ describe("test clock", () => {
     const r = (await (await call("POST", { advance: "76d" })).json()) as { now: string; days: number };
     expect(r.days).toBe(0);
     expect(rows.get("T#t1|ACTIVE")?.at).toBe(r.now);
+    // A move marked quiet does the same, as a driver's do until its scenario starts
+    const q = (await (await call("POST", { advance: "3d", quiet: true })).json()) as { now: string; days: number };
+    expect(q.days).toBe(0);
+    expect(rows.get("T#t1|ACTIVE")?.at).toBe(q.now);
     // Later moves cross their days
     expect(((await (await call("POST", { advance: "2d" })).json()) as { days: number }).days).toBe(2);
   });
