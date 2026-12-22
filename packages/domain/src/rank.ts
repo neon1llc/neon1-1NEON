@@ -2,6 +2,7 @@
 // only that card.
 
 
+// Rank digits, in sort order
 const DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz";
 // Bounds as digit indexes; MAX + 1 stands for "no upper bound" at a position
 const MIN = 0;

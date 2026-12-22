@@ -19,6 +19,7 @@ export interface ClientDecision {
 /** Business days after a decision starts waiting that each reminder goes; neon1 hears with the last */
 export const REMIND_BUSINESS_DAYS = [3, 7] as const;
 
+// The newest update time in a list
 const latest = (list: { updatedAt: string }[]) => list.map((i) => i.updatedAt).sort().at(-1)!;
 
 /** The decisions waiting in one project; `today` is a date in the organization's time zone */
@@ -54,6 +55,7 @@ export function signatureDecision(t: Pick<Tenant, "agreements">, waiting: Client
   return { key: `sign:${AGREEMENT_EDITION}`, kind: "sign", title: `Sign the service agreement, edition ${AGREEMENT_EDITION}`, since: choice.since };
 }
 
+// A membership as the decider rules read it
 interface Person { userId: string; access?: string; status: string; joinedAt?: string; invitedAt: string }
 
 /**
@@ -87,6 +89,7 @@ export function federalHolidays(year: number): Set<string> {
   ]);
 }
 
+// US federal holidays by year, worked out once per year asked
 const holidays = new Map<number, Set<string>>();
 const isHoliday = (date: string) => {
   const y = Number(date.slice(0, 4));

@@ -14,6 +14,7 @@ import { AccessLevel, Health, ItemKind, Theme, id } from "./model.ts";
 /** Limits on what the window sends: turns alternate, start and end with the person */
 export const NEO_LIMITS = { turns: 13, chars: 2000, total: 12_000 } as const;
 
+// One turn in the conversation, bounded in length
 const Turn = z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(NEO_LIMITS.chars) });
 
 /** A question: the recent turns, and where the person is in the portal right now */

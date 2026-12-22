@@ -25,6 +25,7 @@ interface Guide { phases: Record<Layer, string>; lanes: Record<string, string> }
 const ESTABLISHED_READS: Record<string, string> = { intake: "intake", listen: "discover", propose: "proposal", decide: "decision", build: "build", verify: "test", handover: "handover", care: "care" };
 const STEP_READS: Partial<Record<Step, string>> = { intake: "intake", listen: "discover", propose: "proposal", decide: "decision", build: "build", verify: "test", handover: "handover", care: "care" };
 
+// What each service type looks like at each phase and lane
 const GUIDES: Record<Exclude<ServiceType, "blank">, Guide> = {
   custom_software: {
     phases: {
@@ -273,6 +274,7 @@ export function stagesFor(t: Pick<Tenant, "stages" | "workflows" | "scheme" | "b
 }
 
 
+// Item kinds a starter may be
 const STARTER_KINDS: readonly string[] = StarterKind.options;
 
 /** A type's starters in a workflow, each under the lane where it is due: what a copy of the blueprint starts with */

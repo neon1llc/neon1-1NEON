@@ -1,4 +1,6 @@
-// Spotting a password or key typed into an item or a comment
+// packages/domain/src/secrets.test.ts - Spotting a password or key typed into an item or a comment.
+
+
 import { describe, expect, it } from "vitest";
 import { looksSecret } from "./secrets.ts";
 

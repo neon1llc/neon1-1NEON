@@ -51,6 +51,7 @@ export function datesProblem(startDate: string | undefined | null, dueDate: stri
 export const MAX_DEPTH = 5;
 
 
+// The item fields that rollups and the tree read
 type Node = Pick<Item, "id" | "kind" | "status" | "parentId" | "estimateHours" | "loggedHours">;
 
 
@@ -396,6 +397,7 @@ export const ViewFilter = z.object({
 });
 export type ViewFilter = z.infer<typeof ViewFilter>;
 
+// How a saved view groups, sorts, and who sees it
 export const ViewGroup = z.enum(["none", "status", "priority", "assignee", "label", "deliverable", "part", "kind", "parent"]);
 export type ViewGroup = z.infer<typeof ViewGroup>;
 

@@ -179,6 +179,7 @@ export const Blueprint = z.object({
 export type Blueprint = z.infer<typeof Blueprint>;
 
 
+// An organization: a client's or a prospect's, with its settings, workflows and access state
 export const Tenant = z.object({
   id: id,
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/),
@@ -302,6 +303,7 @@ export type HomeLayout = z.infer<typeof HomeLayout>;
 // Keyed by organization id; bounded so one profile can't grow without end
 export const HomeLayouts = z.record(z.string().max(40), HomeLayout).refine((r) => Object.keys(r).length <= 60, "Too many saved layouts.");
 
+// A person's account and profile, shared across every organization they belong to
 export const User = z.object({
   id: id,
   email: email,
@@ -675,6 +677,7 @@ const priceFields = {
   ifEndedEarly: z.string().max(600).optional(),
 };
 
+// An option in a proposal: its cost, scores, terms and how its price was reached
 export const OptionFields = z.object({
   cost: z.string().max(80).default(""),
   costScore: Score.default(3),
@@ -1035,6 +1038,7 @@ export function limitBreached(m: z.infer<typeof MetricFields>): boolean {
   return m.limit === "max" ? latest > m.target : latest < m.target;
 }
 
+// Whether a metric has reached its target; undefined without a target or a reading
 export function metricReached(fields: unknown): boolean | undefined {
   const m = MetricFields.safeParse(fields);
   if (!m.success) return undefined;

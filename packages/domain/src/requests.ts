@@ -3,6 +3,7 @@
 // rolls from the moment of the request, so it never resets at a midnight in any time zone.
 
 
+// One day in milliseconds
 const DAY = 24 * 60 * 60 * 1000;
 
 /** Days before a project already sent for assessment can be sent again */

@@ -111,6 +111,7 @@ export function withinLimit(actor: Actor, people: readonly { userId: string; rol
   return limit !== undefined && amount <= limit;
 }
 
+// Whether this person decides here: a named decision maker, or with none named, an admin of the organization
 function decider(
   actor: Actor,
   access: AccessLevel | undefined,

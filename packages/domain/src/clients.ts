@@ -27,8 +27,10 @@ export function memberAccessOf(m: Pick<Member, "off" | "suspended">): AccessStat
   return m.off ? "off" : m.suspended ? "suspended" : "open";
 }
 
+// How each access state reads in lists
 export const ACCESS_LABEL: Record<AccessState, string> = { open: "Open", suspended: "Suspended", off: "Off" };
 
+// What someone shut out reads when super leaves no note
 const OFF_ORG = "This organization is turned off. Nothing in it is lost. Email hello@neon1.tech to ask about it.";
 const OFF_ACCOUNT = "Your account is turned off in this organization. Nothing in it is lost. Email hello@neon1.tech to ask about it.";
 
@@ -63,6 +65,7 @@ export const Pause = z.object({
 });
 export type Pause = z.infer<typeof Pause>;
 
+// The pause banner's words when super leaves no note
 const PAUSE_DEFAULT = "1NEON is read only for now. Nothing is lost, and everything opens again shortly.";
 /** The banner's words */
 export const pauseText = (p: Pick<Pause, "note">) => p.note?.trim() || PAUSE_DEFAULT;
@@ -130,6 +133,7 @@ export interface ClientHit { id: string; where: string; text: string; href?: str
  * with a new edition of that page, so Settings shows it locked with its source */
 export interface Timer { id: string; group: "Free accounts" | "Clients" | "Decisions and requests" | "Agreement"; label: string; value: string; stated?: string }
 
+// A list of day counts in words: "3, 7, and 14 days"
 const days = (xs: readonly number[], unit = "days") => `${xs.length > 2 ? `${xs.slice(0, -1).join(", ")}, and ${xs.at(-1)}` : xs.join(" and ")} ${unit}`;
 
 export const TIMERS: Timer[] = [

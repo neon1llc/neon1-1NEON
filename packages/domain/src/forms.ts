@@ -105,6 +105,7 @@ export function looksLikeJunk(text: string): boolean {
 // form. After RFC 8266 (nicknames: NFKC, plain spaces, trimmed) and Unicode UTS #39 (one alphabet to a
 // word, a limit on stacked marks, and a look-alike "skeleton" compared with reserved names)
 
+// The most characters a person's name may have
 export const NAME_MAX = 80;
 
 
@@ -136,6 +137,7 @@ const COMMON = /[\p{Script=Common}\p{Script=Inherited}]/u;
 // Written together every day, as UTS #39's "highly restrictive" level allows
 const TOGETHER = [["Han", "Hiragana", "Katakana"], ["Han", "Bopomofo"], ["Han", "Hangul"]];
 
+// A word mixing alphabets that aren't written together, the classic look-alike trick
 function mixedWord(word: string): boolean {
   const used = new Set<string>();
   for (const ch of word.match(/\p{L}/gu) ?? []) if (!COMMON.test(ch)) used.add(SCRIPTS.find(([, re]) => re.test(ch))?.[0] ?? "other");
@@ -160,6 +162,7 @@ export function skeleton(text: string): string {
 }
 
 
+// Skeletons of reserved words, for comparing a name against
 const skeletons = (words: string[]) => new Set(words.map(skeleton));
 // neon1, wherever it appears
 const BRANDS = ["neon1", "1neon", "neonone", "oneneon"].map(skeleton);

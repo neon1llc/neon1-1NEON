@@ -347,6 +347,7 @@ export const DEPOSIT_PERCENT = 50;
 /** The deposit share a new option states unless the proposal says otherwise (service agreement 2.4) */
 export const DEFAULT_DEPOSIT_PERCENT = 30;
 
+// An approved option's record, and the terms it carries
 type Decision = { id: string; title: string; fields: Record<string, unknown> };
 type Terms = PriceTerms & { title?: string };
 

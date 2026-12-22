@@ -1,3 +1,6 @@
+// packages/domain/src/audit.ts - Audit actions, what each one means, and which ones the changes feed shows.
+
+
 import { z } from "zod";
 
 /** Known activity actions, including actions introduced by the audit model. */

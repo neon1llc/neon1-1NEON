@@ -16,6 +16,7 @@ export const PRICE_CHECK_DAYS = 30;
 
 // --- The frozen copy -------------------------------------------------------------
 
+// A titled line of the proposal, and a person named on it
 const Line = z.object({ title: z.string().max(200), body: z.string().max(20_000).default("") });
 const Person = z.object({ name: z.string().max(120), title: z.string().max(120).optional(), email: z.string().max(254).optional() });
 
@@ -91,6 +92,7 @@ export function optionLetter(title: string, index: number): string {
 
 // --- Building and reading ------------------------------------------------------------
 
+// A person as the proposal names them
 type Who = { userId: string; name: string; title?: string; email: string; admin?: boolean };
 
 /**

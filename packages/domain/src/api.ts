@@ -52,6 +52,7 @@ const linkedin = (kind: "person" | "company") => z.string().trim().max(200).refi
  * optional, so a person who'd rather stay private can still start; Home asks again later */
 export const PublicFace = z.object({ place: Place, link: Link });
 
+// A new organization: its name, and optionally its address slug and test flag
 export const CreateTenantInput = z.object({
   name: z.string().trim().min(1).max(80),
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/).optional(),
@@ -240,6 +241,7 @@ export const TriageInput = z.object({ version: z.number().int(), state: TriageSt
 // Archiving and restoring name the version they act on
 export const ArchiveItemInput = z.object({ version: z.number().int() });
 
+// A saved view: its name, optional project, who sees it, and its filter, grouping and sort
 export const CreateViewInput = z.object({
   name: z.string().trim().min(1).max(60),
   projectId: id.optional(),

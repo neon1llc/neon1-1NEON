@@ -11,6 +11,7 @@ export const CORE = "core";
 export const ESTABLISHED = "established";
 export const FULL = "full";
 
+// A visible lane in a built-in workflow
 const lane = (id: string, name: string, layer: Layer, exit: string, step?: Step): Stage => ({ id, name, layer, exit, hidden: false, ...(step ? { step } : {}) });
 
 /** Core: one lane for each NEON phase, then Closed so finished work leaves the board */
@@ -65,6 +66,7 @@ export const OWN = "w_own";
 /** The name that workflow takes until the organization renames it */
 export const OWN_NAME = "Custom";
 
+// An organization's workflow settings; its own lanes are any stages that differ from the default
 type Org = Pick<Tenant, "stages" | "workflows" | "scheme">;
 const hasOwn = (t: Org) => JSON.stringify(t.stages) !== JSON.stringify(DEFAULT_STAGES);
 
