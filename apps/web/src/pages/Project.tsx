@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { QUICK_LIST, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -175,7 +175,9 @@ export function ProjectPage() {
   const bench = isBench(p);
   const holds = (l: Layer) => items.some((i) => KIND_LAYER[i.kind] === l) || detail.data.docs.some((d) => d.layer === l);
   const closed = isClosed(lanes, p.stageId);
-  const tabs = LAYERS.filter((l) => (bench ? l === "execution" || holds(l) : !(isQuickFix(p) && l === "observation" && observeEmpty)));
+  // A quick list shows only the phases its two lanes sit in (To do, Done), plus any that hold something
+  const listed = p.flow === QUICK_LIST;
+  const tabs = LAYERS.filter((l) => (bench ? l === "execution" || holds(l) : listed ? lanes.some((s) => s.layer === l) || holds(l) : !(isQuickFix(p) && l === "observation" && observeEmpty)));
   return (
     <>
       {/* Shown data that a refresh couldn't update is marked, so nobody acts on it unknowingly */}
