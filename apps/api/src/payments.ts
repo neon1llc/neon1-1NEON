@@ -263,7 +263,8 @@ export class StripePayments implements Payments {
   async charge(r: ChargeRequest): Promise<ChargeResult> {
     const f = new URLSearchParams({
       amount: String(r.amountCents), currency: "usd", customer: r.customer, payment_method: r.paymentMethod, confirm: "true", off_session: "true",
-      "payment_method_types[]": r.kind === "ach" ? "us_bank_account" : "card", description: `neon1 ${r.invoiceNumber}`,
+      // Stripe dropped payment_method_types in API 2026-09-30: the saved method sets the type, and no redirect is possible off session
+      "automatic_payment_methods[enabled]": "true", "automatic_payment_methods[allow_redirects]": "never", description: `neon1 ${r.invoiceNumber}`,
     });
     if (r.mandate) f.set("mandate", r.mandate);
     if (r.kind === "card") f.set("statement_descriptor_suffix", r.invoiceNumber.replace(/[^A-Za-z0-9]/g, "").slice(0, 12));
