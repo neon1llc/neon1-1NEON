@@ -21,6 +21,7 @@
     "a11y": "node a11y/portal.mjs",
     "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
     "layout": "node layout/check.mjs",
+    "css:unused": "node scripts/css-unused.mjs",
     "layout:press": "node layout/press.mjs",
     "layout:pictures": "node layout/pictures.mjs",
     "layout:chaos": "node layout/chaos.mjs",
