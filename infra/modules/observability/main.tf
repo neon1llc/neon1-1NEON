@@ -68,6 +68,13 @@ locals {
       dims      = { TableName = var.table_name }
       what      = "DynamoDB throttled writes."
     }
+    # Runaway reads cost money before they throttle (on demand never throttles them): about 2 million read
+    # units an hour, where a normal hour is under 100 thousand
+    table-reads = {
+      namespace = "AWS/DynamoDB", metric = "ConsumedReadCapacityUnits", stat = "Sum", threshold = 170000
+      dims      = { TableName = var.table_name }
+      what      = "The table is being read at over 2 million read units an hour, about $0.25 an hour. Something is reading it whole in a loop."
+    }
     # The outbox worker reports these each minute, labelled by environment; silence means this
     # environment's worker itself stopped
     outbox-age = {
