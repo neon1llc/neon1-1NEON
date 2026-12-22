@@ -5,6 +5,10 @@
 ## Unreleased
 
 ### Added
+- A project's decision maker (the client's admins when none is named) can accept, snooze, decline, or mark a request a duplicate.
+- Parts can run side by side.
+- A constraint can block work, and work can show it's blocked by one.
+- Anyone on a project, viewers too, can report an incident.
 - All clients has three pages: **Projects** (the old All clients view, with Show test for test organizations), **Clients**, and **Settings**. Contact neon1 is gone from super's menu.
 - Clients lists every organization with colored alert counts (off track or late, at risk, recommission requests), kind, tags, access, people, age, and last active, and opens a row to its dates and people. Filter by kind, access, or tag; search looks inside every organization (people, projects, work, pages, files, activity) and shows where each matched. Pick rows, or all shown after a filter, to tag, suspend, turn off, or open them together. Potentials folds in as the Free filter, its old address opens it, and New organization moves here.
 - Access can be **Off** as well as Suspended, for an organization or one person: an Off organization shows only its message. Either can end on a date, and an hourly pass lifts it and records it.
