@@ -21,7 +21,7 @@ import { gate, Stale } from "../components/Reads.tsx";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
 import { Readiness } from "../components/Readiness.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
-import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, gist, dateLabel, daysLate, Due, daysSince, inStageFor, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
+import { Arr, Avatar, ConflictDialog, Dialog, Empty, Health, HEALTH_LABEL, Standing, LAYERS, layerName, layerProgress, Trend, ago, gist, dateLabel, daysLate, Due, daysSince, stageSince, currentLane, measureLines, assessorName, layerFromSlug, layerSlug, useAsk, useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts";
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
@@ -153,11 +153,13 @@ export function ProjectPage() {
   const lens: Lens = named ?? (tabParam ? "steps" : lensFor(p));
   // NEON opens on the layer of the project's stage: Decide opens Needs, Build opens Execute
   const lanes = stagesFor(org, p);
-  const stageLayer = lanes.find((s) => s.id === p.stageId)?.layer ?? "needs";
+  // The lane the path and Next step both start from (a stage the lanes lack falls back to the first shown)
+  const here = currentLane(lanes, p.stageId);
+  const stageLayer = here?.layer ?? "needs";
   const tab = lens === "steps" ? (tabParam ?? layerSlug(isBench(p) ? "execution" : stageLayer)) : lens;
   const kindLabel = (k: ItemKind) => KIND_LABEL[k][0];
   // Stage progress: earlier stages are done, the current one is lit
-  const stageAt = lanes.findIndex((s) => s.id === p.stageId);
+  const stageAt = here ? lanes.indexOf(here) : -1;
   // The open layer's position, so moving to a later layer pans left and an earlier one pans right
   const at = LAYERS.indexOf(layerFromSlug(tab) ?? "needs");
   // A tab slides to the next one when the browser can. When it can't (no support, less motion asked
@@ -198,7 +200,7 @@ export function ProjectPage() {
         <LensBar base={base} current={lens} pid={p.id} />
       </div>
       {/* The NEON path: where the project stands, and the way into each phase's work */}
-      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === p.stageId)} stageId={bench ? "open" : p.stageId} since={inStageFor(p.stageEnteredAt)} closed={closed} ended={!!p.ended} progress={prog}
+      <NeonPath base={base} stages={bench ? [{ id: "open", name: "Open", layer: "execution" as const }] : lanes.filter((s) => !s.hidden || s.id === here?.id)} stageId={bench ? "open" : here?.id ?? p.stageId} since={stageSince(p.stageEnteredAt)} closed={closed} ended={!!p.ended} progress={prog}
         slim={lens !== "steps"} phases={tabs} open={lens === "steps" ? layerFromSlug(tab) : undefined} names={bench ? { execution: "Workbench" } : undefined} onGo={(e, to, l) => { keepLens(p.id, "steps"); toTab(e, to, LAYERS.indexOf(l)); }} />
       {/* What's waiting on someone, on the Overview and in the NEON view; the working views start at their work */}
       {(lens === "overview" || lens === "steps") && (!p.archived || closed) && (!p.ended || closed) && <NextStep project={p} items={items} stage={lanes[stageAt]} base={base} />}
@@ -262,8 +264,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
   const actor = { userId: me.user.id, operator: me.operator, strongSession: false };
   const lanes = stagesFor(org, p);
-  const at = lanes.findIndex((s) => s.id === p.stageId);
-  const closed = isClosed(lanes, p.stageId);
+  const at = stage ? lanes.indexOf(stage) : -1;
+  const closed = isClosed(lanes, stage?.id ?? p.stageId);
   // Where a move goes: the next shown stage, or for a closed project the shown stage before it
   const ahead = lanes.slice(at + 1).find((s) => !s.hidden);
   const back = isBench(p) ? benchStage(lanes) : lanes.slice(0, at).filter((s) => !s.hidden).at(-1);
@@ -559,7 +561,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   const decision = currentDecision(items).decision;
   const brief = usePageBrief(p);
   // Past Needs, the work is running on its lanes
-  const running = (stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs") !== "needs";
+  const running = (currentLane(stagesFor(org, p), p.stageId)?.layer ?? "needs") !== "needs";
   // A closed project shows the measures that were used; template measures nobody set a baseline or reading on are left out
   const metrics = items.filter((i) => i.kind === "metric" && (!isClosed(stagesFor(org, p), p.stageId) || (() => { const m = MetricFields.safeParse(i.fields); return m.success && (m.data.baseline !== undefined || m.data.readings.length > 0); })()));
   const projectDocs = docs.filter((d) => !d.layer && fileState(d) !== "receiving");
@@ -666,7 +668,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
         {/* Until a decision: how ready it is for Execute, with the outline's parts and where each goes next */}
         {!editing && !isBench(p) && !p.archived && !ended && <Readiness project={p} items={items} orgId={org.id} slug={org.slug} canWrite={canWrite} prospect={prospect} onEditBasics={() => { setDraft(basics()); setEditBase(p.version); setEditing(true); }} />}
         {!editing && decision && <DecisionCard d={decision} names={names} />}
-        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(stagesFor(org, p).find((x) => x.id === p.stageId)?.layer ?? "needs")} />}
+        {!editing && <KickoffCard project={p} items={items} base={base} closed={isClosed(stagesFor(org, p), p.stageId) || !["needs", "execution"].includes(currentLane(stagesFor(org, p), p.stageId)?.layer ?? "needs")} />}
       </section>
       {/* Side column: health, dates, flags, people, measures, project files, and archiving */}
       <aside>
@@ -684,7 +686,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           {/* Health is an assessment, not activity: say who set it and when, so a stale one shows */}
           <p className="small muted">
             {p.assessedAt
-              ? <>Assessed by {p.assessedBy ? names.get(p.assessedBy) ?? "a former member" : "someone"}, {ago(p.assessedAt)}</>
+              ? <>Assessed by {assessorName(p.assessedBy, names)}, {ago(p.assessedAt)}</>
               : p.health === "not_started" ? "Nobody has assessed health yet." : "Assessed before assessments were recorded."}
           </p>
           </>}
@@ -896,6 +898,7 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
   const m = MetricFields.parse(item.fields);
   const latest = m.readings.at(-1);
   const pct = metricProgress(m);
+  const lines = measureLines(m);
   // The reading being typed, and the edit panel (opened from the title, like every item)
   const [value, setValue] = useState("");
   // A reading can be dated earlier, for a result found later; never in the future
@@ -910,17 +913,13 @@ function MetricCard({ item, path, today = "", onReading }: { item: Item; path: s
         <DeleteItem item={item} path={path} label="Measure" />
       </div>
       <ItemPanel item={item} label="Measure" path={path} open={open} onClose={() => setOpen(false)} />
-      <div className="val">{latest ? withUnit(latest.value, m.unit) : m.baseline !== undefined ? withUnit(m.baseline, m.unit) : "–"}</div>
-      <div className="range">{latest ? `Latest, ${dateLabel(latest.at)}` : "Where it starts. No readings yet"}</div>
-      <div className="range">
-        {m.limit
-          ? m.target !== undefined ? <>Limit: {m.limit === "max" ? "at most" : "at least"} {withUnit(m.target, m.unit)}</> : <>No limit set yet</>
-          : <>{latest && m.baseline !== undefined && <>From {withUnit(m.baseline, m.unit)} · </>}{m.target !== undefined ? <>Target {withUnit(m.target, m.unit)} · </> : <>No target yet · </>}{betterWhen(m) === "down" ? "lower is better" : "higher is better"}</>}
-      </div>
+      {latest && <div className="val">{withUnit(latest.value, m.unit)}</div>}
+      <div className="range">{lines.head}</div>
+      {lines.detail && <div className="range">{lines.detail}</div>}
       {limitBreached(m) && <div className="small warn-text" role="status">{m.limit === "max" ? "Over" : "Under"} the limit</div>}
       {/* The trend once there's something to trend; a lone starting dot says nothing */}
       {latest && <Trend baseline={m.baseline} target={m.target} readings={m.readings} unit={m.unit} />}
-      {pct !== undefined && <div className="progress" role="img" aria-label={`${Math.round(pct * 100)} percent of the way`}><i style={{ width: `${pct * 100}%` }} /></div>}
+      {latest && pct !== undefined && <div className="progress" role="img" aria-label={`${Math.round(pct * 100)} percent of the way`}><i style={{ width: `${pct * 100}%` }} /></div>}
       {/* Editors log a reading, dated today unless they pick an earlier day */}
       {onReading && (
         <form className="reading-add" onSubmit={(e) => {
@@ -1010,7 +1009,8 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
 
   // A phase the project has moved past: its empty groups fold away, except Requests, which stay open to anyone
   const lanes = stagesFor(org, project);
-  const finished = LAYERS.indexOf(layer) < phaseAt(lanes, project.stageId, isClosed(lanes, project.stageId));
+  const stageNow = currentLane(lanes, project.stageId)?.id ?? project.stageId;
+  const finished = LAYERS.indexOf(layer) < phaseAt(lanes, stageNow, isClosed(lanes, stageNow));
   const folded = finished ? KINDS_IN(layer).filter((k) => k !== "request" && !items.some((i) => i.kind === k)) : [];
   const group = (kind: ItemKind) => {
     const list = items.filter((i) => i.kind === kind);
@@ -1439,7 +1439,8 @@ function DecisionCard({ d, names, superseded }: { d: Item; names?: Map<string, s
     <div className={`decision${superseded ? " superseded" : ""}`} id={`item-${d.id}`}>
       <b>{d.title}</b>
       {superseded && <span className="tag" style={{ marginLeft: "var(--sp-2)" }}>replaced by a later decision</span>}
-      <div className="small muted">by {by} · {ago(String(f.approvedAt))} · {f.code ? <span className="opt-code">{f.code}</span> : `option version ${String(f.optionVersion)}`}{f.signature ? ` · signed "${f.signature.typedName}"` : ""}{f.initials ? ` · initialed ${f.initials} for items neon1 buys` : ""}</div>
+      {/* The decision's code is for the record, so it sits in the tooltip rather than the line */}
+      <div className="small muted" title={f.code ? `Decision ${f.code}` : undefined}>by {by} · {ago(String(f.approvedAt))}{f.code ? "" : ` · option version ${String(f.optionVersion)}`}{f.signature ? ` · signed "${f.signature.typedName}"` : ""}{f.initials ? ` · initialed ${f.initials} for items neon1 buys` : ""}</div>
       {f.terms ? (
         <div className="small" style={{ margin: "var(--sp-1) 0 0" }}>
           {(f.terms.cost || f.terms.timeline) && <div className="mono">Agreed: {[f.terms.cost, f.terms.timeline].filter(Boolean).join(" · ")}</div>}

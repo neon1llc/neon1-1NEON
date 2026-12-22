@@ -76,3 +76,26 @@ describe("NeonPath states", () => {
     expect(html).not.toContain('aria-current="step"');
   });
 });
+
+
+describe("NeonPath chips", () => {
+  const some: Record<Layer, [number, number]> = { needs: [0, 2], execution: [1, 3], observation: [0, 0], next: [0, 0] };
+  const full: Record<Layer, [number, number]> = { needs: [2, 2], execution: [1, 3], observation: [0, 0], next: [0, 0] };
+
+  it("names no day for a stage that began today", () => {
+    const html = markup({ stageId: "handover", since: "", progress: some });
+    expect(html).not.toContain("since today");
+    expect(html).not.toContain("np-since");
+  });
+
+  it("says Done only for a phase whose work is done, Skipped for one passed with none done, else the count", () => {
+    const html = markup({ stageId: "verify", progress: { ...some, needs: [0, 2], execution: [1, 3] } });
+    expect(html).toContain("Skipped");
+    expect(html).not.toContain("0 of 2 done");
+    expect(html).not.toContain("Done, 1 of 3");
+    expect(html).toContain("1 of 3 done");
+    const done = markup({ stageId: "verify", progress: full });
+    expect(done).toContain(">Done<");
+    expect(done).toContain("2 of 2 done");
+  });
+});
