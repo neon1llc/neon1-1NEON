@@ -358,7 +358,7 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
 
   // A quick fix that turned out bigger: approved at 3 to 5 hours, 4 logged, then grown into a Networks
   // project in place. The quote still holds; neon1's revised terms (a new switch, 16 to 24 hours) wait to be issued
-  const niobe = await project({ key: "NIOBE-1", name: "Tower 7 backhaul keeps dropping", template: "network_systems", stageId: "build", health: "at_risk", made: -14, moved: -10, people: [lead, dm],
+  const niobe = await project({ key: "NIOBE-1", name: "Tower 7 link keeps dropping", template: "network_systems", stageId: "build", health: "at_risk", made: -14, moved: -10, people: [lead, dm],
     grew: { at: day(-6), by: neon1.id, name: "neon1", from: QUICK_FIX, note: "The switch is failing, not its settings. It needs replacing." } });
   const sq = await approve(niobe, "Fix the Tower 7 backhaul drops", "Find why the backhaul link drops and fix its settings.", { pricing: "estimate", rateCents: 15_000, hoursLow: 3, hoursHigh: 5, cost: "$450 to $750 estimate", hours: "3 to 5 hours", depositPercent: 0, recommended: true, timeline: "This week" }, felicity!, -12);
   await issueProposal(repo, t, niobe, { id: neon1.id, name: "neon1" }, "", new Date(day(-13)));
