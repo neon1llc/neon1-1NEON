@@ -31,7 +31,7 @@ export function orgRoutes(app: App, k: Kit) {
       clientId: formatClientId(n),
       name: input.name,
       ...(input.test ? { test: true, tags: ["test"] } : {}),
-      ...(input.test && await replayExempt(k, c, { test: true }) ? { testUntil: testUntilFrom(t) } : {}),
+      ...(input.test && process.env.MACHINE_SIGNIN === "1" && await replayExempt(k, c, { test: true }) ? { testUntil: testUntilFrom(t) } : {}),
       ...(input.place ? { place: input.place } : {}),
       ...(input.link ? { link: input.link } : {}),
       status: "active",
