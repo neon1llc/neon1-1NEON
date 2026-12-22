@@ -10,7 +10,6 @@ import { api } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import { Reply } from "./Reply.tsx";
 import { AiNote } from "./AiNote.tsx";
-import { OutLink } from "./OutLink.tsx";
 import { creditRefusal, noteCost } from "../lib/aicredit.ts";
 
 
@@ -83,7 +82,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
         {lines.map((l) => (
           <div key={l.id} className={`n1chat-msg n1chat-${l.who} n1chat-in`}>
             {l.who === "you" ? l.text : <Reply text={l.text} />}
-            {l.topUp && <p className="neo-note"><OutLink href={l.topUp}>Add credit</OutLink></p>}
+            {l.topUp && <p className="neo-note"><Link to="/me#credits">Add credit</Link></p>}
             {/* Where it came from, numbered as the answer cites them */}
             {l.sources && l.sources.length > 0 && <Reply text={l.sources.map((x, n) => `${n + 1}. [${x.title.replace(/[[\]]/g, "")}](${x.href})`).join("\n")} />}
           </div>

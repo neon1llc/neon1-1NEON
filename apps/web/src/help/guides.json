@@ -41,7 +41,7 @@
     {
      "at": "get-to-know",
      "title": "Get to know 1NEON",
-     "text": "A way to message me, a sample project, a walkthrough, the demo, and the FAQs. Hide it when you're done."
+     "text": "A way to message neon1, a sample project, a walkthrough, the demo, and the FAQs. Hide it when you're done."
     },
     {
      "at": "get-started",
@@ -324,9 +324,9 @@
    "title": "Contact",
    "purpose": "Chat, email, call or text, send a message, or book a call.",
    "howto": [
-    "Chat is shared with everyone in your organization. Turn on private to keep a message between you and me.",
+    "Chat is shared with everyone in your organization. Turn on private to keep a message between you and neon1.",
     "Write about a project in that project, so it stays together.",
-    "Under Neo's and Trin's question box, a line shows what the last answer cost and the AI credit left. Add credit appears there when it runs low."
+    "Under Neo's and Trin's question box, a line shows what the last answer cost and the AI credit left. Add credit appears there when it runs low and opens **AI credit** on your profile."
    ],
    "tour": []
   },

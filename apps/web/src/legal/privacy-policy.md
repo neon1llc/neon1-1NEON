@@ -72,7 +72,7 @@ Much of my work happens in your accounts and systems rather than in 1NEON. There
 
 - I use named accounts with the least access the job needs, and I remove my access at handover and check that it's gone.
 - I look at your information only as far as the work needs, and I don't copy it to my own systems unless the work requires it and you agree.
-- Your confidential information doesn't go into an AI service unless you've approved that service in writing, as [How I work with AI](https://neon1.tech/knowledge/policies/ai-use/) explains.
+- Your confidential information doesn't go into an AI service unless you've approved that service in writing, as [How neon1 uses AI](https://neon1.tech/knowledge/policies/ai-use/) explains.
 - Real client information never appears in a demo or a code issue. A public post or case study describes a client's work only as the client has allowed in the service agreement: anonymized, with nothing that identifies them, or with their separate permission for anything that does.
 
 ### Regulated data

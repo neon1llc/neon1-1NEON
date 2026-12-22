@@ -5,7 +5,8 @@
 // the callers keep their older caps and none of this runs.
 
 
-import { MODELS, type Credits, type Reserved } from "@neon1llc/credits";
+import { feeFor, MODELS, type Credits, type Method, type Reserved } from "@neon1llc/credits";
+import type { Checkout } from "../credits-checkout.ts";
 import type { AiCredit } from "@1neon/domain";
 import type { Context } from "hono";
 import { fail, who, type Env } from "./http.ts";
@@ -15,6 +16,8 @@ import { fail, who, type Env } from "./http.ts";
 export interface AiCredits {
   ledger: Credits;
   topUpUrl: string;
+  // Stripe Checkout for adding credit; without it a balance still shows and is spent, but nothing can be bought
+  checkout?: Checkout;
 }
 
 
@@ -53,3 +56,12 @@ export async function creditOf(ai: AiCredits, sub: string, at: Date): Promise<Ai
 /** Tokens in a text, counted generously (3.5 characters each) so a hold covers the call */
 export const tokensIn = (chars: number) => Math.ceil(chars / 3.5);
 
+
+
+/** Books one paid Checkout session, once: the fee Stripe really kept is recorded against the quoted one. Safe to repeat */
+export async function bookSession(ledger: Credits, sub: string, session: { id: string; chargeMicro: number; feeMicro?: number; method: string }) {
+  const method = session.method as Method;
+  const expected = feeFor(method, session.chargeMicro);
+  await ledger.purchase(sub, session.id, session.chargeMicro, expected, method);
+  if (session.feeMicro !== undefined) await ledger.adjustFee(sub, session.id, expected, session.feeMicro);
+}

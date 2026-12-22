@@ -51,7 +51,7 @@ export function creditRefusal(e: unknown): { topUpUrl: string; leftMicro: number
   if (!(e instanceof HttpError) || e.status !== 402) return undefined;
   const d = e.body.detail as { topUpUrl?: string; balanceMicro?: number } | undefined;
   set({ credit: state.credit && { ...state.credit, availableMicro: d?.balanceMicro ?? 0 } });
-  return { topUpUrl: d?.topUpUrl || state.credit?.topUpUrl || "/bright/account/#credits", leftMicro: d?.balanceMicro ?? 0 };
+  return { topUpUrl: d?.topUpUrl || state.credit?.topUpUrl || "/me#credits", leftMicro: d?.balanceMicro ?? 0 };
 }
 
 

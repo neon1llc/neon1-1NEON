@@ -19,6 +19,7 @@ import { sweepWorkDue } from "../routes/workdue.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "../routes/reminders.ts";
 import { sweepRequests } from "../routes/requests.ts";
 import { StripePayments } from "../payments.ts";
+import { StripeCheckout } from "../credits-checkout.ts";
 import { sweepAutopay } from "../charges.ts";
 import { beforeDeadline, drainOutbox } from "../outbox.ts";
 import { sweepFiles } from "../files.ts";
@@ -94,9 +95,10 @@ async function stripe() {
     return undefined;
   }
   // A placeholder value (set by Terraform before the real key is put in) leaves online payment off. A restricted key (rk_) with Checkout Sessions write is all it needs
-  return key && /^(sk|rk)_/.test(key) && hook?.startsWith("whsec_") ? new StripePayments(key, hook) : undefined;
+  return key && /^(sk|rk)_/.test(key) && hook?.startsWith("whsec_") ? { payments: new StripePayments(key, hook), credits: new StripeCheckout(async () => key) } : undefined;
 }
-const payments = await stripe();
+const stripes = await stripe();
+const payments = stripes?.payments;
 
 // Turnstile's secret for the sign-up form, read once at cold start from SSM. Without it sign-up stays
 // shut (signup.ts refuses deployed sign-ups with no bot check), and the rest of the API runs as usual
@@ -163,7 +165,7 @@ const deps: Deps = {
   // The form checks that look outside: mail domains, websites, and places
   vetting: new RealVetting(),
   // The shared AI credit ledger, the same table Bright and admin use, so one account has one balance
-  credits: cfg.creditsTable ? { ledger: new Credits(new KvCreditStore(new CreditsTable(cfg.creditsTable)), { freeMonthly: cfg.aiFreeMonthlyMicro!, freePool: cfg.aiFreePoolMicro!, enabled: cfg.aiEnabled, topUpUrl: "/bright/account/#credits" }), topUpUrl: "/bright/account/#credits" } : undefined,
+  credits: cfg.creditsTable ? { ledger: new Credits(new KvCreditStore(new CreditsTable(cfg.creditsTable)), { freeMonthly: cfg.aiFreeMonthlyMicro!, freePool: cfg.aiFreePoolMicro!, enabled: cfg.aiEnabled, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: stripes?.credits } : undefined,
   trin: cfg.trinModel ? { model: bedrockTrin(cfg.trinModel, cfg.trinEmbed ?? "amazon.titan-embed-text-v2:0"), modelId: cfg.trinModel, monthlyUsd: cfg.trinMonthlyUsd ?? 5 } : undefined,
 };
 const app = createApp(deps);
