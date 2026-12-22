@@ -89,6 +89,11 @@ export function dueWords(due: string | undefined, today: string, complete: boole
 }
 
 
+/** What a deliverable's count says: "3 of 8 done", "No work yet" while nothing is due, "Nothing linked" once it is late with no work in it */
+export const deliverableWords = (p: Pick<Progress, "done" | "total" | "carried">, late: number): string =>
+  !p.total && late > 0 ? "Nothing linked" : progressWords(p);
+
+
 /** "3d late", as every due date says it */
 export const lateWords = (late: number): string => `${late}d late`;
 

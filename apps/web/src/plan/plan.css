@@ -31,7 +31,8 @@
 .plan-head .row-menu { flex: none; }
 .plan-sum-line { margin: 0; }
 .plan-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-0) var(--sp-3); margin: 0; }
-.plan-meta .due-late { font-weight: 600; }
+.plan-due { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2); }
+.plan-late { color: var(--red); border-color: currentColor; font-weight: 600; }
 .plan-bar { margin-top: 0; }
 .plan-card .plan-fold, .plan-now .plan-fold { margin-top: var(--sp-1); }
 .plan-items { list-style: none; margin: 0; padding: 0; display: grid; }

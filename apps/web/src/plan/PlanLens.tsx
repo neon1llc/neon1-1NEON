@@ -4,7 +4,7 @@
 // It reads the project's own items, so an item opens from here through its address (#item-<id>) like anywhere else.
 
 
-import { isClosed, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
+import { clockDay, isClosed, NONE, stagesFor, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
 import { useState } from "react";
 import { useLocation } from "react-router";
 import { ItemPanel, statusWord } from "../components/ItemPanel.tsx";
@@ -50,7 +50,8 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
   const pw = usePartWrites(org.id, p.id);
   // Which dialog is open, and for what (undefined `at` is a new one)
   const [dlg, setDlg] = useState<{ kind: "deliverable"; at?: DeliverableRow } | { kind: "part"; at?: PartRow } | { kind: "pick"; at: PartRow }>();
-  const today = todayIn(org.timeZone);
+  // Due dates are read against the day work stopped when the project is paused or ended, as the rest of the project reads them
+  const today = clockDay(p, todayIn(org.timeZone));
   const path = `/t/${org.id}/projects/${p.id}`;
   // Only neon1 plans, and not on an archived project
   const editable = me.operator && canWrite && !p.archived;
@@ -118,7 +119,7 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
     <section className="plan" aria-label="Plan">
       {!editable && nothing && <Empty text="Nothing is planned yet." />}
       {line && <p className="plan-sum mono small muted">{line}</p>}
-      <Deliverables rows={deliverables} items={items} today={today} editable={editable} onOpen={open} statusOf={statusOf}
+      <Deliverables rows={deliverables} items={items} today={today} work={`/o/${org.slug}/projects/${p.key}/work?layout=list&deliverable=${NONE}`} editable={editable} onOpen={open} statusOf={statusOf}
         onAdd={() => setDlg({ kind: "deliverable" })} onEdit={(d) => setDlg({ kind: "deliverable", at: d })}
         onRemove={(d) => void remove(d.name, () => dw.remove.mutateAsync({ id: d.id, version: d.version }))} />
       <Parts rows={parts} items={items} today={today} ended={ended} editable={editable}
