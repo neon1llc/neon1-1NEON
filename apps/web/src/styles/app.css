@@ -2951,3 +2951,5 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .ai-credit-log ul { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-1); }
 .ai-credit-log li { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; gap: var(--sp-2); }
 .ai-credit-log .num { font-variant-numeric: tabular-nums; text-align: right; }
+/* The menu's outbound rows are lowercase mono: the arrow took the shared x-height lift but reads 1.4px high on this font, so it steps down a tenth of an em */
+.side .out-group a.out .out-arrow, .side .nav a.bug-row .out-arrow { vertical-align: calc(var(--ink-arrow-lift, .02em) - .1em); }
