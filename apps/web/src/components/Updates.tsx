@@ -10,6 +10,7 @@ import { isClosed, KIND_LAYER, stagesFor, type ItemKind, type Project } from "@1
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import { arrange, leads, type Change, type Entry } from "./updatesFeed.ts";
 import { RowMenu } from "./RowMenu.tsx";
 import { api } from "../lib/api.ts";
 import { problem, useRefresh, useSubmit } from "../lib/hooks.ts";
@@ -22,13 +23,6 @@ import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
 
 
-/** One line of the stream, as GET /stream returns it (apps/api/src/routes/stream.ts) */
-type Entry =
-  | { type: "message"; id: string; at: string; by: string; authorId: string; body: string; via?: "email" }
-  | { type: "update"; id: string; at: string; by: string; authorId?: string; title: string; body: string; health?: string }
-  | { type: "comment"; id: string; at: string; by: string; authorId?: string; body: string; itemId: string; itemTitle: string; itemKind: string }
-  | { type: "event"; id: string; at: string; by: string; summary: string; action: string; target: string };
-
 // A change's line opens with the person's name in bold, so its summary drops the name and its verb runs on in lower case
 const whole = (text: string) => text.replace(/(\$[\d,]+)\.00\b/g, "$1").replace(/ \((?:needs|execution|observation|normalization|normalize)\)/g, "");
 const withoutName = (summary: string, by: string) => {
@@ -38,17 +32,6 @@ const withoutName = (summary: string, by: string) => {
   return /^[A-Z][a-z]*(ed|ent) /.test(said) ? said[0]!.toLowerCase() + said.slice(1) : said;
 };
 
-
-/** Runs of FOLD_AT or more changes in a row become one entry; shorter runs stay as they are */
-const FOLD_AT = 4;
-function foldRuns<T extends { type: string; id: string; at: string }>(entries: T[]): (T | { run: (T & { type: "event" })[] })[] {
-  const out: (T | { run: (T & { type: "event" })[] })[] = [];
-  let run: (T & { type: "event" })[] = [];
-  const flush = () => { if (run.length >= FOLD_AT) out.push({ run }); else out.push(...run); run = []; };
-  for (const e of entries) { if (e.type === "event") run.push(e as T & { type: "event" }); else { flush(); out.push(e); } }
-  flush();
-  return out;
-}
 
 // The Updates lens: the writing box, then the stream
 export function UpdatesLens({ project: p, base }: { project: Project; base: string }) {
@@ -105,7 +88,6 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
   // An item's comment opens that item on its layer's tab
   const itemLink = (id: string, kind: string) => `${base}/${layerSlug(KIND_LAYER[kind as ItemKind] ?? "needs")}#item-${id}`;
 
-  type Change = Extract<NonNullable<typeof stream.data>["entries"][number], { type: "event" }>;
   const line = (x: Change) => <><span>{x.by && <b>{x.by}</b>} {withoutName(x.summary, x.by)}</span><time dateTime={x.at}>{ago(x.at)}</time></>;
   return (
     <section className="lens-updates" aria-label="Updates">
@@ -128,19 +110,24 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
       {gate([stream], { compact: true, what: "Loading updates…" })}
       {stream.data && stream.data.entries.length === 0 && <p className="empty-line">No updates yet. Write the first one.</p>}
       <ol className="stream">
-        {foldRuns(stream.data?.entries ?? []).map((e) => {
-          // A long run of field and status changes folds to one line, so comments and updates stay readable
-          // (GitHub and Linear fold system events the same way)
+        {arrange(stream.data?.entries ?? []).map((e) => {
           if ("run" in e) return (
             <li key={e.run[0]!.id} className="s-event s-fold">
               <details>
-                <summary>{e.run.length} changes<time dateTime={e.run[0]!.at}>{ago(e.run[0]!.at)}</time></summary>
+                <summary>{e.label}<time dateTime={e.run[0]!.at}>{ago(e.run[0]!.at)}</time></summary>
                 <ol className="stream">{e.run.map((x) => <li key={x.id} className="s-event">{line(x)}</li>)}</ol>
               </details>
             </li>
           );
-          if (e.type === "event") return (
+          if (e.type === "event" && !leads(e)) return (
             <li key={e.id} className="s-event">{line(e)}</li>
+          );
+          // A decision or a risk reads like a comment: who, what, when
+          if (e.type === "event") return (
+            <li key={e.id} className="s-comment">
+              <Avatar id={e.by || "neon1"} name={e.by || "neon1"} size={28} />
+              <div className="s-body"><p className="s-head"><span className="s-words"><b>{e.by || "neon1"}</b> {withoutName(e.summary, e.by)} <time className="muted small" dateTime={e.at}>{ago(e.at)}</time></span></p></div>
+            </li>
           );
           return (
             <li key={e.id} className={`s-${e.type}`}>
