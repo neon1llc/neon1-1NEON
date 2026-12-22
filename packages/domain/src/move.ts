@@ -1,6 +1,6 @@
 // packages/domain/src/move.ts - Moving work to another project of the same organization: which items may
-// go, what moves with one, and what each move carries or drops. Pure, so the API and the web app apply
-// the same rules.
+// go, what moves with one, and what each move carries or drops. A duplicate follows the same kind rules and
+// copies the same set into a project. Pure, so the API and the web app apply the same rules.
 
 
 import { rankBetween } from "./rank.ts";
@@ -15,17 +15,18 @@ export const MOVABLE_KINDS: ReadonlySet<string> = new Set(["task", "milestone", 
 export const MOVE_WRITES = 100;
 
 
-/** Why an item of this kind stays where it is, in the words the API and the menu use */
-function whyStays(kind: string): string {
+/** Why an item of this kind stays where it is (or, for a copy, isn't copied), in the words the API and the menu use */
+function whyStays(kind: string, copy = false): string {
+  const end = copy ? "aren't copied" : "stay";
   switch (kind) {
     case "decision": case "option": case "proposal":
-      return "Options, decisions, and proposal revisions are the record of this project's agreement, so they stay.";
+      return `Options, decisions, and proposal revisions are the record of this project's agreement, so they ${end}.`;
     case "invoice": case "payment": case "time":
-      return "Invoices, payments, and hours belong to this project's billing, so they stay.";
+      return `Invoices, payments, and hours belong to this project's billing, so they ${end}.`;
     case "change": case "purchase": case "handoff": case "signoff":
-      return "Approvals, purchases, and sign-offs hold signatures for this project, so they stay.";
+      return `Approvals, purchases, and sign-offs hold signatures for this project, so they ${end}.`;
     default:
-      return "This kind of item stays in its project.";
+      return copy ? "This kind of item isn't copied." : "This kind of item stays in its project.";
   }
 }
 
@@ -34,11 +35,11 @@ function whyStays(kind: string): string {
 const undecided = (i: Pick<Item, "kind" | "triage">) => i.kind !== "request" || !i.triage || i.triage.state === "pending";
 
 
-/** Why one item can't move as it stands, or undefined when it can */
-export function movableProblem(i: Pick<Item, "kind" | "title" | "archivedAt" | "triage">): string | undefined {
-  if (!MOVABLE_KINDS.has(i.kind)) return whyStays(i.kind);
-  if (i.archivedAt) return "This item is archived. Restore it to move it.";
-  if (!undecided(i)) return "A decided request stays in the project that decided it. Ask again in the other project.";
+/** Why one item can't move as it stands, or undefined when it can; `copy` words the reasons for a duplicate */
+export function movableProblem(i: Pick<Item, "kind" | "title" | "archivedAt" | "triage">, copy = false): string | undefined {
+  if (!MOVABLE_KINDS.has(i.kind)) return whyStays(i.kind, copy);
+  if (i.archivedAt) return `This item is archived. Restore it to ${copy ? "duplicate" : "move"} it.`;
+  if (!undecided(i)) return copy ? "A decided request isn't copied. Ask again in the other project." : "A decided request stays in the project that decided it. Ask again in the other project.";
   return undefined;
 }
 
@@ -157,3 +158,47 @@ export function moveLines(from: string, to: string, i: Pick<Item, "title">, took
   return { out: `${from}: moved "${i.title}" to ${to}${tail}`, in: `${to}: moved "${i.title}" here from ${from}${tail}` };
 }
 
+
+
+/** Why the item and its sub-items can't be duplicated together, naming the one that blocks it, or undefined when all can */
+export function duplicateProblem(items: readonly Item[], rootId: string): string | undefined {
+  const set = moveSet(items, rootId);
+  if (!set.length) return "That item no longer exists.";
+  for (const i of set) {
+    const why = movableProblem(i, true);
+    if (why) return i.id === rootId ? why : `Its sub-item "${i.title}" can't be copied. ${why}`;
+  }
+  return undefined;
+}
+
+
+/**
+ * The copy of an item and everything under it, ready to store in the target project: new ids (`makeId`), the copy
+ * of each sub-item under the copy of its parent, the top copy parentless. Labels go through `labelMap` as in a
+ * move. What belongs to the original's progress or its old project is cleared: status starts again as open, hours
+ * logged are zero, a request is pending again, and deliverable, part, and page are dropped; dates and the assignee
+ * stay. They land after `lastRank` (and before `before`, when the copy sits beside its original), in their order
+ */
+export function duplicatedItems(set: readonly Item[], to: { projectId: string; lastRank?: string; before?: string; labelMap: ReadonlyMap<string, string>; makeId: () => string; at: string; by: string }): Item[] {
+  const ids = new Map(set.map((i) => [i.id, to.makeId()]));
+  let rank = to.lastRank ?? "";
+  return set.map((i, n) => {
+    rank = rankBetween(rank, to.before ?? "");
+    const { page: _page, ...fields } = i.fields as Record<string, unknown>;
+    void _page;
+    const labelIds = [...new Set((i.labelIds ?? []).flatMap((l) => (to.labelMap.has(l) ? [to.labelMap.get(l)!] : [])))];
+    const next: Item = { ...i, id: ids.get(i.id)!, projectId: to.projectId, rank, status: "open", labelIds, fields, version: 1, createdAt: to.at, updatedAt: to.at, updatedBy: to.by };
+    for (const k of ["deliverableId", "partId", "carriedFrom", "completedAt", "archivedAt", "triage", "parentId"] as const) delete next[k];
+    if (n > 0 && i.parentId && ids.has(i.parentId)) next.parentId = ids.get(i.parentId)!;
+    if (i.loggedHours !== undefined) next.loggedHours = 0;
+    return next;
+  });
+}
+
+
+/** The activity lines, one for each project: where the copy went, and where it came from */
+export function duplicateLines(from: string, to: string, i: Pick<Item, "title">) {
+  return from === to
+    ? { out: `${from}: duplicated "${i.title}"`, in: undefined }
+    : { out: `${from}: duplicated "${i.title}" to ${to}`, in: `${to}: duplicated from ${from}: "${i.title}"` };
+}

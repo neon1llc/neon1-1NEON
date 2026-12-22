@@ -229,6 +229,9 @@ export const ArchiveItemInput = z.object({ version: z.number().int() });
 // Moving an item names the version it was read at and the project it goes to
 export const MoveItemInput = z.object({ version: z.number().int(), toProjectId: id });
 
+// Duplicating an item names the version it was read at and the project the copy goes to (its own, or another)
+export const DuplicateItemInput = MoveItemInput;
+
 // A saved view: its name, optional project, who sees it, and its filter, grouping and sort
 export const CreateViewInput = z.object({
   name: z.string().trim().min(1).max(60),

@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Item } from "./model.ts";
-import { MOVABLE_KINDS, moveLines, moveProblem, moveSet, movedItems, movableProblem, planLabels, splitRelations } from "./move.ts";
+import { MOVABLE_KINDS, duplicateLines, duplicateProblem, duplicatedItems, moveLines, moveProblem, moveSet, movedItems, movableProblem, planLabels, splitRelations } from "./move.ts";
 import type { Label } from "./work.ts";
 
 
@@ -118,5 +118,58 @@ describe("relations and the activity line", () => {
   it("says where it went and what stayed behind, once, in both projects", () => {
     expect(moveLines("A-1", "B-2", { title: "Order" }, { subs: 0, relations: 0, labels: 0 })).toEqual({ out: 'A-1: moved "Order" to B-2', in: 'B-2: moved "Order" here from A-1' });
     expect(moveLines("A-1", "B-2", { title: "Order" }, { subs: 1, relations: 2, labels: 1 }).out).toBe('A-1: moved "Order" to B-2 (with 1 sub-item, 2 relations left behind, 1 label not carried)');
+  });
+});
+
+
+describe("duplicating", () => {
+  it("follows the move rules for kinds, archive, and decided requests, worded for a copy", () => {
+    expect(movableProblem({ kind: "purchase", title: "x" } as Item, true)).toMatch(/aren't copied/);
+    expect(movableProblem(item("a", { archivedAt: at }), true)).toMatch(/Restore it to duplicate/);
+    expect(movableProblem(item("b", { kind: "request", triage: { state: "declined", by: "u", at, note: "" } }), true)).toMatch(/decided/);
+    const items = [item("a"), item("b", { parentId: "a", kind: "decision" })];
+    expect(duplicateProblem(items, "a")).toMatch(/"b" can't be copied/);
+    expect(duplicateProblem([item("r", { kind: "request" }), item("q", { kind: "request", triage: { state: "duplicate", duplicateOf: "r", by: "u", at, note: "" } })], "r")).toBeUndefined();
+    expect(duplicateProblem(items, "nope")).toMatch(/no longer exists/);
+  });
+
+  const set = [
+    item("a", { status: "done", completedAt: at, assigneeId: "u9", dueDate: "2026-12-30", startDate: "2026-12-28", loggedHours: 3, estimateHours: 5, deliverableId: "d1", partId: "s1", carriedFrom: ["s0"], labelIds: ["l1", "l9"], fields: { page: "main", waitingOn: "a vendor" } }),
+    item("b", { parentId: "a", status: "blocked", rank: "2" }),
+    item("c", { parentId: "b", rank: "3" }),
+  ];
+  let n = 0;
+  const copies = duplicatedItems(set, { projectId: "p2", lastRank: "m", labelMap: new Map([["l1", "n1"]]), makeId: () => `new${++n}`, at: "2026-12-23T00:00:00.000Z", by: "u2" });
+
+  it("gives every item a new id and keeps the sub-items under their copied parents", () => {
+    expect(copies.map((i) => i.id)).toEqual(["new1", "new2", "new3"]);
+    expect(copies.map((i) => i.parentId)).toEqual([undefined, "new1", "new2"]);
+    expect(copies.every((i) => i.projectId === "p2" && i.version === 1 && i.updatedBy === "u2" && i.createdAt === "2026-12-23T00:00:00.000Z")).toBe(true);
+  });
+
+  it("starts the copy over: open, no hours, no completion, none of the old project's plan", () => {
+    expect(copies.map((i) => i.status)).toEqual(["open", "open", "open"]);
+    expect(copies[0]).toMatchObject({ loggedHours: 0, estimateHours: 5, assigneeId: "u9", dueDate: "2026-12-30", startDate: "2026-12-28", labelIds: ["n1"], fields: { waitingOn: "a vendor" } });
+    for (const k of ["completedAt", "deliverableId", "partId", "carriedFrom"]) expect(copies[0], k).not.toHaveProperty(k);
+    expect(copies[1]).not.toHaveProperty("loggedHours");
+  });
+
+  it("makes a request pending again, and leaves the original alone", () => {
+    const r = duplicatedItems([item("r", { kind: "request", triage: { state: "snoozed", until: "2027-01-01", by: "u", at, note: "" } as never })], { projectId: "p1", labelMap: new Map(), makeId: () => "x", at, by: "u" });
+    expect(r[0]).not.toHaveProperty("triage");
+    expect(set[0]!.status).toBe("done");
+    expect(set[0]!.loggedHours).toBe(3);
+  });
+
+  it("orders after the last rank, or between the original and what follows it", () => {
+    expect(copies[0]!.rank > "m" && copies[1]!.rank > copies[0]!.rank && copies[2]!.rank > copies[1]!.rank).toBe(true);
+    const beside = duplicatedItems(set, { projectId: "p1", lastRank: "a", before: "b", labelMap: new Map(), makeId: () => "y", at, by: "u" });
+    expect(beside.every((i) => i.rank > "a" && i.rank < "b")).toBe(true);
+    expect(beside[1]!.rank > beside[0]!.rank).toBe(true);
+  });
+
+  it("writes one activity line in its own project and two across projects", () => {
+    expect(duplicateLines("A-1", "A-1", { title: "Order" })).toEqual({ out: 'A-1: duplicated "Order"', in: undefined });
+    expect(duplicateLines("A-1", "B-2", { title: "Order" })).toEqual({ out: 'A-1: duplicated "Order" to B-2', in: 'B-2: duplicated from A-1: "Order"' });
   });
 });
