@@ -56,6 +56,9 @@ export function NeonPath({ base, stages, stageId, since, closed, ended, progress
           const mine = stages.filter((s) => s.layer === l);
           const here = stopped ? undefined : mine.find((s) => s.id === stageId);
           const [done, total] = progress[l];
+          // A phase passed with none of its work done was skipped; one partly done says its count alone
+          const finished = done === total;
+          const skipped = total > 0 && done === 0;
           const to = `${base}/${layerSlug(l)}`;
           const name = names?.[l] ?? layerName(l);
           return (
@@ -66,11 +69,11 @@ export function NeonPath({ base, stages, stageId, since, closed, ended, progress
                   <span className="np-name">{name}</span>
                   <span className="np-sub">
                     <span className="sr">, </span>
-                    {/* The slim line says what each phase means; the full path says Done where it is. A lane named for its phase says only how long */}
-                    {state === "now" && here ? (here.name === name ? <span className="np-since">{since.charAt(0).toUpperCase() + since.slice(1)}</span> : <>{here.name} <span className="np-since">{since}</span></>) : state === "done" && !slim ? "Done" : <>{state === "done" && <span className="sr">Done, </span>}{layerHint(l)}</>}
+                    {/* The slim line says what each phase means; the full path says Done only where its work is done. A lane named for its phase says only how long, and nothing on the day it started */}
+                    {state === "now" && here ? (here.name === name ? (since ? <span className="np-since">{since.charAt(0).toUpperCase() + since.slice(1)}</span> : layerHint(l)) : <>{here.name}{since && <> <span className="np-since">{since}</span></>}</>) : state === "done" && !slim && finished ? "Done" : state === "done" && !slim && skipped ? "Skipped" : <>{state === "done" && finished && <span className="sr">Done, </span>}{layerHint(l)}</>}
                   </span>
                 </span>
-                {total > 0 && <span className="np-count">{done} of {total} done</span>}
+                {total > 0 && !(state === "done" && skipped) && <span className="np-count">{done} of {total} done</span>}
                 {/* One tick per stage of the phase: passed, current, or ahead */}
                 {mine.length > 0 && (
                   <span className="np-stages" aria-hidden="true">
