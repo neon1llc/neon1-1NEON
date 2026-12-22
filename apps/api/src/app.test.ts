@@ -229,6 +229,11 @@ describe("access levels", () => {
     expect(report.json.dueDate).toBeUndefined();
     expect((await call("viewer@harborlineoutfitters.example", "PATCH", `/t/${s.acme.id}/projects/${pid}/items/${report.json.id}`, { version: 1, title: "Changed" })).status).toBe(403);
     expect((await call("viewer@harborlineoutfitters.example", "POST", `/t/${s.acme.id}/projects`, { name: "x" })).status).toBe(403);
+    // Invited again with more access, they get it; invited again with less, nothing changes
+    const up = await call(OP, "POST", `/t/${s.acme.id}/members/invite`, { people: [{ email: "viewer@harborlineoutfitters.example", access: "admin" }] });
+    expect(up.json[0].access).toBe("admin");
+    const down = await call(OP, "POST", `/t/${s.acme.id}/members/invite`, { people: [{ email: "viewer@harborlineoutfitters.example", access: "viewer" }] });
+    expect(down.json[0].access).toBe("admin");
   });
 
   it("requires strong sign-in for people management", async () => {

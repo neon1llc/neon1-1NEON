@@ -53,6 +53,7 @@ export function memberRoutes(app: App, k: Kit) {
   }
 
   // A free account's active people, neon1 aside: the ones its seats count
+  const RANK = { viewer: 0, editor: 1, admin: 2 } as const;
   const activePeople = async (tid: string) => (await repo.listMembers(tid)).filter((m) => m.status !== "deactivated" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
 
   // Invite: create the person if new, add the membership, create the Cognito user, and email the link
@@ -65,7 +66,9 @@ export function memberRoutes(app: App, k: Kit) {
       if (people.some((p) => p.access === "admin")) fail(403, "free_access", "A free account invites people as editors or viewers.");
       const now_ = await activePeople(t.id);
       const adding = people.filter((p, i) => !now_.some((m) => m.email.toLowerCase() === p.email.toLowerCase()) && people.findIndex((q) => q.email.toLowerCase() === p.email.toLowerCase()) === i);
-      const full = prospectSeatsRefusal(now_, [...now_, ...adding]);
+      // Someone invited again with more access takes the seat that access needs
+      const raised = now_.map((m) => { const p = people.find((q) => q.email.toLowerCase() === m.email.toLowerCase()); return p && RANK[p.access] > RANK[m.access] ? { ...m, access: p.access } : m; });
+      const full = prospectSeatsRefusal(now_, [...raised, ...adding]);
       if (full) fail(403, "free_people", full);
     }
     const inviter = who(c).user;
@@ -92,9 +95,13 @@ export function memberRoutes(app: App, k: Kit) {
         await repo.createUser({ id: uid, email: p.email, name: p.name, title: p.title, phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", version: 1, createdAt: ts, updatedAt: ts, updatedBy: inviter.id });
       }
       const existing = await repo.getMember(t.id, uid);
-      // Already a member: nothing to do. A deactivated member is re-invited
+      // Already a member: invited again with more access, they get it (as Google Drive does when you share again
+      // with a higher role); never less, which stays a change on People. A deactivated member is re-invited
       if (existing && existing.status !== "deactivated") {
-        out.push(existing);
+        if (RANK[p.access] <= RANK[existing.access]) { out.push(existing); continue; }
+        const next: Member = { ...existing, access: p.access, version: existing.version + 1, updatedAt: ts, updatedBy: inviter.id };
+        await repo.table.write([repo.memberOp(next, { version: existing.version }), repo.membershipRevOp(t.id, await repo.membershipRev(t.id)), repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.updated", target: uid, ...(memberRecord(existing, next) ?? { summary: `${p.email} is now ${p.access}` }) })]);
+        out.push(next);
         continue;
       }
       const m: Member = {
