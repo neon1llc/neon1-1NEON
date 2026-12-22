@@ -2,7 +2,7 @@
 // asks super to recommission it with a reason, and super lifts it. Downgrading keeps the client ID and the
 // work; the inactivity pass reminds, then suspends; repeated chat mutes suspend for abuse. Nothing is deleted.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { INACTIVE_DAYS, type Tenant } from "@1neon/domain";
+import { balanceOf, INACTIVE_DAYS, type Tenant } from "@1neon/domain";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryPusher, MemoryStorage } from "./services.ts";
@@ -198,7 +198,9 @@ describe("the inactivity pass", () => {
   it("holds the clock while work is under way, such as an open invoice", async () => {
     await quiet(INACTIVE_DAYS + 5);
     const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "SEC-1")!;
-    const inv = (await repo.listItems(s.acme.id, p.id)).find((i) => i.kind === "invoice")!;
+    // One still owing: a paid or credited one no longer holds it
+    const items = await repo.listItems(s.acme.id, p.id);
+    const inv = items.find((i) => i.kind === "invoice" && i.fields.type !== "credit" && balanceOf({ ...i, status: "issued" }, items) > 0)!;
     await repo.saveItem({ ...inv, status: "issued", version: inv.version + 1 }, { version: inv.version });
     expect(await sweepDormant(kit(), new Date())).toMatchObject({ suspended: 0, noticed: 0 });
   });
