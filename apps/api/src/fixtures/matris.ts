@@ -574,6 +574,11 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   await pt("Compare three generator vendors' maintenance contracts against the cost of an unplanned outage at a single tower site", { status: "open", priority: "medium", startDate: date(1), dueDate: date(21), assigneeId: felicity!.id, estimateHours: 8 });
   await pt("Ask the vendor how cold weather derates the batteries", { status: "backlog", priority: "none" });
   await pt("Old generator log scanned and filed", { status: "done", priority: "low", dueDate: date(-35), assigneeId: lennon!.id, completedAt: day(-35), archivedAt: day(-18), ago: -38 });
+  // Work moved in from TANK-1: it kept its id and its comment, and both projects' activity says where it went
+  const came = await pt("Count the spare door sensors at the depot", { status: "open", priority: "medium", dueDate: date(8), assigneeId: lennon!.id, ago: -12 });
+  await comment(pwr, came.id, lennon!, -3, "Fourteen on the shelf, two with cracked housings.");
+  await audit(day(-4), neon1.id, "item.moved", came.id, `TANK-1: moved "${came.title}" to PWR-1`);
+  await audit(day(-4), neon1.id, "item.moved", came.id, `PWR-1: moved "${came.title}" here from TANK-1`);
   await item(pwr, "request", "Add the two rooftop sites to the audit", { ago: -2, updatedBy: felicity!.id });
   await item(pwr, "request", "A one-page power status for the board", { ago: -6, updatedBy: jorgeus!.id, triage: triage("accepted", -5, { note: "Added as the battery health report's summary page." }) });
   for (const uid of new Set([neon1.id, pradeep.id])) {

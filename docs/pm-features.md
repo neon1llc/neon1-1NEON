@@ -10,3 +10,10 @@ One short paragraph per feature: what it does and what it took from where.
 ## Assigned to you, due soon
 
 Home's Needs you opens with the signed-in person's open work that is overdue or due within seven days, overdue first and then soonest, five rows with the project key, each opening the item in place, and a link to the rest in the project's Work view filtered to them. A daily email on business days, within the organization's sending hours, names what is overdue or due by the next business day, one a person, off under Work due in Notifications. The rule is one pure function in the domain (`assignedDueSoon`, `assignedForEmail`), read by the workspace route, the email pass, and the tests. Taken from Linear's My issues (own work, grouped by when, in the inbox), Asana's My tasks (overdue and upcoming sections), and Todoist's daily overdue digest (one email a day, only what is due).
+# Project management features: what each took from where
+
+One short paragraph per feature: the references it learned from and what it took in.
+
+## Move work to another project
+
+Jira's Move issue and Linear's change of team set the shape: the item keeps its identity and history, fields the new project doesn't have are dropped and named, and labels follow by name. Jira's Move also warns when sub-tasks or links won't make the trip; here the sub-items go along and the dropped relations are counted in both projects' activity. GitHub's issue transfer showed that comments and files belong to the item and must travel with it. Plane keeps cross-project work out of the move itself (no shared deliverables or parts), which is why those are cleared here. Items in 1NEON have no per-project number, so the line reads "moved from PRJ-1 to PRJ-2" by project key.

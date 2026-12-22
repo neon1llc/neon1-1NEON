@@ -1,7 +1,7 @@
 // apps/web/src/lib/work.test.ts - The planning fetchers ask the right paths and refuse a reply of the wrong shape.
 
 
-import type { Item } from "@1neon/domain";
+import type { Item, Project } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 
@@ -136,5 +136,19 @@ describe("archive and errors", () => {
   it("plans only work: not records, options, measures, or purchases", () => {
     expect([ "task", "request", "milestone" ].map(work.isWorkKind)).toEqual([true, true, true]);
     expect(["decision", "option", "metric", "purchase", "invoice"].map(work.isWorkKind)).toEqual([false, false, false, false, false]);
+  });
+});
+
+
+// A project as the list returns it
+const project = (id: string, over: Partial<Project> = {}) => ({ id, key: id.toUpperCase(), name: id, archived: false, ...over }) as Project;
+
+
+describe("the projects work can move to", () => {
+  it("are the organization's other open projects, and not archived, trashed, or ended ones", () => {
+    const all = [project("a"), project("b"), project("c", { archived: true }), project("d", { deletedAt: "2026-12-01T00:00:00.000Z" }), project("e", { ended: { at: "2026-12-01T00:00:00.000Z", by: "u", name: "n", note: "", reason: "notice" } })];
+    expect(work.targetsFor(all, "a").map((x) => x.id)).toEqual(["b"]);
+    expect(work.targetsFor(all, "z").map((x) => x.id)).toEqual(["a", "b"]);
+    expect(work.targetsFor(undefined, "a")).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { archiveProblem, isOpenWork, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
+import { archiveProblem, isOpenWork, isPlannable, isFinished, isRelatable, triageOf, type Deliverable, type Item, type Label, type Part, type Project, type Relation, type RelationInput, type RelationView, type Rollup, type SavedView, type ViewVisibility, type TriageState, type ViewFilter, type ViewGroup, type ViewSort } from "@1neon/domain";
 import { api } from "./api.ts";
 import { read } from "./reads.ts";
 
@@ -163,6 +163,12 @@ export function usePartWrites(tid: string, pid: string) {
   };
 }
 
+/** The projects work can move to from `pid`: open ones, not trashed, archived, or ended */
+export const targetsFor = (projects: readonly Project[] | undefined, pid: string) => (projects ?? []).filter((x) => x.id !== pid && !x.archived && !x.deletedAt && !x.ended);
+
+/** What a move answers: the item as it now stands, how many items moved, where, and what stayed behind */
+export interface MoveResult { item: Item; moved: number; to: { id: string; key: string; name: string }; left: { relations: number; labels: number } }
+
 /** Triage a request (canTriage), and put finished work away or bring it back (neon1 only) */
 export function useItemWrites(tid: string, pid: string) {
   const p = `${base(tid, pid)}/items`;
@@ -170,6 +176,7 @@ export function useItemWrites(tid: string, pid: string) {
     triage: useProjectWrite(tid, pid, ({ id, ...b }: { id: string; version: number; state: TriageState; until?: string; duplicateOf?: string; note?: string }) => api<Item>(`${p}/${id}/triage`, { method: "POST", body: b })),
     archive: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api<Item>(`${p}/${id}/archive`, { method: "POST", body: { version } })),
     unarchive: useProjectWrite(tid, pid, ({ id, version }: { id: string; version: number }) => api<Item>(`${p}/${id}/unarchive`, { method: "POST", body: { version } })),
+    move: useProjectWrite(tid, pid, ({ id, version, toProjectId }: { id: string; version: number; toProjectId: string }) => api<MoveResult>(`${p}/${id}/move`, { method: "POST", body: { version, toProjectId } })),
   };
 }
 
