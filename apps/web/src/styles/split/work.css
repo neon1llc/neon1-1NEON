@@ -541,6 +541,9 @@
 }
 @media (pointer: coarse) {
   .ct-hit > a::after { content: ""; position: absolute; inset: 0; }
+  /* The row is the press, so the ring goes on the row, inside its edge, where the row's clip can't cut it */
+  .ct-hit > a:focus-visible { outline: none; }
+  .ct-hit:has(> a:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
 }
 /* Results stack one per line, so on a touch screen each line is a whole 44px row and the row is the press */
 .ct-access.suspended { color: var(--amber); }
