@@ -19,11 +19,11 @@ import { Dialog, useToast } from "./ui.tsx";
 export const askToConfirm = () => dispatchEvent(new CustomEvent("1neon:confirm"));
 
 
-/** The dialog itself; the frame mounts it once */
-export function ConfirmDialog({ me }: { me: Me }) {
+/** The dialog itself; the frame mounts it on the first ask and passes that ask in as `first` */
+export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolean } }) {
   const qc = useQueryClient();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(first));
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   // A texted code: asked for, then typed (its own field, so it never mixes with the app's code)
@@ -32,7 +32,7 @@ export function ConfirmDialog({ me }: { me: Me }) {
   const [error, setError] = useState("");
   const [noPasskey, setNoPasskey] = useState(false);
   // Opened for an approval: an emailed code counts too
-  const [approving, setApproving] = useState(false);
+  const [approving, setApproving] = useState(Boolean(first?.approve));
   const [emailed, setEmailed] = useState<string | undefined>(undefined);
   // The API's "needs a confirmed session" answer opens it
   useEffect(() => {

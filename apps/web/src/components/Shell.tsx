@@ -30,18 +30,14 @@ import { paintTheme, setAccountTheme, watchTheme } from "../lib/themepaint.ts";
 import { isSentinel, isDarkLook, lookFor, normalizeLook, onLookChange, resolveTheme, saveLook, sharedThemeChoice, styleChoice } from "../lib/style.ts";
 import { PauseBar, PauseNotice, useStatus } from "./PauseBar.tsx";
 import { FileText as FileIcon, Folder as FolderIcon, Home as HomeIcon, Menu as MenuIcon, Moon, Search as SearchIcon, SlidersHorizontal, Sun, Users as UsersIcon } from "lucide-react";
-import { ConfirmDialog } from "./Confirm.tsx";
 import { HelpProvider, useHelp } from "./Help.tsx";
-import { Neo } from "./Neo.tsx";
 import { WriteProvider } from "./Write.tsx";
-import { PublicTalk } from "./PublicTalk.tsx";
 import { ReportBug } from "./BugReport.tsx";
 import { usePreviewedMenu } from "../lib/preview.ts";
 import { SuspendBar } from "./Suspend.tsx";
 import { useProspectEverywhere } from "../lib/useprospect.ts";
 import { useSearch } from "../lib/usesearch.ts";
 import { SignOutButton } from "./SignOutButton.tsx";
-import { SignUp } from "./SignUp.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
 import { Arr, Avatar, Icon, initials, Rings, useAsk } from "./ui.tsx";
 import { prefs } from "../lib/prefs.ts";
@@ -52,6 +48,24 @@ import { Wm } from "./Wordmark.tsx";
 
 // Search and its library load when first used
 const Palette = lazy(() => import("./Palette.tsx").then((m) => ({ default: m.Palette })));
+// Kept out of the first download: sign-up opens from the sign-in screen, the chat launchers draw once the
+// account has loaded, and "Confirm it's you" waits for the first time the API asks (ConfirmWhenAsked)
+const SignUp = lazy(() => import("./SignUp.tsx").then((m) => ({ default: m.SignUp })));
+const Neo = lazy(() => import("./Neo.tsx").then((m) => ({ default: m.Neo })));
+const PublicTalk = lazy(() => import("./PublicTalk.tsx").then((m) => ({ default: m.PublicTalk })));
+const ConfirmDialog = lazy(() => import("./Confirm.tsx").then((m) => ({ default: m.ConfirmDialog })));
+
+/** Mounts the confirm dialog on the first "1neon:confirm" ask and hands it that first ask, which fired before it was listening */
+function ConfirmWhenAsked({ me }: { me: Me }) {
+  const [first, setFirst] = useState<{ approve: boolean } | undefined>(undefined);
+  useEffect(() => {
+    if (first) return;
+    const ask = (e: Event) => setFirst({ approve: Boolean((e as CustomEvent<{ approve?: boolean }>).detail?.approve) });
+    addEventListener("1neon:confirm", ask);
+    return () => removeEventListener("1neon:confirm", ask);
+  }, [first]);
+  return first ? <Suspense fallback={null}><ConfirmDialog me={me} first={first} /></Suspense> : null;
+}
 
 
 // --- Session -----------------------------------------------------------------
@@ -308,6 +322,8 @@ function SignIn() {
   useEffect(() => {
     if (!SIGNUP_HERE) return;
     let live = true;
+    // The form's code comes down beside the answer, so it's here before anyone presses
+    void import("./SignUp.tsx");
     api<SignUpInfo>("/auth/signup").then((r) => {
       if (!live) return;
       setSignupInfo(r);
@@ -436,7 +452,7 @@ function SignIn() {
         )}
         {/* Step 1: the email */}
         {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
-          <SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} />
+          <Suspense fallback={null}><SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} /></Suspense>
         )}
         {!PICKER && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
           <form className="stack" name="signin" onSubmit={(e) => { e.preventDefault(); keepEmail(email.trim(), remember); void send({ op: "start", email: email.trim(), remember }); }}>
@@ -1178,11 +1194,11 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         <button type="button" className="menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open}><MenuIcon size={20} aria-hidden="true" /><span>Menu</span></button>
       </TabBar>
       {searched && <Suspense fallback={null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
-      <ConfirmDialog me={me} />
+      <ConfirmWhenAsked me={me} />
       {/* Neo for signed-in people, where a model is wired; elsewhere the public Neo stays */}
       {/* The signed-in Neo (two tabs, and plans it can run) where it's on; everywhere else the public Neo, with the chat as a second tab */}
-      {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={Boolean(me.trin) && !held} />}
-      {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} />}
+      {!IN_DEMO && newAccount !== undefined && signedPanel && newAccount === false && <Suspense fallback={null}><Neo open={neoOpen} setOpen={setNeoOpen} org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} neo={Boolean(me.neo)} trin={Boolean(me.trin) && !held} /></Suspense>}
+      {(IN_DEMO || (newAccount !== undefined && !(signedPanel && newAccount === false))) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
     </Shell>
   );
 }
