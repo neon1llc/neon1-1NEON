@@ -12,6 +12,7 @@ export class StepUpError extends Error {
   }
 }
 
+// Said when no saved passkey works here
 export const NO_PASSKEY = "No passkey works on this site yet. Add one on your profile, or use a code.";
 
 

@@ -1,6 +1,7 @@
 // apps/web/src/lib/style.ts - Matrix/sentinel preferences shared with neon1.tech, with an independent mode.
 
 
+// The four looks: two styles, each light and dark
 export type Look = "awake" | "plugged" | "providence" | "desert-of-the-real";
 export type Style = "matrix" | "sentinel";
 const KEY_STYLE = "neon1.style";

@@ -39,6 +39,7 @@ export const TOPICS = {
   other: "Something else",
 } as const;
 
+// A topic must be one of the keys above
 const TopicKey = z.enum(Object.keys(TOPICS) as [keyof typeof TOPICS, ...(keyof typeof TOPICS)[]]);
 
 // The contact form as the site posts it

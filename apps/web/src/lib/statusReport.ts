@@ -83,6 +83,7 @@ export interface StatusReport {
 export interface ReportRisk { title: string; rating: string; mitigation: string; dueDate?: string; owner?: string }
 
 
+// Kinds that aren't work, and the names a status report uses
 const WORK_EXCLUSIONS = new Set(["option", "metric", "purchase", "risk"]);
 const LAYER_NAMES: Record<string, string> = { needs: "Needs", execution: "Execute", observation: "Observe", next: "Normalize" };
 const HEALTH_NAMES: Record<string, string> = { on_track: "On track", at_risk: "At risk", off_track: "Off track", not_started: "Not assessed" };

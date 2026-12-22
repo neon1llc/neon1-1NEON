@@ -5,6 +5,7 @@
 // is rewritten to its path where it is drawn. site.test.ts fails the build on a new hardcoded production address.
 
 
+// neon1.tech's own address, with or without www
 const PRODUCTION = /^https?:\/\/(www\.)?neon1\.tech(?=[/?#]|$)/;
 
 

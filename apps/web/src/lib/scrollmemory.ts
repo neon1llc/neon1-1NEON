@@ -29,6 +29,7 @@ function load(): Record<string, number> {
   return spots;
 }
 
+// Remember an entry's spot, newest last
 function note(key: string, top: number) {
   const mem = load();
   // Newest last, so the oldest entries are the ones let go
@@ -36,6 +37,7 @@ function note(key: string, top: number) {
   mem[key] = top;
 }
 
+// Save the spots, dropping the oldest past KEEP
 function persist() {
   const mem = load();
   const keys = Object.keys(mem);

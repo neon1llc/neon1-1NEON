@@ -89,6 +89,7 @@ export const RATE_CENTS = 12_000;
 
 // --- 1. Harborline Outfitters: business systems integration --------------------------------------------------
 
+// How Harborline's hours were reached, line by line
 const H_ID: BasisLine[] = [
   { work: "Read access in all five systems, and the follow-up questions from discovery", hours: 2 },
   { work: "Item matching across the POS, the web store, and the warehouse's UPCs, with the gaps listed", hours: 6 },
