@@ -26,12 +26,12 @@ describe("prospectMay", () => {
     for (const [m, p] of [["POST", "/members/invite"], ["PATCH", "/members/u1"], ["POST", "/members/u1/resend"]]) expect(prospectMay(m!, p!), `${m} ${p}`).toBe(true);
   });
 
-  it("lets a free account record its own initials and acceptance", () => {
-    for (const p of ["/projects/p1/items/i1/approve-change", "/projects/p1/items/i1/accept", "/projects/p1/handover/accept"]) expect(prospectMay("POST", p)).toBe(true);
+  it("lets a free account record its own approvals, initials and acceptance", () => {
+    for (const p of ["/projects/p1/items/i1/approve", "/projects/p1/items/i1/agree", "/projects/p1/items/i1/approve-change", "/projects/p1/items/i1/accept", "/projects/p1/handover/accept"]) expect(prospectMay("POST", p)).toBe(true);
   });
 
   it("refuses everything else", () => {
-    for (const [m, p] of [["DELETE", "/members/u1"], ["POST", "/neon1/remove"], ["PUT", "/stages"], ["POST", "/agreement/sign"], ["POST", "/projects/p1/items/i1/approve"], ["POST", "/projects/p1/items/i1/agree"], ["POST", "/projects/p1/proposals"], ["POST", "/projects/p1/quote"], ["POST", "/projects/p1/invoices"], ["POST", "/projects/p1/invoices/v1/pay"], ["POST", "/projects/p1/items/i1/comments/c1"], ["PATCH", "/projects"]]) {
+    for (const [m, p] of [["DELETE", "/members/u1"], ["POST", "/neon1/remove"], ["PUT", "/stages"], ["POST", "/agreement/sign"], ["POST", "/projects/p1/proposals"], ["POST", "/projects/p1/quote"], ["POST", "/projects/p1/invoices"], ["POST", "/projects/p1/invoices/v1/pay"], ["POST", "/projects/p1/items/i1/comments/c1"], ["PATCH", "/projects"]]) {
       expect(prospectMay(m!, p!), `${m} ${p}`).toBe(false);
     }
   });
