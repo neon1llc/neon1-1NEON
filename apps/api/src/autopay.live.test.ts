@@ -142,9 +142,12 @@ describe.skipIf(!KEY.startsWith("rk_test_") && !KEY.startsWith("sk_test_"))("sav
     expect(pi).toMatchObject({ status: "succeeded", amount_received: 31_320, metadata: { autopay: "1", tenantId: s.acme.id } });
   });
 
-  it("frees the hold and charges afresh when approved extra hours put the total over it", async () => {
+  it("frees the hold and charges afresh when an extra hour the client initialed puts the total over it", async () => {
     const { path, step } = await quickFix(20_000);
     await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
+    // The extra hour is agreed in writing first: without it the larger total would wait the usual notice
+    const change = await call(OP, "POST", `${path}/items`, { kind: "change", title: "One more hour", fields: { cost: "$140", amount: 140 } });
+    expect((await call(s.raj.email, "POST", `${path}/items/${change.json.id}/approve-change`, { version: change.json.version, initials: "PR" })).status).toBe(200);
     const [draft] = await invoices(path);
     const hold = InvoiceFields.parse(draft!.fields).hold!;
     const lines = [...InvoiceFields.parse(draft!.fields).lines, { text: "Extra hour approved", qty: 1, unitCents: 14_000 }];
