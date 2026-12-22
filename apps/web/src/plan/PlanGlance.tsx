@@ -1,5 +1,5 @@
 // apps/web/src/plan/PlanGlance.tsx - One compact card on a project's Overview: the part running now and the open deliverable due
-// soonest, each with its progress, and a link into Plan. It shows nothing until something is planned.
+// soonest, each with its progress, and a link into Plan at its foot. It shows nothing until something is planned.
 
 
 import type { Project } from "@1neon/domain";
@@ -25,7 +25,7 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
   const due = next && dueWords(next.dueDate, today, isComplete(next.progress));
   return (
     <section className="card plan-glance" aria-labelledby="plan-g">
-      <h2 className="card-h" id="plan-g"><Link to={`${base}/plan`}>Plan</Link></h2>
+      <h2 className="card-h" id="plan-g">Plan</h2>
       <ul className="plan-g-list">
         {part && (
           <li className="plan-g-item">
@@ -42,6 +42,8 @@ export function PlanGlance({ project: p, base }: { project: Project; base: strin
           </li>
         )}
       </ul>
+      {/* The same way out as Due dates beside it: a plain heading, the link at the foot */}
+      <Link className="small tap-link" to={`${base}/plan`}>Full plan</Link>
     </section>
   );
 }

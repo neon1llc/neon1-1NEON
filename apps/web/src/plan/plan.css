@@ -60,7 +60,6 @@
 /* --- The Overview's glance: the running part and the deliverable due next --- */
 .plan-glance { margin-top: var(--sp-5); }
 /* The title is a link, so it takes a 24px target; the margins give the extra height back and the head keeps its size */
-.plan-glance .card-h a { display: inline-flex; align-items: center; min-height: var(--sp-5); margin-block: calc(-1 * var(--sp-1)); }
 .plan-g-list { list-style: none; margin: 0; padding: 0; }
 .plan-g-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border-bottom: 1px solid var(--line); }
 .plan-g-list li.plan-g-item { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); }
