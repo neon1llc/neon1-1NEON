@@ -13,10 +13,11 @@ on:
 permissions:
   contents: read
 
-# A newer push to a branch or pull request replaces its older checks; nothing here deploys
+# A newer push to a branch or pull request replaces its older checks, except on dev, where several people push
+# close together: a started run finishes, and the newest waiting commit runs next. Nothing here deploys
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/dev' }}
 
 jobs:
   # Full history, so a secret in any commit fails the run. The image is pinned by digest
