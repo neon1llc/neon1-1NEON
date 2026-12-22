@@ -41,9 +41,9 @@ export type { Lens };
 // A person's own lens for a project, remembered in this browser
 const mine = (pid: string) => `lens:${pid}`;
 
-/** The lens a project opens on: this person's last choice, else the project's, else its Overview */
+/** The lens a project opens on: this person's last choice, else the project's (a closed one opens on its Overview, where the handover is), else its Overview */
 export function lensFor(p: Project): Lens {
-  return (lensName(prefs.get(mine(p.id))) ?? lensName(p.lens) ?? { lens: p.workflow === "bench" ? "page" : "overview" }).lens;
+  return (lensName(prefs.get(mine(p.id))) ?? (p.stageId === "closed" ? undefined : lensName(p.lens)) ?? { lens: p.workflow === "bench" ? "page" : "overview" }).lens;
 }
 
 /** The Work layout an older choice asked for (a remembered or stored Board or Timeline lens), if any */
