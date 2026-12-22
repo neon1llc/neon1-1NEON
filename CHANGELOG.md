@@ -58,6 +58,7 @@
 - Trin answers in the interactive demo, as in the walkthrough. The demo's backup project has an open risk and a change waiting on approval.
 - The demo's Harborline has a handed-over project in care, with its closeout record and this month's care hours, and a Workbench project whose page turns call notes into to-dos.
 - Workflows: Core (one lane per NEON phase), Established (the nine lanes so far), and Full (seventeen) come with 1NEON, read-only. Duplicate one in Settings to make your own lanes under the four phases. Choose a default, a workflow per project type, or one for a single project. Lanes an organization had already changed are kept as a workflow of its own.
+- Quick list, a fourth built-in workflow for small jobs and checklists: one open lane and Done. Its path shows only To do and Done, and page help lists it.
 - Blueprints: what a project of each type starts with in each workflow: what each lane asks, its starter questions, measures, checks, and handover steps, who is on it and in what role, and a default target date. 1NEON's 24 can be read and duplicated; a copy stays unlinked until it is linked to a workflow of your own and a project type.
 - Boards have a Phases / Lanes switch: every project under its NEON phase, or each workflow's own lanes. All clients always shows neon1's own lanes, whatever a client's are.
 - Project types follow neon1's seven services, plus Blank: Cloud, DevOps, and AI replaces Cloud migration and AI assistant, and General tech support replaces Personal or home tech. Earlier projects keep their type.
@@ -261,6 +262,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- A test organization's clock, moved forward, marks it active at the new time and skips the days before it; a quiet move places it on its calendar without running passes.
 - Someone with an approval limit can no longer approve a change or purchase whose dollar amount they set themselves; the API records who set each amount and leaves those to the decision maker.
 - Once a client admin removes neon1's access, inviting neon1's address no longer brings it back; only Restore, with its fresh confirmation, does.
 - An archived project shows no next step, and nothing on its Overview can be changed until it's unarchived.
