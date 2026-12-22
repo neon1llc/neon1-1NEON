@@ -358,7 +358,7 @@ export function itemRoutes(app: App, k: Kit) {
     const p = await project(c);
     const input = await body(c, IssueInput);
     const u = who(c).user;
-    const r = await issueProposal(repo, c.get("tenant"), p, { id: actorId(c), name: u.name }, input.note);
+    const r = await issueProposal(repo, c.get("tenant"), p, { id: actorId(c), name: u.name }, input.note, nowFor(c));
     if (r.error) fail(409, "no_options", "Share at least one option before issuing the proposal.");
     const issued = r.issued;
     return c.json(issued, 201);
