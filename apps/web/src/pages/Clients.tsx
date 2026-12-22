@@ -9,8 +9,8 @@
 
 import { ACCESS_LABEL, FOUND_VIA, KIND_LABEL, cleanTags, type AccessState, type ClientHit, type ClientKind, type ClientRow, type FoundVia, type Recommission, type Suspension } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { FilterBar } from "../components/FilterBar.tsx";
 import { ArchivedList, EndDialog } from "../components/Archive.tsx";
 import { RowMenu, type RowAction } from "../components/RowMenu.tsx";
@@ -223,6 +223,14 @@ export function Clients() {
     .filter((r) => !access || r.access === access)
     .filter((r) => !tag || r.tags.includes(tag))
     .filter((r) => !hits || hits[r.id]);
+  // A link from a notice ends in "#org-<id>": once the rows are in, bring that one into view
+  const spot = useLocation().hash.slice(1);
+  const landed = useRef("");
+  useEffect(() => {
+    if (!spot || landed.current === spot || !rows.some((r) => `org-${r.id}` === spot)) return;
+    landed.current = spot;
+    document.getElementById(spot)?.scrollIntoView({ block: "center" });
+  });
   const shown = new Set(rows.map((r) => r.id));
   const chosen = [...picked].filter((id) => shown.has(id));
   const allShown = rows.length > 0 && rows.every((r) => picked.has(r.id));
@@ -388,7 +396,7 @@ export function Clients() {
             const p = freeBy.get(r.id);
             const expanded = open.has(r.id);
             return (
-              <div key={r.id} className={`ctr${picked.has(r.id) ? " picked" : ""}`} role="row">
+              <div key={r.id} id={`org-${r.id}`} className={`ctr${picked.has(r.id) ? " picked" : ""}`} role="row">
                 <span role="cell" className="ct-pick"><label><input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.has(r.id)} onChange={(e) => pick(r.id, e.target.checked)} /></label></span>
                 <span role="cell" className="ct-org">
                   <span className="ct-name">

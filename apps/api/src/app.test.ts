@@ -2,7 +2,7 @@
 // levels, and conflict handling.
 
 
-import { eventLinks } from "./lib/links.ts";
+import { eventLinks, linkUrl } from "./lib/links.ts";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { CustomMessageTriggerEvent } from "aws-lambda";
 import { createApp } from "./app.ts";
@@ -655,6 +655,15 @@ describe("notifications", () => {
     expect(of("task.created")).toEqual({ project: "FLOW-1", layer: "execution", item: item.id });
     expect(of("comment.created")).toEqual({ project: "FLOW-1", layer: "execution", item: item.id });
     expect(of("project.moved")).toEqual({ project: "FLOW-1" });
+  });
+
+  it("opens a free account's events on the Clients page at its row, for neon1 only", async () => {
+    const repoStub = { listProjects: async () => [], getItem: async () => undefined, getCalEvent: async () => undefined } as never;
+    const ev = { action: "prospect.signedup", summary: "signed up", target: "t9" } as never;
+    const [op] = await eventLinks(repoStub, "t", [ev], true);
+    expect(op).toEqual({ page: "prospects", anchor: "org-t9" });
+    expect(linkUrl("https://x/1NEON/o/kim", op)).toBe("https://x/1NEON/all/clients?kind=free#org-t9");
+    expect(await eventLinks(repoStub, "t", [ev], false)).toEqual([{ page: "workspace" }]);
   });
 
   it("opens an issued proposal at its revision, and a deleted item at its tab", async () => {

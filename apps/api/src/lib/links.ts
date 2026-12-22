@@ -38,7 +38,7 @@ export async function eventLinks(repo: Pick<Repo, "listProjects" | "getItem" | "
     if (kind === "member") return { page: "people", anchor: `member-${e.target}` };
     if (kind === "org") return e.action === "org.stages" ? { page: "settings", anchor: "stages" } : e.action === "org.profile" ? { page: "settings", anchor: "where" } : { page: "workspace" };
     if (kind === "agreement") return { page: "agreement", ...(verb === "choices" ? { anchor: "choices" } : {}) };
-    // A free account's own story: neon1 reads it on the Prospects page, its people on Home
+    // A free account's own story: neon1 reads it on the Clients page, its people on Home
     if (kind === "prospect") return operator && verb !== "promoted" ? { page: "prospects", anchor: `org-${e.target}` } : { page: "workspace" };
     // An assessment or call request sits in Home's Next step card; neon1, who has no such card, reads it in the activity
     if (kind === "request") return { page: "workspace", anchor: operator ? "activity" : "next-step" };
@@ -76,8 +76,8 @@ export async function eventLinks(repo: Pick<Repo, "listProjects" | "getItem" | "
 export function linkUrl(home: string, link: NoteLink | undefined): string | undefined {
   if (!link) return undefined;
   const hash = link.anchor ? `#${link.anchor}` : "";
-  // Prospects is neon1's own page, outside any organization
-  if (link.page === "prospects") return `${home.replace(/\/o\/[^/]*$/, "")}/prospects${hash}`;
+  // Free accounts are listed on neon1's Clients page, outside any organization
+  if (link.page === "prospects") return `${home.replace(/\/o\/[^/]*$/, "")}/all/clients?kind=free${hash}`;
   if (link.page) return `${home}/${link.page}${link.day ? `?day=${link.day}` : ""}${hash}`;
   if (!link.project) return undefined;
   if (link.proposal) return `${home}/projects/${link.project}/proposal?r=${link.proposal}`;

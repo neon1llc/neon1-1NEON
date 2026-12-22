@@ -31,7 +31,7 @@ type Note = AuditEvent & { group: string; level: Level; unread: boolean; link?: 
 export function hrefOf(slug: string, link: NoteLink | undefined) {
   if (!link) return undefined;
   const hash = link.anchor ? `#${link.anchor}` : "";
-  if (link.page === "prospects") return `/prospects${hash}`;
+  if (link.page === "prospects") return `/all/clients?kind=free${hash}`;
   if (link.page) return `/o/${slug}/${link.page}${link.day ? `?day=${link.day}` : ""}${hash}`;
   if (!link.project) return undefined;
   if (link.proposal) return `/o/${slug}/projects/${link.project}/proposal?r=${link.proposal}`;
