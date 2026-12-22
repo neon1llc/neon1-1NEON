@@ -23,7 +23,8 @@ import { sweepRequests } from "./routes/requests.ts";
 // The clock's row, beside the organization's own
 const clockKey = (tid: string) => ({ PK: `T#${tid}`, SK: "CLOCK#" });
 // Far enough for any scenario (a year and a bit), near enough that a typo can't run an organization off the calendar
-const MAX_OFFSET_MS = 400 * 86_400_000;
+// Three years: long enough for a scenario that runs from sign-up through a renewal and a second year
+const MAX_OFFSET_MS = 1100 * 86_400_000;
 const UNIT_MS = { m: 60_000, h: 3_600_000, d: 86_400_000 } as const;
 
 /** "90m", "6h", "3d" in milliseconds */
@@ -96,12 +97,22 @@ export function clockRoutes(app: App, k: Kit) {
     const b = await body(c, z.object({ advance: z.string().max(8) }));
     const step = parseAdvance(b.advance);
     if (!step) fail(400, "invalid", "advance: a whole number of m, h, or d, like 3d.");
-    const offsetMs = (await clockOffset(k, t.id)) + step;
-    if (offsetMs > MAX_OFFSET_MS) fail(400, "invalid", "That would run this clock more than 400 days ahead.");
+    const was = await clockOffset(k, t.id);
+    const offsetMs = was + step;
+    if (offsetMs > MAX_OFFSET_MS) fail(400, "invalid", "That would run this clock more than 1,100 days ahead.");
     await k.repo.table.write([{ put: { ...clockKey(t.id), offsetMs, by: who(c).user.id, at: new Date().toISOString() }, guard: { always: true } }]);
-    const at = new Date(Date.now() + offsetMs);
+    const base = Date.now();
+    // The passes run once for each day the clock crosses, then at the new time, as the daily schedule would have:
+    // a reminder that leads to a suspension a week later needs the days between (a week at a time past 120 days)
+    const days = Math.floor(step / 86_400_000);
+    const stride = days > 120 ? 7 : 1;
+    let ran: Awaited<ReturnType<typeof runPasses>> | undefined;
+    for (let n = stride; n <= days; n += stride) {
+      ran = await runPasses(k, (await k.repo.getTenant(t.id)) ?? t, new Date(base + was + n * 86_400_000));
+    }
+    const at = new Date(base + offsetMs);
     // Read again: the passes act on the organization as it is now
-    const fresh = (await k.repo.getTenant(t.id)) ?? t;
-    return c.json({ offsetMs, now: at.toISOString(), ran: await runPasses(k, fresh, at) });
+    ran = await runPasses(k, (await k.repo.getTenant(t.id)) ?? t, at);
+    return c.json({ offsetMs, now: at.toISOString(), ran, days });
   });
 }

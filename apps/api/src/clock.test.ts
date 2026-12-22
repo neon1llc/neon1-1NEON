@@ -70,9 +70,9 @@ describe("test clock", () => {
     expect((await build({ operator: false, access: "admin" }).call("GET")).status).toBe(200);
   });
 
-  it("won't run more than 400 days ahead", async () => {
+  it("won't run more than 1,100 days ahead", async () => {
     const { call } = build({});
-    expect((await call("POST", { advance: "401d" })).status).toBe(400);
+    expect((await call("POST", { advance: "1101d" })).status).toBe(400);
   });
 
   it("runs a machine session's requests in a test organization on its clock, and nobody else's", async () => {
