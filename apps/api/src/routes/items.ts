@@ -46,6 +46,12 @@ export function itemRoutes(app: App, k: Kit) {
 
   /** Logged hours change only in neon1's hands, and only until an issued invoice bills them */
   /** Role and kind rules for changing or removing an item: one table, shared with the controls (itemRefusal) */
+  /** Record who gave a change or purchase its dollar amount, or forget it once the amount is cleared */
+  function stampAmount(next: Item, amount: number | undefined, by: string) {
+    if (amount === undefined) delete next.fields.amountBy;
+    else next.fields.amountBy = by;
+  }
+
   function refuse(c: Context<Env>, item: Item, change: "edit" | "delete") {
     const r = itemRefusal(item, who(c).actor.operator, change);
     if (r) fail(r.status, r.code, r.message);
@@ -74,7 +80,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.kind === "proposal") fail(400, "invalid", "Proposal revisions are made by issuing the proposal.");
     if (input.kind === "invoice" || input.kind === "payment") fail(400, "invalid", "Invoices and payments are made through Billing.");
     // Agreements and acceptances are recorded by their own routes, by the people allowed to give them
-    if (input.kind === "purchase" || input.kind === "handoff" || input.kind === "change") { delete input.fields.agreed; delete input.fields.accepted; }
+    if (input.kind === "purchase" || input.kind === "handoff" || input.kind === "change") { delete input.fields.agreed; delete input.fields.accepted; delete input.fields.amountBy; }
     // Options are neon1's proposals: neon1 writes, shares, and withdraws them; the client approves one
     if (input.kind === "option" && !who(c).actor.operator) fail(403, "neon1_only", "Options are proposed by neon1. Add a request instead, and they'll come back as options.");
     // Hours are neon1's own record of its work; which invoice bills them is set only by issuing one
@@ -91,6 +97,8 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.status !== undefined && !settableStatus(input.kind, input.status)) fail(400, "invalid_status", `"${input.status}" isn't a status for this kind of item.`);
     if (input.assigneeId) await activeMembers(p.tenantId, [input.assigneeId]);
     const fields = validateFields(input.kind, input.fields);
+    // Whoever gives a change or purchase its dollar amount is recorded, so it can't rest on their own limit
+    if ((input.kind === "change" || input.kind === "purchase") && fields.amount !== undefined) fields.amountBy = actorId(c);
     // Priority, dates, labels, a parent, a deliverable, a part, and hours (neon1's alone) must hold together
     await checkPlan(k, c, p, input.kind, input, input);
     // A create with a requestId has an item id derived from it (person, project, request), so a repeat
@@ -156,7 +164,7 @@ export function itemRoutes(app: App, k: Kit) {
     const input = await body(c, UpdateItemInput);
     if (item.kind === "time" && input.fields) delete input.fields.invoiceId;
     // Agreements and acceptances only come from their routes; an edit keeps whatever was recorded
-    if (input.fields) { delete input.fields.agreed; delete input.fields.accepted; }
+    if (input.fields) { delete input.fields.agreed; delete input.fields.accepted; delete input.fields.amountBy; }
     // An approved option is part of a decision's record: its terms and status don't change. A revised
     // proposal is a new option, approved on its own
     if (item.status === "approved" && (input.title !== undefined || input.body !== undefined || input.fields !== undefined)) fail(400, "immutable", "This option is approved. Propose a new option to change its terms.");
@@ -197,6 +205,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (item.kind === "purchase") {
       const was = PurchaseFields.parse(item.fields), will = PurchaseFields.parse(next.fields);
       if (was.buyer !== will.buyer || was.amount !== will.amount || was.estimate !== will.estimate) delete next.fields.agreed;
+      if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
       // neon1 buys only with the client's initials on record (paid back at cost, with the receipt)
       if (will.buyer === "neon1" && !next.fields.agreed && (next.status === "bought" || next.status === "done") && item.status !== next.status) fail(409, "needs_agreement", "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.");
     }
@@ -205,6 +214,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (item.kind === "change") {
       const was = ChangeFields.parse(item.fields), will = ChangeFields.parse(next.fields);
       if (was.time !== will.time || was.cost !== will.cost || was.amount !== will.amount) delete next.fields.agreed;
+      if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
       if (changeNeedsApproval(next.fields) && next.status === "done" && item.status !== "done") fail(409, "needs_agreement", "This change affects the agreed time or cost, so it waits for the decision maker's initials.");
     }
     // Completion is its own event: an edit to wording, assignee, or fields never moves it
@@ -447,6 +457,9 @@ export function itemRoutes(app: App, k: Kit) {
     const resting = !canApprove(actor, c.get("access"), p.people, own).ok;
     const holder = p.people.find((x) => x.userId === actor.userId);
     const limit = resting && holder?.approveUpTo ? { upTo: holder.approveUpTo, setBy: holder.limitBy ?? "the decision maker" } : undefined;
+    // A limit covers an amount someone else gave the item: whoever set it (or, for an amount from before that was
+    // recorded, last edited the item) can't approve it under their own limit
+    if (resting && (it.fields.amountBy ?? it.updatedBy) === actor.userId) fail(403, "own_amount", "You set this dollar amount, so it can't rest on your own approval limit. The decision maker approves it.");
     return { p, it, u: who(c).user, ts: now(), by: actorId(c), limit };
   }
 

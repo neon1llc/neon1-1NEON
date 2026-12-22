@@ -784,6 +784,8 @@ export const PurchaseFields = z.object({
   actual: z.string().max(80).default(""),
   // The estimate in whole dollars, so a limit can be checked against it. Unset: only the decision maker agrees
   amount: z.number().int().min(1).max(10_000_000).optional(),
+  // Who last set `amount`, stamped by the API: an approval never rests on a limit when the approver set the amount
+  amountBy: id.optional(),
   vendor: z.string().max(120).default(""),
   why: z.string().max(300).default(""),
   example: z.string().max(300).default(""),
@@ -825,6 +827,8 @@ export const ChangeFields = z.object({
   cost: z.string().trim().max(120).default(""),
   // The added cost in whole dollars, so a limit can be checked against it. Unset: only the decision maker initials
   amount: z.number().int().min(1).max(10_000_000).optional(),
+  // Who last set `amount`, stamped by the API: an approval never rests on a limit when the approver set the amount
+  amountBy: id.optional(),
   agreed: Agreement.optional(),
 });
 export type ChangeFields = z.infer<typeof ChangeFields>;

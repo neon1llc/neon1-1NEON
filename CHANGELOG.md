@@ -256,6 +256,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- Someone with an approval limit can no longer approve a change or purchase whose dollar amount they set themselves; the API records who set each amount and leaves those to the decision maker.
 - An archived project shows no next step, and nothing on its Overview can be changed until it's unarchived.
 - Work left open on a closed or ended project no longer counts as overdue on Home, the calendar, or Coming up.
 - An ended project shows when it ended, with no health, next step, or active phase.

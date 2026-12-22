@@ -87,6 +87,23 @@ describe("approve up to a dollar limit", () => {
     expect(audit.some((t) => /took away/.test(t))).toBe(true);
   });
 
+  it("never rests on the approver's own dollar amount, whether they lowered it or wrote it", async () => {
+    await give(5000);
+    // neon1 adds a $30,000 change; Tomas, an editor with a $5,000 limit, rewrites its dollar amount to fit
+    const big = await change({ cost: "$30,000", amount: 30000 });
+    const lowered = await call(EDITOR, "PATCH", `${base}/${big.json.id}`, { version: big.json.version, fields: { amount: 3000 } });
+    expect(lowered.status).toBe(200);
+    const r = await call(EDITOR, "POST", `${base}/${big.json.id}/approve-change`, { version: lowered.json.version, initials: "TG" });
+    expect(r.status).toBe(403);
+    expect(r.json.error).toBe("own_amount");
+    // A stamp sent by the browser is ignored: the API records who set the amount
+    const own = await call(EDITOR, "POST", base, { kind: "change", title: "Extra site", fields: { cost: "$40,000", amount: 100, amountBy: s.raj.id } });
+    expect(own.json.fields.amountBy).toBe(s.dana.id);
+    expect((await call(EDITOR, "POST", `${base}/${own.json.id}/approve-change`, { version: own.json.version, initials: "TG" })).json.error).toBe("own_amount");
+    // The decision maker still approves either
+    expect((await call(s.raj.email, "POST", `${base}/${own.json.id}/approve-change`, { version: own.json.version, initials: "PR" })).status).toBe(200);
+  });
+
   it("holds a limit only where a role can carry one", async () => {
     const p = (await call(s.raj.email, "GET", project)).json.project;
     const people = [{ userId: s.dana.id, role: "observer", approveUpTo: 1000 }];
