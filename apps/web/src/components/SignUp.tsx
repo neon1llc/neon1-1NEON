@@ -230,10 +230,10 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
       <div className="hp" aria-hidden="true">
         <input name="website" type="text" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore value={website} onChange={(e) => setWebsite(e.target.value)} />
       </div>
-      {/* The portal's terms, opened in a new tab so what's typed here stays */}
+      {/* The portal's terms and privacy policy, opened in a new tab so what's typed here stays; the terms ask for 18 or older */}
       <label className="remember agree su-terms">
         <input id="su-terms" type="checkbox" required checked={terms} onChange={(e) => edit("terms", setTerms)(e.target.checked)} {...invalid("terms", problem("terms"))} />
-        <span>I agree to the <Link to="/terms" target="_blank" rel="noopener">terms of use</Link></span>
+        <span>I'm 18 or older and agree to the <Link to="/terms" target="_blank" rel="noopener">terms of use</Link> and <Link to="/privacy" target="_blank" rel="noopener">privacy policy</Link></span>
       </label>
       {problem("terms") && <p className="fine field-error full" id="su-terms-error" role="status">{problem("terms")}</p>}
       {/* Turnstile draws here only if Cloudflare needs the person to do something */}
