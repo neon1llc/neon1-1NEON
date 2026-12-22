@@ -245,7 +245,6 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
-- Pay on an invoice opens Stripe's checkout again. Stripe stopped accepting the old way of naming payment methods (API 2026-09-30), so Pay failed with an error. A retry after a failed attempt no longer reuses that attempt's request key, so it can't be refused for an hour.
 - A long email address in a client's people on Clients, or in the agreement's signed notice and edition history, wraps on a phone instead of running past the edge.
 - When a decision maker is deactivated, their projects no longer name them, and the project's activity says so.
 - An invoice bills exactly the hours in its draft, and voiding it frees them for the next one.
@@ -335,6 +334,11 @@
 - Home's cards keep their padding below the last line, and "Not now" on the business question can be undone from View.
 - Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
 - neon1's own person, added to an organization automatically, shows a name instead of "No name yet".
+
+## v0.29.1 - 2026-12-21
+
+### Fixed
+- Pay on an invoice opens Stripe's checkout again. Stripe stopped accepting the old way of naming payment methods (API 2026-09-30), so Pay failed with an error. A retry after a failed attempt no longer reuses that attempt's request key, so it can't be refused for an hour.
 
 ## v0.29.0 - 2026-11-25
 
