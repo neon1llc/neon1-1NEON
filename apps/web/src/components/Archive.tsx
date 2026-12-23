@@ -7,7 +7,7 @@ import { ARCHIVE_DEFAULT_DAYS, archiveMaxDays, keepText, type ArchiveSummary, ty
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ago, dateLabel, Dialog, useAsk, useToast } from "./ui.tsx";
-import { api } from "../lib/api.ts";
+import { api, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { Problem } from "./Reads.tsx";
@@ -134,6 +134,8 @@ export function ArchivedList({ test = false }: { test?: boolean }) {
   const q = useQuery({ queryKey: ["archives"], queryFn: () => read<{ archives: ArchiveSummary[] }>("/archives", { archives: "array" }) });
   const rows = shownArchives(q.data?.archives ?? [], test);
   // A failed load must not read as nothing archived: this card is the way back for a deleted or reset organization
+  // Needs the confirmed session: say so and offer the check, not "Not available"
+  if (q.isError && !q.data && q.error instanceof HttpError && q.error.body?.error === "strong_auth_required") return <section className="card clients-asks" aria-label="Archived"><h2 className="card-h">Archived</h2><p className="muted">Confirm it's you to see archived organizations.</p><button type="button" className="btn btn-ghost" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Confirm it's you</button> <button type="button" className="btn btn-ghost" onClick={() => void q.refetch()}>Try again</button></section>;
   if (q.isError && !q.data) return <section className="card clients-asks" aria-label="Archived"><h2 className="card-h">Archived</h2><Problem error={q.error} reads={[q]} compact /></section>;
   if (!rows.length) return null;
   const restore = async (a: ArchiveSummary) => {
