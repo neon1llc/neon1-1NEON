@@ -48,6 +48,7 @@ const ACTION = {
   choose: { label: "Compare options", icon: CircleCheck },
   approve: { label: "Review and approve", icon: PenLine },
   accept: { label: "Review and accept", icon: PenLine },
+  review: { label: "Review it", icon: CircleCheck },
   upload: { label: "Upload file", icon: FileUp },
   do: { label: "Open", icon: ListTodo },
 } as const;
@@ -327,6 +328,7 @@ export function WorkspacePage() {
         : w.action === "pay" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
         : w.action === "issue" ? `${base}/projects/${w.projectKey}/execute#billing`
         : w.action === "accept" ? `${base}/projects/${w.projectKey}/normalize`
+        : w.action === "review" ? `${base}/projects/${w.projectKey}/execute#contract`
         : w.action === "approve" ? `${base}/projects/${w.projectKey}/${layerSlug(layer)}#${w.kind === "change" ? "changes" : "purchases"}`
         : `${base}/projects/${w.projectKey}/${layerSlug(layer)}#item-${w.itemId}`;
       const title = w.action === "choose" ? (w.count === 1 ? "Review 1 option" : `Choose one of ${w.count} options`) : w.title;

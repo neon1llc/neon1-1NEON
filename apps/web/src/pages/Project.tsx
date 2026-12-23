@@ -2,7 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -367,6 +367,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   const unissued = !approved && proposed.length > 0 && (!cur || changedSince(cur.p, items).any);
   // Money first once anything is billed: the client's open invoices, neon1's drafts to check and issue
   const today = todayIn(org.timeZone);
+  const reviewBy = p.handover && !handover.length && !p.ended ? contractStates(p, items, today, org.timeZone).reviewDue : undefined;
   // (an invoice a bank payment already covers, or a disputed amount, asks for nothing until it's settled)
   const owed = items.filter((i) => i.kind === "invoice" && undisputedOn(i, items) > 0);
   const drafts = items.filter((i) => i.kind === "invoice" && i.status === "draft");
@@ -453,6 +454,10 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (me.operator && canWrite && !approved && options.length && !proposed.length && at <= decideAt) {
     text = <>Share an option with the client so they can approve it.</>;
     action = { to: `${base}/needs#options`, label: "Open options" };
+  } else if (!me.operator && reviewBy && today <= reviewBy) {
+    // Handed over with no steps to sign for: the review it asks for is the client's next step, until its date
+    text = <>neon1 handed the work over on {dateLabel(p.handover!.at)}. Check it by <b>{dateLabel(reviewBy)}</b>, and write in Updates if anything doesn't match.</>;
+    action = { to: `${base}/execute#contract`, label: "See what was handed over" };
   } else if (stage?.exit && !drives && !me.operator) {
     // A client reads what neon1 is doing, in their words; a free account's outline waits on their own request
     text = prospect ? <>This is your outline. Add what you can, then request an assessment from Home.</>

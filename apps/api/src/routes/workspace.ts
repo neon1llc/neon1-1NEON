@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, assignedDueSoon, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, contractStates, assignedDueSoon, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -143,7 +143,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // Needs you: an invoice to pay (for neon1, a draft to check and issue), a choice between options
     // you may approve, a finished handover to accept, files the client is asked for, and your open
     // work. A project's proposed options are one decision, so they wait as one entry
-    const waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[] = [];
+    const waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "review" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[] = [];
     const today = todayIn(t.timeZone, new Date(now()));
     // The caller's own work that is late or due within a week, across projects, with the keys of the projects it is on
     const mine: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[] = [];
@@ -169,6 +169,9 @@ export function workspaceRoutes(app: App, k: Kit) {
       const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
       const unsigned = steps.filter((i) => !i.fields.accepted);
       if (mayDecide && !actor.operator && steps.length && unsigned.length && steps.every((i) => i.status === "done")) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: unsigned[0]!.id, title: "Accept the handover", kind: "handoff", action: "accept", count: unsigned.length });
+      // Work handed over with no steps to sign for still asks for its review, until the review's date passes or the project closes
+      const reviewBy = p.handover && !steps.length && !p.ended && !isClosed(stagesFor(t, p), p.stageId) ? contractStates(p, items, today, t.timeZone).reviewDue : undefined;
+      if (mayDecide && !actor.operator && reviewBy && today <= reviewBy) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `review-${p.id}`, title: "Review the handed-over work", kind: "handoff", action: "review", dueDate: reviewBy });
       const options = decider ? items.filter((i) => i.kind === "option" && i.status === "proposed").sort((a, b) => a.title.localeCompare(b.title)) : [];
       if (options.length) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: options[0]!.id, title: "Choose an option", kind: "option", action: "choose", count: options.length });
       // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
@@ -185,7 +188,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     }
     // Money first, then choices, a handover to accept, files to send, and work; within each, the earliest due date first and
     // undated last, so the preview shows what's most pressing
-    const order = { pay: 0, issue: 0, choose: 1, approve: 1, accept: 2, upload: 3, do: 4 };
+    const order = { pay: 0, issue: 0, choose: 1, approve: 1, accept: 2, review: 2, upload: 3, do: 4 };
     waiting.sort((a, b) => order[a.action] - order[b.action] || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.title.localeCompare(b.title));
     mine.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
     // Home shows a preview of ten; ?waiting=all (the View all list) returns up to WAITING_ALL. The total

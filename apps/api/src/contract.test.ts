@@ -81,6 +81,19 @@ describe("handover, review, and acceptance", () => {
     expect(contractStates(p, items, "2099-01-01")).toMatchObject({ acceptance: "pending", reviewLate: true });
   });
 
+  it("asks the client on Home to review a handover that has no steps to sign for", async () => {
+    const { path } = await approvedWithDeposit();
+    const asks = async (as: string) => ((await call(as, "GET", `/t/${s.acme.id}/workspace`)).json.waiting as { action: string; title: string; dueDate?: string }[]).filter((w) => w.action === "review");
+    expect(await asks(s.raj.email)).toHaveLength(0);
+    // No steps: nothing to accept, so the review is the only thing the handover asks for
+    const { items, p } = await flow();
+    for (const i of items.filter((x) => x.kind === "handoff")) await repo.table.write([repo.itemOp({ ...i, status: "cancelled", version: i.version + 1 }, { version: i.version })]);
+    await call(OP, "POST", `${path}/handover`, { version: p.version, note: "The portal, its runbook, and admin access" });
+    const due = (await call(s.raj.email, "GET", `${path}/contract`)).json.reviewDue;
+    expect(await asks(s.raj.email)).toEqual([expect.objectContaining({ title: "Review the handed-over work", dueDate: due })]);
+    expect(await asks(OP)).toHaveLength(0);
+  });
+
   it("issues the final invoice while the review is still open", async () => {
     const { path } = await approvedWithDeposit();
     await call(OP, "POST", `${path}/handover`, { version: (await flow()).p.version, note: "Delivered with docs and access" });
