@@ -116,7 +116,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | DELETE | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | version, confirm | project.trashed |
 | GET | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | - | project.opened_sensitive, project.updated, project.limit_changed, project.decider_changed |
-| PATCH | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | none detected | project.updated, project.limit_changed, project.decider_changed, project.grown |
+| PATCH | `/t/:tid/projects/:pid` | Signed-in tenant member (route permission applies) | none detected | project.updated, project.limit_changed, project.decider_changed |
 | GET | `/t/:tid/projects/:pid/contract` | Signed-in tenant member (route permission applies) | - | none detected |
 | GET | `/t/:tid/projects/:pid/deliverables` | Signed-in tenant member (route permission applies) | - | deliverable.created, deliverable.updated, deliverable.deleted, part.created |
 | POST | `/t/:tid/projects/:pid/deliverables` | Signed-in tenant member (route permission applies) | none detected | deliverable.created, deliverable.updated, deliverable.deleted, part.created, part.updated |
