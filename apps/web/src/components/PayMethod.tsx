@@ -120,7 +120,7 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
         {lead && <p>{lead}</p>}
       </header>
       {method ? (
-        <p className="pay-method-saved"><strong>{method.label}</strong>{method.expMonth && method.expYear ? <span className="muted"> · expires {String(method.expMonth).padStart(2, "0")}/{String(method.expYear).slice(-2)}</span> : null}<br /><span className="small muted">Saved by {method.name}, {dateLabel(method.at.slice(0, 10))}</span></p>
+        <p className="pay-method-saved"><strong>{method.label}</strong>{method.expMonth && method.expYear ? <span className="muted"> · expires {String(method.expMonth).padStart(2, "0")}/{String(method.expYear).slice(-2)}</span> : null}<br /><span className="small muted">Saved by {method.name}, {dateLabel(method.at)}</span></p>
       ) : (
         <p className="small muted">{admin ? "None saved." : `None saved. An admin of ${org.name} saves one.`}</p>
       )}

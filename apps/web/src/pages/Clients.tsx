@@ -414,16 +414,16 @@ export function Clients() {
                 <span role="cell"><Alerts a={r.alerts} /></span>
                 <span role="cell" className={`small ct-access ${r.access}`}>{ACCESS_LABEL[r.access]}{r.accessUntil && <span className="muted"> until {dateLabel(r.accessUntil.slice(0, 10))}</span>}</span>
                 <span role="cell" className="small">{r.people.length}<span className="on-phone"> {r.people.length === 1 ? "person" : "people"}</span></span>
-                <span role="cell" className="small" title={dateLabel(r.createdAt.slice(0, 10))}>{age(r.createdAt)}</span>
+                <span role="cell" className="small" title={dateLabel(r.createdAt)}>{age(r.createdAt)}</span>
                 <span role="cell" className="small"><span className="on-phone">active </span>{r.lastActive ? ago(r.lastActive) : "never"}</span>
                 <span role="cell" className="ct-more"><RowMenu label={`More for ${r.name}`} actions={actionsFor(r)} /></span>
                 {expanded && (
                   <div className="ct-detail" id={`org-more-${r.id}`} role="cell">
                     <dl className="ct-facts small">
-                      <div><dt>Created</dt><dd>{dateLabel(r.createdAt.slice(0, 10))}</dd></div>
-                      {r.freeSince && <div><dt>Signed up free</dt><dd>{dateLabel(r.freeSince.slice(0, 10))}</dd></div>}
-                      {r.clientSince && <div><dt>Client since</dt><dd>{dateLabel(r.clientSince.slice(0, 10))}</dd></div>}
-                      {r.firstJoinedAt && <div><dt>First joined</dt><dd>{dateLabel(r.firstJoinedAt.slice(0, 10))}</dd></div>}
+                      <div><dt>Created</dt><dd>{dateLabel(r.createdAt)}</dd></div>
+                      {r.freeSince && <div><dt>Signed up free</dt><dd>{dateLabel(r.freeSince)}</dd></div>}
+                      {r.clientSince && <div><dt>Client since</dt><dd>{dateLabel(r.clientSince)}</dd></div>}
+                      {r.firstJoinedAt && <div><dt>First joined</dt><dd>{dateLabel(r.firstJoinedAt)}</dd></div>}
                       <div><dt>Projects</dt><dd>{r.projects}</dd></div>
                       {p?.prospect.found && <div><dt>Found neon1 through</dt><dd>{FOUND_VIA[p.prospect.found as FoundVia] ?? p.prospect.found}</dd></div>}
                       {p?.deleteOn && <div><dt>Deleted if quiet</dt><dd>{dateLabel(p.deleteOn.slice(0, 10))}</dd></div>}
@@ -434,7 +434,7 @@ export function Clients() {
                       <ul className="ct-people">
                         {r.people.map((m) => (
                           <li key={m.userId}>
-                            <span><b>{m.name || m.email}</b> <span className="muted small">{m.email} · {m.access}{m.status === "invited" ? `, invited ${ago(m.invitedAt)}` : m.joinedAt ? `, joined ${dateLabel(m.joinedAt.slice(0, 10))}` : ""}{m.lastSeenAt ? `, seen ${ago(m.lastSeenAt)}` : ""}</span>{m.state !== "open" && <span className={`small ct-access ${m.state}`}> {ACCESS_LABEL[m.state]}{m.until ? ` until ${dateLabel(m.until.slice(0, 10))}` : ""}</span>}</span>
+                            <span><b>{m.name || m.email}</b> <span className="muted small">{m.email} · {m.access}{m.status === "invited" ? `, invited ${ago(m.invitedAt)}` : m.joinedAt ? `, joined ${dateLabel(m.joinedAt)}` : ""}{m.lastSeenAt ? `, seen ${ago(m.lastSeenAt)}` : ""}</span>{m.state !== "open" && <span className={`small ct-access ${m.state}`}> {ACCESS_LABEL[m.state]}{m.until ? ` until ${dateLabel(m.until.slice(0, 10))}` : ""}</span>}</span>
                             <RowMenu label={`More for ${m.name || m.email}`} actions={[
                               { label: "Activity", run: () => setPerson({ tid: r.id, userId: m.userId, name: m.name || m.email, org: r.name }) },
                               m.state === "open"

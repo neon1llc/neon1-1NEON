@@ -186,6 +186,8 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   if (!prospect && (!asked.data || (list.length === 0 && !saved))) return null;
   // Nothing outlined yet: the card says what comes first, dimmed until there's something to assess
   if (asked.data && list.length === 0) {
+    // A client's projects are past outlining: the free account's outline prompt isn't theirs
+    if (!prospect) return null;
     return (
       <section id="next-step" className="card next-step-ask is-waiting" aria-labelledby="next-step-h" data-tour="next-step-ask">
         <h2 className="section-h" id="next-step-h">Next step</h2>
@@ -203,7 +205,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   // Where the request stands, in a sentence
   const status = !saved || editing ? ""
     : saved.state === "waiting"
-      ? `Saved ${whenLabel(saved.editedAt)}. It goes to neon1 at ${whenLabel(saved.dueAt)}${wait > 0 ? `, ${wait} minutes after your last change` : ""}. Edit it as often as you like until then.`
+      ? `Saved ${whenLabel(saved.editedAt)}. It goes to neon1 ${whenLabel(saved.dueAt)}${wait > 0 ? `, ${wait} minutes after your last change` : ""}. Edit it as often as you like until then.`
       : `Sent ${whenLabel(saved.sentAt)}. The reply comes by email. Edit it to send an update.`;
   const sentKeys = list.filter((p) => p.sentAt && !(saved?.state === "waiting" && saved.projects.includes(p.key)));
 

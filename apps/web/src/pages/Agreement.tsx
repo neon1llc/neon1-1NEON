@@ -92,7 +92,7 @@ export function AgreementPage() {
     <div className="content agreement" style={{ maxWidth: 760 }}>
       {/* Where it stands: signed (by whom, when), waiting on an admin, or not needed */}
       {a.signed ? (
-        <p className="notice ok small" role="status">Signed for {org.name} by {a.signed.typedName} ({a.signed.email}) on {dateLabel(a.signed.at.slice(0, 10))}, edition {a.signed.ref}.{back && <> You can approve an option now. <Link className="btn btn-primary btn-sm agreement-back" to={back}>{backLabel}</Link></>}</p>
+        <p className="notice ok small" role="status">Signed for {org.name} by {a.signed.typedName} ({a.signed.email}) on {dateLabel(a.signed.at)}, edition {a.signed.ref}.{back && <> You can approve an option now. <Link className="btn btn-primary btn-sm agreement-back" to={back}>{backLabel}</Link></>}</p>
       ) : !a.required ? (
         <p className="notice small" role="status">neon1's own organization doesn't sign its own agreement.</p>
       ) : maySign ? (
@@ -117,7 +117,7 @@ export function AgreementPage() {
         <form className="card sign-card" id="choices" aria-labelledby="choices-h" onSubmit={(e) => { e.preventDefault(); if (changed && !busy) void save(); }}>
           <h2 id="choices-h" className="section-h">Your choices</h2>
           <ChoiceFields id="agreement-choice" value={edit ?? inForce} onChange={(v) => setEdit({ ...inForce, ...v })} />
-          {changed ? <><label className="sign-consent"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} required /> {CHOICES_AUTHORITY}</label><button className="btn btn-primary" disabled={busy}>Save choices</button></> : last && <p className="small muted">Chosen by {last.name}, {dateLabel(last.at.slice(0, 10))}</p>}
+          {changed ? <><label className="sign-consent"><input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} required /> {CHOICES_AUTHORITY}</label><button className="btn btn-primary" disabled={busy}>Save choices</button></> : last && <p className="small muted">Chosen by {last.name}, {dateLabel(last.at)}</p>}
         </form>
       ) : (
         <section className="kind-group" id="choices">
@@ -131,7 +131,7 @@ export function AgreementPage() {
       {a.history.length > 0 && (
         <section className="kind-group">
           <h2 className="section-h">Signatures</h2>
-          <ul className="small">{a.history.map((h, i) => <li key={i}>Edition {h.ref}: {h.typedName} ({h.email}){h.party && <> for {h.party.legalName}</>}, {dateLabel(h.at.slice(0, 10))} <span className="opt-code">{h.hash.slice(0, 12)}</span> <a href={signedCopy(a, h)} download={`neon1-service-agreement-${h.ref}-${h.at.slice(0, 10)}.md`}>Download</a></li>)}</ul>
+          <ul className="small">{a.history.map((h, i) => <li key={i}>Edition {h.ref}: {h.typedName} ({h.email}){h.party && <> for {h.party.legalName}</>}, {dateLabel(h.at)} <span className="opt-code">{h.hash.slice(0, 12)}</span> <a href={signedCopy(a, h)} download={`neon1-service-agreement-${h.ref}-${h.at.slice(0, 10)}.md`}>Download</a></li>)}</ul>
         </section>
       )}
       {/* Signed with somewhere to return to: the way back is at the bottom too, where the signing happened */}

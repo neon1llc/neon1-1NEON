@@ -123,7 +123,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     <Dialog open={open} onClose={() => setOpen(false)} label="Confirm it's you">
       <p className="eyebrow">One more step</p>
       <h2>Confirm it's you</h2>
-      <p className="muted">{approving ? "This step needs a check from the last 10 minutes." : "Inviting people, changing access, and changing settings need a second check."}</p>
+      <p className="muted">{approving ? "You signed in more than 10 minutes ago, so this step asks for a fresh code." : "Inviting people, changing access, and changing settings need a second check."}</p>
       {!approving && !f?.passkey && !f?.totp && !f?.sms && (
         <p>Add a passkey, an authenticator app, or text codes on <Link to="/me" onClick={() => setOpen(false)}>your profile</Link> first. It takes a minute.</p>
       )}

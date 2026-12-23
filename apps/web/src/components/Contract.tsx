@@ -58,15 +58,15 @@ export function ContractStates({ project, items, path }: { project: Project; ite
       <div className="card">
       <h2 id="contract-h" className="card-h">Delivery and review</h2>
       <dl className="facts contract-lines">
-        <div><dt>Handover</dt><dd>{s.handover ? <>{dateLabel(s.handover.at.slice(0, 10))}: {s.handover.note}</> : "Not handed over yet"}</dd></div>
+        <div><dt>Handover</dt><dd>{s.handover ? <>{dateLabel(s.handover.at)}: {s.handover.note}</> : "Not handed over yet"}</dd></div>
         {s.handover && <div><dt>Review</dt><dd>{s.acceptance === "accepted" ? "Accepted" : <>{acceptance}. Review by {dateLabel(s.reviewDue)}{s.reviewLate ? ". The review is past its date; payment isn't affected" : ""}</>}</dd></div>}
         {s.handover && <div><dt>Defects fixed free</dt><dd>Reported by {dateLabel(s.defectsUntil)}</dd></div>}
-        {s.waiting && <div><dt>Waiting on you</dt><dd>{s.waiting.need} <span className="muted">(since {dateLabel(s.waiting.at.slice(0, 10))}{op ? `; may pause from ${dateLabel(s.mayPauseForDelayFrom)}, end from ${dateLabel(s.mayEndForDelayFrom)}` : ""})</span></dd></div>}
-        {s.payNotice && <div><dt>Notice to pay</dt><dd>Sent {dateLabel(s.payNotice.at.slice(0, 10))}. Work may pause from {dateLabel(s.mayPauseForPaymentFrom)}</dd></div>}
-        {s.endNotice && <div><dt>Notice of ending</dt><dd>Sent {dateLabel(s.endNotice.at.slice(0, 10))}. The project may end from {dateLabel(s.mayEndForDelayFrom)}</dd></div>}
+        {s.waiting && <div><dt>Waiting on you</dt><dd>{s.waiting.need} <span className="muted">(since {dateLabel(s.waiting.at)}{op ? `; may pause from ${dateLabel(s.mayPauseForDelayFrom)}, end from ${dateLabel(s.mayEndForDelayFrom)}` : ""})</span></dd></div>}
+        {s.payNotice && <div><dt>Notice to pay</dt><dd>Sent {dateLabel(s.payNotice.at)}. Work may pause from {dateLabel(s.mayPauseForPaymentFrom)}</dd></div>}
+        {s.endNotice && <div><dt>Notice of ending</dt><dd>Sent {dateLabel(s.endNotice.at)}. The project may end from {dateLabel(s.mayEndForDelayFrom)}</dd></div>}
         {s.disputes.length > 0 && <div><dt>Invoice disputes</dt><dd>{s.disputes.length} open, answered on the invoice</dd></div>}
-        {s.paused && <div><dt>Paused</dt><dd>Since {dateLabel(s.paused.at.slice(0, 10))}{s.paused.note ? `: ${s.paused.note}` : ""}</dd></div>}
-        {s.ended && <div><dt>Ended</dt><dd>{dateLabel(s.ended.at.slice(0, 10))}: {s.ended.note}</dd></div>}
+        {s.paused && <div><dt>Paused</dt><dd>Since {dateLabel(s.paused.at)}{s.paused.note ? `: ${s.paused.note}` : ""}</dd></div>}
+        {s.ended && <div><dt>Ended</dt><dd>{dateLabel(s.ended.at)}: {s.ended.note}</dd></div>}
       </dl>
       {(s.handover || s.ended) && <Link className="small tap-link" to={`/o/${org.slug}/projects/${project.key}/closeout`}>Closeout record</Link>}
       {op && !s.ended && !form && (

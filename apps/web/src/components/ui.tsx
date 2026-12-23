@@ -336,7 +336,7 @@ export function Standing({ health, closed, since, ended }: { health: HealthT; cl
     return (
       <span className="health h-closed">
         <i aria-hidden="true" />
-        Ended {dateLabel(ended.at.slice(0, 10))}
+        Ended {dateLabel(ended.at)}
       </span>
     );
   }

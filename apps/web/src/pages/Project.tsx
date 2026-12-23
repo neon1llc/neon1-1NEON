@@ -1517,10 +1517,10 @@ function ProposalStrip({ all, docs, path, project, decider }: { all: Item[]; doc
   if (!cur && currentDecision(all).option) return null;
   return (
     <div className={`card proposal-strip${stale ? " faded" : ""}`} data-tour="proposal">
-      {project.grew && <div className="small muted">Grew from a quick fix {dateLabel(project.grew.at.slice(0, 10))}{project.grew.name ? ` by ${project.grew.name}` : ""}.{project.grew.note ? ` ${project.grew.note}` : ""}</div>}
+      {project.grew && <div className="small muted">Grew from a quick fix {dateLabel(project.grew.at)}{project.grew.name ? ` by ${project.grew.name}` : ""}.{project.grew.note ? ` ${project.grew.note}` : ""}</div>}
       {cur ? (
         <>
-          <div><b>{word} {proposalRef(cur.p.number, cur.p.rev)}</b> <span className="small muted">issued {dateLabel(cur.p.issuedAt.slice(0, 10))}{cur.p.issuerName ? ` by ${cur.p.issuerName}` : ""} · estimates checked {dateLabel(cur.p.issuedAt.slice(0, 10))}, recheck after {dateLabel(cur.p.checkBy)}</span></div>
+          <div><b>{word} {proposalRef(cur.p.number, cur.p.rev)}</b> <span className="small muted">issued {dateLabel(cur.p.issuedAt)}{cur.p.issuerName ? ` by ${cur.p.issuerName}` : ""} · estimates checked {dateLabel(cur.p.issuedAt)}, recheck after {dateLabel(cur.p.checkBy)}</span></div>
           {cur.p.note && <div className="small">What changed: {cur.p.note}</div>}
           {stale && <div className="small"><span className="tag warn">prices may have changed</span> Approval waits until neon1 refreshes the prices.{cur.p.refreshAsked ? ` ${cur.p.refreshAsked.name} asked for a refresh ${ago(cur.p.refreshAsked.at)}.` : ""}</div>}
           {changes?.any && <div className="small">Changed since r{cur.p.rev}{changes.edited.length ? `: ${named(changes.edited)} edited` : ""}{changes.added.length ? `${changes.edited.length ? ";" : ":"} ${named(changes.added)} added` : ""}{changes.removed.length ? `; ${changes.removed.map((o) => o.title).join(", ")} taken back` : ""}. {mayIssue ? "Issue the next revision to share it for approval." : "neon1 issues the next revision for approval."}</div>}
@@ -1783,7 +1783,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         {approving && a && (
           <dl className="terms-list">
             <dt>{quick ? "The fix" : "Option"}</dt><dd><b>{approving.title}</b>{aCode && <span className="opt-code"> · {aCode}</span>}</dd>
-            {cur && <><dt>From</dt><dd>{word} {proposalRef(cur.p.number, cur.p.rev)}, issued {dateLabel(cur.p.issuedAt.slice(0, 10))}</dd></>}
+            {cur && <><dt>From</dt><dd>{word} {proposalRef(cur.p.number, cur.p.rev)}, issued {dateLabel(cur.p.issuedAt)}</dd></>}
             <dt>Price</dt><dd>{a.cost || "not stated"}<CostSplit cost={a.cost} />{priceOf(a) && <div className="small muted">{priceMeaning(priceOf(a)!, !DEMO)}</div>}</dd>
             {/* After a change with money already invoiced, the change box below says what's asked now */}
             {priceOf(a) && !(change && change.invoiced > 0) && <><dt>When you pay</dt><dd>{paymentPlan(priceOf(a)!).map((l) => <div key={l}>{l}</div>)}</dd></>}
@@ -1878,7 +1878,7 @@ function OptionStory({ option, all, quick = false }: { option: Item; all: Item[]
   const last = moments.at(-1)!;
   return (
     <details className="history option-story n1-fold n1-more">
-      <summary><span>History · {last.text.split(". Why:")[0]}, {dateLabel(last.at.slice(0, 10))}</span></summary>
+      <summary><span>History · {last.text.split(". Why:")[0]}, {dateLabel(last.at)}</span></summary>
       <ol className="story">
         {moments.map((m, i) => <li key={i} className={`is-${m.tone}`}><time dateTime={m.at}>{new Date(m.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</time><span>{m.text}</span></li>)}
       </ol>
@@ -2064,7 +2064,7 @@ function PurchaseRow({ item, path, project, receipts, onStatus }: { item: Item; 
           {f.actual && <span>Paid {f.actual}{f.vendor ? ` at ${f.vendor}` : ""}</span>}
           <span className={`tag${f.buyer === "neon1" ? " warn" : ""}`}>{f.buyer === "neon1" ? "neon1 buys, paid back at cost" : "you buy"}</span>
           {f.from && <span className="opt-code">{f.from}</span>}
-          {f.agreed && <span className="small muted">agreed {f.agreed.initials} ({f.agreed.name}), {dateLabel(f.agreed.at.slice(0, 10))}</span>}
+          {f.agreed && <span className="small muted">agreed {f.agreed.initials} ({f.agreed.name}), {dateLabel(f.agreed.at)}</span>}
           {needsReceipt && <span className="tag warn">receipt missing</span>}
           {ready.map((d) => <span key={d.id} className="tag client">{d.name}</span>)}
         </div>
@@ -2105,7 +2105,7 @@ function Accept({ item, path, project }: { item: Item; path: string; project: Pr
   const [sign, setSign] = useState<SignValue>({ typedName: "", consent: false });
   const f = HandoffFields.safeParse(item.fields);
   const accepted = f.success ? f.data.accepted : undefined;
-  if (accepted) return <p className="accepted-note">Accepted by {accepted.name}, {dateLabel(accepted.at.slice(0, 10))}{accepted.note ? `: ${accepted.note}` : ""}{accepted.signature ? `, signed "${accepted.signature.typedName}"` : ""}{accepted.quote && <span className="accepted-quote">“{accepted.quote.text}” {accepted.quote.mayQuote ? "neon1 may quote this, without names." : "Not for publishing."}</span>}</p>;
+  if (accepted) return <p className="accepted-note">Accepted by {accepted.name}, {dateLabel(accepted.at)}{accepted.note ? `: ${accepted.note}` : ""}{accepted.signature ? `, signed "${accepted.signature.typedName}"` : ""}{accepted.quote && <span className="accepted-quote">“{accepted.quote.text}” {accepted.quote.mayQuote ? "neon1 may quote this, without names." : "Not for publishing."}</span>}</p>;
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok;
   // A step already ticked waits for the one signature under the list; this accepts a step that isn't
   // done yet, on its own, which also marks it done

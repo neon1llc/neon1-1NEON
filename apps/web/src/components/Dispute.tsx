@@ -49,7 +49,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
     return (
       <section className="dispute" aria-label="Dispute">
         <div className="pp-state dispute-notice">
-          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at.slice(0, 10))}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at.slice(0, 10))}: {sentence(d.resolved.note)}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
+          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at)}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at)}: {sentence(d.resolved.note)}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
           {me.operator && !d.resolved && !open && <div className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Answer the dispute</button></div>}
         </div>
         {me.operator && !d.resolved && open && (
