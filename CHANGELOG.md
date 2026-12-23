@@ -5,8 +5,6 @@
 ## Unreleased
 
 ### Security
-- Corners come from one shared scale (tokens 0.1.14): 8px for controls, cards and boxes, 4px for small parts, 12px for dialogs, pill for pills; `scripts/radius-check.mjs` fails CI on a one-off value. Outbound arrows are checked on rendered ink (`layout/ink.mjs`, within 0.5px of the label's midline).
-- The phone chat window keeps its fit inside the content area again; the menu's gear has a full 44px press area; the portal accessibility check serves the pinned shared styles instead of the live site's.
 - Bug-report screenshots are deleted after 90 days.
 - Deleting an organization now also removes the sign-in accounts that belonged only to it; the deletion used to stall there.
 - Signing out clears unsent chat drafts from the browser.
@@ -124,6 +122,7 @@
 - Search also finds work items by their details.
 
 ### Changed
+- Corners come from one shared scale (tokens 0.1.14): 8px for controls, cards and boxes, 4px for small parts, 12px for dialogs, pill for pills; `scripts/radius-check.mjs` fails CI on a one-off value. Outbound arrows are checked on rendered ink (`layout/ink.mjs`, within 0.5px of the label's midline).
 - Outbound arrows sit on the text's x-height midline (they sat about 1 pixel high), from the shared tokens (0.1.10).
 - With the Mini menu on a phone, the Neo and Trin panel opens beside the icon rail instead of under it.
 - The menu's Sentinel/Matrix switch is gone; Sentinel and Matrix are themes like the rest, chosen in Settings. The menu keeps its light/dark switch.
@@ -286,6 +285,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- The phone chat window keeps its fit inside the content area again; the menu's gear has a full 44px press area; the portal accessibility check serves the pinned shared styles instead of the live site's.
 - Home opens sooner on a phone: the session check starts before the script arrives, Home's reads start as soon as it answers, Home's page code downloads beside the script for someone last seen signed in, and Zod no longer loads with the first screen. On an emulated Pixel 7 on Slow 4G, Home's main content shows at about 3.4 s, down from 4.4 s. Home's cards are now measured in one pass, which halves the layout passes on load. A first-download size check (`scripts/web-build-budget.mjs`) now fails when the entry, its styles, or Home's code grow.
 - At 400% zoom or with wider text spacing, invoices, proposals, hours, long addresses, and your profile fit the screen, and the top bar scrolls away to leave room for the page.
 - Ticking off or reopening a task is announced to screen readers, and the payment window keeps keyboard focus while it pays.
