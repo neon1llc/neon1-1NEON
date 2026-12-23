@@ -38,7 +38,9 @@
 .settings-row + .settings-row { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
 .settings-main [id] { scroll-margin-top: calc(var(--topbar-h, 4rem) + var(--sp-4)); }
 @media (max-width: 760px) {
-  .settings-nav { position: static; display: flex; overflow-x: auto; gap: var(--sp-1); margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut); scrollbar-width: none; }
+  /* The row fades at the right like the project tabs (.tabs), so a cut-off section reads as more to scroll to */
+  .settings-nav { position: static; display: flex; overflow-x: auto; gap: var(--sp-1); margin: 0 calc(-1 * var(--gut)); padding: 0 var(--gut); scrollbar-width: none; mask-image: linear-gradient(to right, #000 85%, transparent); }
+  .settings-nav::-webkit-scrollbar { display: none; }
 }
 @media not all and (min-width: 1200px) {
   .settings-main .cols2 { grid-template-columns: minmax(0, 1fr); }
