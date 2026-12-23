@@ -157,6 +157,10 @@ describe("invoice disputes", () => {
     const r = await call(s.raj.email, "POST", url, { version: deposit.version, cents: 50_000, reason: "The second line wasn't agreed" });
     expect(r.status).toBe(200);
     expect((await call(s.raj.email, "POST", url, { version: r.json.version, cents: 100, reason: "Again" })).json.error).toBe("already_disputed");
+    // neon1's Home asks for the answer; the client's doesn't
+    const answers = async (as: string) => ((await call(as, "GET", `/t/${s.acme.id}/workspace`)).json.waiting as { action: string; title: string }[]).filter((w) => w.action === "answer");
+    expect((await answers(OP)).map((w) => w.title)).toEqual([expect.stringContaining("Answer the dispute on")]);
+    expect(await answers(s.raj.email)).toEqual([]);
     // Past due, the undisputed part is overdue; a dispute over everything owed isn't
     const items = (await flow()).items;
     const inv = items.find((i) => i.id === deposit.id)!;

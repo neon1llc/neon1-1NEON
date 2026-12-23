@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, contractStates, assignedDueSoon, changesToPrice, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -143,7 +143,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // Needs you: an invoice to pay (for neon1, a draft to check and issue), a choice between options
     // you may approve, a finished handover to accept, files the client is asked for, and your open
     // work. A project's proposed options are one decision, so they wait as one entry
-    const waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "review" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[] = [];
+    const waiting: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; action: "pay" | "issue" | "choose" | "approve" | "accept" | "review" | "answer" | "upload" | "do"; count?: number; dueDate?: string; overdue?: boolean; failed?: boolean }[] = [];
     const today = todayIn(t.timeZone, new Date(now()));
     // The caller's own work that is late or due within a week, across projects, with the keys of the projects it is on
     const mine: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[] = [];
@@ -154,6 +154,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       const decider = mayDecide && !items.some((i) => i.kind === "option" && i.status === "approved");
       // Money first: each invoice with a balance waits on the client; each draft waits on neon1
       for (const i of items.filter((x) => x.kind === "invoice")) {
+        // An open dispute waits on neon1's answer
+        if (actor.operator && i.status !== "void" && disputeOpen(i)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Answer the dispute on ${String(i.fields.number ?? "the invoice")}: ${dollars(Number((i.fields.dispute as { cents?: number } | undefined)?.cents ?? 0))}`, kind: "invoice", action: "answer" });
         if (actor.operator && i.status === "draft") waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Check and issue the draft: ${i.title.toLowerCase()}`, kind: "invoice", action: "issue" });
         // A bank payment on its way already covers its part, and a disputed part waits for its answer;
         // a payment the bank refused is said plainly
@@ -190,7 +192,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     }
     // Money first, then choices, a handover to accept, files to send, and work; within each, the earliest due date first and
     // undated last, so the preview shows what's most pressing
-    const order = { pay: 0, issue: 0, choose: 1, approve: 1, accept: 2, review: 2, upload: 3, do: 4 };
+    const order = { pay: 0, issue: 0, answer: 0, choose: 1, approve: 1, accept: 2, review: 2, upload: 3, do: 4 };
     waiting.sort((a, b) => order[a.action] - order[b.action] || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.title.localeCompare(b.title));
     mine.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
     // Home shows a preview of ten; ?waiting=all (the View all list) returns up to WAITING_ALL. The total

@@ -49,6 +49,7 @@ const ACTION = {
   approve: { label: "Review and approve", icon: PenLine },
   accept: { label: "Review and accept", icon: PenLine },
   review: { label: "Review it", icon: CircleCheck },
+  answer: { label: "Answer it", icon: Receipt },
   upload: { label: "Upload file", icon: FileUp },
   do: { label: "Open", icon: ListTodo },
 } as const;
@@ -325,7 +326,7 @@ export function WorkspacePage() {
       const layer = KIND_LAYER[w.kind as ItemKind] ?? "needs";
       // A choice opens the options side by side; anything else opens the item itself
       const to = w.action === "choose" ? `${base}/projects/${w.projectKey}/needs#options`
-        : w.action === "pay" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
+        : w.action === "pay" || w.action === "answer" ? `${base}/projects/${w.projectKey}/invoices/${w.itemId}`
         : w.action === "issue" ? `${base}/projects/${w.projectKey}/execute#billing`
         : w.action === "accept" ? `${base}/projects/${w.projectKey}/normalize`
         : w.action === "review" ? `${base}/projects/${w.projectKey}/execute#contract`
