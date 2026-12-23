@@ -225,6 +225,8 @@ export class StripePayments implements Payments {
     f.set("mode", "payment");
     // Stripe dropped payment_method_types for Checkout Sessions in API 2026-09-30; allowed_ limits the dashboard defaults
     for (const m of methods) f.append("allowed_payment_method_types[]", m);
+    // A business invoice is paid by card or bank debit: allowed_ alone still shows Link and its pay-later offers
+    f.set("wallet_options[link][display]", "never");
     f.set("line_items[0][quantity]", "1");
     f.set("line_items[0][price_data][currency]", "usd");
     f.set("line_items[0][price_data][unit_amount]", String(r.amountCents));
@@ -278,6 +280,7 @@ export class StripePayments implements Payments {
       const f = new URLSearchParams({ mode: "setup", currency: "usd", customer: customer!, success_url: r.successUrl, cancel_url: r.cancelUrl, client_reference_id: r.tenantId, "metadata[tenantId]": r.tenantId, "setup_intent_data[metadata][tenantId]": r.tenantId });
       for (const [key, v] of Object.entries(r.by)) f.set(`setup_intent_data[metadata][by_${key}]`, v.slice(0, 500));
       for (const m of methods) f.append("allowed_payment_method_types[]", m);
+      f.set("wallet_options[link][display]", "never");
       return this.api<{ id: string; url: string }>("POST", "checkout/sessions", f);
     };
     try {

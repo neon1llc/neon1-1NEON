@@ -23,6 +23,7 @@ describe("Stripe Checkout", () => {
     // Every call names the API version it was tested on
     expect(versions).toEqual([STRIPE_VERSION]);
     expect(sent[0]!.getAll("allowed_payment_method_types[]")).toEqual(["us_bank_account", "card"]);
+    expect(sent[0]!.get("wallet_options[link][display]")).toBe("never");
     expect(sent[0]!.get("payment_intent_data[statement_descriptor_suffix]")).toBe("INV003901");
   });
 
