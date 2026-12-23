@@ -3,7 +3,7 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
@@ -841,7 +841,13 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // on screen at every size. Either way the full menu opens over the page from the menu buttons
   // (the profile previews its pick here before it is saved: lib/preview.ts)
   const previewed = usePreviewedMenu();
-  const mini = (previewed ?? menuOf(me.user.menu)) === "mini";
+  // Phones have the tab bar only: the icon rail is for tablet widths up (Material 3's compact window, shadcn's sidebar on mobile)
+  const phone = useSyncExternalStore(
+    (notify) => { const q = matchMedia("(max-width: 640px)"); q.addEventListener("change", notify); return () => q.removeEventListener("change", notify); },
+    () => matchMedia("(max-width: 640px)").matches,
+    () => false,
+  );
+  const mini = (previewed ?? menuOf(me.user.menu)) === "mini" && !phone;
   // Until it's known whether this is a new account, the panel stays away so it doesn't flash in. A new account never gets Neo, but it does get the panel with the chat with Pradeep in it
   const newAccount = useProspectEverywhere(me);
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
