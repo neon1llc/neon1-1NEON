@@ -6,6 +6,8 @@
 
 ### Security
 - Bug-report screenshots are deleted after 90 days.
+- Deleting an organization now also removes the sign-in accounts that belonged only to it; the deletion used to stall there.
+- Signing out clears unsent chat drafts from the browser.
 
 ### Added
 - AI credit on your profile: what is left, and adding more by bank or card at cost, with the fee shown before you pay. The same prices and balance as Bright. Adding credit from Trin's refusal or its low-balance link opens it.

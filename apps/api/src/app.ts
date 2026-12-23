@@ -106,9 +106,10 @@ export function createApp(d: Deps) {
       return c.json({ error: "busy", message: "1NEON is busy. Nothing was saved. Try again." }, 503);
     }
     // Anything else is logged for us and shown to people as a plain apology. Only the error's name and
-    // stack frames are logged: a message can echo what someone sent or what a provider answered
+    // stack frames are logged: a message can echo what someone sent or what a provider answered.
+    // AWS's own messages stay, without the addresses SES puts in them
     const e = err as Error & { $metadata?: unknown };
-    console.error(JSON.stringify({ level: "error", message: "unhandled", name: e?.name ?? typeof err, ...(e?.$metadata ? { aws: String(e.message ?? "").slice(0, 300) } : {}), frames: (e?.stack ?? "").split("\n").slice(1, 9).map((l) => l.trim()) }));
+    console.error(JSON.stringify({ level: "error", message: "unhandled", name: e?.name ?? typeof err, ...(e?.$metadata ? { aws: String(e.message ?? "").replace(/\S+@\S+/g, "[address]").slice(0, 300) } : {}), frames: (e?.stack ?? "").split("\n").slice(1, 9).map((l) => l.trim()) }));
     return c.json({ error: "server_error", message: "Something went wrong on our side. Try again." }, 500);
   });
 

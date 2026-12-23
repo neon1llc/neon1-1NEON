@@ -7,12 +7,18 @@ import { api, BASE_PATH, devUser, LIVE, pickPerson } from "./api.ts";
 import { forgetScroll } from "./scrollmemory.ts";
 
 
+/** Unsent chat drafts stay in this browser between visits, but not past a sign-out: the next person here may be someone else */
+export function forgetDrafts() {
+  try { for (const key of Object.keys(localStorage)) if (key.startsWith("1neon.chat.draft.")) localStorage.removeItem(key); } catch { /* storage blocked: none were kept */ }
+}
+
 /** Dev and demo: forget who you picked. Production: the API revokes tokens and returns Cognito's logout URL */
 export function useSignOut() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   return async () => {
     forgetScroll();
+    forgetDrafts();
     // The live playback's story lives in this page, so signing out stays in it, at the sign-in
     if (LIVE) {
       devUser.set("");
