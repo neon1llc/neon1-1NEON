@@ -224,6 +224,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
     }
     // Someone who followed a link to one item came for that item: the tour waits for the next visit
     if (window.location.hash.startsWith("#item-")) return;
+    // Someone who opened the new-project form came to write: the offer never lands on top of it
+    if (window.location.pathname.endsWith("/projects/new")) return;
     // The flag is set when the offer shows, so a remount before then doesn't swallow it
     const t = setTimeout(() => {
       try { sessionStorage.setItem("1neon.tour-offered", "1"); } catch { /* no storage */ }
