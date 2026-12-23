@@ -15,7 +15,7 @@ const apply = process.env.APPLY === "1";
 const repo = new Repo(new DynamoTable(table));
 const cut = new Date(Date.now() - idleMs).toISOString();
 
-const stale = (await repo.listTenants()).filter((t) => t.test === true && !t.archive && !t.hold && !t.deletingAt && !t.prospect?.deletingAt
+const stale = (await repo.listTenants()).filter((t) => t.test === true && !t.standing && !t.archive && !t.hold && !t.deletingAt && !t.prospect?.deletingAt
   && t.createdAt >= since && t.createdAt < cut);
 console.log(`${stale.length} test organizations made from ${since} to ${cut}`);
 let done = 0, failed = 0;

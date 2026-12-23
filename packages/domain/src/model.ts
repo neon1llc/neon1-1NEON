@@ -237,6 +237,9 @@ export const Tenant = z.object({
   test: z.boolean().optional(),
   // A test organization made by a machine session is archived after this time, so replays don't pile up
   testUntil: z.string().optional(),
+  // A showcase test organization, kept for the replay case it names: it never expires or is purged, and the
+  // timed passes leave it alone (scripts/standing-orgs.ts marks it)
+  standing: z.string().max(40).optional(),
   // Suspended as a whole: every member but super reads only (suspension.ts)
   suspended: Suspension.optional(),
   // Turned off as a whole: nobody but super opens it (docs/clients.md)

@@ -45,7 +45,7 @@ async function rowOf(k: Kit, t: Tenant, asks: Map<string, number>): Promise<Clie
   const s = suspensionOf(t);
   const access = accessOf(t);
   return {
-    id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, kind: kindOf(t), tags: t.tags ?? [],
+    id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, kind: kindOf(t), tags: t.tags ?? [], ...(t.standing ? { showcase: true } : {}),
     access,
     ...(access === "off" ? { accessNote: t.off!.note, accessUntil: t.off!.until } : access === "suspended" ? { accessNote: s?.note, accessUntil: s?.until } : {}),
     createdAt: t.createdAt,
@@ -325,6 +325,8 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { onl
   let lifted = 0;
   const audit = (tid: string, action: string, target: string, summary: string) => repo.auditOp({ tenantId: tid, actorId: "system", action, target, summary } satisfies Omit<AuditEvent, "id" | "at">);
   for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+    // A showcase organization sits idle unless its own test clock is moved
+    if (t.standing && !opts.only) continue;
     const offDue = Boolean(t.off?.until && t.off.until <= ts);
     const suspDue = Boolean(t.suspended?.until && t.suspended.until <= ts);
     if (offDue || suspDue) {

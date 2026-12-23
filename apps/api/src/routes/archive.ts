@@ -68,6 +68,7 @@ const summary = (a: ArchiveRow, held: boolean): ArchiveSummary => ({
 function checked(t: Tenant, input: { confirm: string; request?: string; days: number }) {
   if (isOwnOrg(t.slug)) fail(409, "own_org", "neon1's own organization can't be archived.");
   if (t.hold) fail(409, "held", `${t.name} is on legal hold. Lift the hold first.`);
+  if (t.standing) fail(409, "standing", `${t.name} is a showcase organization and is kept.`);
   if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is being deleted.`);
   if (input.confirm.trim() !== t.name) fail(400, "confirm", "Type the organization's name exactly to confirm.");
   const max = archiveMaxDays(t);
@@ -209,7 +210,7 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
 
 
 /** Archives whose days are up: a deleted organization starts its purge, and a reset's copy and cleared
- * files go. Anything on legal hold waits. Runs with the once-a-minute pass */
+ * files go. Anything on legal hold, and a showcase organization, waits. Runs with the once-a-minute pass */
 export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?: number; only?: string } = {}) {
   const at = opts.at ?? new Date();
   let purged = 0, held = 0, failed = 0;
@@ -221,7 +222,7 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
     if (a.purgeOn > at.toISOString() || (opts.only && a.tenantId !== opts.only)) continue;
     try {
       const t = await k.repo.getTenant(a.tenantId);
-      if (t?.hold) { held++; continue; }
+      if (t?.hold || t?.standing) { held++; continue; }
       if (a.kind === "delete") {
         // Restored since, or already gone: the archive row is all that's left
         if (t?.archive?.stamp === a.stamp) await startPurge(k, a.tenantId, { at, request: { note: a.request ?? "test organization", by: a.by } });
@@ -257,7 +258,7 @@ export async function sweepTestOrgs(k: ArchiveKit, opts: { at?: Date; deadline?:
   let archived = 0;
   for (const t of await k.repo.listTenants()) {
     if (archived >= (opts.max ?? 50) || (opts.deadline && Date.now() > opts.deadline)) break;
-    if (t.test !== true || !t.testUntil || t.testUntil > at || t.archive || t.hold || t.deletingAt || t.prospect?.deletingAt) continue;
+    if (t.test !== true || !t.testUntil || t.testUntil > at || t.standing || t.archive || t.hold || t.deletingAt || t.prospect?.deletingAt) continue;
     await archiveOrg(k, t, "system", { days: TEST_ORG_DAYS }).then(() => archived++, () => undefined);
   }
   return { archived };

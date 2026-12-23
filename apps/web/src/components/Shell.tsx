@@ -1273,7 +1273,7 @@ function OrgChooser({ current, all, shown }: { current?: OrgSummary; all?: boole
           )}
           {list.map((o) => (
             <Link key={o.id} to={`/o/${o.slug}/workspace`} aria-current={o.id === current?.id ? "true" : undefined} onClick={() => setOpen(false)}>
-              {o.name} <small>{o.clientId}</small>
+              {o.name} <small>{o.clientId}</small>{o.showcase && <> <span className="tag client">Showcase</span></>}
             </Link>
           ))}
           </div>

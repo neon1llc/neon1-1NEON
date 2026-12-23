@@ -4,8 +4,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
-import { PURGE_DRAIN_MS, finishPurge } from "./routes/prospects.ts";
-import { sweepArchives } from "./routes/archive.ts";
+import { PURGE_DRAIN_MS, finishPurge, startPurge } from "./routes/prospects.ts";
+import { archiveOrg, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
@@ -148,5 +148,53 @@ describe("test organizations past their time", () => {
     expect((await repo.listTenants()).filter((x) => x.status === "archived")).toHaveLength(1);
     // Already archived: a second pass does nothing
     expect(await sweepTestOrgs(kit(), { at: new Date(Date.now() + 2 * DAY) })).toEqual({ archived: 0 });
+  });
+});
+
+
+describe("showcase organizations", () => {
+  const archivedTest = async (tid: string) => {
+    await asTest(tid);
+    const t = (await repo.getTenant(tid))!;
+    await archiveOrg(kit(), t, "system", { days: 7 });
+  };
+
+  it("are restored and kept: not expired, purged, deleted, or reset, while other copies expire", async () => {
+    const { pinStanding } = await import("./cases/standing.ts");
+    const tid = s.acme.id;
+    await archivedTest(tid);
+    const t = (await repo.getTenant(tid))!;
+    await asTest(s.harbor.id);
+    // Another copy of the same case, open and with no time set
+    const h = (await repo.getTenant(s.harbor.id))!;
+    await repo.saveTenant({ ...h, name: `${t.name} (replay b1)`, version: h.version + 1 }, h.version);
+    const picks = [{ case: "BLK-E01", tenantId: tid, name: t.name }];
+    expect(await pinStanding(kit(), picks, { since: "2000-01-01" })).toMatchObject({ pinned: ["BLK-E01"], restored: ["BLK-E01"], expiring: [h.id] });
+    expect((await repo.getTenant(tid))!.standing).toBeUndefined();
+    await pinStanding(kit(), picks, { apply: true, since: "2000-01-01" });
+    expect(await repo.getTenant(tid)).toMatchObject({ status: "active", standing: "BLK-E01" });
+
+    const later = new Date(Date.now() + 30 * DAY);
+    expect(await sweepTestOrgs(kit(), { at: later })).toEqual({ archived: 1 });
+    expect((await repo.getTenant(tid))!.status).toBe("active");
+    expect((await repo.getTenant(s.harbor.id))!.status).toBe("archived");
+    for (const path of ["archive", "reset"]) expect((await call(OP, `/orgs/${tid}/${path}`, { confirm: t.name, days: 0 })).status).toBe(409);
+    // Even one already archived is never purged
+    const kept = (await repo.getTenant(tid))!;
+    await archiveOrg(kit(), kept, "system", { days: 0 });
+    expect(await sweepArchives(kit(), { at: later, only: tid })).toMatchObject({ purged: 0, held: 1 });
+    await expect(startPurge(kit(), tid, { request: { note: "test", by: "system" } })).rejects.toThrow("showcase");
+  });
+
+  it("are left alone by the real-time passes, and run on their own test clock", async () => {
+    const { liftDue } = await import("./routes/clients.ts");
+    const tid = s.acme.id;
+    await asTest(tid);
+    const t = (await repo.getTenant(tid))!;
+    await repo.saveTenant({ ...t, standing: "BLK-E01", off: { at: new Date().toISOString(), by: "system", until: new Date(Date.now() + DAY).toISOString() }, version: t.version + 1 }, t.version);
+    const later = new Date(Date.now() + 2 * DAY);
+    expect(await liftDue({ repo }, later)).toMatchObject({ lifted: 0 });
+    expect((await repo.getTenant(tid))!.off).toBeTruthy();
+    expect(await liftDue({ repo }, later, { only: (await repo.getTenant(tid))! })).toMatchObject({ lifted: 1 });
   });
 });

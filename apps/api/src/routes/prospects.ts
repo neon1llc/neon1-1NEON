@@ -133,6 +133,7 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
   if (!t || (client && (!opts.request || isOwnOrg(t.slug)))) throw new Error("purgeProspect: not a prospect");
   // A legal hold stops every deletion, whoever starts it
   if (t.hold) throw new Error("purgeProspect: legal hold");
+  if (t.standing) throw new Error("purgeProspect: showcase organization");
   const job = await repo.table.get(PURGE_PK, tid);
   if (client && t.deletingAt) return { started: true as const };
   if (t.prospect?.deletingAt) {

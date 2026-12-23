@@ -101,6 +101,8 @@ export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
     }
   };
   for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+    // A showcase organization sits idle unless its own test clock is moved
+    if (t.standing && !opts.only) continue;
     // One organization's failure never holds up the others
     await one(t).catch((e) => console.error(JSON.stringify({ level: "error", message: "work due failed", tenant: t.id, error: String(e).slice(0, 200) })));
   }

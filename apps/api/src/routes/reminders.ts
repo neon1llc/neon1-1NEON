@@ -218,6 +218,8 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
     await repo.table.write([{ put: { PK: `T#${t.id}`, SK: ROW, items: next, at: at.toISOString() }, guard: { always: true as const } }]);
   };
   for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+    // A showcase organization sits idle unless its own test clock is moved
+    if (t.standing && !opts.only) continue;
     // neon1 is its own client, and a free account has nothing to approve
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived") continue;
     // One organization's failure never holds up the others
@@ -243,6 +245,8 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
   }
   let sent = 0;
   for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+    // A showcase organization sits idle unless its own test clock is moved
+    if (t.standing && !opts.only) continue;
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || !inSendingHours(at, t.timeZone)) continue;
     const today = todayIn(t.timeZone, at);
     try {

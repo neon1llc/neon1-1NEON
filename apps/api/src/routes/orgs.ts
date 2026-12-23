@@ -61,7 +61,7 @@ export function orgRoutes(app: App, k: Kit) {
       // Every client's work on neon1's own lanes: a project sits in the lane for the step its own lane stands
       // for (or its phase), so nothing a client renames, hides, or adds changes this view. `flowName` and
       // `lane` say what the client calls them
-      orgs: tenants.map((t) => ({ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, stages: DEFAULT_STAGES, ...(t.test ? { test: true } : {}) })),
+      orgs: tenants.map((t) => ({ id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, stages: DEFAULT_STAGES, ...(t.test ? { test: true } : {}), ...(t.standing ? { showcase: true } : {}) })),
       projects: projects.filter((p) => byId.get(p.tenantId)?.status === "active" && !p.archived).map((p) => {
         const flow = flowOf(byId.get(p.tenantId)!, p);
         const own = flow.stages.find((s) => s.id === p.stageId);

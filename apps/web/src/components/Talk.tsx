@@ -114,7 +114,7 @@ function Bubble({ m, me, operator, who, edit, mod }: { m: ChatMessage; me: strin
 
 
 /** One organization super can write to, from the inbox's full list */
-interface InboxOrg { id: string; name: string; slug: string; potential: boolean; suspended: boolean; test: boolean }
+interface InboxOrg { id: string; name: string; slug: string; potential: boolean; suspended: boolean; test: boolean; showcase?: boolean }
 
 
 /**
@@ -132,7 +132,7 @@ function Inbox({ pick, only }: { pick: (o: ChatOrg) => void; only?: "potential" 
   const rest = [...orgs.values()].filter((o) => !wrote.has(o.id) && keep(o.id, o.name));
   const tag = (id: string, free?: boolean) => {
     const o = orgs.get(id);
-    return <>{(o?.potential ?? free) ? <small> potential</small> : null}{o?.suspended ? <small> suspended</small> : null}{o?.test ? <small> test</small> : null}</>;
+    return <>{(o?.potential ?? free) ? <small> potential</small> : null}{o?.suspended ? <small> suspended</small> : null}{o?.showcase ? <small> showcase</small> : o?.test ? <small> test</small> : null}</>;
   };
   return (
     <div className="n1chat-log">

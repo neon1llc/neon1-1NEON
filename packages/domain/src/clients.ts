@@ -107,6 +107,8 @@ export interface ClientRow {
   clientId: string;
   kind: ClientKind;
   tags: string[];
+  // A showcase test organization, kept for good (model.ts standing)
+  showcase?: boolean;
   access: AccessState;
   accessNote?: string;
   accessUntil?: string;

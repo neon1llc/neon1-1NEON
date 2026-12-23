@@ -89,6 +89,8 @@ export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at 
   let sent = 0;
   const portal = `${cfg.publicUrl}/1NEON/`;
   for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+    // A showcase organization sits idle unless its own test clock is moved
+    if (t.standing && !opts.only) continue;
     const q = t.prospect;
     if ((t.test && !opts.only) || t.archive) continue;
     if (q && (q.deletingAt || q.heldAt || q.suspendedAt)) continue;

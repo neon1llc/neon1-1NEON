@@ -61,7 +61,7 @@ export function meRoutes(app: App, k: Kit) {
           const mine = active.find((m) => m.tenantId === t.id);
           const live = (o?: { until?: string }) => Boolean(o && (!o.until || o.until > new Date().toISOString()));
           const off = actor.operator ? undefined : live(t.off) ? offText(t.off!, "org") : live(mine?.off) ? offText(mine!.off!, "account") : undefined;
-          return { id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, access: actor.operator ? "admin" : accessBy.get(t.id), ...(off ? { off } : {}), ...(actor.operator && t.test ? { test: true } : {}) };
+          return { id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, access: actor.operator ? "admin" : accessBy.get(t.id), ...(off ? { off } : {}), ...(actor.operator && t.test ? { test: true } : {}), ...(actor.operator && t.standing ? { showcase: true } : {}) };
         })
         .sort((a, b) => a.clientId.localeCompare(b.clientId)),
     });

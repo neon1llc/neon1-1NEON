@@ -17,7 +17,7 @@ Projects, Clients, Settings. The page title on `/all/workflow` reads "Projects".
 
 ## Clients (`/all/clients`)
 
-One row per organization, test organizations hidden until "Show test" is on.
+One row per organization, test organizations hidden until "Show test" is on. A showcase test organization (one kept per replay case) carries a "Showcase" badge: it never expires or is purged, it can't be deleted or reset, and the timed passes skip it unless its own test clock is moved (`scripts/standing-orgs.ts`).
 
 - Row: checkbox, name (into the organization), client ID, kind (Client, Free, Test), tags, access (Open, Suspended, Off, with "until" when timed), alert counts, people count, age, last active. Expanding a row shows its facts: people with their roles and access, created, first joined, invited, signed up free, became a client, recent activity, and the per-person activity link.
 - Alert counts, as small round counts: red for projects off track or past target, amber for projects at risk, accent for open requests to neon1 (recommission asks, items waiting on neon1).

@@ -280,6 +280,8 @@ export async function sweepAutopay(k: K, at = new Date(), opts: { only?: Tenant 
   const stale = new Date(at.getTime() - 3_600_000).toISOString();
   const counts: Record<string, number> = {};
   for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+    // A showcase organization sits idle unless its own test clock is moved
+    if (t.standing && !opts.only) continue;
     if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || (!opts.only && !inSendingHours(at, t.timeZone))) continue;
     const today = todayIn(t.timeZone, at);
     try {

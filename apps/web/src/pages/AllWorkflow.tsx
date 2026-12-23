@@ -111,7 +111,7 @@ export function AllWorkflow() {
           {data.orgs.map((o) => {
             const mine = data.projects.filter((p) => p.tenantId === o.id);
             // A client without projects shows only when nothing is filtered, so a new organization is never lost
-            if (mine.length === 0) return clear ? null : <section className="lane" key={o.id}><h3 aria-level={2}><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag client">{o.clientId}</span> <span className="muted small">No projects yet</span></h3></section>;
+            if (mine.length === 0) return clear ? null : <section className="lane" key={o.id}><h3 aria-level={2}><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag client">{o.clientId}</span>{o.showcase && <> <span className="tag client">Showcase</span></>} <span className="muted small">No projects yet</span></h3></section>;
             // What needs attention reads first: off track, at risk, past target; then by lane, earliest first
             const place = new Map(o.stages.map((st, i) => [st.id, i]));
             const worst = worstFirst<(typeof mine)[number]>((p) => isClosed(o.stages, p.stageId));
@@ -121,7 +121,7 @@ export function AllWorkflow() {
             const counts = [mine.length - closed > 0 && `${mine.length - closed} open`, closed > 0 && `${closed} closed`].filter(Boolean).join(" · ");
             return (
               <section className="lane" key={o.id}>
-                <h3 aria-level={2}><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag client">{o.clientId}</span> <span className="muted small">{counts}</span></h3>
+                <h3 aria-level={2}><Link to={`/o/${o.slug}/workspace`}>{o.name}</Link> <span className="tag client">{o.clientId}</span>{o.showcase && <> <span className="tag client">Showcase</span></>} <span className="muted small">{counts}</span></h3>
                 <div className="ptable all" role="table" aria-label={`${o.name} projects`}>
                   {/* Column names show once, over the first client; the rest keep them for screen readers */}
                   <div className="ptr head" role="row">

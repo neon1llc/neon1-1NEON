@@ -404,6 +404,7 @@ export function Clients() {
                     <Link to={`/o/${r.slug}/workspace`}>{r.name}</Link>
                     <span className="tag">{r.clientId}</span>
                     {r.kind !== "client" && <span className={`tag${r.kind === "test" ? " warn" : ""}`}>{KIND_LABEL[r.kind as ClientKind]}</span>}
+                    {r.showcase && <span className="tag client">Showcase</span>}
                     {r.tags.filter((t) => t !== "test").map((t) => <button key={t} type="button" className="tag tag-btn" onClick={() => setParam("tag", t)} title={`Only ${t}`}>{t}</button>)}
                     {r.alerts.red + r.alerts.amber + r.alerts.neon1 > 0 && <span className="on-phone"><Alerts a={r.alerts} /></span>}
                   </span>

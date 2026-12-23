@@ -175,6 +175,7 @@ function SuperControls() {
       <section className="card">
       <h2 className="card-h" id="super">super</h2>
       <dl className="facts">
+        {org.standing && <div><dt>Showcase</dt><dd><span className="tag client">Showcase</span> <span className="helper">Kept for good: never expires, and the timed passes leave it alone</span></dd></div>}
         <div><dt>Standing</dt><dd>{s ? <>Suspended {s.why === "super" ? "" : `(${s.why === "inactive" ? "inactivity" : "abuse"}) `}<span className="helper">{suspendText(s)}</span></> : potential ? "Potential" : "Client"}</dd></div>
         <div><dt>Inactivity</dt><dd>{org.test ? "A test organization: never suspended for inactivity" : org.keptAt ? "Kept: never suspended for inactivity" : potential && !org.prospect?.fromClient ? "Free-account clock" : org.dormant ? `${plural(org.dormant.notices, "reminder")} sent` : `Suspended after ${INACTIVE_DAYS} quiet days`}</dd></div>
         <div><dt className="sr">Organization actions</dt><dd><div className="actions">

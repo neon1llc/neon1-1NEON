@@ -15,6 +15,7 @@ export interface OrgSummary {
   off?: string;
   // A test organization, for neon1 only
   test?: boolean;
+  showcase?: boolean;
 }
 
 
