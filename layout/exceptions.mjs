@@ -43,6 +43,7 @@ export const EXCEPTIONS = [
   { rule: "center-vertical", at: "button.day", why: "A calendar day keeps its number at the top, with marks under it" },
   { rule: "center-horizontal", at: "button.cp-prop", why: "The icon's drawing starts 2px inside its box; a value ending in a wide letter like w reaches its own edge" },
   { rule: "center-horizontal", at: "button.day", why: "The number is centered; a lone 1 or 4 has more room on one side of its own drawing" },
+  { rule: "center-horizontal", at: "li.wk-cal-chip", why: "A chip is its dot and a title that is cut with an ellipsis at the chip edge, so the two margins differ by where the last letter ends; the dot and title both start at the padding" },
   { rule: "touch-target", at: "button.day", detail: /^(3\d|4[0-3])(\.\d+)?x(4[4-9]|[5-9]\d)/, why: "Seven days share a phone's width, so each is as wide as that leaves and 44px tall" },
   { rule: "touch-target", at: "button.page-item-open", why: "It is a link inside a sentence and keeps the line's height (WCAG 2.5.8)" },
   { rule: "touch-target", at: "div.legal", why: "neon1.tech's footer small print, spaced so no two targets meet (WCAG 2.5.8)" },

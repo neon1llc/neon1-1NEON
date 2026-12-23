@@ -229,6 +229,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .nav a.active .ico { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .nav { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-0); }
 /* Section labels when open; a thin rule when collapsed */
+.nav .sep, .side .sep { opacity: 1; } /* the footer divider (shared .sep, .6) is not the menu group heading */
 .nav .sep { font: var(--fs-xs) var(--mono); color: var(--muted); letter-spacing: .06em; text-transform: uppercase; padding: var(--sp-3) var(--sp-1) var(--sp-1); }
 .side:not(.open) .nav .sep { padding: 0; margin: var(--sp-1) var(--sp-1); border-top: 1px solid var(--line); }
 .site-link { margin-top: auto; font: var(--fs-sm) var(--mono); color: var(--muted); }

@@ -80,6 +80,9 @@ const server = createServer(async (req, res) => {
     }
     if (path === "/a11y/axe.min.js") return send(await readFile(AXE), "text/javascript");
     if (path === "/a11y/spacing.css") return send(SPACING_CSS, "text/css");
+    // The pinned copy of the site's shared files (layout/site) is what this build ships with; production may be a release behind
+    const pinned = join(ROOT, "layout/site", normalize(path));
+    if (!normalize(path).startsWith("..") && (await isFile(pinned))) return send(await readFile(pinned), TYPES[extname(pinned)] ?? "application/octet-stream");
     if (!fetched.has(path)) {
       const response = await fetch(`https://neon1.tech${path}`);
       fetched.set(path, { status: response.status, type: response.headers.get("content-type") ?? "application/octet-stream", body: Buffer.from(await response.arrayBuffer()) });
