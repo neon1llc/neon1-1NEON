@@ -1036,12 +1036,10 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   :is(.on-phone, .ptr .on-phone) { display: inline; }
   .ptr .s.on-phone { display: block; }
   :is(.off-phone, .ptr .off-phone) { display: none; }
-  /* The filters are one line that scrolls inside itself; the edge that has more fades */
-  /* The padding is room for a focus ring, which the scrolling line would cut off; the margin takes it back */
-  .filters { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .filter-bar > .filters { padding: var(--sp-1); margin: calc(-1 * var(--sp-1)); }
-  /* The line scrolls, so a filter is as wide as its words */
-  .filters > * { flex: none; max-width: none; }
+  /* The filters wrap onto a second line when they do not fit, so every one is in view; a line that scrolled hid the last one ("Sort: Phase")
+     behind its fade, and nothing said it was there */
+  .filters { flex-wrap: wrap; row-gap: var(--sp-2); }
+  .filters > * { flex: none; max-width: 100%; }
 }
 .pp-who > .s, .pp-id > .s { grid-column: 2; grid-row: 2; }
 .pp-role select { width: 100%; }
