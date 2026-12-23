@@ -90,7 +90,7 @@ Then a reviewer (Opus) reads every case end to end for realism: would this clien
 
 ## Replay and seed
 
-The regression pass runs every case locally, from a neon1-harness checkout: `node bin/n1.mjs replay --all`. It signs each person in by machine, drives the test clock as dev does, and runs dev's app in process on the memory table, in parallel and at no cost (`n1 replay <ID> --clock` for one case; the harness README lists the stand-ins). Run dev only to seed the standing organizations once and to smoke one case per lane after a change the stand-ins can't show: `n1 replay <ID> --clock --dev`. Dev costs money and caps clock advances at 3,000 a day.
+The regression pass runs every case locally, from a neon1-harness checkout: `node bin/n1.mjs replay --all`. It signs each person in by machine, drives the test clock as dev does, and runs dev's app in process on the memory table, in parallel and at no cost (`n1 replay <ID> --clock` for one case; the harness README lists the stand-ins). Run dev only to seed the standing organizations once and to smoke one case per lane after a change the stand-ins can't show: `n1 replay <ID> --clock --dev`. Dev costs money, stops at $1.00 of spend a UTC day, and caps clock advances at 800 a day, enough for the shortest case per lane (BLK-E11 CDA-E03 CSW-E01 MOD-E01 NET-E02 SEC-E01 TSP-E01 WFA-E01).
 
 The commands below are the event-level gap report and the dev seed. They set the clock to each event's own moment instead of moving an organization's test clock.
 
