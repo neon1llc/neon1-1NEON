@@ -139,6 +139,7 @@ export function ProjectPage() {
   // An unknown key gets a clear empty state, not a spinner
   if (!pid) return (
     <>
+      <TabTitle text="Not found · 1NEON" />
       <h1 className="page-title">Not found</h1>
       <Empty text={`There's no project ${key} in ${atEnd(org.name)}`} action={<Link className="btn btn-ghost" to={out.to}>All projects</Link>} />
     </>
@@ -252,6 +253,12 @@ const CLIENT_STEP: Record<string, string> = {
   care: "neon1 is looking after it.",
 };
 
+
+/** Puts a title on the tab for as long as this is on screen */
+function TabTitle({ text }: { text: string }) {
+  useEffect(() => { document.title = text; }, [text]);
+  return null;
+}
 
 /** Every stage of every workflow the organization has, to tell where a stage the project's lanes lack used to stand */
 const known = (org: Parameters<typeof workflowsOf>[0]) => workflowsOf(org).flatMap((w) => w.stages);
