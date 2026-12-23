@@ -578,16 +578,21 @@
   .ctr > .ct-pick { grid-area: 1 / 1; }
 }
 @media (max-width: 640px) {
-  .ctr > .ct-org { grid-area: 1 / 2 / 2 / 6; min-width: 0; }
+  .ctr > .ct-org { grid-area: 1 / 2 / 2 / 5; min-width: 0; }
 }
 @media (max-width: 640px) {
-  .ctr > .ct-more { grid-area: 1 / 6; }
+  .ctr > .ct-more { grid-area: 1 / 5; }
 }
 @media (max-width: 640px) {
-  .ct-detail { grid-area: 3 / 2 / 4 / 7; min-width: 0; padding: 0 0 var(--sp-3); }
+  .ct-detail { grid-area: 3 / 2 / 4 / 6; min-width: 0; padding: 0 0 var(--sp-3); }
 }
 @media (max-width: 640px) {
   .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
+  /* The arrow and the name share the first line (the name wraps inside its own room, never under the arrow); the tags start under the name */
+  .ct-name { flex-wrap: wrap; }
+  .ct-name > .ct-fold { flex: none; }
+  .ct-name > a { flex: 1 1 0; min-width: calc(100% - var(--hit) - var(--sp-2)); }
+  .ct-name > a + * { margin-left: calc(var(--hit) + var(--sp-2)); }
 }
 
 /* At 400% zoom a long name and address wrap in full */

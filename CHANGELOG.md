@@ -286,6 +286,7 @@
 - The Matrix look's green block caret in text fields; fields use the browser's own caret.
 
 ### Fixed
+- On a phone the Clients list reads cleanly: the arrow and the name share a line, the tags sit under the name, and "Open · 1 person · active yesterday" stays on one line instead of breaking inside "1 person".
 - On a phone the Projects filters (phase, health, sort, archived) wrap onto a second line instead of scrolling sideways, so "Sort" is no longer hidden behind the edge fade.
 - On the public pages (sign-in, FAQs, legal, the example), the "1NEON" button and the example's action buttons are the same 28px pill as the mode switch beside them, each with a 44px touch area; before they stood 37-44px tall with square-ish corners. On wide desktops the switch sits on the bar's middle line (2px high before). `layout/siblings.mjs` fails CI when controls in one row differ in height, corners, border or center.
 - The phone chat window keeps its fit inside the content area again; the menu's gear has a full 44px press area; the portal accessibility check serves the pinned shared styles instead of the live site's.

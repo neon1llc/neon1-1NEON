@@ -277,7 +277,8 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
   .ctr.head { display: flex; align-items: center; gap: var(--sp-2); padding-block: var(--sp-0); }
 }
 @media (max-width: 640px) {
-  .ctr:not(.head) { grid-template-columns: var(--hit) repeat(4, minmax(0, 1fr)) var(--hit); column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; }
+  /* Access and people are as wide as their words ("1 person" stays on one line); "active yesterday" takes the rest */
+  .ctr:not(.head) { grid-template-columns: var(--hit) auto auto minmax(0, 1fr) var(--hit); column-gap: var(--sp-2); row-gap: var(--sp-1); align-items: start; }
 }
 @media (max-width: 640px) {
   .ctr > [role="cell"]:nth-child(4) { grid-area: 2 / 2; }
@@ -289,7 +290,7 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
   .ctr > [role="cell"]:nth-child(6) { display: none; }
 }
 @media (max-width: 640px) {
-  .ctr > [role="cell"]:nth-child(7) { grid-area: 2 / 4 / 3 / 7; }
+  .ctr > [role="cell"]:nth-child(7) { grid-area: 2 / 4 / 3 / 6; }
 }
 @media (max-width: 640px) {
   .ctr > [role="cell"]:nth-child(3) { display: none; }
