@@ -59,7 +59,9 @@ export function Arr({ dir = "left", mixed, className }: { dir?: "left" | "right"
 /** True for a client's people: health neon1 hasn't assessed yet isn't shown to them (Shell sets it from the session) */
 export const ClientView = createContext(false);
 
-export function Health({ value }: { value: HealthT }) {
+export function Health({ value, late = 0 }: { value: HealthT; late?: number }) {
+  // A project with late work never reads "On track", whatever was last set
+  if (value === "on_track" && late > 0) value = "at_risk";
   // An unassessed project says nothing to a client until neon1 sets its health
   if (useContext(ClientView) && value === "not_started") return null;
   return (

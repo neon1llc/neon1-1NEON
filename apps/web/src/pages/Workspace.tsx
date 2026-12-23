@@ -445,7 +445,7 @@ export function WorkspacePage() {
               <li key={g.key}>
                 <Link to={`${base}/projects/${g.key}`} className="g-name"><span className="s">{g.key}</span> {g.name}</Link>
                 {!brief && <span className="g-stage">{g.stage}</span>}
-                <Health value={g.health} />
+                <Health value={g.health} late={g.overdue} />
                 <span className="g-bar" role="img" aria-label={g.total ? `${g.done} of ${g.total} done` : "No work yet"}><i style={{ width: `${pct}%` }} /></span>
                 {!brief && (
                   <span className="g-meta">

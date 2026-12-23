@@ -35,8 +35,21 @@ export const clockDay = (p: { paused?: { at: string }; ended?: { at: string } },
   return stop && stop < today ? stop : today;
 };
 
-/** Open work past its due date. Cancelled and archived work is never overdue */
-export const isOverdue = (i: Pick<Item, "kind" | "status" | "archivedAt" | "dueDate">, today: string) => isOpenWork(i) && Boolean(i.dueDate) && i.dueDate! < today;
+/** Statuses that settle a request or option: decided work is never late */
+const DECIDED = new Set(["approved", "declined", "returned"]);
+
+/** Open work past its due date. Cancelled, decided, and archived work is never overdue */
+export const isOverdue = (i: Pick<Item, "kind" | "status" | "archivedAt" | "dueDate">, today: string) =>
+  isOpenWork(i) && !DECIDED.has(i.status) && Boolean(i.dueDate) && i.dueDate! < today;
+
+/** The one lateness rule every count uses: a project's overdue work, read on its own clock (a paused or ended project falls no later), none once it is closed or ended */
+export function lateItems<T extends Pick<Item, "kind" | "status" | "archivedAt" | "dueDate">>(
+  p: { paused?: { at: string }; ended?: { at: string } }, items: readonly T[], today: string, closed = false,
+): T[] {
+  if (closed || p.ended) return [];
+  const day = clockDay(p, today);
+  return items.filter((i) => isOverdue(i, day));
+}
 
 
 /** Why a start date can't stand with a due date, or undefined when they agree or one is missing */

@@ -5,7 +5,7 @@
 // organization: every read is by its tenant ID.
 
 
-import { KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk } from "@1neon/domain";
+import { lateItems, KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
 import help from "./help.json" with { type: "json" };
 
@@ -154,7 +154,7 @@ export function nudges(projects: Project[], items: Map<string, Item[]>, today: s
     const open = (items.get(p.id) ?? []).filter((i) => !RECORD_KINDS.has(i.kind) && !isFinished(i.status) && !["option", "metric"].includes(i.kind));
     // Each count names up to three of its items, so an answer can say which ones
     const named = (list: Item[], what: string) => list.length ? `${list.length} ${what} (${list.slice(0, 3).map((i) => `"${i.title.replace(/"/g, "'")}"`).join(", ")}${list.length > 3 ? ", and more" : ""})` : "";
-    const late = named(open.filter((i) => i.dueDate && i.dueDate < today), "overdue");
+    const late = named(lateItems(p, open, today), "overdue");
     const blocked = named(open.filter((i) => i.status === "blocked"), "blocked");
     const unowned = named(open.filter((i) => !i.assigneeId), "with no owner");
     const days = Math.floor((Date.parse(today) - Date.parse(p.stageEnteredAt)) / 86_400_000);
