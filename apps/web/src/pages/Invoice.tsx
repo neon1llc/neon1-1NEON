@@ -128,7 +128,7 @@ export function InvoicePage() {
         <div className="sh-parties">
           <div>
             <p className="sh-label">Bill to</p>
-            <p>{f.billTo ? <>{f.billTo.name && <>{f.billTo.name}<br /></>}{f.billTo.org}{f.billTo.email && <><br />{f.billTo.email}</>}</> : org.name}</p>
+            <p>{f.billTo ? <>{f.billTo.name && <>{f.billTo.name}<br /></>}{f.billTo.org}{f.billTo.address && <><br />{f.billTo.address}</>}{f.billTo.email && <><br />{f.billTo.email}</>}</> : org.name}</p>
           </div>
           <div>
             <p className="sh-label">From</p>

@@ -198,12 +198,12 @@ describe("signed approvals", () => {
 
 
 describe("invoices", () => {
-  it("lets only neon1 issue, numbers by proposal, addresses the decision maker, and freezes it", async () => {
+  it("lets only neon1 issue, numbers by proposal, bills the signed legal name and address, addresses the decision maker, and freezes it", async () => {
     const { draft, path } = await approveB();
     expect((await call(s.raj.email, "POST", `${path}/invoices/${draft.id}/issue`, { version: draft.version })).status).toBe(403);
     const edited = await call(OP, "PATCH", `${path}/invoices/${draft.id}`, { version: draft.version, termsDays: 30 });
     const r = await call(OP, "POST", `${path}/invoices/${draft.id}/issue`, { version: edited.json.version });
-    expect(r.json).toMatchObject({ title: "Invoice INV-0039-01", status: "issued", fields: { number: "INV-0039-01", termsDays: 30, billTo: { org: "Harborline Outfitters", name: "Priya Raman" } } });
+    expect(r.json).toMatchObject({ title: "Invoice INV-0039-01", status: "issued", fields: { number: "INV-0039-01", termsDays: 30, billTo: { org: "Harborline Outfitters LLC", address: "12 Harbor Road, Portland, ME 04101", name: "Priya Raman" } } });
     expect(r.json.fields.hash).toMatch(/^[0-9a-f]{64}$/);
     expect(records.saved.has(`t/${s.acme.id}/p/${draft.projectId}/invoices/INV-0039-01.json`)).toBe(true);
     // Issued: no edits, no deletes, through either route; generic routes never make invoices or payments

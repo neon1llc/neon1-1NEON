@@ -92,7 +92,8 @@ export const InvoiceLine = z.object({
 export type InvoiceLine = z.infer<typeof InvoiceLine>;
 
 /** Who the invoice is addressed to, as it stood when issued */
-const BillTo = z.object({ org: z.string().max(120), name: z.string().max(120).optional(), email: z.string().max(254).optional() });
+// org is the legal name the organization signed the agreement under, with the address it gave, else its name in 1NEON
+const BillTo = z.object({ org: z.string().max(120), address: z.string().max(300).optional(), name: z.string().max(120).optional(), email: z.string().max(254).optional() });
 
 /** An invoice's fields. Number, dates, bill-to, and hash are set only when it is issued */
 export const InvoiceFields = z.object({

@@ -95,13 +95,15 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const members = (await repo.listMembers(p.tenantId)).filter((m) => m.status === "joined");
   const dm = p.people.find((x) => x.role === "decision_maker");
   const to = members.find((m) => m.userId === dm?.userId) ?? members.find((m) => m.access === "admin" && !cfg.operatorEmails.includes(m.email));
+  // Billed to the party that signed the agreement: its legal name and address as given then
+  const party = (t.agreements ?? []).filter((a) => a.party).at(-1)?.party;
   const ts = now();
   const method = chargeable(t, f.type, invoiceTotal(f), today);
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
   const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
   const issued = InvoiceFields.parse({
     ...f, number: invoiceNumber(base, seq), issuedAt: ts, issuedBy: by, dueDate: chargeOn ?? plusDays(today, f.termsDays),
-    billTo: { org: t.name, name: to?.name || undefined, email: to?.email }, autopay,
+    billTo: { org: party?.legalName || t.name, address: party?.address || undefined, name: to?.name || undefined, email: to?.email }, autopay,
   });
   issued.hash = await sha256Hex(canonical({ ...issued, hash: undefined, total: invoiceTotal(issued) }));
   const next: Item = { ...it, title: `${issued.type === "credit" ? "Credit" : "Invoice"} ${issued.number}`, status: "issued", fields: issued, version: it.version + 1, updatedAt: ts, updatedBy: by };
