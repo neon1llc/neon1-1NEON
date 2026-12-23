@@ -227,6 +227,7 @@ jobs:
           - { name: desktop Safari, run: "npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop-webkit" }
           - { name: ink, run: "node layout/ink.mjs" }
           - { name: motion, run: "node layout/motion.mjs" }
+          - { name: first-load, run: "node layout/first-load.mjs" }
           - { name: siblings, run: "node layout/siblings.mjs --strict --screens iphone,desktop --looks sentinel-light,matrix-dark" }
           - { name: iPhone, run: "npm run layout -- --folds --looks sentinel-dark,matrix-light --screens iphone" }
           - { name: Android, run: "npm run layout -- --folds --looks sentinel-dark,matrix-light --screens phone" }

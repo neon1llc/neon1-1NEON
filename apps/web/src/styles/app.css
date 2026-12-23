@@ -1182,6 +1182,8 @@ html[data-slide="back"]::view-transition-new(stage) { animation: .42s cubic-bezi
 
 /* Neo: bottom left on the public screens (sign-in, FAQs, legal), exactly as on neon1.tech; bottom right once inside the portal */
 body:not(:has(.shell:not(.example))) .n1chat-launch.n1chat-right, body:not(:has(.shell:not(.example))) .n1chat.n1chat-right { left: 16px; right: auto; }
+/* While the portal is still loading (the screen it belongs on is not known yet) Neo waits out of sight, and then fades in on its side: it never shows on the left and snaps to the right */
+body:has(.content.muted[aria-busy="true"], .wake):not(:has(.shell:not(.example))) :is(.n1chat-launch, .n1chat).n1chat-portal { display: none; }
 /* The shared widget keeps its right-corner motion class for portal use; on public screens, grow and fold from the left launcher */
 body:not(:has(.shell:not(.example))) .n1chat-right:is(.n1chat-grow, .n1chat-fold) { animation-name: n1chat-grow; }
 
