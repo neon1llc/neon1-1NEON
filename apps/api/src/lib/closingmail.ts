@@ -16,7 +16,7 @@ export function closingMail(o: { org: string; projectKey: string; projectName: s
       title: `${o.projectName} is finished`,
       sub: `${o.projectKey} · ${o.org}`,
       preheader: "Thank you. What was delivered, and one favor.",
-      intro: ["Thank you for the work."],
+      intro: ["Thank you for trusting neon1 with this."],
       figure: { kind: "list", rows: o.delivered.map((v) => ({ tag: "Delivered", v })) },
       ...(o.handover ? { blocks: [["Handed over", o.handover]] } : {}),
       facts: [],

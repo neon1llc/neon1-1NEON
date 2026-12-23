@@ -368,7 +368,9 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   let closing: Omit<Parameters<typeof closingMail>[0], "settingsUrl"> | undefined;
   if (e.action === "project.moved" && e.summary.startsWith("Moved ") && tenant && !isProspect(tenant) && !isOwnOrg(tenant.slug)) {
     const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.id === e.target);
-    if (project && !project.ended && isClosed(stagesFor(tenant, project), project.stageId)) {
+    // Said once: a project reopened and closed again gets the move's notice
+    const before = (await io(repo.listAudit(e.tenantId, 50))).some((x) => x.action === "project.moved" && x.target === e.target && x.summary === e.summary && x.at < e.at);
+    if (project && !before && !project.ended && isClosed(stagesFor(tenant, project), project.stageId)) {
       const delivered = (await io(repo.listItems(e.tenantId, project.id))).filter((i) => i.kind === "option" && i.status === "approved").map((i) => i.title);
       if (delivered.length) closing = { org: tenant.name, projectKey: project.key, projectName: project.name, delivered, handover: project.handover?.note, url: `${home}/projects/${project.key}` };
     }

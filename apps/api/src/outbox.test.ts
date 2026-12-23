@@ -440,6 +440,11 @@ describe("closing a delivered project", () => {
     expect(toClient[0]!.text).toContain("The portal and its runbook");
     expect(toClient[0]!.text).toContain(REVIEW_URL);
     expect(toClient[0]!.text).not.toContain("moved");
+    // Reopened and closed again: the same move says so plainly, without a second thank-you
+    await repo.table.write([repo.auditOp({ tenantId: s.acme.id, actorId: s.pradeep.id, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${closed.name}` })]);
+    for (const r of (await repo.table.query("OUTBOX")).filter((x) => String(x.SK).startsWith("E#"))) await repo.table.write([{ put: { ...r, nextAt: new Date(0).toISOString() }, guard: { always: true } }]);
+    await drainOutbox({ repo, mailer, cfg });
+    expect(mailer.sent.filter((m) => m.to === s.dana.email).map((m) => m.subject.split(":")[0])).toEqual(["Finished", "Project moved"]);
     expect(mailer.sent.some((m) => m.text.includes(REVIEW_URL) && m.to !== s.dana.email && cfg.operatorEmails.includes(m.to))).toBe(false);
   });
 });
