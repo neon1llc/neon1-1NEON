@@ -193,4 +193,4 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | DELETE | `/t/:tid/views/:vid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | PATCH | `/t/:tid/views/:vid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | PUT | `/t/:tid/workflows` | Signed-in tenant member (route permission applies) | none detected | project.moved, org.stages |
-| GET | `/t/:tid/workspace` | Signed-in tenant member (route permission applies) | - | pay, issue, accept, choose, approve |
+| GET | `/t/:tid/workspace` | Signed-in tenant member (route permission applies) | - | pay, issue, accept, review, choose, approve |
