@@ -7,6 +7,7 @@
 import { TIMERS, type Pause, type Timer } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate } from "../components/Reads.tsx";
 import { endsAt } from "../components/PauseBar.tsx";
@@ -26,6 +27,9 @@ const inAnHour = () => { const d = new Date(Date.now() + 3_600_000); d.setSecond
 
 
 // neon1's settings for the whole platform
+// Where each stated timer is published in the portal; the service agreement is in the knowledge center
+const STATED: Record<string, string | undefined> = { "Privacy policy": "/privacy", "1NEON FAQs": "/faqs" };
+
 export function AllSettings() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -106,7 +110,7 @@ export function AllSettings() {
                 <h3 className="eyebrow">{g}</h3>
                 <dl className="timer-list">
                   {p.timers.filter((t) => t.group === g).map((t) => (
-                    <div key={t.id}><dt>{t.label}</dt><dd><span>{t.value}</span>{t.stated && <span className="muted small">{t.stated}</span>}</dd></div>
+                    <div key={t.id}><dt>{t.label}</dt><dd><span>{t.value}</span>{t.stated && <span className="muted small">{STATED[t.stated] ? <Link to={STATED[t.stated]!}>{t.stated}</Link> : <a className="ext" href="/knowledge/engagement/service-agreement/" target="_blank" rel="noopener">{t.stated}</a>}</span>}</dd></div>
                   ))}
                 </dl>
               </div>

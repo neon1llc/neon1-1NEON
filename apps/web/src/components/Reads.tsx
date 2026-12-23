@@ -38,7 +38,8 @@ export function Loading({ what = "Loading…" }: { what?: string }) {
   // A wait that runs long says so, so a failing read that is still retrying does not look like a frozen page
   const [slow, setSlow] = useState(false);
   useEffect(() => { const t = window.setTimeout(() => setSlow(true), 3000); return () => clearTimeout(t); }, []);
-  return <p className="muted" aria-busy="true">{slow ? "Still loading…" : what}</p>;
+  // Faint bars where the page will be, so a wait looks like a page on its way; the words stay for a screen reader
+  return <div className="load-wait" aria-busy="true"><p className="muted">{slow ? "Still loading…" : what}</p><div className="load-skel" aria-hidden="true"><i /><i /><i /></div></div>;
 }
 
 
