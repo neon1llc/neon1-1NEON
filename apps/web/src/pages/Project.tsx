@@ -687,7 +687,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           {!ended && !(p.health === "not_started" && !me.operator && !prospect) && <>
           <div className="fact-line">
             <span className="small muted">Health</span>
-            {canWrite ? (
+            {canWrite && (me.operator || access === "admin" || isOwnOrg(org.slug)) ? (
               <select className="fact-control" aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })}>
                 <option value="on_track">On track</option><option value="at_risk">At risk</option><option value="off_track">Off track</option><option value="not_started">Not assessed</option>
               </select>
@@ -785,7 +785,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </>
         )}
         {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
-        {mayWrite && (
+        {mayWrite && (me.operator || access === "admin" || isOwnOrg(org.slug)) && (
           <div className="actions project-acts">
             {!p.archived && isBench(p) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void switchWay()}><Shuffle size={14} aria-hidden="true" />Run on NEON's phases</button>}
             <button type="button" className={`btn btn-sm ${p.archived ? "btn-ghost" : "btn-danger"}`} onClick={() => void archive()}>{p.archived ? <ArchiveRestore size={14} aria-hidden="true" /> : <Archive size={14} aria-hidden="true" />}{p.archived ? "Restore from archive" : "Archive"}</button>
