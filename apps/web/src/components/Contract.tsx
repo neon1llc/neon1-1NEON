@@ -59,7 +59,7 @@ export function ContractStates({ project, items, path }: { project: Project; ite
       <h2 id="contract-h" className="card-h">Delivery and review</h2>
       <dl className="facts contract-lines">
         <div><dt>Handover</dt><dd>{s.handover ? <>{dateLabel(s.handover.at)}: {s.handover.note}</> : "Not handed over yet"}</dd></div>
-        {s.handover && <div><dt>Review</dt><dd>{s.acceptance === "accepted" ? "Accepted" : <>{acceptance}. Review by {dateLabel(s.reviewDue)}{s.reviewLate ? ". The review is past its date; payment isn't affected" : ""}</>}</dd></div>}
+        {s.handover && <div><dt>Review</dt><dd>{s.acceptance === "accepted" ? "Accepted" : <>{s.acceptance === "none" ? "Check it by " : `${acceptance}. Review by `}{dateLabel(s.reviewDue)}{s.reviewLate ? ". The review is past its date; payment isn't affected" : ""}</>}</dd></div>}
         {s.handover && <div><dt>Defects fixed free</dt><dd>Reported by {dateLabel(s.defectsUntil)}</dd></div>}
         {s.waiting && <div><dt>Waiting on you</dt><dd>{s.waiting.need} <span className="muted">(since {dateLabel(s.waiting.at)}{op ? `; may pause from ${dateLabel(s.mayPauseForDelayFrom)}, end from ${dateLabel(s.mayEndForDelayFrom)}` : ""})</span></dd></div>}
         {s.payNotice && <div><dt>Notice to pay</dt><dd>Sent {dateLabel(s.payNotice.at)}. Work may pause from {dateLabel(s.mayPauseForPaymentFrom)}</dd></div>}
