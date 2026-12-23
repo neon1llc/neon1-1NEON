@@ -116,6 +116,7 @@ export function calendarRoutes(app: App, k: Kit) {
     if (projectId !== undefined) next.projectId = projectId ?? undefined;
     sane(next);
     if (next.personId && next.personId !== ev.personId) await activeMembers(t.id, [next.personId]);
+    if (next.projectId && next.projectId !== ev.projectId && !(await repo.getProject(t.id, next.projectId))) fail(400, "invalid", "That project doesn't exist.");
     const names = await namesOf(t.id);
     // What changed, in words
     const changes: string[] = [];
