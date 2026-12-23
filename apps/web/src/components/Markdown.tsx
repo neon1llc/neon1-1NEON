@@ -156,3 +156,9 @@ export function Markdown({ source, mark }: { source: string; mark?: RegExp }) {
     </>
   );
 }
+
+
+/** Plain text that may hold "- " lists (a proposal option's scope): lists draw as lists, anything else stays as written */
+export function Listed({ text }: { text: string }) {
+  return /^\s*[-*] \S/m.test(text) ? <Markdown source={text} /> : <>{text}</>;
+}

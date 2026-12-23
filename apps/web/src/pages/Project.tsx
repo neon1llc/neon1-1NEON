@@ -38,6 +38,7 @@ import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
 import { methodLabel } from "@1neon/domain";
 import "../styles/split/work.css";
+import { Listed } from "../components/Markdown.tsx";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
 
@@ -1171,7 +1172,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra, settling = false
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}
-        {item.body && <div className="body clamp">{item.body}</div>}
+        {item.body && <div className="body clamp"><Listed text={item.body} /></div>}
         {otherEditing && <div className="small" style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center", marginTop: "var(--sp-1)" }}><Avatar id={otherEditing.userId} name={otherEditing.name} editing size={18} /> {otherEditing.name} is editing</div>}
         {extra}
       </div>
@@ -1453,7 +1454,7 @@ function DecisionCard({ d, names, superseded }: { d: Item; names?: Map<string, s
       {f.terms ? (
         <div className="small" style={{ margin: "var(--sp-1) 0 0" }}>
           {(f.terms.cost || f.terms.timeline) && <div className="mono">Agreed: {[f.terms.cost, f.terms.timeline].filter(Boolean).join(" · ")}</div>}
-          {f.terms.body && <p style={{ margin: "var(--sp-1) 0 0", whiteSpace: "pre-wrap" }}>{f.terms.body}</p>}
+          {f.terms.body && <div style={{ margin: "var(--sp-1) 0 0", whiteSpace: "pre-wrap" }}><Listed text={f.terms.body} /></div>}
           <PriceBasis terms={f.terms as Priced} />
         </div>
       ) : (
