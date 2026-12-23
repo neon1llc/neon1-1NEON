@@ -105,7 +105,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/members` | Signed-in tenant member (route permission applies) | - | none detected |
 | PATCH | `/t/:tid/members/:uid` | Signed-in tenant member (route permission applies) | none detected | member.updated, project.updated |
 | POST | `/t/:tid/members/:uid/resend` | Signed-in tenant member (route permission applies) | none detected | member.updated, project.updated |
-| POST | `/t/:tid/members/invite` | Signed-in tenant member (route permission applies) | none detected | member.updated, member.invited |
+| POST | `/t/:tid/members/invite` | Signed-in tenant member (route permission applies) | none detected | member.updated |
 | POST | `/t/:tid/neon1/remove` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/neon1/restore` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/t/:tid/notifications` | Signed-in tenant member (route permission applies) | - | none detected |
@@ -147,8 +147,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/items/:iid/approve` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/items/:iid/approve-change` | Signed-in tenant member (route permission applies) | none detected | change.agreed, handoff.accepted |
 | POST | `/t/:tid/projects/:pid/items/:iid/archive` | Signed-in tenant member (route permission applies) | none detected | item.archived, item.restored |
-| GET | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | - | comment.created |
-| POST | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | body | comment.created |
+| GET | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | - | none detected |
+| POST | `/t/:tid/projects/:pid/items/:iid/comments` | Signed-in tenant member (route permission applies) | body | none detected |
 | DELETE | `/t/:tid/projects/:pid/items/:iid/comments/:cid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/items/:iid/duplicate` | Signed-in tenant member (route permission applies) | none detected | item.duplicated |
 | POST | `/t/:tid/projects/:pid/items/:iid/move` | Signed-in tenant member (route permission applies) | none detected | item.moved |
