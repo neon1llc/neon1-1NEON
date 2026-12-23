@@ -626,6 +626,20 @@ describe("notifications", () => {
     expect((await bell()).unread).toBe(0);
   });
 
+  it("starts someone who just joined with nothing unread from before they came", async () => {
+    const priya = "priya@harborlineoutfitters.example", raj = "tomas@harborlineoutfitters.example";
+    const p = (await call(priya, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");
+    await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/items`, { kind: "request", title: "Before Raj came" });
+    await new Promise((r) => setTimeout(r, 5));
+    const m = (await repo.getMember(s.acme.id, s.dana.id))!;
+    await repo.table.write([repo.memberOp({ ...m, joinedAt: new Date().toISOString(), seenAt: undefined, version: m.version + 1 }, { version: m.version })]);
+    await new Promise((r) => setTimeout(r, 5));
+    await call(priya, "POST", `/t/${s.acme.id}/projects/${p.id}/items`, { kind: "request", title: "After Raj came" });
+    const n = (await call(raj, "GET", `/t/${s.acme.id}/notifications`)).json as { unread: number; events: { summary: string; unread: boolean }[] };
+    expect(n.events.filter((e) => e.unread).map((e) => e.summary)).toEqual([expect.stringContaining("After Raj came")]);
+    expect(n.events.some((e) => e.summary.includes("Before Raj came") && !e.unread)).toBe(true);
+  });
+
   it("tells only the person work is assigned to, and not when they assign it to themselves", async () => {
     const tomas = "tomas@harborlineoutfitters.example", priya = "priya@harborlineoutfitters.example";
     const p = (await call(priya, "GET", `/t/${s.acme.id}/projects`)).json.find((x: { key: string }) => x.key === "FLOW-1");

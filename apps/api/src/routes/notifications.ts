@@ -20,8 +20,11 @@ export function notificationRoutes(app: App, k: Kit) {
   // membership stands; never opened at all, only the last three days count as new
   const readState = async (tid: string, uid: string) => {
     const bell = await repo.getBell(tid, uid);
-    const allAt = bell?.allAt ?? (await repo.getMember(tid, uid))?.seenAt;
-    return { allAt, ids: bell?.ids ?? [], version: bell?.version, since: allAt ?? new Date(Date.now() - 3 * 864e5).toISOString() };
+    const member = await repo.getMember(tid, uid);
+    const allAt = bell?.allAt ?? member?.seenAt;
+    // Someone who just joined isn't behind on what happened before they came
+    const recent = new Date(Date.now() - 3 * 864e5).toISOString(), joined = member?.joinedAt ?? "";
+    return { allAt, ids: bell?.ids ?? [], version: bell?.version, since: allAt ?? (joined > recent ? joined : recent) };
   };
 
   // Change the read record; two quick taps retry on the newer copy
