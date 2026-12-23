@@ -1614,7 +1614,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    A document page prints its sheet; any other page prints what it shows in main. Never hide everything and show one thing: that blanked
    every page but the proposal. The one @page rule is built where a document is drawn (lib/pagerule.ts) */
 /* Paper is light whatever theme is chosen: a dark pair sets a dark color scheme on the root, which printed the margins black */
-@media print { :root[data-pair][data-pair-mode][data-pair-mode] { color-scheme: only light; } }
+@media print { html:root:root:root { color-scheme: only light; } }
 @media print {
   .invoice-comments { display: none; }
   html, body { background: #fff; color: #000; }
