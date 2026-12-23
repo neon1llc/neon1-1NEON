@@ -295,6 +295,12 @@ data "aws_iam_policy_document" "api" {
     sid       = "Mail"
     actions   = ["ses:SendEmail", "ses:SendRawEmail"]
     resources = [var.ses_identity_arn, "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:identity/neon1.tech", "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:identity/*@neon1.tech", "arn:aws:ses:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:configuration-set/${var.ses_configuration_set}"]
+    # The sender must be on the notify subdomain: the neon1.tech identities above are here only as recipients
+    condition {
+      test     = "StringLike"
+      variable = "ses:FromAddress"
+      values   = ["*@notify.neon1.tech"]
+    }
   }
   # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with Bright and admin
   dynamic "statement" {
