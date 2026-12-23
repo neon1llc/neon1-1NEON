@@ -194,6 +194,20 @@ describe("the overdue reminder", () => {
     expect((await repo.listAudit(s.acme.id)).filter((e) => e.action === "invoice.reminded" && e.target === deposit.id)).toHaveLength(1);
     expect((await sweepOverdueInvoices({ repo }, new Date("2027-03-02T16:00:00Z"))).sent).toBe(0);
   });
+
+  it("waits while the saved method's charge is still to come", async () => {
+    const { deposit } = await approvedWithDeposit();
+    const { p } = await flow();
+    const inv = (await repo.getItem(p.tenantId, p.id, deposit.id))!;
+    const autopay = { method: "Visa •••• 4242", on: "2027-03-01", pm: "pm_x", status: "scheduled", tries: 0 };
+    await repo.table.write([repo.itemOp({ ...inv, fields: { ...inv.fields, dueDate: "2027-03-01", autopay }, version: inv.version + 1 }, { version: inv.version })]);
+    await sweepOverdueInvoices({ repo }, new Date("2027-03-02T15:00:00Z"));
+    expect((await repo.listAudit(s.acme.id)).filter((e) => e.action === "invoice.reminded" && e.target === deposit.id)).toHaveLength(0);
+    // Once the charge has failed for good, the reminder goes
+    await repo.table.write([repo.itemOp({ ...inv, fields: { ...inv.fields, dueDate: "2027-03-01", autopay: { ...autopay, status: "failed" } }, version: inv.version + 2 }, { version: inv.version + 1 })]);
+    await sweepOverdueInvoices({ repo }, new Date("2027-03-03T15:00:00Z"));
+    expect((await repo.listAudit(s.acme.id)).filter((e) => e.action === "invoice.reminded" && e.target === deposit.id)).toHaveLength(1);
+  });
 });
 
 

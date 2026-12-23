@@ -145,7 +145,7 @@ export function itemRoutes(app: App, k: Kit) {
     const healthOp = health ? [repo.projectOp({ ...p, health, ...assessed(health, actorId(c), ts), version: p.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: p.version })] : [];
     try {
       await repo.table.write([repo.itemOp(item, { create: true }), ...healthOp, ...quota, repo.auditOp(item.kind === "change" && changeNeedsApproval(item.fields)
-        ? { tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${item.title}" waits on the decision maker's initials` }
+        ? { tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${item.title}" waits on the decision maker's initials${item.fields.time ? `, time: ${String(item.fields.time)}` : ""}${item.fields.cost ? `, cost: ${String(item.fields.cost)}` : ""}` }
         : { tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.created`, target: item.id, summary: `${p.key}: added ${label(item.kind)} "${item.title}"` }), ...assignedOp(p.tenantId, p.key, item, undefined, actorId(c))]);
     } catch (e) {
       // Two copies of the same request racing: the one that lost answers with the winner's item

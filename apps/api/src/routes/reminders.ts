@@ -254,6 +254,8 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
           const f = InvoiceFields.parse(i.fields);
           const owed = undisputedOn(i, items);
           if (!f.dueDate || owed <= 0) continue;
+          // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay
+          if (f.autopay && (f.autopay.status === "scheduled" || f.autopay.status === "charging")) continue;
           try {
             await repo.table.write([
               { put: { PK: `T#${t.id}`, SK: `REMIND#inv#${i.id}`, at: at.toISOString() }, guard: { create: true } },

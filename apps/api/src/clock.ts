@@ -18,6 +18,7 @@ import { sweepDormant } from "./routes/suspensions.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
 import { sweepWorkDue } from "./routes/workdue.ts";
 import { sweepDecisionReminders, sweepOverdueInvoices } from "./routes/reminders.ts";
+import { sweepAutopay } from "./charges.ts";
 import { sweepRequests } from "./routes/requests.ts";
 import { liftDue } from "./routes/clients.ts";
 import { sweepArchives } from "./routes/archive.ts";
@@ -51,6 +52,8 @@ export async function runPasses(k: Kit, t: Tenant, at: Date, drain = true) {
     dormant: await pass(sweepDormant(k, at, { only: t })),
     nudges: await pass(sweepOutlineNudges(k, at, { only: t })),
     reminders: await pass(sweepDecisionReminders(k, at, { only: t })),
+    // A saved method's charge comes due on this clock too, before anything is called overdue
+    autopay: await pass(sweepAutopay(k, at, { only: t })),
     overdue: await pass(sweepOverdueInvoices(k, at, { only: t })),
     workdue: await pass(sweepWorkDue(k, at, { only: t })),
     // A timed suspension or turn-off ends, and an archive past its keep date is purged, as of this clock too
