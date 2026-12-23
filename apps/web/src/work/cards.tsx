@@ -49,7 +49,7 @@ export function LabelChips({ item, p }: { item: Item; p: WorkLayoutProps }) {
 
 
 /** One card: the title on top, then what the view shows (priority, labels, sub-items, date, and on a line of its own the deliverable and part), wrapping rather than cutting anything off, with the owner at the end of the first row. `skip` leaves out the property the column already says; `menu` is the card's own "..." menu; `data-card` and `onKeyDown` let a layout move it by keyboard */
-export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p: WorkLayoutProps; skip?: Prop; onDrag?: (e: DragEvent) => void; onKeyDown?: (e: KeyboardEvent) => void; menu?: ReactNode }) {
+export function Card({ item, p, skip, statusSaid, onDrag, onKeyDown, menu }: { item: Item; p: WorkLayoutProps; skip?: Prop; statusSaid?: boolean; onDrag?: (e: DragEvent) => void; onKeyDown?: (e: KeyboardEvent) => void; menu?: ReactNode }) {
   const shows = (k: Prop) => k !== skip && p.view.props.includes(k);
   const owner = item.assigneeId ? p.membersById.get(item.assigneeId) : undefined;
   // Late as lists say it (Target in ui.tsx): the date and the days past it, in red
@@ -72,6 +72,7 @@ export function Card({ item, p, skip, onDrag, onKeyDown, menu }: { item: Item; p
       {why && <span className="small muted wk-card-wait">Waiting on {why}</span>}
       <span className="wk-card-meta">
         <span className="wk-card-props">
+          {item.status === "done" && !statusSaid && <span className="tag">Done</span>}
           {decision && <span className="tag pl-decision" title={decision}>{decision}</span>}
           {shows("kind") && item.kind !== "task" && <span className="tag">{p.kindLabel(item.kind)}</span>}
           {shows("priority") && prio !== "none" && <span className={`small wk-prio wk-prio-${prio}`}>{PRIORITY_WORDS[prio]}</span>}

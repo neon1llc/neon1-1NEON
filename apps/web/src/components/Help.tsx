@@ -83,6 +83,8 @@ export function pageKey(path: string): PageKey {
 
 /** Only steps whose element is on screen right now; phones and desktops show different elements */
 function visible(steps: Step[]): DriveStep[] {
+  // A step that lands on the element the step before it spotlighted is dropped, so a stand-in never repeats it
+  let prev: HTMLElement | undefined;
   return steps.flatMap((s) => {
     // On screen means laid out and inside the viewport; the phone menu slides its items off to the left
     // The step's own element first; `also` only stands in when that one is off screen
@@ -91,7 +93,9 @@ function visible(steps: Step[]): DriveStep[] {
       return r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth;
     };
     const el = [...document.querySelectorAll<HTMLElement>(`[data-tour="${s.at}"]`)].find(shown) ?? (s.also ? [...document.querySelectorAll<HTMLElement>(s.also)].find(shown) : undefined);
-    return el ? [{ element: el, popover: { title: s.title, description: s.text } }] : [];
+    if (!el || el === prev) return [];
+    prev = el;
+    return [{ element: el, popover: { title: s.title, description: s.text } }];
   });
 }
 

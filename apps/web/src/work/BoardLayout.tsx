@@ -181,6 +181,7 @@ export function BoardLayout(p: WorkLayoutProps) {
                 item={i}
                 p={p}
                 skip={SAID[field]}
+                statusSaid={field === "status"}
                 menu={live ? menuOf(i, col.key) : undefined}
                 onKeyDown={live ? nudge(i, col.key) : undefined}
                 onDrag={live ? (e) => { e.dataTransfer.setData(CARRY, JSON.stringify({ id: i.id, from: col.key })); e.dataTransfer.setData("text/plain", i.id); e.dataTransfer.effectAllowed = "move"; } : undefined}
