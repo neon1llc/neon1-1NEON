@@ -162,6 +162,9 @@ describe("showcase organizations", () => {
   it("are restored and kept: not expired, purged, deleted, or reset, while other copies expire", async () => {
     const { pinStanding } = await import("./cases/standing.ts");
     const tid = s.acme.id;
+    await asTest(tid);
+    const out = (await repo.getTenant(tid))!;
+    await repo.saveTenant({ ...out, neon1Out: { at: new Date().toISOString(), by: "system", name: "Priya" }, version: out.version + 1 }, out.version);
     await archivedTest(tid);
     const t = (await repo.getTenant(tid))!;
     await asTest(s.harbor.id);
@@ -173,6 +176,8 @@ describe("showcase organizations", () => {
     expect((await repo.getTenant(tid))!.standing).toBeUndefined();
     await pinStanding(kit(), picks, { apply: true, since: "2000-01-01" });
     expect(await repo.getTenant(tid)).toMatchObject({ status: "active", standing: "BLK-E01" });
+    expect((await repo.getTenant(tid))!.neon1Out).toBeUndefined();
+    expect((await call(OP, `/t/${tid}`)).status).toBe(200);
 
     const later = new Date(Date.now() + 30 * DAY);
     expect(await sweepTestOrgs(kit(), { at: later })).toEqual({ archived: 1 });
