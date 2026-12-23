@@ -364,6 +364,8 @@ function SignIn() {
   const send = async (body: object) => {
     setBusy(true);
     setUnsure(false);
+    // The last answer's complaint goes while the next one is checked
+    setAt((a) => (a.step === "failed" || a.step === "not_invited" ? { step: "email" } : a.wrong ? { ...a, wrong: false } : a));
     try {
       let r = await api<Step>("/auth/step", { method: "POST", body });
       if (r.step === "passkey") r = await api<Step>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value: await passkeyAssertion(r.options as never) } });
@@ -492,7 +494,7 @@ function SignIn() {
         {at.step === "choose" && (
           <div className="steps-col">
             <p className="fine">Signing in as <b>{email}</b></p>
-            {at.methods?.includes("passkey") && <button className="btn btn-primary" disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
+            {at.methods?.includes("passkey") && <button className="btn btn-primary" autoFocus disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
             {at.methods?.includes("code") && <button className="btn btn-ghost" disabled={busy} onClick={() => void send({ op: "choose", method: "code" })}>Email me a code</button>}
           </div>
         )}
