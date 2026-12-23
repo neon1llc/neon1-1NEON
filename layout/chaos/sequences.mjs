@@ -48,11 +48,20 @@ export function kit(page, base, c, win, look) {
     if (!now && (await where(name).count())) t.note("focus-lost", `focus fell to the page after ${name} closed (it was on ${was || "nothing"} before)`);
   };
   t.lookNow = () => page.evaluate(() => `${document.documentElement.getAttribute("data-style") === "sentinel" ? "sentinel" : "matrix"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
-  /** One switch in the menu, as a person flips it */
+  /** One change of look, as a person makes it: light or dark on the menu's switch, the theme in Settings (the gear in the open menu) */
   t.flip = async (axis, on = page) => {
-    const label = axis === "style" ? "Sentinel theme" : "Dark mode";
-    if (!(await on.evaluate(() => !!document.querySelector("aside.side.open")))) { await on.locator(TRIGGERS.menu).first().click(); await pause(700); }
-    await on.locator(`[role=switch][aria-label="${label}"]`).first().click(); await pause(250);
+    const menuOpen = () => on.evaluate(() => !!document.querySelector("aside.side.open"));
+    if (!(await menuOpen())) { await on.locator(TRIGGERS.menu).first().click(); await pause(700); }
+    if (axis === "style") {
+      const to = (await on.evaluate(() => document.documentElement.getAttribute("data-style"))) === "sentinel" ? "matrix" : "sentinel";
+      await on.locator(".head-settings:visible").first().click();
+      await on.locator("dialog.n1-settings[open]").waitFor();
+      await on.locator(`dialog.n1-settings .n1-sw:has(input[value="${to}"])`).click(); await pause(250);
+      await on.keyboard.press("Escape"); await on.locator("dialog.n1-settings[open]").waitFor({ state: "detached" }).catch(() => {}); await pause(400);
+      if (await menuOpen()) { await on.keyboard.press("Escape"); await pause(600); }
+      return;
+    }
+    await on.locator('[role=switch][aria-label="Dark mode"]').first().click(); await pause(250);
     await on.keyboard.press("Escape"); await pause(600);
   };
   /** From one look to another through the menu's two switches */

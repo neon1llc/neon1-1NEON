@@ -78,7 +78,7 @@
     const menu = document.querySelector("button.menu-btn[aria-expanded]");
     const side = document.querySelector("aside.side");
     if (menu && side && (menu.getAttribute("aria-expanded") === "true") !== side.classList.contains("open")) out.push(`menu button says expanded=${menu.getAttribute("aria-expanded")} but the menu is ${side.classList.contains("open") ? "open" : "shut"}`);
-    for (const [label, on] of [["Dark mode", root.classList.contains("n1-dark")], ["Sentinel theme", root.getAttribute("data-style") === "sentinel"]]) {
+    for (const [label, on] of [["Dark mode", root.classList.contains("n1-dark")]]) {
       const sw = document.querySelector(`[role=switch][aria-label="${label}"]`);
       if (sw && (sw.getAttribute("aria-checked") === "true") !== on) out.push(`${label} switch says ${sw.getAttribute("aria-checked")} but the page shows ${on ? "on" : "off"}`);
     }

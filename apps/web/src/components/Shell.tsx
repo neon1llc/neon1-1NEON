@@ -922,6 +922,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
     if (!open) return;
     const esc = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
+      // A dialog opened over the menu (Settings) is on top, so this Escape is its own: it closes, and the menu stays for the next one
+      if (document.querySelector("dialog[open]")?.matches(":modal")) return;
       e.preventDefault();
       shut();
       menuTrigger.current?.focus({ preventScroll: true });
