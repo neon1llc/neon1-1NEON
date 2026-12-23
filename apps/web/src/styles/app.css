@@ -1457,7 +1457,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .top { height: var(--top-h); padding-top: 0; padding-bottom: 0; }
 /* What the keyboard moves to is scrolled out from under the sticky bar, not just into the window */
 .main :is(a, button, input, select, textarea, summary):focus-visible { scroll-margin-top: calc(var(--top-h) + var(--demo-h, 0px) + var(--sp-3)); scroll-margin-bottom: var(--sp-7); }
-.top-brand { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: var(--menu-row); padding: 0 var(--sp-1); margin-left: calc(var(--sp-1) - var(--gut)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm);
+.top-brand { flex: none; display: flex; align-items: center; gap: var(--sp-3); height: var(--menu-row); padding: 0 var(--sp-1); margin-left: calc((var(--rail) - 1px - var(--mark-ink)) / 2 - var(--sp-1) - var(--gut)); margin-right: calc(-1 * var(--sp-1)); border-radius: var(--r-sm); /* the mark sits where the drawer's mark does, centered in the rail column, so opening the menu moves nothing */
   color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; text-decoration: none; }
 .top-brand:hover { background: var(--accent-soft); }
 .top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -2229,7 +2229,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 /* neon1.tech: quiet monospace lowercase, the height of the top bar so it centers with the bottom bar */
 .side .site-end { font: var(--fs-sm) var(--mono); color: var(--muted); margin: 0; height: calc(var(--top-h) - 1px) !important; min-height: calc(var(--top-h) - 1px) !important; flex: none; }
 /* Shared appearance controls align with the wordmark and the site link in the expanded menu */
-.side-head { display: flex; align-items: center; flex: none; height: var(--top-h); margin-top: 0; }
+.side-head { display: flex; align-items: center; flex: none; height: var(--top-h); margin-top: 0; padding-top: 1px; box-sizing: border-box; } /* the bar draws a 1px line under its content, so its row centers half a pixel lower; the drawer's row matches */
 .side-head .brand { width: auto; flex: 1; min-width: 0; margin: 0; }
 .side .side-head .brand { height: var(--top-h) !important; min-height: var(--top-h) !important; margin: 0; flex: 1; }
 .menu-footer { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); height: var(--top-h); min-height: var(--top-h); margin: var(--sp-1) calc(-1 * var(--padr)) 0 calc(-1 * var(--padl)); padding: 0 var(--padr) 0 var(--padl); border-top: 1px solid var(--frame-line); flex: none; }
