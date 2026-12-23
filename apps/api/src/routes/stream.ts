@@ -7,10 +7,12 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, inChangesFeed, newId, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
+import { actionOn, can, inChangesFeed, neon1Only, newId, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { offNow } from "../lib/off.ts";
+import { activePause } from "../lib/pause.ts";
 import { readToken, THREAD } from "../lib/reply.ts";
 import type { Comment, Repo } from "../store/repo.ts";
 import type { WriteOp } from "../store/types.ts";
@@ -31,11 +33,13 @@ const QUIET = new Set(["message.created", "update.created", "member.signedin", "
 const quiet = (action: string) => QUIET.has(action) || action.startsWith("comment.");
 
 
-/** Everything said and changed on one project, newest first, at most `limit` entries */
-export async function projectStream(repo: Repo, p: Project, limit = 80): Promise<StreamEntry[]> {
-  const [items, members, audit, thread] = await Promise.all([
-    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAuditMatching(p.tenantId, 600, (e) => inChangesFeed(e.action)), repo.listComments(p.tenantId, p.id, THREAD),
+/** Everything said and changed on one project, newest first, at most `limit` entries. Unissued invoices, and
+ * what is said and done on them, reach only neon1 */
+export async function projectStream(repo: Repo, p: Project, operator: boolean, limit = 80): Promise<StreamEntry[]> {
+  const [all, members, audit, thread] = await Promise.all([
+    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAuditMatching(p.tenantId, 600, (e) => inChangesFeed(e.action) && (operator || !neon1Only(e.action))), repo.listComments(p.tenantId, p.id, THREAD),
   ]);
+  const items = operator ? all : all.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
   const name = (id: string) => members.find((m) => m.userId === id)?.name || (id === "stripe" ? "Stripe" : "");
   // Comments on the project's items, read together (a project holds tens of items, not thousands)
   const live = items.slice(0, 120);
@@ -75,7 +79,7 @@ export function streamRoutes(app: App, k: Kit) {
   app.get("/t/:tid/projects/:pid/stream", async (c) => {
     need(c, "read");
     const p = await project(c);
-    return c.json({ entries: await projectStream(repo, p) });
+    return c.json({ entries: await projectStream(repo, p, who(c).actor.operator) });
   });
 
   // Anyone who can comment may write to everyone on the project
@@ -121,6 +125,9 @@ export async function projectReplyByEmail(k: Pick<Kit, "repo">, token: string, t
   const member = members.find((m) => m.userId === user.id && m.status === "joined");
   if (!tenant || !project || project.deletedAt || project.archived) return { posted: false as const, reason: "no_project" };
   if (!member || !can({ operator: false, strongSession: false } as Parameters<typeof can>[0], "comment", member.access).ok) return { posted: false as const, reason: "not_allowed" };
+  // The same doors the page closes: archived or leaving, turned off, and 1NEON paused as a whole
+  if (tenant.status === "archived" || tenant.deletingAt || tenant.prospect?.deletingAt || offNow(tenant.off) || offNow(member.off)) return { posted: false as const, reason: "off" };
+  if (await activePause(k)) return { posted: false as const, reason: "paused" };
   if (suspensionOf(tenant, member)) return { posted: false as const, reason: "suspended" };
   const body = Text.safeParse(text);
   if (!body.success) return { posted: false as const, reason: "invalid" };

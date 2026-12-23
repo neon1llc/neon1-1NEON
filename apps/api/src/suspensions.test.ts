@@ -36,6 +36,23 @@ const json = async (r: Response) => (await r.json()) as Record<string, unknown>;
 const kit = () => ({ repo, d: { mailer } as never, cfg: cfg as never });
 
 
+describe("leaving and coming back", () => {
+  it("keeps what super placed on an account when its admin deactivates and re-invites it", async () => {
+    const tid = s.acme.id;
+    const uid = s.dana.id;
+    const at = new Date().toISOString();
+    const m = (await repo.getMember(tid, uid))!;
+    await repo.saveMember({ ...m, suspended: { at, why: "abuse" }, off: { at, by: OP }, version: m.version + 1 } as typeof m, { version: m.version });
+    expect((await as(PRIYA, `/t/${tid}/members/${uid}`, "PATCH", { version: m.version + 1, status: "deactivated" })).status).toBe(200);
+    expect((await as(PRIYA, `/t/${tid}/members/invite`, "POST", { people: [{ email: TOMAS, access: "editor" }] })).status).toBe(201);
+    const back = (await repo.getMember(tid, uid))!;
+    expect(back.suspended).toMatchObject({ why: "abuse" });
+    expect(back.off).toBeTruthy();
+    expect((await as(TOMAS, `/t/${tid}/projects`)).status).toBe(403);
+  });
+});
+
+
 describe("an organization suspension", () => {
   it("reads only, with super's note or the default on the banner, and lifts on recommission", async () => {
     const tid = s.acme.id;

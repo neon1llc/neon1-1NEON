@@ -42,7 +42,7 @@ export const NOTIFY_GROUPS: NotifyGroup[] = [
   // Not an audit event: the daily pass (apps/api/src/routes/workdue.ts) asks for it by its id
   { id: "workdue", label: "Work due", hint: "Work assigned to you is overdue or due tomorrow, in one email a day on business days", level: "info", email: true, emailOnly: true, match: (a) => a === "work.due" },
   // Comments come before the item catch-all below, whose pattern would otherwise claim comment.created
-  { id: "comments", label: "Comments", hint: "Someone comments on an item", level: "normal", email: false, match: (a) => a === "comment.created" },
+  { id: "comments", label: "Comments", hint: "Someone comments on an item", level: "normal", email: false, match: (a) => a === "comment.created" || a === "comment.drafted" },
   // Hours reaching their lines is an activity line for everyone on the project; the decision maker's own notice (hours.warned) is billing
   { id: "updates", label: "Updates and items", hint: "Status updates, requests, tasks, measures, calendar events, and other items", level: "normal", email: false, match: (a) => /^[a-z_]+\.(created|updated|deleted)$/.test(a) || a === "project.updated" || a === "hours.near" || a === "hours.at" },
   { id: "signins", label: "Sign-ins and file opens", hint: "Someone in the organization signs in or opens a file", level: "info", email: false, match: (a) => a === "member.signedin" || a === "file.opened" },
@@ -70,9 +70,10 @@ export const RECEIPTS = new Set(["decision.approved", "decision.changed", "agree
  * where neon1 is its own client, the billing that a client would hear about as well */
 export const actorHears = (action: string, ownOrg: boolean) => RECEIPTS.has(action) || (ownOrg && groupOf(action).id === "billing");
 
-/** Actions only neon1 hears about: its own working drafts, which a client sees once issued, and its
+/** Actions only neon1 hears about: its own working drafts (written, discussed, or dropped; only an unissued
+ * invoice can be deleted), which a client sees once issued, and its
  * handling of prospects (sign-up, keeping, suspending), apart from a promotion to client */
-export const neon1Only = (action: string) => action === "invoice.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.kept" || action === "org.unkept";
+export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.kept" || action === "org.unkept";
 
 /** One account's suspension reaches that person and the organization's admins, not every colleague */
 export const accountNotice = (action: string) => action.startsWith("account.");

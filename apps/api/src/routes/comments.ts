@@ -45,7 +45,9 @@ export function commentRoutes(app: App, k: Kit) {
     const u = who(c).user;
     const comment = { tenantId: p.tenantId, projectId: p.id, itemId: item.id, id: newId("c"), at: now(), authorId: u.id, authorName: u.name || u.email, body: text };
     // The comment and its audit event land in one transaction
-    await repo.table.write([repo.commentOp(comment), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "comment.created", target: item.id, summary: `${p.key}: ${u.name || u.email} commented on "${item.title}"` })]);
+    // On an unissued invoice the event is neon1's alone, like the draft itself
+    const action = item.kind === "invoice" && item.status === "draft" ? "comment.drafted" : "comment.created";
+    await repo.table.write([repo.commentOp(comment), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action, target: item.id, summary: `${p.key}: ${u.name || u.email} commented on "${item.title}"` })]);
     return c.json(comment, 201);
   });
 

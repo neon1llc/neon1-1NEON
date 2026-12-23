@@ -273,7 +273,10 @@ describe("sign-in method lifecycle", () => {
     expect((await call(a, "GET", "/me")).json.strongSession).toBe(true);
     expect((await call(b, "GET", "/me")).json.strongSession).toBe(false);
     await call(a, "POST", "/auth/logout", {});
-    expect(await repo.sessionStrong("j-a", s.raj.id)).toBe(false);
+    expect(await repo.sessionStrong("j-a", s.raj.id)).toBe("ended");
+    // The signed-out session's last access token is refused; the other session carries on
+    expect((await call(a, "GET", "/me")).status).toBe(401);
+    expect((await call(b, "GET", "/me")).status).toBe(200);
   });
 });
 

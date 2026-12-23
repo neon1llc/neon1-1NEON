@@ -120,4 +120,18 @@ describe("replies by email", () => {
     await repo.saveMember({ ...m, status: "deactivated", version: m.version + 1 }, { version: m.version });
     expect(await projectReplyByEmail({ repo }, token, "Hi", TOMAS)).toEqual({ posted: false, reason: "not_allowed" });
   });
+
+  it("closes with the page: turned off, archived, leaving, or 1NEON paused", async () => {
+    const { token } = await tokenOf();
+    const m = (await repo.listMembers(s.acme.id)).find((x) => x.userId === s.dana.id)!;
+    const at = new Date().toISOString();
+    await repo.saveMember({ ...m, off: { at, by: OP }, version: m.version + 1 } as typeof m, { version: m.version });
+    expect(await projectReplyByEmail({ repo }, token, "Hi", TOMAS)).toEqual({ posted: false, reason: "off" });
+    // An end that has passed counts as on
+    await repo.saveMember({ ...m, off: { at, by: OP, until: "2020-01-01T00:00:00.000Z" }, version: m.version + 2 } as typeof m, { version: m.version + 1 });
+    expect(await projectReplyByEmail({ repo }, token, "Hi", TOMAS)).toEqual({ posted: true });
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, status: "archived", version: t.version + 1 } as typeof t, t.version);
+    expect(await projectReplyByEmail({ repo }, token, "Hi", TOMAS)).toEqual({ posted: false, reason: "off" });
+  });
 });

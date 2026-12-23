@@ -51,6 +51,7 @@ import { meRoutes } from "./routes/me.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
 import { orgRoutes } from "./routes/orgs.ts";
 import { clientAdminRoutes, clientRoutes } from "./routes/clients.ts";
+import { offNow } from "./lib/off.ts";
 import { pauseGuard } from "./lib/pause.ts";
 import { projectRoutes } from "./routes/projects.ts";
 import { workRoutes } from "./routes/work.ts";
@@ -168,6 +169,8 @@ export function createApp(d: Deps) {
     // seeded flag stands in, unless the caller names a dev session (the browser demo does, to show
     // "Confirm it's you" for real)
     const strongSession = cfg.devAuth && !jti ? user.strongAuth || operator : await repo.sessionStrong(jti, user.id);
+    // Signed out: a copied access cookie stops here too, not when the token runs out
+    if (strongSession === "ended") fail(401, "signed_out", "Sign in to continue.");
     c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub });
     await next();
   });
@@ -236,14 +239,12 @@ export function createApp(d: Deps) {
     const access = member && member.status !== "deactivated" ? member.access : undefined;
     // neon1 enters any organization, except one whose admins removed neon1's access
     if (!tenant || (!access && (!actor.operator || tenant.neon1Out))) fail(REASONS.not_member[0], REASONS.not_member[1], REASONS.not_member[2]);
-    // Turned off, the organization or this one account: nobody but neon1 opens it. An end that has passed
-    // counts as on, ahead of the hourly pass that clears it (routes/clients.ts liftDue)
+    // Turned off, the organization or this one account: nobody but neon1 opens it
     if (!actor.operator) {
       // Archived ahead of its purge: shut to everyone but super, who can restore it (routes/archive.ts)
       if (tenant.status === "archived") fail(403, "archived", "This organization is archived.");
-      const live = (o?: { until?: string }) => o && (!o.until || o.until > new Date().toISOString());
-      if (live(tenant.off)) fail(403, "off", offText(tenant.off!, "org"));
-      if (member && live(member.off)) fail(403, "off", offText(member.off!, "account"));
+      if (offNow(tenant.off)) fail(403, "off", offText(tenant.off!, "org"));
+      if (offNow(member?.off)) fail(403, "off", offText(member!.off!, "account"));
     }
     c.set("tenant", tenant);
     c.set("access", access);

@@ -68,6 +68,24 @@ async function issuedDeposit() {
 const PARTY = { choices: { caseStudies: "later", naming: "ask" }, legalName: "Harborline Freight LLC", address: "12 Harbor Road, Portland, ME 04101", authority: true };
 
 
+describe("an unissued invoice", () => {
+  it("stays with neon1 in Updates, activity, the bell, and the export, and so does what is said on it", async () => {
+    const { draft, path } = await approveB();
+    expect((await call(OP, "POST", `${path}/items/${draft.id}/comments`, { body: "Margin check first" })).status).toBe(201);
+    const t = `/t/${s.acme.id}`;
+    const reads = [`${path}/stream`, `${t}/activity`, `${t}/notifications`, `${t}/export/history`];
+    const seen = async (as: string) => (await Promise.all(reads.map(async (r) => { const x = await call(as, "GET", r); expect(x.status).toBe(200); return JSON.stringify(x.json); })));
+    for (const text of await seen(s.raj.email)) {
+      expect(text).not.toContain("Margin check first");
+      expect(text).not.toContain("invoice.drafted");
+      expect(text).not.toContain("comment.drafted");
+    }
+    // neon1 still sees its own working notes
+    expect((await seen(OP))[0]).toContain("Margin check first");
+  });
+});
+
+
 describe("the service agreement", () => {
   it("records the choices made with it, never assuming yes, and lets only a client admin change them", async () => {
     const t = (await repo.getTenant(s.acme.id))!;

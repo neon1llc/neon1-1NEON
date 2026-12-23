@@ -592,8 +592,8 @@ describe("session step-up", () => {
   it("forgets assurance on sign-out", async () => {
     const me = await operator();
     await repo.saveSession("s1", me.id, true);
-    await repo.deleteSession("s1");
-    expect(await repo.sessionStrong("s1", me.id)).toBe(false);
+    await repo.endSession("s1");
+    expect(await repo.sessionStrong("s1", me.id)).toBe("ended");
   });
 });
 

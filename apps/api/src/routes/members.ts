@@ -117,6 +117,9 @@ export function memberRoutes(app: App, k: Kit) {
         status: "invited",
         invitedBy: inviter.id,
         invitedAt: ts,
+        // Leaving and coming back never lifts what super placed on the account
+        ...(existing?.suspended ? { suspended: existing.suspended } : {}),
+        ...(existing?.off ? { off: existing.off } : {}),
         version: (existing?.version ?? 0) + 1,
         createdAt: existing?.createdAt ?? ts,
         updatedAt: ts,

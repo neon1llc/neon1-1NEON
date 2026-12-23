@@ -273,9 +273,10 @@ export class Repo {
   // Strong only when this very session proved a passkey or authenticator, for this person, recently,
   // and after the person's last factor removal or replacement. Rows without an expiry (written
   // before the time limit) read as not strong, so this fails closed
-  async sessionStrong(jti: string | undefined, userId: string) {
+  async sessionStrong(jti: string | undefined, userId: string): Promise<boolean | "ended"> {
     if (!jti) return false;
     const row = await this.table.get(keys.session(jti).PK, "META");
+    if (row?.ended === true) return "ended";
     const until = typeof row?.strongUntil === "string" ? Date.parse(row.strongUntil) : NaN;
     if (!(row?.userId === userId && row?.strong === true && until > Date.now())) return false;
     // Only strong sessions pay for the second read
@@ -312,9 +313,11 @@ export class Repo {
     await this.table.write([{ put: { ...keys.assurance(userId), notBefore: at }, guard: { always: true } }]);
   }
 
-  // Sign-out forgets the session's assurance at once, even while its last access token lives
-  async deleteSession(jti: string) {
-    await this.table.write([{ delete: keys.session(jti) }]);
+  // Sign-out ends the session at once: its assurance goes, and its last access token (15 minutes) is refused.
+  // The mark outlives any token the session could still hold
+  async endSession(jti: string) {
+    const ttl = Math.floor(Date.now() / 1000) + 24 * 3600;
+    await this.table.write([{ put: { ...keys.session(jti), ended: true, strong: false, ttl }, guard: { always: true } }]);
   }
 
   // The authenticator app record, if any

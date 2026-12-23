@@ -76,9 +76,9 @@ export function authRoutes(app: App, k: Kit) {
 
   // Revoke the refresh token, clear cookies, and send the browser to Cognito's logout
   app.post("/auth/logout", async (c) => {
-    // Forget this session's admin assurance first; its last access token may still be valid for minutes
+    // End the session first; its last access token would otherwise stay valid for minutes
     const ident = d.auth ? await d.auth.identify(c).catch(() => undefined) : undefined;
-    if (ident?.jti) await repo.deleteSession(ident.jti).catch(() => undefined);
+    if (ident?.jti) await repo.endSession(ident.jti).catch(() => undefined);
     const url = d.auth ? await d.auth.logout(c) : "/1NEON/";
     return c.json({ redirect: url });
   });
