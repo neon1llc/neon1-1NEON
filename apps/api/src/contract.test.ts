@@ -202,6 +202,11 @@ describe("an agreed dispute", () => {
     const told = (await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.dispute_resolved" && e.target === deposit.id)!;
     expect(told.summary).toContain("$500.00 is credited");
     expect(told.summary).not.toContain("..");
+    // A credit is not a payment or a bill: the invoice stays open, and the credit's notice names what it takes off
+    expect(invoiceState(items.find((i) => i.id === deposit.id)!, items, "2020-01-01")).toBe("open");
+    const note = (await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.issued" && e.target === credit.id)!;
+    expect(note.summary).toMatch(/issued credit INV-\S+ for \$500\.00 against INV-/);
+    expect(note.summary).not.toContain("due");
   });
 });
 

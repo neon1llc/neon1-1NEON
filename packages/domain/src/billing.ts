@@ -220,7 +220,8 @@ export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft"
   if (clearingOn(invoice, items) >= left) return "clearing";
   // Only an undisputed amount can be overdue; a disputed part waits for its answer
   if (f.dueDate && today > f.dueDate && undisputedOn(invoice, items) > 0) return "overdue";
-  return left < invoiceTotal(f) ? "partly_paid" : "open";
+  // Partly paid means money arrived: a credit alone lowers what is owed without anyone having paid
+  return paymentsOn(invoice, items).some(received) ? "partly_paid" : "open";
 }
 
 
