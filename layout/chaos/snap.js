@@ -53,6 +53,8 @@
     const els = {};
     for (const el of document.body.querySelectorAll("*")) {
       if (el.closest(MASK) || el.closest("svg") && el.tagName.toLowerCase() !== "svg" || !seen(el)) continue;
+      // The settings dialog's host joins the page when it is idle, so whether it is there yet is timing. It draws nothing itself; its open dialog is still pictured
+      if (el.localName === "n1-settings") continue;
       const s = getComputedStyle(el), r = el.getBoundingClientRect();
       els[pathOf(el)] = {
         cls: String(el.getAttribute("class") ?? ""),

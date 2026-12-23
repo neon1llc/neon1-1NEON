@@ -60,8 +60,9 @@ function watch() {
 
 // What a press saved is put back, so no press decides what the next one finds. It is put back from a page of the same site
 // that runs no portal, which would save its own state again on the way out
-const saved = (page) => page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
-const restore = (page, was) => page.goto(site.base + PLAIN).then(() => page.evaluate(async (w) => { for (const d of await indexedDB.databases()) await new Promise((done) => { const r = indexedDB.deleteDatabase(d.name); r.onsuccess = r.onerror = done; r.onblocked = () => setTimeout(done, 300); }); const [l, s] = JSON.parse(w); localStorage.clear(); sessionStorage.clear(); for (const k in l) localStorage.setItem(k, l[k]); for (const k in s) sessionStorage.setItem(k, s[k]); }, was)).catch(() => {});
+// Cookies count as well: the look lives in one (n1_look), and a press that turned the page dark left the next visit dark
+const saved = async (page) => { page.wasCookies = await page.context().cookies(); return page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }])); };
+const restore = (page, was) => page.context().clearCookies().then(() => page.context().addCookies(page.wasCookies ?? [])).then(() => page.goto(site.base + PLAIN)).then(() => page.evaluate(async (w) => { for (const d of await indexedDB.databases()) await new Promise((done) => { const r = indexedDB.deleteDatabase(d.name); r.onsuccess = r.onerror = done; r.onblocked = () => setTimeout(done, 300); }); const [l, s] = JSON.parse(w); localStorage.clear(); sessionStorage.clear(); for (const k in l) localStorage.setItem(k, l[k]); for (const k in s) sessionStorage.setItem(k, s[k]); }, was)).catch(() => {});
 
 // Press through every case on each screen in its own browser
 const seen = new Set();

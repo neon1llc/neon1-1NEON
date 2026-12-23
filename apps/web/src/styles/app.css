@@ -366,7 +366,8 @@ a.row:hover { background: var(--accent-soft); }
    One finger pans and two pinch (touch-action), and a card's menu keeps its size at any zoom */
 .board { position: relative; overflow-x: auto; padding-bottom: var(--sp-3); }
 :is(.board, .wk-bd) { touch-action: pan-x pan-y; }
-:is(.board-in, .wk-bd-in) { zoom: var(--zoom, 1); width: var(--board-w, 100%); }
+/* Letters keep their exact widths at every zoom (no pixel hinting), so a name wraps at 50% where it wraps at 100% */
+:is(.board-in, .wk-bd-in) { zoom: var(--zoom, 1); width: var(--board-w, 100%); text-rendering: geometricPrecision; }
 @media (hover: hover) { :is(.board, .wk-bd)[data-pans] { cursor: grab; } }
 .board .col { grid-row: 1 / span 3; min-width: 0; }
 @supports (grid-template-rows: subgrid) {
