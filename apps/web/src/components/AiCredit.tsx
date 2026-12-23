@@ -79,9 +79,9 @@ export function AiCredit() {
           {pick === OTHER && typeof typed === "string" && <p className="muted" role="alert">{typed}</p>}
           {q && (
             <dl className="ai-credit-sum">
+              <div><dt>Credit</dt><dd><b>{q.credit}</b></dd></div>
+              <div><dt>{method === "bank" ? "Bank" : "Card"} fee ({q.feePercent}%)</dt><dd>+{q.fee}</dd></div>
               <div><dt>You pay</dt><dd>{q.charge}</dd></div>
-              <div><dt>{method === "bank" ? "Bank" : "Card"} fee ({q.feePercent}%)</dt><dd>−{q.fee}</dd></div>
-              <div><dt>Credit added</dt><dd><b>{q.credit}</b></dd></div>
             </dl>
           )}
           {error && <p className="muted" role="alert">{error}</p>}
