@@ -4,7 +4,7 @@
 // Read only, admins only.
 
 
-import { neon1Only } from "@1neon/domain";
+import { neon1Only, noticeSummary } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -51,7 +51,7 @@ export function exportRoutes(app: App, k: Kit) {
     };
     const [comments, audit, access] = await Promise.all([
       Promise.all(all.map((p) => onProject(p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),
-      repo.listAllAudit(t.id).then((x) => (operator ? x : x.filter((e) => !neon1Only(e.action)))),
+      repo.listAllAudit(t.id).then((x) => (operator ? x : x.filter((e) => !neon1Only(e.action)).map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
       repo.listAllAccess(t.id),
     ]);
     return c.json({ comments, audit, access });

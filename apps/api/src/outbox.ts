@@ -64,8 +64,9 @@ export type OutboxPayload =
 
 
 /** The outbox row for a payload, to add to the transaction that makes the change */
-export function outboxOp(id: string, payload: OutboxPayload): WriteOp {
-  const at = new Date().toISOString();
+export function outboxOp(id: string, payload: OutboxPayload, holdMs = 0): WriteOp {
+  // A held row is due, and its age counted, from the end of its hold
+  const at = new Date(Date.now() + holdMs).toISOString();
   return { put: { PK: OUTBOX, SK: id, type: "outbox", state: "pending", payload, createdAt: at, nextAt: at, attempts: 0, version: 1 }, guard: { create: true } };
 }
 
@@ -74,9 +75,14 @@ export function outboxOp(id: string, payload: OutboxPayload): WriteOp {
 const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened"]);
 
 
+/** How long a lane move waits before it is sent. A project often moves again within moments (neon1 setting it up, a
+ * workflow change); by then the later move is on record, and the earlier one is dropped when its turn comes (eventTargets) */
+export const MOVE_HOLD_MS = 2 * 60_000;
+
 /** Outbox rows for audit events that can notify people. */
 export function outboxForAudit(ops: WriteOp[]): WriteOp[] {
-  return ops.flatMap((o) => ("put" in o && o.put.type === "audit" && !silentViews.has(String(o.put.action)) ? [outboxOp(`E#${String(o.put.id)}`, { kind: "event", event: o.put as unknown as AuditEvent })] : []));
+  return ops.flatMap((o) => ("put" in o && o.put.type === "audit" && !silentViews.has(String(o.put.action))
+    ? [outboxOp(`E#${String(o.put.id)}`, { kind: "event", event: o.put as unknown as AuditEvent }, o.put.action === "project.moved" ? MOVE_HOLD_MS : 0)] : []));
 }
 
 

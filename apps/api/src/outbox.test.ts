@@ -392,3 +392,26 @@ describe("throughput", () => {
     expect((await table.query("OUTBOX")).length).toBe(0);
   });
 });
+
+
+describe("a run of lane moves", () => {
+  it("waits out its hold, then sends only the latest move", async () => {
+    appWith("worker");
+    const p = (await repo.listProjects(s.acme.id))[0]!;
+    const moved = (to: string) => repo.table.write([repo.auditOp({ tenantId: s.acme.id, actorId: s.pradeep.id, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${to}` })]);
+    await moved("Propose");
+    await new Promise((r) => setTimeout(r, 5));
+    await moved("Build");
+    const rows = async () => (await repo.table.query("OUTBOX")).filter((r) => String(r.SK).startsWith("E#"));
+    // Both are held: nothing is due yet
+    expect((await rows()).every((r) => Date.parse(String(r.nextAt)) > Date.now() + 60_000)).toBe(true);
+    expect(await drainOutbox({ repo, mailer, cfg })).toMatchObject({ processed: 0, pending: 2 });
+    // The hold is over: the earlier move has been overtaken, and the later one is the news
+    for (const r of await rows()) await repo.table.write([{ put: { ...r, nextAt: new Date(0).toISOString() }, guard: { always: true } }]);
+    expect(await drainOutbox({ repo, mailer, cfg })).toMatchObject({ processed: 2, failed: 0 });
+    const said = mailer.sent.map((m) => m.text).join("\n");
+    expect(said).toContain(`moved ${p.key} to Build`);
+    expect(said).not.toContain("to Propose");
+    expect(await rows()).toHaveLength(0);
+  });
+});

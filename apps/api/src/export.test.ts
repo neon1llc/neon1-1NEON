@@ -153,6 +153,11 @@ describe("export: comments and the audit trail", () => {
   });
 
   it("refuses a member who isn't an admin, and another organization", async () => {
+    // neon1's account numbering is its own: the organization's export names the change without it, neon1's keeps it
+    await repo.table.write([repo.auditOp({ tenantId: s.acme.id, actorId: s.pradeep.id, action: "prospect.promoted", target: s.acme.id, summary: "Harborline Outfitters became a client (NP-0007 → N1-0039)" })]);
+    const promoted = async (who: string) => ((await call(who, "GET", `/t/${s.acme.id}/export/history`)).json.audit as { action: string; summary: string }[]).find((e) => e.action === "prospect.promoted")!.summary;
+    expect(await promoted(PRIYA)).toBe("Harborline Outfitters became a client");
+    expect(await promoted(OP)).toContain("(NP-0007 → N1-0039)");
     expect((await call(TOMAS, "GET", `/t/${s.acme.id}/export/history`)).status).toBe(403);
     expect((await call(PRIYA, "GET", `/t/${s.harbor.id}/export/history`)).status).toBe(404);
   });
