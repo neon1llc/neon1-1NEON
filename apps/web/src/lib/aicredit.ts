@@ -1,4 +1,4 @@
-// apps/web/src/lib/aicredit.ts - The signed-in person's AI credit, shared by Neo and Trin: what is left, what the last answer cost, and
+// apps/web/src/lib/aicredit.ts - The signed-in person's AI credit, shared by Neo, in a project or not: what is left, what the last answer cost, and
 // the refusal that says to add credit. One balance per account (the shared ledger, @neon1llc/credits), so both windows show the same
 // number. Where credit is off (the demo, production until it ships) the API answers 404 and nothing here shows.
 

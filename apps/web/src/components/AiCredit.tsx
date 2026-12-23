@@ -17,7 +17,7 @@ interface State {
   topUp?: { card: Quote[]; bank: Quote[] }; topUpLimits: { minDollars: number; maxDollars: number }; history: Entry[];
 }
 
-const WHAT: Record<string, string> = { "trin": "Trin", "neo": "Neo", "bright.draft": "Bright draft", "bright.assistant": "Bright assistant", "bright.interactive": "Bright tool" };
+const WHAT: Record<string, string> = { "trin": "Neo in a project", "neo": "Neo", "bright.draft": "Bright draft", "bright.assistant": "Bright assistant", "bright.interactive": "Bright tool" };
 const METHODS = [["bank", "Bank"], ["card", "Card"]] as const;
 const OTHER = "other";
 
@@ -61,7 +61,7 @@ export function AiCredit() {
 
   return (
     <section className="card small ai-credit" id="credits" aria-labelledby="ai-credit-h">
-      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Trin and Bright's AI tools draw on one balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
+      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Neo and Bright's AI tools draw on one balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
       <p className="ai-credit-left"><b>{money(state.availableMicro)}</b> available{state.paidMicro > 0 && <span className="muted"> · {money(state.paidMicro)} added</span>}</p>
       {state.pending > 0 && <p className="muted" role="status">A payment is still clearing. A bank debit can take a few business days.</p>}
       {state.topUp && (

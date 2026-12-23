@@ -1,4 +1,4 @@
-// apps/web/src/components/AiNote.tsx - The line under Neo's and Trin's question box: what the window reads, and at the end what the
+// apps/web/src/components/AiNote.tsx - The line under Neo's question box, in a project or not: what the window reads, and at the end what the
 // last answer cost and what AI credit is left (OpenRouter shows a generation's cost and the balance the same way, in the one place
 // people look). Hidden where credit is off. Adding credit is a link to the profile, shown only once it is low, so a full balance asks for nothing.
 

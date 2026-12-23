@@ -233,7 +233,7 @@ One of neon1's two chat assistants. Neo answers about neon1 from its published p
 No. Your question and the parts of your work that fit it go to a model on Amazon Bedrock in the United States, and the answer comes back to the open page. 1NEON doesn't store either, and Amazon says Bedrock doesn't train on them. To search quickly, Trin keeps a numeric index of your organization's text for up to 120 days, deleted with your organization's data. The [privacy policy](/1NEON/privacy) has the details.
 
 ### How does AI credit work?
-Every account gets $0.75 of free credit each month, which Trin and Bright's AI tools share. When it's gone, add credit on your profile, under **AI credit**, by bank or card. You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable. [How neon1 uses AI](/knowledge/policies/ai-use/) has the details.
+Every account gets $0.75 of free credit each month, which Neo and Bright's AI tools share. When it's gone, add credit on your profile, under **AI credit**, by bank or card. You pay what the AI costs plus the bank or card fee, nothing more, and unused credit never expires and is refundable. [How neon1 uses AI](/knowledge/policies/ai-use/) has the details.
 
 ### Can I message you directly?
 Yes. Open the round Neo button at the bottom of any page and choose **neon1**. Everyone in your organization sees the conversation, with names, and **private** keeps one message between you and neon1. You can edit your own messages, and a reply also comes to your email. Chat is paused for anyone who spams or abuses it.
