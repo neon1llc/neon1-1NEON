@@ -589,6 +589,13 @@ export function OrgLayout() {
   const { pathname } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
   useEffect(() => { if (home) startHomeReads(qc, me, home); }, [home, me, qc]);
+  // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.get("signup") !== "1") return;
+    q.delete("signup");
+    history.replaceState(history.state, "", `${location.pathname}${q.size ? `?${q}` : ""}${location.hash}`);
+  }, []);
   const org = useQuery({ ...orgRead(summary?.id ?? ""), enabled: Boolean(summary) && !summary?.off });
   // A 403 or 404 for an organization in my list means my access changed: refresh the list, which drops it
   const lost = org.isError && failureOf(org.error) === "unavailable";
