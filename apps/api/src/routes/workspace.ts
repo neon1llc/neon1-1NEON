@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -183,6 +183,9 @@ export function workspaceRoutes(app: App, k: Kit) {
       // Nothing is asked of anyone while the work is paused, after it ended, or once the project is closed
       // (its open items stay on the project; reopening it asks again). Money owed still shows above
       const open = p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId) ? [] : items;
+      // A fortnight of work with nothing posted: the client shouldn't have to ask how it's going
+      const quiet = daysSinceUpdate(items, p.stageEnteredAt, today);
+      if (actor.operator && open.length && stagesFor(t, p).find((x) => x.id === p.stageId)?.layer === "execution" && quiet >= UPDATE_EVERY_DAYS) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: `quiet-${p.id}`, title: `Post an update: ${quiet} days since the client last heard`, kind: "update", action: "do" });
       for (const i of assignedDueSoon(open, me, today)) mine.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, dueDate: i.dueDate! });
       for (const i of open) {
         const action = i.kind === "file_request" && !isFinished(i.status) && !actor.operator ? "upload"

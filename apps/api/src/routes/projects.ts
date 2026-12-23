@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, clientMayArchive, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -160,6 +160,8 @@ export function projectRoutes(app: App, k: Kit) {
     const input = await body(c, UpdateProjectInput);
     // An archived project takes only its unarchive
     if (p.archived && input.archived !== false) fail(409, "archived", "This project is archived. Unarchive it to make changes.");
+    // Work under way is under an agreement, so only neon1 shelves it; a client archives what hasn't started or has closed
+    if (input.archived === true && !p.archived && !who(c).actor.operator && !clientMayArchive(stagesFor(c.get("tenant"), p), p.stageId)) fail(403, "not_allowed", "neon1 archives a project once work has started. Ask in Updates, or end the work under the agreement.");
     if (input.people) await activeMembers(p.tenantId, input.people.map((x) => x.userId));
     const named = input.people ? await deciderChange(c, p.people, input.people) : undefined;
     const limits = input.people ? await limitChange(c, p.people, input.people) : undefined;

@@ -518,6 +518,12 @@ export function isClosed(stages: readonly { id: string; step?: Step }[], stageId
   return stages.length > 1 && end?.id === stageId;
 }
 
+/** May a client archive this project? Only before the work starts or after it closes: work under way runs
+ * under an agreement, so neon1 shelves it */
+export function clientMayArchive(stages: readonly { id: string; step?: Step; layer?: string }[], stageId: string) {
+  return isClosed(stages, stageId) || (stages.find((s) => s.id === stageId)?.layer ?? "needs") === "needs";
+}
+
 
 /** Which layer tab each kind of item lives under (plain.ts, so Home needs no schema) */
 export { KIND_LAYER } from "./plain.ts";

@@ -33,6 +33,8 @@ describe("kickoff", () => {
     expect(kickoffOpen(open, [], false)).toBe(false);
     expect(kickoffOpen(open, [item("decision", "Approved")], false)).toBe(true);
     expect(kickoffOpen(open, [item("decision", "Approved")], true)).toBe(false);
+    // Hours are logged: the work has started, so the list no longer applies
+    expect(kickoffOpen(open, [item("decision", "Approved"), item("time", "Two hours on site")], false)).toBe(false);
     expect(kickoffOpen(open.map((s) => ({ ...s, done: true })), [item("decision", "Approved")], false)).toBe(false);
   });
 });

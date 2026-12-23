@@ -150,3 +150,16 @@ export function initialsWaiting(items: Item[]): Item[] {
     return false;
   }).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
+
+
+/** How long work in Execute may run without a posted update before neon1 is asked for one */
+export const UPDATE_EVERY_DAYS = 14;
+
+/**
+ * Whole days since the client last heard how the work stands: the newest posted update, or the day the
+ * project entered its stage when none is posted yet. Silence is neon1's to break, so only neon1 is asked
+ */
+export function daysSinceUpdate(items: readonly { kind: string; createdAt: string }[], since: string, today: string): number {
+  const last = items.filter((i) => i.kind === "update").map((i) => i.createdAt).sort().at(-1) ?? since;
+  return Math.max(0, Math.floor((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${last.slice(0, 10)}T00:00:00Z`)) / 86_400_000));
+}

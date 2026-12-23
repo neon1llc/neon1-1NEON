@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { changeRecord, dayWords, itemChanges, projectChanges, stageChanges } from "./changes.ts";
 import { occurrences, type Item, type Project } from "./model.ts";
-import { businessDaysBetween, changesOutsidePrice, changesToPrice, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
+import { businessDaysBetween, changesOutsidePrice, changesToPrice, daysSinceUpdate, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
 
 
 const nameOf = (id: string) => ({ u1: "Maria", u2: "Priya" })[id] ?? "someone";
@@ -108,6 +108,13 @@ describe("initialsWaiting()", () => {
     expect(initialsWaiting([change({})])).toHaveLength(0);
     expect(changesToPrice([change({ cost: "About 2 hours" })])).toHaveLength(0);
     for (const st of ["done", "declined", "cancelled"]) expect(changesToPrice([change({}, st)])).toHaveLength(0);
+  });
+
+  it("counts the days since the client last heard, from the newest update or the stage's start", () => {
+    const update = (at: string) => ({ kind: "update", createdAt: at });
+    expect(daysSinceUpdate([], "2026-12-01T15:00:00Z", "2026-12-15")).toBe(14);
+    expect(daysSinceUpdate([update("2026-12-03T09:00:00Z"), update("2026-12-10T23:00:00Z"), { kind: "task", createdAt: "2026-12-14T00:00:00Z" }], "2026-12-01T00:00:00Z", "2026-12-15")).toBe(5);
+    expect(daysSinceUpdate([update("2026-12-20T00:00:00Z")], "2026-12-01T00:00:00Z", "2026-12-15")).toBe(0);
   });
 
   it("asks for a change's initials in the reminders, as for a purchase", () => {

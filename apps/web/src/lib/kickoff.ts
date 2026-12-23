@@ -24,7 +24,8 @@ export function kickoff(project: Project, items: Item[], deliverables: readonly 
 }
 
 /** Whether to offer the checklist: an approved option, the build not yet behind it (`past`: the project has
- * moved on to results, care, or closed, where a kickoff line would only nag), and a line still open */
+ * moved on to results, care, or closed, where a kickoff line would only nag), no hours logged yet, and a line still open */
 export function kickoffOpen(steps: KickoffStep[], items: Item[], past: boolean) {
-  return !past && items.some((i) => i.kind === "decision") && steps.some((s) => !s.done);
+  // Logged hours mean the work has begun: a list of what to settle before it starts has had its day
+  return !past && !items.some((i) => i.kind === "time") && items.some((i) => i.kind === "decision") && steps.some((s) => !s.done);
 }

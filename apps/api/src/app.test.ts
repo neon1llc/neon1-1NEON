@@ -3,7 +3,7 @@
 
 
 import { eventLinks, linkUrl } from "./lib/links.ts";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { CustomMessageTriggerEvent } from "aws-lambda";
 import { createApp } from "./app.ts";
 import { message } from "./handlers/auth-triggers.ts";
@@ -453,6 +453,23 @@ describe("write guards", () => {
     const done = await call(OP, "POST", `/t/${s.acme.id}/docs/${start.json.doc.id}/done?p=${p.id}`);
     expect(done.json.state).toBe("receiving");
     expect(done.json.uploaded).toBe(false);
+  });
+
+  it("leaves archiving to neon1 once work is under way, and asks neon1 for an update after a quiet fortnight", async () => {
+    const p = (await call(OP, "GET", `/t/${s.acme.id}/projects`)).json[0];
+    const path = `/t/${s.acme.id}/projects/${p.id}`;
+    const built = await call(OP, "POST", `${path}/move`, { version: p.version, stageId: "build", reason: "Client approved by phone" });
+    expect(built.status).toBe(200);
+    expect((await call(s.raj.email, "PATCH", path, { version: built.json.version, archived: true })).json.error).toBe("not_allowed");
+    // Just started: nothing to post yet. Fifteen days on with no update, neon1's Home asks for one, and only neon1's
+    const quiet = async (who: string) => (await call(who, "GET", `/t/${s.acme.id}/workspace`)).json.waiting.filter((w: { itemId: string }) => w.itemId === `quiet-${p.id}`);
+    expect(await quiet(OP)).toHaveLength(0);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 15 * 86_400_000 });
+    try {
+      expect((await quiet(OP))[0].title).toMatch(/^Post an update: 1[45] days/);
+      expect(await quiet(s.raj.email)).toHaveLength(0);
+    } finally { vi.useRealTimers(); }
+    expect((await call(OP, "PATCH", path, { version: built.json.version, archived: true })).status).toBe(200);
   });
 
   it("freezes an archived project until it's unarchived", async () => {

@@ -3,7 +3,7 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { type Health, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
+import { type Health, clientMayArchive, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
@@ -144,7 +144,8 @@ export function Projects() {
     }
     refresh();
   };
-  const menu = (p: Project) => canWrite && <RowMenu label={`More for ${p.key}`} actions={[p.archived ? { label: "Restore from archive", run: () => void setArchived_(p, false) } : { label: "Archive…", run: () => void setArchived_(p, true) }]} />;
+  // Work under way is neon1's to shelve, so a client's row has no menu then
+  const menu = (p: Project) => canWrite && (p.archived || me.operator || clientMayArchive(stagesFor(org, p), p.stageId)) && <RowMenu label={`More for ${p.key}`} actions={[p.archived ? { label: "Restore from archive", run: () => void setArchived_(p, false) } : { label: "Archive…", run: () => void setArchived_(p, true) }]} />;
 
   // Picking a view drops ?view from the address, so it no longer overrides the remembered one
   const pick = (v: View) => { if (v === view) return; write(VIEW_KEY, v); if (params.has("view")) setParams((now) => { const next = new URLSearchParams(now); next.delete("view"); return next; }, { replace: true }); slide(VIEWS.indexOf(v) > VIEWS.indexOf(view) ? "next" : "back", () => setView(v)); };
