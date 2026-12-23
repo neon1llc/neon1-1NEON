@@ -75,6 +75,8 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run api:doc:check
       - run: npm run check
+      # The restore drill against in-memory AWS (docs/restore-drill.md); it needs no account
+      - run: npm run restore:drill:test
 
   # Keep route and shared JavaScript chunks close to today's built sizes
   web-budget:
