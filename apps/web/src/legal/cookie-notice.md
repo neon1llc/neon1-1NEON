@@ -89,6 +89,6 @@ Bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
 | `__Secure-bright_cs` | Keeps a child signed in on a device their parent set up | Up to 30 days, or until the parent signs the device out |
 
-These cookies are strictly necessary and can only be read by Bright's own server. Bright also saves `bright.reading` (local storage) on your device: your text size, motion, and contrast for reading, until you clear it.
+These cookies are strictly necessary and can only be read by Bright's own server. Bright also saves two things on your device (local storage): `bright.reading`, your text size, motion, and contrast for reading, until you clear it, and `bright.invite`, an invitation you open before signing in, for up to an hour.
 
 Any other optional cookie or storage will be listed here and will ask for your consent first.
