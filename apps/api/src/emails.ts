@@ -277,7 +277,7 @@ export function noticeEmail(o: NoticeOpts) {
     title = `Invoice ${money.number}`;
     const late = o.action === "invoice.reminded";
     figure = { kind: "amount", value: money.amount, note: money.charge && !late ? (/now/.test(o.summary) ? `Charged to ${money.charge}` : `Charged to ${money.charge} on ${money.due}`) : `${late ? "Was due" : "Due"} ${money.due}`, ...(late ? { tone: "warn" as const } : {}) };
-    if (money.charge && !late && !/now/.test(o.summary)) intro = ["To pay another way, choose it on the invoice before then."];
+    if (money.charge && !late && !/now/.test(o.summary)) intro = [`To pay another way, choose it on the invoice before ${money.due}.`];
     action = { label: "See the invoice", url: o.url };
   } else if (o.action === "hours.warned") {
     // "FLOW-1: 12 of 15 hours: 80% of the high end": the count is the figure, the share its note
