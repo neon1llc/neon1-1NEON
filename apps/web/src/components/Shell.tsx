@@ -45,7 +45,7 @@ import { useSearch } from "../lib/usesearch.ts";
 import { SettingsButton } from "./SettingsButton.tsx";
 import { SignOutButton } from "./SignOutButton.tsx";
 import { gate, Stale, type Read } from "./Reads.tsx";
-import { Arr, Avatar, Icon, initials, Rings, useAsk } from "./ui.tsx";
+import { Arr, Avatar, ClientView, Icon, initials, Rings, useAsk } from "./ui.tsx";
 import { prefs } from "../lib/prefs.ts";
 import { useProjects } from "../lib/hooks.ts";
 import type { SignUpInfo } from "../lib/signup.ts";
@@ -198,9 +198,11 @@ function App() {
   }
   return (
     <MeCtx.Provider value={data}>
-      <div className="wake" style={{ height: "100%" }}>
-        <Outlet />
-      </div>
+      <ClientView.Provider value={!data.operator}>
+        <div className="wake" style={{ height: "100%" }}>
+          <Outlet />
+        </div>
+      </ClientView.Provider>
     </MeCtx.Provider>
   );
 }

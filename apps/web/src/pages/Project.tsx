@@ -683,7 +683,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
       <aside>
         <div className="card stack-tight project-status">
           <h2 className="card-h">Status</h2>
-          {!ended && <>
+          {!ended && !(p.health === "not_started" && !me.operator && !prospect) && <>
           <div className="fact-line">
             <span className="small muted">Health</span>
             {canWrite ? (

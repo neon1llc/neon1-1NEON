@@ -56,7 +56,12 @@ export function Arr({ dir = "left", mixed, className }: { dir?: "left" | "right"
 }
 
 // A project's health: a dot and its label
+/** True for a client's people: health neon1 hasn't assessed yet isn't shown to them (Shell sets it from the session) */
+export const ClientView = createContext(false);
+
 export function Health({ value }: { value: HealthT }) {
+  // An unassessed project says nothing to a client until neon1 sets its health
+  if (useContext(ClientView) && value === "not_started") return null;
   return (
     <span className={`health h-${value}`}>
       <i aria-hidden="true" />
