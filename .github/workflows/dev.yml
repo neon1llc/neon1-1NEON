@@ -90,8 +90,12 @@ jobs:
       - name: Upload the web app
         working-directory: apps/web/dist
         run: |
-          aws s3 sync 1NEON "s3://$APP_BUCKET/1NEON" --exclude '*.map' --exclude index.html --exclude arrive.js \
+          # Asset names carry a hash of their content, so a size match means the same file; without
+          # --size-only every build's new timestamps upload all of them again (S3 bills each upload)
+          aws s3 sync 1NEON/assets "s3://$APP_BUCKET/1NEON/assets" --exclude '*.map' --size-only \
             --cache-control 'public, max-age=31536000, immutable'
+          aws s3 sync 1NEON "s3://$APP_BUCKET/1NEON" --exclude '*.map' --exclude 'assets/*' --exclude index.html \
+            --exclude arrive.js --cache-control 'public, max-age=31536000, immutable'
           aws s3 cp 1NEON/index.html "s3://$APP_BUCKET/1NEON/index.html" \
             --cache-control 'no-cache' --content-type 'text/html; charset=utf-8'
           aws s3 cp 1NEON/arrive.js "s3://$APP_BUCKET/1NEON/arrive.js" \
