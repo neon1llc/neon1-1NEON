@@ -54,7 +54,7 @@ export function kit(page, base, c, win, look) {
     const menuOpen = () => on.evaluate(() => !!document.querySelector("aside.side.open"));
     if (!(await menuOpen())) { await on.locator(TRIGGERS.menu).first().click(); await pause(700); }
     if (axis === "style") {
-      const to = LOOKS.map(style).find((x) => x !== style(await lookOf(on)));
+      const now = style(await lookOf(on)), to = LOOKS.map(style).find((x) => x !== now);
       await on.locator(".head-settings:visible").first().click();
       await on.locator("dialog.n1-settings[open]").waitFor();
       await on.locator(`dialog.n1-settings .n1-sw:has(input[value="${to}"])`).click(); await pause(250);
