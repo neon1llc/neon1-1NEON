@@ -79,6 +79,8 @@ for (const c of cases) {
   try {
     await open(page, site.base, c);
     await page.emulateMedia({ media: "print" });
+    // The page hears of the change on its next frame, and repaints for paper then
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     // What the paper sees: no frame, and nothing in the portal's color behind the page
     const seen = await page.evaluate(() => {
       const webFonts = [...document.fonts].some((f) => f.family.includes("Figtree") && f.status === "loaded");

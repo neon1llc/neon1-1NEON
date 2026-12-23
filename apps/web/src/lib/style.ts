@@ -79,13 +79,23 @@ export function saveLook(look: Look) {
   prefs.set({ theme: isSentinel(look) ? keepPair(prefs.get().theme) : "matrix", mode: isDarkLook(look) ? "dark" : "light" });
 }
 
+let printing = false;
+const onPaper = () => printing || (typeof matchMedia === "function" && matchMedia("print").matches);
+/** Repaint as the page goes to paper and comes back (the events for a print dialog, the query for a saved PDF) */
+export function watchPaper(repaint: () => void) {
+  addEventListener("beforeprint", () => { printing = true; repaint(); });
+  addEventListener("afterprint", () => { printing = false; repaint(); });
+  matchMedia("print").addEventListener?.("change", repaint);
+}
+
 /** Paint what the record adds to a look: the pair's palette, the size, and less motion (no event, so a repaint can call it) */
 export function paintExtras(shown?: { sentinel: boolean; dark: boolean }) {
   const root = document.documentElement;
   const r = prefs.hasRecord() ? prefs.resolved() : null;
   // Before any choice is saved, the look in use is painted with its own pair, so the first press of a switch changes only what was pressed
   const pair = r ? r.pair : shown ? (shown.sentinel ? "sentinel" : "matrix") : null;
-  const dark = r ? r.dark : !!shown?.dark;
+  // Paper takes the pair's light side: the dark side's pale ink printed nearly white on white
+  const dark = !onPaper() && (r ? r.dark : !!shown?.dark);
   if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", dark ? "dark" : "light"); }
   else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
   const scale = r ? r.scale : 100;

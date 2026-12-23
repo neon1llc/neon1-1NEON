@@ -6,7 +6,7 @@
 
 
 import { dawn } from "./dawn.ts";
-import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, styleChoice, watchPrefs } from "./style.ts";
+import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, styleChoice, watchPaper, watchPrefs } from "./style.ts";
 
 
 // The device's dark and reduced-motion settings
@@ -95,6 +95,8 @@ export function watchTheme() {
   watchPrefs();
   // A pick on this page (announced by saveLook) and in another tab (storage)
   onLookChange(() => paintTheme());
+  // At once, with no fade: the print dialog takes its picture of the page as soon as this returns
+  watchPaper(() => applyTheme(shownTheme()));
   // A page restored from the back/forward cache, or a tab brought forward, may have missed events while it was asleep
   addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) paintTheme({ instant: true }); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") paintTheme({ instant: true }); });
