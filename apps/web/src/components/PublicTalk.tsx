@@ -5,6 +5,7 @@
 // the page's data, toasts and session.
 
 
+import "../styles/chat-fit.css"; // keeps the phone chat window inside the content area (it came with Neo.tsx, which One Neo removed)
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";

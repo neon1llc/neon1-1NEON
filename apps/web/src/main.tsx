@@ -147,11 +147,13 @@ const router = PREVIEW ? createHashRouter(routes) : createBrowserRouter(routes, 
 // The public chat is portaled to body, so follow the top bar's visible edge instead of the banner's old height
 function keepNeoBelowTopBar() {
   let frame: number | null = null;
+  const sizes = new ResizeObserver(() => update());
   const update = () => {
     if (frame !== null) return;
     frame = requestAnimationFrame(() => {
       frame = null;
       const top = document.querySelector<HTMLElement>(".top");
+      if (top) sizes.observe(top); // observing again is a no-op: the bar growing or shrinking (a banner, a font, the control size) moves its edge without a scroll or a DOM change
       if (top) document.body.style.setProperty("--neo-topbar-bottom", `${Math.max(0, top.getBoundingClientRect().bottom)}px`);
       else document.body.style.removeProperty("--neo-topbar-bottom");
     });
@@ -162,6 +164,8 @@ function keepNeoBelowTopBar() {
   addEventListener("resize", update, { passive: true });
   const root = document.getElementById("root");
   if (root) new MutationObserver(update).observe(root, { childList: true, subtree: true });
+  sizes.observe(document.body);
+  void document.fonts?.ready.then(update);
   update();
 }
 

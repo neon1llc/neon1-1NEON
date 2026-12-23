@@ -661,7 +661,7 @@
       if (box && (rect(box).top < r.top || rect(box).bottom > Math.min(end, r.bottom) + INK)) note("chat-under-keyboard", box, "the box is cut off");
       return;
     }
-    const tabs = document.querySelector(".tabbar"), rail = document.querySelector(".shell.mini") ? px(css(root).getPropertyValue("--rail")) : 0;
+    const tabs = document.querySelector(".tabbar"), rail = document.querySelector(".shell.mini") ? (() => { const t = document.createElement("i"); t.style.cssText = "position:fixed;visibility:hidden;width:var(--rail)"; document.body.append(t); const w = t.getBoundingClientRect().width; t.remove(); return w; })() : 0; // --rail is a calc(), so it is read as a width
     const gaps = { top: r.top - rect(bar).bottom, right: innerWidth - r.right, bottom: (tabs && visible(tabs) ? rect(tabs).top : innerHeight) - r.bottom, left: r.left - rail };
     const g = Object.values(gaps);
     if (Math.min(...g) < 4 || Math.max(...g) - Math.min(...g) > INK) note("chat-gaps-uneven", chat, Object.entries(gaps).map(([k, v]) => `${k} ${r2(v)}px`).join(", "));
@@ -683,12 +683,14 @@
 
 
   window.__layout = {
-    run({ touchScreen = false, allow = [], shared = [], rounding = 0 } = {}) {
+    async run({ touchScreen = false, allow = [], shared = [], rounding = 0 } = {}) {
       INK_Y = INK * 2 + rounding;
       found.length = 0;
       // Before the page goes back to its top, since an open menu ends where the screen did when it opened
       menusEnd();
       for (const n of [window, document.body]) n.scrollTo({ top: 0, behavior: "instant" });
+      // The chat window follows the top bar through a value the page updates on its next frame, so the first frame at the top is waited for
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const tk = tokens();
       offToken(tk, allow);
       centering();

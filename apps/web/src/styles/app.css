@@ -2352,7 +2352,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side-head .sign-out.armed > span { display: inline; font: 600 var(--fs-xs) var(--sans); white-space: nowrap; }
 /* The settings gear beside it: the same round control, opening the shared settings dialog (<n1-settings>, lib/ui/settings.js) */
 .side-head .head-settings { --so: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); cursor: pointer; transition: border-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
-.side-head .head-settings::after { content: ""; position: absolute; inset: min(0px, (var(--so) - var(--hit)) / 2); }
+.side-head .head-settings::after { content: ""; position: absolute; inset: min(0px, calc((var(--so) - var(--hit)) / 2 - 1px)); } /* the 1px border sits inside the box this is measured from */
 .side-head .head-settings svg { width: 16px; height: 16px; }
 .side-head .head-settings:hover { border-color: var(--accent); color: var(--accent); }
 .head-settings:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
