@@ -2341,7 +2341,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side.open .side-head { gap: var(--sp-3); justify-content: space-between; } /* the pill hugs the name; the switch stays at the row's end */
 /* The top row's controls: the switch, then Sign out, spaced like an icon from its row's text. Sign out is a round
    control as tall as the switch (its diameter); pressed once it opens leftward to its name, pressed again it signs out */
-.side-head .head-acts { display: flex; align-items: center; gap: var(--sp-3); flex: none; margin-inline-end: var(--sp-1); }
+.side-head .head-acts { display: flex; align-items: center; gap: var(--sp-4); flex: none; margin-inline-end: var(--sp-1); }
 .side-head .head-acts .menu-theme-switch { margin: 0; }
 .side-head .sign-out { --so: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--so); min-width: var(--so); height: var(--so); margin: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); color: var(--muted); transition: width var(--t-base) var(--ease), background var(--t-base) var(--ease); }
 .side-head .sign-out > * { position: static; translate: none; }
