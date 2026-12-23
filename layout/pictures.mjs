@@ -50,6 +50,9 @@ async function picture(page, width, height) {
   }
   await page.evaluate(() => { for (const t of [window, window.visualViewport]) t?.dispatchEvent(new Event("resize")); });
   await still(page);
+  // Neo's launcher appears once the portal has loaded and fades in; the picture waits for it to arrive and for the fade to end
+  await page.locator(".n1chat-launch").first().waitFor({ state: "visible", timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.target?.closest?.(".n1chat-launch") && a.effect.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 3000))]));
   const shot = await page.screenshot({ scale: "css" });
   await page.setViewportSize({ width, height });
   return shot;
