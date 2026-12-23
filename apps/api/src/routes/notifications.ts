@@ -2,7 +2,7 @@
 // marking them read, one at a time or all at once. Sending notices is the outbox's job (lib/transactions.ts, outbox.ts).
 
 
-import { actorHears, inChangesFeed, groupOf, isOwnOrg, isQuickFix, neon1Only, noticeSummary } from "@1neon/domain";
+import { actorHears, inChangesFeed, groupOf, isOwnOrg, isQuickFix, neon1Only, noticeSummary, settledMoves } from "@1neon/domain";
 import { actorId, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
@@ -50,7 +50,7 @@ export function notificationRoutes(app: App, k: Kit) {
     // shows in the bell); in neon1's own organization, its billing too
     const own = isOwnOrg(t.slug);
     // A notice for one person reaches only them
-    const mine = events.filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && groupOf(e.action).level !== "info").slice(0, 40);
+    const mine = settledMoves(events).filter((e) => (!e.to || e.to === me) && (e.actorId !== me || actorHears(e.action, own)) && (op || !neon1Only(e.action)) && groupOf(e.action).level !== "info").slice(0, 40);
     const links = await eventLinks(repo, t.id, mine, op);
     // A quick fix's client reads a quote, so notices about its proposal revisions say "Quote" (the
     // stored record keeps its number as issued). Projects are read only when such a notice is listed

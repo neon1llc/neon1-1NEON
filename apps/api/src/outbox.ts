@@ -290,6 +290,8 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
 async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise<Target[]> {
   const { repo, cfg } = d;
   const io = <T>(p: Promise<T>) => beforeDeadline(p, clock.deadline);
+  // A project already moved on by the time this is sent: the later move's notice says where it is
+  if (e.action === "project.moved" && (await io(repo.listAudit(e.tenantId, 50))).some((x) => x.action === "project.moved" && x.target === e.target && x.at > e.at)) return [];
   const [members, tenant, actor] = await io(Promise.all([repo.listMembers(e.tenantId), repo.getTenant(e.tenantId), repo.getUser(e.actorId)]));
   // Stripe's own events (a payment started, received, or failed) have no person behind them
   const by = e.actorId === "stripe" ? "The payment page (Stripe)" : actor?.name || actor?.email || "Someone";

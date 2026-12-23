@@ -84,7 +84,28 @@ export const accountNotice = (action: string) => action.startsWith("account.");
  * so numbering and hashes never change; on a quick fix, whose client reads a quote, the notice says
  * "Quote 0041-r1" instead. Only the proposal's reference is reworded, and only when `quick` is true
  */
-export const noticeSummary = (summary: string, quick: boolean) => (quick ? summary.replace(/\bProposal (?=\d{4,}-r\d+)/g, "Quote ") : summary);
+export const noticeSummary = (summary: string, quick: boolean) =>
+  (quick ? summary.replace(/\bProposal (?=\d{4,}-r\d+)/g, "Quote ") : summary).replace(INTERNAL_IDS, "");
+
+// neon1's own numbering of an account ("(NP-0235 → N1-0902)") stays in the record and out of a notice
+const INTERNAL_IDS = / \((?:NP|N1)-\d+ → (?:NP|N1)-\d+\)$/;
+
+/** A project moved again within this long of an earlier move makes the earlier one old news */
+export const MOVE_SETTLE_MS = 30 * 60_000;
+
+/**
+ * Notices worth showing, from events newest first: a project that moves lane several times in a row
+ * (neon1 setting it up, or a workflow change) is one notice, the latest, not one per lane
+ */
+export function settledMoves<E extends { action: string; target: string; at: string }>(events: E[]): E[] {
+  const next = new Map<string, number>();
+  return events.filter((e) => {
+    if (e.action !== "project.moved") return true;
+    const at = Date.parse(e.at), newer = next.get(e.target);
+    next.set(e.target, at);
+    return newer === undefined || newer - at > MOVE_SETTLE_MS;
+  });
+}
 
 /** The group an audit action belongs to; unknown actions count as updates */
 export function groupOf(action: string): NotifyGroup {
