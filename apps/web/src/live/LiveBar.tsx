@@ -148,7 +148,7 @@ export function LiveBar({ player }: { player: Player }) {
           </button>
           <div className="live-mid">
             {/* Before it starts the one button says Start, as the card below it does */}
-            <button className={`live-play${v.idle ? " start" : ""}`} onClick={() => player.toggle()} aria-label={v.idle ? undefined : v.done ? "Watch again" : v.paused ? "Play" : "Pause"} title={v.done ? "Watch again" : undefined}>
+            <button className={`live-play${v.idle ? " start" : ""}${v.idle && intro ? " wait" : ""}`} inert={v.idle && intro} onClick={() => player.toggle()} aria-label={v.idle ? undefined : v.done ? "Watch again" : v.paused ? "Play" : "Pause"} title={v.done ? "Watch again" : undefined}>
               {v.done ? <RotateCcw size={15} aria-hidden="true" /> : v.paused || v.idle ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
               {v.idle && <span>Start</span>}
             </button>
