@@ -90,7 +90,7 @@ export const SEQUENCES = [
   })),
   { id: "look:twice-fast", seed: "matrix-dark", async run(t) { await t.page.locator(TRIGGERS.menu).first().click(); await pause(700); const sw = t.page.locator("[role=switch][aria-label='Dark mode']").first(); await sw.click(); await sw.click(); await pause(300); await t.page.keyboard.press("Escape"); await pause(600); return { look: "matrix-dark" }; } },
   { id: "look:other-tab", seed: "matrix-dark", core: true,
-    async run(t) { const p = await t.second(); await t.goTo("sentinel-light", p); await t.page.bringToFront(); await pause(1500); await p.close(); return { look: "sentinel-light" }; } },
+    async run(t) { const p = await t.second(); await t.goTo("sentinel-light", p); await t.page.bringToFront(); for (let i = 0; i < 32 && (await t.lookNow()) !== "sentinel-light"; i++) await pause(250); await pause(500); await p.close(); return { look: "sentinel-light" }; } },
   { id: "look:device-flip", seed: "matrix-light", bare: true,
     async run(t) {
       // A device that never chose a look: the account's own setting and the device decide, and the device changes its mind
