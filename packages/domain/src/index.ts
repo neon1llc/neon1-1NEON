@@ -31,6 +31,7 @@ export * from "./outline.ts";
 export * from "./requests.ts";
 export * from "./chat.ts";
 export * from "./decisions.ts";
+export * from "./cadence.ts";
 export * from "./trin.ts";
 export * from "./suspension.ts";
 export * from "./work.ts";

@@ -2,7 +2,8 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
-import { QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
+import { cadenceLine } from "../lib/cadence.ts";
+import { DEFAULT_CADENCE, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
@@ -572,6 +573,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
   // A closed project's header says so; its health stops being a live assessment
   // Closed with the work done, or ended before it: either way nothing more is asked of the project
   const ended = !!p.ended || isClosed(stagesFor(org, p), p.stageId);
+  // When the next status update is due (the default rhythm: Fridays at 10, until an organization or project sets its own)
+  const update = cadenceLine({ running, closed: isClosed(stagesFor(org, p), p.stageId), paused: !!p.paused, ended: !!p.ended, archived: p.archived, deleted: !!p.deletedAt,
+    health: p.health, assessedAt: p.assessedAt, stageEnteredAt: p.stageEnteredAt, cadence: DEFAULT_CADENCE }, new Date(), org.timeZone ?? "America/New_York");
   const observes = stagesFor(org, p).some((x) => !x.hidden && x.layer === "observation") && !(isQuickFix(p) && !items.some((i) => KIND_LAYER[i.kind] === "observation") && !docs.some((d) => d.layer === "observation"));
   const noMeasures = (word: string) => (ended ? "None were set." : observes ? <>{word}. Add them under <Link to={`${base}/${layerSlug("observation")}`}>Observe</Link>.</> : `${word}.`);
   const names = new Map(members.data?.map((m) => [m.userId, m.name || m.email]) ?? []);
@@ -693,6 +697,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
               ? <>Assessed by {assessorName(p.assessedBy, names)}, {ago(p.assessedAt)}</>
               : p.health === "not_started" ? "Nobody has assessed health yet." : "Assessed before assessments were recorded."}
           </p>
+          {update && <p className="small muted">{update.ask && canWrite ? <Link to={`${base}/updates#status`}>{update.text}</Link> : update.text}</p>}
           </>}
           {/* The target date: editors change it in place; clearing it leaves the project open-ended */}
           <div className="fact-line">
