@@ -38,7 +38,8 @@ for (const sc of screens) { const b = await SCREENS[sc].engine.launch();
       const v = f.filter((x) => x.k[k] && x.k[k][5]).map((x) => ({ t: x.t, q: x.k[k] }));
       if (v.length < 2) continue;
       // after it first shows: it fades (no jump in opacity larger than a frame's share of a .5s fade) and then holds its box
-      const jump = v.filter((x, i) => i && x.q[0] - v[i - 1].q[0] > 0.25 + 2.5 * (x.t - v[i - 1].t) / 1000).length;
+      const stalled = (i) => v.some((y, j) => j && j <= i && y.t > v[i].t - 1000 && y.t - v[j - 1].t >= 120); // an animation runs on while the page is stalled
+      const jump = v.filter((x, i) => i && x.t - v[i - 1].t < 120 && !stalled(i) && x.q[0] - v[i - 1].q[0] > 0.25 + 2.5 * (x.t - v[i - 1].t) / 1000).length;
       if (jump) bad.push(`${tag}: ${k} blinked in (${jump} frames jumped in opacity)`);
       const settled = v.filter((x) => x.q[0] >= 0.99); if (!settled.length) continue;
       const s0 = settled[0].q, mv = settled.map((x) => Math.max(Math.abs(x.q[1] - s0[1]), Math.abs(x.q[2] - s0[2]), Math.abs(x.q[3] - s0[3]), Math.abs(x.q[4] - s0[4])));
