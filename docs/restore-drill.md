@@ -1,6 +1,6 @@
 # Restore drill
 
-[restore.md](restore.md) has never been run. This drill rehearses it on dev: it restores the dev table to a point in time, and the dev documents bucket to the same moment, into a throwaway table and bucket, checks them against the sources, and deletes both. The dev table and bucket are only read.
+[restore.md](restore.md) has never been run for real. This drill rehearses it on dev: it restores the dev table to a point in time, and the dev documents bucket to the same moment, into a throwaway table and bucket, checks them against the sources, and deletes both. The dev table and bucket are only read.
 
 It follows AWS Backup's restore testing (restore into new resources, validate, delete them) and, for S3, the version-picking of [s3-pit-restore](https://github.com/Workiva/s3-pit-restore) and AWS's [point-in-time restore for S3](https://aws.amazon.com/blogs/storage/point-in-time-restore-for-amazon-s3-buckets/): each key comes back as its newest version written at or before the moment, and a key whose newest event then was a delete marker stays deleted.
 
@@ -72,7 +72,26 @@ AWS_PROFILE=neon1 node scripts/restore-drill.mjs teardown --stamp 20261222t2330z
 
 ## Cost
 
-A restore is billed by the size restored, and the copy by request: a few cents for dev's data. The drill resources live minutes unless `--keep` is used.
+A restore is billed by the size restored, and the copy by request. The first run came to about 30 cents at list prices: about 25 cents for restoring 1.7 GB, 3 cents for reading the restored table whole, and a cent for 2,513 copies. That is worked out from AWS's prices, not read from the bill. The drill resources live minutes unless `--keep` is used.
+
+## Runs
+
+| Date | Restore point | Table | Documents | Whole drill | Result |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | 2026-12-22T23:57:48Z | 393,147 rows, 1.7 GB, restored in 13 min 43 s | 2,513 objects, 3.3 GB, copied in 7 min 53 s | 31 min 11 s | Passed |
+
+The 2026-12-22 run, the first against AWS:
+
+- Table schema: keys and both indexes matched.
+- Restored rows: 25 of 25 sampled matched the live table, none wrong.
+- Live rows from before the restore point: 25 of 25 found in the restore.
+- Bucket: 2,513 of 2,513 objects, none missing, none the wrong size, none extra. 25 of 25 sampled matched their versions byte for byte.
+- 42 keys had a version and a delete marker in the same second, and the version was kept.
+- restore.md steps 2 to 4 had nothing to redo: no organizations deleted since the restore point, no phone holds to copy, no queued notices for a deleted organization.
+- Step 5: the restored table came back without TTL, point-in-time recovery, and deletion protection, as AWS documents.
+- Teardown deleted the table and the bucket, and `leftovers` listed nothing afterward.
+
+The table restore, 13 min 43 s for 1.7 GB, is the floor for a real restore's recovery time on dev. Production's table is a different size and has not been drilled.
 
 ## Not covered
 

@@ -27,4 +27,6 @@ deleting newer versions.
 
 The [restore drill](restore-drill.md) runs this on dev: it restores the dev table and documents
 bucket to one moment in a throwaway table and bucket, checks them, reports what steps 2 to 5 would
-have to redo, and deletes both.
+have to redo, and deletes both. Its first run, on 2026-12-22, passed every check: the table (393,147
+rows, 1.7 GB) restored in 13 min 43 s and the documents (2,513 objects, 3.3 GB) copied in 7 min 53 s.
+The drill's page keeps the numbers of each run.

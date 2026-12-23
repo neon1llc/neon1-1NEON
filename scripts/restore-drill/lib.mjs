@@ -334,17 +334,30 @@ async function checkSettings(aws, table, report) {
  */
 async function checkRows(aws, table, at, o, check, report) {
   const t = at.getTime();
-  const restoredItems = await scanAll(aws, table, Infinity);
+  // The restored table is read a page at a time: only its keys and a sample are held, never the whole table
+  const restoredKeys = new Set();
+  let sampled = [];
+  for (let start; ;) {
+    const page = await aws.ddb.scan({ name: table, start });
+    for (const item of page.items) {
+      const key = keyString(item);
+      restoredKeys.add(key);
+      sampled.push({ rank: sha(Buffer.from(key)), item });
+    }
+    // The sample is the rows whose key hashes lowest: spread over the table, and the same picks every run
+    if (sampled.length > o.sample * 4) sampled = lowest(sampled, o.sample);
+    if (!(start = page.last)) break;
+  }
+  const restoredSample = lowest(sampled, o.sample).map((x) => x.item);
   const liveItems = await scanAll(aws, SOURCES.table, o.liveRows);
   const live = await aws.ddb.describeTable({ name: SOURCES.table });
-  report.counts = { restored: restoredItems.length, liveAbout: live.itemCount, liveRead: liveItems.length };
-  o.log(`rows: ${restoredItems.length} restored; the live table has about ${live.itemCount} (DynamoDB updates that count every six hours)`);
+  report.counts = { restored: restoredKeys.size, liveAbout: live.itemCount, liveRead: liveItems.length };
+  o.log(`rows: ${restoredKeys.size} restored; the live table has about ${live.itemCount} (DynamoDB updates that count every six hours)`);
 
   // Restored rows against the live table
   const tally = { same: 0, changedSince: 0, goneSince: 0, unexplained: 0, wrong: 0 };
   const wrong = [];
-  const restoredKeys = new Set(restoredItems.map(keyString));
-  for (const r of spread(restoredItems, o.sample)) {
+  for (const r of restoredSample) {
     const now = await aws.ddb.getItem({ name: SOURCES.table, key: keyOf(r) });
     if (!now) { tally.goneSince += 1; continue; }
     if (sameItem(r, now)) { tally.same += 1; continue; }
@@ -411,6 +424,11 @@ function sha(bytes) {
 }
 
 /** Every row of a table, or the first `limit` in scan order */
+/** The n entries with the lowest rank */
+function lowest(list, n) {
+  return list.sort((x, y) => (x.rank < y.rank ? -1 : x.rank > y.rank ? 1 : 0)).slice(0, n);
+}
+
 async function scanAll(aws, name, limit) {
   const items = [];
   for (let start; ;) {
