@@ -118,9 +118,13 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const target = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo && i.status === "issued") : undefined;
   const settled = target && balanceOf(target, [...items.filter((i) => i.id !== it.id), next]) === 0 ? { ...target, status: "paid", completedAt: ts, version: target.version + 1, updatedAt: ts, updatedBy: by } : undefined;
   const total = money(invoiceTotal(issued));
+  const creditOf = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo) : undefined;
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
   // One transaction holds the invoice (and the invoice a credit settles) and its first 89 hours; the rest follow in writes of up to 90
-  await repo.table.write([repo.itemOp(next, { version: it.version }), ...(settled ? [repo.itemOp(settled, { version: target!.version })] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
+  await repo.table.write([repo.itemOp(next, { version: it.version }), ...(settled ? [repo.itemOp(settled, { version: target!.version })] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
+    // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
+    ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${creditOf ? ` against ${String(creditOf.fields.number)}` : ""}`
+    : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
   for (let at = 89; at < stamped.length; at += 90) await repo.table.write(stamped.slice(at, at + 90));
   await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
   return next;
