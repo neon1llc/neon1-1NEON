@@ -46,6 +46,25 @@ describe("change approval", () => {
     expect(ok.json.fields.agreed).toMatchObject({ initials: "PR", name: "Priya Raman" });
   });
 
+  it("waits on neon1 while unpriced, then tells the decision maker the moment it carries a time or cost", async () => {
+    const asked = async () => (await repo.listAuditMatching(s.acme.id, 50, (x) => x.action === "change.asked")).length;
+    const before = await asked();
+    const made = await call(EDITOR, "POST", base, { kind: "change", title: "Wire the label printer too", fields: {} });
+    expect(made.status).toBe(201);
+    expect(await asked()).toBe(before);
+    const waiting = async (who: string) => ((await call(who, "GET", `/t/${s.acme.id}/workspace?waiting=all`)).json.waiting as { title: string }[]).map((w) => w.title);
+    expect(await waiting(OP)).toContain("Add the effect on time and cost: Wire the label printer too");
+    expect((await waiting(s.raj.email)).some((t) => t.includes("label printer"))).toBe(false);
+    const priced = await call(OP, "PATCH", `${base}/${made.json.id}`, { version: made.json.version, fields: { cost: "$95" } });
+    expect(priced.status).toBe(200);
+    expect(await asked()).toBe(before + 1);
+    expect(await waiting(OP)).not.toContain("Add the effect on time and cost: Wire the label printer too");
+    expect(await waiting(s.raj.email)).toContain("Approve the change: Wire the label printer too");
+    // A reworded change with the same numbers doesn't ask again
+    await call(OP, "PATCH", `${base}/${made.json.id}`, { version: priced.json.version, body: "Same fix as the kitchen printer" });
+    expect(await asked()).toBe(before + 1);
+  });
+
   it("waits in the decision maker's Needs you until approved, and not in anyone else's", async () => {
     const made = await add({ time: "One more week" });
     type W = { action: string; title: string; itemId: string };

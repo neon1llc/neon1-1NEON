@@ -144,7 +144,9 @@ export function itemRoutes(app: App, k: Kit) {
     const health = item.kind === "update" ? (item.fields as { health?: Project["health"] }).health : undefined;
     const healthOp = health ? [repo.projectOp({ ...p, health, ...assessed(health, actorId(c), ts), version: p.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: p.version })] : [];
     try {
-      await repo.table.write([repo.itemOp(item, { create: true }), ...healthOp, ...quota, repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.created`, target: item.id, summary: `${p.key}: added ${label(item.kind)} "${item.title}"` }), ...assignedOp(p.tenantId, p.key, item, undefined, actorId(c))]);
+      await repo.table.write([repo.itemOp(item, { create: true }), ...healthOp, ...quota, repo.auditOp(item.kind === "change" && changeNeedsApproval(item.fields)
+        ? { tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${item.title}" waits on the decision maker's initials` }
+        : { tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.created`, target: item.id, summary: `${p.key}: added ${label(item.kind)} "${item.title}"` }), ...assignedOp(p.tenantId, p.key, item, undefined, actorId(c))]);
     } catch (e) {
       // Two copies of the same request racing: the one that lost answers with the winner's item
       const made = replayId ? await repo.getItem(p.tenantId, p.id, replayId) : undefined;
@@ -229,7 +231,10 @@ export function itemRoutes(app: App, k: Kit) {
     // changed nothing still saves (and moves the version on), but records no activity
     const names = new Map((await repo.listMembers(p.tenantId)).map((m) => [m.userId, m.name || m.email]));
     const record = changeRecord(`${p.key}: updated ${label(item.kind)} "${next.title}"`, itemChanges(item, next, (id) => names.get(id) ?? "someone"));
-    await repo.table.write([repo.itemOp(next, { version }), ...(record ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : []), ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
+    // A change that now carries a time or cost to approve tells the decision maker at once, not at the first reminder
+    const asked = item.kind === "change" && changeNeedsApproval(next.fields) && (!changeNeedsApproval(item.fields) || ["time", "cost", "amount"].some((k) => item.fields[k] !== next.fields[k]));
+    const ask = asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${next.title}" waits on the decision maker's initials${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}` })]; })() : [];
+    await repo.table.write([repo.itemOp(next, { version }), ...(record && !asked ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : []), ...ask, ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
     await repo.clearEditing(p.tenantId, p.id, item.id, actorId(c));
     return c.json(next);
   });
