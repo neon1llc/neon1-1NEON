@@ -4,7 +4,7 @@
   "description": "Pins the @neon1llc package versions that scripts/tokens.sh copies from.",
   "devDependencies": {
     "@neon1llc/tokens": "0.1.14",
-    "@neon1llc/ui": "0.3.0",
+    "@neon1llc/ui": "0.3.3",
     "@neon1llc/portal": "0.1.2"
   }
 }

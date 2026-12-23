@@ -14,6 +14,7 @@ MAP=(
   "tokens:src/styles/pairs.css:apps/web/src/styles/pairs.css"
   "ui:src/menufit.ts:apps/web/src/lib/menufit.ts"
   "ui:src/prefs.js:apps/web/src/lib/ui/prefs.js"
+  "ui:src/look.js:apps/web/src/lib/ui/look.js"
   "ui:src/pairs.js:apps/web/src/lib/ui/pairs.js"
   "ui:src/gear.js:apps/web/src/lib/ui/gear.js"
   "ui:src/theme-lint.mjs:scripts/theme-lint.mjs"

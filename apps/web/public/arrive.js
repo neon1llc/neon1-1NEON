@@ -31,7 +31,7 @@ try {
 // ("theme.mode.scale.motion") or its mirror. Paints the pair, the mode and the size before the first frame
 try {
   const THEMES = ["sentinel", "matrix", "harbor", "ember", "dusk", "ink"];
-  const parse = (t) => { const m = /^([a-z]+)\.(light|dark|system)(?:\.(\d{3,4}))?(?:\.([fr]))?$/.exec(t || ""); return m && THEMES.includes(m[1]) ? { theme: m[1], mode: m[2], scale: m[3] ? (m[3].length === 4 ? Number(m[3]) / 10 : Number(m[3])) : 100 } : null; };
+  const parse = (t) => { const m = /^([a-z]+)\.(light|dark|system)(?:\.(\d{3,4}))?(?:\.([fr]))?(?:\.c(\d{3}))?$/.exec(t || ""); return m && THEMES.includes(m[1]) ? { theme: m[1], mode: m[2], scale: m[3] ? (m[3].length === 4 ? Number(m[3]) / 10 : Number(m[3])) : 100, content: m[5] ? Number(m[5]) : 100 } : null; };
   const json = (k) => { try { const j = JSON.parse(localStorage.getItem(k) || "null"); return j && THEMES.includes(j.theme) ? j : null; } catch { return null; } };
   const cookie = /(?:^|;\s*)n1_look=([^;]*)/.exec(document.cookie);
   const rec = json("neon1.prefs.1neon") || (cookie && parse(cookie[1])) || json("neon1.prefs");
@@ -44,6 +44,7 @@ try {
     if (["harbor", "ember", "dusk", "ink"].includes(rec.theme)) root.setAttribute("data-rule", "blend"); else root.removeAttribute("data-rule");
     if (rec.theme === "matrix") root.setAttribute("data-effects", "matrix"); else root.removeAttribute("data-effects");
     if (rec.scale && rec.scale !== 100) root.style.setProperty("--ctl-user", String(rec.scale / 100));
+    if (rec.content && rec.content !== 100) root.style.setProperty("--content-user", String(rec.content / 100));
   }
 } catch { /* the app paints from the record once it loads */ }
 
