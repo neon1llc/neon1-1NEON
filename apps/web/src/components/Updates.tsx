@@ -125,7 +125,7 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
           // A decision or a risk reads like a comment: who, what, when
           if (e.type === "event") return (
             <li key={e.id} className="s-comment">
-              <Avatar id={e.by || "neon1"} name={e.by || "neon1"} size={28} />
+              <Avatar id={e.authorId ?? (e.by || "neon1")} name={e.by || "neon1"} size={28} />
               <div className="s-body"><p className="s-head"><span className="s-words"><b>{e.by || "neon1"}</b> {withoutName(e.summary, e.by)} <time className="muted small" dateTime={e.at}>{ago(e.at)}</time></span></p></div>
             </li>
           );

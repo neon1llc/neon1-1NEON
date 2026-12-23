@@ -8,7 +8,7 @@ export type Entry =
   | { type: "message"; id: string; at: string; by: string; authorId: string; body: string; via?: "email" }
   | { type: "update"; id: string; at: string; by: string; authorId?: string; title: string; body: string; health?: string }
   | { type: "comment"; id: string; at: string; by: string; authorId?: string; body: string; itemId: string; itemTitle: string; itemKind: string }
-  | { type: "event"; id: string; at: string; by: string; summary: string; action: string; target: string };
+  | { type: "event"; id: string; at: string; by: string; authorId?: string; summary: string; action: string; target: string };
 
 /** A change that leads the feed beside what people wrote: a decision made, or something at risk (a failed payment, a disputed invoice) */
 const LEADING = /^(decision\.|change\.agreed$|purchase\.agreed$|handoff\.accepted$|invoice\.disputed$|payment\.failed$)/;

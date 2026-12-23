@@ -26,7 +26,7 @@ export type StreamEntry =
   | { type: "message"; id: string; at: string; by: string; authorId: string; body: string; via?: "email" }
   | { type: "update"; id: string; at: string; by: string; authorId?: string; title: string; body: string; health?: string }
   | { type: "comment"; id: string; at: string; by: string; authorId?: string; body: string; itemId: string; itemTitle: string; itemKind: string }
-  | { type: "event"; id: string; at: string; by: string; summary: string; action: string; target: string };
+  | { type: "event"; id: string; at: string; by: string; authorId?: string; summary: string; action: string; target: string };
 
 // Changes that already appear as their own entries, or that say nothing about the work
 const QUIET = new Set(["message.created", "update.created", "member.signedin", "file.opened"]);
@@ -57,7 +57,7 @@ export async function projectStream(repo: Repo, p: Project, operator: boolean, l
     ...live.filter((i) => i.kind === "update").map((i): StreamEntry => ({ type: "update", id: i.id, at: i.createdAt, by: signed(i.updatedBy) || "Someone", authorId: i.updatedBy, title: i.title, body: i.body, health: i.fields.health ? String(i.fields.health) : undefined })),
     ...onItems.map((c): StreamEntry => ({ type: "comment", id: c.id, at: c.at, by: c.authorName, authorId: c.authorId, body: c.body, itemId: c.itemId, itemTitle: byId.get(c.itemId)?.title ?? "", itemKind: byId.get(c.itemId)?.kind ?? "" })),
     ...audit.filter((e: AuditEvent) => !e.to && !quiet(e.action) && (e.summary.startsWith(prefix) || ids.has(e.target) || e.target === p.id))
-      .map((e): StreamEntry => ({ type: "event", id: e.id, at: e.at, by: signed(e.actorId), summary: e.summary.startsWith(prefix) ? e.summary.slice(prefix.length) : e.summary, action: e.action, target: e.target })),
+      .map((e): StreamEntry => ({ type: "event", id: e.id, at: e.at, by: signed(e.actorId), ...(signed(e.actorId) ? { authorId: e.actorId } : {}), summary: e.summary.startsWith(prefix) ? e.summary.slice(prefix.length) : e.summary, action: e.action, target: e.target })),
   ];
   return out.sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
 }
