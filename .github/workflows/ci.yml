@@ -213,6 +213,7 @@ jobs:
         include:
           - { name: desktop, run: "npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop,short" }
           - { name: desktop Safari, run: "npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop-webkit" }
+          - { name: ink, run: "node layout/ink.mjs" }
           - { name: iPhone, run: "npm run layout -- --folds --looks sentinel-dark,matrix-light --screens iphone" }
           - { name: Android, run: "npm run layout -- --folds --looks sentinel-dark,matrix-light --screens phone" }
           - { name: "press desktop, operator", run: "npm run layout:press -- --screens desktop --only '^operator'" }

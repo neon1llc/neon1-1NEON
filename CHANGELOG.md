@@ -5,6 +5,8 @@
 ## Unreleased
 
 ### Security
+- Corners come from one shared scale (tokens 0.1.14): 8px for controls, cards and boxes, 4px for small parts, 12px for dialogs, pill for pills; `scripts/radius-check.mjs` fails CI on a one-off value. Outbound arrows are checked on rendered ink (`layout/ink.mjs`, within 0.5px of the label's midline).
+- The phone chat window keeps its fit inside the content area again; the menu's gear has a full 44px press area; the portal accessibility check serves the pinned shared styles instead of the live site's.
 - Bug-report screenshots are deleted after 90 days.
 - Deleting an organization now also removes the sign-in accounts that belonged only to it; the deletion used to stall there.
 - Signing out clears unsent chat drafts from the browser.

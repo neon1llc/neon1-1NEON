@@ -23,6 +23,7 @@
     "a11y:keys": "node a11y/keys.mjs",
     "a11y:flows": "node a11y/flows.mjs",
     "a11y:journeys": "node a11y/journeys.mjs",
+    "layout:ink": "node layout/ink.mjs",
     "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
     "layout": "node layout/check.mjs",
     "css:unused": "node scripts/css-unused.mjs",
