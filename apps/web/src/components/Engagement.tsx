@@ -75,7 +75,12 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
   const refresh = useRefresh(org.id);
   const [initials, setInitials] = useState("");
   const f = ChangeFields.safeParse(item.fields);
-  if (!f.success || (!f.data.time && !f.data.cost)) return null;
+  if (!f.success) return null;
+  // Asked for and not priced yet: say whose turn it is
+  if (!f.data.time && !f.data.cost) {
+    if (f.data.agreed || ["done", "declined", "cancelled"].includes(item.status)) return null;
+    return <div className="purchase-meta">{me.operator ? <span className="tag warn">Add the effect on time or cost</span> : <span className="small muted">neon1 adds the effect on time and cost for you to approve.</span>}</div>;
+  }
   const { time, cost, agreed } = f.data;
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.data.amount).ok;
   const approve = async () => {

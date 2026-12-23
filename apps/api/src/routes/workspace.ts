@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, contractStates, assignedDueSoon, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, contractStates, assignedDueSoon, changesToPrice, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -176,6 +176,8 @@ export function workspaceRoutes(app: App, k: Kit) {
       if (options.length) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: options[0]!.id, title: "Choose an option", kind: "option", action: "choose", count: options.length });
       // A change to the agreed time or cost, or a purchase neon1 makes, waits on the decision maker's initials
       if (mayDecide) for (const i of initialsWaiting(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.kind === "change" ? `Approve the change: ${i.title}` : `Agree to the purchase: ${i.title}`, kind: i.kind, action: "approve" });
+      // A change someone asked for with no effect written yet waits on neon1 to price it
+      if (actor.operator) for (const i of changesToPrice(items)) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: `Add the effect on time and cost: ${i.title}`, kind: "change", action: "do" });
       // Nothing is asked of anyone while the work is paused, after it ended, or once the project is closed
       // (its open items stay on the project; reopening it asks again). Money owed still shows above
       const open = p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId) ? [] : items;

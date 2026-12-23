@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { changeRecord, dayWords, itemChanges, projectChanges, stageChanges } from "./changes.ts";
 import { occurrences, type Item, type Project } from "./model.ts";
-import { businessDaysBetween, changesOutsidePrice, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
+import { businessDaysBetween, changesOutsidePrice, changesToPrice, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
 
 
 const nameOf = (id: string) => ({ u1: "Maria", u2: "Priya" })[id] ?? "someone";
@@ -100,6 +100,14 @@ describe("initialsWaiting()", () => {
     const change = (status: string) => ({ kind: "change", status, fields: { time: "About a week" } }) as unknown as Item;
     expect(initialsWaiting([change("open")])).toHaveLength(1);
     for (const s of ["done", "declined", "cancelled"]) expect(initialsWaiting([change(s)])).toHaveLength(0);
+  });
+
+  it("leaves a change with no effect written to neon1 to price, not to the decision maker", () => {
+    const change = (fields: object, status = "open") => ({ kind: "change", status, createdAt: "2026-12-01T00:00:00Z", fields }) as unknown as Item;
+    expect(changesToPrice([change({})])).toHaveLength(1);
+    expect(initialsWaiting([change({})])).toHaveLength(0);
+    expect(changesToPrice([change({ cost: "About 2 hours" })])).toHaveLength(0);
+    for (const st of ["done", "declined", "cancelled"]) expect(changesToPrice([change({}, st)])).toHaveLength(0);
   });
 
   it("asks for a change's initials in the reminders, as for a purchase", () => {

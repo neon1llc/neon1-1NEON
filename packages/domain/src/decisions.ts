@@ -122,6 +122,18 @@ export function changesOutsidePrice(items: Item[]): Item[] {
 }
 
 /**
+ * Changes nobody has priced yet: asked for, with no effect on time or cost written. They wait on neon1,
+ * who adds the effect so the decision maker can approve it. Oldest first
+ */
+export function changesToPrice(items: Item[]): Item[] {
+  return items.filter((i) => {
+    if (i.kind !== "change" || ["done", "declined", "cancelled"].includes(i.status)) return false;
+    const f = ChangeFields.safeParse(i.fields);
+    return f.success && !f.data.time && !f.data.cost && !f.data.agreed;
+  }).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/**
  * What waits on the decision maker's initials: a change to the agreed time or cost, and a purchase neon1
  * makes for the client. Open ones only, oldest first. Home's Needs you and a project's Next step read it
  */

@@ -458,7 +458,7 @@ export function Hours({ items, path, projectKey }: { items: Item[]; path: string
                 <td className="nowrap">
                   {i.fields.invoiceId ? <span className="tag">billed on {number(i.fields.invoiceId)}</span>
                     : <span className="row-end">
-                      {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span> : !me.operator && <span className="muted">not billed yet</span>}
+                      {i.fields.noCharge ? <span className="tag">no charge, {FREE_WORDS[i.fields.noCharge as keyof typeof FREE_WORDS] ?? "free"}</span> : !me.operator && at && <span className="muted">not billed yet</span>}
                       {/* neon1 can delete any entry no invoice holds, a mistyped no-charge one too */}
                       {me.operator && <Act icon={Trash2} label="Delete" tone="danger" title={`Delete the entry: ${i.title}`} run={() => void remove(i, "Hours entry")} />}
                     </span>}
