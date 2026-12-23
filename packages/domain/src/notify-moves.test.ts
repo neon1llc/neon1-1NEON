@@ -1,6 +1,6 @@
 // packages/domain/src/notify-moves.test.ts - A run of lane moves is one notice, and neon1's account numbering stays out of notices.
 import { describe, expect, it } from "vitest";
-import { noticeSummary, settledMoves } from "./notify.ts";
+import { clientEssentials, noticeSummary, settledMoves } from "./notify.ts";
 
 const ev = (action: string, target: string, at: string) => ({ action, target, at });
 
@@ -25,5 +25,31 @@ describe("noticeSummary", () => {
     expect(noticeSummary("Harborline became a client (NP-0235 → N1-0902)", false)).toBe("Harborline became a client");
     expect(noticeSummary("FLOW-1: Proposal 0041-r1 issued", true)).toBe("FLOW-1: Quote 0041-r1 issued");
     expect(noticeSummary("Moved FLOW-1 to Build (quote issued)", false)).toBe("Moved FLOW-1 to Build (quote issued)");
+  });
+});
+
+describe("clientEssentials", () => {
+  it("folds becoming a client and its agreement into one welcome, and drops options, logged time, and a paid invoice's issue", () => {
+    const e = (action: string, summary: string, at: string) => ({ action, summary, at: `2026-12-22T${at}:00.000Z` });
+    const events = [
+      e("payment.received", "PRJ-1: $270.00 received on INV-0571-01, paid in full", "15:30"),
+      e("time.created", "PRJ-1: added time \"Set up\"", "15:29"),
+      e("invoice.issued", "PRJ-1: issued INV-0571-02 for $630.00, due January 6, 2027", "15:28"),
+      e("invoice.issued", "PRJ-1: issued INV-0571-01 for $270.00, due December 22, 2026", "15:27"),
+      e("decision.approved", "PRJ-1: approved 0571-r1-A", "15:07"),
+      e("agreement.signed", "Morgan signed neon1's service agreement", "15:06"),
+      e("proposal.issued", "PRJ-1: issued Proposal 0571-r1", "15:06"),
+      e("option.created", "PRJ-1: added option \"Nightly backup\"", "15:05"),
+      e("prospect.promoted", "Reyes Family Dental became a client (NP-0242 → N1-0913)", "15:05"),
+      e("agreement.signed", "Morgan signed neon1's service agreement, edition 2.5", "09:00"),
+    ];
+    expect(clientEssentials(events).map((x) => x.summary)).toEqual([
+      "PRJ-1: $270.00 received on INV-0571-01, paid in full",
+      "PRJ-1: issued INV-0571-02 for $630.00, due January 6, 2027",
+      "PRJ-1: approved 0571-r1-A",
+      "PRJ-1: issued Proposal 0571-r1",
+      "Welcome. Reyes Family Dental is now a client, with the service agreement signed",
+      "Morgan signed neon1's service agreement, edition 2.5",
+    ]);
   });
 });

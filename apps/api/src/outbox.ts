@@ -10,8 +10,9 @@
 
 
 import { messageMail } from "./lib/messagemail.ts";
+import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
+import { longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
@@ -362,6 +363,16 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       comment = { quote: nearest?.body, title: item.title, hidden: item.kind === "invoice" && item.status === "draft" };
     }
   }
+  // The move that closes a client's delivered project: its people get the closing email (thanks, what was delivered,
+  // the review link) in place of the move's notice. A project ended early, or closed with nothing approved, gets the notice
+  let closing: Omit<Parameters<typeof closingMail>[0], "settingsUrl"> | undefined;
+  if (e.action === "project.moved" && e.summary.startsWith("Moved ") && tenant && !isProspect(tenant) && !isOwnOrg(tenant.slug)) {
+    const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.id === e.target);
+    if (project && !project.ended && isClosed(stagesFor(tenant, project), project.stageId)) {
+      const delivered = (await io(repo.listItems(e.tenantId, project.id))).filter((i) => i.kind === "option" && i.status === "approved").map((i) => i.title);
+      if (delivered.length) closing = { org: tenant.name, projectKey: project.key, projectName: project.name, delivered, handover: project.handover?.note, url: `${home}/projects/${project.key}` };
+    }
+  }
   for (const m of members) {
     if (m.status !== "joined" || (m.userId === e.actorId && !selfToo)) continue;
     const u = await io(repo.getUser(m.userId));
@@ -390,7 +401,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       if (operator && e.action.startsWith("request.")) continue;
       // A test run's notices stay out of neon1's inbox
       if (operator && tested) continue;
-      const mail = review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
+      const mail = closing && !operator ? { ...closingMail({ ...closing, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` }), replyTo: undefined } : review?.ids.includes(u.id) ? optionsEmail({ ...review.mail, named: review.named }) : noticeEmail({
         orgName: tenant?.name ?? "1NEON", trial: Boolean(tenant && isProspect(tenant)), ref: tenant?.clientId,
         by: m.userId === e.actorId ? "You" : by, byEmail: e.actorId === "stripe" ? undefined : actor?.email,
         action: e.action, summary, projectKey: key, projectUrl: key ? `${home}/projects/${key}` : undefined,

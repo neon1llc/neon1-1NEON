@@ -107,6 +107,24 @@ export function settledMoves<E extends { action: string; target: string; at: str
   });
 }
 
+/** How close to becoming a client a signed agreement counts as part of the welcome */
+const WELCOME_MS = 10 * 60_000;
+
+/**
+ * A client's bell, from events newest first, kept to what they'd act on or want on record: becoming a client and the
+ * agreement signed with it are one welcome; options wait for the proposal that issues them; neon1's logged time stays
+ * on the project; and an invoice since paid in full is said once, by its payment
+ */
+export function clientEssentials<E extends { action: string; summary: string; at: string }>(events: E[]): E[] {
+  const paid = new Set(events.filter((e) => e.action === "payment.received" && /paid in full/.test(e.summary)).map((e) => /\bINV-[A-Z0-9-]+/.exec(e.summary)?.[0]));
+  const joined = events.filter((e) => e.action === "prospect.promoted").map((e) => Date.parse(e.at));
+  const withWelcome = (e: E) => e.action === "agreement.signed" && joined.some((at) => Math.abs(Date.parse(e.at) - at) <= WELCOME_MS);
+  const signed = events.some(withWelcome);
+  return events.filter((e) => !/^option\.(created|updated|deleted|quoted)$/.test(e.action) && !e.action.startsWith("time.")
+    && !(e.action === "invoice.issued" && paid.has(/\bINV-[A-Z0-9-]+/.exec(e.summary)?.[0])) && !withWelcome(e))
+    .map((e) => e.action === "prospect.promoted" ? { ...e, summary: `Welcome. ${e.summary.replace(INTERNAL_IDS, "").replace(/ became a client$/, "")} is now a client${signed ? ", with the service agreement signed" : ""}` } : e);
+}
+
 /** The group an audit action belongs to; unknown actions count as updates */
 export function groupOf(action: string): NotifyGroup {
   return NOTIFY_GROUPS.find((g) => g.match(action)) ?? NOTIFY_GROUPS.find((g) => g.id === "updates")!;

@@ -308,7 +308,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
           </dl>
         )}
         <p>{h.empty ? "This project is closed. " : ""}{canWrite ? `Reopen it to pick the work back up in ${back ? layerName(back.layer) : "an earlier phase"}.` : h.empty ? "Nothing more is planned." : "The full handover is under Normalize."}</p>
-        {canWrite && back && <button className="btn btn-primary btn-sm" onClick={() => void moveTo(back, "reopened in")}>Reopen</button>}
+        {canWrite && back && <button className="btn btn-ghost btn-sm" onClick={() => void moveTo(back, "reopened in")}>Reopen</button>}
       </div>
     );
   }

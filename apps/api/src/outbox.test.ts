@@ -5,6 +5,8 @@
 // cases are documented here as tests. Memory table, fake mail.
 
 
+import { REVIEW_URL } from "./lib/closingmail.ts";
+import { isClosed, stagesFor } from "@1neon/domain";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import type { Config } from "./config.ts";
@@ -413,5 +415,31 @@ describe("a run of lane moves", () => {
     expect(said).toContain(`moved ${p.key} to Build`);
     expect(said).not.toContain("to Propose");
     expect(await rows()).toHaveLength(0);
+  });
+});
+
+
+describe("closing a delivered project", () => {
+  it("thanks the client's people with what was delivered and the review link, and tells neon1 as usual", async () => {
+    appWith("worker");
+    const p = (await repo.listProjects(s.acme.id))[0]!;
+    const lanes = stagesFor(s.acme, p);
+    const closed = lanes.find((l) => isClosed(lanes, l.id))!;
+    const option = (await repo.listItems(s.acme.id, p.id)).find((i) => i.kind === "option")!;
+    await repo.table.write([
+      repo.itemOp({ ...option, status: "approved", version: option.version + 1 }, { version: option.version }),
+      repo.projectOp({ ...p, stageId: closed.id, handover: { at: new Date().toISOString(), by: s.pradeep.id, note: "The portal and its runbook" }, version: p.version + 1 }, { version: p.version }),
+      repo.auditOp({ tenantId: s.acme.id, actorId: s.pradeep.id, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${closed.name}` }),
+    ]);
+    for (const r of (await repo.table.query("OUTBOX")).filter((x) => String(x.SK).startsWith("E#"))) await repo.table.write([{ put: { ...r, nextAt: new Date(0).toISOString() }, guard: { always: true } }]);
+    await drainOutbox({ repo, mailer, cfg });
+    const toClient = mailer.sent.filter((m) => m.to === s.dana.email);
+    expect(toClient).toHaveLength(1);
+    expect(toClient[0]!.subject).toMatch(/^Finished: /);
+    expect(toClient[0]!.text).toContain(option.title);
+    expect(toClient[0]!.text).toContain("The portal and its runbook");
+    expect(toClient[0]!.text).toContain(REVIEW_URL);
+    expect(toClient[0]!.text).not.toContain("moved");
+    expect(mailer.sent.some((m) => m.text.includes(REVIEW_URL) && m.to !== s.dana.email && cfg.operatorEmails.includes(m.to))).toBe(false);
   });
 });
