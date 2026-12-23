@@ -4,7 +4,7 @@
 // a pause only when the agreement does; one overdue reminder per invoice; new options state 30%.
 
 
-import { contractStates, invoiceState, todayIn, type Item } from "@1neon/domain";
+import { contractStates, invoiceState, payableOn, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { MemoryPayments, MemoryRecords } from "./payments.ts";
@@ -179,6 +179,29 @@ describe("invoice disputes", () => {
     await repo.table.write([repo.itemOp(inv, { version: inv.version })]);
     const answered = await call(OP, "POST", `${url}/resolve`, { version: inv.version, note: "Credited the second line" });
     expect(answered.json.fields.dispute.resolved).toMatchObject({ note: "Credited the second line" });
+  });
+});
+
+
+describe("an agreed dispute", () => {
+  it("credits the invoice in the answer, so only the rest is left to pay", async () => {
+    const { path, deposit } = await approvedWithDeposit();
+    const url = `${path}/invoices/${deposit.id}/dispute`;
+    const owedBefore = payableOn((await flow()).items.find((i) => i.id === deposit.id)!, (await flow()).items);
+    const d = await call(s.raj.email, "POST", url, { version: deposit.version, cents: 50_000, reason: "The second line wasn't agreed" });
+    // Never more than was disputed
+    expect((await call(OP, "POST", `${url}/resolve`, { version: d.json.version, note: "Agreed", creditCents: 50_001 })).json.error).toBe("too_much");
+    const r = await call(OP, "POST", `${url}/resolve`, { version: d.json.version, note: "Agreed, that line comes off.", creditCents: 50_000 });
+    expect(r.status).toBe(200);
+    expect(r.json.fields.dispute.resolved).toMatchObject({ creditCents: 50_000, credit: expect.stringMatching(/^INV-/) });
+    const items = (await flow()).items;
+    const credit = items.find((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === deposit.id)!;
+    expect(credit.status).toBe("issued");
+    expect(payableOn(items.find((i) => i.id === deposit.id)!, items)).toBe(owedBefore - 50_000);
+    // The client is told what came off and what is left
+    const told = (await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.dispute_resolved" && e.target === deposit.id)!;
+    expect(told.summary).toContain("$500.00 is credited");
+    expect(told.summary).not.toContain("..");
   });
 });
 

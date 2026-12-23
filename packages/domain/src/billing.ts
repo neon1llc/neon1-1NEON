@@ -115,7 +115,8 @@ export const InvoiceFields = z.object({
   // neon1 answers and resolves it (with a credit, a new invoice, or an explanation); it stays on record
   dispute: z.object({
     by: id, name: z.string().max(80), at: isoDate, cents: z.number().int().positive().max(1_000_000_000), reason: z.string().trim().min(3).max(1000),
-    resolved: z.object({ by: id, name: z.string().max(80), at: isoDate, note: z.string().trim().min(3).max(1000) }).optional(),
+    // An answer that agrees credits the invoice at once: how much, and the credit's number
+    resolved: z.object({ by: id, name: z.string().max(80), at: isoDate, note: z.string().trim().min(3).max(1000), creditCents: z.number().int().positive().optional(), credit: z.string().max(40).optional() }).optional(),
   }).optional(),
   // Charged to the organization's saved card or bank account on its day (autopay.ts), set when issued
   autopay: Autopay.optional(),

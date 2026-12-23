@@ -5,12 +5,13 @@
 // and invoices stay with the billing routes: nothing here accepts work or holds up an invoice.
 
 
-import { ContractEvent, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project } from "@1neon/domain";
+import { ContractEvent, END_NOTICE_DAYS, InvoiceFields, PAY_NOTICE_BUSINESS_DAYS, REVIEW_BUSINESS_DAYS, contractStates, plusBusinessDays, plusDays, disputeOpen, creditRoomOn, endProblem, money, pauseProblem, payableOn, todayIn, type Item, type Project } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { closingDraft, currentDecision } from "./items.ts";
+import { issueInvoice } from "../charges.ts";
+import { closingDraft, currentDecision, draftInvoice } from "./items.ts";
 
 
 /** A date as people read it in a notice: "December 10, 2026" */
@@ -23,7 +24,8 @@ export const PauseInput = z.object({ ...Versioned, reason: z.enum(["waiting", "o
 export const EndInput = z.object({ ...Versioned, reason: z.enum(["notice", "waiting", "other"]), note: z.string().trim().min(3).max(1000), noticeSent: z.string().date().optional() });
 export const ClearInput = z.object({ ...Versioned, note: Note });
 export const DisputeInput = z.object({ version: z.number().int(), cents: z.number().int().positive(), reason: z.string().trim().min(3).max(1000) });
-export const ResolveInput = z.object({ version: z.number().int(), note: z.string().trim().min(3).max(1000) });
+// creditCents: the part neon1 agrees to take off, credited against the invoice in the same step
+export const ResolveInput = z.object({ version: z.number().int(), note: z.string().trim().min(3).max(1000), creditCents: z.number().int().positive().optional() });
 
 
 /** Join the parts of a feed line with one stop between them, whether or not a typed note brought its own */
@@ -195,19 +197,36 @@ export function contractRoutes(app: App, k: Kit) {
     return c.json(next);
   });
 
-  /** neon1 answers a dispute and marks it resolved (a credit or a new invoice is made separately) */
+  /**
+   * neon1 answers a dispute and marks it resolved. Agreeing with part or all of it credits the invoice in the
+   * same step, so the balance (and a saved method's scheduled charge) drops before the disputed part is due again
+   */
   app.post("/t/:tid/projects/:pid/invoices/:iid/dispute/resolve", async (c) => {
     neon1(c);
     const p = await project(c);
-    const it = await issuedInvoice(c, p);
+    let it = await issuedInvoice(c, p);
     const input = await body(c, ResolveInput);
     if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
     if (!f.dispute || f.dispute.resolved) fail(409, "no_dispute", "This invoice has no open dispute.");
     const u = who(c).user;
+    let credit: Item | undefined;
+    if (input.creditCents) {
+      const items = await repo.listItems(p.tenantId, p.id);
+      // Never more than was disputed, than is still owed, or than the invoice has left to credit
+      const room = Math.min(f.dispute!.cents, payableOn(it, items), creditRoomOn(it, items, true));
+      if (input.creditCents > room) fail(400, "too_much", `At most ${money(room)} can come off ${f.number} here. Anything already paid is credited and paid back separately.`);
+      const t = c.get("tenant"), ts0 = now();
+      const draft = draftInvoice(p, "credit", [{ text: `Dispute on ${f.number}: ${f.dispute!.reason}`.slice(0, 300), qty: 1, unitCents: input.creditCents }], ts0, u.id, { appliesTo: it.id, note: input.note })!;
+      await repo.table.write([repo.itemOp(draft, { create: true })]);
+      credit = await issueInvoice(k, t, p, draft, u.id, todayIn(t.timeZone, nowFor(c)));
+      // The credit may have settled the invoice, so the answer goes on its newest copy
+      it = (await repo.getItem(p.tenantId, p.id, it.id))!;
+    }
     const ts = now();
-    const next: Item = { ...it, fields: { ...it.fields, dispute: { ...f.dispute, resolved: { by: u.id, name: u.name || u.email, at: ts, note: input.note } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.dispute_resolved", target: it.id, summary: `${p.key}: answered the dispute on ${f.number}: ${input.note}` })]);
+    const left = credit ? payableOn(it, await repo.listItems(p.tenantId, p.id)) : 0;
+    const next: Item = { ...it, fields: { ...it.fields, dispute: { ...f.dispute, resolved: { by: u.id, name: u.name || u.email, at: ts, note: input.note, ...(credit ? { creditCents: input.creditCents, credit: String(credit.fields.number) } : {}) } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.dispute_resolved", target: it.id, summary: `${p.key}: answered the dispute on ${f.number}: ${credit ? input.note.replace(/[.\s]+$/, "") : input.note}${credit ? `. ${money(input.creditCents!)} is credited (${String(credit.fields.number)}), so ${left > 0 ? `${money(left)} is left to pay` : "nothing is left to pay"}` : ""}` })]);
     return c.json(next);
   });
 }
