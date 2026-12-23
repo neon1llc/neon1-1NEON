@@ -293,6 +293,10 @@ describe("neon1's review queue", () => {
     const t = (await repo.getTenant(tid))!;
     expect(t.clientId).toMatch(/^N1-\d{4}$/);
     expect(t.prospect).toBeUndefined();
+    // neon1's record keeps both account numbers; the client's activity names the change without them
+    const said = async (email: string) => ((await (await as(email, `/t/${tid}/activity`)).json()) as { action: string; summary: string }[]).find((e) => e.action === "prospect.promoted")!.summary;
+    expect(await said(OP)).toMatch(/became a client \(NP-\d+ → N1-\d+\)$/);
+    expect(await said(form.email)).toMatch(/became a client$/);
     for (let i = 0; i < PROSPECT_LIMITS.projects + 1; i++) expect((await as(form.email, `/t/${tid}/projects`, "POST", { name: `Need ${i}` })).status).toBe(201);
   });
 
