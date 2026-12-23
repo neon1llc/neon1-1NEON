@@ -261,7 +261,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
   /* A bar is thin to look at and 44px to press: a clear layer at least that tall and wide, centered on it */
   .wk-tl-bar::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--hit)); height: var(--hit); translate: -50% -50%; }
   .wk-tl-ms { --ms-hit: var(--hit); }
-  .wk-dm-form input[type="date"], .wk-cell { font-size: var(--fs-input); }
+  .wk-dm-form input[type="date"], .wk-cell { font-size: max(var(--fs-input-min), var(--fs-md)); }
   /* The value is text at the row's size; the select over it only takes the touch, so the two sizes agree and nothing zooms */
   .wk-choose { position: relative; display: inline-flex; max-width: 100%; }
   .wk-choose .wk-cell { color: transparent; background-color: transparent; }

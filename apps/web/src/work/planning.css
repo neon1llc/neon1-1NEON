@@ -22,7 +22,7 @@
 .pl-list .item-open { flex: 1; text-align: start; min-width: 0; overflow-wrap: anywhere; }
 .pl-list small { font: var(--fs-xs) var(--mono); white-space: nowrap; }
 .pl-list .icon-act { margin-inline-start: auto; width: var(--sp-5); height: var(--sp-5); flex: none; }
-.pl-subadd input { font-size: var(--fs-input); min-height: var(--ctl-h); }
+.pl-subadd input { font-size: max(var(--fs-input-min), var(--fs-md)); min-height: var(--ctl-h); }
 .pl-triage { grid-auto-flow: row; }
 .pl-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); }
 .pl-triage .tag { justify-self: start; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -97,6 +97,6 @@ dialog .pl-colors label.pl-color { position: relative; display: inline-grid; mar
   .pl-swatch { width: var(--hit); height: var(--hit); }
   .pl-color i { width: var(--hit); height: var(--hit); }
   .pl-new, .pl-pick .wk-menu button, .pl-manage { min-height: var(--hit); }
-  .pl-subadd input, .pl-mrow input { font-size: var(--fs-input); }
+  .pl-subadd input, .pl-mrow input { font-size: max(var(--fs-input-min), var(--fs-md)); }
 }
 

@@ -234,6 +234,7 @@ jobs:
           - { name: "sweep controls, desktop", run: "npm run layout:sweep -- --part controls --screens desktop" }
           - { name: "sweep controls, iPhone", run: "npm run layout:sweep -- --part controls --screens iphone" }
           - { name: print, run: "npm run layout:print" }
+          - { name: sizes, run: "npm run layout:scale && npm run layout:size" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

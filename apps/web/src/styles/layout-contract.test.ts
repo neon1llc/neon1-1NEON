@@ -119,7 +119,7 @@ describe("focus and touch", () => {
 
 describe("the menu's two marks", () => {
   it("paint one size of ink, with the rings drawn 64/60 larger than the ink they paint", () => {
-    expect(css).toMatch(/:root \{ --mark-ink: round\(calc\(30px \* var\(--view-k\)\), 2px\); \}/);
+    expect(css).toMatch(/:root \{ --mark-ink: round\(calc\(30px \* var\(--ctl-k\)\), 2px\); \}/);
     expect(css).toMatch(/\.side \.ico\.mark, \.top-brand \.mark-box \{ width: var\(--mark-ink\); height: var\(--mark-ink\); \}/);
     expect(css).toMatch(/\.side \.ico\.mark svg, \.top-brand svg \{ width: calc\(var\(--mark-ink\) \* 64 \/ 60\); height: calc\(var\(--mark-ink\) \* 64 \/ 60\); margin: calc\(\(var\(--mark-ink\) - var\(--mark-ink\) \* 64 \/ 60\) \/ 2\); \}/);
   });
@@ -154,16 +154,16 @@ describe("color tokens", () => {
 
 
 describe("text fields on a touch screen", () => {
-  it("are 16px (--fs-input), so iOS never zooms the page when one takes focus", () => {
-    expect(css).toMatch(/@media \(pointer: coarse\) \{ :root \{ --fs-input: 1rem; \} \}/);
-    expect(css).toMatch(/textarea, select\) \{ font-size: var\(--fs-input\); \} \}/);
+  it("are 16px (--fs-input-min), so iOS never zooms the page when one takes focus", () => {
+    expect(css).toMatch(/@media \(pointer: coarse\) \{ :root \{ --fs-input-min: 1rem; \} \}/);
+    expect(css).toMatch(/textarea, select\) \{ font-size: max\(var\(--fs-input-min\), var\(--fs-md\)\); \} \}/);
   });
 });
 
 // The collapsed rail on a pointer screen
 describe("the mini rail", () => {
   it("shares its height among its thirteen rows, so the whole rail fits a desktop window without scrolling", () => {
-    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 13\), round\(calc\(46px \* var\(--view-k\)\), 2px\)\); \}/);
+    expect(css).toMatch(/\.side \{ --row: clamp\(24px, calc\(\(100dvh - var\(--demo-h, 0px\) - var\(--top-h\) - 120px\) \/ 13\), round\(calc\(46px \* var\(--ctl-k\)\), 2px\)\); \}/);
   });
 });
 

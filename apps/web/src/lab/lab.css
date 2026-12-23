@@ -149,7 +149,7 @@ button.pick-row { grid-template-columns: 1fr; }
 .state-tabs .chip { flex: none; display: inline-flex; gap: var(--sp-2); align-items: center; }
 
 @media (pointer: coarse) {
-  .pfoot select, .phases select, .phases input { font-size: var(--fs-input); }
+  .pfoot select, .phases select, .phases input { font-size: max(var(--fs-input-min), var(--fs-md)); }
   .lab .chip { min-height: 36px; }
 }
 

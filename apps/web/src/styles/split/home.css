@@ -196,12 +196,12 @@
 .tile-edge:hover::after { background: var(--accent); }
 /* A card's own bar, docked inside its bottom right: closed to a gear in a circle; the gear turns a full
    counterclockwise turn as the bar eases open to the left, holding the preset sizes and hide */
-.tile-cfg { position: absolute; right: var(--sp-3); bottom: var(--sp-3); z-index: 4; display: flex; align-items: center; height: 40px; padding: var(--sp-0); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); box-shadow: var(--shadow-pop); cursor: default; }
+.tile-cfg { position: absolute; right: var(--sp-3); bottom: var(--sp-3); z-index: 4; display: flex; align-items: center; height: var(--ctl-h); padding: var(--sp-0); border: 1px solid var(--line-strong); border-radius: var(--r-pill); background: var(--panel); box-shadow: var(--shadow-pop); cursor: default; }
 /* The bar opens to the measured width of its contents (HomeGrid.tsx) on the same clock and curve as the
    gear's turn, so both start and finish together, opening and closing */
 .tile-cfg { --cfg-t: .8s; --cfg-ease: cubic-bezier(.45, 0, .2, 1); }
 .tile-cfg button:hover, .tile-cfg button:focus-visible { color: var(--accent); background: var(--accent-soft); }
-.tile-cfg .tile-gear { width: 34px; padding: 0; color: var(--accent); }
+.tile-cfg .tile-gear { width: var(--ctl-h-sm); padding: 0; color: var(--accent); }
 .tile-cfg.open .tile-gear svg { rotate: -360deg; }
 /* Sizes, then hide, then the gear, divided by rules */
 .tile-sizes { display: flex; gap: var(--sp-0); padding: 0 var(--sp-1); border-right: 1px solid var(--line); }

@@ -9,10 +9,10 @@
    and meta text never exceed 13px; a card or section title is never below 15px */
 :root {
   --fs-title: clamp(1.375rem, 2.6vw, 1.875rem);   /* the page title, 22 to 30 */
-  --fs-input: var(--fs-md);                        /* text fields */
+  --fs-input-min: 0px; /* the floor under a field's text; a field's size is --fs-md in its scope, and the floor keeps iOS from zooming */                        /* text fields */
 }
 /* A touch screen's text fields stay at 16px or larger so iOS never zooms the page on focus */
-@media (pointer: coarse) { :root { --fs-input: 1rem; } }
+@media (pointer: coarse) { :root { --fs-input-min: 1rem; } }
 /* A modest step up on a desktop: the root grows by 16/15, so the portal's reading text (--fs-md) is 16px and every step, control,
    and rem space grows with it. Only a wide screen with a mouse; phones and tablets, and screens under 1200px, keep the 16px root.
    It stays a percentage, so a person's own text-size setting still scales everything */
@@ -159,7 +159,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
    rail on screen at every size, and the page makes room for it */
 .shell { min-height: 100%; }
 .shell.mini .main { padding-left: calc(var(--rail) + env(safe-area-inset-left)); }
-:root { --rail: round(calc(60px * var(--view-k)), 2px); --box: round(calc(34px * var(--view-k)), 2px); } /* Since the four layer rows left the menu (2026-11-29) the rail has room: larger icon boxes and rows */
+:root { --rail: round(calc(60px * var(--ctl-k)), 2px); --box: round(calc(34px * var(--ctl-k)), 2px); } /* Since the four layer rows left the menu (2026-11-29) the rail has room: larger icon boxes and rows */
 /* One color for every line of the app's frame: the menu's edge and rules, the top bar's and the tab bar's. Each look sets it through its --line-strong */
 :root { --frame-line: var(--line-strong); }
 /* The rail is its icon row (a 28px box and 6px either side, 40px), the same gap on both sides, and the
@@ -170,7 +170,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 /* The menu: fixed on the left; collapsed it is the rail, open it is full width over the page */
 .side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: calc(var(--rail) + env(safe-area-inset-left)); background: var(--frame); border-right: 1px solid var(--frame-line);
   display: flex; flex-direction: column; gap: var(--sp-0); --padl: calc(var(--sp-1) + env(safe-area-inset-left)); --padr: var(--sp-1); padding: var(--sp-3) var(--padr) var(--sp-3) var(--padl); overflow-x: hidden; overflow-y: auto; transition: width .2s, box-shadow .2s; }
-.side.open { width: calc(272px + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
+.side.open { width: calc(round(calc(272px * var(--ctl-k)), 2px) + env(safe-area-inset-left)); box-shadow: var(--shadow-float); }
 /* The rows between the 1NEON row and the neon1 row scroll in their own box (Linear's and Slack's sidebars: a fixed
    head and foot, the list between them scrolling under a soft edge). The box reaches the menu's edges so a row's
    highlight keeps its width */
@@ -205,10 +205,10 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
    reflowed every row and made the close stutter (the rail's own sizes return once it has gone) */
 @media (max-width: 640px) {
   .side.leaving:not(.open) .lbl { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
-  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: 40px; padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
+  .shell.mini .side.leaving:not(.open) :is(.brand, .org-mini, .nav a, .site-link, .who-link) { min-height: var(--menu-row); padding-top: var(--sp-1); padding-bottom: var(--sp-1); }
 }
 /* Every entry is one row: a 28px box, then its label; collapsed, labels stay readable to screen readers only */
-.side .brand, .side .org-mini, .nav a, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: 40px; padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
+.side .brand, .side .org-mini, .nav a, .site-link, .who-link { display: flex; align-items: center; gap: var(--sp-3); min-height: var(--menu-row); padding: var(--sp-1) var(--sp-1); border-radius: var(--r-sm);
   color: var(--text); text-decoration: none; font: var(--fs-ui) var(--sans); background: none; border: 0; cursor: pointer; width: 100%; text-align: left; white-space: nowrap; }
 .side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .side .brand { color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; margin-bottom: var(--sp-1); }
@@ -216,11 +216,11 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side .ico, .side .badge { flex: none; width: var(--box); height: var(--box); border-radius: var(--r-md); display: inline-grid; place-items: center; }
 .side .ico { border: 1px solid var(--line-strong); color: var(--accent); font: 700 var(--fs-sm) var(--mono); }
 .side .ico.three { font-size: var(--fs-xs); letter-spacing: -.02em; } /* three letters (All) in a box sized for two */
-.side .ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.side .ico svg { width: round(calc(18px * var(--ctl-k)), 2px); height: round(calc(18px * var(--ctl-k)), 2px); fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side .ico svg[viewBox="0 0 64 64"] { stroke-width: 5; }
 /* The 1NEON mark is the bare rings, never boxed like the menu icons */
 .side .ico.mark { border: 0; background: none; } /* a bare symbol: the shared .mark dot fill doesn't apply here */
-.side .ico.mark svg { width: 24px; height: 24px; stroke-width: 5; }
+.side .ico.mark svg { width: round(calc(24px * var(--ctl-k)), 2px); height: round(calc(24px * var(--ctl-k)), 2px); stroke-width: 5; }
 .side .badge { font-size: var(--fs-xs); }
 .side .av-box { border: 0; }
 .side .av-box .av { width: var(--box) !important; height: var(--box) !important; border: 0; }
@@ -283,13 +283,13 @@ a.org { text-decoration: none; }
 
 /* The page's content is 1280px wide at the 15px base, plus the gutter either side, centered: at 1440 the gutters are the same 28px, and a wider
    screen leaves equal space on both sides instead of all of it on the right */
-.content { padding: var(--sp-5); max-width: calc(var(--page-max) + 2 * var(--gut)); width: 100%; margin-inline: auto; }
-.page-title { font-size: var(--fs-title); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--accent); }
+.content { font-size: var(--fs-md); padding: var(--sp-5); max-width: calc(var(--page-max) + 2 * var(--gut)); width: 100%; margin-inline: auto; }
+.page-title { font-size: calc(var(--fs-title) * var(--content-user, 1)); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--accent); }
 .page-title::before { content: "> "; color: var(--mark); }
 /* With no line under it, the title keeps a section's distance from the page */
 :is(.page-title, .page-head, .home-head):not(:has(+ .lead)) { margin-bottom: var(--sp-4); }
 .lead { color: var(--muted); margin: 0 0 var(--sp-5); max-width: 680px; }
-.section-h { font-size: var(--fs-md); margin: var(--sp-6) 0 var(--sp-3); display: flex; align-items: center; gap: var(--sp-2); }
+.section-h { font-size: var(--fs-md); margin: var(--sp-6) 0 var(--sp-3); display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .card-h:has(> small) { display: flex; align-items: center; gap: var(--sp-2); }
 :is(.section-h, .card-h) small { font: var(--fs-xs) var(--mono); color: var(--muted); font-weight: 400; }
 
@@ -749,7 +749,7 @@ dialog.palette .dlg { padding: 0; }
 .palette [cmdk-item][data-selected="true"] .pal-i { color: inherit; }
 /* An action group's heading names its item or project, so a long title stops at the edge; touch rows reach 44px */
 .palette [cmdk-group-heading] { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (pointer: coarse) { .palette [cmdk-item] { min-height: 44px; } }
+@media (pointer: coarse) { .palette [cmdk-item] { min-height: var(--ctl-h); } }
 /* On a phone the palette is nearly the whole window, above the keyboard when it is up (--vvh), so no result hides under it */
 @media (max-width: 640px) {
   dialog.palette { margin: var(--sp-2) auto 0; width: calc(100% - var(--sp-4)); height: calc(var(--vvh, 100dvh) - var(--chrome-top) - var(--sp-4)); max-height: none; }
@@ -1296,6 +1296,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .bell-list { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 520px); overflow: auto; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r); box-shadow: var(--shadow-float); animation: rise .2s ease both; }
 .bell-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: var(--sp-3) var(--sp-3); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
 .bell-list ul { list-style: none; margin: 0; padding: var(--sp-1) 0; }
+.bell-list, .palette, .item-panel, dialog:not([data-scale-exempt]) { font-size: var(--fs-md); } /* an overlay drawn outside main reads Content from its own root */
+.bell-list button { font-size: var(--fs-sm); }
 .bell-list li { padding: 0; }
 .bell-list .note { display: grid; grid-template-columns: 24px minmax(0, 1fr) 10px; gap: var(--sp-2); align-items: start; padding: var(--sp-2) var(--sp-3); color: inherit; text-decoration: none; }
 .bell-list a.note:hover, .bell-list a.note:focus-visible { background: var(--accent-soft); }
@@ -1362,7 +1364,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    Section rules and their labels take the same 14px either way: a thin line closed, the word open */
 /* Rows never go under 24px (WCAG 2.2 target size) on the mini rail, and the open menu keeps full 40px
  * rows and scrolls instead of squeezing them (AP-02) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 13), round(calc(46px * var(--view-k)), 2px)); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - 70px) / 13), round(calc(46px * var(--ctl-k)), 2px)); --sep: var(--sp-3); gap: 0; padding-top: 0; padding-bottom: 0; }
 /* Short screens: the chooser keeps only the organization's name, so it fits the row */
 @media (max-height: 500px) { .side .org-full .org small { display: none; } }
 .side :is(.brand, .org-mini, .nav a, .site-link, .who-link),
@@ -1397,8 +1399,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .sign-out:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 @media (prefers-reduced-motion: reduce) { .sign-out, .sign-out > * { transition: none; } }
 /* Icons and layer letters shrink with short rows so they never touch */
-.side { --box: min(round(calc(34px * var(--view-k)), 2px), calc(var(--row) - 4px)); }
-.side .ico svg { width: min(round(calc(18px * var(--view-k)), 2px), calc(var(--box) - 12px)); height: min(round(calc(18px * var(--view-k)), 2px), calc(var(--box) - 12px)); }
+.side { --box: min(round(calc(34px * var(--ctl-k)), 2px), calc(var(--row) - 4px)); }
+.side .ico svg { width: min(round(calc(18px * var(--ctl-k)), 2px), calc(var(--box) - 12px)); height: min(round(calc(18px * var(--ctl-k)), 2px), calc(var(--box) - 12px)); }
 .side .badge { font-size: min(var(--fs-sm), calc(var(--box) * .45)); }
 /* Every rail icon sits on the rail's middle whatever size a short window gives it, and stays exactly there when
    the menu opens, so nothing jumps sideways: --rail-in is the space beside an icon inside the collapsed rail.
@@ -1447,7 +1449,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    The top bar is one fixed height, and the menu's mark row is that height too, so the mark and name sit
    at the same spot in the top bar (Default), on the Mini rail, and in the open menu: opening the menu
    lays its mark exactly over the top bar's. Both lead to Home */
-:root { --top-h: 60px; }
+:root { --top-h: round(calc(60px * var(--ctl-k)), 2px); }
 /* Desktop: the same 64px top bar as neon1.tech */
 @media (min-width: 901px) { :root { --top-h: var(--chrome-h); } }
 /* The bar's bottom line is drawn inside its box, not as a border, so the bar's content is the full even height (64px, 60 on a phone):
@@ -1459,8 +1461,8 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; text-decoration: none; }
 .top-brand:hover { background: var(--accent-soft); }
 .top-brand:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.top-brand .mark-box { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; }
-.top-brand svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 5; }
+.top-brand .mark-box { flex: none; width: var(--chrome-mark); height: var(--chrome-mark); display: inline-grid; place-items: center; }
+.top-brand svg { width: round(calc(24px * var(--ctl-k)), 2px); height: round(calc(24px * var(--ctl-k)), 2px); fill: none; stroke: currentColor; stroke-width: 5; }
 /* The wordmark's ink is centered on the bar by trimming its line box to the capitals (measured: a mono line box sat the capitals
    0.5 to 1px high at 90% to 100% zoom, because the font's ascent and descent are not equal). Browsers without text-box keep the old placement */
 @supports (text-box: trim-both cap alphabetic) { .top-brand .lbl, .side .brand .lbl, .side .site-end .lbl { text-box: trim-both cap alphabetic; } }
@@ -1472,11 +1474,11 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* The rail's sixteen rows share what's left of the height: 120px is the mark row plus everything that is not a row (rules, padding),
    measured 2026-11-22 as 178px at 64px bars. 40px at the most, 24px at the least, where the rail scrolls */
 /* Rows shrink only when the window is too short for the rail's rows (12 since the layers left the menu) */
-.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--view-k)), 2px)); }
+.side { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--ctl-k)), 2px)); }
 /* The open menu's rows shrink with the window's height until the whole menu fits without scrolling: 162px is everything that
    is not a row (brand, org, footer, switches), and there are 16.5 rows' worth of rows (measured, 2026-11-20); 40px at the most, 30px at the least */
 /* Open, the rows keep the collapsed rail's size, so the icon boxes and the switcher never change size or place */
-.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--view-k)), 2px)); }
+.side.open { --row: clamp(24px, calc((100dvh - var(--demo-h, 0px) - var(--top-h) - 120px) / 13), round(calc(46px * var(--ctl-k)), 2px)); }
 
 
 /* --- Notifications, viewed (2026-11-11) ---
@@ -2415,7 +2417,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
    in an odd room leaves whole pixels either side (17 and 17 on desktop, 15 and 15 on a phone). The rings' outer stroke ends 2 units
    inside a 64-unit box, so the svg is drawn 64/60 larger than the ink it paints */
 /* 30px: the mark's drawn ink is 60 of its 64 viewBox units, so a 30px ink makes the svg exactly 32px and the bar (64px) centers it on a whole pixel; 29px left every edge on a half pixel */
-:root { --mark-ink: round(calc(30px * var(--view-k)), 2px); }
+:root { --mark-ink: round(calc(30px * var(--ctl-k)), 2px); }
 .side .ico.mark, .top-brand .mark-box { width: var(--mark-ink); height: var(--mark-ink); }
 /* The footer's circle is the rail buttons' width, so it centers in the rail as they do (30px, it ran 1px right of the column and read as larger) */
 .side .ico.site-mark { width: var(--box); height: var(--box); }
@@ -2458,7 +2460,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .strip.month.sparse { margin-bottom: var(--sp-2); }
 
 /* Text fields at 16px on touch screens: iPhone browsers zoom the page in when a field under 16px takes focus */
-@media (pointer: coarse) { :root:root :is(input:not([type=file], [type=range], [type=color]), textarea, select) { font-size: var(--fs-input); } }
+@media (pointer: coarse) { :root:root :is(input:not([type=file], [type=range], [type=color]), textarea, select) { font-size: max(var(--fs-input-min), var(--fs-md)); } }
 
 
 /* Chat with Pradeep, inside Neo's panel (components/Talk.tsx): Neo's own log, bubbles and composer, plus the tab switch,
@@ -2700,7 +2702,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 /* The cells the held card will take: solid on a preset, dashed in between */
 .tile-ghost { position: absolute; top: 0; left: 0; border: 2px dashed var(--accent); border-radius: var(--r); background: var(--accent-soft); pointer-events: none; transition: transform .18s ease, width .18s ease, height .18s ease; }
 .tile-cfg-items { display: flex; align-items: center; width: 0; overflow: hidden; transition: width var(--cfg-t) var(--cfg-ease); }
-.tile-cfg button { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 var(--sp-1); border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer; }
+.tile-cfg button { display: grid; place-items: center; min-width: var(--ctl-h-sm); height: var(--ctl-h-sm); padding: 0 var(--sp-1); border: 0; border-radius: var(--r-pill); background: none; color: var(--muted); cursor: pointer; }
 .tile-gear svg { transition: rotate var(--cfg-t) var(--cfg-ease); }
 .big-count b { color: var(--accent); font: 600 var(--fs-xl) var(--mono); }
 .layer-keys a { display: inline-flex; align-items: center; gap: var(--sp-1); min-height: var(--ctl-h-sm); color: var(--text); text-decoration: none; font-size: var(--fs-sm); }
@@ -2764,7 +2766,7 @@ dialog.write-sheet section .section-h { margin: var(--sp-4) 0 var(--sp-2); }
 .page-row .helper { grid-column: 2; }
 .page-row .helper { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-new { display: flex; gap: var(--sp-2); margin-top: var(--sp-2); }
-.page-new input { flex: 1; min-width: 0; font-size: var(--fs-input); }
+.page-new input { flex: 1; min-width: 0; font-size: max(var(--fs-input-min), var(--fs-md)); }
 .doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); min-width: 0; }
 .doc-head .doc-saved { flex-basis: 100%; margin: 0; }
 /* Scoped to a page's own head: unscoped, it squeezed every page title beside its controls (Projects) */

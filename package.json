@@ -29,6 +29,8 @@
     "css:unused": "node scripts/css-unused.mjs",
     "layout:press": "node layout/press.mjs",
     "layout:pictures": "node layout/pictures.mjs",
+    "layout:size": "node layout/size-stress.mjs",
+    "layout:scale": "node layout/scale.mjs",
     "layout:chaos": "node layout/chaos.mjs",
     "layout:sweep": "node layout/sweep.mjs",
     "layout:print": "node layout/print.mjs",

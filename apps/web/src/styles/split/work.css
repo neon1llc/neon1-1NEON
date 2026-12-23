@@ -153,7 +153,7 @@
   .ptable.people .pp-name > .t { grid-column: 2; grid-row: 1; }
 }
 @media (max-width: 640px) {
-  .ptable.people .pp-name > .tag { grid-column: 2 / -1; justify-self: start; }
+  .ptable.people .pp-name > .tag { grid-column: 2 / -1; justify-self: start; min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 }
 @media (max-width: 640px) {
   .ptable.people .pp-contact, .ptable.people .pp-id > .s { grid-column: 2 / -1; grid-row: auto; }
@@ -393,7 +393,7 @@
 .lens-card { display: grid; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel); }
 .lens-card[draggable="true"] { cursor: grab; }
 .lens-add { display: flex; gap: var(--sp-1); align-items: center; }
-.lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: var(--fs-input); }
+.lens-add input:not([type="date"]) { flex: 1; min-width: 0; font-size: max(var(--fs-input-min), var(--fs-md)); }
 .lens-add input[type="date"] { flex: none; width: auto; }
 /* ---- The NEON path (components/NeonPath.tsx): a project's four phases as one bar, after Salesforce Path and HubSpot's deal
    stages. Earlier phases are ticked, the current one is filled with its layer green, later ones are plain; the phase on

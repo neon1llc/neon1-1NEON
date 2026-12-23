@@ -4,7 +4,7 @@
 
 
 /* --- The page: a quiet line, then Deliverables and Parts, each a section with its own head --- */
-.plan { display: grid; gap: var(--sp-5); }
+.plan { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
 .plan > .empty { margin: 0; }
 .plan-sum { margin: 0; }
 .plan-sec { display: grid; gap: var(--sp-3); align-content: start; }
