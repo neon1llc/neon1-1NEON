@@ -718,9 +718,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div className="fact-line">
               <span className="small muted">Workflow</span>
               {canWrite && !p.archived && (me.operator || !running) ? (
-                <select className="fact-control" aria-label="Workflow" value={p.flow ?? ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
+                <select className="fact-control" aria-label="Workflow" value={p.flow && p.flow !== flowOf(org, { template: p.template }).id ? p.flow : ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
                   <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
-                  {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                  {workflowsOf(org).filter((w) => w.id !== flowOf(org, { template: p.template }).id).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
               ) : <span className="small">{flowOf(org, p).name}</span>}
             </div>

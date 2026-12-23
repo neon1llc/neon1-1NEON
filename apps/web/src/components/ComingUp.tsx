@@ -118,8 +118,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         <div className="cal-title" data-count-host>
           <h2 className="sr-only" aria-live="polite">{monthName(shown)}</h2>
           <select className="cal-jump" value={shown} onChange={(e) => go(e.target.value)} aria-label="Go to a month">
-            <option key="current-month-default" value={currentMonth}>{monthName(currentMonth)}</option>
-            {jumps.filter((m) => m !== currentMonth).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+            {[...new Set([currentMonth, ...jumps])].sort().map((m) => <option key={m} value={m}>{monthName(m)}{m === currentMonth ? " (this month)" : ""}</option>)}
           </select>
         </div>
         <div className="cal-nav">
