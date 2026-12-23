@@ -1,6 +1,6 @@
 # Cookies and browser storage
 
-*Last updated December 22, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and Bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
+*Last updated December 22, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
 This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech counts visits to its public pages unless you turn it off.
 
@@ -77,9 +77,9 @@ The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.t
 | `1neon.liveFrom` (session storage) | Guided walkthrough: the page and answer you opened it from, so Exit takes you back there | Until the tab closes |
 | `1neon.liveSpeed` (local storage) | The walkthrough speed you picked | Until you clear it |
 
-## Bright
+## bright
 
-Bright uses only the cookies it needs to sign you in:
+bright uses only the cookies it needs to sign you in:
 
 | Cookie | What it's for | How long it lasts |
 |---|---|---|
@@ -89,6 +89,6 @@ Bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
 | `__Secure-bright_cs` | Keeps a child signed in on a device their parent set up | Up to 30 days, or until the parent signs the device out |
 
-These cookies are strictly necessary and can only be read by Bright's own server. Bright also saves two things on your device (local storage): `bright.reading`, your text size, motion, and contrast for reading, until you clear it, and `bright.invite`, an invitation you open before signing in, for up to an hour.
+These cookies are strictly necessary and can only be read by bright's own server. bright also saves two things on your device (local storage): `bright.reading`, your text size, motion, and contrast for reading, until you clear it, and `bright.invite`, an invitation you open before signing in, for up to an hour.
 
 Any other optional cookie or storage will be listed here and will ask for your consent first.
