@@ -7,10 +7,10 @@
 // of the days that have work, so nothing is dragged or squeezed into seven narrow columns.
 
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type KeyboardEvent } from "react";
 import { isFinished, isOpenWork, isOverdue, type Item } from "@1neon/domain";
-import { dateLabel, daysLate, Dialog } from "../components/ui.tsx";
+import { Arr, dateLabel, daysLate, Dialog } from "../components/ui.tsx";
 import { useLaneCount } from "./WorkWait.tsx";
 import { DateMenu, useOptimistic } from "./cards.tsx";
 import { addDays, addMonths, agendaDays, itemsOn, longDay, monthGrid, monthStart, monthTitle, moveDates, weekLanes, type WeekSlot } from "./layoutMath.ts";
@@ -158,9 +158,9 @@ export function CalendarLayout(p: WorkLayoutProps) {
       <div className="wk-cal-bar">
         <h2 className="section-h" aria-live="polite">{monthTitle(anchor)}</h2>
         <div className="wk-cal-nav" role="group" aria-label="Month">
-          <button type="button" className="wk-cal-btn" aria-label="Previous month" onClick={() => setAnchor(addMonths(anchor, -1))}><ChevronLeft size={16} aria-hidden="true" /></button>
+          <button type="button" className="wk-cal-btn" aria-label="Previous month" onClick={() => setAnchor(addMonths(anchor, -1))}><Arr mixed /></button>
           <button type="button" className="wk-cal-btn wk-cal-today" onClick={() => setAnchor(monthStart(p.today))}>Today</button>
-          <button type="button" className="wk-cal-btn" aria-label="Next month" onClick={() => setAnchor(addMonths(anchor, 1))}><ChevronRight size={16} aria-hidden="true" /></button>
+          <button type="button" className="wk-cal-btn" aria-label="Next month" onClick={() => setAnchor(addMonths(anchor, 1))}><Arr dir="right" mixed /></button>
         </div>
       </div>
 
