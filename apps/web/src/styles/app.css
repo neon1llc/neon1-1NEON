@@ -2024,7 +2024,7 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
    alone in the page margin beyond the row, as on neon1.tech. The sign-in has no button, so its switch stays at the row's right edge */
 @media (min-width: 1041px) {
   .pub-bar:not(.alone) .theme-sw { order: 3; margin-left: var(--sp-3); }
-  .pub-bar:not(.alone) .pub-back { margin-left: auto; }
+  .pub-bar:not(.alone) .pub-back { margin-left: var(--sp-2); /* the gear holds the free space, so the two sit together at the right */ }
 }
 @media (min-width: 1320px) {
   .pub-bar:not(.alone) .theme-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) / 2); right: calc((100% - 1200px) / 4 + 12px); transform: translate(50%, -50%); }
