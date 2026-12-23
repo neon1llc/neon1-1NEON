@@ -2013,7 +2013,7 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 @media (hover: hover) { .theme-sw:hover { border-color: var(--accent); } }
 @media (forced-colors: active) { .theme-knob { border: 1px solid ButtonText; } .theme-sw svg { color: ButtonText; opacity: 1; } }
 /* The way back beside the sign-in: the site's right-arrow button at the right edge, the arrow turned to point left */
-.pub-back { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); font: 500 var(--fs-ui) var(--mono); letter-spacing: .02em; text-decoration: none;
+.pub-back { display: inline-flex; align-items: center; gap: var(--sp-2); margin-left: var(--sp-2); position: relative; box-sizing: border-box; height: 28px; padding: 0 var(--sp-3); border-radius: var(--r-pill); font: 500 var(--fs-ui) var(--mono); letter-spacing: .02em; text-decoration: none;
   color: var(--accent); background: var(--panel); border: 1px solid var(--line-strong); }
 .pub-back .arr { width: .95em; height: .8em; background: currentColor; flex: none; clip-path: var(--arr-shape); transition: transform .2s; }
 @media (hover: hover) { .pub-back:hover { border-color: var(--accent); } .pub-back:hover .arr { transform: translateX(-2px); } }
@@ -2025,7 +2025,7 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
   .pub-bar:not(.alone) .pub-back { margin-left: auto; }
 }
 @media (min-width: 1320px) {
-  .pub-bar:not(.alone) .theme-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + 32px); right: calc((100% - 1200px) / 4 + 12px); transform: translate(50%, -50%); }
+  .pub-bar:not(.alone) .theme-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) / 2); right: calc((100% - 1200px) / 4 + 12px); transform: translate(50%, -50%); }
 }
 
 /* ---- Dark to awake: eyes coming up into the light (Pradeep, 2026-11-17; same as neon1.tech's css/frame.css) ----
@@ -2527,7 +2527,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
   .props label.check, .check-row label.check { min-height: var(--hit); }
   .theme-sw { position: relative; }
   .theme-sw::after { content: ""; position: absolute; inset: -9px 0; }
-  .pub-back { min-height: var(--hit); }
+  .pub-back::after { content: ""; position: absolute; inset: -9px 0; } /* the same 28px as the switch beside it, with a 44px touch area */
   .signin .signin-more a, .signin .fine a { display: inline-flex; align-items: center; min-height: var(--hit); }
   .signin .signin-more { gap: 0 var(--sp-4); }
 }

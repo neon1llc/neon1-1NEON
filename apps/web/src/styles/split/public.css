@@ -6,6 +6,9 @@
 .example .top-acts { display: flex; gap: var(--sp-2); align-items: center; }
 /* Each button keeps one line; on a phone the crumb wraps instead */
 .example .top-acts .btn { white-space: nowrap; }
+/* The bar's buttons and the mode switch are one set: the same 28px height and pill, each with a 44px touch area */
+.example .top-acts .btn { position: relative; box-sizing: border-box; height: 28px; min-height: 0; padding-block: 0; border-radius: var(--r-pill); }
+.example .top-acts .btn::after { content: ""; position: absolute; inset: -9px 0; }
 /* A phone has room for the buttons and the switch only: the crumb keeps "1NEON" and the demo button says "Demo" */
 .example .top-acts .narrow-only { display: none; }
 @media (max-width: 640px) {

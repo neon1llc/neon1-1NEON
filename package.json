@@ -24,6 +24,7 @@
     "a11y:flows": "node a11y/flows.mjs",
     "a11y:journeys": "node a11y/journeys.mjs",
     "layout:ink": "node layout/ink.mjs",
+    "layout:siblings": "node layout/siblings.mjs --strict",
     "layout:build": "cd apps/web && VITE_PREVIEW=layout vite build --outDir dist-layout/1NEON",
     "layout": "node layout/check.mjs",
     "css:unused": "node scripts/css-unused.mjs",
