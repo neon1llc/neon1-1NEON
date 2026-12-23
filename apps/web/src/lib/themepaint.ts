@@ -22,7 +22,7 @@ export function applyTheme(theme: string) {
   root.setAttribute("data-theme", theme === "device" ? "device" : isDarkLook(look) ? "matrix" : "awake");
   root.setAttribute("data-look", theme === "device" ? "device" : look);
   if (isSentinel(look)) root.setAttribute("data-style", "sentinel"); else root.removeAttribute("data-style");
-  paintExtras();
+  paintExtras({ sentinel: isSentinel(look), dark: theme === "device" ? deviceDark() : isDarkLook(look) });
   syncDark();
 }
 

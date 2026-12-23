@@ -80,10 +80,13 @@ export function saveLook(look: Look) {
 }
 
 /** Paint what the record adds to a look: the pair's palette, the size, and less motion (no event, so a repaint can call it) */
-export function paintExtras() {
+export function paintExtras(shown?: { sentinel: boolean; dark: boolean }) {
   const root = document.documentElement;
   const r = prefs.hasRecord() ? prefs.resolved() : null;
-  if (r?.pair) { root.setAttribute("data-pair", r.pair); root.setAttribute("data-pair-mode", r.dark ? "dark" : "light"); }
+  // Before any choice is saved, the look in use is painted with its own pair, so the first press of a switch changes only what was pressed
+  const pair = r ? r.pair : shown ? (shown.sentinel ? "sentinel" : "matrix") : null;
+  const dark = r ? r.dark : !!shown?.dark;
+  if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", dark ? "dark" : "light"); }
   else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
   const scale = r ? r.scale : 100;
   if (scale === 100) root.style.removeProperty("--ctl-user"); else root.style.setProperty("--ctl-user", String(scale / 100));
