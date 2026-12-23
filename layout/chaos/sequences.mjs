@@ -47,13 +47,14 @@ export function kit(page, base, c, win, look) {
     const now = await page.evaluate(() => window.__chaos.focused());
     if (!now && (await where(name).count())) t.note("focus-lost", `focus fell to the page after ${name} closed (it was on ${was || "nothing"} before)`);
   };
-  t.lookNow = () => page.evaluate(() => `${document.documentElement.getAttribute("data-style") === "sentinel" ? "sentinel" : "matrix"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
+  const lookOf = (on) => on.evaluate(() => `${document.documentElement.getAttribute("data-style") === "sentinel" ? "sentinel" : "matrix"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
+  t.lookNow = () => lookOf(page);
   /** One change of look, as a person makes it: light or dark on the menu's switch, the theme in Settings (the gear in the open menu) */
   t.flip = async (axis, on = page) => {
     const menuOpen = () => on.evaluate(() => !!document.querySelector("aside.side.open"));
     if (!(await menuOpen())) { await on.locator(TRIGGERS.menu).first().click(); await pause(700); }
     if (axis === "style") {
-      const to = (await on.evaluate(() => document.documentElement.getAttribute("data-style"))) === "sentinel" ? "matrix" : "sentinel";
+      const to = LOOKS.map(style).find((x) => x !== style(await lookOf(on)));
       await on.locator(".head-settings:visible").first().click();
       await on.locator("dialog.n1-settings[open]").waitFor();
       await on.locator(`dialog.n1-settings .n1-sw:has(input[value="${to}"])`).click(); await pause(250);
