@@ -1234,7 +1234,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
    lowercase as on the site. The page-link rows are two so each fits a phone and no backslash is left hanging at the end of a line */
 .pub-foot { position: relative; z-index: 2; align-self: end; justify-self: stretch; margin-top: var(--sp-7); text-align: left; --glow: var(--accent); }
 .signin:not(.awake) .pub-foot { --glow: var(--neon); --muted: var(--m-muted, #CBD1CC); --text: var(--m-ink, #EDF1ED); --line: rgb(0 255 65 / .16); }
-.pub-foot .legal { text-transform: lowercase; }
+.pub-foot .legal { text-transform: none; } /* FAQs, LLC, and New York keep their capitals */
 .pub-foot .legal .pub-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2) var(--sp-2); }
 .pub-foot .legal .policies { flex-wrap: nowrap; }
 .pub-foot .legal :is(.owner, .policies) .sep { display: inline; }
