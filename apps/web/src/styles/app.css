@@ -692,6 +692,9 @@ fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted
      (a pseudo-element) didn't cover that strip there; the bar's box itself does. Off screen elsewhere */
   .tabbar { --under: 40vh; }
   .tabbar a, .tabbar button { display: grid; align-content: center; justify-items: center; gap: var(--sp-0); padding: 0; border: 0; background: none; color: var(--muted); font: var(--fs-xs) var(--mono); text-decoration: none; border-radius: var(--r-sm); cursor: pointer; }
+  /* At Controls 50 the bar is under 44px tall: each tab keeps a 44px touch target, centered on it */
+  .tabbar a, .tabbar button { position: relative; }
+  .tabbar a::after, .tabbar button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%; }
   .tabbar a.active { color: var(--accent); background: var(--accent-soft); }
   /* Menu is always the last column, under the right thumb, however few places the bar has (Home alone, or all of them) */
   .tabbar .menu-btn { grid-column: -2; }

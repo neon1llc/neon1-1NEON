@@ -11,6 +11,7 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- At Controls 50 the phone tab bar keeps a 44px touch target on each tab.
 - Neo's launcher no longer shows bottom left while the portal loads and then jumps to the right: it waits, then fades in on its side. A first-load check films the opening seconds of two screens (nothing saved, and two saved sizes) in CI.
 
 ### Added
