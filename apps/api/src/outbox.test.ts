@@ -428,7 +428,7 @@ describe("closing a delivered project", () => {
     const option = (await repo.listItems(s.acme.id, p.id)).find((i) => i.kind === "option")!;
     await repo.table.write([
       repo.itemOp({ ...option, status: "approved", version: option.version + 1 }, { version: option.version }),
-      repo.projectOp({ ...p, stageId: closed.id, handover: { at: new Date().toISOString(), by: s.pradeep.id, note: "The portal and its runbook" }, version: p.version + 1 }, { version: p.version }),
+      repo.projectOp({ ...p, stageId: closed.id, handover: { at: new Date().toISOString(), by: s.pradeep.id, name: "Pradeep", note: "The portal and its runbook" }, version: p.version + 1 }, { version: p.version }),
       repo.auditOp({ tenantId: s.acme.id, actorId: s.pradeep.id, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${closed.name}` }),
     ]);
     for (const r of (await repo.table.query("OUTBOX")).filter((x) => String(x.SK).startsWith("E#"))) await repo.table.write([{ put: { ...r, nextAt: new Date(0).toISOString() }, guard: { always: true } }]);
