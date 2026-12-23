@@ -117,7 +117,7 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
   const fresh = nextPartDates(parts, today);
   return (
     <section className="plan" aria-label="Plan">
-      {!editable && nothing && <Empty text="Nothing is planned yet." />}
+      {!editable && nothing && <Empty text="Nothing is planned yet. neon1 sets up the deliverables and parts." />}
       {line && <p className="plan-sum mono small muted">{line}</p>}
       <Deliverables rows={deliverables} items={items} today={today} work={`/o/${org.slug}/projects/${p.key}/work?layout=list&deliverable=${NONE}`} editable={editable} onOpen={open} statusOf={statusOf}
         onAdd={() => setDlg({ kind: "deliverable" })} onEdit={(d) => setDlg({ kind: "deliverable", at: d })}
