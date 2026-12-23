@@ -1,0 +1,50 @@
+#!/usr/bin/env node
+// scripts/served-tokens.mjs - Every custom property the portal's CSS reads without a fallback is defined somewhere it will
+// be at run time: in the portal's own source, or in the shared stylesheets the site serves. The portal loads those from the
+// site, not from its pinned package, so a portal pinned ahead of the site reads tokens that are not there yet.
+//
+// Usage: node scripts/served-tokens.mjs [--site https://dev.neon1.tech]
+// Exit: 0 all defined, 1 a token is read that nothing defines, 2 the site's stylesheets could not be read.
+
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseArgs } from "node:util";
+
+
+const { values: A } = parseArgs({ options: { site: { type: "string", default: process.env.SITE_ORIGIN || "https://dev.neon1.tech" } } });
+const SHARED = ["/shared/neon1.css", "/shared/chat.css"];   // what apps/web/index.html links
+const ROOT = new URL("../apps/web/", import.meta.url).pathname;
+
+const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.name === "node_modules" || e.name === "dist" ? [] : e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+const own = files(ROOT).filter((f) => /\.(css|tsx?|jsx?|html)$/.test(f) && !/\.test\./.test(f));
+
+// Defined: "--name:" in any stylesheet, or a name the portal's code sets by hand (setProperty, a style object, @property)
+const defined = new Set();
+const define = (text) => { for (const m of text.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) defined.add(m[1]); for (const m of text.matchAll(/["'`](--[a-zA-Z0-9_-]+)["'`]/g)) defined.add(m[1]); for (const m of text.matchAll(/@property\s+(--[a-zA-Z0-9_-]+)/g)) defined.add(m[1]); };
+for (const f of own) define(readFileSync(f, "utf8"));
+// Defined by Neo's sheet (shared/chat.css), which dev serves only to a signed-in visitor
+for (const name of ["--neo-fill"]) defined.add(name);
+for (const path of SHARED) {
+  const res = await fetch(A.site + path).catch((e) => ({ ok: false, status: e.message }));
+  // The token sheet must be readable. Neo's sheet sits behind dev's sign-in, and the portal reads nothing from it without a fallback
+  if (!res.ok && path !== SHARED[0]) continue;
+  if (!res.ok) { console.error(`served-tokens: could not read ${A.site}${path} (${res.status})`); process.exit(2); }
+  define(await res.text());
+}
+
+// Read: var(--name) with no fallback, in the portal's stylesheets
+const missing = new Map();
+for (const f of own.filter((x) => x.endsWith(".css"))) {
+  const text = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));
+  for (const m of text.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)\s*\)/g)) {
+    if (defined.has(m[1])) continue;
+    const line = text.slice(0, m.index).split("\n").length;
+    if (!missing.has(m[1])) missing.set(m[1], []);
+    missing.get(m[1]).push(`${f.slice(ROOT.length)}:${line}`);
+  }
+}
+if (!missing.size) { console.log(`served-tokens: every token the portal reads is defined (site ${A.site})`); process.exit(0); }
+console.error(`served-tokens: the portal reads tokens that neither it nor ${A.site}/shared defines. If the pin in tokens/package.json is ahead of the site's, land the site's pin first:`);
+for (const [name, at] of missing) console.error(`  ${name}  ${at.length} use${at.length > 1 ? "s" : ""}, first at ${at[0]}`);
+process.exit(1);

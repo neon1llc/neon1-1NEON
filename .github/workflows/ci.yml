@@ -65,6 +65,11 @@ jobs:
       - name: Check corner radii
         run: node scripts/radius-check.mjs apps/web/src
 
+      # The portal loads the shared stylesheets from the site at run time, so every token it reads must be in what dev serves.
+      # A site that cannot be reached (exit 2) does not fail the run
+      - name: Check tokens against the served site
+        run: node scripts/served-tokens.mjs || [ $? -eq 2 ]
+
       # One version everywhere: the changelog's top entry and package.json agree
       - name: Check the release number
         run: |
