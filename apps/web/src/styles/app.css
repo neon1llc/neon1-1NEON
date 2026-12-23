@@ -1455,7 +1455,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    The top bar is one fixed height, and the menu's mark row is that height too, so the mark and name sit
    at the same spot in the top bar (Default), on the Mini rail, and in the open menu: opening the menu
    lays its mark exactly over the top bar's. Both lead to Home */
-:root { --top-h: round(calc(60px * var(--ctl-k)), 2px); }
+:root { --top-h: max(round(calc(60px * var(--ctl-k)), 2px), calc(var(--ctl-floor, 0px) + 2 * var(--sp-2))); }
 /* Desktop: the same 64px top bar as neon1.tech */
 @media (min-width: 901px) { :root { --top-h: var(--chrome-h); } }
 /* The bar's bottom line is drawn inside its box, not as a border, so the bar's content is the full even height (64px, 60 on a phone):
