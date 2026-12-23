@@ -125,9 +125,10 @@ describe("the menu's two marks", () => {
   });
 });
 
-describe("Sentinel stays plain on the sample project", () => {
-  it("drops the Matrix prompt mark from its title", () => {
-    expect(sentinel).toMatch(/\[data-style="sentinel"\] \.example \.page-title::before \{ content: none; \}/);
+describe("Page titles stay plain", () => {
+  it("carry no prompt mark in any look", () => {
+    // No page title carries a "> " prefix, at any width (the site dropped it from its headings)
+    expect(css + sentinel).not.toContain(".page-title::before");
   });
 });
 

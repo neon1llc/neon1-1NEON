@@ -285,7 +285,6 @@ a.org { text-decoration: none; }
    screen leaves equal space on both sides instead of all of it on the right */
 .content { font-size: var(--fs-md); padding: var(--sp-5); max-width: calc(var(--page-max) + 2 * var(--gut)); width: 100%; margin-inline: auto; }
 .page-title { font-size: calc(var(--fs-title) * var(--content-user, 1)); font-weight: 600; margin: 0 0 var(--sp-1); color: var(--accent); }
-.page-title::before { content: "> "; color: var(--mark); }
 /* With no line under it, the title keeps a section's distance from the page */
 :is(.page-title, .page-head, .home-head):not(:has(+ .lead)) { margin-bottom: var(--sp-4); }
 .lead { color: var(--muted); margin: 0 0 var(--sp-5); max-width: 680px; }
@@ -696,7 +695,6 @@ fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted
   /* Menu is always the last column, under the right thumb, however few places the bar has (Home alone, or all of them) */
   .tabbar .menu-btn { grid-column: -2; }
   .page-title { font-size: var(--fs-xl); }
-  .page-title::before { content: none; }
   .search-btn { padding: 0; width: var(--ctl-h); justify-content: center; }
   /* The tab bar has Menu under the thumb, so the top bar drops its own; the page name stays on one line */
   .top .menu-btn { display: none; }

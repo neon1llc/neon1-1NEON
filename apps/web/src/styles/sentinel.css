@@ -77,4 +77,3 @@
 :root[data-style="sentinel"] .n1chat-launch:not(.n1chat-light):hover { background: var(--accent-soft); }
 
 /* The sample project's title keeps the Matrix prompt mark (">") out of Sentinel, which stays plain */
-:root[data-style="sentinel"] .example .page-title::before { content: none; }
