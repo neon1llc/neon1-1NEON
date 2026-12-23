@@ -285,6 +285,14 @@ async function deliver(d: OutboxDeps, row: Row, clock: Clock): Promise<{ sent: n
 }
 
 
+// What neon1's admin feed is told about, by audit action (the feed titles each by its source)
+const ADMIN_NEWS: Record<string, { source: string; title: string }> = {
+  "prospect.promoted": { source: "client-converted", title: "New client" },
+  "agreement.signed": { source: "agreement-signed", title: "Agreement signed" },
+  "payment.received": { source: "payment-received", title: "Payment received" },
+};
+
+
 /** Who should hear about an event, on which channels, decided when the event is sent; every lookup
  * is bounded by the pass's deadline */
 async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise<Target[]> {
@@ -309,6 +317,13 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   // A test run alerts nobody at neon1, and on dev its events text nobody
   const tested = testRun(cfg, tenant, actor?.email);
   const automated = testRun(cfg, undefined, actor?.email);
+  // neon1's admin hears when a client converts, signs, or pays: a line in its feed, sent nowhere else (neon1's own
+  // email comes below, as a member). Named by the event, so a second pass over the same row adds nothing
+  const admin = ADMIN_NEWS[e.action];
+  if (admin && d.notifier && !isOwnOrg(tenant?.slug ?? "")) {
+    await io(d.notifier.notify({ severity: "info", title: `${admin.title}: ${tenant?.name ?? "1NEON"}`, text: summary, source: admin.source, url: opens, dedupeKey: e.id, quiet: true, channels: [], ...(tested ? { test: true } : {}) }))
+      .catch((err) => console.error(JSON.stringify({ level: "error", message: "admin notice not logged", source: admin.source, error: String(err).slice(0, 200) })));
+  }
   const path = `/t/${await shortCode(e.id)}`;
   const who = e.actorId === "stripe" || e.actorId === "system" ? undefined : actor?.name || undefined;
   const text = textNotice({ org: tenant?.name ?? "1NEON", action: e.action, summary, by: who, link: `${cfg.publicUrl}/1NEON${path}` });

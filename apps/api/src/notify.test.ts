@@ -131,3 +131,31 @@ describe("a reply by email", () => {
     expect(v.messages).toHaveLength(0);
   });
 });
+
+
+describe("neon1's admin feed", () => {
+  const sign = async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, agreements: [], choices: [], version: t.version + 1 }, t.version);
+    const got = await (await as(PRIYA, `/t/${s.acme.id}/agreement`)).json() as { edition: string; hash: string };
+    const r = await as(PRIYA, `/t/${s.acme.id}/agreement/sign`, "POST", { edition: got.edition, hash: got.hash, typedName: "Priya Raman", consent: true, legalName: "Harborline Freight LLC", address: "12 Harbor Road, Portland, ME 04101", authority: true, choices: { caseStudies: "later", naming: "ask" } });
+    expect(r.status).toBe(201);
+  };
+
+  it("is told when a client signs the agreement: one line, logged and sent nowhere", async () => {
+    await sign();
+    const told = notifier.sent.filter((n) => n.source === "agreement-signed");
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ severity: "info", title: "Agreement signed: Harborline Outfitters", channels: [], quiet: true });
+    expect(told[0]!.email).toBeUndefined();
+    expect(told[0]!.test).toBeUndefined();
+    expect(told[0]!.dedupeKey).toBeTruthy();
+  });
+
+  it("marks a test organization's line test", async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
+    await sign();
+    expect(notifier.sent.filter((n) => n.source === "agreement-signed")).toMatchObject([{ test: true, channels: [] }]);
+  });
+});
