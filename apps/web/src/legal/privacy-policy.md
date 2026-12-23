@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-*Last updated December 22, 2026.* This edition names saved cards and bank accounts, and the provider that carries Bright's live sessions. The edition before it added [Bright](#bright), neon1's place to learn and be tutored: who can use it, how children's and teens' information is handled, who sees what, when consent withdrawn means erasure, and how long an inactive account is kept. An earlier edition added that neon1.tech counts visits to its public pages unless you turn it off, that texts say what happened and where, and that a deletion or reset is archived for up to 30 days first.
+*Last updated December 22, 2026.* This edition says how a child who turns 13 gets their own Bright account, and who downloads and deletes a teen's data. The one before it named saved cards and bank accounts, and the provider that carries Bright's live sessions. An earlier edition added [Bright](#bright), neon1's place to learn and be tutored: who can use it, how children's and teens' information is handled, who sees what, when consent withdrawn means erasure, and how long an inactive account is kept. Another added that neon1.tech counts visits to its public pages unless you turn it off, that texts say what happened and where, and that a deletion or reset is archived for up to 30 days first.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -88,6 +88,7 @@ Bright, at neon1.tech/bright, is neon1's place to learn and be tutored. It's in 
 - Adults can learn on their own or be tutored.
 - Teens 13 to 17 can learn on their own. Tutoring turns on only once a parent or guardian is linked.
 - Children under 13 join only through a parent's or guardian's own verified account. The parent gives the child a single-use sign-in code or QR code, so a child needs no email address or password.
+- From 13, a parent can give the child their own account, using the child's own email address. The child's record moves with them unchanged, and the sign-in codes stop working. From 18 the learner can start this too. Bright emails the parent when the child turns 13 and again the month before 18.
 
 ### Children's and teens' information
 
@@ -96,7 +97,7 @@ For a learner, Bright holds a name, a birth month and year (to set the age group
 ### Who sees what
 
 - **You and your work.** Your notebook and pages are private to you. Only what you choose to share is shared.
-- **Guardians.** A guardian of a learner under 18 sees the sessions, assignments, messages, recaps, and skill levels, and can get a weekly email of what moved. A guardian's access ends automatically when the learner turns 18.
+- **Guardians.** A guardian of a learner under 18 sees the sessions, assignments, messages, recaps, and skill levels, and can get a weekly email of what moved. A guardian can't change a teen's work or read what the teen keeps private. A guardian's access ends automatically when the learner turns 18.
 - **Tutor.** Pradeep Tathineni teaches in Bright. He sees the sessions, assignments, messages, and levels of the learners he teaches. For a teen he teaches, he also sees the teen's own practice: lesson progress, self-checks, skill levels, and practice history. A teen can't hide it. A teen's notebook and pages stay private. For an adult, solo study stays private.
 - **Tutoring for an adult.** A tutor can't turn tutoring on for an adult alone. It becomes an invitation the adult accepts.
 - **A colleague who helps with a learner under 18** sees nothing until the learner's guardian approves. A colleague for an adult sees only the subjects the adult's tutoring grants.
@@ -108,6 +109,8 @@ For a learner, Bright holds a name, a birth month and year (to set the age group
 If a parent withdraws consent for a child under 13 without asking me to erase, I erase the child's Bright data 30 days later. I email the parent 7 days before, and the parent can download a copy meanwhile. Giving consent again cancels it.
 
 A request to erase, or to download a copy, has a 14-day grace period, during which you can cancel it. Erasure removes the learner's records, files, device sign-ins, and invitations. Bright keeps the consent record and a note that the erasure happened.
+
+A teen with their own account downloads and deletes their own data. Their guardian can download what they're able to see but can't delete it, and gets an email if the teen asks for deletion. For a child or teen who signs in with a parent's code, the parent does both. A parent can also write to [privacy@neon1.tech](mailto:privacy@neon1.tech).
 
 ### Inactive learners
 
