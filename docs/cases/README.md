@@ -90,6 +90,10 @@ Then a reviewer (Opus) reads every case end to end for realism: would this clien
 
 ## Replay and seed
 
+The regression pass runs every case locally, from a neon1-harness checkout: `node bin/n1.mjs replay --all`. It signs each person in by machine, drives the test clock as dev does, and runs dev's app in process on the memory table, in parallel and at no cost (`n1 replay <ID> --clock` for one case; the harness README lists the stand-ins). Run dev only to seed the standing organizations once and to smoke one case per lane after a change the stand-ins can't show: `n1 replay <ID> --clock --dev`. Dev costs money and caps clock advances at 3,000 a day.
+
+The commands below are the event-level gap report and the dev seed. They set the clock to each event's own moment instead of moving an organization's test clock.
+
 - `npm run cases -- --case CSW-E01` replays on the memory table and writes `docs/cases/reports/CSW-E01.json` (each event: expected, actual, verdict) and the readable `CSW-E01.md`. Without `--case` it runs all and writes `docs/cases/GAPS.md`: every non-native event, grouped and counted.
 - `npm run cases:check` is the gate; `npm run cases:render` rewrites the `.md` files.
 - `AWS_PROFILE=neon1 npm run cases:seed -- --case CSW-E01 --yes` (or `--all`) replays against the dev table with times shifted so the case ends today (`--end` to choose), names the org `[test] CSW-E01 Cedar Run Veterinary`, sets `test: true` and tags `["test","case-custom-software"]`, and makes each person's sign-in account. Re-running replaces that org. Mail and texts stay in memory during a seed; nothing is sent.
