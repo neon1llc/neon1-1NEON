@@ -211,7 +211,7 @@
 
 /* A measure's started and now, drawn to one scale beside the words: started muted over now in green, and the target as a tick */
 .doc-sheet .sh-pair { position: relative; display: grid; gap: var(--sp-0); min-width: 7em; }
-.doc-sheet .sh-pair i { display: block; height: .55em; border-radius: 0 var(--sp-0) var(--sp-0) 0; }
+.doc-sheet .sh-pair i { display: block; height: .55em; border-radius: 0 var(--r-xs) var(--r-xs) 0; }
 .doc-sheet .sh-pair .was { background: color-mix(in srgb, var(--sh-muted) 45%, transparent); }
 .doc-sheet .sh-pair .now { background: var(--sh-green); }
 .doc-sheet .sh-pair .goal { position: absolute; top: -2px; bottom: -2px; width: 0; border-left: 1.5px solid var(--sh-ink); }

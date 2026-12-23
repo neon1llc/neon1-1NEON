@@ -129,7 +129,7 @@
 .dc-summary { padding: var(--sp-5) var(--sp-6); background: #f6f8fa; border-right: 1px solid #e3e8ee; }
 .dc-back { display: inline-block; margin-bottom: var(--sp-4); color: #4f566b; font-size: var(--fs-sm); }
 .dc-merchant { display: flex; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-5); font-weight: 600; }
-.dc-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--sp-1); background: #0d0208; color: #6cffa8; font: 600 var(--fs-xs) var(--mono); }
+.dc-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-xs); background: #0d0208; color: #6cffa8; font: 600 var(--fs-xs) var(--mono); }
 .dc-label { margin: 0; color: #4f566b; font-size: var(--fs-ui); }
 .dc-amount { margin: var(--sp-0) 0 var(--sp-1); font-size: var(--fs-3xl); font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .dc-pay { padding: var(--sp-5) var(--sp-6); }
@@ -188,7 +188,7 @@ ol.story li.is-replaced::before, ol.story li.is-void::before { border-color: var
 @supports (appearance: base-select) {
   .pcard .move select::picker-icon { font-size: var(--arr-fs-sm, var(--fs-md)); }
 }
-.ready-bar { display: block; height: 6px; border-radius: var(--sp-0); background: var(--line); overflow: hidden; }
+.ready-bar { display: block; height: 6px; border-radius: var(--r-xs); background: var(--line); overflow: hidden; }
 @media (pointer: coarse) {
   .pcard .move select { min-height: var(--hit); }
 }

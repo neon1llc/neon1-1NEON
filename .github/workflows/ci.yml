@@ -54,6 +54,10 @@ jobs:
           node-version: 24
           cache: npm
 
+      # Every corner radius is drawn from the shared scale (tokens --r-xs, --r-md, --r-lg, --r-pill)
+      - name: Check corner radii
+        run: node scripts/radius-check.mjs apps/web/src
+
       # One version everywhere: the changelog's top entry and package.json agree
       - name: Check the release number
         run: |

@@ -21,7 +21,7 @@
 
 :root {
   /* Three named radii (decision A, 2026-11-29): small controls, cards, and pills. --r stays as the card radius */
-  --r-sm: 10px; --r-card: 14px; --r-pill: 99px; --r: var(--r-card);
+  
   --amber: #8F5500; --red: #B3261E; --ok: #18692C; --info: #2F6DAF;
   /* Lifted surfaces and the dim behind a dialog; ink on a colored chip */
   --shadow-pop: 0 12px 32px rgba(0, 0, 0, .16); --shadow-float: 0 18px 48px rgba(0, 0, 0, .22); --scrim: rgba(13, 2, 8, .45); --on-color: #FFFFFF;
@@ -75,7 +75,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 a:not(.out):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 /* Bare words get a rounded ring. Anything with corners of its own keeps them: :where carries no weight, so focus never reshapes a control */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-:where(:focus-visible) { border-radius: var(--sp-1); }
+:where(:focus-visible) { border-radius: var(--r-xs); }
 /* Drawn inside where the list, menu, or bar around it ends at its edge */
 :is(.side-scroll :is(a, button), .settings-nav a, .top .trail-up):focus-visible { outline-offset: -2px; }
 h1, h2, h3 { font-family: var(--mono); font-weight: 600; letter-spacing: .01em; margin: 0; }
@@ -151,7 +151,7 @@ input:focus, textarea:focus, select:focus, select:open, input[type="date"]:focus
 :root:not([data-keys]) select:focus:not(:open, [data-on], [aria-invalid="true"]) { border-color: var(--field-line) !important; }
 /* Boxes and dots keep the brand color, and show a ring only for keyboard focus, never a square on click */
 /* Checkboxes and radios keep their own size: the full-width rule above is for text fields */
-input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; border-radius: var(--sp-1); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); width: 18px; height: 18px; min-height: 0; padding: 0; flex: none; border-radius: var(--r-xs); }
 input[type="checkbox"]:focus, input[type="radio"]:focus { outline: none; box-shadow: none; }
 input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -213,7 +213,7 @@ input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outlin
 .side:not(.open) .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .side .brand { color: var(--accent); font: 700 var(--fs-ui) var(--mono); letter-spacing: .08em; margin-bottom: var(--sp-1); }
 /* Icon boxes: rounded, with a brand-green border; layer letters keep their fills at the same size */
-.side .ico, .side .badge { flex: none; width: var(--box); height: var(--box); border-radius: var(--sp-2); display: inline-grid; place-items: center; }
+.side .ico, .side .badge { flex: none; width: var(--box); height: var(--box); border-radius: var(--r-md); display: inline-grid; place-items: center; }
 .side .ico { border: 1px solid var(--line-strong); color: var(--accent); font: 700 var(--fs-sm) var(--mono); }
 .side .ico.three { font-size: var(--fs-xs); letter-spacing: -.02em; } /* three letters (All) in a box sized for two */
 .side .ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -245,7 +245,7 @@ a.org { text-decoration: none; }
 .org.all { border-color: var(--amber); }
 /* Pop-up menus, such as the chooser's list */
 .menu { position: absolute; z-index: 30; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: var(--shadow-pop); padding: var(--sp-1); min-width: 228px; }
-.menu button, .menu a { display: flex; width: 100%; justify-content: space-between; gap: var(--sp-3); text-align: left; background: none; border: 0; border-radius: var(--sp-2); padding: var(--sp-2) var(--sp-2); cursor: pointer; color: var(--text); font: var(--fs-ui) var(--sans); text-decoration: none; }
+.menu button, .menu a { display: flex; width: 100%; justify-content: space-between; gap: var(--sp-3); text-align: left; background: none; border: 0; border-radius: var(--r-md); padding: var(--sp-2) var(--sp-2); cursor: pointer; color: var(--text); font: var(--fs-ui) var(--sans); text-decoration: none; }
 .menu button:hover, .menu a:hover, .menu [aria-selected="true"], .menu [aria-current="true"] { background: var(--accent-soft); }
 .menu small { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .menu hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-1) var(--sp-1); }
@@ -273,7 +273,7 @@ a.org { text-decoration: none; }
   .top .trail-up { padding-inline: var(--sp-1); }
 }
 .top .spacer { flex: 1; }
-.kbd { font: var(--fs-xs) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--sp-1); padding: 0 var(--sp-1); color: var(--muted); }
+.kbd { font: var(--fs-xs) var(--mono); border: 1px solid var(--line-strong); border-radius: var(--r-xs); padding: 0 var(--sp-1); color: var(--muted); }
 /* The All clients banner, then page titles and section headings */
 .readonly-bar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-5); font: var(--fs-sm) var(--mono); color: #3B2600; background: repeating-linear-gradient(-45deg, #FFE1A8, #FFE1A8 12px, #FFD98F 12px, #FFD98F 24px); border-bottom: 1px solid #E0B25A; }
 /* A suspension's banner: the read-only bar's look, wrapping on a phone, its button in the bar's own ink */
@@ -395,13 +395,13 @@ a.row:hover { background: var(--accent-soft); }
 .col header .n.over { color: var(--amber); font-weight: 700; }
 .col .exit { font-size: var(--fs-xs); color: var(--muted); padding: 0 var(--sp-1) var(--sp-2); }
 /* Project cards */
-.pcard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-2); cursor: grab; box-shadow: var(--shadow); }
+.pcard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-3); margin-bottom: var(--sp-2); cursor: grab; box-shadow: var(--shadow); }
 .pcard[aria-disabled="true"] { cursor: pointer; }
 /* A finger leaves :hover behind on what it last touched, so only a pointer that hovers gets it */
 @media (hover: hover) { .pcard:hover { border-color: var(--line-strong); } }
 .pcard.dragging { position: relative; z-index: 30; cursor: grabbing; scale: 1.02; border-color: var(--accent); box-shadow: var(--shadow-float); pointer-events: none; }
 .board.holding, .board.holding .pcard { cursor: grabbing; }
-.pcard-slot { margin-bottom: var(--sp-2); border: 2px solid var(--accent); border-radius: var(--sp-3); background: var(--accent-soft); animation: fade-in var(--t-fast) var(--ease); }
+.pcard-slot { margin-bottom: var(--sp-2); border: 2px solid var(--accent); border-radius: var(--r-md); background: var(--accent-soft); animation: fade-in var(--t-fast) var(--ease); }
 /* The key never breaks; chips wrap under it and shorten with an ellipsis before they leave the card */
 .pcard .k { font: var(--fs-xs) var(--mono); color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-1); }
 .pcard .k .tag { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -427,7 +427,7 @@ a.row:hover { background: var(--accent-soft); }
 .tabs a { padding: var(--sp-2) var(--sp-3); font: var(--fs-sm) var(--mono); color: var(--muted); text-decoration: none; border-bottom: 2px solid transparent; display: inline-flex; gap: var(--sp-2); align-items: center; white-space: nowrap; }
 .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: var(--sp-2) var(--sp-3); font: var(--fs-sm) var(--mono); color: var(--muted); cursor: pointer; white-space: nowrap; }
 .tabs a.active, .tabs button.active { color: var(--accent); border-color: var(--accent); }
-.badge { font: 700 var(--fs-xs) var(--mono); width: 18px; height: 18px; border-radius: var(--sp-1); display: inline-grid; place-items: center; color: var(--badge-ink); }
+.badge { font: 700 var(--fs-xs) var(--mono); width: 18px; height: 18px; border-radius: var(--r-xs); display: inline-grid; place-items: center; color: var(--badge-ink); }
 /* Item groups and rows inside a layer tab */
 .kind-group { margin-bottom: var(--sp-5); }
 .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
@@ -451,12 +451,12 @@ a.row:hover { background: var(--accent-soft); }
 .options > article.option > * { min-width: 0; }
 .meter { display: grid; grid-template-columns: 64px 1fr; gap: var(--sp-2); align-items: center; font: var(--fs-xs) var(--mono); color: var(--muted); margin: var(--sp-1) 0; }
 .meter span.bar { display: flex; gap: var(--sp-0); }
-.meter span.bar i { flex: 1; height: 6px; border-radius: var(--sp-0); background: var(--line); }
+.meter span.bar i { flex: 1; height: 6px; border-radius: var(--r-xs); background: var(--line); }
 .decision { border-left: 3px solid var(--accent); padding: var(--sp-3) var(--sp-4); background: var(--accent-soft); border-radius: 0 var(--r-sm) var(--r-sm) 0; margin-bottom: var(--sp-4); }
 /* Measure cards with progress bars */
 .scores { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .metric .range { font: var(--fs-xs) var(--mono); color: var(--muted); }
-.progress { height: 6px; border-radius: var(--sp-0); background: var(--line); overflow: hidden; margin-top: var(--sp-2); }
+.progress { height: 6px; border-radius: var(--r-xs); background: var(--line); overflow: hidden; margin-top: var(--sp-2); }
 .progress i { display: block; height: 100%; background: var(--accent); }
 
 /* Wizard and dialogs */
@@ -518,7 +518,7 @@ body:has(.live-bar) .signin .n1-bar { display: none; }
    the four .3em word gaps fit on one line */
 .signin .word { --big: clamp(40px, 8vw, 60px); --fit: min(var(--big), calc((min(420px, 100vw - 32px) - 32px) / 24.6));
   height: calc(var(--big) * 1.3); margin: 0 calc(-1 * var(--sp-3)) var(--sp-5); display: flex; align-items: center; justify-content: center;
-  font: 600 var(--big) var(--mono); white-space: nowrap; cursor: default; border-radius: var(--sp-1); }
+  font: 600 var(--big) var(--mono); white-space: nowrap; cursor: default; border-radius: var(--r-xs); }
 .signin .word .wm { display: inline-flex; align-items: flex-start; line-height: 1.2; font-size: var(--big); letter-spacing: .02em; transition: font-size .6s ease; }
 .signin .word.open .wm { font-size: var(--fit); }
 /* The rings sit left of the word at about a letter and a half wide, scaling with it */
@@ -546,7 +546,7 @@ body:has(.live-bar) .signin .n1-bar { display: none; }
 .signin form .email-row.ok label.remember { max-height: 28px; opacity: 1; margin-top: var(--sp-2); }
 /* A square neon checkbox, drawn the same in every browser */
 .signin .remember input { appearance: none; -webkit-appearance: none; width: 15px; height: 15px; min-height: 0; margin: 0; padding: 0; flex: none;
-  border: 1px solid rgba(108, 255, 168, .55); border-radius: var(--sp-0); background: transparent; display: grid; place-items: center; cursor: pointer; }
+  border: 1px solid rgba(108, 255, 168, .55); border-radius: var(--r-xs); background: transparent; display: grid; place-items: center; cursor: pointer; }
 .signin .remember input:checked { background: var(--neon); border-color: var(--neon); }
 .signin .remember input:checked::after { content: ""; width: 4px; height: 8px; border: solid var(--void); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 .signin .remember input:focus-visible { outline: 2px solid var(--neon); outline-offset: 2px; }
@@ -575,7 +575,7 @@ body:has(.live-bar) .signin .n1-bar { display: none; }
 .signin .linkish { color: var(--m-muted, #CBD1CC); }
 .signin .fine .linkish { min-height: 24px; } /* a 24px tap target */
 .signin .dev { margin-top: var(--sp-4); display: grid; gap: var(--sp-1); }
-.signin .dev button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--sp-2); padding: var(--sp-2); cursor: pointer; font: var(--fs-sm) var(--sans); }
+.signin .dev button { background: rgba(255, 255, 255, .03); border: 1px solid rgba(0, 255, 65, .18); color: var(--m-ink, #EDF1ED); border-radius: var(--r-md); padding: var(--sp-2); cursor: pointer; font: var(--fs-sm) var(--sans); }
 .signin .dev button:hover { border-color: var(--neon); }
 /* While the sign-in shows, the whole page is the void and dark, so browsers that tint their toolbars
    from the page (Safari and DuckDuckGo on iOS) draw the bottom bar dark like the top, not white */
@@ -649,7 +649,7 @@ fieldset legend { padding: 0; font: var(--fs-xs) var(--mono); color: var(--muted
 /* Legal pages: comfortable reading width and list spacing */
 .legal-doc p, .legal-doc li { line-height: 1.7; }
 .legal-doc ul, .legal-doc ol { padding-left: var(--sp-5); }
-.legal-doc code { font: var(--fs-sm) var(--mono); background: var(--accent-soft); padding: 0 var(--sp-1); border-radius: var(--sp-1); }
+.legal-doc code { font: var(--fs-sm) var(--mono); background: var(--accent-soft); padding: 0 var(--sp-1); border-radius: var(--r-xs); }
 
 /* The glitch itself (.glitch) comes from neon1.tech's /shared/neon1.css */
 
@@ -877,7 +877,7 @@ details.faq summary { align-items: center; }
 details.faq summary::-webkit-details-marker { display: none; }
 details.faq p { margin: 0 0 var(--sp-3); }
 /* A search's words, marked as the Knowledge Center marks its hits */
-.faqs mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: var(--sp-0); }
+.faqs mark { background: rgba(0, 184, 79, .22); color: inherit; border-radius: var(--r-xs); }
 /* Item rows: quiet icon actions, and done items muted rather than struck out */
 .icon-act { display: inline-grid; place-items: center; width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); cursor: pointer; }
 .icon-act:hover, .icon-act:focus-visible { color: var(--accent); background: var(--accent-soft); }
@@ -914,7 +914,7 @@ td > .act-slot { vertical-align: middle; }
 .item { grid-template-columns: auto minmax(0, 1fr) auto; }
 .item-open { all: unset; cursor: pointer; display: block; min-height: var(--sp-5); align-content: center; font-weight: 500; text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); }
 .item-open:hover, .item-open:focus-visible { color: var(--accent); text-decoration-color: currentColor; }
-.item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
+.item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 /* A paragraph shown as a two-line teaser */
 .snip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .item .body.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1103,7 +1103,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .strip .marks { display: flex; gap: var(--sp-0); flex-wrap: wrap; justify-content: center; align-items: center; }
 .strip .marks b { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .mark { width: 8px; height: 8px; border-radius: var(--r-pill); background: var(--l2); display: inline-block; }
-.mark.k-milestone { margin-inline: var(--sp-0); border-radius: var(--sp-0); transform: rotate(45deg); background: var(--l1); }
+.mark.k-milestone { margin-inline: var(--sp-0); border-radius: var(--r-xs); transform: rotate(45deg); background: var(--l1); }
 .mark.mine { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--accent); }
 .agenda { display: grid; gap: var(--sp-3); }
 .ag-group h3 { font: var(--fs-xs) var(--mono); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 var(--sp-1); }
@@ -1123,7 +1123,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .chart .section-h { margin-top: 0; }
 .cols { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: var(--sp-2); height: 160px; align-items: end; }
 .cols .wk { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; height: 100%; align-items: end; justify-items: center; gap: var(--sp-1); }
-.cols .bar { width: 70%; min-height: 2px; border-radius: var(--sp-1) var(--sp-1) 0 0; background: var(--l2); align-self: end; }
+.cols .bar { width: 70%; min-height: 2px; border-radius: var(--r-xs) var(--r-xs) 0 0; background: var(--l2); align-self: end; }
 .cols .bar.now { background: var(--accent); }
 .cols .v { font: var(--fs-xs) var(--mono); color: var(--muted); }
 /* A week with nothing finished still says so, quieter than the weeks that did */
@@ -1134,7 +1134,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .split { display: flex; height: 18px; border-radius: var(--r-pill); overflow: hidden; gap: var(--sp-0); background: var(--line); }
 .keys { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-sm); }
 .keys li { display: flex; align-items: center; gap: var(--sp-2); }
-.keys i { width: 10px; height: 10px; border-radius: var(--sp-0); display: inline-block; }
+.keys i { width: 10px; height: 10px; border-radius: var(--r-xs); display: inline-block; }
 .keys b { margin-left: auto; font-family: var(--mono); }
 .add-row .starters, .add-form .starters { margin: 0; gap: var(--sp-1); }
 .starters .chip { border-style: dashed; }
@@ -1261,7 +1261,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .toc-bar[data-open] .toc-body > ul { visibility: visible; padding-bottom: var(--sp-2); border-top: 1.5px solid var(--accent); max-height: min(60vh, 460px); overflow-y: auto; overscroll-behavior: contain; }
 .toc-body li a { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; color: var(--muted); text-decoration: none; font: var(--fs-ui)/1.4 var(--sans); }
 .toc-body li a:hover, .toc-body li a[aria-current="location"] { color: var(--accent); }
-.toc-body li a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
+.toc-body li a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 @media (prefers-reduced-motion: reduce) { .toc-head .arr, .toc-body, .toc-body > ul { transition: none; } }
 /* A layer's cards sit beneath it in the list, a step in */
 .toc-body li ol, .toc-side li ol { list-style: none; margin: 0 0 var(--sp-1) var(--sp-5); padding: 0; }
@@ -1535,7 +1535,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 /* Ink-centered like every control: the label trimmed to its cap height, the arrow without its inline nudge */
 .ag-group.fold > summary h3 { margin: 0; text-box: trim-both cap alphabetic; }
 .ag-group.fold .arr { color: var(--accent); transition: transform var(--t-open) var(--ease-open); }
-.ag-group.fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--sp-1); }
+.ag-group.fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: var(--r-xs); }
 .ag-group.fold .fold-body { padding-top: var(--sp-0); }
 .ag-group li.done a, .ag-group li.done .t { color: var(--muted); }
 .ag-group .linkish { text-align: left; color: inherit; }
@@ -1648,7 +1648,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 .notice.ok { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 10%, transparent); }
 .basis { margin: 0 0 var(--sp-2); border-top: 1px solid var(--line); padding-top: var(--sp-2); }
 .basis > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--accent); width: max-content; max-width: 100%; }
-.basis > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--sp-1); }
+.basis > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
 .basis p { margin: var(--sp-2) 0; }
 .hours-bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: var(--r-pill); }
 .hours-add label { display: block; font-size: var(--fs-xs); color: var(--muted); margin-bottom: var(--sp-0); }
@@ -1664,10 +1664,10 @@ body:has(.shell.example) { scroll-behavior: smooth; }
 dialog.demo-checkout { max-width: 880px; width: calc(100% - 32px); background: #fff; color: #1a1f36; }
 dialog.demo-checkout .dlg { padding: 0; }
 .dc-pay label, .dc-h { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); font-weight: 500; color: #30313d; }
-.dc-pay input { width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--sp-1); background: #fff; color: #1a1f36; font: var(--fs-md) var(--sans); }
+.dc-pay input { width: 100%; box-sizing: border-box; padding: var(--sp-2) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-xs); background: #fff; color: #1a1f36; font: var(--fs-md) var(--sans); }
 .dc-pay input:focus { outline: 2px solid #7a9cff; outline-offset: 0; border-color: #7a9cff; }
 .dc-pay input[readonly] { background: #f6f8fa; color: #4f566b; }
-.dc-methods button, .dc-choice { padding: var(--sp-3) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--sp-1); background: #fff; color: #30313d; font: var(--fs-ui) var(--sans); text-align: left; cursor: pointer; }
+.dc-methods button, .dc-choice { padding: var(--sp-3) var(--sp-3); border: 1px solid #d5dbe1; border-radius: var(--r-xs); background: #fff; color: #30313d; font: var(--fs-ui) var(--sans); text-align: left; cursor: pointer; }
 .dc-methods button.on, .dc-choice.on { border-color: #1a1f36; box-shadow: 0 0 0 1px #1a1f36; }
 .dc-methods button:hover, .dc-choice:hover, .dc-methods button.vhover, .dc-choice.vhover { background: #f6f8fa; }
 @keyframes dc-spin { to { transform: rotate(360deg); } }
@@ -1709,7 +1709,7 @@ html.body-scrolls:has(.live-card-back) { background: color-mix(in srgb, #0d0208 
 .row-menu-btn { display: grid; place-items: center; flex: none; min-width: var(--sp-5); width: var(--ctl-h-sm); height: var(--ctl-h-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--muted); opacity: .4; cursor: pointer; transition: opacity .15s ease; }
 .ptr:hover .row-menu-btn, .tl-row:hover .row-menu-btn, .row-menu-btn:focus-visible, .row-menu.open .row-menu-btn { opacity: 1; }
 .row-menu-btn:hover, .row-menu.open .row-menu-btn { background: var(--accent-soft); color: var(--text); }
-.row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--sp-1); background: none; color: var(--text); font: var(--fs-ui) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
+.row-menu-list button { padding: var(--sp-2) var(--sp-3); border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--fs-ui) var(--sans); text-align: left; white-space: nowrap; cursor: pointer; }
 
 
 /* --- Form rhythm (2026-11-13) ---
@@ -1946,7 +1946,7 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
   select[data-dir="up"]:open::picker(select) { animation-name: unroll-up; }
   /* The row's inset plus the list's border and padding equals the field's border and padding, so a choice's text sits exactly under the text it replaces */
   /* The weight is its own: a filter that is on is bold, and its list is not */
-  select option { --opt-in: calc(var(--sp-3) - var(--sp-1)); padding: var(--sp-2) var(--opt-in); font-weight: 400; border-radius: var(--sp-1); min-height: 0; }
+  select option { --opt-in: calc(var(--sp-3) - var(--sp-1)); padding: var(--sp-2) var(--opt-in); font-weight: 400; border-radius: var(--r-xs); min-height: 0; }
   select option::checkmark { display: none; }
   /* The chosen row carries the mark: accent text, bold, and a rule in the brand colour under it, the weight of the arrow and the focus border. Only the checked row, so the first choice isn't marked when another is picked; hover sets only background-color so it never wipes the line */
   select option:checked { color: var(--accent); font-weight: 600; background-image: linear-gradient(var(--accent), var(--accent)); background-repeat: no-repeat; background-size: calc(100% - 2 * var(--opt-in)) 1.5px; background-position: var(--opt-in) 100%; }
@@ -2301,7 +2301,7 @@ select:not(:disabled), select:not(:disabled)::picker-icon, select:not(:disabled)
 .side.open .org-full { margin: var(--sp-1) var(--rail-in) 0; flex: none; } /* never squeezed when the menu scrolls */
 .side .org-mini { flex: none; }
 .shell.mini .side:not(.open) .org-mini { margin-top: var(--air); }
-.side .org-full .org { height: var(--box); border-radius: var(--sp-2); } /* the icon boxes' corner */
+.side .org-full .org { height: var(--box); border-radius: var(--r-md); } /* the icon boxes' corner */
 .side .org-full .org { background-clip: padding-box; } /* the border shows the menu behind it, as the icon boxes' do, so it reads the same colour in both themes */
 .side .org-full .org:not(.all) { border-color: var(--line-strong); }
 .side .org-full .org .arr { color: var(--accent); font-size: var(--arr-fs-sm, var(--fs-md)); transition: rotate var(--t-base) var(--ease); }
@@ -2378,7 +2378,7 @@ dialog:has(.ns-quote), dialog:has(#call-note) { max-width: min(560px, calc(100vw
 .outline-list { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: grid; gap: var(--sp-1); }
 .outline-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
 .outline-list li:first-child { border-top: 0; }
-.outline-meter i { width: 14px; height: 6px; border-radius: var(--sp-0); background: var(--line-strong); }
+.outline-meter i { width: 14px; height: 6px; border-radius: var(--r-xs); background: var(--line-strong); }
 .outline-meter i.on { background: var(--accent); }
 .guide-links li { display: grid; gap: var(--sp-0); }
 
@@ -2463,7 +2463,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 
 /* Chat with Pradeep, inside Neo's panel (components/Talk.tsx): Neo's own log, bubbles and composer, plus the tab switch,
    author and edit marks, the unread badge, and neon1's inbox rows */
-.talk-badge { min-width: 18px; height: 18px; padding: 0 var(--sp-1); border-radius: var(--sp-2); background: var(--accent); color: var(--accent-ink, #0d0208); font: 700 var(--fs-xs) var(--mono); display: inline-grid; place-items: center; }
+.talk-badge { min-width: 18px; height: 18px; padding: 0 var(--sp-1); border-radius: var(--r-md); background: var(--accent); color: var(--accent-ink, #0d0208); font: 700 var(--fs-xs) var(--mono); display: inline-grid; place-items: center; }
 .talk-badge-launch { position: absolute; top: -6px; right: -6px; }
 .talk-hint { margin: 0; padding: var(--sp-1) var(--sp-3); color: var(--muted); font-size: var(--fs-xs); border-bottom: 1px solid var(--soft); }
 .talk-who, .talk-meta { display: block; font-size: var(--fs-xs); color: var(--muted); }
@@ -2489,7 +2489,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
    The list sticks under the top bar while the cards scroll; on a phone it becomes a single row above them that scrolls sideways */
 .settings { display: grid; grid-template-columns: 11rem minmax(0, 46rem); gap: var(--sp-5); align-items: start; }
 .settings-main .form, .settings-main .card { max-width: none; }
-.settings-nav a { display: flex; align-items: center; min-height: var(--ctl-h-sm); padding: 0 var(--sp-2); border-radius: var(--r-sm, 6px); color: var(--muted); text-decoration: none; }
+.settings-nav a { display: flex; align-items: center; min-height: var(--ctl-h-sm); padding: 0 var(--sp-2); border-radius: var(--r-md); color: var(--muted); text-decoration: none; }
 .settings-nav a:hover, .settings-nav a:focus-visible { color: var(--text); background: var(--panel); }
 .settings-head { align-items: center; gap: var(--sp-3); }
 .settings-head > [role=status] { margin-left: auto; }
@@ -2633,7 +2633,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .form.wide { max-width: none; }
 /* Involvement: four steps, each filled one stronger than the last */
 .effort { display: inline-flex; gap: var(--sp-0); }
-.effort i { width: 12px; height: 12px; border-radius: var(--sp-0); border: 1px solid var(--line-strong); }
+.effort i { width: 12px; height: 12px; border-radius: var(--r-xs); border: 1px solid var(--line-strong); }
 .effort i.on:nth-child(1) { background: color-mix(in srgb, var(--accent) 30%, transparent); border-color: transparent; }
 .effort i.on:nth-child(2) { background: color-mix(in srgb, var(--accent) 52%, transparent); border-color: transparent; }
 .effort i.on:nth-child(3) { background: color-mix(in srgb, var(--accent) 76%, transparent); border-color: transparent; }

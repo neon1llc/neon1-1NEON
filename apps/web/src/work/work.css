@@ -94,11 +94,11 @@
 .wk-display .wk-pop { inset-inline-start: auto; inset-inline-end: 0; }
 .wk-values { border: 0; margin: 0; padding: 0; display: grid; gap: var(--sp-0); min-width: 0; }
 .wk-values legend { font: var(--fs-xs) var(--mono); color: var(--muted); padding: 0 var(--sp-2); margin-bottom: var(--sp-1); }
-.wk-opt { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--sp-1); cursor: pointer; font: var(--fs-ui) var(--sans); color: var(--text); margin: 0; transition: background var(--t-hover) var(--ease); }
+.wk-opt { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2); border-radius: var(--r-xs); cursor: pointer; font: var(--fs-ui) var(--sans); color: var(--text); margin: 0; transition: background var(--t-hover) var(--ease); }
 .wk-opt:hover { background: var(--accent-soft); }
 .wk-opt span { min-width: 0; overflow-wrap: anywhere; }
 .wk-menu { list-style: none; margin: 0; padding: 0; display: grid; }
-.wk-menu button { width: 100%; text-align: start; border: 0; border-radius: var(--sp-1); background: none; color: var(--text); font: var(--fs-ui) var(--sans); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+.wk-menu button { width: 100%; text-align: start; border: 0; border-radius: var(--r-xs); background: none; color: var(--text); font: var(--fs-ui) var(--sans); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
 .wk-menu button:hover, .wk-menu button:focus-visible { background: var(--accent-soft); }
 .wk-disp { display: grid; gap: var(--sp-2); }
 /* The zoom is beside Display on a wide bar, and inside it on a narrow one */
@@ -135,7 +135,7 @@
 .wk-list { display: grid; gap: var(--sp-3); }
 .wk-group { min-width: 0; }
 .wk-group-h { margin: 0 0 var(--sp-1); }
-.wk-group-h button { all: unset; display: inline-flex; align-items: baseline; gap: var(--sp-2); cursor: pointer; border-radius: var(--sp-1); min-height: var(--sp-5); }
+.wk-group-h button { all: unset; display: inline-flex; align-items: baseline; gap: var(--sp-2); cursor: pointer; border-radius: var(--r-xs); min-height: var(--sp-5); }
 .wk-group-h .wk-finished { align-items: center; min-height: var(--ctl-h-sm); }
 .wk-finished .arr { top: 0; color: var(--accent); }
 .wk-finished small { font: var(--fs-xs) var(--mono); color: var(--muted); }

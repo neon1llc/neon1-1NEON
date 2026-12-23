@@ -52,10 +52,10 @@
 }
 .cal-jump { --sel-in: var(--sp-2); width: auto; max-width: 100%; height: var(--ctl-h-sm); padding-block: 0; min-width: 112px; font: var(--fs-md) var(--sans); font-weight: 600; border-radius: var(--r-pill); }
 /* The organization's own events: leave amber, office blue, meetings and care plan dates outlined */
-.mark.k-leave { background: var(--amber); border-radius: var(--sp-0); width: 10px; height: 5px; }
-.mark.k-office { background: var(--info); border-radius: var(--sp-0); }
+.mark.k-leave { background: var(--amber); border-radius: var(--r-xs); width: 10px; height: 5px; }
+.mark.k-office { background: var(--info); border-radius: var(--r-xs); }
 .mark.k-meeting { background: transparent; border: 2px solid var(--l2); width: 8px; height: 8px; }
-.mark.k-care { background: transparent; border: 2px solid var(--accent); border-radius: var(--sp-0); width: 8px; height: 8px; }
+.mark.k-care { background: transparent; border: 2px solid var(--accent); border-radius: var(--r-xs); width: 8px; height: 8px; }
 .mark.k-other { background: var(--muted); }
 .cal-day-head { display: flex; align-items: center; gap: var(--sp-2); }
 .cal-day-head .spacer { flex: 1; }
@@ -118,7 +118,7 @@
 .vm-row:is(:hover, :focus-visible) :is(.vm-t, .vm-tick) { opacity: 1; }
 .vm-row:hover { background: var(--accent-soft); }
 .vm-row + .vm-row { margin-top: var(--sp-0); }
-.vm-tick { display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: var(--sp-1); color: var(--accent); }
+.vm-tick { display: grid; place-items: center; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: var(--r-xs); color: var(--accent); }
 .vm-t { min-width: 0; overflow-wrap: anywhere; }
 .vm-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-2); padding: var(--sp-2) var(--sp-3) var(--sp-1); border-top: 1px solid var(--line); }
 /* The badge key, once, at the top of the menu */
@@ -189,7 +189,7 @@
 .tile-edge.e-w { top: var(--sp-5); bottom: 64px; right: -8px; width: 16px; cursor: ew-resize; }
 .tile-edge.e-h { left: var(--sp-5); right: 96px; bottom: -8px; height: 16px; cursor: ns-resize; }
 .tile-edge.e-wh { right: -10px; bottom: -10px; width: 28px; height: 28px; cursor: nwse-resize; }
-.tile-edge.e-wh::after { content: ""; position: absolute; right: 9px; bottom: 9px; width: 11px; height: 11px; border-right: 2.5px solid var(--accent); border-bottom: 2.5px solid var(--accent); border-bottom-right-radius: var(--sp-1); }
+.tile-edge.e-wh::after { content: ""; position: absolute; right: 9px; bottom: 9px; width: 11px; height: 11px; border-right: 2.5px solid var(--accent); border-bottom: 2.5px solid var(--accent); border-bottom-right-radius: var(--r-xs); }
 .tile-edge:is(.e-w, .e-h)::after { content: ""; position: absolute; left: 50%; top: 50%; translate: -50% -50%; border-radius: var(--r-pill); background: var(--line-strong); }
 .tile-edge.e-w::after { width: 4px; height: 28px; }
 .tile-edge.e-h::after { width: 28px; height: 4px; }
@@ -208,7 +208,7 @@
 .tile-cfg-items .tile-hide { margin: 0 var(--sp-1); }
 .tile-cfg-items::after { content: ""; align-self: stretch; width: 1px; margin: var(--sp-1) var(--sp-0); background: var(--line); }
 /* Each size button draws its shape */
-.tile-sizes i { display: block; border: 1.5px solid currentColor; border-radius: var(--sp-0); }
+.tile-sizes i { display: block; border: 1.5px solid currentColor; border-radius: var(--r-xs); }
 .tile-sizes button[aria-pressed="true"] { color: var(--accent); }
 .tile-sizes button[aria-pressed="true"] i { background: var(--accent-soft); }
 /* Card views by size */
