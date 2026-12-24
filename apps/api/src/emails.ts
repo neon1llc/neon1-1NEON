@@ -248,7 +248,8 @@ export function parseChange(change: string): ChangeRow {
 export function noticeEmail(o: NoticeOpts) {
   const at = o.at ?? new Date();
   const as = noticeSender(o);
-  const label = o.quick ? noticeLabel(o.action).replace("Proposal", "Quote") : noticeLabel(o.action);
+  const credit = o.action === "invoice.issued" ? /issued credit (INV-[A-Z0-9-]+) for (\$[\d,]+\.\d{2})(?: against (INV-[A-Z0-9-]+))?/.exec(o.summary) : null;
+  const label = credit ? "Credit issued" : o.quick ? noticeLabel(o.action).replace("Proposal", "Quote") : noticeLabel(o.action);
   const signup = o.action === "prospect.signedup";
   const sentence = signup ? `${o.by} created a free account` : noticeSentence(o.by, o.summary).replace(/\.$/, "");
   // neon1 sees the account's reference; a member sees the project, then the organization
@@ -264,7 +265,12 @@ export function noticeEmail(o: NoticeOpts) {
   let title = sentence, sub: string | undefined = where, intro: string[] = [];
   let figure: Figure | undefined, blocks: Block[] | undefined, action = open;
   const facts: Fact[] = [];
-  if (money && o.action === "payment.failed") {
+  // A credit takes money off an invoice, so it is named for that and never reads as a bill
+  if (credit) {
+    title = `Credit ${credit[1]}`;
+    figure = { kind: "amount", value: credit[2]!, note: credit[3] ? `Comes off ${credit[3]}` : "Credit" };
+    action = { label: "See the credit", url: o.url };
+  } else if (money && o.action === "payment.failed") {
     title = `The payment for ${money.number} failed`;
     figure = { kind: "amount", value: money.amount, note: "Still owed", tone: "warn" };
     if (money.bank) intro = ["The bank payment didn't go through."];

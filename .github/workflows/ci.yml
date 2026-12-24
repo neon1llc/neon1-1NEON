@@ -70,6 +70,12 @@ jobs:
       - name: Check tokens against the served site
         run: node scripts/served-tokens.mjs || [ $? -eq 2 ]
 
+      # The legal pages, FAQs, page help, and Neo's project help are copies of neon1-corpus. Dev says when they fall behind the
+      # corpus branch the dev site reads; it never fails the run, since the corpus moves on its own
+      - name: Compare the corpus copies
+        if: github.ref == 'refs/heads/dev'
+        run: node scripts/corpus-copies.mjs check content-clean || echo "::warning title=Corpus copies::Behind neon1-corpus content-clean or unreadable; see this step's log"
+
       # One version everywhere: the changelog's top entry and package.json agree
       - name: Check the release number
         run: |
