@@ -25,7 +25,8 @@ function fromBrowser(userId: string, orgId: string): Layout | undefined {
 export function useHomeLayout(me: Me, orgId: string) {
   const qc = useQueryClient();
   const [layout, setLayout] = useState<Layout>(() => me.user.home?.[orgId] ?? fromBrowser(me.user.id, orgId) ?? EMPTY);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // One timer for each organization, so switching never cancels the last one's save
+  const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   // A switch of organization reads that organization's layout
   useEffect(() => setLayout(me.user.home?.[orgId] ?? fromBrowser(me.user.id, orgId) ?? EMPTY), [orgId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -48,8 +49,8 @@ export function useHomeLayout(me: Me, orgId: string) {
     setLayout((l) => {
       const next = fn(l);
       prefs.set(localKey(me.user.id, orgId), JSON.stringify(next));
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => void save(next), 700);
+      clearTimeout(timers.current[orgId]);
+      timers.current[orgId] = setTimeout(() => void save(next), 700);
       return next;
     });
   };

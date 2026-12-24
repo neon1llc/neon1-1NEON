@@ -231,9 +231,11 @@ export function RequestBuilder({ onSubmit, onCancel, busy, timeZone }: { onSubmi
   // Change one field of one need
   const set = (i: number, patch: Partial<Need>) => setNeeds(needs.map((n, j) => (j === i ? { ...n, ...patch } : n)));
   const ready = needs.filter((n) => n.title?.trim() || n.goals.length);
+  // A need with something written but no goal or title would be left behind, so it holds the send
+  const unsaid = needs.some((n) => !ready.includes(n) && JSON.stringify(n) !== JSON.stringify(blankNeed()));
 
   return (
-    <form className="card sentence" onSubmit={(e) => { e.preventDefault(); if (ready.length) onSubmit(ready.map((n) => draftOf(n, new Date(), timeZone))); }}>
+    <form className="card sentence" onSubmit={(e) => { e.preventDefault(); if (ready.length && !unsaid) onSubmit(ready.map((n) => draftOf(n, new Date(), timeZone))); }}>
       <p className="eyebrow">Tell us what you need</p>
       {needs.map((n, i) => (
         <fieldset className="need" key={i}>
@@ -267,8 +269,9 @@ export function RequestBuilder({ onSubmit, onCancel, busy, timeZone }: { onSubmi
       ))}
       <button type="button" className="btn btn-ghost btn-sm another" onClick={() => setNeeds([...needs, blankNeed()])}>+ Define another need</button>
       <div className="actions">
-        <button className="btn btn-primary" type="submit" disabled={!ready.length || busy}>{busy ? "Sending…" : ready.length > 1 ? `Send ${ready.length} requests` : "Send request"}</button>
+        <button className="btn btn-primary" type="submit" disabled={!ready.length || unsaid || busy}>{busy ? "Sending…" : ready.length > 1 ? `Send ${ready.length} requests` : "Send request"}</button>
         <button className="btn btn-ghost" type="button" onClick={onCancel}>Cancel</button>
+        {unsaid && <span className="small warn-text" role="status">Give each need a goal or a title, or remove it.</span>}
       </div>
     </form>
   );

@@ -67,10 +67,12 @@ export function AiCredit() {
   useEffect(() => {
     if (pick !== OTHER) return;
     setTyped(undefined);
+    // A price that comes back for an earlier amount is dropped: the button charges what it shows
+    let current = true;
     const timer = window.setTimeout(() => {
-      api<{ card: Quote; bank: Quote }>(`/me/credits/quote?dollars=${encodeURIComponent(custom)}`).then(setTyped, (e) => setTyped(problem(e)));
+      api<{ card: Quote; bank: Quote }>(`/me/credits/quote?dollars=${encodeURIComponent(custom)}`).then((q) => { if (current) setTyped(q); }, (e) => { if (current) setTyped(problem(e)); });
     }, 300);
-    return () => window.clearTimeout(timer);
+    return () => { current = false; window.clearTimeout(timer); };
   }, [pick, custom]);
 
   if (!state) return null;

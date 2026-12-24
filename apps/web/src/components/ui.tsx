@@ -441,6 +441,7 @@ const DIALOG_FOCUSABLE = "a[href], button:not([disabled]), input:not([disabled])
 
 /** A native modal dialog with an explicit Tab boundary for browser support; content mounts while open so `autoFocus` works */
 export function Dialog({ open, onClose, children, label, className, ownClose }: { open: boolean; onClose: () => void; children: ReactNode; label: string; className?: string; ownClose?: boolean }) {
+  const pressedOut = useRef<boolean>(undefined);
   const ref = useRef<HTMLDialogElement>(null);
   const [shown, setShown] = useState(false);
   // Before paint, so the empty dialog is never seen
@@ -494,7 +495,9 @@ export function Dialog({ open, onClose, children, label, className, ownClose }: 
       onClose={(e) => { if (e.target !== e.currentTarget) return; if (ownClose && open && ref.current && !ref.current.open) ref.current.showModal(); onClose(); }}
       // `ownClose`: the page decides whether Escape closes it (a panel with unsaved typing asks first), so the browser doesn't close it itself
       onCancel={(e) => { if (e.target !== e.currentTarget) return; if (ownClose) e.preventDefault(); onClose(); }}
-      onClick={(e) => e.target === e.currentTarget && onClose()}
+      // Only a press that both starts and ends on the backdrop closes: a text selection dragged out of the box doesn't
+      onPointerDown={(e) => { pressedOut.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (e.target === e.currentTarget && pressedOut.current !== false) onClose(); pressedOut.current = undefined; }}
     >
       {open && shown && <div className="dlg">{children}</div>}
     </dialog>

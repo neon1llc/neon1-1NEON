@@ -82,6 +82,8 @@ export function AgreementPage() {
       toast("Saved");
       await Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ["org", org.id] })]);
       setEdit(undefined);
+      // Each later change is confirmed again
+      setConfirmed(false);
     } catch (e) {
       toast(problem(e));
     }

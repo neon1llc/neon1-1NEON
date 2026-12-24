@@ -57,7 +57,9 @@ export const transferDeadline = (bytes: number) => 60_000 + Math.ceil(bytes / 32
  * `signal` cancels what's still in flight (the server settles an abandoned record on its own) */
 export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTarget, signal?: AbortSignal, prospect?: boolean): Promise<UploadJob[]> {
   for (const job of jobs) {
-    if (job.result || signal?.aborted) continue;
+    if (job.result) continue;
+    // A file Cancel stopped before it started says so, and can be tried again
+    if (signal?.aborted) { job.error = "cancelled"; continue; }
     const f = job.file;
     job.error = undefined;
     // Say why before sending anything: the kind of file first, then the size, in the account's own limits

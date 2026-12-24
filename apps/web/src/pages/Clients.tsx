@@ -268,10 +268,8 @@ export function Clients() {
     else await bulk(p.mode, p.ids, body);
   };
   const tagGo = async (p: Extract<Pending, { kind: "tag" }>, tags: string[]) => {
-    if (p.ids.length === 1 && !p.remove) {
-      const row = list.data!.clients.find((r) => r.id === p.ids[0])!;
-      await call(`${row.name} is tagged`, `/orgs/${row.id}/meta`, { tags: [...row.tags, ...tags] }, "PATCH");
-    } else await bulk(p.remove ? "untag" : "tag", p.ids, { tags });
+    // The API adds and removes tags on the current list, so no one else's change is written over
+    await bulk(p.remove ? "untag" : "tag", p.ids, { tags });
   };
 
   /** Lift whatever holds an organization: turn it back on, or recommission it */

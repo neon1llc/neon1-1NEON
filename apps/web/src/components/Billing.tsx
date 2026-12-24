@@ -8,7 +8,7 @@ import { chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AU
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, useRef } from "react";
 import { Link, useHref, useLocation, useSearchParams } from "react-router";
 import { api, DEMO, HttpError, NEW_TAB, send } from "../lib/api.ts";
 import { problem, useRefresh } from "../lib/hooks.ts";
@@ -521,15 +521,23 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
     setParams(params, { replace: true });
   }, [params, setParams, toast]);
 
-  const act = async (url: string, body: unknown, done: string) => {
+  // What is being sent now: a second press of the same button never sends a second charge
+  const acting = useRef(new Set<string>());
+  const act = async (url: string, body: unknown, done: string): Promise<boolean> => {
+    if (acting.current.has(url)) return false;
+    acting.current.add(url);
+    let ok = true;
     try {
       const r = await api<{ result?: string }>(url, { method: "POST", body });
       // A charge that found nothing to take: the client just paid, or what's left is disputed or on its way
       toast(r?.result === "waiting" ? "Not charged: a payment is on its way, or what's left is in dispute." : r?.result === "error" ? "Stripe didn't answer. 1NEON checks and tries again within working hours." : done);
     } catch (e) {
       toast(problem(e));
+      ok = false;
     }
+    acting.current.delete(url);
     refresh();
+    return ok;
   };
   // A draft asks for nothing yet, so it can go; a card hold it carries is freed
   const drop = async (inv: Item) => {
@@ -621,10 +629,10 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
       })}
       {me.operator && <div className="actions" style={{ marginTop: "var(--sp-2)" }}><button className="btn btn-ghost btn-sm" onClick={() => setCreating(true)}>New invoice</button></div>}
       <NewInvoice open={creating} onClose={() => setCreating(false)} path={path} items={items} issued={invoices.filter((i) => i.status === "issued" || i.status === "paid")} />
-      <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { const inv = paying!; setPaying(undefined); void act(`${path}/invoices/${inv.id}/payments`, body, "Payment recorded."); }} />
+      <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { void act(`${path}/invoices/${paying!.id}/payments`, body, "Payment recorded.").then((ok) => { if (ok) setPaying(undefined); }); }} />
       {payPage}
       <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice">
-        <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; setVoiding(undefined); void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void."); }} />
+        <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void.").then((ok) => { if (ok) setVoiding(undefined); }); }} />
       </Dialog>
     </section>
   );
@@ -653,6 +661,8 @@ function RecordPayment({ invoice, items, onClose, onSave }: { invoice?: Item; it
   const [method, setMethod] = useState<PaymentMethod>("check");
   const [ref, setRef] = useState("");
   const [on, setOn] = useState(todayIn(org.timeZone));
+  // Each invoice starts clean: nothing carries over from the last payment recorded
+  useEffect(() => { setMethod("check"); setRef(""); setOn(todayIn(org.timeZone)); }, [invoice?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // Each invoice starts from what's owed on it
   useEffect(() => { if (invoice) setAmount((left / 100).toFixed(2)); }, [invoice, left]);
   const cents = centsOf(amount);

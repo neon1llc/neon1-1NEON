@@ -235,6 +235,8 @@ export function ProjectPage() {
 const approvalsAt = (base: string, i: Item) => `${base}/${layerSlug(KIND_LAYER[i.kind])}#${i.kind === "change" ? "changes" : "purchases"}`;
 
 /** "Approve the change: <title> (time, cost)" or "Agree to the purchase: <title>" */
+let approveSent = false;
+
 function askWords(i: Item): ReactNode {
   if (i.kind !== "change") return <>Agree to the purchase: <b>{i.title}</b></>;
   const f = ChangeFields.parse(i.fields);
@@ -888,7 +890,7 @@ function PeopleDialog({ open, onClose, people, version, onSave }: { open: boolea
               </select>
               {holdsLimit(d.role) && (mayLimit || d.approveUpTo) && (
                 <label className="pe-limit">Approves up to $
-                  <input inputMode="numeric" value={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
+                  <input inputMode="numeric" defaultValue={d.approveUpTo ?? ""} disabled={!mayLimit} placeholder="0" aria-label={`Approval limit in dollars for ${name(d.userId)}`}
                     onChange={(e) => { const n = Math.round(Number(e.target.value.replace(/[$,\s]/g, ""))); setDraft(draft.map((x, j) => (j === i ? { ...x, approveUpTo: n > 0 ? Math.min(n, 10_000_000) : undefined } : x))); }} />
                 </label>
               )}
@@ -1283,6 +1285,11 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
         setTitle("");
         setBody("");
         setOpen(false);
+        setCare({ hours: "", renews: "" });
+        setChange({ time: "", cost: "" });
+        setExtra({ unit: "", baseline: "", target: "", cost: "" });
+        setRisk({ likelihood: "medium", impact: "medium", mitigation: "" });
+        setPriority("should");
       } else {
         toast(`Added "${item.title}". Your newer text is still here.`);
       }
@@ -1327,7 +1334,7 @@ function AddItem({ kind, path, taken, decided, addLabel }: { kind: ItemKind; pat
     if (kind === "requirement") Object.assign(fields, { priority: priority || "should" });
     if (careBad) return;
     if (kind === "change") Object.assign(fields, { time: change.time.trim(), cost: change.cost.trim() });
-    if (kind === "care" && care.hours.trim()) Object.assign(fields, { hours: Number(care.hours), ...(care.renews ? { renews: care.renews } : {}) });
+    if (kind === "care") Object.assign(fields, { ...(care.hours.trim() ? { hours: Number(care.hours) } : {}), ...(care.renews ? { renews: care.renews } : {}) });
     if (kind === "risk") Object.assign(fields, { likelihood: risk.likelihood || "medium", impact: risk.impact || "medium", mitigation: risk.mitigation.trim() });
     void send({ title: title.trim(), body, fields });
   };
@@ -1651,6 +1658,12 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   };
   // Approve the exact version on screen; if it changed meanwhile, the API refuses and we say so
   const approve = async () => {
+    // One signature at a time, so a second press can't send it again
+    if (approveSent) return;
+    approveSent = true;
+    try { await signAndApprove(); } finally { approveSent = false; }
+  };
+  const signAndApprove = async () => {
     const o = approving;
     if (!o) return;
     // First-time client on one screen: sign the service agreement first, with the same typed name. If
