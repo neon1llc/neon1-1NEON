@@ -1,9 +1,9 @@
 // apps/api/src/payments.test.ts - StripePayments against a stubbed Stripe: the request it sends, and
-// card-only Checkout when the account can't take bank (ACH) payments yet.
+// card-only Checkout when the account can't take bank (ACH) payments yet, and finding a charge whose answer was lost.
 
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { STRIPE_VERSION, StripePayments } from "./payments.ts";
+import { readEvent, STRIPE_VERSION, StripePayments } from "./payments.ts";
 
 
 const REQ = { invoiceNumber: "INV-0039-01", amountCents: 85000, description: "Deposit", successUrl: "https://x/ok", cancelUrl: "https://x/no", metadata: { invoiceId: "i1", tenantId: "t1", projectId: "p1" } };
@@ -42,5 +42,25 @@ describe("Stripe Checkout", () => {
   it("doesn't retry other failures", async () => {
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: { message: "Invalid API Key provided" } }), { status: 401 }));
     await expect(new StripePayments("sk_x", "whsec_x").checkout(REQ as never)).rejects.toThrow(/401/);
+  });
+});
+
+
+describe("a charge whose answer was lost", () => {
+  const pay = new StripePayments("sk_test_x", "whsec_test");
+  const list = (data: unknown[]) => vi.stubGlobal("fetch", async (u: string) => new Response(JSON.stringify(u.includes("payment_intents?customer=cus_1") ? { data } : data[0])));
+
+  it("is found by its key among the customer's newest", async () => {
+    list([{ id: "pi_2", status: "succeeded", amount: 100, amount_received: 100, metadata: { charge: "ap-i-2" } }, { id: "pi_1", status: "requires_payment_method", amount: 100, last_payment_error: { code: "card_declined", decline_code: "lost_card" }, metadata: { charge: "ap-i-1" } }]);
+    expect(await pay.lookup({ key: "ap-i-2", customer: "cus_1" })).toEqual({ intent: "pi_2", status: "succeeded", amountCents: 100, code: undefined });
+    expect(await pay.lookup({ key: "ap-i-1", customer: "cus_1" })).toEqual({ intent: "pi_1", status: "failed", amountCents: 100, code: "lost_card" });
+    expect(await pay.lookup({ key: "ap-i-3", customer: "cus_1" })).toBeUndefined();
+  });
+
+  it("counts what a capture took, not what was held, in the lookup and in Stripe's event", async () => {
+    const pi = { object: "payment_intent", id: "pi_1", status: "succeeded", amount: 300, amount_received: 225 };
+    list([pi]);
+    expect(await pay.lookup({ intent: "pi_1" })).toMatchObject({ status: "succeeded", amountCents: 225 });
+    expect(readEvent(JSON.stringify({ id: "evt_1", type: "payment_intent.succeeded", data: { object: pi } })).intent!.amount).toBe(225);
   });
 });

@@ -10,7 +10,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { issueInvoice } from "../charges.ts";
+import { issueInvoice, notWhileCharging } from "../charges.ts";
 import { closingDraft, currentDecision, draftInvoice } from "./items.ts";
 
 
@@ -184,6 +184,7 @@ export function contractRoutes(app: App, k: Kit) {
     if (actor.operator || !(isDecider || c.get("access") === "admin" || c.get("access") === "editor")) fail(403, "not_allowed", "The decision maker, an admin, or an editor of your organization disputes an invoice.");
     const it = await issuedInvoice(c, p);
     const input = await body(c, DisputeInput);
+    notWhileCharging(it);
     if (disputeOpen(it)) fail(409, "already_disputed", "This invoice already has an open dispute. neon1 will answer it here.");
     const items = await repo.listItems(p.tenantId, p.id);
     const owed = payableOn(it, items);

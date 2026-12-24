@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
@@ -561,6 +561,8 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
         // A disputed part waits for its answer, so Pay asks only for the rest
         const due = undisputedOn(inv, items);
         const failed = failedOn(inv, items);
+        // Until the charge answers, nothing else can settle it
+        const charging = chargingNow(inv, new Date().toISOString());
         return (
           <div key={inv.id} className={`item invoice-row is-${state}`} id={`item-${inv.id}`}>
             <span className="item-lead" />
@@ -580,23 +582,25 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
                 {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
                 {f.autopay?.status === "scheduled" && inv.status === "issued" && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
+                {charging && <span>being charged to {f.autopay!.method} now</span>}
+                {f.autopay?.status === "charging" && !charging && inv.status === "issued" && <span>the charge to {f.autopay.method} isn't confirmed; it's checked, and tried again if it didn't go through</span>}
                 {f.autopay?.status === "off" && f.autopay.off?.why === "another_way" && inv.status === "issued" && <span className="muted">paying another way</span>}
                 {f.voided && <span className="muted">voided: {f.voided.reason}</span>}
               </div>
               <div className="line" style={{ marginTop: "var(--sp-1)" }}>
                 {/* The client pays what's left; neon1 manages its drafts and records what arrives */}
-                {due > 0 && (!me.operator || own) && <button className="btn btn-primary btn-sm" onClick={() => void pay(inv)}>{failed ? "Pay again: " : "Pay "}{money(due)}</button>}
+                {due > 0 && !charging && (!me.operator || own) && <button className="btn btn-primary btn-sm" onClick={() => void pay(inv)}>{failed ? "Pay again: " : "Pay "}{money(due)}</button>}
                 {/* neon1 in a client's organization: the client pays from here; neon1 can send them the page */}
-                {due > 0 && me.operator && !own && <button className="btn btn-ghost btn-sm" onClick={() => void copyLink(inv)}>Copy the pay link</button>}
+                {due > 0 && !charging && me.operator && !own && <button className="btn btn-ghost btn-sm" onClick={() => void copyLink(inv)}>Copy the pay link</button>}
                 {/* Before its day, the client can pay this one another way instead of the saved method */}
-                {f.autopay?.status === "scheduled" && inv.status === "issued" && (!me.operator || own) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/off`, {}, `It won't be charged. Pay it by ${dateLabel(f.dueDate ?? f.autopay!.on)}.`)}>Pay another way</button>}
+                {(f.autopay?.status === "scheduled" || f.autopay?.status === "charging") && !charging && inv.status === "issued" && (!me.operator || own) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/off`, {}, `It won't be charged. Pay it by ${dateLabel(f.dueDate ?? f.autopay!.on)}.`)}>Pay another way</button>}
                 {/* neon1 charges the saved method now: an invoice from before it was saved, or after a declined card was replaced */}
-                {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && f.autopay?.off?.why !== "another_way" && !["scheduled", "charging", "started"].includes(f.autopay?.status ?? "") && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}</button>}
+                {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && f.autopay?.off?.why !== "another_way" && !charging && !["scheduled", "started"].includes(f.autopay?.status ?? "") && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}</button>}
                 {/* The demo has no bank, so the visitor plays it: the transfer clears, or is refused */}
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
-                {me.operator && payable > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
-                {me.operator && inv.status === "issued" && !paidOn.length && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}
+                {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
+                {me.operator && inv.status === "issued" && !charging && !paidOn.length && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}
               </div>
             </div>
           </div>

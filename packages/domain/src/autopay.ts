@@ -25,6 +25,9 @@ export const AUTOPAY_RETRY_DAYS = 3;
 /** Days a quick fix's card hold is relied on: card networks let a hold lapse after about a week */
 export const AUTOPAY_HOLD_DAYS = 6;
 
+/** How long a charge has to give its result before the invoice opens up again: its answer, or Stripe's event, comes well within it */
+export const CHARGE_MINUTES = 10;
+
 /** Invoice types charged to the saved method. A deposit is paid from the invoice, and a credit takes money back */
 export const AUTOPAY_TYPES: readonly string[] = ["progress", "final", "reimbursement", "retainer"];
 
@@ -72,10 +75,25 @@ export const Autopay = z.object({
   pm: z.string().max(80),
   status: z.enum(["scheduled", "charging", "started", "done", "failed", "off"]),
   tries: z.number().int().min(0).max(10).default(0),
+  // Counts the times neon1 pressed Charge after the tries ran out or were turned off, so each asks Stripe afresh
+  run: z.number().int().min(0).optional(),
+  // When Stripe was asked, for a try that is "charging"
+  since: isoDate.optional(),
+  // What Stripe was last asked for, until its result is known: looked up before anything is asked again
+  asked: z.object({ key: z.string().max(120), customer: z.string().max(80) }).optional(),
   last: z.object({ at: isoDate, intent: z.string().max(80).optional(), reason: z.string().max(300).optional() }).optional(),
   off: z.object({ by: id, name: z.string().max(80), at: isoDate, why: z.enum(["another_way", "removed", "disputed"]) }).optional(),
 });
 export type Autopay = z.infer<typeof Autopay>;
+
+/**
+ * Is Stripe taking this invoice's balance at this moment (an ISO time)? Until it answers, nothing else settles the
+ * invoice. A try that never answered stops counting after CHARGE_MINUTES
+ */
+export function chargingNow(invoice: { status: string; fields: Record<string, unknown> }, at: string) {
+  const ap = invoice.fields.autopay as Partial<Autopay> | undefined;
+  return invoice.status === "issued" && ap?.status === "charging" && Boolean(ap.since) && Date.parse(at) - Date.parse(ap.since!) < CHARGE_MINUTES * 60_000;
+}
 
 
 /** A quick fix's card hold, placed when its handover is accepted and kept on its final invoice's draft until neon1 issues it */

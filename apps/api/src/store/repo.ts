@@ -63,6 +63,8 @@ export const keys = {
   idempotency: (tid: string, key: string) => ({ PK: `T#${tid}`, SK: `IDEM#${key}` }),
   // Inside one project
   item: (tid: string, pid: string, iid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `ITEM#${iid}` }),
+  // An invoice or credit number once it is taken, so two issued at the same moment can't share one
+  invoiceNumber: (tid: string, pid: string, number: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `INVNO#${number}` }),
   // General files, with no project, share the "_" partition
   doc: (tid: string, pid: string | undefined, did: string) => ({ PK: `T#${tid}#P#${pid ?? "_"}`, SK: `DOC#${did}` }),
   // Pages sit beside the files of the same project (or the organization's, "_")
@@ -522,6 +524,17 @@ export class Repo {
   // Item write to combine with others in one transaction
   itemOp(i: Item, guard: Guard): WriteOp {
     return { put: { ...keys.item(i.tenantId, i.projectId, i.id), type: "item", ...i }, guard };
+  }
+
+  // Takes an invoice number; the write fails when another invoice has it
+  invoiceNumberOp(i: Item, number: string): WriteOp {
+    return { put: { ...keys.invoiceNumber(i.tenantId, i.projectId, number), type: "invoice_number", itemId: i.id }, guard: { create: true } };
+  }
+
+  // Has an invoice taken this number since it was worked out?
+  async invoiceNumberTaken(i: Item, number: string) {
+    const k = keys.invoiceNumber(i.tenantId, i.projectId, number);
+    return Boolean(await this.table.get(k.PK, k.SK));
   }
 
   // Item write on its own

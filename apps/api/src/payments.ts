@@ -102,6 +102,8 @@ export interface Payments {
   saved(setupIntent: string): Promise<SavedMethod | undefined>;
   // Charge a saved method
   charge(r: ChargeRequest): Promise<ChargeResult>;
+  // What became of a charge whose answer was lost, by its key, or of a hold's capture; undefined when Stripe never made it
+  lookup(r: { key: string; customer: string } | { intent: string }): Promise<(ChargeResult & { amountCents: number }) | undefined>;
   // Take up to the held amount from a card hold; "failed" when the hold has lapsed or was released
   capture(intent: string, amountCents: number): Promise<ChargeResult>;
   // Free a card hold without taking anything
@@ -156,7 +158,9 @@ export function readEvent(body: string): PaymentEvent {
     id: e.id,
     type: e.type,
     intent: o?.object === "payment_intent" ? {
-      id: String(o.id), status: String(o.status ?? ""), amount: Number(o.amount ?? 0),
+      id: String(o.id), status: String(o.status ?? ""),
+      // A capture can take less than was held: what arrived counts, not what was asked
+      amount: Number((o.status === "succeeded" && o.amount_received) || o.amount || 0),
       kind: pmType === "us_bank_account" ? "ach" : pmType === "card" ? "card" : undefined,
       code: err?.decline_code ?? err?.code, metadata: (o.metadata ?? {}) as Record<string, string>,
     } : undefined,
@@ -317,7 +321,9 @@ export class StripePayments implements Payments {
     if (r.kind === "card") f.set("statement_descriptor_suffix", r.invoiceNumber.replace(/[^A-Za-z0-9]/g, "").slice(0, 12));
     for (const [k, v] of Object.entries(r.metadata)) f.set(`metadata[${k}]`, v);
     f.set("metadata[autopay]", "1");
-    if (r.hold) f.set("capture_method", "manual");
+    // Found again by its key when the answer is lost (lookup)
+    f.set("metadata[charge]", r.key);
+    if (r.hold) { f.set("capture_method", "manual"); f.set("metadata[hold]", "1"); }
     try {
       const pi = await this.api<{ id: string; status: string; last_payment_error?: { code?: string; decline_code?: string } }>("POST", "payment_intents", f, r.key);
       if (pi.status === "succeeded") return { intent: pi.id, status: "succeeded" };
@@ -330,6 +336,16 @@ export class StripePayments implements Payments {
       if (x.status === 402) return { intent: x.intent, status: "failed", code: x.code };
       throw e;
     }
+  }
+
+  async lookup(r: { key: string; customer: string } | { intent: string }) {
+    type Pi = { id: string; status: string; amount: number; amount_received?: number; metadata?: Record<string, string>; last_payment_error?: { code?: string; decline_code?: string } };
+    // The customer's newest 100; Stripe's search can lag by a minute, a list doesn't
+    const pi = "intent" in r ? await this.api<Pi>("GET", `payment_intents/${encodeURIComponent(r.intent)}`)
+      : (await this.api<{ data: Pi[] }>("GET", `payment_intents?customer=${encodeURIComponent(r.customer)}&limit=100`)).data.find((x) => x.metadata?.charge === r.key);
+    if (!pi) return undefined;
+    const status: ChargeResult["status"] = pi.status === "succeeded" || pi.status === "processing" ? pi.status : pi.status === "requires_capture" ? "held" : "failed";
+    return { intent: pi.id, status, amountCents: status === "succeeded" ? pi.amount_received || pi.amount : pi.amount, code: status !== "failed" ? undefined : pi.status === "requires_action" ? "authentication_required" : pi.last_payment_error?.decline_code ?? pi.last_payment_error?.code ?? pi.status };
   }
 
   async capture(intent: string, amountCents: number): Promise<ChargeResult> {
@@ -422,6 +438,15 @@ export class MemoryPayments implements Payments {
     return how === "succeeded" || how === "processing" ? { intent, status: how } : { intent, status: "failed", code: how };
   }
 
+  async lookup(r: { key: string; customer: string } | { intent: string }) {
+    if ("intent" in r) {
+      const took = this.captured.find((x) => x.intent === r.intent);
+      return took && { intent: r.intent, status: "succeeded" as const, amountCents: took.amountCents };
+    }
+    const n = this.charges.findIndex((x) => x.key === r.key);
+    return n < 0 ? undefined : { intent: `pi_test_${n + 1}`, status: "succeeded" as const, amountCents: this.charges[n]!.amountCents };
+  }
+
   // Card holds by intent, with the amount still held; captured and released ones are listed
   holds = new Map<string, number>();
   captured: { intent: string; amountCents: number }[] = [];
@@ -492,6 +517,9 @@ export class DemoPayments implements Payments {
   async charge(r: ChargeRequest): Promise<ChargeResult> {
     return { intent: `pi_demo_${Date.now().toString(36)}${++this.n}`, status: r.kind === "ach" ? "processing" : r.hold ? "held" : "succeeded" };
   }
+
+  // The demo always answers, so nothing is ever lost
+  async lookup() { return undefined; }
 
   async capture(intent: string): Promise<ChargeResult> {
     return { intent, status: "succeeded" };
