@@ -158,6 +158,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
               <button className="linkish small" type="button" disabled={busy} onClick={() => void sendEmail()}>Send another</button>
             </form>
           ))}
+        <button className="btn btn-ghost" type="button" onClick={() => setOpen(false)}>Close</button>
       </div>
     </Dialog>
   );

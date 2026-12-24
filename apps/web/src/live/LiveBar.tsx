@@ -46,9 +46,16 @@ function exitTo(): { href: string; label: string } {
 
 /** A card over the portal: the one before Start, the one at the end, and the one for a stumble. It sits
  * under the bar, dims the page behind it, and takes focus so Enter and Space act on its first button */
-function Card({ label, children }: { label: string; children: ReactNode }) {
+function Card({ label, children, onClose }: { label: string; children: ReactNode; onClose?: () => void }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { ref.current?.querySelector<HTMLElement>("[data-first]")?.focus({ preventScroll: true }); }, []);
+  // Escape closes a card that can be put away; the Start in the bar is still there
+  useEffect(() => {
+    if (!onClose) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [onClose]);
   return createPortal(
     <div className="live-card-back">
       <section ref={ref} className="live-card" role="dialog" aria-label={label}>{children}</section>
@@ -62,6 +69,7 @@ function Card({ label, children }: { label: string; children: ReactNode }) {
 export function LiveBar({ player }: { player: Player }) {
   const [v, setV] = useState<View>(player.view);
   const [list, setList] = useState(false);
+  const [intro, setIntro] = useState(true);
   const [speedOpen, setSpeedOpen] = useState(false);
   const [speed, setSpeed] = useState(player.speed);
   const box = useRef<HTMLDivElement>(null);
@@ -140,7 +148,7 @@ export function LiveBar({ player }: { player: Player }) {
           </button>
           <div className="live-mid">
             {/* Before it starts the one button says Start, as the card below it does */}
-            <button className={`live-play${v.idle ? " start" : ""}`} onClick={() => player.toggle()} aria-label={v.idle ? undefined : v.done ? "Watch again" : v.paused ? "Play" : "Pause"} title={v.done ? "Watch again" : undefined}>
+            <button className={`live-play${v.idle ? " start" : ""}${v.idle && intro ? " wait" : ""}`} inert={v.idle && intro} onClick={() => player.toggle()} aria-label={v.idle ? undefined : v.done ? "Watch again" : v.paused ? "Play" : "Pause"} title={v.done ? "Watch again" : undefined}>
               {v.done ? <RotateCcw size={15} aria-hidden="true" /> : v.paused || v.idle ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
               {v.idle && <span>Start</span>}
             </button>
@@ -193,8 +201,8 @@ export function LiveBar({ player }: { player: Player }) {
 
       {/* Before Start: who this is, what's coming, and how long it takes. Nothing moves until the
           visitor says so, however fast or slowly they read */}
-      {v.idle && (
-        <Card label="Before the walkthrough starts">
+      {v.idle && intro && (
+        <Card label="Before the walkthrough starts" onClose={() => setIntro(false)}>
           <p className="live-card-eye">Guided walkthrough · {length} · fictional data</p>
           {resumeAt !== undefined ? (
             <>
@@ -211,6 +219,7 @@ export function LiveBar({ player }: { player: Player }) {
             <button className="live-btn primary" data-first onClick={() => void player.start()}><Play size={15} aria-hidden="true" />{resumeAt !== undefined ? "Continue" : "Start"}</button>
             {resumeAt !== undefined && <button className="live-btn" onClick={() => void player.start(0)}>Start from the beginning</button>}
             <a className="live-btn" href="/1NEON/demo/">Try it yourself instead</a>
+            <button className="live-btn" onClick={() => setIntro(false)}>Close</button>
           </div>
         </Card>
       )}

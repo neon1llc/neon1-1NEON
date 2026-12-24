@@ -3,7 +3,7 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
@@ -364,6 +364,8 @@ function SignIn() {
   const send = async (body: object) => {
     setBusy(true);
     setUnsure(false);
+    // The last answer's complaint goes while the next one is checked
+    setAt((a) => (a.step === "failed" || a.step === "not_invited" ? { step: "email" } : a.wrong ? { ...a, wrong: false } : a));
     try {
       let r = await api<Step>("/auth/step", { method: "POST", body });
       if (r.step === "passkey") r = await api<Step>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value: await passkeyAssertion(r.options as never) } });
@@ -479,7 +481,7 @@ function SignIn() {
               {/* "username" is what password managers look for to offer a saved sign-in (passkeys included, through "webauthn") */}
               <input id="email" name="username" type="email" required autoComplete="username webauthn" placeholder="you@company.com" aria-describedby="email-next" value={email} onChange={(e) => setEmail(e.target.value)} />
               <label className="remember" aria-hidden={!emailOk}>
-                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} tabIndex={emailOk ? 0 : -1} />
+                <input type="checkbox" aria-label="Remember me" disabled={!emailOk} checked={remember} onChange={(e) => setRemember(e.target.checked)} tabIndex={emailOk ? 0 : -1} />
                 remember me
               </label>
             </div>
@@ -492,7 +494,7 @@ function SignIn() {
         {at.step === "choose" && (
           <div className="steps-col">
             <p className="fine">Signing in as <b>{email}</b></p>
-            {at.methods?.includes("passkey") && <button className="btn btn-primary" disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
+            {at.methods?.includes("passkey") && <button className="btn btn-primary" autoFocus disabled={busy} onClick={() => void send({ op: "choose", method: "passkey" })}>Use my passkey</button>}
             {at.methods?.includes("code") && <button className="btn btn-ghost" disabled={busy} onClick={() => void send({ op: "choose", method: "code" })}>Email me a code</button>}
           </div>
         )}
@@ -589,6 +591,13 @@ export function OrgLayout() {
   const { pathname } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
   useEffect(() => { if (home) startHomeReads(qc, me, home); }, [home, me, qc]);
+  // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    if (q.get("signup") !== "1") return;
+    q.delete("signup");
+    history.replaceState(history.state, "", `${location.pathname}${q.size ? `?${q}` : ""}${location.hash}`);
+  }, []);
   const org = useQuery({ ...orgRead(summary?.id ?? ""), enabled: Boolean(summary) && !summary?.off });
   // A 403 or 404 for an organization in my list means my access changed: refresh the list, which drops it
   const lost = org.isError && failureOf(org.error) === "unavailable";
@@ -834,7 +843,13 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // on screen at every size. Either way the full menu opens over the page from the menu buttons
   // (the profile previews its pick here before it is saved: lib/preview.ts)
   const previewed = usePreviewedMenu();
-  const mini = (previewed ?? menuOf(me.user.menu)) === "mini";
+  // Phones have the tab bar only: the icon rail is for tablet widths up (Material 3's compact window, shadcn's sidebar on mobile)
+  const phone = useSyncExternalStore(
+    (notify) => { const q = matchMedia("(max-width: 640px)"); q.addEventListener("change", notify); return () => q.removeEventListener("change", notify); },
+    () => matchMedia("(max-width: 640px)").matches,
+    () => false,
+  );
+  const mini = (previewed ?? menuOf(me.user.menu)) === "mini" && !phone;
   // Until it's known whether this is a new account, the panel stays away so it doesn't flash in. A new account never gets Neo, but it does get the panel with the chat with Pradeep in it
   const newAccount = useProspectEverywhere(me);
   // The organization in view, when this frame is inside one, for hiding what a new account can't do
@@ -888,6 +903,8 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The search box loads the first time it opens, then stays, keeping what was typed
   const [searched, setSearched] = useState(false);
   if (search && !searched) setSearched(true);
+  // Loaded a moment after the page settles, so the first Ctrl+K opens at once and keeps what is typed right after it
+  useEffect(() => { const t = window.setTimeout(() => setSearched(true), 1500); return () => window.clearTimeout(t); }, []);
   useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
   const loc = useLocation();

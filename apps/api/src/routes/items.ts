@@ -366,6 +366,13 @@ export function itemRoutes(app: App, k: Kit) {
         ? repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.changed", target: decision.id, summary: `${p.key}: changed the decision from ${was} to ${snap.code} "${option.title}" (version ${option.version}), signed by ${input.signature.typedName}. Why: ${input.reason}` })
         : repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.approved", target: decision.id, summary: `${p.key}: approved ${snap.code} "${option.title}" (version ${option.version}), signed by ${input.signature.typedName}` }),
     ]);
+    // Whoever approved is one of the project's people (an admin of the client may approve when no decision maker is named), so the overview never says "approved by" someone People doesn't list
+    if (!p.people.some((x) => x.userId === approver.id)) {
+      const fresh = await repo.getProject(p.tenantId, p.id);
+      if (fresh && !fresh.people.some((x) => x.userId === approver.id)) {
+        await repo.table.write([repo.projectOp({ ...fresh, people: [...fresh.people, { userId: approver.id, role: "decision_maker" }], version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version })]);
+      }
+    }
     await keep(`t/${p.tenantId}/p/${p.id}/decisions/${decision.id}.json`, decision);
     return c.json({ decision, option: approved, purchases: buys }, 201);
   });

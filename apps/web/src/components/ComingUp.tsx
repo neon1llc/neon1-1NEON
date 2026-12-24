@@ -118,8 +118,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         <div className="cal-title" data-count-host>
           <h2 className="sr-only" aria-live="polite">{monthName(shown)}</h2>
           <select className="cal-jump" value={shown} onChange={(e) => go(e.target.value)} aria-label="Go to a month">
-            <option key="current-month-default" value={currentMonth}>{monthName(currentMonth)}</option>
-            {jumps.filter((m) => m !== currentMonth).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+            {[...new Set([currentMonth, ...jumps])].sort().map((m) => <option key={m} value={m}>{monthName(m)}{m === currentMonth ? " (this month)" : ""}</option>)}
           </select>
         </div>
         <div className="cal-nav">
@@ -146,6 +145,13 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
           );
         })}
       </div>
+
+      {/* What each mark on a day means, for the kinds this month holds; a +N is the days with more than three */}
+      {!sparse && data.entries.length > 0 && (
+        <p className="cal-key small muted" aria-hidden="true">
+          {[...new Set(data.entries.map((e) => e.kind))].map((k) => <span key={k}><i className={`mark k-${k}`} />{KIND_WORD[k] ?? "Other"}</span>)}
+        </p>
+      )}
 
       {/* The picked day: what's on it, and the form to add to it */}
       {picked && <DayPanel tid={tid} base={base} day={picked} entries={on(picked)} events={data.events} canWrite={canWrite} close={() => setPicked(undefined)} />}

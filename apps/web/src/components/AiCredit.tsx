@@ -1,5 +1,5 @@
 // apps/web/src/components/AiCredit.tsx - AI credit on the profile: what is left, and adding more at cost with the exact breakdown.
-// The flow and prices of Bright's Account page (one balance, the same quote), in 1NEON's own parts: Stripe Checkout takes the
+// The flow and prices of bright's Account page (one balance, the same quote), in 1NEON's own parts: Stripe Checkout takes the
 // payment and brings the person back here, where the credit is booked. Where credit is off the API answers 404 and nothing shows.
 
 
@@ -17,7 +17,7 @@ interface State {
   topUp?: { card: Quote[]; bank: Quote[] }; topUpLimits: { minDollars: number; maxDollars: number }; history: Entry[];
 }
 
-const WHAT: Record<string, string> = { "trin": "Neo in a project", "neo": "Neo", "bright.draft": "Bright draft", "bright.assistant": "Bright assistant", "bright.interactive": "Bright tool" };
+const WHAT: Record<string, string> = { "trin": "Neo in a project", "neo": "Neo", "bright.draft": "bright draft", "bright.assistant": "bright assistant", "bright.interactive": "bright tool" };
 const METHODS = [["bank", "Bank"], ["card", "Card"]] as const;
 const OTHER = "other";
 
@@ -61,7 +61,7 @@ export function AiCredit() {
 
   return (
     <section className="card small ai-credit" id="credits" aria-labelledby="ai-credit-h">
-      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Neo and Bright's AI tools draw on one balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
+      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Neo and bright's AI tools draw on one balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
       <p className="ai-credit-left"><b>{money(state.availableMicro)}</b> available{state.paidMicro > 0 && <span className="muted"> · {money(state.paidMicro)} added</span>}</p>
       {state.pending > 0 && <p className="muted" role="status">A payment is still clearing. A bank debit can take a few business days.</p>}
       {state.topUp && (
@@ -79,9 +79,9 @@ export function AiCredit() {
           {pick === OTHER && typeof typed === "string" && <p className="muted" role="alert">{typed}</p>}
           {q && (
             <dl className="ai-credit-sum">
+              <div><dt>Credit</dt><dd><b>{q.credit}</b></dd></div>
+              <div><dt>{method === "bank" ? "Bank" : "Card"} fee ({q.feePercent}%)</dt><dd>+{q.fee}</dd></div>
               <div><dt>You pay</dt><dd>{q.charge}</dd></div>
-              <div><dt>{method === "bank" ? "Bank" : "Card"} fee ({q.feePercent}%)</dt><dd>−{q.fee}</dd></div>
-              <div><dt>Credit added</dt><dd><b>{q.credit}</b></dd></div>
             </dl>
           )}
           {error && <p className="muted" role="alert">{error}</p>}

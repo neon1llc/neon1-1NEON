@@ -71,8 +71,17 @@ export function TimelineLayout(p: WorkLayoutProps) {
     const resize = new ResizeObserver(() => {
       const today = el.querySelector<HTMLElement>(".wk-tl-mark.is-today");
       const title = el.querySelector<HTMLElement>(".wk-tl-corner");
-      if (!today || !title || !el.clientWidth) return;
-      el.scrollLeft = today.offsetLeft - title.offsetWidth - (el.clientWidth - title.offsetWidth) / 3;
+      if (!title || !el.clientWidth) return;
+      const room = el.clientWidth - title.offsetWidth;
+      // Open on today; when no work sits near it, open on the dated work nearest to it, so a bar is in view
+      const chart = el.firstElementChild!.getBoundingClientRect().left;
+      const marks = [...el.querySelectorAll<HTMLElement>(".wk-tl-bar, .wk-tl-ms")].map((b) => { const r = b.getBoundingClientRect(); return { l: r.left - chart, r: r.right - chart }; });
+      const now = today ? today.offsetLeft : undefined;
+      const gap = (m: { l: number; r: number }) => (now === undefined ? 0 : now < m.l ? m.l - now : now > m.r ? now - m.r : 0);
+      const near = marks.sort((a, b) => gap(a) - gap(b))[0];
+      const anchor = near && (now === undefined || gap(near) > room / 2) ? near.l - room / 8 : now;
+      if (anchor === undefined) return;
+      el.scrollLeft = anchor - title.offsetWidth - (anchor === now ? room / 3 : 0);
       resize.disconnect();
     });
     resize.observe(el);
@@ -167,7 +176,7 @@ export function TimelineLayout(p: WorkLayoutProps) {
               <div className="wk-tl-head">
                 <span className="wk-tl-title wk-tl-corner">Item</span>
                 <div className="wk-tl-ticks" aria-hidden="true">
-                  {ticks(range, zoom).map((t) => <span key={t.at} className="wk-tl-tick" style={vars({ "--at": t.at, "--n": t.days })}>{t.label}</span>)}
+                  {ticks(range, zoom).map((t) => <span key={t.at} className="wk-tl-tick" style={vars({ "--at": t.at, "--n": t.days })}><span>{t.label}</span></span>)}
                   {marks.map((m) => <span key={m.kind} className={`wk-tl-mark-l is-${m.kind}`} style={vars({ "--at": m.at })}>{m.label}</span>)}
                 </div>
               </div>

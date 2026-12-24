@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint } from "@1neon/domain";
+import { InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -221,7 +221,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       glance.push({
         key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: over, health: p.health, targetDate: p.targetDate,
         done: work.length - openWork.length, total: work.length,
-        overdue: over ? 0 : openWork.filter((i) => i.dueDate && i.dueDate < today).length,
+        overdue: lateItems(p, work, today, over).length,
         blocked: over ? 0 : openWork.filter((i) => i.status === "blocked").length,
         next: next && !over ? { title: next.title, date: next.dueDate!, itemId: next.id, kind: next.kind } : undefined,
       });
@@ -338,7 +338,7 @@ export function workspaceRoutes(app: App, k: Kit) {
           if (i.dueDate) (doneOn <= i.dueDate ? onTime++ : late++);
         } else if (i.status !== "approved" && i.status !== "cancelled") {
           open++;
-          if (!stopped && i.dueDate && i.dueDate < today) overdue++;
+          if (!stopped && isOverdue(i, clockDay(p, today))) overdue++;
         }
       }
     }

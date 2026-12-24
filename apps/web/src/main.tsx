@@ -141,7 +141,9 @@ const routes = [
     },
 ];
 // A branch preview is one file, so its pages live in the address's fragment
-const router = PREVIEW ? createHashRouter(routes) : createBrowserRouter(routes, { basename: BASE_PATH });
+// While the first page's module loads there is nothing to draw yet, so the router's own fallback is the empty one (it warns otherwise)
+const held = routes.map((r) => ({ ...r, HydrateFallback: () => null }));
+const router = PREVIEW ? createHashRouter(held) : createBrowserRouter(held, { basename: BASE_PATH });
 
 
 // The public chat is portaled to body, so follow the top bar's visible edge instead of the banner's old height

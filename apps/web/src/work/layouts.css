@@ -183,7 +183,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl-title:focus-within { z-index: 4; }
 .wk-tl-corner { font: var(--fs-xs) var(--mono); color: var(--muted); }
 .wk-tl-ticks { position: relative; min-height: calc(var(--sp-5) * 3); }
-.wk-tl-tick { position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); padding: var(--sp-1) var(--sp-2); border-inline-start: 1px solid var(--line); overflow: hidden; font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
+.wk-tl-tick { position: absolute; top: 0; bottom: 0; inset-inline-start: calc(var(--tl-day) * var(--at)); width: calc(var(--tl-day) * var(--n)); padding: var(--sp-1) var(--sp-2); border-inline-start: 1px solid var(--line); overflow: clip; font: var(--fs-xs) var(--mono); color: var(--muted); white-space: nowrap; }
 /* Every row is one height, so the titles, the tracks, and the marks line up */
 .wk-tl { --tl-row: calc(var(--sp-6) + var(--sp-2)); }
 .wk-tl-row { box-sizing: content-box; height: var(--tl-row); border-top: 1px solid var(--line); }
@@ -222,6 +222,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl-mark { position: absolute; top: 0; bottom: 0; z-index: 2; inset-inline-start: calc(var(--tl-title) + var(--tl-day) * var(--at)); border-inline-start: 1px solid var(--accent); pointer-events: none; }
 .wk-tl-mark.is-target { border-inline-start-style: dashed; border-inline-start-color: var(--amber); }
 /* Separate lines leave both labels legible even when the dates coincide */
+.wk-tl-tick > span { display: inline-block; position: sticky; inset-inline-start: var(--tl-title); /* the month's name stays beside the title while its start is scrolled past */ }
 .wk-tl-mark-l { position: absolute; bottom: var(--sp-1); inset-inline-start: calc(var(--tl-day) * var(--at)); padding: 0 var(--sp-1); border-inline-start: 1px solid var(--accent); font: var(--fs-xs) var(--mono); color: var(--accent); white-space: nowrap; }
 .wk-tl-mark-l.is-target { bottom: var(--sp-5); border-inline-start-style: dashed; border-inline-start-color: var(--amber); color: var(--amber); }
 .wk-tl-none { display: grid; gap: var(--sp-2); }

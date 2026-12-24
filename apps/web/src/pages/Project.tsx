@@ -38,6 +38,7 @@ import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
 import { methodLabel } from "@1neon/domain";
 import "../styles/split/work.css";
+import { Listed } from "../components/Markdown.tsx";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
 
@@ -138,6 +139,7 @@ export function ProjectPage() {
   // An unknown key gets a clear empty state, not a spinner
   if (!pid) return (
     <>
+      <TabTitle text="Not found · 1NEON" />
       <h1 className="page-title">Not found</h1>
       <Empty text={`There's no project ${key} in ${atEnd(org.name)}`} action={<Link className="btn btn-ghost" to={out.to}>All projects</Link>} />
     </>
@@ -251,6 +253,12 @@ const CLIENT_STEP: Record<string, string> = {
   care: "neon1 is looking after it.",
 };
 
+
+/** Puts a title on the tab for as long as this is on screen */
+function TabTitle({ text }: { text: string }) {
+  useEffect(() => { document.title = text; }, [text]);
+  return null;
+}
 
 /** Every stage of every workflow the organization has, to tell where a stage the project's lanes lack used to stand */
 const known = (org: Parameters<typeof workflowsOf>[0]) => workflowsOf(org).flatMap((w) => w.stages);
@@ -686,7 +694,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           {!ended && !(p.health === "not_started" && !me.operator && !prospect) && <>
           <div className="fact-line">
             <span className="small muted">Health</span>
-            {canWrite ? (
+            {canWrite && (me.operator || access === "admin" || isOwnOrg(org.slug)) ? (
               <select className="fact-control" aria-label="Health" value={p.health} onChange={(e) => void save(p.version, { health: e.target.value })}>
                 <option value="on_track">On track</option><option value="at_risk">At risk</option><option value="off_track">Off track</option><option value="not_started">Not assessed</option>
               </select>
@@ -717,9 +725,9 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <div className="fact-line">
               <span className="small muted">Workflow</span>
               {canWrite && !p.archived && (me.operator || !running) ? (
-                <select className="fact-control" aria-label="Workflow" value={p.flow ?? ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
+                <select className="fact-control" aria-label="Workflow" value={p.flow && p.flow !== flowOf(org, { template: p.template }).id ? p.flow : ""} onChange={(e) => void save(p.version, { flow: e.target.value || null })}>
                   <option value="">{flowOf(org, { template: p.template }).name} (default)</option>
-                  {workflowsOf(org).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                  {workflowsOf(org).filter((w) => w.id !== flowOf(org, { template: p.template }).id).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
                 </select>
               ) : <span className="small">{flowOf(org, p).name}</span>}
             </div>
@@ -784,7 +792,7 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
           </>
         )}
         {/* The project's own actions, named, at the column's foot. Each asks first and says what happens */}
-        {mayWrite && (
+        {mayWrite && (me.operator || access === "admin" || isOwnOrg(org.slug)) && (
           <div className="actions project-acts">
             {!p.archived && isBench(p) && <button type="button" className="btn btn-ghost btn-sm" onClick={() => void switchWay()}><Shuffle size={14} aria-hidden="true" />Run on NEON's phases</button>}
             {/* Work under way is neon1's to shelve: a client archives what hasn't started or has closed */}
@@ -1172,7 +1180,7 @@ function ItemRow({ item, path, marker, onToggle, locked, extra, settling = false
       <div>
         <button type="button" className={`item-open title${item.status === "done" ? " is-done" : ""}`} onClick={() => setOpen(true)}>{item.title}</button>
         {waitsOn(item) && <div className="small muted">Waiting on {waitsOn(item)}</div>}
-        {item.body && <div className="body clamp">{item.body}</div>}
+        {item.body && <div className="body clamp"><Listed text={item.body} /></div>}
         {otherEditing && <div className="small" style={{ display: "flex", gap: "var(--sp-1)", alignItems: "center", marginTop: "var(--sp-1)" }}><Avatar id={otherEditing.userId} name={otherEditing.name} editing size={18} /> {otherEditing.name} is editing</div>}
         {extra}
       </div>
@@ -1454,7 +1462,7 @@ function DecisionCard({ d, names, superseded }: { d: Item; names?: Map<string, s
       {f.terms ? (
         <div className="small" style={{ margin: "var(--sp-1) 0 0" }}>
           {(f.terms.cost || f.terms.timeline) && <div className="mono">Agreed: {[f.terms.cost, f.terms.timeline].filter(Boolean).join(" · ")}</div>}
-          {f.terms.body && <p style={{ margin: "var(--sp-1) 0 0", whiteSpace: "pre-wrap" }}>{f.terms.body}</p>}
+          {f.terms.body && <div style={{ margin: "var(--sp-1) 0 0", whiteSpace: "pre-wrap" }}><Listed text={f.terms.body} /></div>}
           <PriceBasis terms={f.terms as Priced} />
         </div>
       ) : (

@@ -50,7 +50,7 @@ export function message(event: CustomMessageTriggerEvent, at = new Date(), zone?
     const gate = Boolean(process.env.GATE_CLIENT_ID) && event.callerContext?.clientId === process.env.GATE_CLIENT_ID;
     const bright = Boolean(process.env.BRIGHT_CLIENT_ID) && event.callerContext?.clientId === process.env.BRIGHT_CLIENT_ID;
     const mail = bright
-      ? signInCodeEmail({ code: event.request.codeParameter, portal: BRIGHT, app: "Bright", at, zone })
+      ? signInCodeEmail({ code: event.request.codeParameter, portal: BRIGHT, app: "bright", at, zone })
       : signInCodeEmail({ code: event.request.codeParameter, portal: gate ? GATE : PORTAL, gate, at, zone });
     event.response.emailSubject = mail.subject;
     event.response.emailMessage = mail.html;

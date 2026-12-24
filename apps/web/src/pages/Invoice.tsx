@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { InvoiceFields, PaymentFields, balanceOf, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { disputeOpen, InvoiceFields, PaymentFields, balanceOf, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -67,6 +67,8 @@ export function InvoicePage() {
   // A disputed part waits for its answer, so Pay asks only for the rest
   const due = undisputedOn(it, items);
   const failed = failedOn(it, items);
+  // A disputed part is its own line, never counted as owed or overdue
+  const disputedHeld = disputeOpen(it) ? Math.min(left, f.dispute!.cents) : 0;
   // Before its day, the client chooses to pay it from here instead of the saved method
   const payAnotherWay = async () => {
     try {
@@ -97,7 +99,7 @@ export function InvoicePage() {
     : f.type === "credit" ? <p className="sh-amount">{money(total)}<small>Credit{reduces ? `, reduces ${String(reduces.fields.number)}` : ""}</small></p>
     : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
-    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{money(left)}<small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small></p>;
+    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{money(disputedHeld > 0 ? due : left)}<small>{disputedHeld > 0 ? `${money(disputedHeld)} disputed, held. ` : ""}{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small></p>;
   return (
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}

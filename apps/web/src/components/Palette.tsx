@@ -29,7 +29,8 @@ const UNSEARCHED = new Set<ItemKind>(["time", "payment"]);
 const PER_GROUP = 8;
 
 /** The stretch of a long text around the first word typed, so the palette's own ranking sees the match */
-const near = (words: string[], text: string) => { const at = text.toLowerCase().indexOf(words[0] ?? ""); return at < 0 || !words.length ? "" : text.slice(Math.max(0, at - 40), at + 80); };
+// A line of the body around the first typed word it holds, so a match found in the text shows why
+const near = (words: string[], text: string) => { const low = text.toLowerCase(); const at = Math.min(...words.map((w) => low.indexOf(w)).filter((n) => n >= 0), Infinity); return Number.isFinite(at) ? text.slice(Math.max(0, at - 40), at + 80) : ""; };
 
 /** A title with the letters typed in bold (weight only, no fill), so a row shows why it matched */
 function Marked({ text, words }: { text: string; words: string[] }) {

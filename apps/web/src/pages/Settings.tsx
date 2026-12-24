@@ -52,7 +52,7 @@ export function Settings() {
             <div id="where"><dt>Where</dt><dd className="where-line"><span><FaceFacts place={org.place} link={org.link} linkedin={org.linkedin} /></span>{admin && !editFace && <><Act icon={Pencil} label="Change" run={() => setEditFace(true)} /></>}{editFace && <FaceForm onDone={() => setEditFace(false)} />}</dd></div>
             <div><dt>Your access</dt><dd><span className="tag">{me.operator ? "super" : access}</span></dd></div>
             {/* neon1's service agreement: who signed it, or a way to read and sign it */}
-            <div><dt>Service agreement</dt><dd>{org.agreements?.length ? <>Signed by {org.agreements.at(-1)!.typedName}, edition {org.agreements.at(-1)!.ref}. Case studies: {choiceLabel("caseStudies", (org.choices?.at(-1) ?? UNCHOSEN).caseStudies)}. Client list: {choiceLabel("naming", (org.choices?.at(-1) ?? UNCHOSEN).naming)}. </> : "Not signed yet. "}<Link to={`/o/${summary.slug}/agreement`}>{org.agreements?.length ? "Read it" : "Read and sign"}</Link></dd></div>
+            <div><dt>Service agreement</dt><dd>{org.agreements?.length ? <>Signed by {org.agreements.at(-1)!.typedName} (edition {org.agreements.at(-1)!.ref}). Your choices: case studies, {choiceLabel("caseStudies", (org.choices?.at(-1) ?? UNCHOSEN).caseStudies).toLowerCase()}; client list, {choiceLabel("naming", (org.choices?.at(-1) ?? UNCHOSEN).naming).toLowerCase()}. </> : "Not signed yet. "}<Link to={`/o/${summary.slug}/agreement`}>{org.agreements?.length ? "Read it" : "Read and sign"}</Link></dd></div>
           </dl>
           </section>
         </div>

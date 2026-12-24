@@ -61,6 +61,11 @@ function sectionOf(rest: string) {
   // All clients' own pages carry their name before the area's: "Clients · All clients"
   const ALL: Record<string, string> = { workflow: "Projects", clients: "Clients", settings: "Settings" };
   if (parts[0] === "all" && parts[1] && ALL[parts[1]]) return `${ALL[parts[1]]} · All clients`;
+  // A project's views each say which one they are: "Updates · SEC-1"
+  if (parts[0] === "o" && parts[2] === "projects" && parts[3] && parts[3] !== "new") {
+    const tab = parts[4] ? parts[4].replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()) : "";
+    return tab ? `${tab} · ${parts[3]}` : parts[3];
+  }
   const key = parts[0] === "o" ? parts[2] : parts[0] === "all" && parts[1] === "me" ? "me" : parts[0];
   return key ? SECTIONS[key] : undefined;
 }

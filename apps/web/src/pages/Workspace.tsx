@@ -151,8 +151,8 @@ export function WorkspacePage() {
   // Setup steps, each ticked off by the real state; the card goes once all are done
   const steps = [
     { done: me.user.tour === "done", label: "Take the 1-minute tour", act: <Act icon={Play} label="Start" run={help.welcomeTour} /> },
-    ...(canWrite ? [{ done: (c?.projects ?? 0) > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
-    ...(canAdmin ? [{ done: (c?.people ?? 0) > 1, label: "Invite your team", act: <Link to={`${base}/people`}>Invite</Link> }] : []),
+    ...(canWrite ? [{ done: !c || c.projects > 0, label: "Start your first project", act: <Link to={`${base}/projects/new`}>Start</Link> }] : []),
+    ...(canAdmin ? [{ done: !c || c.people > 1, label: "Invite your team", act: <Link to={`${base}/people`}>Invite</Link> }] : []),
     ...(canAdmin ? [{ done: Boolean(me.factors?.any), label: "Add a second step for admin actions", act: <Link to="/me#security">Add</Link> }] : []),
   ];
   const setupLeft = steps.filter((s) => !s.done).length;
@@ -446,7 +446,7 @@ export function WorkspacePage() {
               <li key={g.key}>
                 <Link to={`${base}/projects/${g.key}`} className="g-name"><span className="s">{g.key}</span> {g.name}</Link>
                 {!brief && <span className="g-stage">{g.stage}</span>}
-                <Health value={g.health} />
+                <Health value={g.health} late={g.overdue} />
                 <span className="g-bar" role="img" aria-label={g.total ? `${g.done} of ${g.total} done` : "No work yet"}><i style={{ width: `${pct}%` }} /></span>
                 {!brief && (
                   <span className="g-meta">

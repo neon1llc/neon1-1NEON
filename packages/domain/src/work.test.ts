@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { Item, WORK_STATUSES, isFinished, settableStatus, type ItemKind } from "./model.ts";
-import { MAX_DEPTH, archiveProblem, clockDay, datesProblem, isOpenWork, isOverdue, parentProblem, priorityOf, rollups, triageOf, triageProblem } from "./work.ts";
+import { MAX_DEPTH, archiveProblem, clockDay, datesProblem, isOpenWork, isOverdue, lateItems, parentProblem, priorityOf, rollups, triageOf, triageProblem } from "./work.ts";
 
 
 // A stored item as written before these fields existed
@@ -221,5 +221,19 @@ describe("clockDay()", () => {
     expect(clockDay({}, "2026-12-18")).toBe("2026-12-18");
     expect(clockDay({ paused: { at: "2026-12-10T15:00:00Z" } }, "2026-12-18")).toBe("2026-12-10");
     expect(clockDay({ ended: { at: "2026-12-12T09:00:00Z" } }, "2026-12-18")).toBe("2026-12-12");
+  });
+});
+
+
+// One lateness rule: decided and cancelled work is never late, and a paused or ended project falls no later
+describe("lateItems", () => {
+  const item = (status: string, dueDate = "2026-12-01") => ({ kind: "task", status, dueDate, archivedAt: undefined }) as never;
+  it("counts open work past due only", () => {
+    const list = [item("todo"), item("done"), item("cancelled"), item("approved"), item("todo", "2026-12-30")];
+    expect(lateItems({}, list, "2026-12-23")).toHaveLength(1);
+  });
+  it("reads a paused project on the day it paused, and counts nothing once closed", () => {
+    expect(lateItems({ paused: { at: "2026-11-30T10:00:00Z" } }, [item("todo")], "2026-12-23")).toHaveLength(0);
+    expect(lateItems({}, [item("todo")], "2026-12-23", true)).toHaveLength(0);
   });
 });

@@ -465,7 +465,7 @@ dialog h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-2); }
 .md-table th { font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 .md-table td { border-bottom: 1px solid var(--line); }
 .own-links > a { white-space: nowrap; }
-/* Trin's "About Trin" link wraps whole, never one word per line */
+/* Neo's "About this" link wraps whole, never one word per line */
 .trin-about { white-space: nowrap; }
 .own-links { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-3); font-size: var(--fs-sm); }
 .who { display: flex; align-items: center; gap: var(--sp-2); }
@@ -1219,7 +1219,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
    lowercase as on the site. The page-link rows are two so each fits a phone and no backslash is left hanging at the end of a line */
 .pub-foot { position: relative; z-index: 2; align-self: end; justify-self: stretch; margin-top: var(--sp-7); text-align: left; --glow: var(--accent); }
 .signin:not(.awake) .pub-foot { --glow: var(--neon); --muted: var(--m-muted, #CBD1CC); --text: var(--m-ink, #EDF1ED); --line: rgb(0 255 65 / .16); }
-.pub-foot .legal { text-transform: lowercase; }
+.pub-foot .legal { text-transform: none; } /* FAQs, LLC, and New York keep their capitals */
 .pub-foot .legal .pub-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2) var(--sp-2); }
 .pub-foot .legal .policies { flex-wrap: nowrap; }
 .pub-foot .legal :is(.owner, .policies) .sep { display: inline; }
@@ -2008,7 +2008,7 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
    alone in the page margin beyond the row, as on neon1.tech. The sign-in has no button, so its switch stays at the row's right edge */
 @media (min-width: 1041px) {
   .pub-bar:not(.alone) .theme-sw { order: 3; margin-left: var(--sp-3); }
-  .pub-bar:not(.alone) .pub-back { margin-left: auto; }
+  .pub-bar:not(.alone) .pub-back { margin-left: var(--sp-2); /* the gear holds the free space, so the two sit together at the right */ }
 }
 @media (min-width: 1320px) {
   .pub-bar:not(.alone) .theme-sw { position: absolute; margin: 0; top: calc(env(safe-area-inset-top) + var(--chrome-h, 64px) / 2); right: calc((100% - 1200px) / 4 + 12px); transform: translate(50%, -50%); }
@@ -2923,3 +2923,11 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .ai-credit-log .num { font-variant-numeric: tabular-nums; text-align: right; }
 /* In a button the row is a flex line that centers its items, so the arrow cannot take the text lift; centered, it sits on the capital's midline */
 .btn.bug-link .out-arrow { position: relative; top: 0; }
+
+/* A read in flight: three faint bars that breathe, still under reduced motion */
+.load-skel { display: grid; gap: var(--sp-2); margin-top: var(--sp-3); max-width: 28rem; }
+.load-skel i { display: block; height: var(--sp-3); border-radius: var(--r-xs); background: var(--line); animation: load-breathe 1.6s ease-in-out infinite; }
+.load-skel i:nth-child(2) { width: 80%; animation-delay: .15s; }
+.load-skel i:nth-child(3) { width: 55%; animation-delay: .3s; }
+@keyframes load-breathe { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .load-skel i { animation: none; } }

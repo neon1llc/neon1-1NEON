@@ -82,6 +82,9 @@ describe("proposal revisions", () => {
     await call(OP, "POST", `${path}/proposals`, { note: "A's price changed" });
     const ok = await call(s.raj.email, "POST", `${path}/items/${a.id}/approve`, { version: edited.json.version, signature: SIGN });
     expect(ok.status).toBe(201);
+    // Whoever approved is one of the project's people afterwards
+    const after = (await call(OP, "GET", path)).json;
+    expect((after.people ?? after.project?.people ?? []).some((x: { userId: string; role: string }) => x.userId === s.raj.id)).toBe(true);
     expect(ok.json.decision.fields.code).toBe("0039-r2-A");
     expect(ok.json.decision.fields.terms.cost).toBe("$950 fixed");
   });

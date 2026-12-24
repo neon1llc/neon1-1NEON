@@ -41,7 +41,7 @@ export function trinRoutes(app: App, k: Kit) {
 
   app.post("/t/:tid/trin", async (c) => {
     need(c, "read");
-    if (!d.trin) fail(503, "trin_off", "Trin isn't available here.");
+    if (!d.trin) fail(503, "trin_off", "Neo isn't available here.");
     const ask = await body(c, TrinAsk);
     const { user } = who(c);
     const t = c.get("tenant");
@@ -50,18 +50,18 @@ export function trinRoutes(app: App, k: Kit) {
     const ai = d.credits;
     // The month's limit first, so a question Trin can't take doesn't count against the person's day
     if (!ai && Number((await repo.table.get("COUNTER", `TRIN#${month}`))?.n ?? 0) >= d.trin.monthlyUsd * 1_000_000) {
-      fail(429, "trin_month", "Trin has reached this month's limit and is back on the 1st.");
+      fail(429, "trin_month", "Neo has reached this month's limit and is back on the 1st.");
     }
     // What a free organization's questions also count against
     const free = !ai && isProspect(t) ? [{ key: `TRIN#${month}#free`, cap: FREE_ALL }, { key: `TRIN#${month}#${t.id}`, cap: FREE_ORG }] : [];
     for (const f of free) {
-      if (Number((await repo.table.get("COUNTER", f.key))?.n ?? 0) >= f.cap) fail(429, "trin_month", "Trin has reached this month's limit for free accounts and is back on the 1st.");
+      if (Number((await repo.table.get("COUNTER", f.key))?.n ?? 0) >= f.cap) fail(429, "trin_month", "Neo has reached this month's limit for free accounts and is back on the 1st.");
     }
     // The ledger's refusal also comes before the day's count. The embedding is held as the same money in the answering model's
     // input tokens (Titan costs $0.02 a million, Qwen3 Next $0.14), since a hold has one price
     let held: string | undefined;
     if (ai) {
-      if (!priced(d.trin.modelId)) fail(503, "trin_unavailable", "Trin couldn't answer. Try again.");
+      if (!priced(d.trin.modelId)) fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
       const r = await ai.ledger.reserve({
         accountId: accountOf(c),
         feature: "trin",
@@ -75,7 +75,7 @@ export function trinRoutes(app: App, k: Kit) {
     const mine = `TRIN#${user.id}#${day}`;
     if ((await repo.table.increment("COUNTER", mine, 1, Math.floor(Date.now() / 1000) + 3 * 86_400)) > DAILY_PER_PERSON) {
       if (ai && held) await ai.ledger.release({ reservationId: held }).catch(() => undefined);
-      fail(429, "trin_daily", "That's a lot of questions for one day. Trin is back tomorrow.");
+      fail(429, "trin_daily", "That's a lot of questions for one day. Neo is back tomorrow.");
     }
     const started = Date.now();
     try {
@@ -111,7 +111,7 @@ export function trinRoutes(app: App, k: Kit) {
       // A question that got no answer doesn't count, and its hold goes back
       if (ai && held) await ai.ledger.release({ reservationId: held }).catch(() => undefined);
       await repo.table.increment("COUNTER", mine, -1).catch(() => undefined);
-      fail(503, "trin_unavailable", "Trin couldn't answer. Try again.");
+      fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
     }
   });
 }
