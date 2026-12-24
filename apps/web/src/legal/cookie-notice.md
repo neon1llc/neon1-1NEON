@@ -1,6 +1,6 @@
 # Cookies and browser storage
 
-*Last updated December 23, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
+*Last updated December 24, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
 This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech counts visits to its public pages unless you turn it off.
 
@@ -87,7 +87,8 @@ bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_rt` | Renews your sign-in without asking again | Up to 30 days, or until you sign out. Without "remember me", until you close the browser |
 | `__Secure-bright_step` | Holds a sign-in in progress between steps | 5 minutes |
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
-| `__Secure-bright_cs` | Keeps a child signed in on a device their parent set up | Up to 30 days, or until the parent signs the device out |
+| `__Secure-bright_age` | Remembers that a birth month under 13 was entered at sign-up, so it can't be changed to get past | A day |
+| `__Secure-bright_cs` | Keeps a child signed in on a device | Up to 30 days with a parent's code, or a day with a card or PIN. Ends when a parent signs the device out |
 
 These cookies are strictly necessary and can only be read by bright's own server. bright also saves these in your browser:
 
