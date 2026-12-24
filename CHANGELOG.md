@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Security
+- **Download everything** includes the organization's chat with neon1 (`chat.csv`). Private messages between someone else and neon1 stay out, and the README says so.
 - Bug-report screenshots are deleted after 90 days.
 - Deleting an organization now also removes the sign-in accounts that belonged only to it; the deletion used to stall there.
 - Signing out clears unsent chat drafts from the browser.
