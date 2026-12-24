@@ -40,9 +40,9 @@ export function ReportBug({ kind = "link" }: { kind?: "row" | "feedbackRow" | "l
   const props = { href: reportBug(), target: "_blank", rel: "noopener", title: "Report a bug (opens in a new tab)" } as const;
   const fprops = { href: sendFeedback(), target: "_blank", rel: "noopener", title: "Feedback (opens in a new tab)" } as const;
   return kind === "row" ? (
-    <a className="out bug-link bug-row" {...props}><span className="ico" aria-hidden="true"><BugGlyph /></span><span className="lbl">Report a bug{arrow}</span></a>
+    <a className="out cap bug-link bug-row" {...props}><span className="ico" aria-hidden="true"><BugGlyph /></span><span className="lbl">Report a bug{arrow}</span></a>
   ) : kind === "feedbackRow" ? (
-    <a className="out bug-link bug-row" {...fprops}><span className="ico" aria-hidden="true"><FeedbackGlyph /></span><span className="lbl">Feedback{arrow}</span></a>
+    <a className="out cap bug-link bug-row" {...fprops}><span className="ico" aria-hidden="true"><FeedbackGlyph /></span><span className="lbl">Feedback{arrow}</span></a>
   ) : kind === "corner" ? (
     // The site footer's own pair (shared/neon1.css, .report-links): "report bug \ feedback"
     <span className="report-links">
@@ -53,12 +53,12 @@ export function ReportBug({ kind = "link" }: { kind?: "row" | "feedbackRow" | "l
     </span>
   ) : kind === "buttons" ? (
     <span className="bug-buttons">
-      <a className="out btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
-      <a className="out btn btn-ghost bug-link" {...fprops}><FeedbackGlyph />Feedback{arrow}</a>
+      <a className="out cap btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
+      <a className="out cap btn btn-ghost bug-link" {...fprops}><FeedbackGlyph />Feedback{arrow}</a>
     </span>
   ) : kind === "button" ? (
-    <a className="out btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
+    <a className="out cap btn btn-ghost bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
   ) : (
-    <a className="out bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
+    <a className="out cap bug-link" {...props}><BugGlyph />Report a bug{arrow}</a>
   );
 }
