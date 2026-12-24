@@ -27,7 +27,7 @@ interface DocsResponse {
   projects: { id: string; key: string; name: string; archived?: boolean }[];
   // Every issued proposal revision, newest first (older APIs don't send it)
   // Every issued invoice, newest first (older APIs don't send it)
-  invoices?: { id: string; projectId: string; key: string; number: string; state: InvoiceState; cents: number; issuedAt: string; dueDate?: string }[];
+  invoices?: { id: string; projectId: string; key: string; number: string; state: InvoiceState; cents: number; held: number; balance: number; issuedAt: string; dueDate?: string }[];
   proposals?: { id: string; projectId: string; key: string; title: string; rev: number; status: string; issuedAt: string; issuerName?: string; note: string; checkBy: string; decided: string[] }[];
 }
 
@@ -138,7 +138,7 @@ export function Documents() {
                   <div className="rev-line">
                     <Link to={`/o/${org.slug}/projects/${i.key}/invoices/${i.id}`} {...NEW_TAB}><b>{i.number}</b></Link>
                     <span className={`tag${i.state === "overdue" ? " warn" : i.state === "paid" ? " client" : ""}`}>{STATE_WORDS[i.state]}</span>
-                    <span className="small muted">{dots(money(i.cents), i.key, owed(i.state) && i.dueDate ? `due ${day(i.dueDate)}` : `issued ${day(i.issuedAt)}`)}</span>
+                    <span className="small muted">{dots(...(i.held > 0 ? [`${money(i.cents)} total`, `${money(i.held)} in dispute, held`, ...(i.balance > 0 ? [`${money(i.balance)} balance due`] : [])] : [money(i.cents)]), i.key, owed(i.state) && i.dueDate && !(i.held > 0 && i.balance === 0) ? `due ${day(i.dueDate)}` : `issued ${day(i.issuedAt)}`)}</span>
                   </div>
                 </div>
               </div>

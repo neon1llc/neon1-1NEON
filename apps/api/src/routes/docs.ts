@@ -2,7 +2,7 @@
 // scanned before download, and the in-memory file links local dev uses instead of S3.
 
 
-import { actionOn, CreateDocInput, DocumentRecord, InvoiceFields, invoiceState, invoiceTotal, MoveDocInput, fileState, newId, revisions, todayIn, VIEWABLE, type FileProblem } from "@1neon/domain";
+import { actionOn, CreateDocInput, DocumentRecord, figuresOn, InvoiceFields, invoiceState, invoiceTotal, MoveDocInput, fileState, newId, revisions, todayIn, VIEWABLE, type FileProblem } from "@1neon/domain";
 import { ConflictError } from "../store/types.ts";
 import type { Context } from "hono";
 import { settleFile, unwatchOp, watchOp } from "../files.ts";
@@ -86,7 +86,8 @@ export function docRoutes(app: App, k: Kit) {
     const today = todayIn(t.timeZone);
     const invoices = listed.flatMap(({ p, items }) => items.filter((i) => i.kind === "invoice" && i.status !== "draft").map((i) => {
       const f = InvoiceFields.parse(i.fields);
-      return { id: i.id, projectId: p.id, key: p.key, number: f.number ?? "Invoice", state: invoiceState(i, items, today), cents: invoiceTotal(f), issuedAt: f.issuedAt ?? i.createdAt, dueDate: f.dueDate };
+      const { held, balance } = figuresOn(i, items);
+      return { id: i.id, projectId: p.id, key: p.key, number: f.number ?? "Invoice", state: invoiceState(i, items, today), cents: invoiceTotal(f), held, balance, issuedAt: f.issuedAt ?? i.createdAt, dueDate: f.dueDate };
     })).sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
     const proposals = listed.map(({ p, items }) => {
       return revisions(items).map((r) => ({

@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
+import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -290,5 +290,40 @@ describe("a quick fix's charge cap", () => {
     expect(quickFixCap([decision({ pricing: "estimate", rateCents: 14_000, hoursLow: 1, hoursHigh: 2 })])).toBe(28_000);
     expect(quickFixCap([decision({ cost: "Depends on the router" })])).toBeUndefined();
     expect(quickFixCap([])).toBeUndefined();
+  });
+});
+
+
+describe("an invoice's figures with a dispute", () => {
+  const line = { text: "Work", qty: 1, unitCents: 212_625 };
+  const disputed = (cents: number, resolved = false) => inv("i1", "issued", { type: "final", dueDate: "2026-12-21", lines: [line], dispute: { cents, reason: "hours look high", at: "2026-12-19T15:00:00Z", by: "u1", name: "Felicity", ...(resolved ? { resolved: { by: "u2", name: "Pradeep", at: "2026-12-20T15:00:00Z", note: "Explained on the invoice" } } : {}) } });
+
+  it("holds the disputed part apart: total, held, balance, and only the balance can be overdue", () => {
+    const i = disputed(30_375);
+    expect(figuresOn(i, [i])).toEqual({ total: 212_625, held: 30_375, balance: 182_250 });
+    expect(undisputedOn(i, [i])).toBe(182_250);
+    expect(invoiceState(i, [i], "2026-12-23")).toBe("overdue");
+  });
+
+  it("with a part paid too, takes the held part from what is left, not from the total", () => {
+    const i = disputed(30_375);
+    expect(figuresOn(i, [i, pay("p1", "i1", 100_000)])).toEqual({ total: 212_625, held: 30_375, balance: 82_250 });
+  });
+
+  it("with all of it disputed, nothing is due and nothing is overdue", () => {
+    const i = disputed(212_625);
+    expect(figuresOn(i, [i])).toEqual({ total: 212_625, held: 212_625, balance: 0 });
+    expect(undisputedOn(i, [i])).toBe(0);
+    expect(invoiceState(i, [i], "2026-12-23")).not.toBe("overdue");
+  });
+
+  it("never holds more than is still owed", () => {
+    const i = disputed(212_625);
+    expect(figuresOn(i, [i, pay("p1", "i1", 200_000)])).toEqual({ total: 212_625, held: 12_625, balance: 0 });
+  });
+
+  it("an answered dispute holds nothing, and the balance is the whole amount owed", () => {
+    const i = disputed(30_375, true);
+    expect(figuresOn(i, [i])).toEqual({ total: 212_625, held: 0, balance: 212_625 });
   });
 });

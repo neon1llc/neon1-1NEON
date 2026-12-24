@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
-import { AUTOPAY_EDITION, AUTOPAY_TEXT, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
 import { chargeInvoice, issueInvoice, keep as keepRecord, recordCharge, saveMethod, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { bookSession } from "../lib/credits.ts";
@@ -364,6 +364,25 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     need(c, "write");
     if (who(c).actor.operator || c.get("access") !== "admin") fail(403, "admin_only", "An admin of your organization saves or removes its card or bank account.");
   };
+
+  /** PO number, payables email and tax ID: the organization's admins and neon1 read and change them */
+  const billingOwner = (c: Context<Env>) => {
+    if (!who(c).actor.operator && c.get("access") !== "admin") fail(403, "admin_only", "An admin of your organization sees and changes its billing details.");
+  };
+  app.get("/t/:tid/billing/details", async (c) => {
+    need(c, "read");
+    billingOwner(c);
+    return c.json(await repo.getBillDetails(c.get("tenant").id));
+  });
+  app.put("/t/:tid/billing/details", async (c) => {
+    need(c, "write");
+    billingOwner(c);
+    const t = c.get("tenant");
+    const input = await body(c, BillingDetailsInput);
+    // The log says they changed, never what they hold
+    await repo.table.write([repo.billDetailsOp(t.id, input), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "billing.details", target: t.id, summary: `${who(c).user.name || who(c).user.email} updated the billing details` })]);
+    return c.json(input);
+  });
 
   /** The saved method (what identifies it to a person), the authorization it was saved under, and the invoices waiting to be charged to it */
   app.get("/t/:tid/billing/method", async (c) => {

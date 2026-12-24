@@ -11,6 +11,7 @@ import { MATRIS_SLUG, MATRIS_VERSION, PEOPLE, matrisEmail, seedMatris } from "..
 import { CognitoDirectory } from "../services.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
+import { hold } from "./budget.ts";
 
 
 // The only targets this script writes to
@@ -21,6 +22,9 @@ if (!process.argv.includes("--yes")) {
   console.log(`MATRIS ${MATRIS_VERSION}: this deletes and rebuilds the MATRIS organization in ${TO.table} and s3://${TO.docs}. Nothing else is touched. Add --yes.`);
   process.exit(0);
 }
+
+// A whole-table read, the old rows out and the new ones in: about a cent of the month's replay budget
+const held = hold("replays", 0.01, "reset MATRIS");
 
 // The dev table and file bucket, reached directly
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({ region: "us-east-1" }));
@@ -59,5 +63,6 @@ for (const f of m.files) await s3.send(new PutObjectCommand({ Bucket: TO.docs, K
 const dir = new CognitoDirectory(TO.pool);
 for (const p of PEOPLE.filter((x) => x.status !== "deactivated")) await dir.ensureUser(matrisEmail(OPERATORS[1]!, p.tag));
 
+held.settle();
 console.log(`MATRIS ${MATRIS_VERSION} on dev: ${m.tenant.name} ${m.tenant.clientId} (${m.tenant.id}), ${Object.keys(m.projects).length} projects, ${m.files.length} files`);
 for (const p of PEOPLE) console.log(`  ${p.name.padEnd(20)} ${p.access.padEnd(6)} ${p.status.padEnd(11)} ${matrisEmail(OPERATORS[1]!, p.tag)}`);

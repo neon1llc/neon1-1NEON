@@ -3,13 +3,14 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { disputeOpen, InvoiceFields, PaymentFields, balanceOf, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { InvoiceFields, PaymentFields, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
 import { InvoiceComments } from "../components/InvoiceComments.tsx";
 import { InvoiceDispute } from "../components/Dispute.tsx";
 import { gate } from "../components/Reads.tsx";
+import { useBillDetails } from "../components/BillDetails.tsx";
 import { longDate, Part, Sheet } from "../components/Sheet.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
@@ -31,6 +32,8 @@ const TYPE: Record<string, string> = { deposit: "Deposit", progress: "Progress",
 /** One invoice of one project, by its ID */
 export function InvoicePage() {
   const { org, summary } = useOrg();
+  // Only the organization's admins and neon1 get an answer, so only their copy shows it
+  const taxId = useBillDetails().data?.taxId;
   const { key, iid } = useParams();
   const projects = useProjects(org.id);
   const pid = projects.data?.find((p) => p.key === key)?.id;
@@ -57,7 +60,7 @@ export function InvoicePage() {
   const items = detail.data!.items;
   const state = invoiceState(it, items, todayIn(org.timeZone));
   const total = invoiceTotal(f);
-  const left = balanceOf(it, items);
+  const fig = figuresOn(it, items);
   // Money received reduces the balance; a bank transfer still clearing is shown but not yet counted,
   // and what can be paid now leaves it out, so nobody pays twice
   const on = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id);
@@ -67,8 +70,6 @@ export function InvoicePage() {
   // A disputed part waits for its answer, so Pay asks only for the rest
   const due = undisputedOn(it, items);
   const failed = failedOn(it, items);
-  // A disputed part is its own line, never counted as owed or overdue
-  const disputedHeld = disputeOpen(it) ? Math.min(left, f.dispute!.cents) : 0;
   // Before its day, the client chooses to pay it from here instead of the saved method
   const payAnotherWay = async () => {
     try {
@@ -99,7 +100,7 @@ export function InvoicePage() {
     : f.type === "credit" ? <p className="sh-amount">{money(total)}<small>Credit{reduces ? `, reduces ${String(reduces.fields.number)}` : ""}</small></p>
     : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
-    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{money(disputedHeld > 0 ? due : left)}<small>{disputedHeld > 0 ? `${money(disputedHeld)} disputed, held. ` : ""}{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small></p>;
+    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
   return (
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
@@ -130,7 +131,7 @@ export function InvoicePage() {
         <div className="sh-parties">
           <div>
             <p className="sh-label">Bill to</p>
-            <p>{f.billTo ? <>{f.billTo.name && <>{f.billTo.name}<br /></>}{f.billTo.org}{f.billTo.address && <><br />{f.billTo.address}</>}{f.billTo.email && <><br />{f.billTo.email}</>}</> : org.name}</p>
+            <p>{f.billTo ? <>{f.billTo.name && <>{f.billTo.name}<br /></>}{f.billTo.org}{f.billTo.address && <><br />{f.billTo.address}</>}{f.billTo.email && <><br />{f.billTo.email}</>}{f.billTo.po && <><br />PO number {f.billTo.po}</>}{taxId && <><br />Tax ID {taxId}</>}</> : org.name}</p>
           </div>
           <div>
             <p className="sh-label">From</p>
@@ -147,10 +148,11 @@ export function InvoicePage() {
             {f.taxCents > 0 && <tr><td data-label="Description">Sales tax</td><td className="sh-num" /><td className="sh-num" /><td className="sh-num" data-label="Amount">{money(f.taxCents)}</td></tr>}
           </tbody>
           <tfoot>
-            {(credits.length > 0 || payments.length > 0 || clearing.length > 0 || f.type === "credit" || it.status === "draft") && <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>}
+            {(credits.length > 0 || payments.length > 0 || clearing.length > 0 || fig.held > 0 || f.type === "credit" || it.status === "draft") && <tr className="sh-strong"><th colSpan={3}>Total</th><td className="sh-num">{money(total)}</td></tr>}
             {credits.map((c, i) => <tr key={`c${i}`}><th colSpan={3}>Credit {c.number}</th><td className="sh-num">{money(invoiceTotal(c))}</td></tr>)}
             {payments.map((p, i) => <tr key={`p${i}`}><th colSpan={3}>Paid {longDate(p.receivedAt)}, {METHOD[p.method]}{p.ref ? ` (${p.ref})` : ""}</th><td className="sh-num">-{money(p.amountCents)}</td></tr>)}
-            {f.type !== "credit" && it.status !== "draft" && <tr className="sh-strong"><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td className="sh-num">{money(left)}</td></tr>}
+            {fig.held > 0 && <tr><th colSpan={3}>In dispute, held</th><td className="sh-num">-{money(fig.held)}</td></tr>}
+            {f.type !== "credit" && it.status !== "draft" && <tr className="sh-strong"><th colSpan={3}>{state === "paid" ? "Paid in full" : "Balance due"}</th><td className="sh-num">{money(fig.balance)}</td></tr>}
             {clearing.map((p, i) => <tr key={`w${i}`} className="sh-quiet"><th colSpan={3}>Bank transfer (ACH) started {longDate(p.receivedAt)}, clearing</th><td className="sh-num">{money(p.amountCents)}</td></tr>)}
           </tfoot>
         </table>

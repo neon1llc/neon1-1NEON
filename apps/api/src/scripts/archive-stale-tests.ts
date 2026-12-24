@@ -5,6 +5,7 @@
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
 import { archiveOrg } from "../routes/archive.ts";
+import { hold } from "./budget.ts";
 
 const table = process.env.TABLE_NAME || (console.error("TABLE_NAME is required"), process.exit(1));
 if (!/-dev$/.test(table)) { console.error("dev tables only"); process.exit(1); }
@@ -18,10 +19,12 @@ const cut = new Date(Date.now() - idleMs).toISOString();
 const stale = (await repo.listTenants()).filter((t) => t.test === true && !t.standing && !t.archive && !t.hold && !t.deletingAt && !t.prospect?.deletingAt
   && t.createdAt >= since && t.createdAt < cut);
 console.log(`${stale.length} test organizations made from ${since} to ${cut}`);
+const held = apply && stale.length ? hold("replays", Math.max(0.01, stale.length * 0.002), `archive ${stale.length} stale test organizations`) : undefined;
 let done = 0, failed = 0;
 for (const t of stale) {
   if (!apply) continue;
   try { await archiveOrg({ repo } as never, t, "system", { days }); done++; }
   catch (e) { failed++; console.error(t.id, (e as Error).message.slice(0, 120)); }
 }
+held?.settle();
 console.log(apply ? `archived ${done}, failed ${failed}, restorable for ${days} days` : "dry run: set APPLY=1 to archive them");

@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, balanceOf, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, invoiceTotal, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
@@ -550,7 +550,9 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
       {invoices.map((inv) => {
         const f = InvoiceFields.parse(inv.fields);
         const state = invoiceState(inv, items, today);
-        const left = balanceOf(inv, items);
+        const fig = figuresOn(inv, items);
+        // A disputed part is held, not owed: the invoice says total, held and balance, and only the balance can be overdue
+        const split = fig.held > 0 || (fig.balance > 0 && fig.balance < fig.total);
         // Money received, bank transfers still clearing, and what's left to pay once those are counted
         const on = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === inv.id);
         const paidOn = on.filter(received).map((i) => PaymentFields.parse(i.fields));
@@ -566,12 +568,13 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
               <div className="invoice-head">
                 <Link className="title" to={`/o/${org.slug}/projects/${project.key}/invoices/${inv.id}`} {...NEW_TAB}>{f.number ?? `${TYPE_WORDS[f.type]} draft`}</Link>
                 <span className="tag">{TYPE_WORDS[f.type]}</span>
-                <span className={`tag${state === "overdue" ? " warn" : state === "paid" ? " client" : ""}`}>{STATE_WORDS[state]}</span>{disputeOpen(inv) && <span className="tag warn">{money(f.dispute!.cents)} disputed</span>}
+                <span className={`tag${state === "overdue" ? " warn" : state === "paid" ? " client" : ""}`}>{STATE_WORDS[state]}</span>{disputeOpen(inv) && <span className="tag warn">disputed</span>}
               </div>
               <div className="purchase-meta">
-                <span>{money(invoiceTotal(f))}</span>
-                {f.dueDate && state !== "paid" && state !== "void" && state !== "credit" && <span className="muted">due {dateLabel(f.dueDate)}</span>}
-                {left > 0 && left < invoiceTotal(f) && <span>{money(left)} left</span>}
+                <span>{money(fig.total)}{split ? " total" : ""}</span>
+                {fig.held > 0 && <span>{money(fig.held)} in dispute, held</span>}
+                {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
+                {f.dueDate && state !== "paid" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
                 {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}
                 {clearing.map((x) => <span key={x.id} className="muted">{money(Number(x.fields.amountCents))} bank payment started {dateLabel(String(x.fields.receivedAt))}; it clears in a few business days</span>)}
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
