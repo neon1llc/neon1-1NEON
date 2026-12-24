@@ -135,6 +135,12 @@
 .timer-list { display: grid; gap: 0; margin: 0 0 var(--sp-3); }
 .timer-list > div { display: flex; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-1) 0; border-top: 1px solid var(--soft); }
 .timer-list dd { display: grid; justify-items: end; margin: 0; text-align: end; }
+.timer-list dd a { display: inline-block; white-space: nowrap; }
+/* Touch: each source link reaches 44px without making its row taller */
+@media (pointer: coarse) {
+  .timer-list dd a { position: relative; }
+  .timer-list dd a::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, var(--hit)); height: var(--hit); translate: -50% -50%; }
+}
 .all-settings :is(.card, form) { justify-items: stretch; }
 .all-settings .field { width: 100%; }
 .all-settings .field { display: grid; gap: var(--sp-1); }

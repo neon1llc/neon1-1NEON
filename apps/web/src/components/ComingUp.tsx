@@ -27,6 +27,8 @@ import { Act } from "./Act.tsx";
 // Short names for the kinds that show up here: work, targets, and the organization's own events
 const KIND_WORD: Record<string, string> = { request: "Request", target: "Target", milestone: "Milestone", task: "Task", file_request: "File", change: "Change", check: "Check", handoff: "Handoff", training: "Training", option: "Option",
   leave: "Leave", office: "Office", meeting: "Meeting", care: "Care plan", other: "Event" };
+// The kinds whose mark on the month differs from the plain dot (styles/split/home.css)
+const OWN_MARK = new Set(["milestone", "target", "leave", "office", "meeting", "care", "other"]);
 // The organization's own kinds, in the order the form offers them
 const EVENT_KINDS = [["leave", "Leave or time off"], ["office", "Office closure or event"], ["meeting", "Meeting or call"], ["care", "Care plan date (check-in, retro, re-check)"], ["other", "Something else"]] as const;
 const REPEAT_WORD: Record<string, string> = { none: "Doesn't repeat", weekly: "Every week", monthly: "Every month" };
@@ -118,7 +120,7 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         <div className="cal-title" data-count-host>
           <h2 className="sr-only" aria-live="polite">{monthName(shown)}</h2>
           <select className="cal-jump" value={shown} onChange={(e) => go(e.target.value)} aria-label="Go to a month">
-            {[...new Set([currentMonth, ...jumps])].sort().map((m) => <option key={m} value={m}>{monthName(m)}{m === currentMonth ? " (this month)" : ""}</option>)}
+            {[...new Set([currentMonth, ...jumps])].sort().map((m) => <option key={m} value={m}>{monthName(m)}{m === currentMonth && !thisMonth ? " (this month)" : ""}</option>)}
           </select>
         </div>
         <div className="cal-nav">
@@ -146,10 +148,10 @@ export function ComingUp({ tid, base }: { tid: string; base: string }) {
         })}
       </div>
 
-      {/* What each mark on a day means, for the kinds this month holds; a +N is the days with more than three */}
+      {/* What each mark this month means, one entry per look: every kind of project work shares a dot */}
       {!sparse && data.entries.length > 0 && (
         <p className="cal-key small muted" aria-hidden="true">
-          {[...new Set(data.entries.map((e) => e.kind))].map((k) => <span key={k}><i className={`mark k-${k}`} />{KIND_WORD[k] ?? "Other"}</span>)}
+          {[...new Set(data.entries.map((e) => (OWN_MARK.has(e.kind) ? e.kind : "work")))].map((k) => <span key={k}><i className={`mark k-${k}`} />{KIND_WORD[k] ?? "Work"}</span>)}
         </p>
       )}
 

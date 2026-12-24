@@ -268,5 +268,5 @@
 }
 
 /* The calendar's key: a mark and its word, in a wrapping line under the month */
-.cal-key { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0 0; }
+.cal-key { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); margin: var(--sp-2) 0; }
 .cal-key span { display: inline-flex; align-items: center; gap: var(--sp-1); }

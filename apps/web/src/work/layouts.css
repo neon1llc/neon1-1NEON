@@ -222,7 +222,7 @@ button.wk-cal-n:hover { text-decoration: underline; }
 .wk-tl-mark { position: absolute; top: 0; bottom: 0; z-index: 2; inset-inline-start: calc(var(--tl-title) + var(--tl-day) * var(--at)); border-inline-start: 1px solid var(--accent); pointer-events: none; }
 .wk-tl-mark.is-target { border-inline-start-style: dashed; border-inline-start-color: var(--amber); }
 /* Separate lines leave both labels legible even when the dates coincide */
-.wk-tl-tick > span { display: inline-block; position: sticky; inset-inline-start: var(--tl-title); /* the month's name stays beside the title while its start is scrolled past */ }
+.wk-tl-tick > span { display: inline-block; position: sticky; inset-inline-start: calc(var(--tl-title) + var(--sp-2)); /* the month's name stays beside the title while its start is scrolled past */ }
 .wk-tl-mark-l { position: absolute; bottom: var(--sp-1); inset-inline-start: calc(var(--tl-day) * var(--at)); padding: 0 var(--sp-1); border-inline-start: 1px solid var(--accent); font: var(--fs-xs) var(--mono); color: var(--accent); white-space: nowrap; }
 .wk-tl-mark-l.is-target { bottom: var(--sp-5); border-inline-start-style: dashed; border-inline-start-color: var(--amber); color: var(--amber); }
 .wk-tl-none { display: grid; gap: var(--sp-2); }

@@ -26,10 +26,11 @@ const localToIso = (v: string) => (v ? new Date(v).toISOString() : undefined);
 const inAnHour = () => { const d = new Date(Date.now() + 3_600_000); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16); };
 
 
-// neon1's settings for the whole platform
-// Where each stated timer is published in the portal; the service agreement is in the knowledge center
-const STATED: Record<string, string | undefined> = { "Privacy policy": "/privacy", "1NEON FAQs": "/faqs" };
+// Where each stated timer is published in the portal
+const STATED: Record<string, string> = { "Privacy policy": "/privacy", "1NEON FAQs": "/faqs", "Service agreement": "/agreement" };
 
+
+// neon1's settings for the whole platform
 export function AllSettings() {
   const qc = useQueryClient();
   const toast = useToast();
@@ -110,7 +111,7 @@ export function AllSettings() {
                 <h3 className="eyebrow">{g}</h3>
                 <dl className="timer-list">
                   {p.timers.filter((t) => t.group === g).map((t) => (
-                    <div key={t.id}><dt>{t.label}</dt><dd><span>{t.value}</span>{t.stated && <span className="muted small">{STATED[t.stated] ? <Link to={STATED[t.stated]!}>{t.stated}</Link> : <a className="ext" href="/knowledge/engagement/service-agreement/" target="_blank" rel="noopener">{t.stated}</a>}</span>}</dd></div>
+                    <div key={t.id}><dt>{t.label}</dt><dd><span>{t.value}</span>{t.stated && <span className="muted small">{STATED[t.stated] ? <Link to={STATED[t.stated]!}>{t.stated}</Link> : t.stated}</span>}</dd></div>
                   ))}
                 </dl>
               </div>
