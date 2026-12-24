@@ -4,6 +4,7 @@
 
 import { useEffect } from "react";
 import { useLocation } from "react-router";
+import { decodeHash } from "./hash.ts";
 import { lessMotion } from "./motion.ts";
 
 
@@ -18,7 +19,7 @@ const WAIT_MS = 8_000;
 export function useLandOnHash() {
   const { hash, key, pathname } = useLocation();
   useEffect(() => {
-    const id = decodeURIComponent(hash.slice(1));
+    const id = decodeHash(hash);
     if (!id || OWN.test(id) || pathname === "/me") return;
     let done: Element | undefined;
     let off: number | undefined;
