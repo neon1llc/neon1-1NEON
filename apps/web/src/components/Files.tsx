@@ -74,6 +74,8 @@ export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTa
         });
         job.doc = made.doc;
         upload = made.upload;
+        // Cancel pressed while the record was being made: nothing is sent
+        if (signal?.aborted) { job.error = "cancelled"; continue; }
         // The bytes, bounded by a deadline and the caller's Cancel. A blocked or dropped connection throws
         const stop = new AbortController();
         const timer = setTimeout(() => stop.abort(), transferDeadline(f.size));

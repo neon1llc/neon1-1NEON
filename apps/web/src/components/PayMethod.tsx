@@ -73,6 +73,12 @@ export function PayMethodCard({ lead, id = "pay-method" }: { lead?: string; id?:
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState(false);
   useSavedReturn();
+  // Back from Stripe can restore this page as it was left, mid-request
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+    window.addEventListener("pageshow", back);
+    return () => window.removeEventListener("pageshow", back);
+  }, []);
   const admin = access === "admin" && !me.operator;
   // The card is why Approve is disabled, so a wait or a failure says so instead of leaving the button unexplained
   if (q.isError && !q.data) return <section className="card stack-tight pay-method" id={id}><Problem error={q.error} reads={[q]} compact /></section>;

@@ -629,7 +629,7 @@ const FENWICK: Scenario = {
     compareA: "A segments the network with the switches we have and shows the controls. It meets the move date.",
     compareB: "B adds new cabling, but the installer can't promise a date before the move. We'd start on the old network.",
     compareC: "",
-    basisThink: "A fixed price, so I know the total, and the deposit is half. We buy the firewall ourselves.",
+    basisThink: "A fixed price, so I know the total, and the deposit is 30% of it. We buy the firewall ourselves.",
     agreementThink: "Purchases at cost, fixed prices stay fixed, invoices due in 15 days. Fair.",
     approveThink: "A. It meets the move date, and Pradeep recommends it.",
     conditionThink: "Nothing in the old office changes before the move.",
