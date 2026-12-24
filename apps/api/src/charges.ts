@@ -151,11 +151,12 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
   // One transaction holds the invoice (and the invoice a credit is on) and its first 89 hours; the rest follow in writes of up to 90
-  try {
-    await repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
+  const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
       // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
       ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${on ? ` against ${String(on.fields.number)}` : ""}`
       : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
+  try {
+    await (on ? withPagesClosed(k, on, items, save) : save());
   } catch (e) {
     const again = (opts.again ?? 0) + 1;
     const lost = e instanceof StoreBusyError || (e instanceof ConflictError && (await repo.invoiceNumberTaken(next, issued.number!)));
@@ -263,6 +264,38 @@ export async function nothingLost(k: K, invoice: Item, today: string, paying = f
 
 
 /**
+ * Close every payment page the client still has open for an invoice. True when one was already paid on and that payment
+ * isn't recorded here yet: Stripe has the money, and its event is on the way
+ */
+async function closePages(k: K, invoiceId: string, items: Item[]) {
+  const pay = k.d.payments!;
+  let paid = false;
+  for (const page of await pay.pages(invoiceId)) {
+    const known = items.some((i) => i.kind === "payment" && (i.fields.stripe as { session?: string } | undefined)?.session === page.id);
+    if (!known && (page.status === "complete" || !(await pay.closePage(page.id)))) paid = true;
+  }
+  return paid;
+}
+
+/**
+ * Save something that changes what an invoice asks for (a void, a payment recorded by hand, a credit) with no payment page
+ * left open for the old amount. Pages are closed before, so one just paid on stops the change, and once more after, for a
+ * page opened in between. Stripe out of reach doesn't hold up neon1's own records: a payment that still comes is recorded
+ */
+export async function withPagesClosed<T>(k: K, invoice: Item, items: Item[], save: () => Promise<T>): Promise<T> {
+  if (!k.d.payments) return save();
+  const close = () => closePages(k, invoice.id, items).catch((e) => {
+    console.error(JSON.stringify({ level: "error", message: "couldn't close the invoice's payment page", invoice: invoice.id, error: String(e).slice(0, 200) }));
+    return false;
+  });
+  if (await close()) fail(409, "payment_found", `The client has just paid on ${String(invoice.fields.number)}, and the payment isn't recorded yet. Check the invoice again in a few minutes.`);
+  const saved = await save();
+  await close();
+  return saved;
+}
+
+
+/**
  * Charge one invoice's undisputed balance to the organization's saved method, if its automatic charge
  * is due. The invoice is marked "charging" first, under its version, so two passes never ask Stripe
  * twice; the try's own idempotency key covers a pass that dies mid-way. Returns what happened
@@ -325,12 +358,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   // A payment page the client still has open is closed first, so it can't be paid as well. One already paid on, that Stripe
   // hasn't reported yet, is the payment: this waits for it
   try {
-    let paying = false;
-    for (const page of await pay.pages(invoice.id)) {
-      const known = items.some((i) => i.kind === "payment" && (i.fields.stripe as { session?: string } | undefined)?.session === page.id);
-      if (!known && (page.status === "complete" || !(await pay.closePage(page.id)))) paying = true;
-    }
-    if (paying) {
+    if (await closePages(k, invoice.id, items)) {
       await after({ status: "scheduled", tries: tries - 1, since: undefined, asked: undefined });
       return "waiting";
     }

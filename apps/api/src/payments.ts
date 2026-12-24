@@ -186,7 +186,7 @@ export function readEvent(body: string): PaymentEvent {
 }
 
 
-// How long a read of Stripe's records may take
+// How long a read of Stripe's records, or closing a payment page, may take
 const READ_MS = 4_000;
 
 /** Stripe, through its REST API. Bank (ACH) is offered first: it costs 0.8%, capped at $5 */
@@ -275,7 +275,7 @@ export class StripePayments implements Payments {
       method,
       headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(key ? { "idempotency-key": key } : {}) },
       body: form,
-      signal: method === "GET" ? AbortSignal.timeout(READ_MS) : undefined,
+      signal: method === "GET" || path.endsWith("/expire") ? AbortSignal.timeout(READ_MS) : undefined,
     });
     const j = (await res.json()) as T & { error?: { code?: string; decline_code?: string; message?: string; payment_intent?: { id?: string } } };
     if (!res.ok) throw Object.assign(new Error(`stripe ${path.split("?")[0]} failed: ${res.status} ${j.error?.message ?? ""}`), { status: res.status, code: j.error?.decline_code ?? j.error?.code, intent: j.error?.payment_intent?.id });

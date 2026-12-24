@@ -16,7 +16,7 @@ import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/ht
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, recordCharge, saveMethod, settling, writePayment as write } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, recordCharge, saveMethod, settling, withPagesClosed, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { bookSession } from "../lib/credits.ts";
 
@@ -308,7 +308,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     });
     // Voiding a credit moves its invoice on, and one it had settled is open again when it leaves money owing
     const uncredited: Item | undefined = on && { ...on, ...(on.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0 ? { status: "issued", completedAt: undefined } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
+    const save = () => repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
+    await (on ? save() : withPagesClosed(k, it, items, save));
     for (let at = 89; at < freed.length; at += 90) await repo.table.write(freed.slice(at, at + 90));
     await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
     return c.json(next);
@@ -333,7 +334,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Each hand payment's ID follows from how many the invoice already has, so two sent at the same
     // moment (two tabs, a double click) collide: one is recorded and the other is told
     const nth = all.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id).length;
-    const r = await pay.writePayment(p, it, { id: `i_h${replayKey(`${it.id}|${nth}`)}`, amountCents: input.amountCents, method: input.method, ref: input.ref, receivedAt: input.receivedAt, by: actorId(c) });
+    const r = await withPagesClosed(k, it, all, () => pay.writePayment(p, it, { id: `i_h${replayKey(`${it.id}|${nth}`)}`, amountCents: input.amountCents, method: input.method, ref: input.ref, receivedAt: input.receivedAt, by: actorId(c) }));
     return c.json(r, 201);
   });
 
