@@ -324,7 +324,7 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { onl
   const ts = at.toISOString();
   let lifted = 0;
   const audit = (tid: string, action: string, target: string, summary: string) => repo.auditOp({ tenantId: tid, actorId: "system", action, target, summary } satisfies Omit<AuditEvent, "id" | "at">);
-  for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+  for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     const offDue = Boolean(t.off?.until && t.off.until <= ts);

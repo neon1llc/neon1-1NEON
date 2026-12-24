@@ -106,6 +106,7 @@ describe("passes on one organization's clock", () => {
     const repo = {
       table: { write: async (ops: unknown[]) => { writes.push(...ops); }, get: async () => undefined },
       listTenants: async () => { throw new Error("read every organization"); },
+      eachTenant: async function* (only: unknown) { yield only; },
       listMembers: async () => [],
       tenantOp: (next: unknown) => ({ put: next }),
       auditOp: (e: { action: string }) => ({ audit: e.action }),

@@ -279,7 +279,8 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
   }
   let noticed = 0, suspended = 0;
   const ts = at.toISOString();
-  for (let t of opts.only ? [opts.only].filter((x) => dormantCovered({ ...x, test: false })) : (await repo.listTenants()).filter(dormantCovered)) {
+  for await (let t of repo.eachTenant(opts.only)) {
+    if (!dormantCovered(opts.only ? { ...t, test: false } : t)) continue;
     // dev's made-up sample organizations have nobody who can sign in there, so only organizations with a
     // reachable person (dev-guard.ts) are on the clock in dev
     if (isDev(cfg) && !(await repo.listMembers(t.id)).some((m) => !cfg.operatorEmails.includes(m.email.toLowerCase()) && neon1Only(cfg, m.email))) continue;

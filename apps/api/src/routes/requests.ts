@@ -127,6 +127,8 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
     await repo.table.write([done]).catch(ignoreConflict);
     return "skipped";
   }
+  // The pass's list may be a moment old: a save since then has its own half hour to wait out
+  if (row.dueAt && Date.parse(row.dueAt) > at.getTime()) return "skipped";
   const history = { ...(row.history ?? {}) };
   const { list } = await projectsOf(repo, t, history);
   const chosen = (row.projects ?? []).map((key) => list.find((p) => p.key === key && !p.decided)).filter((p): p is RequestProject => Boolean(p));

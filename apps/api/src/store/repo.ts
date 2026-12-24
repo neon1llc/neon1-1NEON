@@ -202,6 +202,16 @@ export class Repo {
     return (await this.table.queryIndex("GSI2", "KIND#TENANT")).map((r) => entity<Tenant>(r)!);
   }
 
+  /** Organizations for a timed pass, each read again just before its turn: the index can lag, and a pass
+   * emails, charges, and suspends on what it reads */
+  async *eachTenant(only?: Tenant): AsyncGenerator<Tenant, void> {
+    if (only) return yield only;
+    for (const listed of await this.listTenants()) {
+      const t = await this.getTenant(listed.id);
+      if (t) yield t;
+    }
+  }
+
   // Client IDs (N1-0001) come from an atomic counter
   async nextClientNumber() {
     return this.table.increment(keys.clientCounter.PK, keys.clientCounter.SK);

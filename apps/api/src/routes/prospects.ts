@@ -450,7 +450,8 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
   }
   let nudged = 0, warned = 0, deleting = 0, failed = 0;
   const ts = at.toISOString();
-  for (let t of opts.only ? [opts.only].filter(isProspect) : (await repo.listTenants()).filter((x) => isProspect(x) && !x.test)) {
+  for await (let t of repo.eachTenant(opts.only)) {
+    if (!isProspect(t) || (t.test && !opts.only)) continue;
     const last = await lastActive(k, t);
     const p = t.prospect!;
     // A real change since the last email: the clock and the emails start again

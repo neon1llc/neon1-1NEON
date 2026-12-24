@@ -100,7 +100,7 @@ export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
       }
     }
   };
-  for (const t of opts.only ? [opts.only] : await repo.listTenants()) {
+  for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
     // One organization's failure never holds up the others

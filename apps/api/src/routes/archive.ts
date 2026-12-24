@@ -7,6 +7,7 @@
 //
 // Rows kept by an archive live outside the organization's partitions, so a purge of the organization never
 // reaches them by accident: ARCHIVE / <tid>#<stamp> is the summary, ARCHIVE#<tid>#<stamp> holds the rows.
+// ARCHIVE#CLAIM / <tid>#<stamp> says whether a restore or a purge has it, so the two never overlap
 
 
 import { ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant } from "@1neon/domain";
@@ -15,7 +16,7 @@ import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
-import type { Row, WriteOp } from "../store/types.ts";
+import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import { copyRecords, startPurge } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 
@@ -23,6 +24,7 @@ import { writeQuietly } from "../lib/transactions.ts";
 // Archive records share one partition; each archive's copied rows get their own
 const ARCHIVE_PK = "ARCHIVE";
 const rowsPk = (tid: string, stamp: string) => `ARCHIVE#${tid}#${stamp}`;
+const CLAIM_PK = "ARCHIVE#CLAIM";
 /** The settings a reset clears unless they're kept: the organization's workflows and what hangs off them */
 const SETTINGS = ["stages", "workflows", "scheme", "blueprints"] as const;
 type ArchiveKit = Pick<Kit, "repo" | "d" | "cfg">;
@@ -56,6 +58,18 @@ interface ArchiveRow {
 async function writeAll(k: ArchiveKit, ops: WriteOp[], quiet = false) {
   for (let i = 0; i < ops.length; i += 25) await (quiet ? writeQuietly(k.repo.table, ops.slice(i, i + 25)) : k.repo.table.write(ops.slice(i, i + 25)));
 }
+
+// Take an archive for a restore or a purge: the first keeps it, and can come back to finish what it began
+async function claim(k: ArchiveKit, sk: string, by: "restore" | "purge") {
+  try {
+    await k.repo.table.write([{ put: { PK: CLAIM_PK, SK: sk, by }, guard: { create: true } }]);
+    return true;
+  } catch (e) {
+    if (!(e instanceof ConflictError)) throw e;
+    return (await k.repo.table.get(CLAIM_PK, sk))?.by === by;
+  }
+}
+const unclaim = (sk: string): WriteOp => ({ delete: { PK: CLAIM_PK, SK: sk } });
 
 // What the archive list shows of a row: counts instead of the rows and files
 const summary = (a: ArchiveRow, held: boolean): ArchiveSummary => ({
@@ -164,8 +178,16 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
  * taken their place since (counters take the larger count), and its settings return if the reset cleared them */
 export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, by: string, at = new Date()) {
   const { repo } = k;
-  const a = (await repo.table.get(ARCHIVE_PK, `${tid}#${stamp}`)) as ArchiveRow | undefined;
-  if (!a) fail(404, "not_found", "That archive doesn't exist, or was purged.");
+  const sk = `${tid}#${stamp}`;
+  const gone = "That archive doesn't exist, or was purged.";
+  if (!(await repo.table.get(ARCHIVE_PK, sk))) fail(404, "not_found", gone);
+  if (!(await claim(k, sk, "restore"))) fail(409, "purging", "That archive is being purged and can't be restored.");
+  // Read again under the claim: a purge may have finished in between
+  const a = (await repo.table.get(ARCHIVE_PK, sk)) as ArchiveRow | undefined;
+  if (!a) {
+    await repo.table.write([unclaim(sk)]);
+    fail(404, "not_found", gone);
+  }
   const t = await repo.getTenant(tid);
   if (!t) fail(404, "not_found", "That organization was deleted.");
   if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is already being deleted.`);
@@ -175,6 +197,7 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     await repo.table.write([
       repo.tenantOp(next, { version: t.version }),
       { delete: { PK: ARCHIVE_PK, SK: a.SK } },
+      unclaim(a.SK),
       { put: { PK: `T#${tid}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
       repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name} was restored from the archive` }, ts),
     ]);
@@ -203,6 +226,7 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
   await repo.table.write([
     repo.tenantOp({ ...fresh, ...settings, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version }),
     { delete: { PK: ARCHIVE_PK, SK: a.SK } },
+    unclaim(a.SK),
     repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name}'s reset was undone: ${restored} records back${skipped ? `, ${skipped} left as they are now` : ""}` }, ts),
   ]);
   return { restored, skipped };
@@ -218,29 +242,47 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
   // every organization's archives on each day it crosses
   for (const row of await k.repo.table.query(ARCHIVE_PK, opts.only ? `${opts.only}#` : undefined, { eventual: true })) {
     if (opts.deadline && Date.now() > opts.deadline) break;
-    const a = row as unknown as ArchiveRow;
-    if (a.purgeOn > at.toISOString() || (opts.only && a.tenantId !== opts.only)) continue;
+    const listed = row as unknown as ArchiveRow;
+    if (listed.purgeOn > at.toISOString() || (opts.only && listed.tenantId !== opts.only)) continue;
     try {
+      const kept = await k.repo.getTenant(listed.tenantId);
+      if (kept?.hold || kept?.standing) { held++; continue; }
+      // The list may be a moment old: claim the archive, then read it and its organization as they are now.
+      // A restore under way, or one cut short, keeps it
+      if (!(await claim(k, listed.SK, "purge"))) continue;
+      const a = (await k.repo.table.get(ARCHIVE_PK, listed.SK)) as ArchiveRow | undefined;
+      if (!a) {
+        await k.repo.table.write([unclaim(listed.SK)]);
+        continue;
+      }
       const t = await k.repo.getTenant(a.tenantId);
-      if (t?.hold || t?.standing) { held++; continue; }
+      if (t?.hold || t?.standing) {
+        await k.repo.table.write([unclaim(a.SK)]);
+        held++;
+        continue;
+      }
       if (a.kind === "delete") {
         // Restored since, or already gone: the archive row is all that's left
-        if (t?.archive?.stamp === a.stamp) await startPurge(k, a.tenantId, { at, request: { note: a.request ?? "test organization", by: a.by } });
-        await k.repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: a.SK } }]);
+        // It marks the organization in one write, so a failure has removed nothing and leaves it restorable
+        if (t?.archive?.stamp === a.stamp) await startPurge(k, a.tenantId, { at, request: { note: a.request ?? "test organization", by: a.by } }).catch(async (e) => {
+          await k.repo.table.write([unclaim(a.SK)]);
+          throw e;
+        });
+        await k.repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: a.SK } }, unclaim(a.SK)]);
       } else {
-        // A cleared file whose record was put back by hand since is still in use, so it stays
         for (const key of a.files) await k.d.storage.remove(key);
         const copies = await k.repo.table.query(rowsPk(a.tenantId, a.stamp));
         await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
         await k.repo.table.write([
           { delete: { PK: ARCHIVE_PK, SK: a.SK } },
+          unclaim(a.SK),
           { put: { PK: "DELETED", SK: `${a.tenantId}#reset#${a.stamp}`, at: at.toISOString(), rows: a.rows, files: a.files.length, reason: "reset", ...(a.request ? { request: { note: a.request, by: a.by } } : {}) }, guard: { always: true } },
         ]);
       }
       purged++;
     } catch (e) {
       failed++;
-      console.error(JSON.stringify({ level: "error", message: "archive purge failed", tenant: a.tenantId, error: (e as Error).message.slice(0, 200) }));
+      console.error(JSON.stringify({ level: "error", message: "archive purge failed", tenant: listed.tenantId, error: (e as Error).message.slice(0, 200) }));
     }
   }
   return { purged, held, failed };
