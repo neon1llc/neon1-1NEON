@@ -58,19 +58,3 @@ if (/^\/1NEON(\/|$)/.test(location.pathname) && !/^\/1NEON\/(demo|live)(\/|$)/.t
     window.__n1me.catch(() => undefined);
   } catch { /* no fetch: the app asks for itself */ }
 }
-
-
-// Last seen signed in, on Home: fetch Home's page code now too, so it arrives beside the bundle, not after
-// the session check and the route. The build lists the files in the page's home-chunks tag
-try {
-  const home = /^\/1NEON\/(o\/[^/]+\/workspace)?\/?$/.test(location.pathname);
-  const list = document.querySelector('meta[name="home-chunks"]');
-  if (home && list && localStorage.getItem("1neon.last") === "in") {
-    for (const href of list.content.split(",")) {
-      const link = document.createElement("link");
-      link.rel = "modulepreload";
-      link.href = href;
-      document.head.appendChild(link);
-    }
-  }
-} catch { /* the page code loads when the route needs it */ }

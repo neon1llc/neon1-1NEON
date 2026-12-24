@@ -17,8 +17,9 @@ const PLAIN = /packages\/domain\/src\/(plain|suspend-text|defaults|prospect|timi
 const schemas = (id: string) => (SCHEMAS.test(id) ? "schemas" : PLAIN.test(id) ? "plain" : undefined);
 
 
-// Home's page code (the Workspace page and what it imports) is named in a meta tag, so public/arrive.js can fetch it
-// beside the bundle for someone last seen signed in, instead of after the session check and the route
+// Home's page code (the Workspace page and what it imports) is named in a meta tag, so the build budget can count it
+// in what a visit to Home downloads (scripts/web-build-budget.mjs). Nothing preloads it: on a slow phone that
+// took bandwidth from the bundle and Home painted later
 const homeChunks = (): Plugin => ({
   name: "home-chunks",
   transformIndexHtml: {

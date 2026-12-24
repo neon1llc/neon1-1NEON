@@ -14,6 +14,7 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- Home opens sooner on a phone when you return to it.
 - Neo says where to look for invoices, files, comments, chat, and proposals, which it doesn't read, instead of saying there are none.
 - Home prints every card in full, without the menu, and a page printed from a dark theme no longer comes out with pale text.
 - Answering a disputed invoice with a credit saves the credit and the answer together. If the save fails, neither is kept, so trying again can't credit the invoice twice.

@@ -62,7 +62,7 @@ if (!entry) errors.push("no entry script found in index.html");
 else if (entrySize > entryCap) errors.push(`entry: ${entrySize} bytes exceeds ${entryCap} (${config.allowancePercent}% over ${config.entryBytes})`);
 
 // What a visit downloads before Home shows, gzipped: the entry, the scripts and styles named in index.html,
-// and Home's page code (the home-chunks tag read by public/arrive.js). Counted apart from the per-group caps above
+// and Home's page code (listed in the home-chunks tag, vite.config.ts). Counted apart from the per-group caps above
 // so a script moving into the entry's imports, or a new preload, still shows as growth
 const html = await readFile(join(OUT, "..", "index.html"), "utf8");
 const first = new Set();
