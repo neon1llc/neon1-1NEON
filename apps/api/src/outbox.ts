@@ -502,7 +502,7 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
   const [author, tenant] = await Promise.all([repo.getUser(last.authorId), repo.getTenant(p.tenantId)]);
   // A test run's alert is only logged, marked test (lib/alert.ts)
   const test = testRun(cfg, tenant, author?.email);
-  const mail = chatAlertMail({ name: last.authorName, email: author?.email ?? "", org: thread.orgName, free: thread.free, body: last.body, private: Boolean(last.privateWith), replyable: Boolean(d.notifier), unread: thread.ownerUnread, url, at: new Date(last.at) });
+  const mail = chatAlertMail({ name: last.authorName, email: author?.email ?? "", org: thread.orgName, free: thread.free, body: last.body, private: Boolean(last.privateWith), replyable: Boolean(d.notifier) && !last.privateWith, unread: thread.ownerUnread, url, at: new Date(last.at) });
   // Through the alert service one call carries the email and the push, and the email gets a signed Reply-To so a reply
   // from the inbox lands in this chat. The push names who wrote, never what
   if (d.notifier) {
@@ -510,7 +510,7 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
     return [{
       key: "owner",
       channel: "email",
-      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: test, severity: "important", title: `Chat: ${thread.orgName}`, text: `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, replyThread: { kind: "chat", ref: p.tenantId } } }, signal),
+      send: (signal) => alertNeon1({ mailer: d.mailer, pusher: d.pusher, notifier }, { testRun: test, severity: "important", title: `Chat: ${thread.orgName}`, text: `${last.authorName}${thread.free ? " (free account)" : ""} wrote in 1NEON.`, source: "chat", url, quiet: !replyOpen(), to: cfg.operatorEmails, mail: { subject: mail.subject, text: mail.text, html: mail.html, as: mail.as, ...(last.privateWith ? {} : { replyThread: { kind: "chat" as const, ref: p.tenantId } }) } }, signal),
     }];
   }
   // With no alert service a test run has nowhere to be logged

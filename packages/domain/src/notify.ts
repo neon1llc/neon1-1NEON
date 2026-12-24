@@ -73,7 +73,11 @@ export const actorHears = (action: string, ownOrg: boolean) => RECEIPTS.has(acti
 /** Actions only neon1 hears about: its own working drafts (written, discussed, or dropped; only an unissued
  * invoice can be deleted), which a client sees once issued, and its
  * handling of prospects (sign-up, keeping, suspending), apart from a promotion to client */
-export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.kept" || action === "org.unkept";
+export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.tagged" || action === "org.held" || action === "org.unheld" || action === "org.kept" || action === "org.unkept";
+
+/** The organization as its own people get it: without neon1's tags and the reason for a legal hold */
+export const clientOrg = <T extends { tags?: unknown; hold?: unknown }>(t: T, operator: boolean): T => (operator ? t : { ...t, tags: undefined, hold: undefined });
+
 
 /** What someone still hears while they, or their organization, are turned off: agreements, invoices, and payments,
  * the organization's access, and `own` account, never activity they can't open */

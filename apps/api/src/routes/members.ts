@@ -3,7 +3,7 @@
 
 
 import { emailProblem } from "../lib/vet.ts";
-import { InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User } from "@1neon/domain";
+import { clientOrg, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
@@ -232,7 +232,7 @@ export function memberRoutes(app: App, k: Kit) {
       const open = (await repo.listProjects(t.id)).filter((p) => !p.deletedAt && !p.archived && !isClosed(stagesFor(t, p), p.stageId));
       if (open.length) fail(409, "work_open", `neon1 keeps access while work is under way. Close or archive ${open.length === 1 ? `${open[0]!.key} first` : `these ${open.length} projects first: ${open.map((p) => p.key).join(", ")}`}.`);
     }
-    if (Boolean(t.neon1Out) === out) return c.json(t);
+    if (Boolean(t.neon1Out) === out) return c.json(clientOrg(t, actor.operator));
     const ts = now();
     const next: Tenant = { ...t, neon1Out: out ? { at: ts, by: user.id, name: user.name || user.email } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: user.id };
     // neon1's own memberships follow, so People shows it as it stands
@@ -249,7 +249,7 @@ export function memberRoutes(app: App, k: Kit) {
       if (e instanceof ConflictError) fail(409, "conflict", "Someone changed this organization at the same time. Reload and try again.");
       throw e;
     }
-    return c.json(next);
+    return c.json(clientOrg(next, actor.operator));
   };
   app.post("/t/:tid/neon1/remove", (c) => neon1Access(c, true));
   app.post("/t/:tid/neon1/restore", (c) => neon1Access(c, false));

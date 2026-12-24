@@ -5,7 +5,7 @@
 
 
 import { testRun } from "../dev-guard.ts";
-import { balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
+import { NEVER_QUIET, balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -159,7 +159,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     const t = await org(c);
     if (isProspect(t)) fail(409, "already", `${t.name} is already a potential.`);
     const at = now();
-    const next: Tenant = { ...t, prospect: { since: at, terms: "client", fromClient: t.clientId }, keptAt: undefined, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
+    const next: Tenant = { ...t, prospect: { since: at, terms: "client", fromClient: t.clientId, keptUntil: NEVER_QUIET }, keptAt: undefined, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     return c.json(await save(c, t, next, "prospect.downgraded", `${t.name} became a potential (${t.clientId})`, [freshClock(t.id, at)]));
   });
 

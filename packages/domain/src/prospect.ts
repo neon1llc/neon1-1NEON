@@ -98,6 +98,10 @@ export function prospectClock(lastActive: string, keptUntil?: string): string {
 }
 
 
+/** A keep date so far off that no quiet clock reaches it, v0.29.1's included: it knows neither a downgraded client nor a legal hold */
+export const NEVER_QUIET = "9999-01-01T00:00:00.000Z";
+
+
 /** The day a quiet free account is deleted if nothing changes: PROSPECT_GRACE_DAYS after the final
  * notice once it's gone out, else PROSPECT_FINAL_DAYS + PROSPECT_GRACE_DAYS (30) after the clock's
  * start (prospectClock) */
