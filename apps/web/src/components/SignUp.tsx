@@ -11,6 +11,7 @@ import { api, HttpError, Unconfirmed } from "../lib/api.ts";
 import { elapsedSince, needsOrg, orgRequired, signUpBody, signUpGaps, signUpProblems, signUpReady, type SignUpInfo } from "../lib/signup.ts";
 import { loadTurnstile, widgetOptions } from "../lib/turnstile.ts";
 import { OutLink } from "./OutLink.tsx";
+import { Refused } from "./Refused.tsx";
 import type { Step } from "./Shell.tsx";
 import "../styles/split/public-work.css";
 import "../styles/split/public.css";
@@ -48,6 +49,8 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  // Why this address can't sign up, with the way to ask for another look
+  const [refused, setRefused] = useState("");
   // Turnstile's token, and whether a send is waiting for it
   const [token, setToken] = useState("");
   const [waiting, setWaiting] = useState(false);
@@ -110,6 +113,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
   const send = async (check: string) => {
     setBusy(true);
     setError("");
+    setRefused("");
     try {
       const r = await api<Step>("/auth/signup", { method: "POST", body: signUpBody(fields, { check, website, elapsed: elapsedSince(shownAt.current), remember }) });
       // A local build sends no email, so there's no code to wait for
@@ -124,7 +128,8 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
         // Keyboard and screen reader users land on the first field that needs a look
         const first = ["email", "name", "kind", "kindOther", "org", "link", "place", "found", "foundOther"].find((f) => byField[f]);
         if (first) document.getElementById(`su-${first === "place" ? "city" : first}`)?.focus();
-      } else
+      } else if (e instanceof HttpError && e.body.error === "email_refused") setRefused(e.body.message);
+      else
       // The API's own words (a limit reached, a failed check, sign-up paused), or a note that it may have gone through
       setError(e instanceof HttpError ? e.body.message : e instanceof Unconfirmed ? "Couldn't confirm whether this finished. If a code arrives by email, go back and use it, or try again." : "Couldn't reach 1NEON. Check your connection and try again.");
       // A token works once: a new one for the next try
@@ -169,6 +174,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
   return (
     <form className="stack signup-form" name="signup" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {error && <p className="notice full su-error" role="alert">{error}</p>}
+      {refused && <Refused message={refused} email={email.trim()} name={name} check={token} spent={() => { setToken(""); if (widget.current) window.turnstile?.reset(widget.current); }} />}
       {/* Two columns on a wide screen (styles: "Sign-up, wide"): what's needed, marked with a green
           asterisk, on the left; what's optional on the right, past a faint line. One column on a phone */}
       <div className="su-col su-need">

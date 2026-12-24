@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { PROSPECT_LIMITS, type User } from "@1neon/domain";
 import { createApp } from "./app.ts";
+import { signupGuard } from "./lib/guard.ts";
 import { claimSignup, SIGNUP_LIMITS, SIGNUP_PK, sweepSignups } from "./routes/signup.ts";
 import { WRITE_LIMITS } from "./lib/guards.ts";
 import { sweepRequests } from "./routes/requests.ts";
@@ -893,5 +894,33 @@ describe("names at sign-up", () => {
       expect(r.status).toBe(400);
       expect(((await r.json()) as { current: { fields: Record<string, string> } }).current.fields[field]).toBeTruthy();
     }
+  });
+});
+
+
+describe("refused addresses", () => {
+  const withGuard = async () => {
+    const guard = signupGuard();
+    await guard.block(form.email, "owner");
+    app = createApp({ cfg, repo, directory, mailer, storage, guard });
+    return guard;
+  };
+
+  it("says why, and keeps nothing", async () => {
+    await withGuard();
+    const r = await signup(form);
+    expect(r.status).toBe(403);
+    expect(await r.json()).toMatchObject({ error: "email_refused", message: "This email address has been blocked." });
+    expect((await (await signup({ ...form, email: "x@mailinator.com" })).json() as { message: string }).message).toContain("temporary");
+    expect(await repo.table.get(SIGNUP_PK, form.email)).toBeUndefined();
+    expect(directory.users.size).toBe(0);
+  });
+
+  it("keeps a review request for a refused address only", async () => {
+    const guard = await withGuard();
+    const appeal = (email: string) => app.request("/1NEON/api/auth/appeal", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify({ name: "Dana Kim", email, note: "It's mine" }) });
+    expect((await appeal("fine@example.com")).status).toBe(200);
+    expect((await appeal(form.email)).status).toBe(200);
+    expect((await guard.overview()).appeals).toMatchObject([{ email: form.email, kind: "blocked", product: "1NEON" }]);
   });
 });

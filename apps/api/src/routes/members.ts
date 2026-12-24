@@ -2,6 +2,7 @@
 // through the outbox with the membership), resends, and access changes.
 
 
+import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { emailProblem } from "../lib/vet.ts";
 import { clientOrg, InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
@@ -86,6 +87,8 @@ export function memberRoutes(app: App, k: Kit) {
     // so no invite goes to a mailbox that can't get it; nobody is invited until all pass
     const problems = await Promise.all(people.map(async (p) => {
       if (await repo.userIdForEmail(p.email)) return undefined;
+      const refused = await d.guard?.check(p.email);
+      if (refused) return `${p.email}: ${MESSAGES[refused]} If this is wrong, email ${SECURITY_EMAIL}.`;
       const x = await emailProblem(d.vetting, p.email);
       return x ? `${p.email}: ${x}` : undefined;
     }));

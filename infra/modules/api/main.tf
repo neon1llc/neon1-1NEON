@@ -51,6 +51,17 @@ variable "texts_live" {
 }
 # The shared AI credit ledger (neon1-credits-<stage>, one table across Bright, 1NEON and admin). Empty keeps Trin on its
 # own monthly ceilings above; set, they draw on each account's free allowance and paid credit instead
+variable "guard_table_name" {
+  description = "The shared table of who may not sign up; empty leaves the bundled list only"
+  type        = string
+  default     = ""
+}
+
+variable "guard_table_arn" {
+  type    = string
+  default = ""
+}
+
 variable "credits_table_arn" {
   type    = string
   default = ""
@@ -302,6 +313,15 @@ data "aws_iam_policy_document" "api" {
       values   = ["*@notify.neon1.tech"]
     }
   }
+  # Who may not sign up, shared with Bright and admin: read at sign-up, review requests written
+  dynamic "statement" {
+    for_each = var.guard_table_arn == "" ? [] : [var.guard_table_arn]
+    content {
+      sid       = "SignupGuard"
+      actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:Query"]
+      resources = [statement.value]
+    }
+  }
   # The AI credit ledger: reads, and appends of entries (never deletes). Its table is shared with Bright and admin
   dynamic "statement" {
     for_each = var.credits_table_arn == "" ? [] : [var.credits_table_arn]
@@ -468,6 +488,7 @@ resource "aws_lambda_function" "api" {
       TRIN_MODEL                          = var.trin_model
       TRIN_EMBED                          = var.trin_embed
       TRIN_MONTHLY_USD                    = tostring(var.trin_monthly_usd)
+      SIGNUP_GUARD_TABLE                  = var.guard_table_name
       CREDITS_TABLE                       = var.credits_table_name
       AI_FREE_MONTHLY_MICRO               = tostring(var.ai_free_monthly_micro)
       AI_FREE_POOL_MICRO                  = tostring(var.ai_free_pool_micro)

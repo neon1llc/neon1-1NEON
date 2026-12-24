@@ -12,6 +12,7 @@ import type { AiCredits } from "./credits.ts";
 import type { TrinModel } from "../trin/trin.ts";
 import type { WriteOp } from "../store/types.ts";
 import type { Vetting } from "../vetting/types.ts";
+import type { Guard } from "@neon1llc/signup-guard";
 import type { Replies } from "./reply.ts";
 import type { Payments, Records } from "../payments.ts";
 import { actorId, check, fail, who, type Env } from "./http.ts";
@@ -51,6 +52,8 @@ export interface Deps {
   // Optional: the form checks that look outside (a mail domain, a website, a place). Without it, only the
   // checks that need nothing from outside run: the browser demo, local runs, and most tests
   vetting?: Vetting;
+  // Who may not sign up or be invited (lib/guard.ts)
+  guard?: Guard;
 }
 
 

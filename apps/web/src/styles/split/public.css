@@ -131,3 +131,8 @@
 .ready-path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-2); }
 .ready-path .ready-pct { margin: 0; }
 .outline-example { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-3); }
+
+/* Why an address was refused, and the request for another look */
+.notice.refused { display: block; }
+.refused p { margin: 0 0 var(--sp-1); }
+.refused .stack { margin-top: var(--sp-2); }

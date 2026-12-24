@@ -5,6 +5,7 @@
 
 import { resolve4, resolve6, resolveMx } from "node:dns/promises";
 import { gunzipSync } from "node:zlib";
+import type { Guard } from "@neon1llc/signup-guard";
 import type { Vetting } from "./types.ts";
 
 
@@ -34,8 +35,8 @@ export function placeKey(name: string): string {
 
 // Sign-up vetting: mail domain DNS, then the bundled throwaway-domain and place lists
 export class RealVetting implements Vetting {
-  // The lists, unpacked on first use and kept for the life of the Lambda
-  private disposableSet?: Set<string>;
+  constructor(private guard: Guard) {}
+  // The places list, unpacked on first use and kept for the life of the Lambda
   private places?: Map<string, Map<string, string>>;
 
   async mailDomain(domain: string): Promise<"ok" | "no_mail" | "unknown"> {
@@ -56,15 +57,9 @@ export class RealVetting implements Vetting {
     return a.length ? "ok" : "no_mail";
   }
 
+  // A throwaway mailbox by the shared list, the owner's own entries included (an allowed domain passes)
   async disposable(domain: string): Promise<boolean> {
-    if (!this.disposableSet) {
-      const { DISPOSABLE_GZ_B64 } = await import("./disposable-data.ts");
-      this.disposableSet = new Set(gunzipSync(Buffer.from(DISPOSABLE_GZ_B64, "base64")).toString("utf8").split("\n"));
-    }
-    // A subdomain of a throwaway service is one too (mail.mailinator.com)
-    const parts = domain.toLowerCase().split(".");
-    for (let i = 0; i < parts.length - 1; i++) if (this.disposableSet.has(parts.slice(i).join("."))) return true;
-    return false;
+    return (await this.guard.check(`x@${domain}`)) === "temporary";
   }
 
   async place(city: string, state: string): Promise<string | undefined> {

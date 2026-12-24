@@ -34,6 +34,7 @@ import { Credits, KvCreditStore } from "@neon1llc/credits";
 import { CreditsTable } from "./credits-table.ts";
 import { bedrockTrin } from "../trin/bedrock.ts";
 import { RealVetting } from "../vetting/real.ts";
+import { signupGuard } from "../lib/guard.ts";
 import { guardDirectory, guardMailer } from "../dev-guard.ts";
 import { sinkMailer } from "../devmail.ts";
 import { handleInboundSms, type InboundSms } from "../sms-inbound.ts";
@@ -116,6 +117,7 @@ async function turnstile() {
   return secret && secret !== "unset" ? new TurnstileCheck(secret, secret.startsWith("1x0000") ? [] : [host]) : undefined;
 }
 const humanCheck = await turnstile();
+const guard = signupGuard(cfg.guardTable);
 
 // Pushover's app token and user key for neon1's chat alerts, read once at cold start from SSM. Without them
 // (or when unreadable) chat alerts go by email only, and nothing else changes
@@ -165,7 +167,9 @@ const deps: Deps = {
   // The bot check on the sign-up form
   humanCheck,
   // The form checks that look outside: mail domains, websites, and places
-  vetting: new RealVetting(),
+  vetting: new RealVetting(guard),
+  // Blocked addresses and flagged domains, shared with Bright and admin
+  guard,
   // The shared AI credit ledger, the same table Bright and admin use, so one account has one balance
   credits: cfg.creditsTable ? { ledger: new Credits(new KvCreditStore(new CreditsTable(cfg.creditsTable)), { freeMonthly: cfg.aiFreeMonthlyMicro!, freePool: cfg.aiFreePoolMicro!, enabled: cfg.aiEnabled, topUpUrl: "/1NEON/me#credits" }), topUpUrl: "/1NEON/me#credits", checkout: stripes?.credits } : undefined,
   trin: cfg.trinModel ? { model: bedrockTrin(cfg.trinModel, cfg.trinEmbed ?? "amazon.titan-embed-text-v2:0"), modelId: cfg.trinModel, monthlyUsd: cfg.trinMonthlyUsd ?? 5 } : undefined,

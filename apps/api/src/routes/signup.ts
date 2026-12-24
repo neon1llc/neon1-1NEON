@@ -12,6 +12,7 @@ import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textPro
 import type { Vetting } from "../vetting/types.ts";
 import type { Context } from "hono";
 import { z } from "zod";
+import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { body, fail } from "../lib/http.ts";
@@ -75,6 +76,16 @@ export const SignUpBody = z.object({
 }).and(PublicFace);
 
 
+// What the request for another look sends
+export const AppealBody = z.object({
+  name: z.string().trim().min(1, "Enter your name.").max(80),
+  email: z.string().trim().toLowerCase().email("Enter a full email address.").max(254),
+  note: z.string().trim().max(500).default(""),
+  check: z.string().max(2048).default(""),
+  website: z.string().max(200).default(""),
+});
+
+
 /** Every field's own check, run together: the person sees each problem beside its field at once.
  * Returns the place in its proper spelling */
 export async function checkSignUp(v: Vetting | undefined, b: z.infer<typeof SignUpBody>, ours: boolean): Promise<{ place: string }> {
@@ -126,6 +137,22 @@ export function signupRoutes(app: App, k: Kit) {
     return c.json({ open: await signupOpen(k), siteKey: cfg.turnstileSiteKey, terms: PORTAL_TERMS_EDITION });
   });
 
+  // A refused person asks for another look. Kept only for an address that is refused, and the answer never says
+  app.post("/auth/appeal", async (c) => {
+    const b = await body(c, AppealBody);
+    if (b.website) return c.json({ ok: true });
+    const ip = callerIp(c);
+    if (d.humanCheck) {
+      if (!(await d.humanCheck.verify(b.check, ip))) fail(400, "bot_check", "The check that you're a person didn't pass. Reload the page and try again.");
+    } else if (cfg.env !== "local") fail(503, "appeal_closed", `Email ${SECURITY_EMAIL} instead.`);
+    const day = new Date().toISOString().slice(0, 10);
+    if ((await repo.table.increment("COUNTER", `APPEAL#IP#${await shortHash(ip)}#${day}`, 1, Math.floor(Date.now() / 1000) + COUNTER_KEEP_S)) > SIGNUP_LIMITS.perAddressHourly) {
+      fail(429, "too_many", `That's a lot of requests from one place. Email ${SECURITY_EMAIL} instead.`);
+    }
+    await d.guard?.appeal(b, "1NEON");
+    return c.json({ ok: true });
+  });
+
   app.post("/auth/signup", async (c) => {
     if (!(await signupOpen(k))) fail(503, "signup_closed", "Sign-up is paused right now. Email hello@neon1.tech to get set up.");
     const b = await body(c, SignUpBody);
@@ -139,6 +166,10 @@ export function signupRoutes(app: App, k: Kit) {
     } else if (cfg.env !== "local") {
       fail(503, "signup_closed", "Sign-up is paused right now. Email hello@neon1.tech to get set up.");
     }
+
+    // Blocked addresses and flagged domains are refused with their reason, before anything is kept or counted
+    const refused = await d.guard?.check(b.email);
+    if (refused) fail(403, "email_refused", MESSAGES[refused]);
 
     // The fields, each checked on its own (a real mail domain, a website that answers, a real place),
     // before any counter moves, so fixing a typo never uses up a try
@@ -214,10 +245,12 @@ function prospectAnswers(pending: Record<string, unknown>) {
  * The user, the organization, both memberships (theirs and neon1's, so Pradeep hears about it), and
  * the audit event that emails Pradeep land here; the pending row goes once they have
  */
-export async function claimSignup(k: Pick<Kit, "repo" | "cfg">, email: string): Promise<string | undefined> {
+export async function claimSignup(k: Pick<Kit, "repo" | "cfg"> & Partial<Pick<Kit, "d">>, email: string): Promise<string | undefined> {
   const { repo, cfg } = k;
   const pending = await repo.table.get(SIGNUP_PK, email);
   if (!pending || Date.now() - Date.parse(String(pending.at)) > PENDING_MS) return undefined;
+  // Blocked between the form and the code
+  if ((await k.d?.guard?.check(email)) === "blocked") return undefined;
   if (isDev(cfg) && !neon1Only(cfg, email)) return undefined;
 
   const ts = new Date().toISOString();

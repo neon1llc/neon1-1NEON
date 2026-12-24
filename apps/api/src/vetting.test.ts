@@ -1,10 +1,11 @@
 // apps/api/src/vetting.test.ts - The production checks that need no network: the bundled places and
 // throwaway-domain lists, how place names compare, and which addresses the website check refuses.
 import { describe, expect, it } from "vitest";
+import { signupGuard } from "./lib/guard.ts";
 import { placeCheck } from "./lib/vet.ts";
 import { placeKey, RealVetting } from "./vetting/real.ts";
 
-const v = new RealVetting();
+const v = new RealVetting(signupGuard());
 
 describe("places", () => {
   it("finds cities, towns, and neighborhoods in their state, in their proper spelling", async () => {

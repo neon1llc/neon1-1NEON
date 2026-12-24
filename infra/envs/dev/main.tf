@@ -145,6 +145,8 @@ module "api" {
   reply_domain           = "reply.neon1.tech"
   reply_secret_parameter = "/neon1-notify/dev/reply_secret"
   # Neo and Trin draw on the shared AI credit ledger: each account's $0.75 a month, the $15 free pool, then paid credit
+  guard_table_name   = "neon1-signup-guard-dev"
+  guard_table_arn    = "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-signup-guard-dev"
   credits_table_name = "neon1-credits-dev"
   credits_table_arn  = "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-credits-dev"
   # Trin answers with Qwen3 Next 80B (the public Neo's model) and searches with Titan; its month is capped at $5

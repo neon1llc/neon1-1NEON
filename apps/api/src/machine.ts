@@ -6,6 +6,7 @@
 // form as signup:{name, kind, org, ...}. The key stands in for the bot check, the rate counters, and the emailed code.
 
 
+import { MESSAGES } from "@neon1llc/signup-guard";
 import { InitiateAuthCommand, RespondToAuthChallengeCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { cleanName } from "@1neon/domain";
 import { z } from "zod";
@@ -45,6 +46,8 @@ export function machineRoutes(app: App, k: Kit, auth: CognitoAuth, admit: (r: Ve
     if (form && !form.success) return fail(400, "invalid", form.error.issues.map((i) => `${i.path.join(".") || "signup"}: ${i.message}`).join("; "));
     if (form?.data) {
       const f = { ...form.data, name: cleanName(form.data.name) };
+      const refused = await k.d.guard?.check(f.email);
+      if (refused) return fail(403, "email_refused", MESSAGES[refused]);
       const { place } = await checkSignUp(k.d.vetting, f, false);
       await pend(k, f, f.kind === "individual" || !f.org ? f.name : f.org, place, "machine", { test: true });
     }

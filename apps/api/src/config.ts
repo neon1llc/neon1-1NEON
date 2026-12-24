@@ -55,6 +55,8 @@ export interface Config {
   recordsBucket?: string;
   /** Whether people may sign themselves up as prospects. Only SIGNUP=on opens it; anything else keeps it shut */
   signup?: boolean;
+  /** The shared table of who may not sign up (neon1-aws-core signup-guard-<stage>) */
+  guardTable?: string;
   /** How long an assessment request waits after its last change before it's emailed (routes/requests.ts).
    * Missing means an hour; the in-browser demo sets 0 so it goes at once */
   requestDelayMs?: number;
@@ -118,6 +120,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     stripeWebhookParam: env.STRIPE_WEBHOOK_PARAM || undefined,
     recordsBucket: env.RECORDS_BUCKET || undefined,
     signup: env.SIGNUP?.trim().toLowerCase() === "on",
+    guardTable: env.SIGNUP_GUARD_TABLE || undefined,
     turnstileSiteKey: env.TURNSTILE_SITE_KEY || undefined,
     turnstileSecretParam: env.TURNSTILE_SECRET_PARAM || undefined,
     pushoverTokenParam: env.PUSHOVER_TOKEN_PARAM || undefined,
