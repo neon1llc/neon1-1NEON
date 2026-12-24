@@ -251,4 +251,83 @@ describe("someone turned off", () => {
   });
 
   it("while everyone else does", async () => { expect(await due()).toHaveLength(1); });
+
+  const offMember = async (userId: string, until?: string) => {
+    const m = (await repo.getMember(s.acme.id, userId))!;
+    await repo.saveMember({ ...m, off: { at: when.toISOString(), by: s.raj.id, ...(until ? { until } : {}) }, version: m.version + 1 } as typeof m, { version: m.version });
+  };
+  const offOrg = async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, off: { at: when.toISOString(), by: s.raj.id }, version: t.version + 1 } as typeof t, t.version);
+  };
+  /** Who one event by neon1's system reaches by email */
+  const reached = async (action: string, target = "x") => {
+    for (const r of await table.query("OUTBOX")) await table.write([{ delete: { PK: r.PK, SK: r.SK } }]);
+    mailer.sent.length = 0;
+    await table.write([outboxOp(`E#${action}`, { kind: "event", event: { id: action, tenantId: s.acme.id, at: new Date().toISOString(), actorId: "system", action, target, summary: "FLOW-1: changed" } as never })]);
+    await drainOutbox({ repo, mailer, cfg, sendTimeoutMs: 1_000 });
+    return mailer.sent.map((m) => m.to);
+  };
+  const activity = ["doc.uploaded", "project.moved", "proposal.issued", "member.joined", "decision.approved"];
+
+  it("gets no activity email, while the others and neon1 still do", async () => {
+    await offMember(s.dana.id);
+    for (const a of activity) {
+      const to = await reached(a);
+      expect(to, a).not.toContain(s.dana.email);
+      expect(to, a).toEqual(expect.arrayContaining([s.raj.email, OP]));
+    }
+  });
+
+  it("hears of activity from neon1 only when the organization is off", async () => {
+    await offOrg();
+    for (const a of activity) expect(await reached(a), a).toEqual([OP]);
+  });
+
+  it("still gets invoice, contract, and their own account notices", async () => {
+    await offMember(s.dana.id);
+    await offOrg();
+    for (const a of ["invoice.issued", "invoice.reminded", "payment.failed", "agreement.signed", "project.end_notice", "access.off"]) expect(await reached(a), a).toEqual(expect.arrayContaining([s.dana.email, s.raj.email]));
+    expect(await reached("account.off", s.dana.id)).toContain(s.dana.email);
+  });
+
+  it("isn't told about someone else's account", async () => {
+    await offMember(s.raj.id);
+    expect(await reached("account.off", s.dana.id)).not.toContain(s.raj.email);
+    expect(await reached("account.off", s.raj.id)).toContain(s.raj.email);
+  });
+
+  it("hears again once the end set for it has passed", async () => {
+    await offMember(s.dana.id, new Date(Date.now() - MIN).toISOString());
+    expect(await reached("doc.uploaded")).toContain(s.dana.email);
+  });
+
+  it("gets no email of neon1's chat reply, and does after being turned back on", async () => {
+    const reply = async (text: string) => {
+      mailer.sent.length = 0;
+      expect((await call(OP, "POST", `/t/${s.acme.id}/chat`, { text })).status).toBeLessThan(300);
+      await drainOutbox({ repo, mailer, cfg, sendTimeoutMs: 1_000 });
+      return mailer.sent.map((m) => m.to);
+    };
+    await offMember(s.dana.id);
+    const first = await reply("The draft is ready.");
+    expect(first).toContain(s.raj.email);
+    expect(first).not.toContain(s.dana.email);
+    const m = (await repo.getMember(s.acme.id, s.dana.id))!;
+    await repo.saveMember({ ...m, off: undefined, version: m.version + 1 }, { version: m.version });
+    expect(await reply("And the second one.")).toContain(s.dana.email);
+  });
+
+  it("gets no outline tips", async () => {
+    const on = async () => {
+      for (const u of [s.dana, s.raj]) { const x = (await repo.getUser(u.id))!; await repo.saveUser({ ...x, notify: { outline: { email: true, sms: false } }, version: x.version + 1 }, x.version); }
+      await call(s.raj.email, "POST", `/t/${s.acme.id}/projects`, { name: "Intake forms" });
+    };
+    await on();
+    await offMember(s.dana.id);
+    await sweepOutlineNudges({ repo, d: { mailer } as never, cfg }, new Date(Date.now() + 4 * DAY));
+    const tips = mailer.sent.filter((m) => m.subject.startsWith("Outline tips")).map((m) => m.to);
+    expect(tips).toContain(s.raj.email);
+    expect(tips).not.toContain(s.dana.email);
+  });
 });

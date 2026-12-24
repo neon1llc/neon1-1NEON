@@ -235,4 +235,45 @@ describe("decision reminders", () => {
     expect(mine()).toHaveLength(0);
     expect(toNeon1().filter((m) => m.subject.startsWith("Follow up")).length).toBeGreaterThan(0);
   });
+
+  /** Turn a member, or the whole organization, off or back on */
+  const setOff = async (userId: string | undefined, off: boolean) => {
+    const mark = off ? { at: at(1).toISOString(), by: s.raj.id } : undefined;
+    if (userId) {
+      const m = (await repo.getMember(s.acme.id, userId))!;
+      return repo.saveMember({ ...m, off: mark, version: m.version + 1 }, { version: m.version });
+    }
+    const t = (await repo.getTenant(s.acme.id))!;
+    return repo.saveTenant({ ...t, off: mark, version: t.version + 1 }, t.version);
+  };
+
+  it("leaves out someone turned off, who hears once turned back on", async () => {
+    const { p } = await finishHandover(at(1, 14));
+    const decider = p.people.find((x) => x.role === "decision_maker")!.userId;
+    const email = (await repo.getUser(decider))!.email;
+    await setOff(decider, true);
+    for (const day of [1, 4]) await pass(at(day));
+    expect(mailer.sent.map((m) => m.to)).not.toContain(email);
+    await setOff(decider, false);
+    await pass(at(5));
+    expect(mine().map((m) => m.to)).toContain(email);
+  });
+
+  it("still tells neon1 when the only decision maker is turned off", async () => {
+    const { p } = await finishHandover(at(1, 14));
+    await setOff(p.people.find((x) => x.role === "decision_maker")!.userId, true);
+    for (const day of [1, 4, 10]) await pass(at(day));
+    expect(toNeon1().filter((m) => m.subject.startsWith("Follow up"))).toHaveLength(1);
+  });
+
+  it("asks nobody in an organization turned off, and resumes when it's back", async () => {
+    await finishHandover(at(1, 14));
+    await setOff(undefined, true);
+    for (const day of [1, 4, 10]) await pass(at(day));
+    expect(mailer.sent).toHaveLength(0);
+    await setOff(undefined, false);
+    await pass(at(11));
+    await pass(at(16));
+    expect(mine().length).toBeGreaterThan(0);
+  });
 });

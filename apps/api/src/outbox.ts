@@ -12,12 +12,13 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
+import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
 import { alertNeon1 } from "./lib/alert.ts";
+import { offNow } from "./lib/off.ts";
 import { TEST_INBOXES, testRun } from "./dev-guard.ts";
 import { payablesMail } from "./lib/payablesmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "./lib/chatmail.ts";
@@ -365,7 +366,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
     const all = project ? revisions(await io(repo.listItems(e.tenantId, project.id))) : [];
     const issued = all.find((r) => r.id === e.target);
     if (project && issued) {
-      const asked = askedToDecide(members.filter((m) => !cfg.operatorEmails.includes(m.email.toLowerCase())), project.people);
+      const asked = askedToDecide(members.filter((m) => !offNow(m.off) && !cfg.operatorEmails.includes(m.email.toLowerCase())), project.people);
       review = { ...asked, mail: { org: tenant?.name ?? "1NEON", projectKey: key, proposal: quick ? issued.title.replace("Proposal", "Quote") : issued.title, before: all.find((r) => r.p.rev === issued.p.rev - 1)?.p.snapshot.options, after: issued.p.snapshot.options, quick, url: `${home}/projects/${key}/needs#options`, settingsUrl: `${cfg.publicUrl}/1NEON/me#notifications` } };
     }
   }
@@ -403,6 +404,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
     // neon1's working drafts reach neon1 only
     if (neon1Only(e.action) && !cfg.operatorEmails.includes(u.email)) continue;
     if (accountNotice(e.action) && m.userId !== e.target && m.access !== "admin") continue;
+    if ((offNow(tenant?.off) || offNow(m.off)) && !cfg.operatorEmails.includes(u.email.toLowerCase()) && !reachesOff(e.action, m.userId === e.target)) continue;
     // A notice for one person (work assigned to them) reaches only them
     if (e.to && m.userId !== e.to) continue;
     // Options reach the client when the proposal is issued, in one email, not one per edit

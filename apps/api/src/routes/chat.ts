@@ -6,6 +6,7 @@
 // hours (packages/domain/src/chat.ts).
 import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
+import { offNow } from "../lib/off.ts";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { outboxOp } from "../outbox.ts";
@@ -74,6 +75,8 @@ export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { te
     const [members, seen] = await Promise.all([repo.listMembers(tenant.id), repo.chatSeen(tenant.id)]);
     const mark = new Map(seen.map((s) => [s.userId, s]));
     for (const m of members) {
+      // Someone turned off can't open the chat: no email, and no mark that one went
+      if (offNow(tenant.off) || offNow(m.off)) continue;
       // A private reply goes to the one member it is with
       if (m.status !== "joined" || m.userId === user.id || (privateWith && m.userId !== privateWith)) continue;
       const s = mark.get(m.userId);

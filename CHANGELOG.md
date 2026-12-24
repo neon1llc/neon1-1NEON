@@ -11,7 +11,7 @@
 ### Security
 - What neon1 wrote on a draft invoice stays with neon1 after the invoice is issued, in its comments, Updates, and the export.
 - An account suspended for abuse stays out of chat when its organization is suspended too.
-- Someone turned off, or in an organization turned off, no longer gets the work due email.
+- Someone turned off, or in an organization turned off, gets no activity email: no work due, decision reminders, outline tips, chat replies, or project notices. Invoice, contract, and account notices still arrive.
 - A STOP text always ends texts, even when the profile is saved at the same moment.
 - Neo's links to the 1NEON guide open the help page instead of a page that isn't there.
 - AI credit history shows every use, past the newest 500.

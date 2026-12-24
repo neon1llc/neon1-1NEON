@@ -75,6 +75,11 @@ export const actorHears = (action: string, ownOrg: boolean) => RECEIPTS.has(acti
  * handling of prospects (sign-up, keeping, suspending), apart from a promotion to client */
 export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.kept" || action === "org.unkept";
 
+/** What someone still hears while they, or their organization, are turned off: agreements, invoices, and payments,
+ * the organization's access, and `own` account, never activity they can't open */
+export const reachesOff = (action: string, own: boolean) =>
+  groupOf(action).id === "billing" || action.startsWith("access.") || (accountNotice(action) && own);
+
 /** Whether a comment made at `at` was said while its invoice was neon1's draft. It stays with neon1 after the invoice is issued */
 export const saidOnDraft = (item: { kind: string; status: string; fields: Record<string, unknown> } | undefined, at: string) =>
   item?.kind === "invoice" && (item.status === "draft" || at < String(item.fields.issuedAt ?? ""));

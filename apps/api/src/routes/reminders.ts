@@ -10,6 +10,7 @@ import {
 } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { alertNeon1 } from "../lib/alert.ts";
+import { offNow } from "../lib/off.ts";
 import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
 
@@ -135,7 +136,8 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
       if (row) await repo.table.write([{ delete: { PK: `T#${t.id}`, SK: ROW } }]);
       return;
     }
-    const members = (await repo.listMembers(t.id)).filter((m) => !cfg.operatorEmails.includes(m.email.toLowerCase()));
+    // Someone turned off isn't asked, nor marked as told, so they hear once they're back
+    const members = (await repo.listMembers(t.id)).filter((m) => !offNow(m.off) && !cfg.operatorEmails.includes(m.email.toLowerCase()));
     // Who is asked about each decision. The signature goes to a named decision maker who is an admin, else the first admin
     const admins = members.filter((m) => m.access === "admin");
     const asked = new Map(list.map((x) => {
@@ -220,8 +222,8 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
   for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
-    // neon1 is its own client, and a free account has nothing to approve
-    if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived") continue;
+    // neon1 is its own client, a free account has nothing to approve, and one turned off can't be opened
+    if (isOwnOrg(t.slug) || isProspect(t) || t.status === "archived" || offNow(t.off)) continue;
     // One organization's failure never holds up the others
     await one(t).catch((e) => console.error(JSON.stringify({ level: "error", message: "decision reminders failed", tenant: t.id, error: String(e).slice(0, 200) })));
   }
@@ -232,7 +234,8 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
 /**
  * The overdue reminder the service agreement promises: once per issued invoice, the first business day
  * after it's due, in sending hours, when an undisputed amount is still owed. It's an audit notice, so
- * everyone in the organization with billing notices on gets it by bell and email (always, like the agreement's other notices)
+ * everyone in the organization with billing notices on gets it by bell and email (always, like the agreement's other notices),
+ * turned off or not
  */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
 export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date(), opts: { only?: Tenant } = {}) {
