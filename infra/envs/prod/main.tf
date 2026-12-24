@@ -106,6 +106,9 @@ module "api" {
   turnstile_site_key = "0x4AAAAAAGCHPE2pRvBUzJiO"
   # On since v0.16.1: neon1.tech sends the secret (neon1-aws-core v0.11.0), so anything else is refused
   origin_lock = true
+  # Who may not sign up (neon1-aws-core signup-guard-prod), managed in admin
+  guard_table_name = "neon1-signup-guard-prod"
+  guard_table_arn  = "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-signup-guard-prod"
 }
 
 
