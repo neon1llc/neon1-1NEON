@@ -10,7 +10,7 @@ import type { AiCost } from "./ai.ts";
 export const TrinAsk = z.object({
   question: z.string().trim().min(1).max(1000),
   projectId: z.string().max(64).optional(),
-  // One per question: sending it again returns the same answer and is never charged twice
+  // One per question: sent again after a lost answer, it is answered again and never charged twice
   requestId: z.uuid().optional(),
   history: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string().max(4000) })).max(8).default([]),
 });

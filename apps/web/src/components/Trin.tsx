@@ -6,7 +6,7 @@
 import type { TrinReply } from "@1neon/domain";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
-import { api } from "../lib/api.ts";
+import { api, HttpError } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import { Reply } from "./Reply.tsx";
 import { AiNote } from "./AiNote.tsx";
@@ -63,6 +63,8 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
       noteCost(r.cost);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
     } catch (e) {
+      // Already answered and charged, too long ago or too often to be sent again: the next try is a new question
+      if (e instanceof HttpError && e.body.error === "trin_spent") pending.current = undefined;
       setText((t) => t || q);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
     } finally {

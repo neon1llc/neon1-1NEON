@@ -4,7 +4,7 @@
 
 
 import { Credits, MemoryCreditStore, costOf, MICRO } from "@neon1llc/credits";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
@@ -24,12 +24,17 @@ let store: MemoryCreditStore;
 let ledger: Credits;
 let app: ReturnType<typeof createApp>;
 let failNext: boolean;
+let answerText: string;
+// What the model waits for before it answers
+let wait: (() => Promise<void>) | undefined;
+let table: MemoryTable;
 
 const trinModel: TrinModel = {
   async embed(texts) { return texts.map(() => [1, 0, 0, 0]); },
   async answer() {
     if (failNext) { failNext = false; throw new Error("bedrock down"); }
-    return { text: "Nothing yet.", inputTokens: 3000, outputTokens: 200 };
+    await wait?.();
+    return { text: answerText, inputTokens: 3000, outputTokens: 200 };
   },
 };
 
@@ -46,11 +51,14 @@ function build(credits: boolean, models: { trin?: string } = {}) {
 }
 
 beforeEach(async () => {
-  repo = new Repo(new MemoryTable());
+  table = new MemoryTable();
+  repo = new Repo(table);
   s = await seed(repo, OP);
   store = new MemoryCreditStore();
   ledger = new Credits(store, { freeMonthly: 750_000, freePool: 15_000_000, enabled: true, topUpUrl: TOP_UP });
   failNext = false;
+  answerText = "Nothing yet.";
+  wait = undefined;
   build(true);
 });
 
@@ -66,12 +74,67 @@ const spendFree = async (id: string) => { await ledger.balance(id); await ledger
 
 
 describe("A question sent twice", () => {
-  it("answers from the first and charges once", async () => {
-    const ask = { question: "What's stuck?", requestId: "7b0f6c3e-2a57-4a7e-9d0a-1f6f2c9d8e11" };
-    const first = await call("POST", `/t/${s.acme.id}/trin`, ask);
-    const again = await call("POST", `/t/${s.acme.id}/trin`, ask);
+  const ask = { question: "What's stuck in the quokka project?", requestId: "7b0f6c3e-2a57-4a7e-9d0a-1f6f2c9d8e11" };
+  const send = (body: object = ask) => call("POST", `/t/${s.acme.id}/trin`, body);
+
+  it("is answered again and charged once", async () => {
+    const first = await send();
+    const again = await send();
+    expect(again.status).toBe(200);
     expect(again.json).toEqual(first.json);
     expect((await ledger.balance(await accountOf(TOMAS))).available).toBe(750_000 - first.json.cost.micro);
+  });
+
+  it("stores neither the question nor the answer", async () => {
+    answerText = "The wombat shipment is late.";
+    expect((await send()).json.answer).toContain("wombat");
+    expect((await send()).json.answer).toContain("wombat");
+    const stored = JSON.stringify(table.snapshot()) + JSON.stringify(await ledger.history(await accountOf(TOMAS)));
+    expect(stored).toContain(ask.requestId);
+    expect(stored).not.toMatch(/wombat|quokka/);
+  });
+
+  it("is answered again twice at most, then has to be asked as a new question", async () => {
+    const first = await send();
+    expect([(await send()).status, (await send()).status]).toEqual([200, 200]);
+    expect(await send()).toMatchObject({ status: 409, json: { error: "trin_spent" } });
+    const fresh = await send({ ...ask, requestId: "0c1f6c3e-2a57-4a7e-9d0a-1f6f2c9d8e22" });
+    expect(fresh.status).toBe(200);
+    expect(fresh.json.cost.leftMicro).toBe(first.json.cost.leftMicro - fresh.json.cost.micro);
+  });
+
+  it("isn't answered again long after it was charged", async () => {
+    await send();
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 11 * 60 * 1000 });
+    try { expect(await send()).toMatchObject({ status: 409, json: { error: "trin_spent" } }); } finally { vi.useRealTimers(); }
+  });
+
+  it("counts toward the day, and can be sent again when the second answer fails", async () => {
+    await send();
+    for (let n = 0; n < 3; n++) { failNext = true; expect((await send()).status).toBe(503); }
+    expect((await send()).status).toBe(200);
+    const day = new Date().toISOString().slice(0, 10);
+    expect((await table.get("COUNTER", `TRIN#${await accountOf(TOMAS)}#${day}`))!.n).toBe(2);
+  });
+
+  it("is still being answered while the first is running, and isn't answered free", async () => {
+    let started!: () => void, finish!: () => void;
+    const running = new Promise<void>((done) => { started = done; });
+    wait = () => { started(); return new Promise<void>((done) => { finish = done; }); };
+    const first = send();
+    await running;
+    expect(await send()).toMatchObject({ status: 409, json: { error: "trin_repeat" } });
+    finish();
+    expect((await first).status).toBe(200);
+  });
+
+  it("is charged on the second try when the first charge couldn't be saved", async () => {
+    const settle = ledger.settle.bind(ledger);
+    ledger.settle = async () => { ledger.settle = settle; throw new Error("throttled"); };
+    expect((await send()).json.cost).toBeUndefined();
+    const again = await send();
+    expect(again.status).toBe(200);
+    expect(again.json.cost.leftMicro).toBe(750_000 - again.json.cost.micro);
   });
 });
 

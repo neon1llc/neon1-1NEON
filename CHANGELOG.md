@@ -11,6 +11,8 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- Answering a disputed invoice with a credit saves the credit and the answer together. If the save fails, neither is kept, so trying again can't credit the invoice twice.
+- When the connection drops before Neo's answer arrives, asking again within 10 minutes gets an answer at no extra cost. 1NEON no longer keeps a copy of the first one for this.
 - The loading words ("Loading…") wait 400ms before they fade in, so a load that takes less never flashes them.
 - Outbound arrows beside a capital-led label (LinkedIn, Website, Report a bug) sit on the capital's midline, and the arrow's pixel rounding no longer lifts the arrow off its label; the ink check covers both and gates.
 - At Controls 50 on a phone the top bar stays tall enough for its 44px buttons (they used to poke above the screen edge).

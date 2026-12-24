@@ -29,8 +29,10 @@ const NEW_EMBED_CHARS = 120 * 1_200 + 100_000;
 const ANSWER_TOKENS = 700;
 
 
-// How long an answer is kept for a retry of its question
-const REPLY_SECONDS = 600;
+// An answer lost on the way back is worked out again rather than kept, so its text is never stored. The question that was
+// charged is answered again at no cost, this many times and for this long after the charge
+const AGAIN_TIMES = 2;
+const AGAIN_MS = 10 * 60 * 1000;
 
 // The Trin route, which answers from the organization's records
 export function trinRoutes(app: App, k: Kit) {
@@ -52,12 +54,6 @@ export function trinRoutes(app: App, k: Kit) {
     const day = new Date().toISOString().slice(0, 10);
     const month = day.slice(0, 7);
     const ai = d.credits;
-    // A question sent again, after a lost response, gets the answer it was already charged for
-    const kept = ai && ask.requestId ? { PK: `TRINREPLY#${accountOf(c)}`, SK: ask.requestId } : undefined;
-    if (kept) {
-      const row = await repo.table.get(kept.PK, kept.SK);
-      if (row) return c.json(row.reply as TrinReply);
-    }
     // The month's limit first, so a question Trin can't take doesn't count against the person's day
     if (!ai && Number((await repo.table.get("COUNTER", `TRIN#${month}`))?.n ?? 0) >= d.trin.monthlyUsd * 1_000_000) {
       fail(429, "trin_month", "Neo has reached this month's limit and is back on the 1st.");
@@ -70,6 +66,8 @@ export function trinRoutes(app: App, k: Kit) {
     // The ledger's refusal also comes before the day's count. The embedding is held as the same money in the answering model's
     // input tokens (Titan costs $0.02 a million, Qwen3 Next $0.14), since a hold has one price
     let held: string | undefined;
+    // What the question already cost, when it is sent again after its answer was charged and lost
+    let paid: { micro: number; count: string } | undefined;
     if (ai) {
       if (!priced(d.trin.modelId)) fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
       const r = await ai.ledger.reserve({
@@ -80,8 +78,18 @@ export function trinRoutes(app: App, k: Kit) {
         maxOutputTokens: ANSWER_TOKENS,
         ...(ask.requestId ? { requestId: ask.requestId } : {}),
       });
-      if (!r.ok) refuse(r, "trin");
-      held = r.reservationId;
+      if (r.ok) held = r.reservationId;
+      else {
+        // The ledger refuses a question it already holds or has charged; its own entries say which, and hold no text
+        const charges = r.reason === "duplicate" && ask.requestId ? (await ai.ledger.history(accountOf(c))).filter((e) => e.kind === "usage" && e.ref?.gen === `${ask.requestId}~${accountOf(c)}`) : [];
+        if (!charges.length) refuse(r, "trin");
+        const at = Math.max(...charges.map((e) => Date.parse(e.at)));
+        const count = `TRINAGAIN#${accountOf(c)}#${ask.requestId}`;
+        if (Date.now() - at > AGAIN_MS || (await repo.table.increment("COUNTER", count, 1, Math.floor((at + AGAIN_MS) / 1000) + 60)) > AGAIN_TIMES) {
+          fail(409, "trin_spent", "That question was already answered. Ask it again for a new answer.");
+        }
+        paid = { micro: -charges.reduce((n, e) => n + e.micro, 0), count };
+      }
     }
     const mine = `TRIN#${user.id}#${day}`;
     if ((await repo.table.increment("COUNTER", mine, 1, Math.floor(Date.now() / 1000) + 3 * 86_400)) > DAILY_PER_PERSON) {
@@ -106,16 +114,20 @@ export function trinRoutes(app: App, k: Kit) {
       // What it really used is charged, free credit first; a ledger that can't record it is logged, never shown as a failed answer
       let cost: TrinReply["cost"];
       if (ai && held) {
+        const hold = held;
         try {
-          const s = await ai.ledger.settle({ reservationId: held, usage: { inputTokens: r.inputTokens, outputTokens: r.outputTokens, embedTokens: Math.ceil(embedChars / 4) } });
+          const s = await ai.ledger.settle({ reservationId: hold, usage: { inputTokens: r.inputTokens, outputTokens: r.outputTokens, embedTokens: Math.ceil(embedChars / 4) } });
           held = undefined;
           cost = { micro: s.chargedMicros, leftMicro: s.balanceMicros };
         } catch (settleError) {
           console.error(JSON.stringify({ level: "error", message: "trin settle failed", error: (settleError as Error).name }));
+          // Nothing waits on the hold any more, so asking again isn't refused as still being answered
+          await ai.ledger.release({ reservationId: hold }).catch(() => undefined);
         }
+      } else if (ai && paid) {
+        cost = { micro: paid.micro, leftMicro: (await ai.ledger.balance(accountOf(c))).available };
       }
       const reply: TrinReply = { answer: answer || "I couldn't find anything on that yet.", sources, cost };
-      if (kept) await repo.table.write([{ put: { ...kept, reply, ttl: Math.floor(Date.now() / 1000) + REPLY_SECONDS }, guard: { always: true } }]).catch(() => undefined);
       return c.json(reply);
     } catch (e) {
       if (e instanceof HTTPException) throw e;
@@ -123,6 +135,7 @@ export function trinRoutes(app: App, k: Kit) {
       // A question that got no answer doesn't count, and its hold goes back
       if (ai && held) await ai.ledger.release({ reservationId: held }).catch(() => undefined);
       await repo.table.increment("COUNTER", mine, -1).catch(() => undefined);
+      if (paid) await repo.table.increment("COUNTER", paid.count, -1).catch(() => undefined);
       fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
     }
   });
