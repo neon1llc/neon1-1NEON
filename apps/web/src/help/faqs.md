@@ -113,7 +113,7 @@ On **Needs**, compare the options and choose **Approve this option**. Add any co
 Comment on an option, or mark up the Word download and upload it to **Files**. When 1NEON asks "Is this an edited copy of Proposal 0039-r1?", choose **Yes, compare it**. neon1 answers with the next revision. [Watch it](/1NEON/live?play=decide).
 
 ### Who buys equipment or software for a project?
-You do, in your organization's name, unless you agree neon1 does. Expected purchases appear under **Purchases** in Execute once you approve. Mark each bought and **Attach the receipt**. neon1 buys only with the decision maker's signature or initials, and is paid back at cost, with the receipt. [Watch it](/1NEON/live?play=build).
+You do, in your organization's name, unless you agree neon1 does. Expected purchases appear under **Purchases** in Execute once you approve. Mark each bought and **Attach the receipt**. neon1 buys only with initials from the decision maker, or someone whose limit covers it, and is paid back at cost, with the receipt. [Watch it](/1NEON/live?play=build).
 
 ### What if we need something new after approving?
 Add it as a request. If it changes the agreed scope, it waits for the next revision with its own price, so no work or cost is added without a written change.
@@ -128,7 +128,7 @@ Yes, until you accept the handover. The decision maker uses **Choose this instea
 That your organization agreed to the option as shown: its scope, cost, timeline, and conditions. Both sides can rely on it, alongside your signed agreement with neon1, which governs the paid work.
 
 ### How do I accept a handover step?
-On **Normalize**, steps are ticked as they're done. Once all are, the decision maker chooses **Accept the handover** and signs with their typed name. One signature accepts every step. **Check it and accept** accepts one step early. Accepted steps can't be edited, and acceptance prompts the final invoice. Watch [the handover](/1NEON/live?play=handover) and [the final invoice](/1NEON/live?play=final). Work is accepted only when someone records it. While a decision waits on you, email reminds you after 3 and 7 business days.
+On **Normalize**, steps are ticked as they're done. Once all are, the decision maker chooses **Accept the handover** and signs with their typed name. One signature accepts every step. **Check it and accept** accepts one step early. Accepted steps can't be edited, and the final invoice comes at handover. Watch [the handover](/1NEON/live?play=handover) and [the final invoice](/1NEON/live?play=final). Work is accepted only when someone records it. While a decision waits on you, email reminds you after 3 and 7 business days.
 
 ### What do Cost, Quality, and Effort mean?
 neon1's 1 to 5 rating of each option, where more dots is always better. **Cost** is the total cost, **Quality** how fully it meets your requirements, and **Effort** your team's effort to adopt and run it. **How this adds up** shows the hours and when you'd pay. Demo and walkthrough figures are illustrative. [Watch it](/1NEON/live?play=propose).

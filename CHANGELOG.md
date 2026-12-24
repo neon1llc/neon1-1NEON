@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### Changed
+- Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
+
 ### Security
 - Neo's links to the 1NEON guide open the help page instead of a page that isn't there.
 - AI credit history shows every use, past the newest 500.
