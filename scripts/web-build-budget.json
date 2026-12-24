@@ -94,11 +94,12 @@
     "invoiceWords": 189,
     "plain": 33633,
     "schemas": 185027,
-    "AiCredit": 5136,
+    "AiCredit": 5460,
     "aicredit": 924,
     "settings": 19510
   },
   "notes": {
+    "AiCredit": "A failed read says so and can be tried again.",
     "dev 2026-12-22 page stylesheets": "Page-only rules moved from app.css into styles/split, loaded by the pages that use them (entry stylesheet 258,502 -> 185,937 bytes). SignUp carries its stylesheet preload list, 28 bytes over the old cap.",
     "dev 2026-12-21 lighter entry": "The entry fell from 944,676 to 786,913 bytes: driver.js loads with the first tour, search (Palette and cmdk) when first opened, and file upload, the Word helpers, and Home's new-account cards with the pages that use them. entryBytes caps the one script every visit downloads; index also counts the editor's libraries.",
     "_review": "2026-12-15, engagement + Work/Plan merge (land/pm). Each changed baseline below was traced with source maps against a build of origin/dev 2d8251b; growth that was accidental was split out first (the page editor, Work's four non-list layouts, and Plan now load on demand; Billing no longer pulls in the item panel).",
