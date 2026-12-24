@@ -77,7 +77,7 @@ describe("trin", () => {
     expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "Is anything still owed?", projectId: p.id })).status).toBe(200);
     // Titles are what gather() would send, so no piece may be an invoice's
     expect((await gather(repo, s.acme.id, s.acme.slug)).chunks.filter((c) => /INV-FLOW|^invoice in /m.test(`${c.title}\n${c.text}`))).toEqual([]);
-    expect(seen[0]!.text).toContain("invoices, payments, and balances (under Invoices on the project's Execute or Workbench page)");
+    expect(seen[0]!.text).toContain("invoices, payments, and balances (in the Invoices section of the project's Execute page, named Workbench on some projects)");
   });
 
   it("embeds each piece once", async () => {
