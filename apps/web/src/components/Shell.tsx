@@ -903,8 +903,9 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   // The search box loads the first time it opens, then stays, keeping what was typed
   const [searched, setSearched] = useState(false);
   if (search && !searched) setSearched(true);
-  // Loaded a moment after the page settles, so the first Ctrl+K opens at once and keeps what is typed right after it
-  useEffect(() => { const t = window.setTimeout(() => setSearched(true), 1500); return () => window.clearTimeout(t); }, []);
+  // Loaded a moment after the page settles, so the first Ctrl+K opens at once and keeps what is typed right after it. A download that
+  // fails, or is cut off by leaving the page, changes nothing here
+  useEffect(() => { const t = window.setTimeout(() => void import("./Palette.tsx").then(() => setSearched(true), () => undefined), 1500); return () => window.clearTimeout(t); }, []);
   useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
   const loc = useLocation();
