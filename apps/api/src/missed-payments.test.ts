@@ -169,26 +169,28 @@ describe("a payment whose notice never came", () => {
     expect(await sweep(70)).toMatchObject({ recorded: 0, alerted: 1 });
   });
 
-  it("goes by Stripe's number when neon1 wrote it down, and is reported when the amounts differ", async () => {
+  it("goes by Stripe's number when neon1 wrote it down, in one payment or several", async () => {
     await pays();
     payments.pages = async () => [];
     const hand = (amountCents: number) => call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents, method: "card", ref: "Stripe pi_1", receivedAt: "2026-12-01" });
     expect((await hand(100_000)).status).toBe(201);
-    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
-    expect(await sweep(70)).toMatchObject({ alerted: 1 });
-    expect(alerts()[0]!.text).toContain("another amount");
     expect((await hand(125_000)).status).toBe(201);
-    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 0 });
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 0 });
     expect(await paid()).toHaveLength(2);
   });
 
   it("is added beside another payment by hand while the invoice is open, so it can't be charged again", async () => {
     const event = await pays();
     payments.pages = async () => [];
-    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "check", ref: "Check 12", receivedAt: "2026-12-01" })).status).toBe(201);
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "card", ref: "pi_1", receivedAt: "2026-12-01" })).status).toBe(201);
     await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
     expect(await paid()).toHaveLength(2);
     expect((await items()).find((i) => i.id === inv.id)!.status).toBe("paid");
+    // neon1 is told once, as the two may be the same money
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
+    const told = mailer.sent.filter((m) => /may be recorded twice/.test(m.subject));
+    expect(told).toHaveLength(1);
+    expect(told[0]!.text).toContain("$2,250");
   });
 
   it("isn't recorded once refunded, or when a refusal comes after the invoice was paid", async () => {

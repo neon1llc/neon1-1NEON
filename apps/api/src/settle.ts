@@ -24,7 +24,7 @@ const METHOD: Record<string, PaymentFields["method"]> = { us_bank_account: "ach"
  * Record what Stripe says about a Checkout session, once, however many times it sends the event.
  * A card is paid at once. A bank (ACH) transfer is recorded as started when the client finishes
  * Stripe's page, then marked received when the bank clears it days later, or failed if it refuses.
- * One that neon1 recorded by hand, or may have, isn't added: the list check below tells neon1 when it's in doubt
+ * One that neon1 already recorded by hand isn't added, and neon1 is told when it's in doubt (byHand)
  */
 export async function settle(k: K, e: PaymentEvent) {
   const { repo } = k;
@@ -32,7 +32,12 @@ export async function settle(k: K, e: PaymentEvent) {
   const pi = e.intent;
   if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
     const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
-    if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, e.on ?? now().slice(0, 10), (invoice) => leftToHand(k, e, invoice));
+    let hand: Awaited<ReturnType<typeof byHand>>;
+    const made = status && await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, e.on ?? now().slice(0, 10), async (invoice) => {
+      hand = await byHand(k, e, invoice);
+      return leftOut(e, invoice, hand);
+    });
+    if (made && hand === "beside") await tellBeside(k, e);
     return;
   }
   // A card or bank account saved: on Checkout's return, or later once a bank account is verified
@@ -57,7 +62,7 @@ export async function settle(k: K, e: PaymentEvent) {
   }
   const { tenantId, projectId, invoiceId } = s.metadata;
   if (!tenantId || !projectId || !invoiceId) return;
-  await settling(async () => {
+  const beside = await settling(async () => {
     const invoice = await repo.getItem(tenantId, projectId, invoiceId);
     if (!invoice || invoice.kind !== "invoice") return;
     const p = await repo.getProject(tenantId, projectId);
@@ -69,13 +74,16 @@ export async function settle(k: K, e: PaymentEvent) {
     const status = done ? "done" : e.type === "checkout.session.async_payment_failed" ? "failed" : e.type === "checkout.session.completed" && s.paymentStatus === "unpaid" ? "pending" : undefined;
     // Only a transfer still on its way moves on; a received or failed payment is a record and stays
     if (!status || (had && (had.status !== "pending" || status === "pending"))) return;
-    if (!had && status !== "failed" && (await leftToHand(k, e, invoice))) return;
+    const hand = !had && status !== "failed" ? await byHand(k, e, invoice) : undefined;
+    if (leftOut(e, invoice, hand)) return;
     const today = e.on ?? now().slice(0, 10);
     // Checkout offers bank and card together, so the session doesn't say which was used. A bank
     // transfer never completes at once, so one paid on the spot was a card; one that waits is the bank
     const startedAt = had ? String(had.fields.startedAt ?? had.fields.receivedAt) : status === "done" ? undefined : today;
     await writePayment(k, p, invoice, { id: pid, status, was: had, amountCents: s.amountTotal, method: METHOD[s.method ?? ""] ?? (status !== "done" || had ? "ach" : s.methods?.includes("card") ? "card" : "other"), ref: s.paymentIntent ?? s.id, receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today, startedAt, by: "stripe", stripe: { session: s.id, intent: s.paymentIntent } });
+    return hand === "beside";
   });
+  if (beside) await tellBeside(k, e);
 }
 
 /**
@@ -141,8 +149,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       const hand = before === "no" && state !== "refused" ? await byHand(k, e, invoice) : undefined;
       if (hand === "same") continue;
       const later = state === "on its way" ? " once it clears" : "";
-      let why = hand === "differs" ? "It was recorded by hand for another amount, so 1NEON hasn't added it, and what is left on the invoice may be wrong."
-        : hand ? `Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, ${invoice.status === "issued" ? `record this one by hand too${later}, with its Stripe number as the reference.` : `the client paid twice, so give this one back in Stripe${later}.`}`
+      let why = hand === "maybe" ? `Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, ${invoice.status === "issued" ? `record this one by hand too${later}, with its Stripe number as the reference.` : `the client paid twice, so give this one back in Stripe${later}.`}`
         : e.refunded ? "Stripe has since refunded some or all of it, so 1NEON hasn't recorded it." : undefined;
       if (!why) {
         await settle(k, e).catch((x) => { why = `The error: ${String(x).slice(0, 200)}`; });
@@ -153,8 +160,8 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
         }
       }
       waiting++;
-      // Money for work that was put away since is still recorded when it can be, but isn't news
-      if (p.deletedAt || t.status === "archived") continue;
+      // Money for work that was put away since is still recorded when it can be, but isn't news, unless it may have been paid twice
+      if (!hand && (p.deletedAt || t.status === "archived")) continue;
       if (await alertOnce(k, `${id}#${state === "on its way" ? "started" : "final"}`, at, () => notRecorded(k, { t, p, invoice, id, state, amountCents: e.session?.amountTotal ?? e.intent!.amount, why: why ?? "Stripe's answer couldn't be matched to the invoice." }))) alerted++;
     } catch (x) {
       console.error(JSON.stringify({ level: "error", message: "missed payment check failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
@@ -170,29 +177,38 @@ function stateOf(e: PaymentEvent): "paid" | "refused" | "on its way" {
 }
 
 /**
- * Whether neon1 recorded this payment by hand while its notice was missing: surely ("same"), when the reference is
- * Stripe's number, though perhaps for another amount ("differs"). Without the number, "maybe", when one was recorded after
- * this one's page or charge was made, and it settled the invoice or is for the same amount. Otherwise this is another
- * payment: left out of an open invoice, it could be charged again
+ * Whether neon1 recorded this payment by hand while its notice was missing. "same": its reference is Stripe's number, for
+ * the same amount. "maybe": one that names it, or was recorded after this one's page or charge was made, settled the
+ * invoice or is for the same amount. "beside": there is such a payment, but the invoice is still open. Then this one is
+ * added all the same, since what is left could otherwise be charged to the client again, and neon1 is told
  */
 async function byHand(k: K, e: PaymentEvent, invoice: Item) {
-  const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe);
   const names = [e.session?.id, e.session?.paymentIntent, e.intent?.id].filter((x): x is string => Boolean(x));
-  const amount = e.session?.amountTotal ?? e.intent?.amount;
-  const named = hand.filter((i) => names.some((n) => String(i.fields.ref ?? "").includes(n)));
-  if (named.length) return named.reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount ? "same" as const : "differs" as const;
-  if (e.created === undefined) return undefined;
-  const since = new Date(e.created * 1000).toISOString();
-  const after = hand.filter((i) => i.createdAt >= since);
+  const amount = e.session?.amountTotal ?? e.intent?.amount, since = e.created === undefined ? undefined : new Date(e.created * 1000).toISOString();
+  const named = (i: Item) => names.some((n) => String(i.fields.ref ?? "").includes(n));
+  const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe && (named(i) || (since !== undefined && i.createdAt >= since)));
+  if (!hand.length) return undefined;
+  if (hand.filter(named).reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
   // A card hold is taken by 1NEON itself, days after it was made, so an equal amount since says nothing
-  return after.length && (invoice.status !== "issued" || (e.intent?.metadata.hold !== "1" && after.some((i) => i.fields.amountCents === amount))) ? "maybe" as const : undefined;
+  return invoice.status !== "issued" || (e.intent?.metadata.hold !== "1" && hand.some((i) => i.fields.amountCents === amount)) ? "maybe" as const : "beside" as const;
 }
 
-/** byHand, for settle(): what it leaves out is logged */
-async function leftToHand(k: K, e: PaymentEvent, invoice: Item) {
-  const hand = await byHand(k, e, invoice);
-  if (hand) console.log(JSON.stringify({ level: "warn", message: "payment not added: recorded by hand", sure: hand === "same", tenant: invoice.tenantId, invoice: invoice.id, payment: e.session?.id ?? e.intent?.id }));
-  return Boolean(hand);
+/** Whether settle() leaves this one out, which is logged. The list check tells neon1 about a "maybe" */
+function leftOut(e: PaymentEvent, invoice: Item, hand: Awaited<ReturnType<typeof byHand>>) {
+  if (hand !== "same" && hand !== "maybe") return false;
+  console.log(JSON.stringify({ level: "warn", message: "payment not added: recorded by hand", sure: hand === "same", tenant: invoice.tenantId, invoice: invoice.id, payment: e.session?.id ?? e.intent?.id }));
+  return true;
+}
+
+/** Tell neon1 that a payment was added beside one recorded by hand that may be the same. The money is recorded either way, so a failed alert is only logged */
+async function tellBeside(k: K, e: PaymentEvent) {
+  const { tenantId, projectId, invoiceId } = (e.session ?? e.intent!).metadata, id = e.session?.id ?? e.intent!.id;
+  try {
+    const [t, p, invoice] = await Promise.all([k.repo.getTenant(tenantId!), k.repo.getProject(tenantId!, projectId!), k.repo.getItem(tenantId!, projectId!, invoiceId!)]);
+    if (t && p && invoice) await alertNeon1(k.d, await paymentAlert(k, { t, p, invoice, id, amountCents: e.session?.amountTotal ?? e.intent!.amount, state: stateOf(e), title: "Payment may be recorded twice", said: (amount, number) => `${amount} from Stripe was added to ${number}, which also has a payment recorded by hand after this one was made.`, why: "If they are the same payment, the invoice shows too much received." }), AbortSignal.timeout(SEND_MS));
+  } catch (x) {
+    console.error(JSON.stringify({ level: "error", message: "payment alert failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
+  }
 }
 
 
@@ -222,14 +238,20 @@ async function alertOnce(k: K, what: string, at: Date, build: () => Promise<Aler
   return true;
 }
 
-/** The alert about one payment: how it stands at Stripe, and why it isn't recorded */
-async function notRecorded(k: K, x: { t: Tenant; p: Project; invoice: Item; id: string; state: ReturnType<typeof stateOf>; amountCents: number; why: string }): Promise<Alert> {
+/** The alert about one payment that isn't recorded: how it stands at Stripe, and why */
+const notRecorded = (k: K, x: Omit<About, "title" | "said">) =>
+  paymentAlert(k, { ...x, title: "Payment not recorded", said: (amount, number) => `${amount} on ${number} is ${x.state} at Stripe, and 1NEON hasn't recorded it for over an hour.` });
+
+interface About { t: Tenant; p: Project; invoice: Item; id: string; state: ReturnType<typeof stateOf>; amountCents: number; why: string; title: string; said: (amount: string, number: string) => string }
+
+/** An alert to neon1 about one payment, with the client and invoice named */
+async function paymentAlert(k: K, x: About): Promise<Alert> {
   const { cfg, repo } = k, { t, p, invoice } = x;
   const number = String(invoice.fields.number), amount = money(x.amountCents);
   const url = `${cfg.publicUrl}/1NEON/o/${t.slug}/projects/${p.key}/execute?invoice=${invoice.id}`;
-  const said = `${amount} on ${number} is ${x.state} at Stripe, and 1NEON hasn't recorded it for over an hour.`;
+  const said = x.said(amount, number);
   const mail = factMail({
-    kicker: "payment", title: "A payment isn't recorded", sub: `${p.key} · ${t.name}`,
+    kicker: "payment", title: x.title, sub: `${p.key} · ${t.name}`,
     preheader: said,
     figure: { kind: "amount", value: amount, note: `For ${number}, ${x.state}`, tone: "warn" },
     intro: [said, x.why],
@@ -240,8 +262,8 @@ async function notRecorded(k: K, x: { t: Tenant; p: Project; invoice: Item; id: 
   // A test organization's alert is logged marked test and sent to nobody, as the reminders do (routes/reminders.ts)
   const test = testRun(cfg, t) || (isDev(cfg) && (await repo.listMembers(t.id)).every((m) => cfg.operatorEmails.includes(m.email.toLowerCase()) || testActor(m.email)));
   return {
-    testRun: test, severity: "important", title: `Payment not recorded: ${t.name}`, text: said, source: "payment-missed",
-    url, to: cfg.operatorEmails, mail: { subject: subjectOf("Payment not recorded", `${number} ${t.name}`), text: mail.text, html: mail.html, as: "alerts" },
+    testRun: test, severity: "important", title: `${x.title}: ${t.name}`, text: said, source: "payment-missed",
+    url, to: cfg.operatorEmails, mail: { subject: subjectOf(x.title, `${number} ${t.name}`), text: mail.text, html: mail.html, as: "alerts" },
   };
 }
 
