@@ -88,6 +88,8 @@ case "$ACTION" in
       # The earlier release's files, with today's pipeline and kept paths
       git read-tree --reset -u "refs/tags/$TARGET^{commit}"
       for path in .github $KEEP_PATHS; do take "$main" "$path"; done
+      # CHECKS_FROM_RELEASE=1: the earlier release's own checks workflow, since today's runs scripts that release never had
+      if [ "${CHECKS_FROM_RELEASE:-}" = 1 ]; then take "refs/tags/$TARGET^{commit}" ".github/workflows/$CHECKS_WORKFLOW"; fi
     fi
     if git diff --cached --quiet "$main"; then fail "$TARGET already matches what main holds"; fi
     if [ "$VERSIONED" = 1 ]; then
