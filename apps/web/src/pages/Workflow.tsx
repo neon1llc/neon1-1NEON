@@ -32,7 +32,8 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
   useTopBar(embedded ? null : <Trail full={<>{org.name} · Board</>} short={org.name} />, [org.name, embedded]);
 
   // Ask the API to move; it may need a reason (428) or report that someone moved the card first (409)
-  const move = async (m: MoveRequest, why?: string) => {
+  const move = async (m: MoveRequest, why?: string): Promise<boolean> => {
+    let ok = true;
     try {
       await api(`/t/${org.id}/projects/${m.project.id}/move`, {
         method: "POST",
@@ -45,12 +46,14 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
       if (e instanceof HttpError && e.status === 428) {
         setReason("");
         setPending({ move: m, message: e.body.message, back: e.body.error === "reason_required_back" });
-        return;
+        return false;
       }
       if (e instanceof HttpError && e.status === 409) toast(`${m.project.key} changed while you were moving it. The board is up to date now.`);
       else toast(problem(e));
+      ok = false;
     }
     refresh();
+    return ok;
   };
 
   // Archived projects leave the board; until the list answers, the board waits instead of showing empty
@@ -91,8 +94,8 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
           onSubmit={(e) => {
             e.preventDefault();
             const p = pending;
-            setPending(undefined);
-            if (p && reason.trim()) void move(p.move, reason.trim());
+            // The box stays, with its words, until the move is made
+            if (p && reason.trim()) void move(p.move, reason.trim()).then((ok) => { if (ok) setPending(undefined); });
           }}
         >
           <label htmlFor="why">Reason</label>

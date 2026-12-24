@@ -44,9 +44,10 @@ function useSavedReturn() {
     const saved = params.get("saved");
     if (!saved || done.current) return;
     done.current = true;
-    params.delete("saved");
-    setParams(params, { replace: true });
+    // The return stays in the address until the confirm succeeds, so a reload tries it again
     void confirm(org.id, saved).then((r) => {
+      params.delete("saved");
+      setParams(params, { replace: true });
       toast(r.method ? `Saved ${r.method.label}.` : "Your bank account is saved once Stripe verifies it, usually within two business days.");
     }, (e) => toast(problem(e))).finally(() => { void qc.invalidateQueries({ queryKey: ["payMethod", org.id] }); void qc.invalidateQueries({ queryKey: ["org", org.id] }); refresh(); });
   }, [params, setParams, org.id, toast, qc, refresh]);

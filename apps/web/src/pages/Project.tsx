@@ -236,6 +236,9 @@ const approvalsAt = (base: string, i: Item) => `${base}/${layerSlug(KIND_LAYER[i
 
 /** "Approve the change: <title> (time, cost)" or "Agree to the purchase: <title>" */
 let approveSent = false;
+const revising = new Set<string>();
+/** Typed answers not yet saved: the box stays with its words even when someone else answers first */
+const answers = new Map<string, string>();
 
 function askWords(i: Item): ReactNode {
   if (i.kind !== "change") return <>Agree to the purchase: <b>{i.title}</b></>;
@@ -1079,7 +1082,7 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
           <div className="item-list">{openItems.map((i) => (
             <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} settling={settling.has(i.id)} onSettled={() => settled(i.id)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined}
               extra={kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
-                : kind === "discovery" && !i.body.trim() && canWrite ? <Answer question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" })} />
+                : kind === "discovery" && (!i.body.trim() || answers.has(i.id)) && canWrite ? <Answer id={i.id} question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" }).then((ok) => { if (ok) answers.delete(i.id); })} />
                 : kind === "handoff" ? <Accept item={i} path={path} project={project} />
                 : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
                 : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
@@ -1401,11 +1404,11 @@ const LEVELS = [["low", "Low"], ["medium", "Medium"], ["high", "High"]] as const
 
 
 /** An unanswered discovery question answers in place: one short box, saved as the answer */
-function Answer({ question, onSave }: { question: string; onSave: (text: string) => void }) {
-  const [text, setText] = useState("");
+function Answer({ id, question, onSave }: { id: string; question: string; onSave: (text: string) => void }) {
+  const [text, setText] = useState(() => answers.get(id) ?? "");
   return (
     <form className="answer" onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSave(text.trim()); }}>
-      <textarea aria-label={`Answer: ${question}`} placeholder="Answer in your own words. A real example helps most." value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} />
+      <textarea aria-label={`Answer: ${question}`} placeholder="Answer in your own words. A real example helps most." value={text} onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) answers.set(id, e.target.value); else answers.delete(id); }} rows={2} maxLength={2000} />
       {text.trim() && <button className="btn btn-primary btn-sm" type="submit">Save answer</button>}
     </form>
   );
@@ -1646,6 +1649,9 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
   // A revised copy of the approved option: the same terms as a draft, opened for editing. The approved
   // one stays the decision until the client approves the copy in a new revision
   const revise = async (o: Item) => {
+    // One revision for one press, however many times it is pressed
+    if (revising.has(o.id)) return;
+    revising.add(o.id);
     const f = OptionFields.parse(o.fields);
     try {
       const copy = await api<Item>(`${path}/items`, { method: "POST", body: { kind: "option", title: o.title.endsWith("(revised)") ? o.title : `${o.title} (revised)`.slice(0, 160), body: o.body, status: "draft", fields: { ...f, recommended: f.recommended, revises: o.id } } });
@@ -1654,6 +1660,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
       setOpenId(copy.id);
     } catch (e) {
       toast(problem(e));
+      revising.delete(o.id);
     }
   };
   // Approve the exact version on screen; if it changed meanwhile, the API refuses and we say so
@@ -1729,7 +1736,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
     <>
       <ProposalStrip all={all} docs={docs} path={path} project={project} decider={decider} />
       {/* neon1 writes and issues a quick fix's quote here, until the client approves it */}
-      {mayQuote && <QuoteForm path={path} cur={cur} option={items.find((o) => o.status === "draft" || o.status === "proposed")} />}
+      {mayQuote && <QuoteForm key={items.find((o) => o.status === "draft" || o.status === "proposed")?.version} path={path} cur={cur} option={items.find((o) => o.status === "draft" || o.status === "proposed")} />}
       <GrowFix all={all} path={path} project={project} />
       {/* The one thing that stands between a decision maker and Approve, said before they press it */}
       {!signed && decider && !decided && items.some((o) => o.status === "proposed") && <AgreementNeeded />}

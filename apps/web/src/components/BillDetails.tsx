@@ -32,7 +32,7 @@ export function BillDetailsCard() {
   return (
     <div className="card stack-tight" id="billing-details">
       <header className="card-top"><h2 className="card-h">Billing details</h2></header>
-      {q.isError ? <Problem error={q.error} reads={[q]} /> : !q.data ? <Loading /> : <Form saved={q.data} />}
+      {q.data ? <Form saved={q.data} /> : q.isError ? <Problem error={q.error} reads={[q]} /> : <Loading />}
     </div>
   );
 }
@@ -49,7 +49,7 @@ function Form({ saved }: { saved: BillingDetails }) {
       e.preventDefault();
       setBusy(true);
       api<BillingDetails>(`/t/${org.id}/billing/details`, { method: "PUT", body: value })
-        .then((r) => { qc.setQueryData(["billDetails", org.id], r); setValue(r); toast("Saved."); }, (err) => toast(problem(err)))
+        .then((r) => { qc.setQueryData(["billDetails", org.id], r); setValue((now) => ({ ...r, ...Object.fromEntries(FIELDS.filter(([k]) => now[k] !== value[k]).map(([k]) => [k, now[k]])) })); toast("Saved."); }, (err) => toast(problem(err)))
         .finally(() => setBusy(false));
     }}>
       {FIELDS.map(([k, label, max, type]) => (

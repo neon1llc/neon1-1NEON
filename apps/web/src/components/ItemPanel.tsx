@@ -121,7 +121,7 @@ function kindFields(i: Item): Record<string, string> {
     const r = i.fields as Record<string, unknown>;
     return { likelihood: String(r.likelihood ?? "medium"), impact: String(r.impact ?? "medium"), mitigation: String(r.mitigation ?? "") };
   }
-  if (takesWait(i.kind)) return { waitingOn: typeof i.fields.waitingOn === "string" ? i.fields.waitingOn : "" };
+  if (takesWait(i.kind)) return { waitingOn: typeof i.fields.waitingOn === "string" ? i.fields.waitingOn : "", ...(i.kind === "asset" ? { heldBy: String(i.fields.heldBy ?? "") } : {}) };
   return {};
 }
 
@@ -141,7 +141,7 @@ function typed(key: string, v: string): unknown {
   // A care plan's hours and renewal day: blank removes them
   if (key === "hours") { const n = optionalNumber(v); return n.ok && n.value !== undefined && n.value > 0 ? n.value : null; }
   if (key === "renews") return v || null;
-  if (key === "waitingOn") return v.trim() || null;
+  if (key === "waitingOn" || key === "heldBy") return v.trim() || null;
   if (key === "baseline" || key === "target") { const n = optionalNumber(v); return n.ok ? n.value : undefined; }
   // The added cost in whole dollars, so someone with an approval limit can approve it; blank clears it
   if (key === "amount") { const n = optionalNumber(v.replace(/[$,]/g, "")); return n.ok && n.value !== undefined && n.value > 0 ? Math.round(n.value) : null; }
@@ -151,8 +151,9 @@ function typed(key: string, v: string): unknown {
 
 const NUMBER_FIELDS = ["rateCents", "hoursLow", "hoursHigh", "depositPercent", "hours", "amount", "baseline", "target"];
 /** Why a changed field can't be saved as typed, if it can't */
-export function fieldsProblem(f: Record<string, string>, was: Record<string, string>): string | undefined {
+export function fieldsProblem(f: Record<string, string>, was: Record<string, string>, kind: ItemKind): string | undefined {
   for (const k of NUMBER_FIELDS) {
+    if (k === "hours" && kind !== "care") continue;
     const v = f[k];
     if (v === undefined || v === was[k]) continue;
     const bad = numberProblem(k === "depositPercent" ? v.replace("%", "") : k === "amount" ? v.replace(/[$,]/g, "") : v);
@@ -425,7 +426,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const owner = draft.assigneeId ? members.data?.find((m) => m.userId === draft.assigneeId) : undefined;
   const editStatus = canWrite && base.status !== "approved";
   // Text that isn't a number, or an hours line without its hours, would be saved as nothing
-  const unreadable = fieldsProblem(draft.f, draftOf(base).f);
+  const unreadable = fieldsProblem(draft.f, draftOf(base).f, base.kind);
   const StateIcon = STATE_ICONS[draft.status as keyof typeof STATE_ICONS] ?? Circle;
   const stateMark = <StateIcon className="pfact-mark" data-state={draft.status} size={16} aria-hidden="true" />;
   return (

@@ -6,7 +6,7 @@
 import { type Label, type LabelColor, type Item } from "@1neon/domain";
 import { Act } from "../components/Act.tsx";
 import { Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Dialog, useAsk, useToast } from "../components/ui.tsx";
 import { plural } from "../lib/plural.ts";
 import { labelTree, labelUse, useLabelWrites } from "../lib/work.ts";
@@ -23,6 +23,8 @@ function Row({ label, depth, labels, count, tid, pid }: { label: Label; depth: 0
   const toast = useToast();
   const [name, setName] = useState(label.name);
   const [picking, setPicking] = useState(false);
+  // A rename made elsewhere shows here, so leaving the box never puts the old name back
+  useEffect(() => setName(label.name), [label.name]);
   // A label that groups others can't sit under one; the parent can only be a top-level label
   const groups = labels.some((l) => l.parentId === label.id);
   const parents = labels.filter((l) => l.id !== label.id && !l.parentId);

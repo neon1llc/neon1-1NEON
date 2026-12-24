@@ -48,6 +48,9 @@ export function parseView(sp: URLSearchParams, layouts: readonly string[], fallb
   if (triage?.length) f.triage = triage;
   const q = sp.get("q")?.trim().slice(0, 80);
   if (q) f.text = q;
+  const day = (k: string) => (/^\d{4}-\d{2}-\d{2}$/.test(sp.get(k) ?? "") ? sp.get(k)! : undefined);
+  if (day("due-before")) f.dueBefore = day("due-before");
+  if (day("due-after")) f.dueAfter = day("due-after");
   const archived = sp.get("archived");
   if (archived === "include" || archived === "only") f.archived = archived;
   const group = ViewGroup.safeParse(sp.get("group"));
@@ -77,6 +80,8 @@ export function writeView(v: WorkViewState, savedId?: string): URLSearchParams {
   if (f.kinds?.length) sp.set("kind", f.kinds.join(","));
   if (f.triage?.length) sp.set("triage", f.triage.join(","));
   if (f.text) sp.set("q", f.text);
+  if (f.dueBefore) sp.set("due-before", f.dueBefore);
+  if (f.dueAfter) sp.set("due-after", f.dueAfter);
   if (f.archived !== "hide") sp.set("archived", f.archived);
   if (v.group !== "none") sp.set("group", v.group);
   if (v.sort[0]) { sp.set("order", v.sort[0].field); if (v.sort[0].dir === "desc") sp.set("dir", "desc"); }

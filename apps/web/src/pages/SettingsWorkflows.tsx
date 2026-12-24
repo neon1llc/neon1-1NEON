@@ -71,10 +71,26 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
   const setFlow = (patch: Partial<Workflow>) => setFlows(flows.map((w) => (w.id === flow.id ? { ...w, ...patch } : w)));
   const setLane = (id: string, patch: Partial<Stage>) => setFlow({ stages: flow.stages.map((s) => (s.id === id ? { ...s, ...patch } : s)) });
   // A step belongs to one lane of a workflow: giving it to this lane takes it from the other
-  const setStep = (id: string, step: Step | undefined) => setFlow({ stages: flow.stages.map((s) => {
-    if (s.id === id) { const { step: _was, ...rest } = s; return step ? { ...rest, step } : (Step.options as readonly string[]).includes(s.id) ? { ...rest, id: newId("l") } : rest; }
-    return step && stepOf(s) === step ? (({ step: _x, ...rest }) => ((Step.options as readonly string[]).includes(rest.id) ? { ...rest, id: newId("l") } : rest))(s) : s;
-  }) });
+  const setStep = (id: string, step: Step | undefined) => {
+    // A lane named for a step takes a new ID when it stops standing for it; its lines and starters move with it
+    const renamed = new Map<string, string>();
+    const fresh = <T extends Stage>(s: T): T => {
+      if (!(Step.options as readonly string[]).includes(s.id)) return s;
+      const to = newId("l");
+      renamed.set(s.id, to);
+      return { ...s, id: to };
+    };
+    const stages = flow.stages.map((s) => {
+      if (s.id === id) { const { step: _was, ...rest } = s; return step ? { ...rest, step } : fresh(rest as Stage); }
+      return step && stepOf(s) === step ? (({ step: _x, ...rest }) => fresh(rest as Stage))(s) : s;
+    });
+    setFlow({ stages });
+    if (renamed.size) setBlueprints(blueprints.map((m) => (m.flow !== flow.id ? m : {
+      ...m,
+      lines: Object.fromEntries(Object.entries(m.lines).map(([k, v]) => [renamed.get(k) ?? k, v])),
+      ...(m.starters ? { starters: m.starters.map((x) => ({ ...x, lane: renamed.get(x.lane) ?? x.lane })) } : {}),
+    })));
+  };
   const moveLane = (id: string, d: -1 | 1) => {
     const lanes = flow.stages.slice(), i = lanes.findIndex((s) => s.id === id), j = i + d;
     if (j < 0 || j >= lanes.length || lanes[j]!.layer !== lanes[i]!.layer) return;
