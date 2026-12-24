@@ -142,6 +142,9 @@ export async function seedMatris(repo: Repo, o: { operators: string[]; tenantId?
   };
   await repo.createTenant(t);
 
+  // Accounts payable asks for a PO number; the address is a plus-alias, so its mail stays on dev
+  await repo.table.write([repo.billDetailsOp(tid, { poNumber: "PO-7781", payablesEmail: matrisEmail(base, "matris.ap"), taxId: "US 12-3456789" })]);
+
   // Memberships: both operators, as a real client has, then MATRIS's own people
   const member = async (u: User, p: Pick<MatrisPerson, "access" | "status" | "title">, joined: number, extra: Partial<Member> = {}) => {
     const m: Member = {
