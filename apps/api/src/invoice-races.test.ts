@@ -6,6 +6,7 @@
 import { balanceOf, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { chargeInvoice } from "./charges.ts";
 import { MemoryPayments } from "./payments.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -166,5 +167,60 @@ describe("a payment Stripe already took", () => {
     repo.table.write = write;
     expect([await hook(), await hook()]).toEqual([200, 200]);
     expect(await paidIn()).toBe(175_000);
+  });
+});
+
+
+describe("a refused charge when a part payment arrives meanwhile", () => {
+  let asked = false;
+  // The deposit, due to be charged to a saved card today
+  const charge = async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    const saved = { ...t, payMethod: { customer: "cus_x", id: "pm_x", kind: "card" as const, brand: "visa", last4: "4242", by: s.raj.id, name: "Priya Raman", email: s.raj.email, at: new Date().toISOString(), edition: "1.0", hash: "0".repeat(64) } };
+    const it = await now();
+    await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, autopay: { on: "2026-12-01", method: "Visa •••• 4242", pm: "pm_x", status: "scheduled", tries: 0 } }, version: it.version + 1 }, { version: it.version })]);
+    return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, "2026-12-01");
+  };
+  const moved = (rows: Record<string, unknown>[]) => rows.some((r) => r.id === inv.id && ["scheduled", "failed"].includes(((r.fields as Item["fields"]).autopay as { status?: string })?.status ?? "") && asked);
+  beforeEach(() => { asked = false; });
+
+  it("keeps why it was refused, and tries again later", async () => {
+    payments.charge = async () => { asked = true; return { status: "failed", code: "card_declined" }; };
+    const ran = meanwhile(moved, async () => expect((await check(100_000)).status).toBe(201));
+    expect(await charge()).toBe("failed");
+    expect(ran()).toBe(true);
+    expect((await now()).fields.autopay).toMatchObject({ status: "scheduled", tries: 1, last: { reason: expect.any(String) } });
+    expect(await paidIn()).toBe(100_000);
+  });
+
+  it("goes back to scheduled when Stripe couldn't be reached", async () => {
+    payments.charge = async () => { asked = true; throw new Error("unreachable"); };
+    const ran = meanwhile(moved, async () => expect((await check(100_000)).status).toBe(201));
+    expect(await charge()).toBe("error");
+    expect(ran()).toBe(true);
+    expect((await now()).fields.autopay).toMatchObject({ status: "scheduled", tries: 0 });
+  });
+});
+
+
+describe("a page opened before a payment arrived", () => {
+  it("hears what is owed now when it disputes, or credits a dispute for, more than that", async () => {
+    const dispute = (version: number, cents: number) => call(s.raj.email, "POST", `${path}/invoices/${inv.id}/dispute`, { version, cents, reason: "Not what we agreed" });
+    const opened = (await now()).version;
+    expect((await check(200_000)).status).toBe(201);
+    const tooMuch = await dispute(opened, 100_000);
+    expect(tooMuch).toMatchObject({ status: 400, json: { error: "too_much" } });
+    // An amount that still fits is asked again from the invoice as it is now
+    expect((await dispute(opened, 10_000)).status).toBe(409);
+    const d = await dispute((await now()).version, 25_000);
+    expect(d.status).toBe(200);
+    expect((await check(20_000, "Check 2")).status).toBe(201);
+    const answer = (version: number, creditCents?: number) => call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version, note: "Agreed", creditCents });
+    expect(await answer(d.json.version, 25_000)).toMatchObject({ status: 400, json: { error: "too_much" } });
+    expect((await answer(d.json.version, 5_000)).status).toBe(409);
+    expect((await answer(d.json.version)).status).toBe(409);
+    expect(await credits()).toEqual([]);
+    expect((await answer((await now()).version, 5_000)).status).toBe(200);
+    expect(await now()).toMatchObject({ status: "paid" });
   });
 });

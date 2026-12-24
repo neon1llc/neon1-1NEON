@@ -236,6 +236,11 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const tries = stuck ? ap.tries : ap.tries + 1;
   const charging = Autopay.parse({ ...ap, status: "charging", tries, method: methodLabel(m), pm: m.id });
   try { await write(charging, invoice); } catch { return "skipped"; }
+  // What the try came to, saved on the invoice as it stands by then: a payment can have reached it meanwhile
+  const after = (autopay: Autopay, more?: Record<string, unknown>) => settling(async () => {
+    const on = await repo.getItem(t.id, p.id, invoice.id);
+    if (on) await write(autopay, on, more);
+  });
   let r: ChargeResult | undefined;
   // A quick fix's card hold covers the reviewed total when it still stands: take that much from it.
   // A total over the hold, or a hold that lapsed, frees it and charges the invoice afresh
@@ -250,13 +255,11 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
       }
     } catch (e) {
       console.error(JSON.stringify({ level: "error", message: "autopay hold capture failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
-      const now_ = await repo.getItem(t.id, p.id, invoice.id);
-      if (now_) await write({ ...charging, status: "scheduled", tries: tries - 1 }, now_).catch(() => undefined);
+      await after({ ...charging, status: "scheduled", tries: tries - 1 }).catch(() => undefined);
       return "error";
     }
-    const now_ = await repo.getItem(t.id, p.id, invoice.id);
     const held: PayHold = { ...hold, status: r ? "captured" : fits ? "lapsed" : "released" };
-    if (now_) await repo.table.write([repo.itemOp({ ...now_, fields: { ...now_.fields, hold: held }, version: now_.version + 1, updatedAt: now(), updatedBy: "system" }, { version: now_.version })]).catch(() => undefined);
+    await after(charging, { hold: held }).catch(() => undefined);
   }
   if (r) {
     await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent!, status: "succeeded", amountCents: amount, kind: "card" }, today);
@@ -267,15 +270,13 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   } catch (e) {
     // Stripe unreachable or refusing the request itself: back to scheduled, and the next pass tries this same try again
     console.error(JSON.stringify({ level: "error", message: "autopay charge failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
-    const now_ = await repo.getItem(t.id, p.id, invoice.id);
-    if (now_) await write({ ...charging, status: "scheduled", tries: tries - 1 }, now_).catch(() => undefined);
+    await after({ ...charging, status: "scheduled", tries: tries - 1 }).catch(() => undefined);
     return "error";
   }
   if (!r.intent) {
     // Refused before Stripe made an intent: record it on the invoice alone
-    const now_ = await repo.getItem(t.id, p.id, invoice.id);
     const retryOn = retryable(tries, r.code) ? plusBusinessDays(today, AUTOPAY_RETRY_DAYS) : undefined;
-    if (now_) await write({ ...charging, status: retryOn ? "scheduled" : "failed", on: retryOn ?? charging.on, last: { at: ts, reason: failureWords(r.code) } }, now_);
+    await after({ ...charging, status: retryOn ? "scheduled" : "failed", on: retryOn ?? charging.on, last: { at: ts, reason: failureWords(r.code) } });
     await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.failed", target: invoice.id, summary: `${p.key}: the charge of ${money(amount)} to ${methodLabel(m)} on ${String(f.number)} didn't go through. ${failureWords(r.code)}. ${retryOn ? `It's tried again on ${longDay(retryOn)}, or you can pay another way` : "Pay it from the invoice another way"}` })]);
     return "failed";
   }

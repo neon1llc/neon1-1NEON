@@ -44,7 +44,7 @@
     "PayMethod": 4449,
     "jszip.min": 97147,
     "layout": 926,
-    "Legal": 49775,
+    "Legal": 55127,
     "list": 336,
     "ListWait": 9159,
     "LiveBar": 11999,
@@ -127,6 +127,7 @@
     "dev 2026-12-22 domain tree-shaking": "@1neon/domain declares \"sideEffects\": false and the web build treats z.* calls as pure, so Rollup drops domain modules and schemas a chunk never uses. The entry fell from 742,725 to 658,757 bytes (gzip 235 KB to 209 KB). The domain modules the lazy pages share (agreement, api, archive, billing, chat, clients, decisions, lifecycle, outline, pairings, proposal, requests, workflows) are now chunks of their own; BoardLayout and SheetLayout take a few hundred bytes of shared helpers Rollup placed there.",
     "dev 2026-12-22 schemas chunk": "Zod and the domain modules that declare schemas are one chunk, schemas (185,027), that the first page needing them brings in; the schema-free values the entry reads (access, defaults, forms, notify, plain, prospect, suspend-text, timing) are the plain chunk (29,353), preloaded with the entry. The entry imports them by subpath (@1neon/domain/src/...), not the package barrel, which would tie it to every schema. Entry 658,757 -> 513139 bytes (gzip 209 KB -> 165 KB, 176 KB with plain). Documents and invoiceWords moved with other work on dev. The per-module domain groups from earlier today (agreement, api, archive, billing, chat, clients, decisions, lifecycle, proposal, requests) are now inside schemas.",
     "dev 2026-12-22 credit card lazy + One Neo": "The AI credit card is its own chunk (AiCredit 4,295 with aicredit 826), loaded when the profile shows it, so Me stays under its 19,564 baseline. One Neo moved the signed-in Neo panel into PublicTalk: Neo (26,898) is gone and PublicTalk is 15,767, so the two together fell from 28,436 to 15,767 bytes.",
+    "dev 2026-12-24 billing details in the policy": "Legal (49,775 -> 55,127) is the policy texts alone, loaded when a policy opens. Privacy 6.5 to 6.7 say what is kept about billing details and Neo's answers.",
     "dev 2026-12-22 evening review": "Traced with source maps on a build of origin/dev ce69a2a1. Legal (44,333 -> 49,775) is only the three policy texts and their page, loaded when a policy opens: terms 1.15, privacy 6.4 and cookies 3.1 grew. contact (9,663 -> 11,788) is the shared request helpers, loaded with the public pages. New groups are page pieces Rollup split out, none in the first load except the 310-byte pencil icon: Guide (the ? help panel), ItemPanel (the item panel, which left Workspace), deleteItem, move (Move to project), folder and layout (icons). First load 247,094 -> 256,354 gzip: the settings gear and dialog hook, the shared AI credit balance, Move and Duplicate to project, the scaled menu and bar, and Assigned to you on Home. No policy or help text is in it."
   }
 }

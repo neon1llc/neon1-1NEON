@@ -184,11 +184,12 @@ export function contractRoutes(app: App, k: Kit) {
     if (actor.operator || !(isDecider || c.get("access") === "admin" || c.get("access") === "editor")) fail(403, "not_allowed", "The decision maker, an admin, or an editor of your organization disputes an invoice.");
     const it = await issuedInvoice(c, p);
     const input = await body(c, DisputeInput);
-    if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
     if (disputeOpen(it)) fail(409, "already_disputed", "This invoice already has an open dispute. neon1 will answer it here.");
     const items = await repo.listItems(p.tenantId, p.id);
     const owed = payableOn(it, items);
     if (input.cents > owed) fail(400, "too_much", `That's more than the ${money(owed)} still owed on it.`);
+    // Checked last, so a page opened before a payment hears what is owed now
+    if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
     const u = who(c).user;
     const ts = now();
     const f = InvoiceFields.parse(it.fields);
@@ -206,7 +207,6 @@ export function contractRoutes(app: App, k: Kit) {
     const p = await project(c);
     const it = await issuedInvoice(c, p);
     const input = await body(c, ResolveInput);
-    if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
     if (!f.dispute || f.dispute.resolved) fail(409, "no_dispute", "This invoice has no open dispute.");
     const u = who(c).user, dispute = f.dispute!, ts = now();
@@ -220,12 +220,14 @@ export function contractRoutes(app: App, k: Kit) {
       // Never more than was disputed, than is still owed, or than the invoice has left to credit
       const room = Math.min(dispute.cents, payableOn(it, items), creditRoomOn(it, items, true));
       if (input.creditCents > room) fail(400, "too_much", `At most ${money(room)} can come off ${f.number} here. Anything already paid is credited and paid back separately.`);
+      if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
       const t = c.get("tenant");
       const draft = draftInvoice(p, "credit", [{ text: `Dispute on ${f.number}: ${dispute.reason}`.slice(0, 300), qty: 1, unitCents: input.creditCents }], ts, u.id, { appliesTo: it.id, note: input.note })!;
       // The credit and the answer are one write: a failure leaves neither, and the dispute can be answered again
       await issueInvoice(k, t, p, draft, u.id, todayIn(t.timeZone, nowFor(c)), { answers: { version: it.version, with: answered } });
       return c.json((await repo.getItem(p.tenantId, p.id, it.id))!);
     }
+    if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
     const { invoice: next, audit } = answered({ ...it, version: it.version + 1, updatedAt: ts, updatedBy: u.id });
     await repo.table.write([repo.itemOp(next, { version: it.version }), audit]);
     return c.json(next);

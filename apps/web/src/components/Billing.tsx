@@ -607,7 +607,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
       <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { const inv = paying!; setPaying(undefined); void act(`${path}/invoices/${inv.id}/payments`, body, "Payment recorded."); }} />
       {payPage}
       <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice">
-        <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; setVoiding(undefined); void act(`${path}/invoices/${inv.id}/void`, { version: inv.version, reason }, "Voided. It stays on record, marked void."); }} />
+        <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; setVoiding(undefined); void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void."); }} />
       </Dialog>
     </section>
   );

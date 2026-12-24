@@ -49,6 +49,8 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
   const ids = useRef(0);
   // One question at a time, even when Enter and the form's submit land in the same moment
   const asking = useRef(false);
+  const shown = useRef(true);
+  useEffect(() => { shown.current = true; return () => { shown.current = false; }; }, []);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, busy]);
 
   async function ask(q: string) {
@@ -67,7 +69,8 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
       unanswered.set(key, requestId);
       if (unanswered.size > UNANSWERED_MAX) unanswered.delete(unanswered.keys().next().value!);
       const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history, requestId } });
-      unanswered.delete(key);
+      // Shown, so it's answered. A panel that closed meanwhile showed nothing: asking again gets the answer, free
+      if (shown.current) unanswered.delete(key);
       noteCost(r.cost);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
     } catch (e) {
