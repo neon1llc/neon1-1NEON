@@ -250,6 +250,8 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const write = useWrite();
   // Planning: the project's items, labels, parts, and deliverables, read while the panel is open on work
   const planned = isWorkKind(item.kind);
+  // A change is the client's ask and neon1's answer: who owns it, its priority, and its dates are neon1's planning
+  const askOnly = item.kind === "change" && !me.operator;
   const pid = item.projectId;
   const project = useProject(org.id, open ? pid : undefined);
   const labels = useLabels(org.id, open && planned ? pid : undefined).data;
@@ -444,7 +446,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             </select>
           </Fact>
         ) : <FactText label="Status" mark={stateMark}>{statusWord(base.kind, draft.status)}</FactText>}
-        {canWrite ? (
+        {askOnly ? null : canWrite ? (
           <Fact label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>
             <select value={draft.assigneeId} onChange={(e) => setProp("assigneeId", e.target.value)}>
               <option value="">No one yet</option>
@@ -452,8 +454,8 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             </select>
           </Fact>
         ) : <FactText label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>{owner ? owner.name || owner.email : "No one yet"}</FactText>}
-        <DateFact label="Due" value={draft.dueDate} editable={canWrite} onChange={(v) => setProp("dueDate", v)} />
-        {planned && (
+        {(!askOnly || draft.dueDate) && <DateFact label="Due" value={draft.dueDate} editable={canWrite && !askOnly} onChange={(v) => setProp("dueDate", v)} />}
+        {planned && !askOnly && (
           <>
             {canWrite ? (
               <Fact label="Priority" empty={draft.priority === "none"}>
