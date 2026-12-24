@@ -90,7 +90,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/chat/block/:uid` | Signed-in tenant member (route permission applies) | state, "banned"]), hours, reason | none detected |
 | GET | `/t/:tid/chat/unread` | Signed-in tenant member (route permission applies) | - | none detected |
 | GET | `/t/:tid/docs` | Signed-in tenant member (route permission applies) | - | none detected |
-| POST | `/t/:tid/docs` | Signed-in tenant member (route permission applies) | none detected | file.opened |
+| POST | `/t/:tid/docs` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | DELETE | `/t/:tid/docs/:did` | Signed-in tenant member (route permission applies) | none detected | doc.deleted |
 | PATCH | `/t/:tid/docs/:did` | Signed-in tenant member (route permission applies) | none detected | doc.moved, doc.deleted |
 | POST | `/t/:tid/docs/:did/done` | Signed-in tenant member (route permission applies) | none detected | file.opened, doc.moved, doc.deleted |
@@ -194,5 +194,5 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/views` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | DELETE | `/t/:tid/views/:vid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | PATCH | `/t/:tid/views/:vid` | Signed-in tenant member (route permission applies) | none detected | none detected |
-| PUT | `/t/:tid/workflows` | Signed-in tenant member (route permission applies) | none detected | project.moved, org.stages |
+| PUT | `/t/:tid/workflows` | Signed-in tenant member (route permission applies) | none detected | org.stages, project.moved |
 | GET | `/t/:tid/workspace` | Signed-in tenant member (route permission applies) | - | pay, answer, issue, accept, review, choose |
