@@ -7,7 +7,7 @@
 import { AUTOPAY_TEXT, InvoiceFields, plusBusinessDays, plusDays, sha256Hex, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
-import { chargePaymentId, sweepAutopay } from "./charges.ts";
+import { stripePaymentId, sweepAutopay } from "./charges.ts";
 import type { Deps } from "./lib/kit.ts";
 import { MemoryPayments, MemoryRecords } from "./payments.ts";
 import { seed } from "./seed.ts";
@@ -282,7 +282,7 @@ describe("other invoices", () => {
     await hook("payment_intent.payment_failed", { object: "payment_intent", id: "pi_test_1", status: "requires_payment_method", amount: 120_000, payment_method_types: ["us_bank_account"], last_payment_error: { code: "insufficient_funds" }, metadata: meta });
     inv = (await invoices(path))[0]!;
     expect(InvoiceFields.parse(inv.fields).autopay).toMatchObject({ status: "scheduled", tries: 1 });
-    expect((await repo.getItem(s.acme.id, invoice.projectId, chargePaymentId(s.acme.id, "pi_test_1")))?.status).toBe("failed");
+    expect((await repo.getItem(s.acme.id, invoice.projectId, stripePaymentId(s.acme.id, "pi_test_1")))?.status).toBe("failed");
     pay.next = ["processing"];
     const retry = InvoiceFields.parse(inv.fields).autopay!.on;
     expect(await sweepOn(retry)).toEqual({ started: 1 });

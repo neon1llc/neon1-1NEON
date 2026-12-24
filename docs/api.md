@@ -13,7 +13,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/auth/signup` | Public or signed-in flow | - | none detected |
 | POST | `/auth/signup` | Public or signed-in flow | none detected | none detected |
 | POST | `/auth/step` | Public or signed-in flow | none detected | none detected |
-| POST | `/billing/stripe` | Signed-in tenant member (route permission applies) | none detected | none detected |
+| POST | `/billing/stripe` | Signed-in tenant member (route permission applies) | none detected | agreement.opened, agreement.signed |
 | POST | `/bug` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/bug/:ref/:token/image` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/chat/inbox` | Signed-in tenant member (route permission applies) | - | none detected |
