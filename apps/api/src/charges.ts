@@ -6,7 +6,7 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, InvoiceFields, Item, PaymentFields,
-  balanceOf, canonical, cardExpired, clearingOn, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  balanceOf, canonical, cardExpired, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
@@ -71,6 +71,15 @@ export function chargeable(t: Tenant, type: string, totalCents: number, day: str
 
 
 /**
+ * While a saved method is being charged for an invoice, nothing else settles it: Stripe is already taking the balance
+ * as it was, so a check, a credit, or a void now would leave the client having paid too much
+ */
+export function notWhileCharging(invoice: Item) {
+  if (InvoiceFields.parse(invoice.fields).autopay?.status === "charging") fail(409, "charging", `${String(invoice.fields.number)} is being charged to the saved payment method right now. Try again once the invoice shows how it went.`);
+}
+
+
+/**
  * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
  * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
  * method, the invoice is charged to it AUTOPAY_NOTICE_DAYS business days later, or today when
@@ -91,6 +100,9 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   if (twin) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
   // A credit issued can't take its invoice below nothing, with the credits already issued counted
   if (f.type === "credit") {
+    // Its invoice can have been voided since the credit was drafted
+    if (on?.status === "void") fail(409, "not_open", `${String(on.fields.number)} is void, so there is nothing to credit. Delete this draft.`);
+    if (on) notWhileCharging(on);
     if (on && Math.abs(invoiceTotal(f)) > creditRoomOn(on, items, true)) fail(409, "over_credit", `${String(on.fields.number)} has ${money(creditRoomOn(on, items, true))} left to credit. This credit is more than that.`);
   }
   // Numbered under the project's proposal number, or its key when it has no proposal yet
@@ -226,7 +238,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   }
   const items = await repo.listItems(t.id, p.id);
   // Only the undisputed part, less a bank payment already on its way
-  const amount = Math.min(payableOn(invoice, items), undisputedOn(invoice, items) - clearingOn(invoice, items));
+  const amount = undisputedOn(invoice, items);
   if (balanceOf(invoice, items) <= 0) {
     await write({ ...ap, status: "done" }, invoice);
     return "skipped";

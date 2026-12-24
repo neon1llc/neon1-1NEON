@@ -16,7 +16,7 @@ import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/ht
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, recordCharge, saveMethod, settling, writePayment as write } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, notWhileCharging, recordCharge, saveMethod, settling, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { bookSession } from "../lib/credits.ts";
 
@@ -286,6 +286,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const p = await project(c);
     const it = await invoiceOf(c, p);
     if (it.status !== "issued") fail(409, "not_issued", it.status === "draft" ? "A draft isn't issued yet. Delete it instead." : "Only an open invoice can be voided.");
+    notWhileCharging(it);
     const input = await body(c, VoidInvoiceInput);
     // The invoice a credit is on, read before the items its balance comes from (charges.ts, writePayment)
     const on = it.fields.type === "credit" ? await repo.getItem(p.tenantId, p.id, String(it.fields.appliesTo)) : undefined;
@@ -321,6 +322,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const p = await project(c);
     const it = await invoiceOf(c, p);
     if (it.status !== "issued" || it.fields.type === "credit") fail(409, "not_open", "Payments go on an open invoice.");
+    notWhileCharging(it);
     const input = await body(c, RecordPaymentInput);
     // What a bank transfer on its way already covers isn't taken twice
     const all = await repo.listItems(p.tenantId, p.id);
@@ -341,6 +343,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const it = await invoiceOf(c, p);
     if (!k.d.payments) fail(503, "payments_off", "Online payment isn't set up yet. Pay by check, Zelle, or bank transfer, as the invoice says.");
     if (it.status !== "issued" || it.fields.type === "credit") fail(409, "not_open", "This invoice isn't open for payment.");
+    notWhileCharging(it);
     const all = await repo.listItems(p.tenantId, p.id);
     if (balanceOf(it, all) <= 0) fail(409, "not_open", "Nothing is owed on this invoice.");
     // A bank transfer already started covers it: paying again would take the money twice

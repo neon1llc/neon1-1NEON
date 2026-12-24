@@ -171,34 +171,88 @@ describe("a payment Stripe already took", () => {
 });
 
 
-describe("a refused charge when a part payment arrives meanwhile", () => {
+/** The deposit, due to be charged to a saved card today */
+async function charge() {
+  const t = (await repo.getTenant(s.acme.id))!;
+  const saved = { ...t, payMethod: { customer: "cus_x", id: "pm_x", kind: "card" as const, brand: "visa", last4: "4242", by: s.raj.id, name: "Priya Raman", email: s.raj.email, at: new Date().toISOString(), edition: "1.0", hash: "0".repeat(64) } };
+  const it = await now();
+  await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, autopay: { on: "2026-12-01", method: "Visa •••• 4242", pm: "pm_x", status: "scheduled", tries: 0 } }, version: it.version + 1 }, { version: it.version })]);
+  return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, "2026-12-01");
+}
+/** A payment made on Stripe's page, which nothing here can hold back; a bank transfer that hasn't arrived yet otherwise */
+async function checkout(amount: number, arrived = true) {
+  const { body, header } = await payments.sign({ id: "evt_1", type: "checkout.session.completed", data: { object: { object: "checkout.session", id: "cs_1", payment_status: arrived ? "paid" : "unpaid", amount_total: amount, payment_intent: "pi_1", payment_method_types: [arrived ? "card" : "us_bank_account"], metadata: { tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } });
+  return (await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": header }, body })).status;
+}
+
+describe("while a saved card is being charged", () => {
+  it("refuses a check, a void, a credit, and another payment, so the client pays once", async () => {
+    const credit = await draftCredit(50_000);
+    const real = payments.charge.bind(payments);
+    const tried: unknown[] = [];
+    payments.charge = async (r) => {
+      for (const x of [await check(100_000), await voids(await now()), await issue(credit), await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})]) tried.push([x.status, x.json.error]);
+      return real(r);
+    };
+    expect(await charge()).toBe("charged");
+    expect(tried).toEqual(Array(4).fill([409, "charging"]));
+    expect(await paidIn()).toBe(225_000);
+    expect(await credits()).toEqual([]);
+    expect(await now()).toMatchObject({ status: "paid" });
+  });
+
+  it("refuses to answer a dispute with a credit, and takes the answer once the charge is through", async () => {
+    const d = await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/dispute`, { version: (await now()).version, cents: 25_000, reason: "Not what we agreed" });
+    expect(d.status).toBe(200);
+    const answer = async () => call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version: (await now()).version, note: "Agreed", creditCents: 25_000 });
+    const real = payments.charge.bind(payments);
+    let during = 0;
+    payments.charge = async (r) => { during = (await answer()).status; return real(r); };
+    expect(await charge()).toBe("charged");
+    expect([during, await paidIn()]).toEqual([409, 200_000]);
+    expect((await answer()).status).toBe(200);
+    expect(await now()).toMatchObject({ status: "paid" });
+  });
+
+  const moved = (rows: Record<string, unknown>[]) => asked && rows.some((r) => r.id === inv.id && ((r.fields as Item["fields"]).autopay as { status?: string } | undefined)?.status === "scheduled");
   let asked = false;
-  // The deposit, due to be charged to a saved card today
-  const charge = async () => {
-    const t = (await repo.getTenant(s.acme.id))!;
-    const saved = { ...t, payMethod: { customer: "cus_x", id: "pm_x", kind: "card" as const, brand: "visa", last4: "4242", by: s.raj.id, name: "Priya Raman", email: s.raj.email, at: new Date().toISOString(), edition: "1.0", hash: "0".repeat(64) } };
-    const it = await now();
-    await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, autopay: { on: "2026-12-01", method: "Visa •••• 4242", pm: "pm_x", status: "scheduled", tries: 0 } }, version: it.version + 1 }, { version: it.version })]);
-    return chargeInvoice({ repo, d: { payments }, cfg: { operatorEmails: [OP] } } as never, saved, await project(), inv.id, "2026-12-01");
-  };
-  const moved = (rows: Record<string, unknown>[]) => rows.some((r) => r.id === inv.id && ["scheduled", "failed"].includes(((r.fields as Item["fields"]).autopay as { status?: string })?.status ?? "") && asked);
   beforeEach(() => { asked = false; });
 
-  it("keeps why it was refused, and tries again later", async () => {
+  it("keeps why a card was refused when a payment arrives from Stripe's page meanwhile, and tries again later", async () => {
     payments.charge = async () => { asked = true; return { status: "failed", code: "card_declined" }; };
-    const ran = meanwhile(moved, async () => expect((await check(100_000)).status).toBe(201));
+    const ran = meanwhile(moved, async () => expect(await checkout(100_000)).toBe(200));
     expect(await charge()).toBe("failed");
     expect(ran()).toBe(true);
     expect((await now()).fields.autopay).toMatchObject({ status: "scheduled", tries: 1, last: { reason: expect.any(String) } });
     expect(await paidIn()).toBe(100_000);
   });
 
-  it("goes back to scheduled when Stripe couldn't be reached", async () => {
+  it("goes back to scheduled when Stripe couldn't be reached and a payment arrives meanwhile", async () => {
     payments.charge = async () => { asked = true; throw new Error("unreachable"); };
-    const ran = meanwhile(moved, async () => expect((await check(100_000)).status).toBe(201));
+    const ran = meanwhile(moved, async () => expect(await checkout(100_000)).toBe(200));
     expect(await charge()).toBe("error");
     expect(ran()).toBe(true);
     expect((await now()).fields.autopay).toMatchObject({ status: "scheduled", tries: 0 });
+  });
+});
+
+
+describe("a charge while a bank transfer is clearing", () => {
+  it("takes all that the transfer doesn't cover", async () => {
+    expect(await checkout(30_000, false)).toBe(200);
+    expect((await items()).filter((i) => i.kind === "payment").map((i) => i.status)).toEqual(["pending"]);
+    expect(await charge()).toBe("charged");
+    expect(payments.charges.at(-1)!.amountCents).toBe(195_000);
+  });
+});
+
+
+describe("a credit drafted before its invoice was voided", () => {
+  it("isn't issued", async () => {
+    const credit = await draftCredit(50_000);
+    expect((await voids(await now())).status).toBe(200);
+    expect(await issue(credit)).toMatchObject({ status: 409, json: { error: "not_open" } });
+    expect(await credits()).toEqual([]);
   });
 });
 
