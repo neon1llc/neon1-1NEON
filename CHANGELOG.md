@@ -87,6 +87,7 @@
 - Outbound arrows beside a capital-led label (LinkedIn, Website, Report a bug) sit on the capital's midline, and the arrow's pixel rounding no longer lifts the arrow off its label; the ink check covers both and gates.
 - At Controls 50 on a phone the top bar stays tall enough for its 44px buttons (they used to poke above the screen edge).
 - At Controls 50 the phone tab bar keeps a 44px touch target on each tab.
+- Pressing Enter in the label picker picks the label named exactly what you typed, else the first match, and does nothing when the search is empty.
 - Neo's launcher no longer shows bottom left while the portal loads and then jumps to the right: it waits, then fades in on its side. A first-load check films the opening seconds of two screens (nothing saved, and two saved sizes) in CI.
 
 - Chat stays with its organization, private messages stay private, and unsent text, choices and reasons are kept when a send or save fails.

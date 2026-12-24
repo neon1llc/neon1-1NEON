@@ -8,7 +8,8 @@
 import { LabelColor, type Label } from "@1neon/domain";
 import { Check, Plus, Tag } from "lucide-react";
 import { useMemo, useState } from "react";
-import { labelName, labelTree, useLabelWrites } from "../lib/work.ts";
+import { enterChoice, listedLabels } from "../lib/labelpick.ts";
+import { labelName, useLabelWrites } from "../lib/work.ts";
 import { Pop } from "./Pop.tsx";
 import { useReport } from "./report.ts";
 
@@ -70,9 +71,8 @@ function Picker({ tid, pid, labels, selected, onChange, onManage }: {
   const [q, setQ] = useState("");
   const report = useReport(tid);
   const writes = useLabelWrites(tid, pid);
-  const byId = useMemo(() => new Map(labels.map((l) => [l.id, l])), [labels]);
   const text = q.trim().toLowerCase();
-  const rows = labelTree(labels).filter(({ label }) => !text || labelName(label, byId).toLowerCase().includes(text));
+  const rows = listedLabels(labels, q);
   const same = labels.some((l) => l.name.toLowerCase() === text);
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   // A typed name that isn't a label yet becomes one, in the next color, and goes on the item
@@ -92,8 +92,10 @@ function Picker({ tid, pid, labels, selected, onChange, onManage }: {
       <input type="search" aria-label="Find or add a label" placeholder="Find or add" value={q} maxLength={40} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => {
         if (e.key !== "Enter") return;
         e.preventDefault();
-        if (text && !same && !rows.length) void create();
-        else if (rows[0]) toggle(rows[0].label.id);
+        const choice = enterChoice(labels, q);
+        if (!choice) return;
+        if ("toggle" in choice) toggle(choice.toggle);
+        else void create();
       }} />
       <fieldset className="wk-values">
         <legend className="sr">Labels</legend>
