@@ -187,7 +187,7 @@ export async function settling<T>(once: () => Promise<T>): Promise<T> {
 
 
 // The payment item a charge's intent writes to, so the charge and Stripe's later events find the same one
-export const chargePaymentId = (tenantId: string, intent: string) => `i_s${replayKey(`${tenantId}|${intent}`)}`;
+export const stripePaymentId = (tenantId: string, intent: string) => `i_s${replayKey(`${tenantId}|${intent}`)}`;
 
 
 /**
@@ -202,7 +202,7 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
     const p = await repo.getProject(tenantId, projectId);
     const invoice = await repo.getItem(tenantId, projectId, invoiceId);
     if (!p || !invoice || invoice.kind !== "invoice" || r.amountCents <= 0) return undefined;
-    const pid = chargePaymentId(tenantId, r.intent);
+    const pid = stripePaymentId(tenantId, r.intent);
     const had = await repo.getItem(tenantId, projectId, pid);
     const status = r.status === "succeeded" ? "done" : r.status === "processing" ? "pending" : "failed";
     // A received or refused payment is a record and stays; one on its way only moves on

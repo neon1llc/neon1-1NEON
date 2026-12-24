@@ -1,0 +1,158 @@
+// apps/api/src/missed-payments.test.ts - A payment at Stripe whose notice never reached 1NEON: found on Stripe's own list
+// and recorded once, or reported to neon1 once when it can't be.
+
+
+import type { Item } from "@1neon/domain";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createApp } from "./app.ts";
+import { stripePaymentId } from "./charges.ts";
+import { MemoryPayments, StripePayments, readEvent } from "./payments.ts";
+import { seed } from "./seed.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
+import { settle, sweepMissedPayments } from "./settle.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const OP = "pradeep@neon1.tech";
+const cfg = { env: "local" as const, publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true };
+let repo: Repo, app: ReturnType<typeof createApp>, s: Awaited<ReturnType<typeof seed>>, payments: MemoryPayments, mailer: MemoryMailer, inv: Item, path: string;
+
+async function call(as: string, method: string, at: string, body?: unknown) {
+  const r = await app.request(`/1NEON/api${at}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text();
+  return { status: r.status, json: text ? JSON.parse(text) : undefined };
+}
+const k = () => ({ repo, cfg, d: { repo, cfg, payments, mailer } }) as unknown as Parameters<typeof sweepMissedPayments>[0];
+const t0 = Date.now();
+const at = (minutes: number) => new Date(t0 + minutes * 60_000);
+const sweep = (minutes: number) => sweepMissedPayments(k(), at(minutes));
+const items = async () => repo.listItems(s.acme.id, inv.projectId);
+const paid = async () => (await items()).filter((i) => i.kind === "payment" && i.fields.invoiceId === inv.id);
+const alerts = () => mailer.sent.filter((m) => /not recorded/.test(m.subject));
+
+/** The client pays on Stripe's page, and the notice about it is lost */
+async function pays(payment_status = "paid", type = "checkout.session.completed") {
+  if (!payments.sessions.length) expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).status).toBe(200);
+  const page = payments.sessions.at(-1)!;
+  payments.used.add(page.id);
+  const event = { id: "evt_1", type, data: { object: { object: "checkout.session", id: page.id, amount_total: page.amountCents, payment_status, payment_intent: "pi_1", payment_method_types: ["us_bank_account", "card"], metadata: page.metadata } } };
+  payments.heard = [{ ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) }];
+  return event;
+}
+
+beforeEach(async () => {
+  repo = new Repo(new MemoryTable());
+  s = await seed(repo, OP);
+  payments = new MemoryPayments();
+  mailer = new MemoryMailer();
+  app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage(), payments });
+  const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+  path = `/t/${p.tenantId}/projects/${p.id}`;
+  const all = () => repo.listItems(p.tenantId, p.id);
+  const b = (await all()).find((i) => i.kind === "option" && i.title.startsWith("B."))!;
+  expect((await call(s.raj.email, "POST", `${path}/items/${b.id}/approve`, { version: b.version, signature: { typedName: "Priya Raman", consent: true } })).status).toBe(201);
+  const d = (await all()).find((i) => i.kind === "invoice")!;
+  inv = (await call(OP, "POST", `${path}/invoices/${d.id}/issue`, { version: d.version })).json;
+});
+
+
+describe("a payment whose notice never came", () => {
+  it("is recorded after a few minutes, and the invoice is open for changes again", async () => {
+    await pays();
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).json.error).toBe("payment_found");
+    // Its notice can still be on the way
+    expect(await sweep(2)).toMatchObject({ recorded: 0 });
+    expect(await sweep(8)).toMatchObject({ recorded: 1 });
+    expect(await paid()).toMatchObject([{ status: "done", fields: { amountCents: 225_000, method: "card" } }]);
+    expect((await items()).find((i) => i.id === inv.id)!.status).toBe("paid");
+    expect(await sweep(14)).toMatchObject({ recorded: 0, waiting: 0 });
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it("is recorded once when the notice comes late, or at the same moment", async () => {
+    const event = await pays();
+    const [r] = await Promise.all([sweep(8), settle(k(), readEvent(JSON.stringify(event)))]);
+    expect(r).toMatchObject({ waiting: 0 });
+    const { body, header } = await payments.sign(event);
+    expect((await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": header }, body })).status).toBe(200);
+    expect(await paid()).toHaveLength(1);
+  });
+
+  it("follows a bank transfer: started, then cleared or refused", async () => {
+    await pays("unpaid");
+    await sweep(8);
+    expect(await paid()).toMatchObject([{ status: "pending" }]);
+    expect(await sweep(14)).toMatchObject({ recorded: 0, waiting: 0 });
+    await pays("unpaid", "checkout.session.async_payment_failed");
+    expect(await sweep(20)).toMatchObject({ recorded: 1 });
+    expect(await paid()).toMatchObject([{ status: "failed", fields: { method: "ach" } }]);
+  });
+
+  it("moves on a saved bank account's charge, and leaves refused tries it never recorded alone", async () => {
+    const meta = { autopay: "1", tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id };
+    const intent = (type: string, id = "pi_9") => readEvent(JSON.stringify({ id: "e", type, data: { object: { object: "payment_intent", id, status: type.split(".")[1], amount: 225_000, payment_method_types: ["us_bank_account"], metadata: meta } } }));
+    await settle(k(), intent("payment_intent.processing"));
+    payments.heard = [{ ...intent("payment_intent.succeeded"), created: Math.floor(t0 / 1000) }, { ...intent("payment_intent.payment_failed", "pi_8"), created: Math.floor(t0 / 1000) }];
+    expect(await sweep(8)).toMatchObject({ recorded: 1, waiting: 0 });
+    expect(await paid()).toMatchObject([{ id: stripePaymentId(s.acme.id, "pi_9"), status: "done" }]);
+  });
+
+  it("is reported to neon1 once when it can't be recorded for an hour, with the client and invoice named", async () => {
+    await pays();
+    const write = repo.table.write.bind(repo.table);
+    repo.table.write = async (ops) => { if (ops.some((op) => "put" in op && op.put.kind === "payment")) throw new Error("refused"); return write(ops); };
+    for (const m of [8, 30, 60]) expect(await sweep(m)).toMatchObject({ waiting: 1, alerted: 0 });
+    // The first email is refused, so it's sent again on the next pass
+    const send = mailer.send.bind(mailer);
+    mailer.send = async () => { throw new Error("mail is down"); };
+    await sweep(70);
+    mailer.send = send;
+    expect(await sweep(76)).toMatchObject({ alerted: 1 });
+    expect(await sweep(90)).toMatchObject({ waiting: 1, alerted: 0 });
+    expect(alerts()).toHaveLength(1);
+    expect(alerts()[0]).toMatchObject({ to: OP, subject: expect.stringContaining(String(inv.fields.number)) });
+    expect(alerts()[0]!.text).toContain(s.acme.name);
+    expect(alerts()[0]!.text).toContain("$2,250");
+    repo.table.write = write;
+    expect(await sweep(96)).toMatchObject({ recorded: 1 });
+  }, 60_000);
+
+  it("isn't reported when it belongs to an organization that isn't here", async () => {
+    await pays();
+    const e = payments.heard[0]!;
+    payments.heard = [{ ...e, session: { ...e.session!, metadata: { tenantId: "t_gone", projectId: "p", invoiceId: "i" } } }];
+    for (const m of [8, 80, 90]) expect(await sweep(m)).toMatchObject({ waiting: 0 });
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it("asks Stripe once in five minutes, however often the pass runs", async () => {
+    let asked = 0;
+    payments.recent = async () => { asked++; return []; };
+    const base = Math.ceil(t0 / 300_000) * 300_000;
+    for (const m of [0, 1, 2, 3, 4, 5]) await sweepMissedPayments(k(), new Date(base + m * 60_000));
+    expect(asked).toBe(2);
+  });
+});
+
+
+describe("Stripe's own list", () => {
+  it("reads as the notices would: paid, on its way, refused, and only 1NEON's invoices and charges", async () => {
+    const meta = { tenantId: "t", projectId: "p", invoiceId: "i" };
+    const session = (id: string, payment_status: string, pi: string, metadata: object = meta) => ({ object: "checkout.session", id, created: 5, status: "complete", payment_status, amount_total: 100, metadata, payment_intent: { object: "payment_intent", id: `pi_${id}`, status: pi } });
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (u: string) => {
+      asked.push(u);
+      const data = u.includes("checkout/sessions")
+        ? u.includes("starting_after=b") ? [session("c", "unpaid", "requires_payment_method"), session("d", "paid", "succeeded", { kind: "ai_credits" })] : [session("a", "paid", "succeeded"), session("b", "unpaid", "processing")]
+        : [{ object: "payment_intent", id: "x", created: 5, status: "succeeded", amount: 100, metadata: { ...meta, autopay: "1" } }, { object: "payment_intent", id: "y", created: 5, status: "succeeded", amount: 100, metadata: meta }, { object: "payment_intent", id: "z", created: 5, status: "processing", amount: 100, metadata: { ...meta, autopay: "1" } }];
+      return new Response(JSON.stringify({ data, has_more: u.includes("checkout/sessions") && !u.includes("starting_after") }));
+    });
+    const r = await new StripePayments("sk_test_x", "whsec_test").recent(new Date(1_000_000));
+    vi.unstubAllGlobals();
+    expect(r.map((e) => [e.type, e.session?.id ?? e.intent?.id, e.session?.paymentStatus, e.session?.paymentIntent, e.created])).toEqual([
+      ["checkout.session.completed", "a", "paid", "pi_a", 5], ["checkout.session.completed", "b", "unpaid", "pi_b", 5], ["checkout.session.async_payment_failed", "c", "unpaid", "pi_c", 5], ["payment_intent.succeeded", "x", undefined, undefined, 5],
+    ]);
+    expect(asked.filter((u) => u.includes("created[gte]=1000"))).toHaveLength(3);
+  });
+});

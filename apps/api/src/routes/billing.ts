@@ -14,11 +14,10 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import type { PaymentEvent } from "../payments.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, recordCharge, saveMethod, settling, withPagesClosed, writePayment as write } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, withPagesClosed, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
-import { bookSession } from "../lib/credits.ts";
+import { settle } from "../settle.ts";
 
 
 // The agreement's hash is worked out once; the text only changes with a new edition (a new deploy)
@@ -27,9 +26,6 @@ const currentHash = () => (agreementHash ??= sha256Hex(AGREEMENT_TEXT));
 // The payment authorization's hash, the same way
 let autopayHash: Promise<string> | undefined;
 export const authorizationHash = () => (autopayHash ??= sha256Hex(AUTOPAY_TEXT));
-
-// Stripe's payment method types, in the words 1NEON stores
-const METHOD: Record<string, PaymentFields["method"]> = { us_bank_account: "ach", card: "card" };
 
 
 /** Public: Stripe's webhook. Registered before the CSRF check and sign-in, because Stripe signs it instead */
@@ -42,81 +38,15 @@ export function stripeWebhook(app: App, k: Kit) {
     const raw = await c.req.text();
     const event = await pay.verify(raw, c.req.header("stripe-signature"));
     if (!event) fail(400, "bad_signature", "Signature check failed.");
-    await settle(event);
+    await settle(k, event);
     // Stripe only needs to hear that it arrived; anything not acted on is acknowledged too
     return c.json({ received: true });
   });
 
-  /**
-   * Record what Stripe says about a Checkout session, once, however many times it sends the event.
-   * A card is paid at once. A bank (ACH) transfer is recorded as started when the client finishes
-   * Stripe's page, then marked received when the bank clears it days later, or failed if it refuses
-   */
-  async function settle(e: PaymentEvent) {
-    // A charge to a saved method: only 1NEON's own (marked autopay), never Checkout's intents
-    const pi = e.intent;
-    if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
-      const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
-      if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, now().slice(0, 10));
-      return;
-    }
-    // A card or bank account saved: on Checkout's return, or later once a bank account is verified
-    const setupId = e.setup?.id ?? (e.session?.mode === "setup" && e.type === "checkout.session.completed" ? e.session.setupIntent : undefined);
-    if (setupId && (e.type === "setup_intent.succeeded" || e.type === "checkout.session.completed")) {
-      await keepSaved(setupId);
-      return;
-    }
-    const s = e.session;
-    if (!s || s.mode === "setup") return;
-    // Added AI credit (routes/credits.ts): booked on the shared ledger, once per session, whoever sees the event first
-    if (s.metadata.kind === "ai_credits") {
-      const credits = k.d.credits;
-      if (credits?.checkout && /^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type)) {
-        const paid = await credits.checkout.read(s.id);
-        if (paid?.status === "paid") {
-          await bookSession(credits.ledger, paid.accountId, paid);
-          await repo.table.write([{ delete: { PK: `CREDITPEND#${paid.accountId}`, SK: paid.id } }]);
-        }
-      }
-      return;
-    }
-    const { tenantId, projectId, invoiceId } = s.metadata;
-    if (!tenantId || !projectId || !invoiceId) return;
-    await settling(async () => {
-      const invoice = await repo.getItem(tenantId, projectId, invoiceId);
-      if (!invoice || invoice.kind !== "invoice") return;
-      const p = await repo.getProject(tenantId, projectId);
-      if (!p || s.amountTotal <= 0) return;
-      // The payment's ID comes from the session, so each event finds what the earlier ones recorded
-      const pid = `i_s${replayKey(`${tenantId}|${s.id}`)}`;
-      const had = await repo.getItem(tenantId, projectId, pid);
-      const done = e.type === "checkout.session.async_payment_succeeded" || (e.type === "checkout.session.completed" && s.paymentStatus === "paid");
-      const status = done ? "done" : e.type === "checkout.session.async_payment_failed" ? "failed" : e.type === "checkout.session.completed" && s.paymentStatus === "unpaid" ? "pending" : undefined;
-      // Only a transfer still on its way moves on; a received or failed payment is a record and stays
-      if (!status || (had && (had.status !== "pending" || status === "pending"))) return;
-      const today = now().slice(0, 10);
-      // Checkout offers bank and card together, so the session doesn't say which was used. A bank
-      // transfer never completes at once, so one paid on the spot was a card; one that waits is the bank
-      const startedAt = had ? String(had.fields.startedAt ?? had.fields.receivedAt) : status === "done" ? undefined : today;
-      await writePayment(p, invoice, { id: pid, status, was: had, amountCents: s.amountTotal, method: METHOD[s.method ?? ""] ?? (status !== "done" || had ? "ach" : s.methods?.includes("card") ? "card" : "other"), ref: s.paymentIntent ?? s.id, receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today, startedAt, by: "stripe", stripe: { session: s.id, intent: s.paymentIntent } });
-    });
-  }
-
   /** Save a payment on an invoice (charges.ts) */
   const writePayment = (p: Project, invoice: Item, x: Parameters<typeof write>[3]) => write(k, p, invoice, x);
 
-  /**
-   * Keep what a finished save page saved. Who saved it and under which authorization travel in the
-   * setup's metadata, set when the page was opened; a save without them isn't kept
-   */
-  async function keepSaved(setupId: string) {
-    const pay = k.d.payments;
-    const m = await pay?.saved(setupId);
-    if (!m?.by) return undefined;
-    return saveMethod(k, m, m.by);
-  }
-
-  return { writePayment, keepSaved };
+  return { writePayment };
 }
 
 

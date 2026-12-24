@@ -95,6 +95,8 @@ export interface PaymentEvent {
 }
 
 /** The payment provider */
+/** What Stripe says of one payment now, and when its page or charge was made (in Stripe's seconds) */
+export type HeardPayment = PaymentEvent & { created: number };
 /** A payment page opened for an invoice, and when (in Stripe's seconds) */
 export interface PaymentPage { id: string; status: "open" | "complete"; created: number }
 
@@ -103,6 +105,8 @@ export interface Payments {
   checkout(r: CheckoutRequest): Promise<{ id: string; url: string }>;
   // The payment pages opened for an invoice in the last day (a page lives that long): open to pay, or used
   pages(invoiceId: string): Promise<PaymentPage[]>;
+  // Every payment made since then, for any invoice, as the notice Stripe sends about how it stands now
+  recent(since: Date): Promise<HeardPayment[]>;
   // Close an open payment page, so it can't be paid; false when it was paid on first
   closePage(id: string): Promise<boolean>;
   // Open a hosted page that saves a card or bank account for later; makes the customer when there's none yet
@@ -366,6 +370,34 @@ export class StripePayments implements Payments {
     }
   }
 
+  async recent(since: Date) {
+    type Made = { id: string; object: string; created: number; status: string; metadata?: Record<string, string> };
+    const from = Math.floor(since.getTime() / 1000);
+    const every = async (path: string) => {
+      const all: Made[] = [];
+      for (let after = ""; ;) {
+        const r = await this.api<{ data: Made[]; has_more?: boolean }>("GET", `${path}&limit=100&created[gte]=${from}${after && `&starting_after=${after}`}`);
+        all.push(...r.data);
+        if (!r.has_more || !r.data.length) return all;
+        after = r.data.at(-1)!.id;
+      }
+    };
+    const heard = (o: Made, type: string): HeardPayment => ({ ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: o } })), created: o.created });
+    const [pages, charges] = await Promise.all([every("checkout/sessions?status=complete&expand[]=data.payment_intent"), every("payment_intents?")]);
+    return [
+      ...pages.filter((o) => o.metadata?.invoiceId).map((o) => {
+        const { payment_status, payment_intent: pi } = o as Made & { payment_status: string; payment_intent?: Made };
+        // A bank that refused the transfer leaves the page complete and unpaid; its payment says so
+        const refused = payment_status === "unpaid" && (pi?.status === "requires_payment_method" || pi?.status === "canceled");
+        return heard({ ...o, payment_intent: pi?.id } as Made, refused ? "checkout.session.async_payment_failed" : "checkout.session.completed");
+      }),
+      ...charges.filter((o) => o.metadata?.autopay === "1" && o.metadata.invoiceId).flatMap((o) => {
+        const type = o.status === "succeeded" ? "succeeded" : o.status === "requires_payment_method" || o.status === "canceled" ? "payment_failed" : undefined;
+        return type ? [heard(o, `payment_intent.${type}`)] : [];
+      }),
+    ];
+  }
+
   async closePage(id: string) {
     try {
       await this.api("POST", `checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams());
@@ -524,6 +556,11 @@ export class MemoryPayments implements Payments {
     return this.sessions.filter((x) => x.metadata.invoiceId === invoiceId && !this.closed.has(x.id)).map((x) => ({ id: x.id, status: this.used.has(x.id) ? "complete" as const : "open" as const, created: this.sessions.indexOf(x) }));
   }
 
+  // What Stripe's list says, as a test sets it up
+  heard: HeardPayment[] = [];
+
+  async recent(since: Date) { return this.heard.filter((e) => e.created * 1000 >= since.getTime()); }
+
   async closePage(id: string) {
     if (this.used.has(id)) return false;
     this.closed.add(id);
@@ -578,6 +615,9 @@ export class DemoPayments implements Payments {
 
   // One paid on is known by the payment it recorded
   async pages(invoiceId: string) { return this.opened.filter((x) => x.invoiceId === invoiceId).map(({ id, status, created }) => ({ id, status, created })); }
+
+  // The stand-in page reports to the demo directly, so nothing goes missing
+  async recent() { return []; }
 
   async closePage(id: string) {
     this.opened = this.opened.filter((x) => x.id !== id);
