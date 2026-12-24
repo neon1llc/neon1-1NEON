@@ -9,7 +9,7 @@ export interface Checkout {
   // Opens a one-time payment for a charge in micro-dollars, limited to one payment method type
   create(input: { chargeMicro: number; method: "card" | "bank"; accountId: string; creditMicro: number; successUrl: string; cancelUrl: string; email?: string }): Promise<{ id: string; url: string }>;
   // Null when the session is unknown; fee is Stripe's actual fee in micro-dollars once the money has moved
-  read(id: string): Promise<{ id: string; accountId: string; status: "open" | "processing" | "paid" | "expired"; chargeMicro: number; feeMicro?: number; method: string } | null>;
+  read(id: string): Promise<{ id: string; accountId: string; status: "open" | "processing" | "paid" | "failed" | "expired"; chargeMicro: number; feeMicro?: number; method: string } | null>;
 }
 
 const form = (fields: Record<string, string>) => new URLSearchParams(fields).toString();
@@ -56,7 +56,9 @@ export class StripeCheckout implements Checkout {
     if (s.metadata?.kind !== "ai_credits") return null;
     const charge = s.payment_intent?.latest_charge;
     const fee = charge?.balance_transaction?.fee;
-    const status = s.status === "expired" ? "expired" : s.payment_status === "paid" ? "paid" : s.status === "complete" ? "processing" : "open";
+    // A bank that refused the debit leaves the session complete and unpaid; its payment says so
+    const refused = s.payment_intent?.status === "requires_payment_method" || s.payment_intent?.status === "canceled";
+    const status = s.status === "expired" ? "expired" : s.payment_status === "paid" ? "paid" : s.status === "complete" ? (refused ? "failed" : "processing") : "open";
     return {
       id: s.id as string, accountId: String(s.metadata.accountId), status, chargeMicro: Number(s.amount_total) * 10_000,
       ...(typeof fee === "number" ? { feeMicro: fee * 10_000 } : {}),
@@ -68,7 +70,7 @@ export class StripeCheckout implements Checkout {
 
 // Tests and local runs: a session that pays when told to, with the same fee Stripe would keep
 export class FakeCheckout implements Checkout {
-  sessions = new Map<string, { accountId: string; chargeMicro: number; method: "card" | "bank"; status: "open" | "processing" | "paid" | "expired"; feeMicro?: number }>();
+  sessions = new Map<string, { accountId: string; chargeMicro: number; method: "card" | "bank"; status: "open" | "processing" | "paid" | "failed" | "expired"; feeMicro?: number }>();
   async create(input: Parameters<Checkout["create"]>[0]) {
     const id = `cs_fake_${this.sessions.size + 1}`;
     this.sessions.set(id, { accountId: input.accountId, chargeMicro: input.chargeMicro, method: input.method, status: "open" });

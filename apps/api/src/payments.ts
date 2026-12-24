@@ -217,9 +217,7 @@ export class StripePayments implements Payments {
     if (!this.testMode) throw new Error("test card refused: not a Stripe test-mode key");
     let customer = r.customer;
     if (!customer) {
-      const f = new URLSearchParams({ name: r.orgName.slice(0, 250), "metadata[tenantId]": r.tenantId });
-      if (r.email) f.set("email", r.email);
-      customer = (await this.api<{ id: string }>("POST", "customers", f, `cus-${r.tenantId}`)).id;
+      customer = await this.customer(r);
     }
     const f = new URLSearchParams({
       customer, payment_method: "pm_card_visa", confirm: "true", usage: "off_session",
@@ -297,14 +295,22 @@ export class StripePayments implements Payments {
     return j;
   }
 
+  /**
+   * One customer per organization, even when two admins open the page at once. Stripe refuses a key it has seen with other
+   * details, so the customer is made from the organization's alone, and the admin's email is added after
+   */
+  private async customer(r: { tenantId: string; orgName: string; email?: string }) {
+    const f = new URLSearchParams({ name: r.orgName.slice(0, 250), "metadata[tenantId]": r.tenantId });
+    const { id } = await this.api<{ id: string }>("POST", "customers", f, `cus-${r.tenantId}-${fnv1a(f.toString())}`);
+    if (r.email) await this.api("POST", `customers/${encodeURIComponent(id)}`, new URLSearchParams({ email: r.email })).catch((e) => console.error(JSON.stringify({ level: "error", message: "customer email not saved", error: String(e).slice(0, 200) })));
+    return id;
+  }
+
   // Bank first, then card, like Checkout; card alone when the account can't take ACH yet
   async setup(r: SetupRequest) {
     let customer = r.customer;
     if (!customer) {
-      const f = new URLSearchParams({ name: r.orgName.slice(0, 250), "metadata[tenantId]": r.tenantId });
-      if (r.email) f.set("email", r.email);
-      // One customer per organization, even when two admins open the page at once
-      customer = (await this.api<{ id: string }>("POST", "customers", f, `cus-${r.tenantId}`)).id;
+      customer = await this.customer(r);
     }
     const open = async (methods: string[]) => {
       const f = new URLSearchParams({ mode: "setup", currency: "usd", customer: customer!, success_url: r.successUrl, cancel_url: r.cancelUrl, client_reference_id: r.tenantId, "metadata[tenantId]": r.tenantId, "setup_intent_data[metadata][tenantId]": r.tenantId });

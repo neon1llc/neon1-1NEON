@@ -122,6 +122,14 @@ describe("Adding credit", () => {
     expect(r.json).toMatchObject({ pending: 0, paidMicro: 20 * MICRO });
   });
 
+  it("stops waiting for a bank debit the bank refused", async () => {
+    await call("POST", "/me/credits/checkout", { dollars: 10, method: "bank" });
+    const [id, session] = [...checkout.sessions][0]!;
+    checkout.sessions.set(id, { ...session, status: "failed" });
+    expect((await call("GET", "/me/credits")).json.pending).toBe(0);
+    expect(await repo.table.query(`CREDITPEND#${await accountOf(TOMAS)}`)).toEqual([]);
+  });
+
   it("forgets a session that expired", async () => {
     const id = await start(10, "card");
     checkout.sessions.get(id)!.status = "expired";

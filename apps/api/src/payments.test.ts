@@ -3,6 +3,7 @@
 
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { StripeCheckout } from "./credits-checkout.ts";
 import { readEvent, STRIPE_VERSION, StripePayments } from "./payments.ts";
 
 
@@ -114,5 +115,36 @@ describe("payment pages for an invoice", () => {
     expect(await open()).toBe("cs_3");
     status.cs_3 = "complete";
     expect(await open()).toBe("cs_3");
+  });
+});
+
+
+describe("the organization's Stripe customer", () => {
+  it("is asked for the same way whichever admin saves a method, since Stripe refuses a key used with other details", async () => {
+    const asked = new Map<string, string>();
+    vi.stubGlobal("fetch", async (u: string, init: RequestInit) => {
+      const key = (init.headers as Record<string, string>)["idempotency-key"], body = String(init.body);
+      if (key && (asked.get(key) ?? body) !== body) return new Response(JSON.stringify({ error: { message: "Keys for idempotent requests can only be used with the same parameters" } }), { status: 400 });
+      if (key) asked.set(key, body);
+      return new Response(JSON.stringify(u.includes("customers") ? { id: "cus_1" } : { id: "cs_1", url: "https://x" }));
+    });
+    const by = { id: "u1", name: "Priya", email: "", edition: "1", hash: "h" };
+    for (const email of ["priya@example.com", "tomas@example.com"]) {
+      expect((await new StripePayments("sk_test_x", "whsec").setup({ tenantId: "t1", orgName: "Harborline", email, successUrl: "https://x", cancelUrl: "https://x", by })).customer).toBe("cus_1");
+    }
+    vi.unstubAllGlobals();
+  });
+});
+
+
+describe("an AI credit session Stripe calls complete but unpaid", () => {
+  it("is processing while the bank debit is on its way, and failed once the bank refuses it", async () => {
+    let status = "processing";
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ id: "cs_1", status: "complete", payment_status: "unpaid", amount_total: 1000, metadata: { kind: "ai_credits", accountId: "u1" }, payment_intent: { status } })));
+    const checkout = new StripeCheckout(async () => "sk_test_x");
+    expect((await checkout.read("cs_1"))!.status).toBe("processing");
+    status = "requires_payment_method";
+    expect((await checkout.read("cs_1"))!.status).toBe("failed");
+    vi.unstubAllGlobals();
   });
 });

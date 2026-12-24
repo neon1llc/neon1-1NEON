@@ -35,7 +35,7 @@ export function creditRoutes(app: App, k: Kit) {
     let clearing = 0;
     for (const row of await repo.table.query(pk(sub))) {
       const session = await co.read(row.SK);
-      if (!session || session.accountId !== sub || session.status === "expired") { await repo.table.write([{ delete: { PK: row.PK, SK: row.SK } }]); continue; }
+      if (!session || session.accountId !== sub || session.status === "expired" || session.status === "failed") { await repo.table.write([{ delete: { PK: row.PK, SK: row.SK } }]); continue; }
       if (session.status === "processing") clearing++;
       if (session.status !== "paid") continue;
       await bookSession(d.credits.ledger, sub, session);
