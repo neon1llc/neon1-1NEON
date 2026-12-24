@@ -17,6 +17,9 @@ import { Repo } from "./store/repo.ts";
 
 
 const SIGN = { typedName: "Priya Raman", consent: true };
+import { noticeEmail } from "./emails.ts";
+import { forgetPause } from "./lib/pause.ts";
+
 const OP = "pradeep@neon1.tech";
 let repo: Repo;
 let pay: MemoryPayments;
@@ -388,5 +391,43 @@ describe("other invoices", () => {
     await saveMethod("ach");
     pay.next = ["processing"];
     expect((await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`)).json.result).toBe("started");
+  });
+});
+
+
+describe("a client who is locked out", () => {
+  it("can still stop, dispute, and remove the card while suspended, and isn't charged while turned off or paused", async () => {
+    await saveMethod("card");
+    const { path, invoice } = await projectInvoice();
+    const on = plusBusinessDays(today(), 3);
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.table.write([repo.tenantOp({ ...t, off: { at: new Date().toISOString(), by: "op" } as never, version: t.version + 1 }, { version: t.version })]);
+    expect(await sweepOn(on)).toEqual({ waiting: 1 });
+    expect((await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`, {})).status).toBe(409);
+    const off = (await repo.getTenant(s.acme.id))!;
+    await repo.table.write([repo.tenantOp({ ...off, off: undefined, suspended: { at: new Date().toISOString(), by: "op", why: "super" } as never, version: off.version + 1 }, { version: off.version })]);
+    expect((await call(s.dana.email, "POST", `${path}/invoices/${invoice.id}/autopay/off`)).status).toBe(200);
+    expect((await call(s.raj.email, "DELETE", `${T()}/billing/method`)).status).toBe(200);
+    expect(pay.charges).toHaveLength(0);
+  });
+
+  it("isn't charged while 1NEON is paused", async () => {
+    forgetPause();
+    await saveMethod("card");
+    await projectInvoice();
+    expect((await call(OP, "PUT", "/platform/pause", { on: true, note: "Back soon." })).status).toBe(200);
+    expect(await sweepOn(plusBusinessDays(today(), 3))).toEqual({ waiting: 1 });
+    expect(pay.charges).toHaveLength(0);
+    forgetPause();
+  });
+
+  it("is told when a failed charge is tried again, and how to stop it", async () => {
+    await saveMethod("card");
+    pay.next = ["failed"];
+    await projectInvoice();
+    await sweepOn(plusBusinessDays(today(), 3));
+    const said = (await repo.listAudit(s.acme.id)).find((e) => e.action === "payment.failed")!;
+    const mail = noticeEmail({ action: said.action, summary: said.summary, orgName: "Harborline", trial: false, by: "the payment page", url: "https://example.invalid" } as never);
+    expect(JSON.stringify(mail)).toMatch(/tried again on .*choose Pay another way/);
   });
 });

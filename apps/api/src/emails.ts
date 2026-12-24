@@ -273,7 +273,10 @@ export function noticeEmail(o: NoticeOpts) {
   } else if (money && o.action === "payment.failed") {
     title = `The payment for ${money.number} failed`;
     figure = { kind: "amount", value: money.amount, note: "Still owed", tone: "warn" };
-    if (money.bank) intro = ["The bank payment didn't go through."];
+    // A retry is named with its day and how to stop it, so nobody pays by check and is charged as well
+    const again = /didn't go through\. (.*?)\.? It's tried again on (.+?), or you can pay another way/.exec(o.summary);
+    if (again) intro = [`${again[1]}. It's tried again on ${again[2]}. To stop that, choose Pay another way on the invoice before then.`];
+    else if (money.bank) intro = ["The bank payment didn't go through."];
     action = { label: "Pay another way", url: o.url };
   } else if (money && o.action === "payment.received") {
     title = "Payment received";
