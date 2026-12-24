@@ -19,7 +19,7 @@ export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean
     preheader: o.voided ? "Nothing is due on it." : charge ? `${charge.method} is charged ${longDay(charge.on)}` : f.dueDate && f.type !== "credit" ? `Due ${longDay(f.dueDate)}` : title,
     figure: o.voided || f.type === "credit" || !f.dueDate ? undefined : { kind: "date", value: longDay(f.dueDate), note: charge ? "charged" : "due" },
     facts: [
-      ...(charge ? [{ k: "Payment", v: `${charge.method} is charged ${longDay(charge.on)}, so there's nothing to send` }] : []),
+      ...(charge ? [{ k: "Payment", v: `${charge.method} is charged ${longDay(charge.on)}, so there's nothing to send unless the charge fails or your organization pays another way` }] : []),
       ...(f.billTo?.po ? [{ k: "PO number", v: f.billTo.po, mono: true }] : []),
       { k: "Bill to", v: f.billTo?.org ?? o.org },
       { k: "From", v: "neon1 LLC, 418 Broadway, Ste R, Albany, NY 12207" },
