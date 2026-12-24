@@ -19,6 +19,9 @@
 - Bug-report screenshots are deleted after 90 days.
 - Deleting an organization now also removes the sign-in accounts that belonged only to it; the deletion used to stall there.
 - Signing out clears unsent chat drafts from the browser.
+- A session signed out while a code is being checked stays signed out.
+- Taking someone with an approval limit off a project needs the decision maker or an admin, and is recorded.
+- A client can't raise neon1's access, or bring it back, by inviting neon1 again.
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
@@ -38,11 +41,24 @@
 - Automatic charges wait while Stripe's payments can't be read.
 - The final invoice is drafted once, when every handover step is accepted. An accepted or cancelled step can't be accepted again.
 - An option can't be approved after its project has ended.
+- A change that states only a dollar amount waits for the decision maker's initials, like any other cost.
+- A change or a neon1 purchase can't be added already finished without the client's agreement, and one finished under it keeps its approved numbers until it's reopened.
+- An option with a long description can be approved.
 - The same payment recorded by hand twice is refused. A second one like it needs its own reference.
 - Removing a saved card or bank account says so if an invoice is still set to be charged.
 - A second admin can save a card or bank account right after another opened the page.
 - A bank payment for AI credit that the bank refused no longer shows as on its way.
 - A replaced file is kept until the new one is ready.
+- Saving part of a profile no longer clears its website.
+- Renaming a page doesn't let you delete what someone else wrote.
+- Changing workflows moves every project to a lane that exists, even one being edited at that moment, and never closes open work.
+- When a decision maker leaves, they come off every project, even one being edited at that moment.
+- A new free account is made whole or not at all, so signing in again finishes one that was interrupted.
+- Someone joining or signing in is announced once.
+- A free account's check-in email goes out once even when the account is edited at that moment.
+- A restored test organization isn't archived again on the next pass.
+- Turning an organization or account off refuses an end date it can't read, instead of turning it off for good.
+- Chat mutes from outside the window no longer count toward a suspension.
 - Restoring an archived organization or reset can't be undone by the purge running at the same moment, and a purge that has begun says so instead of restoring part of it.
 - An assessment request saved just as it came due waits its new half hour and is emailed once.
 - Scheduled emails, charges, and suspensions read each organization as it is at that moment.
