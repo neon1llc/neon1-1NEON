@@ -32,11 +32,12 @@ export function suspensionOf(t: Pick<Tenant, "suspended" | "prospect"> | undefin
 
 
 // Changes a suspended person may still make, by method and path under /t/:tid: asking for recommissioning,
-// marking notifications read, paying an invoice (money owed is never held up), and (except after abuse)
-// writing to super in the chat
+// marking notifications read, paying an invoice (money owed is never held up), stopping or disputing a charge
+// (the payment authorization promises both, and removing the card), and (except after abuse) writing to super
 const ALWAYS: [method: string, path: RegExp][] = [
   ["POST", /^\/recommission$/],
-  ["POST", /^\/projects\/[^/]+\/invoices\/[^/]+\/pay$/],
+  ["POST", /^\/projects\/[^/]+\/invoices\/[^/]+\/(pay|dispute|autopay\/off)$/],
+  ["DELETE", /^\/billing\/method$/],
   ["POST", /^\/notifications\/(read-all|[^/]+\/read)$/],
 ];
 const CHAT: [method: string, path: RegExp][] = [

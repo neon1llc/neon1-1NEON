@@ -10,6 +10,8 @@
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
 ### Fixed
+- While suspended, paused, or turned off, a client isn't stopped from "Pay another way", disputing, or removing the card. No automatic charge is made while turned off or paused.
+- The "payment failed" email says when the card is tried again and how to stop it.
 - A quick fix is charged the day its invoice is issued only once the client accepted the work. Before that, the invoice gets three business days' notice.
 - A draft that asks for more than is left to bill is refused, and a changed option drops its unissued drafts.
 - A credited amount is never billed again, after a full credit or after voiding the invoice it was on. A credit can be marked goodwill, so it doesn't reduce a refund owed.

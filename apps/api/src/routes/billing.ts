@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
 
@@ -443,6 +443,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
   /** neon1 charges an invoice now: after the client replaced a declined card, or an invoice issued before the method was saved */
   app.post("/t/:tid/projects/:pid/invoices/:iid/autopay/charge", async (c) => {
     neon1(c);
+    if (await chargesHeld(k, c.get("tenant"))) fail(409, "charges_held", "Nothing is charged while this organization is turned off or 1NEON is paused.");
     const p = await project(c);
     const it = await invoiceOf(c, p);
     const t = c.get("tenant");

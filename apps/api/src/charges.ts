@@ -10,6 +10,8 @@ import {
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
+import { offNow } from "./lib/off.ts";
+import { activePause } from "./lib/pause.ts";
 import { fail, now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { ChargeResult, PaymentPage, SavedMethod } from "./payments.ts";
@@ -376,6 +378,10 @@ export async function withPagesClosed<T>(k: K, invoice: Item, items: Item[], sav
 }
 
 
+/** Turned off, archived, or 1NEON paused: no automatic charge is made */
+export const chargesHeld = async (k: K, t: Tenant) => t.status === "archived" || offNow(t.off) || Boolean(await activePause(k));
+
+
 /**
  * Charge one invoice's undisputed balance to the organization's saved method, if its automatic charge
  * is due. The invoice is marked "charging" first, under its version, so two passes never ask Stripe
@@ -403,6 +409,8 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
       return "error";
     }
   }
+  // Nothing new is taken while the organization is shut or 1NEON is paused: the charge waits, still scheduled
+  if (await chargesHeld(k, t)) return "waiting";
   // The method was removed or has expired since: the invoice is paid another way
   const m = t.payMethod;
   if (!m || cardExpired(m, today)) {
