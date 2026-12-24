@@ -3,6 +3,7 @@
 // opens its item through the view's onOpen, as every layout does.
 
 
+import { DateInput } from "../components/ui.tsx";
 import { CalendarDays, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
 import { isOverdue, priorityOf, type Item } from "@1neon/domain";
@@ -130,8 +131,8 @@ export function DateMenu({ item, start, onSet }: { item: Item; start?: boolean; 
       </button>
       {open && (
         <span className="wk-dm-form" role="group" aria-label={`Dates for ${item.title}`} ref={form}>
-          {start && <label>Start <input type="date" value={item.startDate ?? ""} onChange={(e) => set(setStart(item, e.target.value || null))} /></label>}
-          <label>Due <input type="date" value={item.dueDate ?? ""} onChange={(e) => set(setDue(item, e.target.value || null))} /></label>
+          {start && <label>Start <DateInput value={item.startDate ?? ""} onCommit={(v) => set(setStart(item, v || null))} /></label>}
+          <label>Due <DateInput value={item.dueDate ?? ""} onCommit={(v) => set(setDue(item, v || null))} /></label>
           {(item.dueDate || (start && item.startDate)) && (
             <button type="button" className="wk-clear" onClick={() => { set({ dueDate: null, ...(start ? { startDate: null } : {}) }); setOpen(false); button.current?.focus(); }}>Clear</button>
           )}

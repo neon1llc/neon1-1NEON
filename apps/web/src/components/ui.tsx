@@ -8,6 +8,7 @@ import { withUnit } from "../lib/withunit.ts";
 import { LAYER_LETTER, LAYER_NAMES } from "@1neon/domain/src/defaults.ts";
 import { betterWhen, isFinished, RECORD_KINDS, stepOf } from "@1neon/domain/src/plain.ts";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type * as React from "react";
 import { firstControl, needsInitialFocus } from "../lib/dialogfocus.ts";
 import "../lib/page-index-a11y.ts";
 
@@ -606,4 +607,12 @@ export function Money({ value, onChange, id, placeholder, label, required, style
       <input id={id} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onChange(e.target.value.replace(/^\s*\$\s*/, ""))} placeholder={placeholder} aria-label={label} required={required} aria-invalid={invalid ? true : undefined} />
     </span>
   );
+}
+
+
+/** A date that saves only once it is whole: typing a year passes through 0002, 0020 and 0202 on its way, and an emptied box saves as it is left */
+export function DateInput({ value, onCommit, ref, ...props }: Omit<React.InputHTMLAttributes<HTMLInputElement>, "value" | "onChange" | "onBlur" | "type"> & { value: string; onCommit: (v: string) => void; ref?: React.Ref<HTMLInputElement> }) {
+  const [v, setV] = useState(value);
+  useEffect(() => setV(value), [value]);
+  return <input {...props} ref={ref} type="date" value={v} onChange={(e) => { const x = e.target.value; setV(x); if (x >= "2000") onCommit(x); }} onBlur={() => { if (v !== value && (v === "" || v >= "2000")) onCommit(v); }} />;
 }

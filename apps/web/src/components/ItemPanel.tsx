@@ -25,7 +25,7 @@ import "../work/planning.css";
 import { gate } from "./Reads.tsx";
 import { useDeleteItem } from "./deleteItem.ts";
 import { useOrg, useSession } from "./Shell.tsx";
-import { ago, Avatar, ConflictDialog, dateLabel, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
+import { ago, Avatar, ConflictDialog, dateLabel, DateInput, Dialog, Money, useAsk, useToast, Changes } from "./ui.tsx";
 import { Act } from "./Act.tsx";
 export { useDeleteItem };
 import { useWrite } from "./Write.tsx";
@@ -149,6 +149,22 @@ function typed(key: string, v: string): unknown {
   return v;
 }
 
+const NUMBER_FIELDS = ["rateCents", "hoursLow", "hoursHigh", "depositPercent", "hours", "amount", "baseline", "target"];
+/** Why a changed field can't be saved as typed, if it can't */
+export function fieldsProblem(f: Record<string, string>, was: Record<string, string>): string | undefined {
+  for (const k of NUMBER_FIELDS) {
+    const v = f[k];
+    if (v === undefined || v === was[k]) continue;
+    const bad = numberProblem(k === "depositPercent" ? v.replace("%", "") : k === "amount" ? v.replace(/[$,]/g, "") : v);
+    if (bad) return bad;
+  }
+  if (f.basis !== undefined && f.basis !== was.basis) {
+    const line = f.basis.split("\n").find((l) => { const [work, hours] = l.split("|").map((x) => x.trim()); return work && !(hours && Number.isFinite(Number(hours))); });
+    if (line) return `Add the hours after "|" in: ${line.trim().slice(0, 40)}`;
+  }
+  return undefined;
+}
+
 /** The PATCH fields for what the draft changed from `from`; empty owner and due date clear them */
 export function changesFrom(draft: Draft, from: Item): Record<string, unknown> {
   const was = draftOf(from);
@@ -218,7 +234,7 @@ function DateFact({ label, value, max, editable, onChange }: { label: string; va
     <label className={`pfact pfact-date${value ? "" : " is-empty"}`}>
       <span className="pfact-k">{label}</span>
       <span className="pfact-v">
-        <input ref={input} type="date" value={value} max={max} onChange={(e) => onChange(e.target.value)} onClick={() => { try { input.current?.showPicker?.(); } catch { /* the browser has no picker to open, or one is open */ } }} />
+        <DateInput ref={input} value={value} max={max} onCommit={onChange} onClick={() => { try { input.current?.showPicker?.(); } catch { /* the browser has no picker to open, or one is open */ } }} />
         {!value && <span className="pfact-none" aria-hidden="true">No date</span>}
       </span>
     </label>
@@ -283,9 +299,14 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const dirty = Object.keys(changesFrom(draft, base)).length > 0;
   const draftNow = useRef(draft);
   draftNow.current = draft;
+  // The saved record the next write is made against, and the writes waiting their turn: a second change made while
+  // one is saving goes after it, on the version that save returns
+  const baseNow = useRef(base);
+  baseNow.current = base;
+  const queue = useRef(Promise.resolve());
   // A newer record while open: a clean draft moves to it; a dirty draft stays and the notice shows
   useEffect(() => {
-    if (open && !dirty && item.version !== base.version) {
+    if (open && !dirty && item.version > base.version) {
       setBase(item);
       setDraft(draftOf(item));
     }
@@ -293,7 +314,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const newer = item.version > base.version ? item : undefined;
   // Typed text that isn't saved is never dropped silently: closing (the X, Escape, the backdrop) asks first. Status, owner, and the
   // other facts save as they change, so only typing counts. A close after a save, a delete, or an archive has nothing to lose
-  const leave = async () => !(canWrite && dirty) || ask({ title: "Discard your changes?", yes: "Discard", danger: true });
+  const leave = async () => !((canWrite && dirty) || note.trim()) || ask({ title: "Discard your changes?", yes: "Discard", danger: true });
   const requestClose = async () => { if (open && await leave()) onClose(); };
   const nameOf = (uid?: string) => members.data?.find((m) => m.userId === uid)?.name || "Someone";
   // Drop the local edit and continue from the newest record the panel knows of
@@ -326,13 +347,17 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   // A slow save that finishes after the person kept editing doesn't close the panel or clear their newer
   // text: the saved version becomes the base, and what they typed since stays as the draft (EP-06)
   const save = (version: number) => runSave(async () => {
-    const sent = draft;
+    await queue.current;
+    const sent = draftNow.current;
     try {
-      const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version, ...changesFrom(draft, base) } });
+      const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version: Math.max(version, baseNow.current.version), ...changesFrom(sent, baseNow.current) } });
       setConflict(undefined);
       if (draftNow.current !== sent && saved && typeof saved === "object" && "version" in saved) {
         setBase(saved);
         toast("Saved. Your newer edits are still here.");
+      } else if (note.trim()) {
+        if (saved && typeof saved === "object" && "version" in saved) setBase(saved);
+        toast("Saved. Your comment isn't sent yet.");
       } else {
         toast("Saved");
         onClose();
@@ -353,12 +378,13 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
     const clash = ("startDate" in patch || "dueDate" in patch) ? datesProblem(next.startDate, next.dueDate) : undefined;
     if (clash) { toast(clash); return; }
     setDraft((d) => ({ ...d, ...patch }));
-    void runSave(async () => {
-      const body = changesFrom({ ...draftOf(base), ...patch }, base);
+    queue.current = queue.current.then(async () => {
+      const from = baseNow.current;
+      const body = changesFrom({ ...draftOf(from), ...patch }, from);
       if (!Object.keys(body).length) return;
       try {
-        const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version: base.version, ...body } });
-        if (saved && typeof saved === "object" && "version" in saved) setBase(saved);
+        const saved = await api<Item>(`${path}/items/${item.id}`, { method: "PATCH", body: { version: from.version, ...body } });
+        if (saved && typeof saved === "object" && "version" in saved) { baseNow.current = saved; setBase(saved); }
         toast("Saved");
       } catch (e) {
         const theirs = e instanceof HttpError && e.status === 409 ? (e.body.current as Item | undefined) : undefined;
@@ -398,6 +424,8 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const active = members.data?.filter((m) => m.status !== "deactivated") ?? [];
   const owner = draft.assigneeId ? members.data?.find((m) => m.userId === draft.assigneeId) : undefined;
   const editStatus = canWrite && base.status !== "approved";
+  // Text that isn't a number, or an hours line without its hours, would be saved as nothing
+  const unreadable = fieldsProblem(draft.f, draftOf(base).f);
   const StateIcon = STATE_ICONS[draft.status as keyof typeof STATE_ICONS] ?? Circle;
   const stateMark = <StateIcon className="pfact-mark" data-state={draft.status} size={16} aria-hidden="true" />;
   return (
@@ -413,9 +441,9 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
             const go = canWrite ? mover.action(item, projectItems) : undefined;
             const copy = canWrite ? mover.duplicate(item, projectItems) : undefined;
             const actions = [
-              ...(go ? [{ ...go, run: () => (dirty ? void leave().then((ok) => ok && go.run()) : go.run()) }] : []),
-              ...(copy ? [{ ...copy, run: () => (dirty ? void leave().then((ok) => ok && copy.run()) : copy.run()) }] : []),
-              ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? archive.put(item).then((ok) => ok && onClose()) : archive.restore(item)) }] : []),
+              ...(go ? [{ ...go, run: () => void leave().then((ok) => ok && go.run()) }] : []),
+              ...(copy ? [{ ...copy, run: () => void leave().then((ok) => ok && copy.run()) }] : []),
+              ...(me.operator && planned ? [{ label: choice.label, reason: choice.reason, run: () => void (choice.label === "Archive" ? leave().then((ok) => ok && archive.put(item).then((put) => put && onClose())) : archive.restore(item)) }] : []),
               ...(mayDelete ? [{ label: "Delete", danger: true, run: () => void remove() }] : []),
             ];
             return actions.length ? <RowMenu label="More" actions={actions} /> : null;
@@ -554,7 +582,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       <ConflictDialog
         open={Boolean(conflict)}
         who={nameOf(conflict?.updatedBy)}
-        fields={conflict ? conflictRows(draft, base, conflict, (uid) => (uid ? members.data?.find((m) => m.userId === uid)?.name || "Someone" : "No one yet")) : []}
+        fields={conflict ? conflictRows(draft, base, conflict, (uid) => (uid ? members.data?.find((m) => m.userId === uid)?.name || "Someone" : "No one yet"), (id) => (id ? [...(parts ?? []), ...(deliverables ?? [])].find((x) => x.id === id)?.name ?? "Another" : "")) : []}
         onKeepMine={() => conflict && void save(conflict.version)}
         onTakeTheirs={() => conflict && takeTheirs(conflict)}
         onClose={() => setConflict(undefined)}
@@ -562,8 +590,9 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
       {/* Typed and not yet saved: the bar holds to the panel's foot, so Save is never scrolled away */}
       {canWrite && dirty && (
         <div className="save-bar">
-          <button className="btn btn-primary" disabled={!draft.title.trim() || saving || (base.kind === "metric" && Boolean(numberProblem(draft.f.baseline ?? "") || numberProblem(draft.f.target ?? "")))} onClick={() => void save(base.version)}>{saving ? "Saving…" : "Save"}</button>
+          <button className="btn btn-primary" disabled={!draft.title.trim() || saving || Boolean(unreadable)} onClick={() => void save(base.version)}>{saving ? "Saving…" : "Save"}</button>
           <button className="btn btn-ghost" onClick={() => setDraft(draftOf(base))}>Discard</button>
+          {unreadable && <span className="small warn-text" role="status">{unreadable}</span>}
         </div>
       )}
     </Dialog>
@@ -572,7 +601,7 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
 
 
 /** One row per field the person changed: their value beside the newer record's, in plain words */
-function conflictRows(draft: Draft, base: Item, theirs: Item, person: (uid: string) => string) {
+function conflictRows(draft: Draft, base: Item, theirs: Item, person: (uid: string) => string, name: (id: string) => string) {
   const mine = changesFrom(draft, base);
   const t = draftOf(theirs);
   const rows: { label: string; mine: string; theirs: string }[] = [];
@@ -583,6 +612,10 @@ function conflictRows(draft: Draft, base: Item, theirs: Item, person: (uid: stri
   if ("dueDate" in mine) rows.push({ label: "Due", mine: draft.dueDate, theirs: t.dueDate });
   if ("priority" in mine) rows.push({ label: "Priority", mine: PRIORITY_WORDS[draft.priority] ?? draft.priority, theirs: PRIORITY_WORDS[t.priority] ?? t.priority });
   if ("startDate" in mine) rows.push({ label: "Start", mine: draft.startDate, theirs: t.startDate });
+  const count = (ids: string[]) => (ids.length === 1 ? "1 label" : `${ids.length} labels`);
+  if ("labelIds" in mine) rows.push({ label: "Labels", mine: draft.labelIds.length ? count(draft.labelIds) : "", theirs: t.labelIds.length ? count(t.labelIds) : "" });
+  if ("partId" in mine) rows.push({ label: "Part", mine: name(draft.partId), theirs: name(t.partId) });
+  if ("deliverableId" in mine) rows.push({ label: "Deliverable", mine: name(draft.deliverableId), theirs: name(t.deliverableId) });
   // A kind's own fields (cost, scores, unit, and so on), one row each
   for (const k of Object.keys((mine.fields as Record<string, unknown> | undefined) ?? {})) rows.push({ label: k, mine: draft.f[k] ?? "", theirs: t.f[k] ?? "" });
   return rows;

@@ -2,6 +2,7 @@
 // the Overview, and NEON's tab per layer (Needs, Execute, Observe, Normalize).
 
 
+import { DateInput } from "../components/ui.tsx";
 import { clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
@@ -713,8 +714,8 @@ function Overview({ project: p, items, docs, base }: { project: Project; items: 
             <span className="small muted">Target date</span>
             {canWrite ? (
               <span className={`fact-date${p.targetDate ? "" : " is-empty"}`}>
-                <input className="fact-control" type="date" aria-label="Target date" value={p.targetDate ?? ""}
-                  onChange={(e) => void save(p.version, { targetDate: e.target.value || null })} />
+                <DateInput className="fact-control" aria-label="Target date" value={p.targetDate ?? ""}
+                  onCommit={(v) => void save(p.version, { targetDate: v || null })} />
                 {/* An empty date says so in words: iPhone paints today's date in pale digits, which reads as one someone set */}
                 {!p.targetDate && <span className="fact-none" aria-hidden="true">No date</span>}
               </span>
