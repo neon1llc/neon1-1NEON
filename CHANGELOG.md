@@ -9,6 +9,9 @@
 - A quick fix's same-day charge limit leaves out a change that the approved quote already includes. Help says a credited amount isn't billed again.
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
+### Fixed
+- On the sign-in and public screens in Matrix, the logo and Neo's button only fade their glow when the mode changes, with no blink.
+
 ### Security
 - What neon1 wrote on a draft invoice stays with neon1 after the invoice is issued, in its comments, Updates, and the export.
 - An account suspended for abuse stays out of chat when its organization is suspended too.

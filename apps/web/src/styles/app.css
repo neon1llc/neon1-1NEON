@@ -2056,10 +2056,10 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
 @media (prefers-reduced-motion: reduce) { :root.dawn-vt::view-transition-new(*) { animation: none !important; } }
 
 /* The neon flicker as the choice changes: the logo goes dark in one flick, and lights up with two quick flickers, a longer one, then a slow on */
-/* The bar's logo and Neo's launcher ease up once from off to full and hold rather than flicker, as on neon1.tech (Pradeep, 2026-11-16) */
-:root.flick-on :is(.pub-bar .n1-logo, body:has(.pub-bar) .n1chat-launch) { animation: glow-in 2.23s ease-in-out both; --lo: .08; }
-@keyframes glow-in { 0% { opacity: var(--lo); } 100% { opacity: 1; } }
-:root.flick-off :is(.pub-bar .n1-logo, body:has(.pub-bar) .n1chat-launch) { animation: neon-off .5s ease-out both; --lo: .08; }
+/* The bar's logo and Neo's launcher don't blink: only their glow fades, up and down, as on neon1.tech (Pradeep, 2026-12-24). A transition, not an animation:
+   ending an animation on Neo's launcher restarted its entrance, which blinked it once more. The repeated :root outranks the plain color rules */
+:root:root:root:is(.flick-on, .flick-off, .theme-dawn) :is(.pub-bar .n1-logo, .pub-bar .n1-logo svg, body:has(.pub-bar) .n1chat-launch, body:has(.pub-bar) .n1chat-launch svg) {
+  transition: color 2.23s ease-in-out, background-color 2.23s ease-in-out, border-color 2.23s ease-in-out, box-shadow 2.23s ease-in-out, text-shadow 2.23s ease-in-out, filter 2.23s ease-in-out !important; }
 @keyframes neon-on {
   0% { opacity: var(--lo); } 4% { opacity: 1; } 8% { opacity: var(--lo); } 13% { opacity: var(--lo); }
   14.5% { opacity: 1; } 19% { opacity: 1; } 22% { opacity: var(--lo); } 28% { opacity: var(--lo); }
@@ -2067,7 +2067,6 @@ select > button { appearance: none; min-height: 0; margin: 0; padding: 0; border
   78% { opacity: .4; } 100% { opacity: 1; }
 }
 @keyframes neon-off { 0% { opacity: var(--lo); } 35% { opacity: var(--lo); } 100% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { :root.flick-on :is(.pub-bar .n1-logo, body:has(.pub-bar) .n1chat-launch), :root.flick-off :is(.pub-bar .n1-logo, body:has(.pub-bar) .n1chat-launch) { animation: none; } }
 
 /* The awake sign-in: paper under a green wash, with rings like the mark's, and a white panel */
 html:has(.signin.awake), html:has(.signin.awake) body { background: var(--bg); color-scheme: light; }
