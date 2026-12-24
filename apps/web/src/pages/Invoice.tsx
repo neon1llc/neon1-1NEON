@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { InvoiceFields, PaymentFields, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { InvoiceFields, PaymentFields, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -105,13 +105,14 @@ export function InvoicePage() {
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
       <DocTools label="Invoice actions" back={{ to: `${base}/execute#billing`, label: "Back to invoices" }}>
-        {!me.operator && f.type !== "credit" && it.status === "issued" && due > 0 && <button type="button" className="btn btn-primary btn-sm" onClick={() => void pay(it)}>{failed ? "Pay again: " : "Pay "}{money(due)}</button>}
+        {!me.operator && f.type !== "credit" && it.status === "issued" && due > 0 && !chargingNow(it, new Date().toISOString()) && <button type="button" className="btn btn-primary btn-sm" onClick={() => void pay(it)}>{failed ? "Pay again: " : "Pay "}{money(due)}</button>}
       </DocTools>
       {payPage}
       {/* A bank payment on its way, or one the bank refused, is said before anything else */}
       {clearing.map((x, i) => <p key={i} className="pp-state" role="status">A bank payment of {money(x.amountCents)} was started on {longDate(x.receivedAt)}. It takes a few business days to clear, and you'll be told when it does.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing more to pay."}</p>)}
       {/* Charged to the saved card or bank account on its day, unless the client pays it another way first */}
       {f.autopay?.status === "scheduled" && it.status === "issued" && due > 0 && <p className="pp-state" role="status">{f.autopay.method} is charged {money(due)} on {longDate(f.autopay.on)}.{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
+      {chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">{money(due)} is being charged to {f.autopay!.method} now.</p>}
       {failed && <p className="pp-state warn" role="status">{failed.method === "card" ? <>The charge of {money(failed.amountCents)} on {longDate(failed.receivedAt)}</> : <>The bank payment of {money(failed.amountCents)} started on {longDate(failed.receivedAt)}</>} didn't go through{f.autopay?.last?.reason ? ` (${f.autopay.last.reason.toLowerCase()})` : ""}, so no money moved and {money(payable)} is still owed. {me.operator ? "The client can pay again, by bank or card, or another way." : "You can pay again, by bank or card, or one of the other ways below."}</p>}
       {it.status === "draft" && <p className="pp-state" role="status">Draft, only neon1 sees it. Issuing numbers it and shows it to the client.</p>}
       {state === "void" && <p className="pp-state warn" role="status">Void{f.voided ? `: ${f.voided.reason}` : ""}. Nothing is owed on it.</p>}

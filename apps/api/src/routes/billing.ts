@@ -290,6 +290,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const input = await body(c, VoidInvoiceInput);
     // The invoice a credit is on, read before the items its balance comes from (charges.ts, writePayment)
     const on = it.fields.type === "credit" ? await repo.getItem(p.tenantId, p.id, String(it.fields.appliesTo)) : undefined;
+    if (on) notWhileCharging(on);
     const items = await repo.listItems(p.tenantId, p.id);
     // A payment received, or a bank transfer on its way, ties money to it; one the bank refused doesn't
     const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed");
@@ -492,7 +493,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (f.autopay?.off?.why === "another_way") fail(409, "another_way", "The client chose to pay this invoice another way.");
     const today = todayIn(t.timeZone, nowFor(c));
     const ts = now();
-    const ready: Item = { ...it, fields: { ...f, autopay: { on: today, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.status === "failed" ? 0 : f.autopay?.tries ?? 0, last: f.autopay?.last } }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
+    const ready: Item = { ...it, fields: { ...f, autopay: { on: today, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.status === "failed" ? 0 : f.autopay?.tries ?? 0, last: f.autopay?.last, run: f.autopay && f.autopay.status !== "scheduled" ? (f.autopay.run ?? 0) + 1 : f.autopay?.run } }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(ready, { version: it.version })]);
     const r = await chargeInvoice(k, t, p, it.id, today);
     return c.json({ result: r, invoice: await repo.getItem(t.id, p.id, it.id) });
