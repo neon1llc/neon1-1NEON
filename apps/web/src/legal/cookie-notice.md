@@ -93,7 +93,7 @@ These cookies are strictly necessary and can only be read by bright's own server
 
 | Item | What it's for | How long it lasts |
 |---|---|---|
-| `bright.reading` (local storage) | Your text size, motion, and contrast for reading | Until you clear it |
+| `bright.reading` (local storage) | Your motion and contrast for reading | Until you clear it |
 | `bright.invite` (local storage) | An invitation you open before signing in | Up to an hour |
 | `bright.who` (local storage) | The initial shown at the top of the page, so the bar doesn't shift while your account loads | Until you sign out |
 | `bright.menu` and `bright.hold` (local storage) | The menu's rows and the height of page sections, so the page doesn't shift while it loads | Until you clear them |
