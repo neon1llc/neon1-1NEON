@@ -22,7 +22,7 @@ const item = (pid: string, kind: string, extra: Partial<Item> = {}) => ({ id: `i
 let seq = 0;
 const doc = (name: string, projectId?: string, extra: Partial<DocumentRecord> = {}) => ({ id: `d${++seq}`, name, projectId, size: 4, uploaded: true, state: "ready", createdAt: at, updatedAt: at, ...extra }) as DocumentRecord;
 
-type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; history?: { comments: unknown[]; audit: unknown[]; access?: unknown[]; chat?: unknown[] }; orgDocs: DocumentRecord[]; members?: number };
+type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; history?: { comments: unknown[]; audit: unknown[]; access?: unknown[]; chat?: unknown[] }; billing?: unknown; orgDocs: DocumentRecord[]; members?: number };
 /** How a file's download goes: bytes, or failures in order (then bytes) */
 type Plan = { bytes?: Uint8Array; fail?: unknown[] };
 
@@ -41,6 +41,7 @@ function fake(o: Org, plans: Record<string, Plan> = {}, onFile?: (id: string) =>
     // An API with the export's routes answers both; an older one (no trash given) answers neither
     if (o.trash) r[`/t/${org.id}/export/trash`] = { projects: o.trash };
     if (o.trash) r[`/t/${org.id}/export/history`] = o.history ?? { comments: [], audit: [], chat: [] };
+    if (o.billing) r[`/t/${org.id}/billing/details`] = o.billing;
     return r;
   };
   const records = () => [...o.orgDocs, ...o.live.flatMap((d) => d.docs), ...(o.trash ?? []).flatMap((d) => d.docs)];
@@ -112,6 +113,13 @@ describe("export end to end", () => {
     expect(m.records.map((r) => r.path)).toContain("FLOW-1/project.json");
     expect((await zip.file("README.txt")!.async("string")).split("\n")[0]).toBe("This export is complete.");
     await agrees(m, zip);
+  });
+
+  it("holds the billing details in organization.json, and says so", async () => {
+    const billing = { poNumber: "PO-7781", payablesEmail: "ap@harborline.example", taxId: "12-3456789" };
+    const { zip } = await run({ live: [], trash: [], orgDocs: [], billing });
+    expect(JSON.parse(await zip.file("organization.json")!.async("string")).billingDetails).toEqual(billing);
+    expect(await zip.file("README.txt")!.async("string")).toContain("billing details (PO number, payables address, and tax ID)");
   });
 
   it("retries a failed download once, and leaves out one that fails twice, with the reason", async () => {

@@ -4,7 +4,7 @@
 // file has been tried. No api.ts import, so tests drive it with a fake API.
 
 
-import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, PaymentFields, revisions, type AuditEvent, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
+import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, PaymentFields, revisions, type AuditEvent, type BillingDetails, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import { csv } from "./csv.ts";
 import { expectedBytes, manifest, permanent, plan, readme, reason, sha256, size, type FileEntry, type Held, type Manifest, type Planned, type Reads, type RecordEntry } from "./export-plan.ts";
 import type { MemberRow } from "./types.ts";
@@ -32,7 +32,7 @@ export type Comment = { projectId: string; itemId: string; id: string; at: strin
 export type PageCopy = { projectId?: string; id: string; title: string; text: string; updatedAt: string };
 
 /** Everything read, with paths planned, before any file is downloaded */
-export type Gathered = { at: string; held: Held[]; files: Planned[]; members: MemberRow[]; comments: Comment[]; chat: ChatMessage[]; activity: AuditEvent[]; reads: Reads; expected: number; pages?: PageCopy[] };
+export type Gathered = { at: string; held: Held[]; files: Planned[]; members: MemberRow[]; comments: Comment[]; chat: ChatMessage[]; activity: AuditEvent[]; reads: Reads; expected: number; pages?: PageCopy[]; billing?: BillingDetails };
 
 
 // --- Reading the records ----------------------------------------------------------------------
@@ -57,6 +57,8 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     src.get<MemberRow[]>(`/t/${org.id}/members`),
     src.get<{ docs: DocumentRecord[] }>(`/t/${org.id}/docs`),
   ]);
+  // The PO number, payables address, and tax ID, which only the organization's admins and neon1 read
+  const billing = await src.get<BillingDetails>(`/t/${org.id}/billing/details`).catch(absent);
   // The API lists live projects only; anything trashed comes from the Trash read above
   const live = projects.filter((p) => !p.deletedAt);
   const details: Detail[] = [];
@@ -87,6 +89,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     reads: { trash: trash ? "included" : "unavailable", history: history ? "included" : "unavailable", chat: history?.chat ? "included" : "unavailable" },
     expected: expectedBytes(files),
     pages,
+    billing,
   };
 }
 
@@ -97,10 +100,10 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
 const dollars = (cents: number | undefined) => (cents === undefined ? "" : (cents / 100).toFixed(2));
 
 /** organization.json, the CSV tables, and each project's project.json, as [path, text] */
-export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members" | "comments" | "chat" | "activity" | "reads" | "pages">): [string, string][] {
+export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members" | "comments" | "chat" | "activity" | "reads" | "pages" | "billing">): [string, string][] {
   const { at, held, members, comments, activity } = g;
   const out: [string, string][] = [];
-  out.push(["organization.json", JSON.stringify({ exportedAt: at, organization: org }, null, 2)]);
+  out.push(["organization.json", JSON.stringify({ exportedAt: at, organization: org, ...(g.billing ? { billingDetails: g.billing } : {}) }, null, 2)]);
   out.push(["members.csv", csv(members.map((m) => ({ name: m.name, email: m.email, title: m.title, access: m.access, status: m.status, invitedAt: m.invitedAt, joinedAt: m.joinedAt ?? "" })), ["name", "email", "title", "access", "status", "invitedAt", "joinedAt"])]);
   // One row per project, trashed ones too: "trashed" holds the date it went to Trash
   out.push(["projects.csv", csv(held.map(({ project: p, folder }) => ({ key: p.key, name: p.name, stage: stagesFor(org, p).find((s) => s.id === p.stageId)?.name ?? p.stageId, health: p.health, archived: p.archived ? "yes" : "", trashed: p.deletedAt ?? "", targetDate: p.targetDate ?? "", createdAt: p.createdAt, updatedAt: p.updatedAt, folder })), ["key", "name", "stage", "health", "archived", "trashed", "targetDate", "createdAt", "updatedAt", "folder"])]);
