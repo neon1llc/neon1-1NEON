@@ -15,7 +15,7 @@ import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, withPagesClosed, writePayment as write } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
 
@@ -231,20 +231,20 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const ts = now();
     const next: Item = { ...it, status: "void", fields: { ...it.fields, voided: { by: u.id, name: u.name || u.email, at: ts, reason: input.reason } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
     // The hours it billed are unbilled again, so the invoice that replaces it bills them
-    const freed = items.filter((i) => i.kind === "time" && i.fields.invoiceId === it.id).map((h) => {
-      const { invoiceId: _was, ...fields } = h.fields;
-      void _was;
-      return repo.itemOp({ ...h, fields, version: h.version + 1, updatedAt: ts, updatedBy: u.id }, { version: h.version });
-    });
+    const hours = items.filter((i) => i.kind === "time" && i.fields.invoiceId === it.id);
+    const free = (h: Item): Item | undefined => {
+      const { invoiceId: was, ...fields } = h.fields;
+      return was === it.id ? { ...h, fields, version: h.version + 1, updatedAt: ts, updatedBy: u.id } : undefined;
+    };
     // Voiding a credit moves its invoice on, and one it had settled is open again when it leaves money owing
     const uncredited: Item | undefined = on && { ...on, ...(on.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0 ? { status: "issued", completedAt: undefined } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
     const save = async () => {
-      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
-      for (let at = 89; at < freed.length; at += 90) await repo.table.write(freed.slice(at, at + 90));
+      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(free(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
       await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
+      await markHours(k, hours.slice(89), free);
     };
     await (on ? save() : withPagesClosed(k, it, items, save));
-    return c.json(next);
+    return c.json(await freeHold(k, next));
   });
 
 
@@ -262,6 +262,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (!asked && /\b(pi|ch|py)_\w/.test(input.ref ?? "")) fail(503, "stripe_unreachable", "Stripe can't be reached to check this charge. 1NEON records it once Stripe answers, so don't record it by hand.");
     // What a bank transfer on its way already covers isn't taken twice
     const all = await repo.listItems(p.tenantId, p.id);
+    // The same payment sent again after its answer was lost is told, not added; a second one like it needs its own reference
+    const twin = all.some((i) => i.kind === "payment" && i.status === "done" && !i.fields.stripe && i.fields.invoiceId === it.id && i.fields.amountCents === input.amountCents && i.fields.method === input.method && i.fields.ref === input.ref && i.fields.receivedAt === input.receivedAt);
+    if (twin) fail(409, "already_recorded", `${money(input.amountCents)} received that day is already recorded on this invoice. If this is a second payment, give it a reference that tells them apart.`);
     const left = payableOn(it, all);
     const onWay = clearingOn(it, all);
     if (input.amountCents > left) fail(400, "too_much", onWay ? `${money(left)} can be recorded: a bank payment of ${money(onWay)} is on its way for this invoice.` : `Only ${money(left)} is owed on this invoice.`);
@@ -387,22 +390,32 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     await k.approving(c);
     const t = c.get("tenant");
     const m = t.payMethod;
-    if (!m) return c.json({ method: null });
     const u = who(c).user;
     const ts = now();
+    // Invoices waiting for their charge are paid another way now. Each is read again if it changed meanwhile; one that
+    // still can't be saved is an error
+    const unschedule = async () => {
+      let failed = 0;
+      for (const p of await repo.listProjects(t.id)) for (const { id, kind, status } of await repo.listItems(t.id, p.id)) if (kind === "invoice" && status === "issued") await settling(async () => {
+        const i = await repo.getItem(t.id, p.id, id);
+        const f = i?.status === "issued" ? InvoiceFields.parse(i.fields) : undefined;
+        if (!i || f?.autopay?.status !== "scheduled") return;
+        const next: Item = { ...i, fields: { ...i.fields, dueDate: dueUncharged(f, t.timeZone), autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "removed" } } }, version: i.version + 1, updatedAt: ts, updatedBy: u.id };
+        await repo.table.write([repo.itemOp(next, { version: i.version })]);
+        await freeHold(k, next);
+      }).catch((e) => { failed++; console.error(JSON.stringify({ level: "error", message: "invoice still set to charge a removed method", invoice: id, error: String(e).slice(0, 200) })); });
+      if (failed) fail(503, "try_again", "The card or bank account was removed, but not every invoice was updated. On any invoice still set to be charged, choose to pay another way.");
+    };
+    if (!m) {
+      await unschedule();
+      return c.json({ method: null });
+    }
     await repo.table.write([
       repo.tenantOp({ ...t, payMethod: undefined, version: t.version + 1, updatedAt: ts, updatedBy: u.id }, { version: t.version }),
       repo.auditOp({ tenantId: t.id, actorId: u.id, action: "billing.method_removed", target: t.id, summary: `${u.name || u.email} removed ${methodLabel(m)}. Invoices are paid from 1NEON from now on` }),
     ]);
     await k.d.payments?.detach(m.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
-    // Invoices waiting for their charge are paid another way now
-    for (const p of await repo.listProjects(t.id)) {
-      for (const i of await repo.listItems(t.id, p.id)) {
-        const ap = i.kind === "invoice" && i.status === "issued" ? InvoiceFields.parse(i.fields).autopay : undefined;
-        if (ap?.status !== "scheduled") continue;
-        await repo.table.write([repo.itemOp({ ...i, fields: { ...i.fields, dueDate: dueUncharged(InvoiceFields.parse(i.fields), t.timeZone), autopay: { ...ap, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "removed" } } }, version: i.version + 1, updatedAt: ts, updatedBy: u.id }, { version: i.version })]).catch(() => undefined);
-      }
-    }
+    await unschedule();
     return c.json({ method: null });
   });
 
@@ -421,7 +434,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Without its charge the invoice is due on the agreement's terms, counted from its issue day
     const next: Item = { ...it, fields: { ...f, dueDate: dueUncharged(f, t.timeZone), autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "another_way" } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
     await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: u.id, action: "invoice.autopay_off", target: it.id, summary: `${p.key}: ${u.name || u.email} chose to pay ${String(f.number)} another way, so ${f.autopay.method} won't be charged. It's due ${longDay(dueUncharged(f, t.timeZone) ?? f.autopay.on)}` })]);
-    return c.json(next);
+    return c.json(await freeHold(k, next));
   });
 
   /** neon1 charges an invoice now: after the client replaced a declined card, or an invoice issued before the method was saved */

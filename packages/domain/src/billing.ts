@@ -546,8 +546,10 @@ export function quickFixCap(items: Rec[], taxCents = 0): number | undefined {
   const price = d && priceOf((d.fields.terms ?? {}) as Terms);
   if (!d || !price) return undefined;
   const quoted = (price.kind === "fixed" ? price.totalCents : price.highCents) - billedOn(d, items);
+  // One already on another issued invoice was asked for there
+  const asked = new Set(items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
   const agreed = items
-    .filter((i) => (i.kind === "change" || (i.kind === "purchase" && i.fields.buyer === "neon1")) && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status))
+    .filter((i) => !asked.has(i.id) && (i.kind === "change" || (i.kind === "purchase" && i.fields.buyer === "neon1")) && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status))
     .reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
   return Math.max(0, quoted) + agreed + Math.max(0, taxCents);
 }

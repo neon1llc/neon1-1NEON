@@ -4,7 +4,7 @@
 
 
 import { money, type Item, type PaymentFields, type Project, type Tenant } from "@1neon/domain";
-import { recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
+import { UNREAD, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { isDev, testActor, testRun } from "./dev-guard.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { bookSession } from "./lib/credits.ts";
@@ -127,7 +127,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
     return { recorded, waiting, alerted: Number(await alertOnce(k, "list", at, () => unreadable(k)).catch((e) => { console.error(JSON.stringify({ level: "error", message: "payment alert failed", error: String(e).slice(0, 200) })); return false; })), error };
   }
   // Read again, so the next time it can't be is news
-  if (await repo.table.get("CONFIG", missKey("list"))) await repo.table.write([{ delete: { PK: "CONFIG", SK: missKey("list") } }]);
+  if (await repo.table.get("CONFIG", UNREAD)) await repo.table.write([{ delete: { PK: "CONFIG", SK: UNREAD } }]);
   for (const e of heard) {
     const { tenantId, projectId, invoiceId } = (e.session ?? e.intent!).metadata;
     const id = e.session?.id ?? e.intent!.id, state = stateOf(e);

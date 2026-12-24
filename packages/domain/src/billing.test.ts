@@ -285,6 +285,10 @@ describe("a quick fix's charge cap", () => {
       { id: "p2", kind: "purchase", status: "bought", fields: { buyer: "client", amount: 500, agreed } },
     ];
     expect(quickFixCap(items)).toBe(25_000 + 14_000 + 6_000);
+    // What another issued invoice already asked for isn't room on this one; a draft asks for nothing yet
+    const asked = (status: string) => inv("i9", status, { type: "reimbursement", lines: [{ text: "Cable", qty: 1, unitCents: 6_000, ref: "p1" }] });
+    expect(quickFixCap([...items, asked("draft")])).toBe(45_000);
+    expect(quickFixCap([...items, asked("paid")])).toBe(39_000);
   });
   it("is an estimate's high end, and unknown when the quote has no price in numbers", () => {
     expect(quickFixCap([decision({ pricing: "estimate", rateCents: 14_000, hoursLow: 1, hoursHigh: 2 })])).toBe(28_000);

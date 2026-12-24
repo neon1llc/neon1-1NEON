@@ -258,7 +258,8 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
     // Work due tomorrow or overdue gets its one email a day, checked once an hour
     const workdue = Date.now() < end - 1_000 ? await beforeDeadline(sweepWorkDue({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     // Invoices due for their automatic charge to a saved card or bank account, checked once an hour
-    const autopay = Date.now() < end - 1_000 ? await beforeDeadline(sweepAutopay({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
+    // Not after a pass over missed payments that failed: one of them could be for the same invoice
+    const autopay = Date.now() < end - 1_000 && missed && !("error" in missed) ? await beforeDeadline(sweepAutopay({ repo, d: deps, cfg }), end).catch((e) => ({ error: (e as Error).name })) : undefined;
     process.stdout.write(`${JSON.stringify({ ...outboxMetrics(result, cfg.env), files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, testOrgs, purges, reminders, missed, overdue, workdue, autopay })}\n`);
     return { ...result, files, bugs, requests, signups, quiet, dormant, lifts, nudges, archives, testOrgs, purges, reminders, missed, overdue, workdue, autopay };
   }

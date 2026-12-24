@@ -58,7 +58,8 @@ export async function writePayment(k: K, p: Project, invoice: Item, x: { id: str
     repo.auditOp({ tenantId: p.tenantId, actorId: x.by, target: invoice.id, ...said }),
   ]);
   if (status !== "pending") await keep(k, `t/${p.tenantId}/p/${p.id}/payments/${payment.id}${status === "failed" ? "-failed" : ""}.json`, payment);
-  return { payment, invoice: next };
+  // Paid another way, so what is held on the card for it isn't needed
+  return { payment, invoice: paid ? await freeHold(k, next) : next };
 }
 
 
@@ -140,8 +141,11 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const agreed = currentDecision(items);
   const billsHours = (issued.type === "final" || issued.type === "progress") && Boolean(agreed) && priceOf((agreed!.fields.terms ?? {}) as PriceTerms)?.kind === "estimate";
   // Only hours logged by the draft's last edit: hours logged since aren't in its lines, so the next invoice bills them
-  const hours = billsHours ? items.filter((i) => i.kind === "time" && !i.fields.invoiceId && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
-  const stamped = hours.map((h) => repo.itemOp({ ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: by }, { version: h.version }));
+  // Hours a voided invoice billed are free again, also when voiding couldn't unmark every one
+  const gone = new Set(items.filter((i) => i.kind === "invoice" && i.status === "void").map((i) => i.id));
+  const unbilled = (h: Item) => !h.fields.invoiceId || gone.has(String(h.fields.invoiceId));
+  const hours = billsHours ? items.filter((i) => i.kind === "time" && unbilled(i) && !i.fields.noCharge && i.createdAt <= it.updatedAt) : [];
+  const stamp = (h: Item): Item | undefined => (unbilled(h) ? { ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: by } : undefined);
   // A credit moves its invoice on, as a payment does, and settles it when nothing is left owing
   const after = [...items.filter((i) => i.id !== it.id), next];
   if (opts.answers && (on?.status !== "issued" || on.version !== opts.answers.version || payableOn(on, items) < Math.abs(invoiceTotal(issued)))) fail(409, "conflict", "This invoice changed since you opened it.", on);
@@ -150,8 +154,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const touched = answer?.invoice ?? credited;
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
-  // One transaction holds the invoice (and the invoice a credit is on) and its first 89 hours; the rest follow in writes of up to 90
-  const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
+  // One transaction holds the invoice (and the invoice a credit is on) and its first 89 hours; the rest follow (markHours)
+  const save = () => repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...hours.slice(0, 89).map((h) => repo.itemOp(stamp(h)!, { version: h.version })), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
       // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
       ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${on ? ` against ${String(on.fields.number)}` : ""}`
       : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
@@ -165,9 +169,31 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
     await new Promise((r) => setTimeout(r, Math.random() * 20 * 2 ** Math.min(again, 5)));
     return issueInvoice(k, t, p, it, by, today, { ...opts, again });
   }
-  for (let at = 89; at < stamped.length; at += 90) await repo.table.write(stamped.slice(at, at + 90));
   await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
+  await markHours(k, hours.slice(89), stamp);
+  // Settled by this credit: what is held on the card for it isn't needed
+  if (touched?.status === "paid") await freeHold(k, touched);
   return next;
+}
+
+
+/**
+ * Mark or unmark the hours that don't fit in an invoice's own write. The invoice is saved by then, so one that can't be
+ * saved is logged, never thrown: a write that fails is tried again hour by hour, each as it stands
+ */
+export async function markHours(k: K, hours: Item[], to: (h: Item) => Item | undefined) {
+  const { repo } = k;
+  const op = (h: Item) => { const next = to(h); return next ? [repo.itemOp(next, { version: h.version })] : []; };
+  for (let at = 0; at < hours.length; at += 90) {
+    const some = hours.slice(at, at + 90);
+    try { await repo.table.write(some.flatMap(op)); } catch {
+      for (const h of some) await settling(async () => {
+        const now = await repo.getItem(h.tenantId, h.projectId, h.id);
+        const ops = now ? op(now) : [];
+        if (ops.length) await repo.table.write(ops);
+      }).catch((e) => console.error(JSON.stringify({ level: "error", message: "hours not marked with their invoice", item: h.id, error: String(e).slice(0, 200) })));
+    }
+  }
 }
 
 
@@ -311,6 +337,25 @@ export async function onlyPage(k: K, invoice: Item, id: string, items: Item[]) {
 }
 
 /**
+ * Before an invoice's record goes (a reset): nothing may be on its way to it, since money that arrives later would have
+ * no invoice. Refuses while a payment, a charge, or a hold is open; closes its payment pages; and unlike withPagesClosed,
+ * waits when Stripe can't be asked
+ */
+export async function nothingMoving(k: K, invoice: Item, items: Item[], today: string) {
+  const number = String(invoice.fields.number ?? "A draft invoice");
+  if (heldOn(invoice)) fail(409, "money_moving", `${number} holds money on the client's card. Issue it, or delete the draft, first.`);
+  if (invoice.status !== "issued") return;
+  if (items.some((i) => i.kind === "payment" && i.status === "pending" && i.fields.invoiceId === invoice.id)) fail(409, "money_moving", `A bank payment is on its way for ${number}. Wait until it clears.`);
+  await nothingLost(k, invoice, today, true);
+  if (!k.d.payments) return;
+  const paid = await pagesOf(k, invoice.id, items).then((pages) => closePages(k, pages)).catch((e) => {
+    console.error(JSON.stringify({ level: "error", message: "couldn't close the invoice's payment page", invoice: invoice.id, error: String(e).slice(0, 200) }));
+    return fail(503, "stripe_unreachable", `Stripe can't be reached to close the payment page of ${number}. Try again in a few minutes.`);
+  });
+  if (paid) paidOn(invoice);
+}
+
+/**
  * Save something that changes what an invoice asks for (a void, a payment recorded by hand, a credit, a dispute) with no
  * payment page left open for the old amount. Pages are closed before, so one just paid on stops the change, and once more after, for a
  * page opened in between. Stripe out of reach doesn't hold up neon1's own records: a payment that still comes is recorded
@@ -358,10 +403,10 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   // The method was removed or has expired since: the invoice is paid another way
   const m = t.payMethod;
   if (!m || cardExpired(m, today)) {
-    if (f.hold?.status === "held") await pay.release(f.hold.intent).catch(() => undefined);
     // Without its charge the invoice is due on the agreement's terms
     await write({ ...ap, status: "off", off: { by: "system", name: "1NEON", at: ts, why: "removed" } }, invoice, { dueDate: dueUncharged(f, t.timeZone) });
     await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_off", target: invoice.id, summary: `${p.key}: ${String(f.number)} won't be charged automatically: ${m ? `${methodLabel(m)} has expired` : "no card or bank account is saved"}. Pay it from the invoice` })]);
+    await freeHold(k, invoice);
     return "off";
   }
   const items = await repo.listItems(t.id, p.id);
@@ -369,6 +414,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const amount = undisputedOn(invoice, items);
   if (balanceOf(invoice, items) <= 0) {
     await write({ ...ap, status: "done" }, invoice);
+    await freeHold(k, invoice);
     return "skipped";
   }
   // Everything left is disputed (or already on its way): wait for the answer
@@ -417,8 +463,8 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
       console.error(JSON.stringify({ level: "error", message: "autopay hold capture failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
       return "error";
     }
-    const held: PayHold = { ...hold, status: r ? "captured" : fits ? "lapsed" : "released" };
-    await after({}, { hold: held }).catch(() => undefined);
+    // A hold taken is marked so with its payment (recordCharge), never before: until then, a later pass finds the money by it
+    if (!r) await after({}, { hold: { ...hold, status: fits ? "lapsed" : "released" } satisfies PayHold }).catch(() => undefined);
   }
   if (r) {
     await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent!, status: "succeeded", amountCents: amount, kind: "card" }, today);
@@ -449,6 +495,9 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
 }
 
 
+/** There while Stripe's list of payments can't be read (settle.ts, sweepMissedPayments) */
+export const UNREAD = "PAYMISS#list";
+
 /**
  * The scheduled pass, once an hour: every issued invoice whose automatic charge is due is charged,
  * on a weekday in working hours where the organization is. A try left "charging" past
@@ -457,6 +506,8 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
 export async function sweepAutopay(k: K, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
   if (!k.d.payments) return { charged: 0 };
+  // While Stripe's payments can't be read, one it already has could be missing here: nothing is charged until they can
+  if (!opts.only && (await repo.table.get("CONFIG", UNREAD))) return { charged: 0, unread: true };
   if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#autopay#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
   } catch {
@@ -541,19 +592,57 @@ export async function holdQuickFix(k: K, t: Tenant, p: Project, draft: Item, tod
   }
   const hold = PayHold.parse({ intent: r.intent, amountCents: total, method: label, pm: m.id, at: now(), until: plusDays(today, AUTOPAY_HOLD_DAYS), status: "held" });
   const ts = now();
-  await repo.table.write([
-    repo.itemOp({ ...draft, fields: { ...draft.fields, hold }, version: draft.version + 1, updatedAt: ts, updatedBy: "system" }, { version: draft.version }),
-    repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.held", target: draft.id, summary: `${p.key}: ${money(total)} held on ${label}, not taken. neon1 reviews the final invoice and charges it from the hold` }),
-  ]);
-  return "held";
+  // Money held with no record of it would sit on the card beside the invoice's own charge, so it's saved on the draft as it
+  // stands by now, or let go
+  const saved = await settling(async () => {
+    const on = await repo.getItem(t.id, p.id, draft.id);
+    if (on?.status !== "draft" || on.fields.hold) return false;
+    await repo.table.write([
+      repo.itemOp({ ...on, fields: { ...on.fields, hold }, version: on.version + 1, updatedAt: ts, updatedBy: "system" }, { version: on.version }),
+      repo.auditOp({ tenantId: t.id, actorId: "stripe", action: "payment.held", target: draft.id, summary: `${p.key}: ${money(total)} held on ${label}, not taken. neon1 reviews the final invoice and charges it from the hold` }),
+    ]);
+    return true;
+  }).catch((e) => {
+    console.error(JSON.stringify({ level: "error", message: "quick fix hold not saved", project: p.id, error: String(e).slice(0, 200) }));
+    return false;
+  });
+  if (saved) return "held";
+  await releaseHold(k, { ...draft, fields: { ...draft.fields, hold } });
+  return "error";
 }
 
 
 /** A draft deleted while it holds money on a card: free the hold */
 export async function releaseHold(k: K, draft: Item) {
-  const hold = draft.kind === "invoice" ? InvoiceFields.safeParse(draft.fields).data?.hold : undefined;
-  if (hold?.status !== "held" || !k.d.payments) return;
-  try { await k.d.payments.release(hold.intent); } catch (e) {
+  const hold = heldOn(draft);
+  if (!hold || !k.d.payments) return false;
+  try { await k.d.payments.release(hold.intent); return true; } catch (e) {
     console.error(JSON.stringify({ level: "error", message: "hold release failed", invoice: draft.id, error: String(e).slice(0, 200) }));
+    return false;
   }
+}
+
+/** What an invoice still holds on a card, if anything */
+export const heldOn = (invoice: Item) => {
+  const hold = invoice.kind === "invoice" ? InvoiceFields.safeParse(invoice.fields).data?.hold : undefined;
+  return hold?.status === "held" ? hold : undefined;
+};
+
+/**
+ * An invoice that no longer needs its hold (paid another way, credited, voided): free it at Stripe, then say so on the
+ * invoice. A release that fails is logged and the invoice keeps saying "held"; the hold then lapses by itself
+ */
+export async function freeHold(k: K, invoice: Item): Promise<Item> {
+  const { repo } = k, hold = heldOn(invoice);
+  if (!hold || !(await releaseHold(k, invoice))) return invoice;
+  return settling(async () => {
+    const on = await repo.getItem(invoice.tenantId, invoice.projectId, invoice.id);
+    if (!on || heldOn(on)?.intent !== hold.intent) return on ?? invoice;
+    const next: Item = { ...on, fields: { ...on.fields, hold: { ...hold, status: "released" } }, version: on.version + 1, updatedAt: now(), updatedBy: "system" };
+    await repo.table.write([repo.itemOp(next, { version: on.version })]);
+    return next;
+  }).catch((e) => {
+    console.error(JSON.stringify({ level: "error", message: "released hold not recorded", invoice: invoice.id, error: String(e).slice(0, 200) }));
+    return invoice;
+  });
 }
