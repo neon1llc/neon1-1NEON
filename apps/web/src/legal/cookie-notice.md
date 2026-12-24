@@ -61,7 +61,7 @@ The portal also saves, on your device only:
 | `1neon.tour-offered` (session storage) | That the welcome tour was already offered, so it isn't offered again in this tab | Until the tab closes |
 | `1neon.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes, or you sign out |
 | `1neon.scroll` (session storage) | The older scroll record, kept per section; removed the next time the portal opens | Until then |
-| `1neon.chat.draft.` and an organization's ID (local storage) | A chat message you've typed and not sent, so closing the page loses nothing | Until you send it or clear it |
+| `1neon.chat.draft.` and an organization's ID (local storage) | A chat message you've typed and not sent, and who it's for, so closing the page loses nothing | Until you send it or clear it |
 | `1neon.peeked` (session storage) | That the chat button already showed its label once in this tab | Until the tab closes |
 | `1neon-export` (the browser's private file storage) | Admins only: the zip from **Download everything** while it's built, so a large export doesn't fill memory. Never sent anywhere; your browser copies it to your downloads | 30 minutes after it's saved; if you close the tab sooner, the next time you open Settings or start an export |
 
