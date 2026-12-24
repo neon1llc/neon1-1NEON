@@ -65,6 +65,8 @@ export const keys = {
   item: (tid: string, pid: string, iid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `ITEM#${iid}` }),
   // An invoice or credit number once it is taken, so two issued at the same moment can't share one
   invoiceNumber: (tid: string, pid: string, number: string) => ({ PK: `T#${tid}#P#${pid}`, SK: `INVNO#${number}` }),
+  // Moves on with every acceptance of a handover step, so two at the same moment can't each miss the other's
+  handoverRev: (tid: string, pid: string) => ({ PK: `T#${tid}#P#${pid}`, SK: "HANDOVER#REV" }),
   // General files, with no project, share the "_" partition
   doc: (tid: string, pid: string | undefined, did: string) => ({ PK: `T#${tid}#P#${pid ?? "_"}`, SK: `DOC#${did}` }),
   // Pages sit beside the files of the same project (or the organization's, "_")
@@ -452,6 +454,15 @@ export class Repo {
   // Bump the revision read before the change; a concurrent membership change makes this guard fail
   membershipRevOp(tid: string, rev: number): WriteOp {
     return { put: { ...keys.membershipRev(tid), version: rev + 1 }, guard: rev ? { version: rev } : { create: true } };
+  }
+
+  // The project's handover revision, read before its items, and the write that moves it on
+  async handoverRev(tid: string, pid: string) {
+    const k = keys.handoverRev(tid, pid);
+    return Number((await this.table.get(k.PK, k.SK))?.version ?? 0);
+  }
+  handoverRevOp(tid: string, pid: string, rev: number): WriteOp {
+    return { put: { ...keys.handoverRev(tid, pid), version: rev + 1 }, guard: rev ? { version: rev } : { create: true } };
   }
 
   // What an earlier request with this key created, if anything

@@ -10,6 +10,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { itemQuota } from "../lib/guards.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { keys, type Repo } from "../store/repo.ts";
+import { ConflictError, StoreBusyError } from "../store/types.ts";
 import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
 import { noteHoursBurn } from "../lib/hoursBurn.ts";
@@ -269,6 +270,7 @@ export function itemRoutes(app: App, k: Kit) {
     // Only a named decision maker approves (or, with none named, the client's own admins)
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
     await approving(c);
+    if (p.ended) fail(409, "ended", "This work has ended, so nothing more can be approved on it. Ask neon1 to start a new project.");
     const option = await repo.getItem(p.tenantId, p.id, c.req.param("iid"));
     if (!option || option.kind !== "option") fail(404, "not_found", "That option no longer exists.");
     const items = await repo.listItems(p.tenantId, p.id);
@@ -534,22 +536,38 @@ export function itemRoutes(app: App, k: Kit) {
     const { p, it, u, ts, by } = await decide(c, "handoff");
     const input = await body(c, AcceptInput);
     if (input.version !== it.version) fail(409, "conflict", "This step changed since you read it. Review it again.", it);
+    // A signed acceptance is a record, and a cancelled step asks for none
+    if (it.fields.accepted) fail(409, "already_accepted", "This step is already accepted.");
+    if (it.status === "cancelled") fail(409, "invalid_status", "This step was cancelled, so there's nothing to accept.");
     const misnamed = signedNameProblem(input.signature.typedName, u.name);
     if (misnamed) fail(400, "signature_name", misnamed);
     const signed = signature("acceptance", it.title, await sha256Hex(canonical({ id: it.id, version: it.version, title: it.title, body: it.body, note: input.note })), input.signature, { id: by, name: u.name || u.email, email: u.email }, ts, from(c));
     const next: Item = { ...it, status: "done", completedAt: completionAfter(it, "done", ts), fields: { ...it.fields, accepted: { by, name: u.name || u.email, at: ts, note: input.note, quote: input.quote, signature: signed } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
-    // The last handover step accepted: neon1 gets a draft of the final invoice for what's left on the price
-    const items = await repo.listItems(p.tenantId, p.id);
-    const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.id === it.id ? next : i));
-    const decision = currentDecision(items);
-    const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-    const final = steps.every((i) => i.status === "done") && decision && !hasFinal ? closingDraft(p, decision, items, ts, by) : undefined;
-    // A quick fix's card moves to Hand over once its step is accepted; closing stays manual, after payment
-    const handed = steps.every((i) => i.status === "done") ? followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by) : undefined;
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(final ? [repo.itemOp(final, { create: true })] : []), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
+    // The last handover step accepted: neon1 gets a draft of the final invoice for what's left on the price. A step accepted at
+    // the same moment moves the handover's revision, so this looks again and exactly one of them is the last
+    let final: Item | undefined;
+    for (let attempt = 0; ; attempt++) {
+      const rev = await repo.handoverRev(p.tenantId, p.id);
+      const items = await repo.listItems(p.tenantId, p.id);
+      const project = attempt ? (await repo.getProject(p.tenantId, p.id)) ?? p : p;
+      const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.id === it.id ? next : i));
+      const all = steps.every((i) => i.fields.accepted);
+      const decision = currentDecision(items);
+      const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
+      final = all && decision && !hasFinal ? closingDraft(p, decision, items, ts, by) : undefined;
+      // A quick fix's card moves to Hand over once its step is accepted; closing stays manual, after payment
+      const handed = all ? followWork(repo, c.get("tenant"), project, "handover", "handover accepted", ts, by) : undefined;
+      try {
+        await repo.table.write([repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...(final ? [repo.itemOp(final, { create: true })] : []), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
+        break;
+      } catch (e) {
+        if (attempt >= 5 || !(e instanceof ConflictError || e instanceof StoreBusyError) || (await repo.getItem(p.tenantId, p.id, it.id))?.version !== it.version) throw e;
+        await new Promise((r) => setTimeout(r, Math.random() * 20 * 2 ** attempt));
+      }
+    }
     await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${it.id}-v${next.version}.json`, next);
-    if (final) await billQuickFix(c, p, final);
-    return c.json(next);
+    const held = final && (await billQuickFix(c, p, final));
+    return c.json({ ...next, ...(held ? { held } : {}) });
   });
 
   /**
@@ -561,6 +579,7 @@ export function itemRoutes(app: App, k: Kit) {
     check(canApprove(who(c).actor, c.get("access"), p.people, isOwnOrg(c.get("tenant").slug)));
     await approving(c);
     const input = await body(c, AcceptInput.omit({ version: true }));
+    const rev = await repo.handoverRev(p.tenantId, p.id);
     const items = await repo.listItems(p.tenantId, p.id);
     const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
     const open = steps.filter((i) => i.status !== "done");
@@ -586,6 +605,7 @@ export function itemRoutes(app: App, k: Kit) {
     const handed = followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by);
     await repo.table.write([
       ...accepted.map((next, n) => repo.itemOp(next, { version: waiting[n]!.version })),
+      repo.handoverRevOp(p.tenantId, p.id, rev),
       ...(final ? [repo.itemOp(final, { create: true })] : []),
       ...(handed?.ops ?? []),
       repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: accepted[0]!.id, summary: `${p.key}: ${name} accepted the handover (${accepted.length} ${accepted.length === 1 ? "step" : "steps"})${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` }),

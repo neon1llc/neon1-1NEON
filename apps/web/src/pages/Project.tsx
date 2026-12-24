@@ -2127,8 +2127,8 @@ function Accept({ item, path, project }: { item: Item; path: string; project: Pr
   if (!decider || item.status === "done") return null;
   const accept = async () => {
     try {
-      await api(`${path}/items/${item.id}/accept`, { method: "POST", body: { version: item.version, note, signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
-      toast(`Accepted: ${item.title}`);
+      const r = await api<{ held?: string }>(`${path}/items/${item.id}/accept`, { method: "POST", body: { version: item.version, note, signature: { typedName: sign.typedName.trim(), consent: sign.consent } } });
+      toast(r.held === "held" ? "Accepted. The price is held on your card until neon1 sends the final invoice." : `Accepted: ${item.title}`);
       setOpen(false);
     } catch (e) {
       toast(problem(e));
