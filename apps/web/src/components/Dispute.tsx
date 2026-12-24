@@ -3,7 +3,7 @@
 // of the invoice stays due on its date, as the service agreement says.
 
 
-import { InvoiceFields, canApprove, creditRoomOn, isOwnOrg, money, parseMoney, payableOn, type Item, type Project } from "@1neon/domain";
+import { InvoiceFields, canApprove, chargingNow, creditRoomOn, isOwnOrg, money, parseMoney, payableOn, type Item, type Project } from "@1neon/domain";
 import { useState } from "react";
 import { useOrg, useSession } from "./Shell.tsx";
 import { dateLabel, useToast } from "./ui.tsx";
@@ -64,7 +64,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
       </section>
     );
   }
-  if (!mayDispute || owed <= 0) return null;
+  if (!mayDispute || owed <= 0 || chargingNow(invoice, new Date().toISOString())) return null;
   return (
     <section className="dispute" aria-label="Dispute">
       {open ? (

@@ -495,6 +495,20 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
 }
 
 /**
+ * Does an invoice for the work ask for more than is left to bill on the project's decision? Two drafts made for the
+ * same hours, or the same balance, do once one of them is issued. Lines that aren't for the decision don't count
+ */
+export function overbills(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]): boolean {
+  const d = currentDecision(items).decision as Decision | undefined;
+  const terms = (d?.fields.terms ?? {}) as Terms;
+  const price = d && priceOf(terms);
+  if (!d || !price || (f.type !== "final" && f.type !== "progress")) return false;
+  const ids = lineage(d, items);
+  const asks = f.lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
+  return asks > 0 && asks > (price.kind === "fixed" ? price.totalCents : hoursStanding(terms, items)!.earnedCents) - billedOn(d, items);
+}
+
+/**
  * The most a quick fix's final invoice can take on the day it's issued: the quoted price (an estimate's
  * high end) not yet invoiced, the changes and neon1 purchases the client agreed to with an amount, and the
  * invoice's sales tax. A total above it isn't charged that day; it goes out as any other invoice does.

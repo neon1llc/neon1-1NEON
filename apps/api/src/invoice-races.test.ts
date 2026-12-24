@@ -143,18 +143,21 @@ describe("two invoices issued in one project at the same moment", () => {
     expect((await numbers()).map((n) => n.slice(-3))).toEqual(["-01", "-02", "-03"]);
   });
 
-  it("never bill the same hours twice, together or one after the other", async () => {
+  it("never bill the same hours twice, together, one after the other, or after a draft's note changed", async () => {
     const b = (await items()).find((i) => i.kind === "decision")!;
-    await repo.table.write([repo.itemOp({ ...b, fields: { ...b.fields, terms: { ...(b.fields.terms as object), pricing: "estimate", rateCents: 10_000, hoursLow: 10, hoursHigh: 40 } }, version: b.version + 1 }, { version: b.version })]);
-    await repo.table.write([repo.itemOp({ ...b, id: "i_hours", kind: "time", title: "Build", status: "done", version: 1, createdAt: new Date(Date.now() - 1000).toISOString(), fields: { date: "2026-12-01", minutes: 600 } }, { create: true })]);
-    const one = await draftInvoice(100_000), two = await draftInvoice(100_000), three = await draftInvoice(100_000);
-    await new Promise((r) => setTimeout(r, 5));
+    await repo.table.write([repo.itemOp({ ...b, fields: { ...b.fields, terms: { ...(b.fields.terms as object), pricing: "estimate", rateCents: 10_000, hoursLow: 10, hoursHigh: 80 } }, version: b.version + 1 }, { version: b.version })]);
+    await repo.table.write([repo.itemOp({ ...b, id: "i_hours", kind: "time", title: "Build", status: "done", version: 1, createdAt: new Date(Date.now() - 1000).toISOString(), fields: { date: "2026-12-01", hours: 40 } }, { create: true })]);
+    const suggested = async () => { const r = await call(OP, "POST", `${path}/invoices`, { type: "progress" }); expect(r.status).toBe(201); return r.json as Item; };
+    const one = await suggested(), two = await suggested(), three = await suggested(), travel = await draftInvoice(5_000);
     const ran = meanwhile(holds(one, "issued"), async () => expect((await issue(two)).status).toBe(200));
-    expect((await issue(one)).status).toBe(409);
+    expect(await issue(one)).toMatchObject({ status: 409, json: { error: "already_billed" } });
     expect(ran()).toBe(true);
-    expect((await now("i_hours")).fields.invoiceId).toBe(two.id);
-    expect(await issue(three)).toMatchObject({ status: 409, json: { error: "hours_billed" } });
-    expect(await numbers()).toHaveLength(2);
+    const noted = await call(OP, "PATCH", `${path}/invoices/${three.id}`, { version: three.version, note: "Thank you" });
+    expect(noted.status).toBe(200);
+    expect(await issue(noted.json)).toMatchObject({ status: 409, json: { error: "already_billed" } });
+    // One for something else is no reason to refuse, either way round
+    expect((await issue(travel)).status).toBe(200);
+    expect(await numbers()).toHaveLength(3);
   });
 
   it("issue one draft once when it's sent twice", async () => {
@@ -230,9 +233,9 @@ async function earlier() {
   const it = await now();
   await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, autopay: { ...(it.fields.autopay as object), since: new Date(Date.now() - 11 * 60_000).toISOString() } }, version: it.version + 1 }, { version: it.version })]);
 }
-/** Stripe's event for a charge that went through */
-async function intent(id: string, amount: number) {
-  const { body, header } = await payments.sign({ id: `evt_${id}`, type: "payment_intent.succeeded", data: { object: { object: "payment_intent", id, status: "succeeded", amount, amount_received: amount, payment_method_types: ["card"], metadata: { autopay: "1", tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } });
+/** Stripe's event for a charge that went through, or for a hold it refused with `code` */
+async function intent(id: string, amount: number, code?: string) {
+  const { body, header } = await payments.sign({ id: `evt_${id}`, type: code ? "payment_intent.payment_failed" : "payment_intent.succeeded", data: { object: { object: "payment_intent", id, status: code ? "requires_payment_method" : "succeeded", amount, payment_method_types: ["card"], ...(code ? { last_payment_error: { code } } : {}), metadata: { autopay: "1", ...(code ? { hold: "1" } : {}), tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } });
   return (await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": header }, body })).status;
 }
 /** A payment made on Stripe's page, which nothing here can hold back; a bank transfer that hasn't arrived yet otherwise */
@@ -308,6 +311,55 @@ describe("while a saved card is being charged", () => {
     expect(await intent("pi_lost", 225_000)).toBe(200);
     expect(await paidIn()).toBe(225_000);
     expect(await now()).toMatchObject({ status: "paid", fields: { autopay: { status: "done" } } });
+  });
+
+  it("lets the client pay another way once a charge that never answered is past waiting for", async () => {
+    payments.charge = async () => { throw new Error("no answer"); };
+    expect(await charge()).toBe("error");
+    const off = () => call(s.raj.email, "POST", `${path}/invoices/${inv.id}/autopay/off`, {});
+    expect(await off()).toMatchObject({ status: 409, json: { error: "charging" } });
+    await earlier();
+    expect(await off()).toMatchObject({ status: 200, json: { fields: { autopay: { status: "off" } } } });
+    expect(await again()).toBe("skipped");
+  });
+
+  it("doesn't hold the invoice when Stripe refuses the request, and asks afresh after the balance changed", async () => {
+    // As Stripe does: the same key with another amount is refused
+    const asked = new Map<string, number>();
+    const real = payments.charge.bind(payments);
+    payments.charge = async (r) => {
+      const was = asked.get(r.key);
+      asked.set(r.key, was ?? r.amountCents);
+      if (was === undefined && asked.size === 1) throw new Error("no answer");
+      if (was !== undefined && was !== r.amountCents) throw Object.assign(new Error("idempotency"), { status: 400 });
+      return real(r);
+    };
+    expect(await charge()).toBe("error");
+    await earlier();
+    expect((await check(100_000)).status).toBe(201);
+    expect(await again()).toBe("error");
+    expect((await check(25_000, "Check 2")).status).toBe(201);
+    expect(await again()).toBe("charged");
+    expect(await paidIn()).toBe(225_000);
+  });
+
+  it("isn't opened by the late refusal of a card hold", async () => {
+    const real = payments.charge.bind(payments);
+    let during = 0;
+    payments.charge = async (r) => { expect(await intent("pi_hold", 225_000, "lost_card")).toBe(200); during = (await check(100_000)).status; return real(r); };
+    expect(await charge()).toBe("charged");
+    expect([during, await paidIn()]).toEqual([409, 225_000]);
+  });
+
+  it("can take the rest once a dispute is answered without a credit", async () => {
+    await repo.table.write([repo.itemOp({ ...(await now()), fields: { ...(await now()).fields, type: "progress" }, version: (await now()).version + 1 }, { version: (await now()).version })]);
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/dispute`, { version: (await now()).version, cents: 50_000, reason: "Not what we agreed" })).status).toBe(200);
+    expect(await charge(true)).toBe("charged");
+    expect(await paidIn()).toBe(175_000);
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/dispute/resolve`, { version: (await now()).version, note: "It was in the agreement" })).status).toBe(200);
+    expect(await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).toMatchObject({ status: 200, json: { result: "charged" } });
+    expect(await paidIn()).toBe(225_000);
+    expect(await now()).toMatchObject({ status: "paid" });
   });
 
   it("asks afresh when neon1 charges again after a card was refused for good", async () => {

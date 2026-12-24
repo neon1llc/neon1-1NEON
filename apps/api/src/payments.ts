@@ -317,7 +317,7 @@ export class StripePayments implements Payments {
     if (r.kind === "card") f.set("statement_descriptor_suffix", r.invoiceNumber.replace(/[^A-Za-z0-9]/g, "").slice(0, 12));
     for (const [k, v] of Object.entries(r.metadata)) f.set(`metadata[${k}]`, v);
     f.set("metadata[autopay]", "1");
-    if (r.hold) f.set("capture_method", "manual");
+    if (r.hold) { f.set("capture_method", "manual"); f.set("metadata[hold]", "1"); }
     try {
       const pi = await this.api<{ id: string; status: string; last_payment_error?: { code?: string; decline_code?: string } }>("POST", "payment_intents", f, r.key);
       if (pi.status === "succeeded") return { intent: pi.id, status: "succeeded" };

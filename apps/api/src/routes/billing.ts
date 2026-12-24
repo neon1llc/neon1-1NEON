@@ -57,7 +57,7 @@ export function stripeWebhook(app: App, k: Kit) {
     const pi = e.intent;
     if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
       const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
-      if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code }, now().slice(0, 10));
+      if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, now().slice(0, 10));
       return;
     }
     // A card or bank account saved: on Checkout's return, or later once a bank account is verified
@@ -469,7 +469,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const p = await project(c);
     const it = await invoiceOf(c, p);
     const f = InvoiceFields.parse(it.fields);
-    if (it.status !== "issued" || f.autopay?.status !== "scheduled") fail(409, "not_scheduled", f.autopay?.status === "charging" || f.autopay?.status === "started" ? "The charge has already started." : "This invoice isn't waiting for an automatic charge.");
+    notWhileCharging(it);
+    // Scheduled, or a charge that never answered and is past waiting for
+    if (it.status !== "issued" || !f.autopay || (f.autopay.status !== "scheduled" && f.autopay.status !== "charging")) fail(409, "not_scheduled", f.autopay?.status === "started" ? "The charge has already started." : "This invoice isn't waiting for an automatic charge.");
     const u = who(c).user;
     const ts = now();
     const t = c.get("tenant");
@@ -489,11 +491,13 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (!m) fail(409, "no_method", "This organization has no saved card or bank account.");
     if (it.status !== "issued" || it.fields.type === "credit" || it.fields.type === "deposit") fail(409, "not_open", "Only an open invoice other than a deposit is charged to the saved method.");
     const f = InvoiceFields.parse(it.fields);
-    if (f.autopay && !["scheduled", "failed", "off"].includes(f.autopay.status)) fail(409, "charging", "A charge for this invoice is already on its way.");
+    notWhileCharging(it);
+    // "done" with money still owed: the charge took the undisputed part, or a transfer it counted on failed
+    if (f.autopay?.status === "started") fail(409, "charging", "A charge for this invoice is already on its way.");
     if (f.autopay?.off?.why === "another_way") fail(409, "another_way", "The client chose to pay this invoice another way.");
     const today = todayIn(t.timeZone, nowFor(c));
     const ts = now();
-    const ready: Item = { ...it, fields: { ...f, autopay: { on: today, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.status === "failed" ? 0 : f.autopay?.tries ?? 0, last: f.autopay?.last, run: f.autopay && f.autopay.status !== "scheduled" ? (f.autopay.run ?? 0) + 1 : f.autopay?.run } }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
+    const ready: Item = { ...it, fields: { ...f, autopay: { on: today, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.status === "failed" || f.autopay?.status === "done" ? 0 : f.autopay?.status === "charging" ? f.autopay.tries - 1 : f.autopay?.tries ?? 0, last: f.autopay?.last, run: f.autopay && ["failed", "off", "done"].includes(f.autopay.status) ? (f.autopay.run ?? 0) + 1 : f.autopay?.run } }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(ready, { version: it.version })]);
     const r = await chargeInvoice(k, t, p, it.id, today);
     return c.json({ result: r, invoice: await repo.getItem(t.id, p.id, it.id) });
