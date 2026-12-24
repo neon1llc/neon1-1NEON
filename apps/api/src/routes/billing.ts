@@ -360,6 +360,13 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       successUrl: `${back}?paid=${it.id}`, cancelUrl: `${back}?invoice=${it.id}`,
       metadata: { tenantId: p.tenantId, projectId: p.id, invoiceId: it.id },
     });
+    // The saved method's charge, or another payment, can have come while the page was being made: then it's closed unseen
+    const by = await repo.getItem(p.tenantId, p.id, it.id);
+    if (by?.version !== it.version) {
+      await k.d.payments.closePage(s.id);
+      if (by) notWhileCharging(by);
+      fail(409, "conflict", "This invoice changed since you opened it.", by);
+    }
     return c.json({ url: s.url });
   });
 

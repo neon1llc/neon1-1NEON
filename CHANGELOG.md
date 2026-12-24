@@ -16,7 +16,8 @@
 - A payment, a credit, or a void that reaches an invoice at the same moment as another no longer counts from the old balance: credits can't add up to more than the invoice, and an invoice that is paid in full is marked paid.
 - While a saved card or bank account is being charged for an invoice, it can't be voided, credited, or disputed, and no other payment can be recorded or started. A charge made while a bank transfer clears now takes everything the transfer doesn't cover, and neon1 can charge what is left on an invoice whose charge took only part of it.
 - When the answer to a card or bank charge is lost, 1NEON finds out from Stripe what happened before it charges again. The invoice opens up after 10 minutes, and says the charge isn't confirmed. Paying another way, recording a payment, and voiding check with Stripe first too.
-- neon1 can delete a draft invoice from the project's Invoices.
+- A Stripe payment page still open for an invoice is closed before the saved card or bank account is charged, so it can't be paid as well.
+- neon1 can delete a draft invoice from the project's Invoices. A draft made before an earlier invoice was voided can't be issued, because it would ask for too little.
 - Two invoices or credits issued in one project at the same moment no longer get the same number, and a draft can't be issued when an invoice since has billed the same hours or balance.
 - An approval no longer shows an error when someone else saves the project at the same moment; it was already saved.
 - The accounts-payable copy of an invoice says when the saved card or bank account is charged, so the team doesn't also pay it.

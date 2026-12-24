@@ -3,7 +3,7 @@
 // Whoever writes last must work from what the other left, so money is never counted twice and a paid invoice never stays open.
 
 
-import { balanceOf, type Item } from "@1neon/domain";
+import { InvoiceFields, balanceOf, invoiceTotal, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { chargeInvoice } from "./charges.ts";
@@ -170,6 +170,27 @@ describe("two invoices issued in one project at the same moment", () => {
     const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: last.id, lines: [{ text: "Billed too soon", unitCents: total }] });
     expect(credit.status).toBe(201);
     expect((await issue(credit.json)).status).toBe(200);
+    expect((await issue(early)).status).toBe(200);
+  });
+
+  it("never bill too little because an earlier invoice was voided after the draft was made", async () => {
+    const suggested = async () => { const r = await call(OP, "POST", `${path}/invoices`, { type: "progress" }); expect(r.status).toBe(201); return r.json as Item; };
+    const total = (it: Item) => invoiceTotal(InvoiceFields.parse(it.fields));
+    const early = await suggested();
+    expect((await voids(await now())).status).toBe(200);
+    expect(await issue(early)).toMatchObject({ status: 409, json: { error: "under_billed" } });
+    const fresh = await suggested();
+    expect(total(fresh)).toBe(total(early) + 225_000);
+    expect((await issue(fresh)).status).toBe(200);
+  });
+
+  it("issue a draft whose voided invoice was replaced by one for as much", async () => {
+    const lines = (inv.fields.lines as { text: string; unitCents: number; ref?: string }[]);
+    const early = (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json as Item;
+    expect((await voids(await now())).status).toBe(200);
+    const instead = await call(OP, "POST", `${path}/invoices`, { type: "progress", lines });
+    expect(instead.status).toBe(201);
+    expect((await issue(instead.json)).status).toBe(200);
     expect((await issue(early)).status).toBe(200);
   });
 
@@ -366,6 +387,48 @@ describe("while a saved card is being charged", () => {
     expect(await again()).toBe("charged");
     expect(await again()).toBe("skipped");
     expect(payments.charges).toHaveLength(1);
+    expect(await paidIn()).toBe(225_000);
+  });
+
+  it("closes a payment page the client left open, and waits for one just paid on", async () => {
+    const open = async () => { const r = await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {}); expect(r.status).toBe(200); return payments.sessions.at(-1)!.id; };
+    const left = await open(), paidOn = await open();
+    payments.used.add(paidOn);
+    // Stripe has that payment and its event hasn't come: nothing is charged on top
+    expect(await charge()).toBe("waiting");
+    expect(payments.charges).toHaveLength(0);
+    expect((await now()).fields.autopay).toMatchObject({ status: "scheduled", tries: 0 });
+    expect(payments.closed.has(left)).toBe(true);
+    payments.used.delete(paidOn);
+    expect(await again()).toBe("charged");
+    expect(payments.closed.has(paidOn)).toBe(true);
+    expect(await paidIn()).toBe(225_000);
+  });
+
+  it("closes a payment page made as the charge began", async () => {
+    const real = payments.checkout.bind(payments);
+    payments.checkout = async (r) => {
+      const page = await real(r);
+      const sessions = payments.sessions;
+      // The charge looked before this page was there
+      payments.sessions = [];
+      payments.charge = async () => { throw new Error("no answer"); };
+      expect(await charge()).toBe("error");
+      payments.sessions = sessions;
+      return page;
+    };
+    expect(await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).toMatchObject({ status: 409, json: { error: "charging" } });
+    expect(payments.closed.size).toBe(1);
+  });
+
+  it("charges nothing when Stripe can't say whether a page is open, and tries again", async () => {
+    const real = payments.pages.bind(payments);
+    payments.pages = async () => { throw new Error("unreachable"); };
+    expect(await charge()).toBe("error");
+    expect(payments.charges).toHaveLength(0);
+    expect((await check(25_000)).status).toBe(201);
+    payments.pages = real;
+    expect(await again()).toBe("charged");
     expect(await paidIn()).toBe(225_000);
   });
 

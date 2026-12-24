@@ -96,6 +96,10 @@ export interface PaymentEvent {
 export interface Payments {
   // Open a hosted payment page; the browser goes to `url`
   checkout(r: CheckoutRequest): Promise<{ id: string; url: string }>;
+  // The payment pages opened for an invoice in the last day (a page lives that long): open to pay, or used
+  pages(invoiceId: string): Promise<{ id: string; status: "open" | "complete" }[]>;
+  // Close an open payment page, so it can't be paid; false when it was used or closed first
+  closePage(id: string): Promise<boolean>;
   // Open a hosted page that saves a card or bank account for later; makes the customer when there's none yet
   setup(r: SetupRequest): Promise<{ id: string; url: string; customer: string }>;
   // Read what a finished save page saved; undefined while a bank account still waits to be verified
@@ -180,6 +184,9 @@ export function readEvent(body: string): PaymentEvent {
 }
 
 
+// How long a read of Stripe's records may take
+const READ_MS = 4_000;
+
 /** Stripe, through its REST API. Bank (ACH) is offered first: it costs 0.8%, capped at $5 */
 export class StripePayments implements Payments {
   constructor(private secretKey: string, private webhookSecret: string) {}
@@ -260,11 +267,13 @@ export class StripePayments implements Payments {
   }
 
   /** One call to Stripe's API; throws with Stripe's code and message when it refuses */
+  // Reads give up after a few seconds: someone can be waiting on the answer
   private async api<T>(method: "GET" | "POST", path: string, form?: URLSearchParams, key?: string): Promise<T> {
     const res = await fetch(`https://api.stripe.com/v1/${path}`, {
       method,
       headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(key ? { "idempotency-key": key } : {}) },
       body: form,
+      signal: method === "GET" ? AbortSignal.timeout(READ_MS) : undefined,
     });
     const j = (await res.json()) as T & { error?: { code?: string; decline_code?: string; message?: string; payment_intent?: { id?: string } } };
     if (!res.ok) throw Object.assign(new Error(`stripe ${path.split("?")[0]} failed: ${res.status} ${j.error?.message ?? ""}`), { status: res.status, code: j.error?.decline_code ?? j.error?.code, intent: j.error?.payment_intent?.id });
@@ -334,6 +343,28 @@ export class StripePayments implements Payments {
       const x = e as { status?: number; code?: string; intent?: string };
       // A refused card comes back as 402 with the intent it made; anything else (a bad key, Stripe down) is thrown, so the try runs again later
       if (x.status === 402) return { intent: x.intent, status: "failed", code: x.code };
+      throw e;
+    }
+  }
+
+  async pages(invoiceId: string) {
+    type Session = { id: string; status: string; metadata?: Record<string, string> };
+    const since = Math.floor(Date.now() / 1000) - 25 * 3600, found: { id: string; status: "open" | "complete" }[] = [];
+    for (let after = ""; ;) {
+      const r = await this.api<{ data: Session[]; has_more?: boolean }>("GET", `checkout/sessions?limit=100&created[gte]=${since}${after && `&starting_after=${after}`}`);
+      for (const x of r.data) if (x.metadata?.invoiceId === invoiceId && (x.status === "open" || x.status === "complete")) found.push({ id: x.id, status: x.status });
+      if (!r.has_more || !r.data.length) return found;
+      after = r.data.at(-1)!.id;
+    }
+  }
+
+  async closePage(id: string) {
+    try {
+      await this.api("POST", `checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams());
+      return true;
+    } catch (e) {
+      // Only an open page can be closed
+      if ((e as { status?: number }).status === 400) return false;
       throw e;
     }
   }
@@ -475,6 +506,20 @@ export class MemoryPayments implements Payments {
     return { id, url: `https://checkout.example.invalid/${id}` };
   }
 
+  // Pages that were paid on, or closed, by session
+  used = new Set<string>();
+  closed = new Set<string>();
+
+  async pages(invoiceId: string) {
+    return this.sessions.filter((x) => x.metadata.invoiceId === invoiceId && !this.closed.has(x.id)).map((x) => ({ id: x.id, status: this.used.has(x.id) ? "complete" as const : "open" as const }));
+  }
+
+  async closePage(id: string) {
+    if (this.used.has(id) || this.closed.has(id)) return false;
+    this.closed.add(id);
+    return true;
+  }
+
   async verify(rawBody: string, header: string | undefined, now = Date.now()) {
     return (await verifyStripeSignature(this.webhookSecret, rawBody, header, now)) ? readEvent(rawBody) : undefined;
   }
@@ -517,6 +562,11 @@ export class DemoPayments implements Payments {
   async charge(r: ChargeRequest): Promise<ChargeResult> {
     return { intent: `pi_demo_${Date.now().toString(36)}${++this.n}`, status: r.kind === "ach" ? "processing" : r.hold ? "held" : "succeeded" };
   }
+
+  // The demo's payment page is a dialog, gone with the page it's on
+  async pages() { return []; }
+
+  async closePage() { return true; }
 
   // The demo always answers, so nothing is ever lost
   async lookup() { return undefined; }

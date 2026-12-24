@@ -64,3 +64,21 @@ describe("a charge whose answer was lost", () => {
     expect(readEvent(JSON.stringify({ id: "evt_1", type: "payment_intent.succeeded", data: { object: pi } })).intent!.amount).toBe(225);
   });
 });
+
+
+describe("payment pages for an invoice", () => {
+  const pay = new StripePayments("sk_test_x", "whsec_test");
+
+  it("are read a page of a hundred at a time, and closed only while open", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (u: string) => {
+      asked.push(u);
+      if (u.endsWith("/cs_1/expire")) return new Response("{}");
+      if (u.endsWith("/expire")) return new Response(JSON.stringify({ error: { message: "Only Checkout Sessions with a status in [\"open\"] can be expired" } }), { status: 400 });
+      return new Response(JSON.stringify(u.includes("starting_after=cs_2") ? { data: [{ id: "cs_3", status: "complete", metadata: { invoiceId: "i1" } }, { id: "cs_4", status: "expired", metadata: { invoiceId: "i1" } }], has_more: false } : { data: [{ id: "cs_1", status: "open", metadata: { invoiceId: "i1" } }, { id: "cs_2", status: "open", metadata: { invoiceId: "i2" } }], has_more: true }));
+    });
+    expect(await pay.pages("i1")).toEqual([{ id: "cs_1", status: "open" }, { id: "cs_3", status: "complete" }]);
+    expect(asked).toHaveLength(2);
+    expect([await pay.closePage("cs_1"), await pay.closePage("cs_3")]).toEqual([true, false]);
+  });
+});
