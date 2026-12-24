@@ -10,7 +10,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Download, FilePlus2, FileText, FileUp, PenLine, Trash2, X } from "lucide-react";
 import type { Action } from "@1neon/domain";
 import type { JSONContent } from "@tiptap/react";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects } from "../lib/hooks.ts";
@@ -18,7 +19,7 @@ import type { PageMeta } from "../lib/pagesync.ts";
 import { read } from "../lib/reads.ts";
 import { dots } from "../lib/dots.ts";
 // The editor (Tiptap and Yjs) loads only when a page opens, so the rest of the app never carries it
-const PageEditor = lazy(() => import("./PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
+const PageEditor = lazyChunk(() => import("./PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
 const markdown = async (json: JSONContent) => (await import("./PageEditor.tsx")).toMarkdown(json);
 import { gate } from "./Reads.tsx";
 import { ago, Arr, Dialog, useAsk, useToast } from "./ui.tsx";

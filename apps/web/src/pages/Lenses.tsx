@@ -11,7 +11,8 @@
 
 import type { Project } from "@1neon/domain";
 import { FileText, LayoutDashboard, Layers, ListChecks, MessagesSquare, Milestone } from "lucide-react";
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { NavLink } from "react-router";
 import { pagesPath } from "../components/Write.tsx";
 import { ProjectWait } from "../components/ProjectWait.tsx";
@@ -21,7 +22,7 @@ import { prefs } from "../lib/prefs.ts";
 
 
 // The editor (TipTap, Yjs) loads only when the Page view opens, so Overview, Work, and Plan stay light
-const PageEditor = lazy(() => import("../components/PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
+const PageEditor = lazyChunk(() => import("../components/PageEditor.tsx").then((m) => ({ default: m.PageEditor })));
 
 
 /** The lenses, in the order the switch shows them. Updates is the project's conversation and what changed.
