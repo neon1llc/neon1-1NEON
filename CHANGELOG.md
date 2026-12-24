@@ -10,6 +10,7 @@
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
 ### Fixed
+- Offline, or if the Settings code can't load, pressing the gear no longer repeats without end.
 - On the sign-in and public screens in Matrix, the logo and Neo's button only fade their glow when the mode changes, with no blink.
 
 ### Security
