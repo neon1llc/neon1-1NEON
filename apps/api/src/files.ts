@@ -87,12 +87,13 @@ export async function settleFile(d: FileDeps, x: DocumentRecord, opts: { confirm
 async function ready(d: FileDeps, x: DocumentRecord, scan: "clean" | "skipped" = "clean") {
   const ts = new Date().toISOString();
   const next: DocumentRecord = { ...x, state: "ready", problem: undefined, scan, uploaded: true, replaces: undefined, version: x.version + 1, updatedAt: ts };
-  // A page's file replaced in place: the copy it replaces goes once this one is ready
-  if (x.replaces && x.replaces !== x.key) await d.storage.remove(x.replaces).catch(() => {});
   const ops: WriteOp[] = [d.repo.docOp(next, { version: x.version }), d.repo.auditOp({ tenantId: x.tenantId, actorId: x.updatedBy, action: "doc.uploaded", target: x.id, summary: `Uploaded "${x.name}"` }), { delete: { PK: WATCH, SK: watchKey(x) } }];
   const item = x.projectId && x.itemId ? await d.repo.getItem(x.tenantId, x.projectId, x.itemId) : undefined;
   if (item && item.status !== "done") ops.push(d.repo.itemOp({ ...item, status: "done", completedAt: ts, version: item.version + 1, updatedAt: ts, updatedBy: x.updatedBy }, { version: item.version }));
-  return commit(d, x, next, ops);
+  const saved = await commit(d, x, next, ops);
+  // A page's file replaced in place: the copy it replaces goes only once this one is saved as ready
+  if (saved === next && x.replaces && x.replaces !== x.key) await d.storage.remove(x.replaces).catch(() => {});
+  return saved;
 }
 
 

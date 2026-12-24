@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { loadConfig } from "./config.ts";
-import { sweepFiles } from "./files.ts";
+import { settleFile, sweepFiles } from "./files.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter, S3Storage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -287,5 +287,23 @@ describe("file placement levels", () => {
     await f.done();
     const r = await call("PATCH", `/t/${s.acme.id}/docs/${f.doc.id}?p=${f.doc.projectId}`, { projectId: null, layer: null });
     expect(r.status).toBe(409);
+  });
+});
+
+
+describe("a file replaced in place", () => {
+  it("keeps the old copy until the new one is saved as ready", async () => {
+    const { doc, put } = await start();
+    put();
+    const x = { ...(await repo.getDoc(s.acme.id, doc.projectId, doc.id))!, replaces: "old/copy" };
+    await repo.table.write([repo.docOp(x, { version: x.version })]);
+    storage.files.set("old/copy", { type: "application/pdf", bytes: new Uint8Array(4) });
+    const write = repo.table.write;
+    repo.table.write = async () => { throw new Error("busy"); };
+    await expect(settleFile({ repo, storage }, x)).rejects.toThrow("busy");
+    expect(storage.files.has("old/copy")).toBe(true);
+    repo.table.write = write;
+    expect((await settleFile({ repo, storage }, x)).state).toBe("ready");
+    expect(storage.files.has("old/copy")).toBe(false);
   });
 });
