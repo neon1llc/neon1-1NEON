@@ -432,6 +432,77 @@ describe("while a saved card is being charged", () => {
     expect(await paidIn()).toBe(225_000);
   });
 
+  // The client opens Stripe's page for the invoice, and leaves it open
+  const page = async () => { expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).status).toBe(200); return payments.sessions.at(-1)!.id; };
+  const change = {
+    void: async () => voids(await now()),
+    check: async () => check(25_000),
+    credit: async () => issue(await draftCredit(25_000)),
+  };
+
+  for (const [name, act] of Object.entries(change)) {
+    it(`closes the client's open payment page on a ${name}`, async () => {
+      const open = await page();
+      expect((await act()).status).toBeLessThan(300);
+      expect(payments.closed.has(open)).toBe(true);
+    });
+
+    it(`stops a ${name} when the client has just paid on the page, until the payment shows`, async () => {
+      const left = await page(), paidOn = await page();
+      payments.used.add(paidOn);
+      expect(await act()).toMatchObject({ status: 409, json: { error: "payment_found" } });
+      expect(await now()).toMatchObject({ status: "issued" });
+      expect(await credits()).toHaveLength(0);
+      expect(await paidIn()).toBe(0);
+      expect(payments.closed.has(left)).toBe(true);
+    });
+
+    it(`closes a page opened in the moment before a ${name} is saved`, async () => {
+      let open = "";
+      const write = repo.table.write.bind(repo.table);
+      repo.table.write = async (ops: WriteOp[]) => {
+        const touches = ops.some((op) => "put" in op && op.put.id === inv.id);
+        if (touches && !open) open = await page();
+        return write(ops);
+      };
+      expect((await act()).status).toBeLessThan(300);
+      expect(open).not.toBe("");
+      expect(payments.closed.has(open)).toBe(true);
+    });
+
+    it(`saves a ${name} when Stripe can't be reached`, async () => {
+      await page();
+      payments.pages = async () => { throw new Error("unreachable"); };
+      expect((await act()).status).toBeLessThan(300);
+    });
+  }
+
+  it("closes the other pages, and still sees one paid on, when one page can't be closed", async () => {
+    const stuck = await page(), other = await page(), paidOn = await page();
+    const real = payments.closePage.bind(payments);
+    payments.closePage = async (id) => { if (id === stuck) throw new Error("timed out"); return real(id); };
+    payments.used.add(paidOn);
+    expect(await change.void()).toMatchObject({ status: 409, json: { error: "payment_found" } });
+    expect(payments.closed.has(other)).toBe(true);
+    payments.used.delete(paidOn);
+    expect((await change.void()).status).toBe(200);
+    expect(payments.closed.has(paidOn)).toBe(true);
+  });
+
+  it("tells the second of two voids sent together that the invoice changed, not that the client paid", async () => {
+    await page();
+    const v = await now(), both = await Promise.all([voids(v), voids(v)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(both.find((r) => r.status === 409)!.json.error).not.toBe("payment_found");
+  });
+
+  it("leaves the client's page alone when the void is refused", async () => {
+    const open = await page();
+    expect((await voids({ ...(await now()), version: 1 })).status).toBe(409);
+    expect((await check(999_999_00)).status).toBe(400);
+    expect(payments.closed.has(open)).toBe(false);
+  });
+
   it("finds a lost charge before the client pays another way, or neon1 records a check or voids", async () => {
     const real = payments.charge.bind(payments);
     payments.charge = async (r) => { await real(r); throw new Error("no answer"); };

@@ -82,11 +82,37 @@ describe("payment pages for an invoice", () => {
     vi.stubGlobal("fetch", async (u: string) => {
       asked.push(u);
       if (u.endsWith("/cs_1/expire")) return new Response("{}");
+      if (u.endsWith("/cs_3")) return new Response(JSON.stringify({ id: "cs_3", status: "complete" }));
+      if (u.endsWith("/cs_4")) return new Response(JSON.stringify({ id: "cs_4", status: "expired" }));
       if (u.endsWith("/expire")) return new Response(JSON.stringify({ error: { message: "Only Checkout Sessions with a status in [\"open\"] can be expired" } }), { status: 400 });
       return new Response(JSON.stringify(u.includes("starting_after=cs_2") ? { data: [{ id: "cs_3", status: "complete", metadata: { invoiceId: "i1" } }, { id: "cs_4", status: "expired", metadata: { invoiceId: "i1" } }], has_more: false } : { data: [{ id: "cs_1", status: "open", metadata: { invoiceId: "i1" } }, { id: "cs_2", status: "open", metadata: { invoiceId: "i2" } }], has_more: true }));
     });
     expect(await pay.pages("i1")).toEqual([{ id: "cs_1", status: "open" }, { id: "cs_3", status: "complete" }]);
     expect(asked).toHaveLength(2);
-    expect([await pay.closePage("cs_1"), await pay.closePage("cs_3")]).toEqual([true, false]);
+    // cs_4 was closed by someone else a moment before
+    expect([await pay.closePage("cs_1"), await pay.closePage("cs_3"), await pay.closePage("cs_4")]).toEqual([true, false, true]);
+  });
+
+  it("aren't taken for closed when Stripe won't close one that is still open", async () => {
+    vi.stubGlobal("fetch", async (u: string) => (u.endsWith("/expire") ? new Response(JSON.stringify({ error: { message: "not expireable" } }), { status: 400 }) : new Response(JSON.stringify({ id: "cs_1", status: "open" }))));
+    await expect(pay.closePage("cs_1")).rejects.toThrow("not expireable");
+  });
+
+  it("are made anew when Stripe repeats one that was closed, and handed back when it was paid on", async () => {
+    const made = new Map<string, string>(), status: Record<string, string> = {};
+    vi.stubGlobal("fetch", async (u: string, init: RequestInit) => {
+      if (init.method === "GET") { const id = u.split("/").at(-1)!; return new Response(JSON.stringify({ id, status: status[id] })); }
+      const key = (init.headers as Record<string, string>)["idempotency-key"]!, had = made.get(key), id = had ?? `cs_${made.size + 1}`;
+      made.set(key, id); status[id] ??= "open";
+      return new Response(JSON.stringify({ id, url: `https://x/${id}` }), { headers: had ? { "idempotent-replayed": "true" } : {} });
+    });
+    const open = async () => (await pay.checkout({ ...REQ, version: 2 })).id;
+    expect([await open(), await open()]).toEqual(["cs_1", "cs_1"]);
+    status.cs_1 = "expired";
+    expect([await open(), await open()]).toEqual(["cs_2", "cs_2"]);
+    status.cs_2 = "expired";
+    expect(await open()).toBe("cs_3");
+    status.cs_3 = "complete";
+    expect(await open()).toBe("cs_3");
   });
 });

@@ -100,7 +100,7 @@ export interface Payments {
   checkout(r: CheckoutRequest): Promise<{ id: string; url: string }>;
   // The payment pages opened for an invoice in the last day (a page lives that long): open to pay, or used
   pages(invoiceId: string): Promise<{ id: string; status: "open" | "complete" }[]>;
-  // Close an open payment page, so it can't be paid; false when it was used or closed first
+  // Close an open payment page, so it can't be paid; false when it was paid on first
   closePage(id: string): Promise<boolean>;
   // Open a hosted page that saves a card or bank account for later; makes the customer when there's none yet
   setup(r: SetupRequest): Promise<{ id: string; url: string; customer: string }>;
@@ -186,7 +186,7 @@ export function readEvent(body: string): PaymentEvent {
 }
 
 
-// How long a read of Stripe's records may take
+// How long a read of Stripe's records, or closing a payment page, may take
 const READ_MS = 4_000;
 
 /** Stripe, through its REST API. Bank (ACH) is offered first: it costs 0.8%, capped at $5 */
@@ -233,7 +233,7 @@ export class StripePayments implements Payments {
     }
   }
 
-  private async session(r: CheckoutRequest, methods: string[]) {
+  private async session(r: CheckoutRequest, methods: string[], closed = ""): Promise<{ id: string; url: string }> {
     const f = new URLSearchParams();
     f.set("mode", "payment");
     // Stripe dropped payment_method_types for Checkout Sessions in API 2026-09-30; allowed_ limits the dashboard defaults
@@ -260,11 +260,14 @@ export class StripePayments implements Payments {
     const fingerprint = fnv1a(f.toString());
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
-      headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.version ?? 0}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}` },
+      headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.version ?? 0}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}${closed && `-${closed}`}` },
       body: f,
     });
     const j = (await res.json()) as { id?: string; url?: string; error?: { message?: string } };
     if (!res.ok || !j.id || !j.url) throw new Error(`stripe checkout failed: ${res.status} ${j.error?.message ?? ""}`);
+    // Stripe repeats its first answer to the same key, also after that page was closed (a void that didn't save): the next
+    // page gets a key of its own. One already paid on is handed back, and says so
+    if (res.headers.get("idempotent-replayed") === "true" && (await this.api<{ status: string }>("GET", `checkout/sessions/${encodeURIComponent(j.id)}`).catch(() => undefined))?.status === "expired") return this.session(r, methods, j.id);
     return { id: j.id, url: j.url };
   }
 
@@ -275,7 +278,7 @@ export class StripePayments implements Payments {
       method,
       headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, ...(form ? { "content-type": "application/x-www-form-urlencoded" } : {}), ...(key ? { "idempotency-key": key } : {}) },
       body: form,
-      signal: method === "GET" ? AbortSignal.timeout(READ_MS) : undefined,
+      signal: method === "GET" || path.endsWith("/expire") ? AbortSignal.timeout(READ_MS) : undefined,
     });
     const j = (await res.json()) as T & { error?: { code?: string; decline_code?: string; message?: string; payment_intent?: { id?: string } } };
     if (!res.ok) throw Object.assign(new Error(`stripe ${path.split("?")[0]} failed: ${res.status} ${j.error?.message ?? ""}`), { status: res.status, code: j.error?.decline_code ?? j.error?.code, intent: j.error?.payment_intent?.id });
@@ -365,8 +368,10 @@ export class StripePayments implements Payments {
       await this.api("POST", `checkout/sessions/${encodeURIComponent(id)}/expire`, new URLSearchParams());
       return true;
     } catch (e) {
-      // Only an open page can be closed
-      if ((e as { status?: number }).status === 400) return false;
+      // Only an open page can be closed: this one was paid on, or closed by someone else at the same moment
+      const is = (e as { status?: number }).status === 400 ? (await this.api<{ status: string }>("GET", `checkout/sessions/${encodeURIComponent(id)}`)).status : undefined;
+      if (is === "complete" || is === "expired") return is === "expired";
+      // Still open after all: it can be paid, so it doesn't count as closed
       throw e;
     }
   }
@@ -517,7 +522,7 @@ export class MemoryPayments implements Payments {
   }
 
   async closePage(id: string) {
-    if (this.used.has(id) || this.closed.has(id)) return false;
+    if (this.used.has(id)) return false;
     this.closed.add(id);
     return true;
   }
