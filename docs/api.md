@@ -132,7 +132,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/handover` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/handover/accept` | Signed-in tenant member (route permission applies) | recordId | handoff.accepted |
 | POST | `/t/:tid/projects/:pid/invoices` | Signed-in tenant member (route permission applies) | none detected | invoice.drafted |
-| PATCH | `/t/:tid/projects/:pid/invoices/:iid` | Signed-in tenant member (route permission applies) | none detected | invoice.voided |
+| PATCH | `/t/:tid/projects/:pid/invoices/:iid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/autopay/charge` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/autopay/off` | Signed-in tenant member (route permission applies) | none detected | invoice.autopay_off |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |

@@ -13,6 +13,7 @@
 ### Fixed
 - Answering a disputed invoice with a credit saves the credit and the answer together. If the save fails, neither is kept, so trying again can't credit the invoice twice.
 - When the connection drops before Neo's answer arrives, asking again within 10 minutes gets an answer at no extra cost, up to twice. 1NEON no longer keeps a copy of the first one for this.
+- A payment, a credit, or a void that reaches an invoice at the same moment as another no longer counts from the old balance: credits can't add up to more than the invoice, and an invoice that is paid in full is marked paid.
 - An approval no longer shows an error when someone else saves the project at the same moment; it was already saved.
 - The accounts-payable copy of an invoice says when the saved card or bank account is charged, so the team doesn't also pay it.
 - Changing the time or cost of a change to approve records what it replaced in the activity.
