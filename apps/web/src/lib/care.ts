@@ -31,8 +31,11 @@ export function careBurn(items: Item[], today: string): CareBurn[] {
     const f = CareFields.safeParse(item.fields);
     if (!f.success || !f.data.hours) return [];
     const renews = f.data.renews ?? nextMonthStart(today);
-    const from = monthBefore(renews);
-    const used = time.filter((t) => t.date >= from && t.date < renews).reduce((n, t) => n + t.hours, 0);
+    // A renewal more than a month out: count the month of that cycle that holds today
+    let end = renews;
+    while (monthBefore(end) > today) end = monthBefore(end);
+    const from = monthBefore(end);
+    const used = time.filter((t) => t.date >= from && t.date < end).reduce((n, t) => n + t.hours, 0);
     return [{ id: item.id, title: item.title, included: f.data.hours, used, left: Math.max(0, f.data.hours - used), over: used > f.data.hours, from, renews, lapsed: renews <= today }];
   });
 }

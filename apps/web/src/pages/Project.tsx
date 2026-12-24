@@ -340,7 +340,8 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // Changes and purchases waiting on the decision maker's initials
   const asks = initialsWaiting(items);
   // The decision maker initials anything; someone with an approval limit, what fits inside it
-  const mayInitial = (canApprove(actor, access, p.people, isOwnOrg(org.slug)).ok || asks.some((i) => canApprove(actor, access, p.people, isOwnOrg(org.slug), approvalAmount(i)).ok));
+  const signable = asks.filter((i) => canApprove(actor, access, p.people, isOwnOrg(org.slug), approvalAmount(i)).ok);
+  const mayInitial = signable.length > 0;
   // A quick fix says "quote" where a project says "proposal" and "option", and asks for one approval
   const quick = isQuickFix(p);
   // Moving on past Decide needs an approved option (or a reason, given on the board)
@@ -439,10 +440,10 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
     // Every handover step is done: the decision maker's one signature accepts them
     text = quick ? <>neon1 says it's fixed. Check that it works, then accept it with one signature.</> : <>Every handover step is done. Check them, then accept the handover with one signature.</>;
     action = { to: `${base}/normalize`, label: quick ? "Check and accept" : "Review and accept" };
-  } else if (asks.length && mayInitial) {
+  } else if (mayInitial) {
     // A change to the agreed time or cost, or a purchase neon1 makes, waits on this person's initials
-    text = <>{askWords(asks[0]!)}.{asks.length > 1 ? ` ${asks.length - 1} more ${asks.length === 2 ? "waits" : "wait"} on your initials.` : ""}</>;
-    action = { to: approvalsAt(base, asks[0]!), label: "Review and approve" };
+    text = <>{askWords(signable[0]!)}.{signable.length > 1 ? ` ${signable.length - 1} more ${signable.length === 2 ? "waits" : "wait"} on your initials.` : ""}</>;
+    action = { to: approvalsAt(base, signable[0]!), label: "Review and approve" };
   } else if (mine.length) {
     // Name the one to do first (blocked, then the earliest due date) and count the rest
     const first = [...mine].sort((a, b) => Number(b.status === "blocked") - Number(a.status === "blocked") || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))[0]!;
@@ -1838,7 +1839,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
             <ul className="small">
               <li>{change.invoiced > 0 ? `${dollars(change.invoiced)} already invoiced for it counts toward this option. Nothing is billed twice.` : "Nothing has been invoiced for it yet."}</li>
               {change.price?.kind === "estimate" && change.hours > 0 && <li>{hoursText(change.hours)} already logged count toward this option's hours, and its high end still caps the total.</li>}
-              {change.price && <li>{change.deposit > 0 ? `Deposit asked now: ${dollars(change.deposit)}${change.invoiced > 0 ? ", the difference" : ""}.` : "No new deposit: what was already invoiced covers it."}</li>}
+              {change.price && <li>{change.deposit > 0 ? `Deposit asked now: ${dollars(change.deposit)}${change.invoiced > 0 ? ", the difference" : ""}.` : change.invoiced > 0 ? "No new deposit: what was already invoiced covers it." : "No deposit is asked."}</li>}
               {change.over && <li>Invoiced so far is more than this option costs. The difference comes back as a credit at handover.</li>}
               <li>Work already done stays on record. neon1 goes through the earlier option's open tasks and purchases with you before removing any.</li>
             </ul>

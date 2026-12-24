@@ -84,6 +84,8 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
   const { time, agreed } = f.data;
   const cost = f.data.cost || (f.data.amount ? dollars(f.data.amount * 100) : "");
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.data.amount).ok;
+  // A change that was declined or cancelled no longer asks for anything
+  const dropped = !agreed && ["declined", "cancelled"].includes(item.status);
   const approve = async () => {
     try {
       await api(`${path}/items/${item.id}/approve-change`, { method: "POST", body: { version: item.version, initials } });
@@ -98,9 +100,9 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
       <div className="purchase-meta">
         {time && <span>Time: {time}</span>}
         {cost && <span>Cost: {cost}</span>}
-        {agreed ? <span className="small muted">approved {agreed.initials} ({agreed.name}), {dateLabel(agreed.at)}</span> : <span className="tag warn">Needs approval</span>}
+        {agreed ? <span className="small muted">approved {agreed.initials} ({agreed.name}), {dateLabel(agreed.at)}</span> : !dropped && <span className="tag warn">Needs approval</span>}
       </div>
-      {!agreed && decider && (
+      {!agreed && !dropped && decider && (
         <form className="line to-approve" onSubmit={(e) => { e.preventDefault(); if (initials.trim()) void approve(); }}>
           <label className="small" htmlFor={`chg-${item.id}`}>Your initials to approve this change:</label>
           <input id={`chg-${item.id}`} value={initials} onChange={(e) => setInitials(e.target.value.toUpperCase())} maxLength={8} style={{ width: 80 }} autoComplete="off" />
