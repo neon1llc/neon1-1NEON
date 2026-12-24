@@ -4,18 +4,20 @@
 // same emailed code as everyone. On a wide screen the needed fields sit left and the optional ones right.
 
 
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { DESCRIBES, FOUND_VIA, OUTSIDE_US, US_STATES } from "@1neon/domain";
 import { Link } from "react-router";
 import { api, HttpError, Unconfirmed } from "../lib/api.ts";
 import { elapsedSince, needsOrg, orgRequired, signUpBody, signUpGaps, signUpProblems, signUpReady, type SignUpInfo } from "../lib/signup.ts";
 import { loadTurnstile, widgetOptions } from "../lib/turnstile.ts";
 import { OutLink } from "./OutLink.tsx";
-import { Refused } from "./Refused.tsx";
 import type { Step } from "./Shell.tsx";
 import "../styles/split/public-work.css";
 import "../styles/split/public.css";
 import "../styles/split/home-public-work.css";
+
+// Loaded only when an address is refused, which few visitors see
+const Refused = lazy(() => import("./Refused.tsx").then((m) => ({ default: m.Refused })));
 
 
 const NO_CHECK = "The check that you're a person didn't load. Reload the page and try again.";
@@ -174,7 +176,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
   return (
     <form className="stack signup-form" name="signup" noValidate onSubmit={(e) => { e.preventDefault(); submit(); }}>
       {error && <p className="notice full su-error" role="alert">{error}</p>}
-      {refused && <Refused message={refused} email={email.trim()} name={name} check={token} spent={() => { setToken(""); if (widget.current) window.turnstile?.reset(widget.current); }} />}
+      {refused && <Suspense><Refused message={refused} email={email.trim()} name={name} check={token} spent={() => { setToken(""); if (widget.current) window.turnstile?.reset(widget.current); }} /></Suspense>}
       {/* Two columns on a wide screen (styles: "Sign-up, wide"): what's needed, marked with a green
           asterisk, on the left; what's optional on the right, past a faint line. One column on a phone */}
       <div className="su-col su-need">
