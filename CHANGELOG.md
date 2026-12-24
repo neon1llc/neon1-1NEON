@@ -20,6 +20,8 @@
 - Restoring an archived organization or reset can't be undone by the purge running at the same moment, and a purge that has begun says so instead of restoring part of it.
 - An assessment request saved just as it came due waits its new half hour and is emailed once.
 - Scheduled emails, charges, and suspensions read each organization as it is at that moment.
+- A scheduled email that fails is tried on the next pass, and one organization's failure no longer stops the others.
+- A reply sent by email posts once, even when the mail is processed twice.
 - Home opens sooner on a phone when you return to it.
 - Neo says where to look for invoices, files, comments, chat, and proposals, which it doesn't read, instead of saying there are none.
 - Home prints every card in full, without the menu, and a page printed from a dark theme no longer comes out with pale text.
