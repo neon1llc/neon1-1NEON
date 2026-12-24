@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Security
+- Neo's links to the 1NEON guide open the help page instead of a page that isn't there.
 - AI credit history shows every use, past the newest 500.
 - Help says what happens to an open payment page, that drafts can be deleted, and where Neo sends you; the payables email says when something may still need sending.
 - Bug-report screenshots are deleted after 90 days.

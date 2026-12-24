@@ -44,7 +44,8 @@ try {
     const faq = f.type === "faq";
     // Where the document reads on the knowledge center: its folder and file name, as the site builds them
     const [, folder, file] = /^corpus\/([^/]+)\/([^/]+)\.md$/.exec(f.source) ?? [];
-    const page = `https://neon1.tech/knowledge/${folder}/${file}/`;
+    // The 1NEON guide isn't published there, so its pieces point to the help page, which is
+    const page = folder === "1neon" ? "/1NEON/faqs" : `https://neon1.tech/knowledge/${folder}/${file}/`;
     // One piece for each "## " part, and for the 1NEON FAQ each "### " question, which has its own page in 1NEON
     let topic = f.title;
     for (const part of f.text.split(/^(?=##+ )/m)) {
@@ -56,7 +57,7 @@ try {
       pieces.push(faq && m[1] === "###"
         ? { title: `1NEON help: ${m[2]}`, href: f.id === "faq-1neon-help" ? `/1NEON/faqs#${slug(m[2])}` : `${page}#${slug(m[2])}`, text: `${m[2]}\n${text}` }
         : faq ? { title: `1NEON help: ${m[2]}`, href: page, text: `${m[2]}\n${text}` }
-        : { title: `${f.title.replace(/^1NEON guide: /, "1NEON guide: ")} — ${m[2]}`, href: `${page}#${slug(m[2])}`, text: `${m[2]}\n${text}` });
+        : { title: `${f.title.replace(/^1NEON guide: /, "1NEON guide: ")} — ${m[2]}`, href: folder === "1neon" ? page : `${page}#${slug(m[2])}`, text: `${m[2]}\n${text}` });
     }
   }
   if (!pieces.some((p) => p.href.startsWith("/1NEON/faqs#"))) throw new Error("no FAQ pieces");
