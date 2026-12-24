@@ -125,7 +125,7 @@ export async function seed(repo: Repo, operatorEmail = "pradeep@neon1.tech") {
   await issueProposal(repo, acme, intake, { id: pradeep.id, name: pradeep.name }, "", new Date(intake.stageEnteredAt));
 
   // Harborline: work in progress, at risk
-  const backup = await project(acme, "SEC-1", "Backups that restore", "build", "at_risk", "Nightly backups exist but have never been restored.", [{ userId: pradeep.id, role: "lead_engineer" }, { userId: dana.id, role: "tech_contact" }], 9, 0, "Last night's backup restores to a test machine every week, without anyone starting it, and Tomas hears when one fails.");
+  const backup = await project(acme, "SEC-1", "Backups that restore", "build", "at_risk", "Nightly backups exist but have never been restored.", [{ userId: pradeep.id, role: "lead_engineer" }, { userId: dana.id, role: "tech_contact" }, { userId: raj.id, role: "decision_maker" }], 9, 0, "Last night's backup restores to a test machine every week, without anyone starting it, and Tomas hears when one fails.");
   await item(backup, "discovery", "One real example of how it works today", { status: "done", body: "Last spring a drive failed. The nightly backup had been running for years, but nobody could say whether it would restore, so the stores rebuilt from paper and email for two days." });
   await item(backup, "discovery", "Who does this work, and which tools does it touch?", { status: "done", body: "Tomas checks the backup report each Monday. It touches the back-office server, the database export, and the vendor's backup service." });
   // Its plan, as neon1 sets one up: what's being delivered, and the work in three parts that never share a day
