@@ -2,7 +2,9 @@
 // the legal hold, and the minute pass that purges archives whose days are up (routes/archive.ts).
 
 import { beforeEach, describe, expect, it } from "vitest";
+import { InvoiceFields, Item, PaymentFields } from "@1neon/domain";
 import { createApp } from "./app.ts";
+import { MemoryPayments } from "./payments.ts";
 import { seed } from "./seed.ts";
 import { PURGE_DRAIN_MS, finishPurge, startPurge } from "./routes/prospects.ts";
 import { archiveOrg, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
@@ -18,6 +20,7 @@ let repo: Repo;
 let storage: MemoryStorage;
 let s: Awaited<ReturnType<typeof seed>>;
 let copies: string[];
+let pay: MemoryPayments;
 
 beforeEach(async () => {
   table = new MemoryTable();
@@ -25,10 +28,11 @@ beforeEach(async () => {
   storage = new MemoryStorage();
   s = await seed(repo, OP);
   copies = [];
+  pay = new MemoryPayments();
 });
 
 const records = { put: async (key: string) => { copies.push(key); } };
-const deps = () => ({ cfg: { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage, records });
+const deps = () => ({ cfg: { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage, records, payments: pay });
 const kit = () => ({ repo, d: { storage, directory: new MemoryDirectory(), records }, cfg: { env: "local", operatorEmails: [OP], phoneHoldKey: "k" } }) as never;
 const call = async (as: string, path: string, body?: unknown) => {
   const r = await createApp(deps()).request(`/1NEON/api${path}`, { method: body === undefined ? "GET" : "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
@@ -130,6 +134,82 @@ describe("Reset", () => {
     expect(await table.get("DELETED", `${t.id}#reset#${String(r.json.stamp)}`)).toMatchObject({ reason: "reset" });
     // The audit trail of a real organization stays, with the reset in it
     expect((await repo.listAudit(t.id, 50)).some((e) => e.action === "org.reset")).toBe(true);
+  });
+});
+
+
+describe("Reset while the organization is in use", () => {
+  const reset = async (tid: string) => { const t = (await repo.getTenant(tid))!; return call(OP, `/orgs/${tid}/reset`, { confirm: t.name, request: "Priya asked in writing", days: 7 }); };
+  // The seeded project's first item of a kind, and an issued invoice added to it
+  const project = async () => (await repo.listProjects(s.acme.id)).find((p) => p.key === "FLOW-1")!;
+  async function invoice(extra: Record<string, unknown> = {}, status = "issued") {
+    const p = await project(), ts = new Date().toISOString();
+    const it = Item.parse({ tenantId: p.tenantId, projectId: p.id, id: "i_inv", kind: "invoice", title: "Invoice", body: "", status, rank: ts, version: 1, createdAt: ts, updatedAt: ts, updatedBy: "u", fields: InvoiceFields.parse({ type: "final", number: "INV-1-01", lines: [{ text: "Work", unitCents: 50_000 }], ...extra }) });
+    await table.write([repo.itemOp(it, { create: true })]);
+    return it;
+  }
+
+  it("archives an edit saved after its copy was made, and what was added meanwhile", async () => {
+    const p = await project();
+    const it = (await repo.listItems(p.tenantId, p.id)).find((i) => i.kind !== "invoice" && i.kind !== "payment")!;
+    const write = table.write.bind(table);
+    let raced = false;
+    table.write = async (ops) => {
+      if (!raced && ops.some((o) => "delete" in o && o.delete.PK.startsWith("T#"))) {
+        raced = true;
+        await write([repo.itemOp({ ...it, title: "Edited late", version: it.version + 1 }, { version: it.version }), repo.itemOp({ ...it, id: "i_late", title: "Added late" }, { create: true })]);
+      }
+      return write(ops);
+    };
+    const r = await reset(p.tenantId);
+    table.write = write;
+    expect(r.status).toBe(201);
+    expect(raced).toBe(true);
+    expect(await repo.listItems(p.tenantId, p.id)).toEqual([]);
+    expect((await call(OP, `/archives/${p.tenantId}/${String(r.json.stamp)}/restore`, {})).status).toBe(200);
+    expect((await repo.getItem(p.tenantId, p.id, it.id))!.title).toBe("Edited late");
+    expect((await repo.getItem(p.tenantId, p.id, "i_late"))!.title).toBe("Added late");
+  });
+
+  it("stops with nothing cleared when an invoice changes as it begins", async () => {
+    const inv = await invoice(), p = await project();
+    const before = (await table.query(`T#${p.tenantId}#P#${p.id}`)).length;
+    const write = table.write.bind(table);
+    let raced = false;
+    table.write = async (ops) => {
+      if (!raced && ops.some((o) => "delete" in o && o.delete.PK.startsWith("T#"))) {
+        raced = true;
+        await write([repo.itemOp({ ...inv, status: "paid", version: 2 }, { version: 1 })]);
+      }
+      return write(ops);
+    };
+    expect((await reset(p.tenantId)).status).toBe(409);
+    table.write = write;
+    expect((await table.query(`T#${p.tenantId}#P#${p.id}`)).length).toBe(before);
+    expect(await table.query("ARCHIVE")).toEqual([]);
+  });
+
+  it("is refused while money is on its way or held, and closes open payment pages", async () => {
+    const inv = await invoice(), p = await project(), tid = p.tenantId, ts = inv.createdAt;
+    const pending = Item.parse({ ...inv, id: "i_pay", kind: "payment", status: "pending", fields: PaymentFields.parse({ invoiceId: inv.id, amountCents: 50_000, method: "ach", receivedAt: ts.slice(0, 10), recordedBy: "stripe" }) });
+    await table.write([repo.itemOp(pending, { create: true })]);
+    expect((await reset(tid)).json.error).toBe("money_moving");
+    await table.write([{ delete: { PK: `T#${tid}#P#${p.id}`, SK: "ITEM#i_pay" } }]);
+    const hold = { intent: "pi_1", amountCents: 50_000, method: "Visa", pm: "pm_1", at: ts, until: "2099-01-01", status: "held" };
+    await table.write([repo.itemOp({ ...inv, fields: { ...inv.fields, hold }, version: 2 }, { version: 1 })]);
+    expect((await reset(tid)).json.error).toBe("money_moving");
+    await table.write([repo.itemOp({ ...inv, version: 3 }, { version: 2 })]);
+    // A page someone just paid on stops it; an open one is closed
+    const page = await pay.checkout({ amountCents: 50_000, invoiceNumber: "INV-1-01", description: "", successUrl: "", cancelUrl: "", metadata: { tenantId: tid, projectId: p.id, invoiceId: inv.id } });
+    pay.used.add(page.id);
+    expect((await reset(tid)).json.error).toBe("payment_found");
+    pay.used.clear();
+    pay.pages = async () => { throw new Error("down"); };
+    expect((await reset(tid)).status).toBe(503);
+    expect(await repo.getItem(tid, p.id, inv.id)).toBeTruthy();
+    delete (pay as { pages?: unknown }).pages;
+    expect((await reset(tid)).status).toBe(201);
+    expect([...pay.closed]).toEqual([page.id]);
   });
 });
 

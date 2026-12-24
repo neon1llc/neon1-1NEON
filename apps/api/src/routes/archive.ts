@@ -10,13 +10,14 @@
 // ARCHIVE#CLAIM / <tid>#<stamp> says whether a restore or a purge has it, so the two never overlap
 
 
-import { ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant } from "@1neon/domain";
+import { ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
+import { nothingMoving, settling } from "../charges.ts";
 import { copyRecords, startPurge } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 
@@ -139,6 +140,36 @@ async function clearable(k: ArchiveKit, t: Tenant, keep: ResetKeep) {
 }
 
 
+// The copy of one cleared row, by its place in the archive
+const copyOp = (t: Tenant, stamp: string, i: number, row: Row): WriteOp => ({ put: { PK: rowsPk(t.id, stamp), SK: String(i).padStart(6, "0"), row }, guard: { always: true } });
+// Remove a row only as it was copied; a row that keeps no version is never edited
+const clearOp = (r: Row): WriteOp => ({ delete: { PK: r.PK, SK: r.SK }, ...(typeof r.version === "number" ? { guard: { version: r.version } } : {}) });
+const isMoney = (r: Row) => r.SK.startsWith("ITEM#") && (r.kind === "invoice" || r.kind === "payment");
+const filesOf = (rows: Row[]) => rows.filter((r) => r.SK.startsWith("DOC#") && typeof r.key === "string").map((r) => String(r.key));
+
+/**
+ * Remove copied rows, a chunk at a time. One saved since its copy was made is copied again as it is now, so the archive
+ * always holds what was removed. `rows` is updated in place; `from` is the first one's place in the archive
+ */
+async function clearRows(k: ArchiveKit, t: Tenant, stamp: string, rows: Row[], from: number) {
+  for (let at = 0; at < rows.length; at += 25) await settling(async () => {
+    const part = rows.slice(at, at + 25);
+    try { await k.repo.table.write(part.map(clearOp)); } catch (e) {
+      const again: WriteOp[] = [];
+      for (const [n, r] of part.entries()) {
+        const now = await k.repo.table.get(r.PK, r.SK);
+        if (now?.version === r.version) continue;
+        // One removed meanwhile keeps its last copy, and has nothing left to guard
+        rows[at + n] = now ?? { ...r, version: undefined };
+        if (now) again.push(copyOp(t, stamp, from + at + n, now));
+      }
+      if (again.length) await k.repo.table.write(again);
+      throw e;
+    }
+  });
+}
+
+
 /** Reset: copy what goes into an archive, then clear it. The organization stays open with what was kept */
 export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { request?: string; days: number; keep: ResetKeep }, at = new Date()) {
   const { repo } = k;
@@ -146,31 +177,60 @@ export async function resetOrg(k: ArchiveKit, t: Tenant, by: string, input: { re
   const stamp = ts.replace(/[-:.]/g, "");
   const purgeOn = purgeOnOf(ts, input.days);
   const request = input.request?.trim() || undefined;
-  const rows = await clearable(k, t, input.keep);
-  const files = rows.filter((r) => r.SK.startsWith("DOC#") && typeof r.key === "string").map((r) => String(r.key));
+  // Money on its way would arrive with no invoice to record it on. A test organization's isn't real
+  const projects = await repo.listProjectsWithTrash(t.id);
+  if (!t.test) for (const p of projects) {
+    const items: Item[] = await repo.listItems(t.id, p.id);
+    for (const i of items) if (i.kind === "invoice") await nothingMoving(k, i, items, todayIn(t.timeZone, at));
+  }
+  // Invoices and payments first: if one changes before anything is cleared, the reset stops there
+  const all = await clearable(k, t, input.keep);
+  const money = all.filter(isMoney), rest = all.filter((r) => !isMoney(r));
+  const rows = [...money, ...rest];
   const meta = await repo.table.get(`T#${t.id}`, "META");
   // A real organization's signed, billed, and paid records go to the locked store first, as a deletion's do
   if (!t.test) await copyRecords(k, t, at, `reset/${t.id}/${stamp}/records.json`);
-  const head: ArchiveRow = { PK: ARCHIVE_PK, SK: `${t.id}#${stamp}`, tenantId: t.id, stamp, kind: "reset", name: t.name, clientId: t.clientId, at: ts, by, purgeOn, ...(request ? { request } : {}), keep: input.keep, state: "copying", rows: rows.length, files, test: Boolean(t.test), ...(meta ? { meta } : {}) };
+  const head: ArchiveRow = { PK: ARCHIVE_PK, SK: `${t.id}#${stamp}`, tenantId: t.id, stamp, kind: "reset", name: t.name, clientId: t.clientId, at: ts, by, purgeOn, ...(request ? { request } : {}), keep: input.keep, state: "copying", rows: rows.length, files: filesOf(rows), test: Boolean(t.test), ...(meta ? { meta } : {}) };
   await repo.table.write([{ put: { ...head }, guard: { create: true } }]);
   // The copy, then the clearing: a reset cut short leaves the organization as it was and an archive marked copying
-  await writeAll(k, rows.map((r, i): WriteOp => ({ put: { PK: rowsPk(t.id, stamp), SK: String(i).padStart(6, "0"), row: r }, guard: { always: true } })));
-  await writeAll(k, rows.map((r): WriteOp => ({ delete: { PK: r.PK, SK: r.SK } })));
-  const fresh = (await repo.getTenant(t.id))!;
-  const next: Tenant = {
-    ...fresh,
-    ...(input.keep.settings ? {} : { stages: DEFAULT_STAGES, workflows: undefined, scheme: undefined, blueprints: undefined }),
-    // A test organization starts clean: no standing, no reminders
-    ...(t.test ? { suspended: undefined, off: undefined, dormant: undefined, neon1Out: undefined, ...(fresh.prospect ? { prospect: { ...fresh.prospect, notices: undefined, noticeAt: undefined, warnedAt: undefined, suspendedAt: undefined } } : {}) } : { dormant: undefined }),
-    version: fresh.version + 1, updatedAt: ts, updatedBy: by,
-  };
-  await repo.table.write([
-    repo.tenantOp(next, { version: fresh.version }),
-    { put: { ...head, state: "cleared" }, guard: { always: true } },
-    { put: { PK: `T#${t.id}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
-    repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${purgeOn.slice(0, 10)}` }, ts),
-  ]);
-  return summary({ ...head, state: "cleared" }, false);
+  await writeAll(k, rows.map((r, i) => copyOp(t, stamp, i, r)));
+  // As many as one write holds go together, all or none
+  const first = money.slice(0, 90);
+  if (first.length) try { await repo.table.write(first.map(clearOp)); } catch (e) {
+    if (!(e instanceof ConflictError)) throw e;
+    await writeAll(k, rows.map((_, i): WriteOp => ({ delete: { PK: rowsPk(t.id, stamp), SK: String(i).padStart(6, "0") } })));
+    await repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: head.SK } }]);
+    fail(409, "conflict", "An invoice or payment changed as the reset began, so nothing was cleared. Check it, then try again.");
+  }
+  const others = rows.slice(first.length);
+  await clearRows(k, t, stamp, others, first.length);
+  // What reached a project between its copy and its clearing goes into the archive too
+  const late: Row[] = [];
+  for (const p of projects) late.push(...(await repo.table.query(`T#${t.id}#P#${p.id}`)));
+  const cleared = first.length + others.length;
+  if (late.length) {
+    await writeAll(k, late.map((r, i) => copyOp(t, stamp, cleared + i, r)));
+    await clearRows(k, t, stamp, late, cleared);
+  }
+  const gone = [...first, ...others, ...late];
+  const done: ArchiveRow = { ...head, state: "cleared", rows: gone.length, files: [...new Set([...filesOf(gone)])] };
+  await settling(async () => {
+    const fresh = (await repo.getTenant(t.id))!;
+    const next: Tenant = {
+      ...fresh,
+      ...(input.keep.settings ? {} : { stages: DEFAULT_STAGES, workflows: undefined, scheme: undefined, blueprints: undefined }),
+      // A test organization starts clean: no standing, no reminders
+      ...(t.test ? { suspended: undefined, off: undefined, dormant: undefined, neon1Out: undefined, ...(fresh.prospect ? { prospect: { ...fresh.prospect, notices: undefined, noticeAt: undefined, warnedAt: undefined, suspendedAt: undefined } } : {}) } : { dormant: undefined }),
+      version: fresh.version + 1, updatedAt: ts, updatedBy: by,
+    };
+    await repo.table.write([
+      repo.tenantOp(next, { version: fresh.version }),
+      { put: { ...done }, guard: { always: true } },
+      { put: { PK: `T#${t.id}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
+      repo.auditOp({ tenantId: t.id, actorId: by, action: "org.reset", target: t.id, summary: `${t.name} was reset (${keepText(input.keep)}); restorable until ${purgeOn.slice(0, 10)}` }, ts),
+    ]);
+  });
+  return summary(done, false);
 }
 
 
