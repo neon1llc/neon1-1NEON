@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { api, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
-import { loadAiCredit, LOW_MICRO, money, useAiCredit } from "../lib/aicredit.ts";
+import { exact, loadAiCredit, LOW_MICRO, money, useAiCredit } from "../lib/aicredit.ts";
 import { Pick } from "./Guide.tsx";
 
 
@@ -113,8 +113,8 @@ export function AiCredit() {
                 <tr key={e.id}>
                   <td>{new Date(e.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</td>
                   <td>{what(e)}</td>
-                  <td className="num">{e.micro > 0 ? "+" : "−"}{money(Math.abs(e.micro))}</td>
-                  <td className="num">{money(e.balanceMicro)}</td>
+                  <td className="num">{e.micro > 0 ? "+" : "−"}{exact(Math.abs(e.micro))}</td>
+                  <td className="num">{exact(e.balanceMicro)}</td>
                 </tr>
               ))}
             </tbody>

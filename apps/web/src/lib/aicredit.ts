@@ -55,12 +55,16 @@ export function creditRefusal(e: unknown): { topUpUrl: string; leftMicro: number
 }
 
 
+/** A history figure: whole cents as cents, anything finer to four places, so each line adds up to the next balance */
+export const exact = (micro: number) => `$${(micro / 1_000_000).toFixed(micro % 10_000 === 0 ? 2 : 4)}`;
+
+
 // Under this the balance is called out, about a hundred questions' worth
 export const LOW_MICRO = 100_000;
 
 
-/** Dollars and cents, or "$0.012" under a cent so a small answer isn't "$0.00" */
+/** Dollars and cents, with more places under a cent so a small answer is never "$0.00" */
 export function money(micro: number): string {
   const d = micro / 1_000_000;
-  return Math.abs(d) >= 0.01 || d === 0 ? `$${d.toFixed(2)}` : `$${d.toFixed(3)}`;
+  return Math.abs(d) >= 0.01 || d === 0 ? `$${d.toFixed(2)}` : `$${d.toFixed(Math.abs(d) >= 0.001 ? 3 : 4)}`;
 }
