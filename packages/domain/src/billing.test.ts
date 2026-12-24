@@ -355,6 +355,32 @@ describe("money already credited or no longer owed", () => {
     expect(creditedLines(lines, [...items, invoice("INV-2", "issued", "reimbursement", -4_000, "CR-1")])).toEqual([]);
   });
 
+  const voided = [invoice("INV-1", "void", "reimbursement", 10_000, "buy"), invoice("CR-1", "issued", "credit", 4_000, "buy", { appliesTo: "INV-1" })];
+  const bill = (cents: number) => [{ text: "Switch", qty: 1, unitCents: cents, ref: "buy" }];
+  // An issued replacement: what it billed, with the credit's line on it
+  const replaced = (number: string, status: string, cents: number, took: number) => rec(number, "invoice", status, { type: "reimbursement", number, issuedAt: at, lines: [...bill(cents), { text: "Less credit", qty: 1, unitCents: -took, ref: "CR-1" }] });
+
+  it("carries the rest of a credit after replacements that could use only part", () => {
+    const one = replaced("INV-2", "paid", 2_000, 1_500);
+    expect(creditedLines(bill(1_000), [...voided, one])).toMatchObject([{ unitCents: -1_000, ref: "CR-1" }]);
+    const two = replaced("INV-3", "issued", 2_000, 2_000);
+    expect(creditedLines(bill(2_000), [...voided, one, two])).toMatchObject([{ unitCents: -500, ref: "CR-1" }]);
+    expect(creditedLines(bill(2_000), [...voided, one, two, replaced("INV-4", "issued", 500, 500)])).toEqual([]);
+  });
+
+  it("gets a credit back from a replacement voided too, and takes no more than a draft still lacks", () => {
+    expect(creditedLines(bill(10_000), [...voided, replaced("INV-2", "void", 10_000, 4_000)])).toMatchObject([{ unitCents: -4_000 }]);
+    const short = [...bill(2_000), { text: "Less credit", qty: 1, unitCents: -500, ref: "CR-1" }];
+    expect(creditedLines(short, voided)).toMatchObject([{ unitCents: -1_500 }]);
+  });
+
+  it("carries a credit to the cent across parts that round", () => {
+    const hours = [{ text: "Hours", qty: 0.25, unitCents: 13_333, ref: "buy" }];
+    const [first] = creditedLines(hours, voided);
+    expect(first!.unitCents).toBe(-3_333);
+    expect(creditedLines(bill(5_000), [...voided, replaced("INV-2", "issued", 3_333, 3_333)])).toMatchObject([{ unitCents: -667 }]);
+  });
+
   it("leaves a goodwill credit out of the refund", () => {
     const paid = invoice("INV-1", "paid", "deposit", 225_000, "d1");
     const credit = (goodwill: boolean) => invoice("CR-1", "issued", "credit", 25_000, "x", { appliesTo: "INV-1", ...(goodwill ? { goodwill } : {}) });

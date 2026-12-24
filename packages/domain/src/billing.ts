@@ -445,22 +445,23 @@ const earlier = (d: Decision, items: Rec[]) => {
 };
 /**
  * The lines that take off what was credited on an invoice voided since: the credit counts for nothing there, so the
- * next invoice for that work passes it on, named by the credit's ID until an issued invoice carries it
+ * next invoice for that work passes it on, named by the credit's ID, until issued invoices have carried all of it
  */
 export function creditedLines(lines: InvoiceLine[], items: Rec[]): InvoiceLine[] {
   const issued = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid"));
-  const carried = new Set(issued.filter((i) => i.fields.type !== "credit").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
+  const carried = issued.filter((i) => i.fields.type !== "credit").flatMap((i) => InvoiceFields.parse(i.fields).lines);
   // What these lines still ask for, by ref, so two credits can't both come off the same money
   const room = new Map<string, number>();
   for (const l of lines) if (l.ref) room.set(l.ref, (room.get(l.ref) ?? 0) + lineCents(l));
-  return issued.filter((c) => c.fields.type === "credit" && !carried.has(c.id)).flatMap((c) => {
+  return issued.filter((c) => c.fields.type === "credit").flatMap((c) => {
     const on = items.find((i) => i.id === c.fields.appliesTo && i.status === "void");
     if (!on) return [];
     // The same work under a later option counts too
     const current = currentDecision(items).decision as Decision | undefined;
     const were = InvoiceFields.parse(on.fields).lines.flatMap((l) => l.ref ?? []);
     const line = current && were.some((r) => lineage(current, items).has(r)) ? [...lineage(current, items), ...were] : were;
-    let owed = -invoiceTotal(InvoiceFields.parse(c.fields));
+    // Less what issued invoices already took off for it; one voided since gives its part back
+    let owed = -invoiceTotal(InvoiceFields.parse(c.fields)) + carried.filter((l) => l.ref === c.id).reduce((n, l) => n + lineCents(l), 0);
     let take = 0;
     for (const ref of new Set(line)) {
       const n = Math.max(0, Math.min(owed, room.get(ref) ?? 0));
