@@ -18,12 +18,14 @@ describe("dev mail sink", () => {
   it("keeps a machine inbox's mail with a three-day TTL and sends the rest", async () => {
     const table = new MemoryTable();
     const sent: string[] = [];
-    const mailer = sinkMailer(table, { send: async (to) => { sent.push(to); } }, () => Date.parse("2026-12-21T00:00:00Z"));
+    // The table drops a row once its ttl has passed by the real clock, so the sink's clock is now, to the second
+    const now = Math.floor(Date.now() / 1000) * 1000;
+    const mailer = sinkMailer(table, { send: async (to) => { sent.push(to); } }, () => now);
     await mailer.send("neon1llc.test+acme.jdoe@gmail.com", "Invite", "text", '<a href="https://dev.neon1.tech/1NEON/x">go</a>');
     await mailer.send("pradeep@neon1.tech", "Real", "t", "h");
     expect(sent).toEqual(["pradeep@neon1.tech"]);
     const [row] = await table.query("DEVMAIL#neon1llc.test+acme.jdoe@gmail.com");
     expect(row?.subject).toBe("Invite");
-    expect(row?.ttl).toBe(Date.parse("2026-12-21T00:00:00Z") / 1000 + 3 * 24 * 3600);
+    expect(row?.ttl).toBe(now / 1000 + 3 * 24 * 3600);
   });
 });
