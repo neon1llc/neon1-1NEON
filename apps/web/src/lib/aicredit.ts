@@ -55,6 +55,10 @@ export function creditRefusal(e: unknown): { topUpUrl: string; leftMicro: number
 }
 
 
+// Under this the balance is called out, about a hundred questions' worth
+export const LOW_MICRO = 100_000;
+
+
 /** Dollars and cents, or "$0.012" under a cent so a small answer isn't "$0.00" */
 export function money(micro: number): string {
   const d = micro / 1_000_000;

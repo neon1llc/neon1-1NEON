@@ -2918,9 +2918,11 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .ai-credit-sum dd { margin: 0; }
 .ai-credit-sum > div:last-child { border-top: 1px solid var(--line); padding-top: var(--sp-1); }
 .ai-credit-how, .ai-credit-log { margin-top: var(--sp-3); }
-.ai-credit-log ul { list-style: none; margin: var(--sp-2) 0 0; padding: 0; display: grid; gap: var(--sp-1); }
-.ai-credit-log li { display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; gap: var(--sp-2); }
-.ai-credit-log .num { font-variant-numeric: tabular-nums; text-align: right; }
+.ai-credit-log table { width: 100%; margin: var(--sp-2) 0; border-collapse: collapse; }
+.ai-credit-log th, .ai-credit-log td { padding: var(--sp-1) var(--sp-2) var(--sp-1) 0; text-align: left; vertical-align: top; }
+.ai-credit-log th { font-weight: 600; }
+.ai-credit-log td:first-child { white-space: nowrap; }
+.ai-credit-log .num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 /* In a button the row is a flex line that centers its items, so the arrow cannot take the text lift; centered, it sits on the capital's midline */
 .btn.bug-link .out-arrow { position: relative; top: 0; }
 

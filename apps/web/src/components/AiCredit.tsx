@@ -6,12 +6,12 @@
 import { useEffect, useState } from "react";
 import { api, HttpError } from "../lib/api.ts";
 import { problem } from "../lib/hooks.ts";
-import { loadAiCredit, money } from "../lib/aicredit.ts";
+import { loadAiCredit, LOW_MICRO, money, useAiCredit } from "../lib/aicredit.ts";
 import { Pick } from "./Guide.tsx";
 
 
 interface Quote { creditMicro: number; chargeMicro: number; feeMicro: number; feePercent: number; charge: string; fee: string; credit: string }
-interface Entry { id: string; kind: string; at: string; micro: number; bucket: string; feature?: string; inputTokens?: number; outputTokens?: number }
+interface Entry { id: string; kind: string; at: string; micro: number; freeMicro: number; balanceMicro: number; feature?: string }
 interface State {
   freeMicro: number; paidMicro: number; availableMicro: number; freeOpen: boolean; pending: number;
   topUp?: { card: Quote[]; bank: Quote[] }; topUpLimits: { minDollars: number; maxDollars: number }; history: Entry[];
@@ -20,6 +20,13 @@ interface State {
 const WHAT: Record<string, string> = { "trin": "Neo in a project", "neo": "Neo", "bright.draft": "bright draft", "bright.assistant": "bright assistant", "bright.interactive": "bright tool" };
 const METHODS = [["bank", "Bank"], ["card", "Card"]] as const;
 const OTHER = "other";
+// Lines shown before "Show all"
+const FIRST = 10;
+
+
+/** What a history line was for */
+const what = (e: Entry) => e.kind === "usage" ? `${WHAT[e.feature ?? ""] ?? "AI"}${e.freeMicro >= -e.micro ? ", free" : ""}`
+  : e.kind === "purchase" ? "Credit added" : e.kind === "grant" ? "Free this month" : e.kind === "refund" ? "Refund" : "Fee adjustment";
 
 
 export function AiCredit() {
@@ -30,6 +37,8 @@ export function AiCredit() {
   const [typed, setTyped] = useState<{ card: Quote; bank: Quote } | string>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [all, setAll] = useState(false);
+  const { credit } = useAiCredit();
 
   // Coming back from Stripe, the read below books what was paid
   const read = () => api<State>("/me/credits").then((s) => { setState(s); void loadAiCredit(true); }, (e) => { if (!(e instanceof HttpError && e.status === 404)) setError(problem(e)); });
@@ -63,6 +72,8 @@ export function AiCredit() {
     <section className="card small ai-credit" id="credits" aria-labelledby="ai-credit-h">
       <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2><p>Neo and bright's AI tools draw on one balance. {money(state.freeMicro)} of it is free this month{state.freeOpen ? "" : ", used up for everyone until next month"}.</p></header>
       <p className="ai-credit-left"><b>{money(state.availableMicro)}</b> available{state.paidMicro > 0 && <span className="muted"> · {money(state.paidMicro)} added</span>}</p>
+      {state.availableMicro < LOW_MICRO && <p role="status">Low AI credit.{state.topUp ? " Add some below to keep using it." : ""}</p>}
+      {credit?.typicalMicro !== undefined && <p className="muted">A Neo question costs about {money(credit.typicalMicro)}.</p>}
       {state.pending > 0 && <p className="muted" role="status">A payment is still clearing. A bank debit can take a few business days.</p>}
       {state.topUp && (
         <fieldset className="ai-credit-add">
@@ -94,16 +105,21 @@ export function AiCredit() {
       </details>
       {state.history.length > 0 && (
         <details className="ai-credit-log">
-          <summary>Recent activity</summary>
-          <ul>
-            {state.history.map((e) => (
-              <li key={e.id}>
-                <span>{new Date(e.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
-                <span>{e.kind === "usage" ? `${WHAT[e.feature ?? ""] ?? "AI"}${e.bucket === "free" ? ", free" : ""}` : e.kind === "purchase" ? "Credit added" : e.kind === "refund" ? "Refund" : "Fee adjustment"}</span>
-                <span className="num">{e.micro > 0 ? "+" : "−"}{money(Math.abs(e.micro))}</span>
-              </li>
-            ))}
-          </ul>
+          <summary>History</summary>
+          <table>
+            <thead><tr><th scope="col">Date</th><th scope="col">Action</th><th scope="col" className="num">Amount</th><th scope="col" className="num">Balance</th></tr></thead>
+            <tbody>
+              {(all ? state.history : state.history.slice(0, FIRST)).map((e) => (
+                <tr key={e.id}>
+                  <td>{new Date(e.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</td>
+                  <td>{what(e)}</td>
+                  <td className="num">{e.micro > 0 ? "+" : "−"}{money(Math.abs(e.micro))}</td>
+                  <td className="num">{money(e.balanceMicro)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!all && state.history.length > FIRST && <button type="button" className="btn" onClick={() => setAll(true)}>Show all {state.history.length}</button>}
         </details>
       )}
     </section>

@@ -4,12 +4,8 @@
 
 
 import { useEffect, type ReactNode } from "react";
-import { loadAiCredit, money, useAiCredit } from "../lib/aicredit.ts";
+import { loadAiCredit, LOW_MICRO, money, useAiCredit } from "../lib/aicredit.ts";
 import { Link } from "react-router";
-
-
-// Low enough that the next answer may not fit (a Neo answer is held for about $0.25)
-const LOW = 300_000;
 
 
 /** The note row: `children` on the left, the balance at the end */
@@ -21,8 +17,9 @@ export function AiNote({ children }: { children: ReactNode }) {
       <span>{children}</span>
       {credit && (
         <span className="n1chat-bal" aria-live="polite">
-          {last !== undefined && `${money(last)} · `}{money(credit.availableMicro)} left
-          {credit.availableMicro < LOW && <> <Link to="/me#credits">Add credit</Link></>}
+          {last !== undefined ? `${money(last)} · ` : credit.typicalMicro !== undefined && `About ${money(credit.typicalMicro)} a question · `}
+          {credit.availableMicro < LOW_MICRO && "Low: "}{money(credit.availableMicro)} left
+          {credit.availableMicro < LOW_MICRO && <> <Link to="/me#credits">Add credit</Link></>}
         </span>
       )}
     </p>

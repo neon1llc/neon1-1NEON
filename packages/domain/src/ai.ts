@@ -16,4 +16,6 @@ export interface AiCredit {
   // Where to add credit, and when the free allowance comes back
   topUpUrl: string;
   resetsOn: string;
+  // What a question to Neo usually costs, to show before asking; the charge is always the real tokens
+  typicalMicro?: number;
 }
