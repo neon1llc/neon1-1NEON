@@ -65,6 +65,16 @@ const accountOf = async (email: string) => (await repo.getUser((await repo.userI
 const spendFree = async (id: string) => { await ledger.balance(id); await ledger.charge(id, `spent:${id}`, { ...costOf("us.anthropic.claude-haiku-4-5-20251001-v1:0", 0, 0), total: 750_000, bedrock: 750_000, infra: 0 }); };
 
 
+describe("A question sent twice", () => {
+  it("answers from the first and charges once", async () => {
+    const ask = { question: "What's stuck?", requestId: "7b0f6c3e-2a57-4a7e-9d0a-1f6f2c9d8e11" };
+    const first = await call("POST", `/t/${s.acme.id}/trin`, ask);
+    const again = await call("POST", `/t/${s.acme.id}/trin`, ask);
+    expect(again.json).toEqual(first.json);
+    expect((await ledger.balance(await accountOf(TOMAS))).available).toBe(750_000 - first.json.cost.micro);
+  });
+});
+
 describe("The balance", () => {
   it("shows the balance and where to add credit", async () => {
     const r = await call("GET", "/me/ai-credit");

@@ -42,6 +42,8 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
   const ids = useRef(0);
   // One question at a time, even when Enter and the form's submit land in the same moment
   const asking = useRef(false);
+  // The last unanswered question keeps its id, so asking it again can't be charged twice
+  const pending = useRef<{ q: string; id: string }>(undefined);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, busy]);
 
   async function ask(q: string) {
@@ -55,7 +57,9 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
     try {
       // The last few turns go with it, so follow-ups make sense
       const history = before.slice(-6).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), text: l.text.slice(0, 4000) }));
-      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history } });
+      if (pending.current?.q !== q) pending.current = { q, id: crypto.randomUUID() };
+      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history, requestId: pending.current.id } });
+      pending.current = undefined;
       noteCost(r.cost);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
     } catch (e) {
