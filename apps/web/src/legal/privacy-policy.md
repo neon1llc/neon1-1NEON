@@ -41,7 +41,7 @@ Please don't type anything sensitive into Neo.
 
 The portal is available to people invited by me or by an administrator of their organization, and to anyone who makes their own free account (below). It holds:
 
-- **Account details:** your email address, and optionally your name, job title, phone number, profile photo, LinkedIn profile, and website. People in the organizations you belong to can see your LinkedIn profile and website.
+- **Account details:** your email address, and optionally your name, job title, phone number, profile photo, and links to your LinkedIn profile, your business's LinkedIn page, or your website. People in the organizations you belong to can see those links.
 - **Organization details:** your organization's name, and, if you add them, where it's based, a link to its website or a public page (Google, Yelp), and its LinkedIn page. I use these to see who I'm working with.
 - **Sign-in data:** your sign-in methods (an emailed code or a passkey, with an authenticator app as an optional second step; there's no password) and security events, such as sign-in times, the IP address and browser used, and when a sign-in method was added or removed. Passkeys and email codes are handled by Amazon Cognito.
 - **Authenticator app key:** if you set up an authenticator app, the portal creates the app's secret key and keeps it, encrypted, so it can check your 6-digit codes. Only the portal's server reads it, you see it once during setup, and it's deleted when you remove the app. 
