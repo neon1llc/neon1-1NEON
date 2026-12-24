@@ -48,7 +48,11 @@ async function fresh() {
   return { ...style, ...paint };
 }
 const flush = () => { while (pending.length) pending.shift()!(); };
-const painted = () => attrs.get("data-look");
+// The look a test expects, read from what the page was painted with: the pair, its mode, and the effects mark
+const painted = () => {
+  const dark = attrs.get("data-pair-mode") === "dark";
+  return attrs.has("data-effects") ? (dark ? "plugged" : "awake") : (dark ? "desert-of-the-real" : "providence");
+};
 // A pick is the shared record (lib/ui/prefs.js) plus the older keys it also writes
 const record = (patch: Record<string, string>) => { (document as unknown as { cookie: string }).cookie = ""; store.set("neon1.prefs", JSON.stringify({ theme: "sentinel", mode: "light", scale: 100, motion: "full", ...JSON.parse(store.get("neon1.prefs") ?? "{}"), ...patch })); };
 const seed = (style: Style, dark: boolean) => { store.set("neon1.style", style); store.set("neon1.mode", dark ? "dark" : "light"); store.set("neon1.theme.shared", "1"); record({ theme: style, mode: dark ? "dark" : "light" }); };
@@ -103,7 +107,7 @@ describe("painting from the saved choice", () => {
     other("neon1.style", "sentinel"); flush();
     other("neon1.mode", "dark"); flush();
     expect(painted()).toBe("desert-of-the-real");
-    expect(attrs.get("data-style")).toBe("sentinel");
+    expect(attrs.get("data-pair")).toBe("sentinel");
   });
 
   it("the account's theme arriving late never paints over a pick made first", async () => {

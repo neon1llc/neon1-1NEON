@@ -88,7 +88,7 @@ export function watchPaper(repaint: () => void) {
   matchMedia("print").addEventListener?.("change", repaint);
 }
 
-/** Paint what the record adds to a look: the pair's palette, the size, and less motion (no event, so a repaint can call it) */
+/** Paint what the record adds to a look: the pair's palette, its effects layer, the sizes, and less motion (no event, so a repaint can call it) */
 export function paintExtras(shown?: { sentinel: boolean; dark: boolean }) {
   const root = document.documentElement;
   const r = prefs.hasRecord() ? prefs.resolved() : null;
@@ -96,11 +96,16 @@ export function paintExtras(shown?: { sentinel: boolean; dark: boolean }) {
   const pair = r ? r.pair : shown ? (shown.sentinel ? "sentinel" : "matrix") : null;
   // Paper takes the pair's light side: the dark side's pale ink printed nearly white on white
   const dark = !onPaper() && (r ? r.dark : !!shown?.dark);
+  const effects = r ? r.effects : pair === "matrix" ? "matrix" : null;
   if (pair) { root.setAttribute("data-pair", pair); root.setAttribute("data-pair-mode", dark ? "dark" : "light"); }
   else { root.removeAttribute("data-pair"); root.removeAttribute("data-pair-mode"); }
-  const scale = r ? r.scale : 100;
+  if (r?.rule) root.setAttribute("data-rule", "blend"); else root.removeAttribute("data-rule");
+  if (effects) root.setAttribute("data-effects", effects); else root.removeAttribute("data-effects");
+  const scale = r ? r.scale : 100, content = r ? r.content : 100;
   if (scale === 100) root.style.removeProperty("--ctl-user"); else root.style.setProperty("--ctl-user", String(scale / 100));
   root.setAttribute("data-ctl-scale", String(scale));
+  if (content === 100) root.style.removeProperty("--content-user"); else root.style.setProperty("--content-user", String(content / 100));
+  root.setAttribute("data-content-scale", String(content));
 }
 
 /** Once at startup: other tabs, a page restored by Back, a tab brought forward, and the device's own setting all redraw from the record */

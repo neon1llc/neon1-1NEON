@@ -247,10 +247,7 @@
 .md-line { margin: 0; font-size: var(--fs-ui); line-height: 1.55; overflow-wrap: anywhere; }
 .md-line del { color: var(--red); text-decoration-thickness: 1.5px; }
 .md-line ins { text-decoration: none; background: var(--accent-soft); color: var(--text); border-radius: var(--r-xs); padding: 0 var(--sp-0); }
-@media (prefers-color-scheme: dark) {
-  :root[data-theme="device"] .tag.prio-must { border-color: var(--line-strong); }
-}
-:root[data-theme="matrix"] .tag.prio-must { border-color: var(--line-strong); }
+:root .tag.prio-must { border-color: light-dark(var(--accent), var(--line-strong)); }
 /* The unsaved note and the marks beside a choice that is only shown, not kept: the page's ink at a heavier weight, nothing new */
 .unsaved { color: var(--text); font-weight: 600; margin: var(--sp-1) 0 0; }
 .actions .unsaved { margin: 0; }

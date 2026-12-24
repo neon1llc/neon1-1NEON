@@ -16,26 +16,22 @@ const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Apply a theme to the page; with no attribute the styles show awake */
 export function applyTheme(theme: string) {
-  // Named looks map to the existing light/dark CSS values; data-look retains the public name
+  // A named look is a family and a mode: the pair paints the palette, and Matrix's effects layer is a separate mark on the root
   const look = normalizeLook(theme);
-  const root = document.documentElement;
-  root.setAttribute("data-theme", theme === "device" ? "device" : isDarkLook(look) ? "matrix" : "awake");
-  root.setAttribute("data-look", theme === "device" ? "device" : look);
-  if (isSentinel(look)) root.setAttribute("data-style", "sentinel"); else root.removeAttribute("data-style");
-  paintExtras({ sentinel: isSentinel(look), dark: theme === "device" ? deviceDark() : isDarkLook(look) });
-  syncDark();
+  const dark = theme === "device" ? deviceDark() : isDarkLook(look);
+  paintExtras({ sentinel: isSentinel(look), dark });
+  document.documentElement.classList.toggle("n1-dark", dark);
 }
 
 
 /** Whether the page shows a dark mode right now: chosen outright, or "device" on a device set to dark. The html element carries
  * it as the class n1-dark, so Neo's window can follow the same look and repaint the moment it changes */
 export function isDark() {
-  const t = document.documentElement.getAttribute("data-theme");
-  return t === "matrix" || (t === "device" && deviceDark());
+  return document.documentElement.classList.contains("n1-dark");
 }
 function syncDark() {
-  const dark = isDark();
-  document.documentElement.classList.toggle("n1-dark", dark);
+  const shown = shownTheme();
+  document.documentElement.classList.toggle("n1-dark", isDarkLook(shown) || (shown === "device" && deviceDark()));
 }
 
 
@@ -74,7 +70,7 @@ function flicker(toDark: boolean) {
 export function paintTheme({ instant = false }: { instant?: boolean } = {}) {
   const target = shownTheme();
   const toDark = isDarkLook(target) || (target === "device" && deviceDark());
-  const plain = isSentinel(target) || document.documentElement.getAttribute("data-style") === "sentinel";
+  const plain = isSentinel(target) || !document.documentElement.hasAttribute("data-effects");
   const wasDark = isDark();
   const leaving = !instant && !plain && wasDark && !toDark;
   if (!instant && !plain && !leaving && wasDark !== toDark) flicker(toDark);

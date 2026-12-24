@@ -1,7 +1,7 @@
 // apps/web/src/lib/ui/prefs.d.ts - Types for the shared preference record (prefs.js, copied from @neon1llc/ui by scripts/tokens.sh; this file is ours).
 export type Theme = "sentinel" | "matrix" | "harbor" | "ember" | "dusk" | "ink";
 export type Record_ = { theme: Theme; mode: "light" | "dark" | "system"; scale: 100 | 112 | 125; motion: "full" | "reduced" };
-export type Resolved = { style: "sentinel" | "matrix"; dark: boolean; pair: string | null; scale: number; reduced: boolean; theme: Theme };
+export type Resolved = { style: "sentinel" | "matrix"; dark: boolean; pair: string | null; effects: string | null; rule: boolean; scale: number; content: number; reduced: boolean; theme: Theme };
 export const EVENT: string;
 export interface Prefs {
   product: string;

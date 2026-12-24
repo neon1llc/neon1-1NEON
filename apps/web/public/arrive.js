@@ -22,8 +22,9 @@ try {
   const old = localStorage.getItem(sentinel ? "neon1.theme.business" : "neon1.theme");
   const mode = localStorage.getItem("neon1.mode");
   const dark = mode === "dark" || (mode !== "light" && ["matrix", "lamp", "plugged", "desert-of-the-real"].includes(old));
-  if (sentinel) document.documentElement.setAttribute("data-style", "sentinel");
-  document.documentElement.setAttribute("data-theme", dark ? "matrix" : "awake");
+  const root = document.documentElement;
+  root.setAttribute("data-pair", sentinel ? "sentinel" : "matrix"); root.setAttribute("data-pair-mode", dark ? "dark" : "light");
+  if (sentinel) root.removeAttribute("data-effects"); else root.setAttribute("data-effects", "matrix");
 } catch { /* storage blocked: the app sets its look once it loads */ }
 
 
@@ -38,8 +39,6 @@ try {
   if (rec) {
     const root = document.documentElement;
     const dark = rec.mode === "dark" || (rec.mode === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-    if (rec.theme === "matrix") root.removeAttribute("data-style"); else root.setAttribute("data-style", "sentinel");
-    root.setAttribute("data-theme", dark ? "matrix" : "awake");
     root.setAttribute("data-pair", rec.theme); root.setAttribute("data-pair-mode", dark ? "dark" : "light");
     if (["harbor", "ember", "dusk", "ink"].includes(rec.theme)) root.setAttribute("data-rule", "blend"); else root.removeAttribute("data-rule");
     if (rec.theme === "matrix") root.setAttribute("data-effects", "matrix"); else root.removeAttribute("data-effects");

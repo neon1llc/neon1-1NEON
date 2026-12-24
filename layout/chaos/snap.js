@@ -98,7 +98,7 @@
       const root = document.documentElement;
       const loops = stillLoops();
       return {
-        root: { look: root.getAttribute("data-look"), theme: root.getAttribute("data-theme"), style: root.getAttribute("data-style"), motion: root.getAttribute("data-motion"), dark: root.classList.contains("n1-dark"), width: innerWidth, height: innerHeight, hash: location.hash.replace(/#item-.*/, "#item"), locks: locks(), loops },
+        root: { effects: root.getAttribute("data-effects"), motion: root.getAttribute("data-motion"), dark: root.classList.contains("n1-dark"), width: innerWidth, height: innerHeight, hash: location.hash.replace(/#item-.*/, "#item"), locks: locks(), loops },
         over: root.scrollWidth > innerWidth + 1 ? `page is ${root.scrollWidth}px wide in a ${innerWidth}px window` : "",
         aria: aria(),
         els: pictureOf(),

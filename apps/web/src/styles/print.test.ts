@@ -41,13 +41,10 @@ describe("printing", () => {
     expect(frame).toMatch(/html, body[^{]*\{[^}]*background: #fff/);
   });
   it("prints in the light colors from a dark look, whose colors are for a screen", () => {
-    for (const name of ["app.css", "sentinel.css"]) {
-      const css = readFileSync(join(__dirname, name), "utf8");
-      for (const m of css.matchAll(/:root[^{}]*data-theme="(?:matrix|device)"[^{}]*\{\s*color-scheme: dark/g)) {
-        const before = css.slice(0, m.index).trimEnd();
-        expect(before.split("\n").at(-1), `${name}: ${m[0].slice(0, 60)}`).toMatch(/^@media screen/);
-      }
-    }
+    const css = readFileSync(join(__dirname, "pairs.css"), "utf8");
+    const dark = [...css.matchAll(/\n(@media not print \{\n)?:root\[data-pair="[a-z]+"\]\[data-pair-mode="dark"\],\n\[data-pv/g)];
+    expect(dark.length).toBeGreaterThan(5);
+    for (const m of dark) expect(m[1], "a dark pair side outside @media not print").toBeTruthy();
   });
   it("gives the document sheet a class of its own, so opening a proposal never restyles another part", () => {
     const sheet = readFileSync(join(__dirname, "sheet.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

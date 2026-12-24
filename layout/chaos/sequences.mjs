@@ -47,7 +47,7 @@ export function kit(page, base, c, win, look) {
     const now = await page.evaluate(() => window.__chaos.focused());
     if (!now && (await where(name).count())) t.note("focus-lost", `focus fell to the page after ${name} closed (it was on ${was || "nothing"} before)`);
   };
-  const lookOf = (on) => on.evaluate(() => `${document.documentElement.getAttribute("data-style") === "sentinel" ? "sentinel" : "matrix"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
+  const lookOf = (on) => on.evaluate(() => `${document.documentElement.hasAttribute("data-effects") ? "matrix" : "sentinel"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
   t.lookNow = () => lookOf(page);
   /** One change of look, as a person makes it: light or dark on the menu's switch, the theme in Settings (the gear in the open menu) */
   t.flip = async (axis, on = page) => {
@@ -67,7 +67,7 @@ export function kit(page, base, c, win, look) {
   };
   /** From one look to another through the menu's two switches */
   t.goTo = async (to, on = page) => {
-    const now = await on.evaluate(() => `${document.documentElement.getAttribute("data-style") === "sentinel" ? "sentinel" : "matrix"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
+    const now = await on.evaluate(() => `${document.documentElement.hasAttribute("data-effects") ? "matrix" : "sentinel"}-${document.documentElement.classList.contains("n1-dark") ? "dark" : "light"}`);
     if (style(now) !== style(to)) await t.flip("style", on);
     if (mode(now) !== mode(to)) await t.flip("mode", on);
   };
