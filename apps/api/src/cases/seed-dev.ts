@@ -11,6 +11,7 @@ import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { CognitoDirectory, MemoryStorage } from "../services.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
+import { hold } from "../scripts/budget.ts";
 import { allCaseIds, loadCase } from "./load.ts";
 import { OPERATOR, replayCase } from "./replay.ts";
 import type { Case } from "./schema.ts";
@@ -37,7 +38,14 @@ const dir = new CognitoDirectory(TO.pool);
 const s3 = new S3Client({ region: "us-east-1" });
 const LANE_TAG = (lane: string) => `case-${lane.replaceAll("_", "-")}`;
 
+// Each case reads the whole table once and rewrites its own rows: about a cent of the month's replay budget
+const PER_CASE = 0.01;
+const held = hold("replays", PER_CASE * ids.length, `seed ${one ?? `${ids.length} cases`} on dev`);
+let seeded = 0;
+process.on("exit", () => held.settle(PER_CASE * seeded));
+
 for (const id of ids) {
+  seeded++;
   const c = await loadCase(id);
   await removeEarlier(id);
   const shifted = shift(c, end);
