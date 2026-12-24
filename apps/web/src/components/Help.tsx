@@ -13,7 +13,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { Link, useLocation } from "react-router";
 import { api } from "../lib/api.ts";
 import type { Me, OrgResponse } from "../lib/types.ts";
-import { Dialog } from "./ui.tsx";
+import { Dialog, useToast } from "./ui.tsx";
 import { lessMotion } from "../lib/motion.ts";
 import { limitedProspect } from "../lib/prospect.ts";
 import help from "../help/guides.json";
@@ -187,6 +187,7 @@ export const useHelp = () => useContext(HelpCtx);
 /** Provides the "?" sheet and the welcome tour, and offers the tour once per sign-in until it's done */
 export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) {
   const qc = useQueryClient();
+  const toast = useToast();
   const loc = useLocation();
   const [sheet, setSheet] = useState(false);
   const [welcome, setWelcome] = useState(false);
@@ -203,9 +204,10 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
       const user = await api<User>("/me", { method: "PATCH", body: { version: cur.user.version, tour, ...named } });
       qc.setQueryData(["me"], { ...cur, user });
     } catch {
-      // Not saved: the offer simply comes back next time
+      // Not saved: the offer simply comes back next time. A typed name is said, so it isn't taken as kept
+      if (named.name) toast("Your name didn't save. Add it in your profile.");
     }
-  }, [me, qc, name]);
+  }, [me, qc, name, toast]);
 
   // The organization in view, if any (Trin works inside one)
   const orgId = me.orgs.find((o) => o.slug === /^\/o\/([^/]+)/.exec(loc.pathname)?.[1])?.id;

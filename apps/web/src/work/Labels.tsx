@@ -81,7 +81,7 @@ function Picker({ tid, pid, labels, selected, onChange, onManage }: {
     if (!name || writes.create.isPending) return;
     try {
       const made = await writes.create.mutateAsync({ name, color: COLORS[labels.length % COLORS.length]! });
-      setQ("");
+      setQ((now) => (now.trim() === name ? "" : now));
       onChange([...selected, made.id]);
     } catch (e) {
       report(e, "the labels");

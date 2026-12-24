@@ -111,8 +111,8 @@ function OpenPage({ tid, at, canWrite, mayOn, onBack, toFiles }: { tid: string; 
       await api(path, { method: "PATCH", body: { title: next.trim() } });
       void qc.invalidateQueries({ queryKey: ["pages", tid] });
     } catch (e) {
+      // The typed name stays in the box to send again
       toast(problem(e));
-      setTitle(undefined);
     }
   }
   async function remove(name: string) {

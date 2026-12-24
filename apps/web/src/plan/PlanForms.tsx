@@ -17,14 +17,14 @@ type Save<V> = (v: V) => Promise<string | undefined>;
 /** The shared frame: a form that disables Save while a save runs and shows what the last one said */
 function Frame({ open, onClose, title, save, busy, error, ready, yes = "Save", children }: { open: boolean; onClose: () => void; title: string; save: () => void; busy: boolean; error?: string; ready: boolean; yes?: string; children: ReactNode }) {
   return (
-    <Dialog open={open} onClose={onClose} label={title}>
+    <Dialog open={open} onClose={() => { if (!busy) onClose(); }} label={title}>
       <h2>{title}</h2>
       <form className="stack-form" onSubmit={(e: FormEvent) => { e.preventDefault(); if (ready && !busy) save(); }}>
         {children}
         {error && <p className="notice" role="alert">{error}</p>}
         <div className="actions">
           <button className="btn btn-primary" type="submit" disabled={!ready || busy}>{yes}</button>
-          <button className="btn btn-ghost" type="button" onClick={onClose}>Cancel</button>
+          <button className="btn btn-ghost" type="button" onClick={onClose} disabled={busy}>Cancel</button>
         </div>
       </form>
     </Dialog>
