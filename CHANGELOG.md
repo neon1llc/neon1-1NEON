@@ -15,8 +15,7 @@
 - A credited amount is never billed again, after a full credit or after voiding the invoice it was on. A credit can be marked goodwill, so it doesn't reduce a refund owed.
 - Offline, or if the Settings code can't load, pressing the gear no longer repeats without end.
 - On the sign-in and public screens in Matrix, the logo and Neo's button only fade their glow when the mode changes, with no blink.
--- In Settings, Matrix's light preview no longer glows.
- On the sign-in and public screens in Matrix, the logo and Neo's button only fade their glow when the mode changes, with no blink.
+- In Settings, Matrix's light preview no longer glows.
 
 ### Security
 - What neon1 wrote on a draft invoice stays with neon1 after the invoice is issued, in its comments, Updates, and the export.
