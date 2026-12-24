@@ -34,6 +34,13 @@ function condition(guard: Guard | undefined): Cond {
       ExpressionAttributeNames: { "#ttl": "ttl" },
       ExpressionAttributeValues: { ":now": Math.floor(Date.now() / 1000) },
     };
+  // Refused only while the row's named field is true; a missing row passes
+  if ("unless" in guard)
+    return {
+      ConditionExpression: "attribute_not_exists(#f) OR #f <> :true",
+      ExpressionAttributeNames: { "#f": guard.unless },
+      ExpressionAttributeValues: { ":true": true },
+    };
   // Version guard: the write lands only if nobody saved since the caller read the row; an id-bound
   // guard also needs the same record, so it can't land on a newer one that reuses the version
   if (guard.id !== undefined)
@@ -156,18 +163,40 @@ export class DynamoTable implements TableStore {
 
   /** Counters for client IDs and project keys; ADD is atomic, so two creates never share a number */
   // An expiring counter sets ttl only when it's new (if_not_exists), so it expires from its first count
+  // One that expired but isn't deleted yet (TTL can lag by days) starts again from zero, as if it were gone
   async increment(pk: string, sk: string, by = 1, expiresAt?: number) {
-    const r = await this.doc.send(
-      new UpdateCommand({
-        TableName: this.table,
-        Key: { PK: pk, SK: sk },
-        UpdateExpression: expiresAt === undefined ? "ADD n :one" : "ADD n :one SET #ttl = if_not_exists(#ttl, :ttl)",
-        ExpressionAttributeValues: expiresAt === undefined ? { ":one": by } : { ":one": by, ":ttl": expiresAt },
-        ...(expiresAt === undefined ? {} : { ExpressionAttributeNames: { "#ttl": "ttl" } }),
-        ReturnValues: "UPDATED_NEW",
-      }),
-    );
-    return Number(r.Attributes?.n);
+    for (let attempt = 0; ; attempt++) {
+      const now = Math.floor(Date.now() / 1000);
+      try {
+        const r = await this.doc.send(
+          new UpdateCommand({
+            TableName: this.table,
+            Key: { PK: pk, SK: sk },
+            UpdateExpression: expiresAt === undefined ? "ADD n :one" : "ADD n :one SET #ttl = if_not_exists(#ttl, :ttl)",
+            ConditionExpression: "attribute_not_exists(#ttl) OR #ttl >= :now",
+            ExpressionAttributeNames: { "#ttl": "ttl" },
+            ExpressionAttributeValues: { ":one": by, ":now": now, ...(expiresAt === undefined ? {} : { ":ttl": expiresAt }) },
+            ReturnValues: "UPDATED_NEW",
+          }),
+        );
+        return Number(r.Attributes?.n);
+      } catch (e) {
+        if (!(e instanceof ConditionalCheckFailedException) || attempt >= 5) throw e;
+      }
+      try {
+        await this.doc.send(new PutCommand({
+          TableName: this.table,
+          Item: { PK: pk, SK: sk, n: by, ...(expiresAt === undefined ? {} : { ttl: expiresAt }) },
+          ConditionExpression: "#ttl < :now",
+          ExpressionAttributeNames: { "#ttl": "ttl" },
+          ExpressionAttributeValues: { ":now": now },
+        }));
+        return by;
+      } catch (e) {
+        // Someone else started it again first, or it was just deleted: count on what's there now
+        if (!(e instanceof ConditionalCheckFailedException)) throw e;
+      }
+    }
   }
 
   /** Follow pagination until done, or until `limit` live rows are collected */

@@ -189,12 +189,16 @@ export function clientAdminRoutes(app: App, k: Kit) {
     return c.json({ ...next, version: t.version + 1 });
   });
 
+  // The note and end date are optional, so nothing sent means neither. Anything sent has to be right: a mistyped end
+  // date would otherwise turn someone off for good
+  const offInput = async (c: Context<Env>): Promise<z.infer<typeof AccessInput>> => ((await c.req.text()).trim() ? body(c, AccessInput) : {});
+
   // Turn an organization off: nobody but super opens it until it's turned on or `until` passes
   app.post("/orgs/:tid/off", async (c) => {
     const t = await org(c);
     guardOwn(t);
     if (t.off) fail(409, "already", `${t.name} is already off.`);
-    const { note, until: end } = await body(c, AccessInput).catch(() => ({ note: undefined, until: undefined }));
+    const { note, until: end } = await offInput(c);
     if (end && end <= now()) fail(400, "until", "Pick a date in the future.");
     await repo.table.write(change(c, t, { ...t, off: { at: now(), by: who(c).user.id, ...(note ? { note } : {}), ...(end ? { until: end } : {}) } }, "access.off", `${t.name} was turned off${until(end)}`));
     return c.json({ ok: true });
@@ -221,7 +225,7 @@ export function clientAdminRoutes(app: App, k: Kit) {
     const t = await org(c);
     const m = await account(c, t);
     if (m.off) fail(409, "already", `${m.name || m.email} is already off.`);
-    const { note, until: end } = await body(c, AccessInput).catch(() => ({ note: undefined, until: undefined }));
+    const { note, until: end } = await offInput(c);
     if (end && end <= now()) fail(400, "until", "Pick a date in the future.");
     await saveMember(c, t, m, { ...m, off: { at: now(), by: who(c).user.id, ...(note ? { note } : {}), ...(end ? { until: end } : {}) } }, "account.off", `${m.name || m.email} was turned off${until(end)}`);
     return c.json({ ok: true });

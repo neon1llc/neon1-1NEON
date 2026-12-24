@@ -100,6 +100,21 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     const lines: string[] = [];
     const actor = who(c).actor;
     let checked = false;
+    const allowed = () => {
+      if (checked) return;
+      const own = isOwnOrg(c.get("tenant").slug);
+      const named = before.some((b) => b.userId === actor.userId && b.role === "decision_maker");
+      if (!(named && actor.strongSession && !actor.operator)) check(canNameDecider(actor, c.get("access"), own));
+      checked = true;
+    };
+    const nameOf = async (uid: string) => { const u = await repo.getUser(uid); return u?.name || u?.email || "someone"; };
+    const takenAway = async (uid: string) => `${who(c).user.name || who(c).user.email} took away ${await nameOf(uid)}'s approval limit`;
+    // Taking someone off the project takes their limit away too
+    for (const b of before) {
+      if (b.approveUpTo === undefined || sent.some((x) => x.userId === b.userId)) continue;
+      allowed();
+      lines.push(await takenAway(b.userId));
+    }
     for (const x of sent) {
       const was = before.find((b) => b.userId === x.userId);
       const sameRole = was?.role === x.role;
@@ -107,12 +122,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
       const next = x.approveUpTo === undefined ? (sameRole ? was?.approveUpTo : undefined) : x.approveUpTo ?? undefined;
       const changed = next !== was?.approveUpTo;
       if (next !== undefined && !holdsLimit(x.role)) fail(400, "invalid", "Only a sponsor, stakeholder, or tech contact can be given an approval limit.");
-      if (changed && !checked) {
-        const own = isOwnOrg(c.get("tenant").slug);
-        const named = before.some((b) => b.userId === actor.userId && b.role === "decision_maker");
-        if (!(named && actor.strongSession && !actor.operator)) check(canNameDecider(actor, c.get("access"), own));
-        checked = true;
-      }
+      if (changed) allowed();
       if (changed && next !== undefined) {
         const u = await repo.getUser(x.userId);
         if (u && cfg.operatorEmails.includes(u.email.toLowerCase())) fail(400, "invalid", "neon1 proposes the work, so it can't be given a limit to approve it.");
@@ -120,9 +130,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
       const by = changed ? who(c).user.name || who(c).user.email : was?.limitBy;
       stored.push({ userId: x.userId, role: x.role, ...(next !== undefined ? { approveUpTo: next, ...(by ? { limitBy: by } : {}) } : {}) });
       if (changed) {
-        const u = await repo.getUser(x.userId);
-        const name = u?.name || u?.email || "someone";
-        lines.push(next !== undefined ? `${by} let ${name} approve up to ${dollars(next * 100)}` : `${who(c).user.name || who(c).user.email} took away ${name}'s approval limit`);
+        lines.push(next !== undefined ? `${by} let ${await nameOf(x.userId)} approve up to ${dollars(next * 100)}` : await takenAway(x.userId));
       }
     }
     return { people: stored, lines };

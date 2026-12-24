@@ -19,9 +19,10 @@ export interface Row {
 /**
  * How a put is guarded: create-only, match a version, or (rarely) unconditional. A version guard may
  * also name the row's `id`, so a write meant for one short-lived record (such as one texted code)
- * can never land on a newer record that happens to reuse the same version number
+ * can never land on a newer record that happens to reuse the same version number. `unless` refuses
+ * a row whose named field is true, for rows that keep no version
  */
-export type Guard = { create: true } | { version: number; id?: string } | { always: true };
+export type Guard = { create: true } | { version: number; id?: string } | { unless: string } | { always: true };
 
 
 /** One partition page, including the number of rows examined before TTL filtering. */

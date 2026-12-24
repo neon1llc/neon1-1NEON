@@ -227,10 +227,15 @@ export class Repo {
 
   // Tenant and slug claim land together, so two organizations can't share an address
   async createTenant(t: Tenant) {
-    await this.table.write([
+    await this.table.write(this.newTenantOps(t));
+  }
+
+  /** A new tenant's writes, for a transaction with the people it starts with */
+  newTenantOps(t: Tenant): WriteOp[] {
+    return [
       { put: { ...keys.tenant(t.id), type: "tenant", GSI2PK: "KIND#TENANT", GSI2SK: t.clientId, ...t }, guard: { create: true } },
       { put: { ...keys.slug(t.slug), tenantId: t.id }, guard: { create: true } },
-    ]);
+    ];
   }
 
   // The tenant's write, for a transaction with other rows (an agreement signature and its audit)
@@ -274,18 +279,19 @@ export class Repo {
   // A session's assurance. The row lives as long as its refresh token (30 days), but a passkey or
   // authenticator check only counts for STEP_UP_MS; after that admin actions ask again. `strongAt`
   // is when the proof happened, compared with the person's assurance floor
-  async saveSession(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string } = {}) {
+  async saveSession(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; live?: true } = {}) {
     await this.table.write(this.sessionOps(jti, userId, strong, opts));
   }
 
-  /** The session writes on their own, so a proof can land in the same transaction that uses up a code */
-  sessionOps(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string } = {}): WriteOp[] {
+  /** The session writes on their own, so a proof can land in the same transaction that uses up a code. `live` is a
+   * session already under way: one signed out meanwhile stays ended */
+  sessionOps(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; live?: true } = {}): WriteOp[] {
     const ttl = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
     const strongAt = strong ? opts.strongAt ?? new Date().toISOString() : undefined;
     const strongUntil = strong ? opts.strongUntil ?? new Date(Date.now() + STEP_UP_MS).toISOString() : undefined;
     return [
       // A strong proof is also a fresh one, for approvals
-      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ...(strong ? { freshAt: strongAt } : {}), ttl }, guard: { always: true } },
+      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ...(strong ? { freshAt: strongAt } : {}), ttl }, guard: opts.live ? { unless: "ended" } : { always: true } },
       { put: { ...keys.sessionRef(userId, jti), ttl }, guard: { always: true } },
     ];
   }
@@ -313,13 +319,14 @@ export class Repo {
     return at > Date.parse(floor.notBefore);
   }
 
-  /** Mark this session freshly proved for approvals by an emailed code, keeping its strength as it was */
+  /** Mark this session freshly proved for approvals by an emailed code, keeping its strength as it was. One signed out
+   * meanwhile stays ended */
   async freshOps(jti: string, userId: string): Promise<WriteOp[]> {
     const row = await this.table.get(keys.session(jti).PK, "META");
     const ttl = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
     const base = row?.userId === userId ? row : { ...keys.session(jti), userId, strong: false, ttl };
     return [
-      { put: { ...base, freshAt: new Date().toISOString() }, guard: { always: true } },
+      { put: { ...base, freshAt: new Date().toISOString() }, guard: { unless: "ended" } },
       { put: { ...keys.sessionRef(userId, jti), ttl: Number(base.ttl ?? ttl) }, guard: { always: true } },
     ];
   }
@@ -394,10 +401,15 @@ export class Repo {
 
   // User and email claim land together, so an email maps to exactly one person
   async createUser(u: User) {
-    await this.table.write([
+    await this.table.write(this.newUserOps(u));
+  }
+
+  /** A new person's writes, for a transaction with the organization they start */
+  newUserOps(u: User): WriteOp[] {
+    return [
       { put: { ...keys.user(u.id), type: "user", ...withOwnName(u) }, guard: { create: true } },
       { put: { ...keys.email(u.email), userId: u.id }, guard: { create: true } },
-    ]);
+    ];
   }
 
   // Lands only if the stored version still matches `expected`

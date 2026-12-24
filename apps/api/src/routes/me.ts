@@ -31,7 +31,8 @@ export function meRoutes(app: App, k: Kit) {
       const stale = !m.lastSeenAt || Date.parse(t) - Date.parse(m.lastSeenAt) > 5 * 60 * 1000;
       if (joined || stale) {
         const next: Member = { ...m, status: "joined", joinedAt: m.joinedAt ?? t, lastSeenAt: t, version: m.version + 1, updatedAt: t, updatedBy: user.id };
-        await repo.saveMember(next, { version: m.version }).catch(() => undefined);
+        // Two requests at once: the one that saved records it, so nobody is told twice
+        if (!(await repo.saveMember(next, { version: m.version }).then(() => true, () => false))) continue;
         if (joined) await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.joined", target: user.id, summary: `${user.name || user.email} joined` })]);
         // A first visit after two hours away counts as signing in, for anyone who wants to know
         else if (!m.lastSeenAt || Date.parse(t) - Date.parse(m.lastSeenAt) > 2 * 60 * 60 * 1000) await repo.table.write([repo.auditOp({ tenantId: m.tenantId, actorId: user.id, action: "member.signedin", target: user.id, summary: `${user.name || user.email} signed in` })]);

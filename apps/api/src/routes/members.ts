@@ -3,13 +3,14 @@
 
 
 import { emailProblem } from "../lib/vet.ts";
-import { InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Tenant, type User } from "@1neon/domain";
+import { InviteInput, UpdateMemberInput, changeRecord, isClosed, isProspect, prospectSeatsRefusal, stagesFor, cleanName, nameProblem, withOwnName, newId, type Member, type Project, type Tenant, type User } from "@1neon/domain";
 import { actorId, body, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import type { Context } from "hono";
 import type { Env } from "../lib/http.ts";
 import { outboxOp } from "../outbox.ts";
 import { ConflictError } from "../store/types.ts";
+import { settling } from "../charges.ts";
 
 
 // A person's access, title, or status change, in words ("access Member → Admin")
@@ -64,6 +65,12 @@ export function memberRoutes(app: App, k: Kit) {
     const { people } = await body(c, InviteInput);
     // Once a client admin removes neon1, only the restore route (which asks them to confirm it's them) brings it back
     if (t.neon1Out && people.some((p) => cfg.operatorEmails.includes(p.email.toLowerCase()))) fail(409, "neon1_out", "neon1's access was removed. Give it back from Settings, which asks you to confirm it's you.");
+    // neon1's access stays neon1's to change, as in PATCH below: inviting it again neither raises it nor brings it back
+    if (!who(c).actor.operator) for (const p of people.filter((x) => cfg.operatorEmails.includes(x.email.toLowerCase()))) {
+      const uid = await repo.userIdForEmail(p.email);
+      const m = uid ? await repo.getMember(t.id, uid) : undefined;
+      if (m && (m.status === "deactivated" || RANK[p.access] > RANK[m.access])) fail(403, "neon1_only", "neon1's access is managed by neon1. Write to hello@neon1.tech to change it.");
+    }
     // A free account invites two more editors and up to five viewers, never admins
     if (isProspect(t)) {
       if (people.some((p) => p.access === "admin")) fail(403, "free_access", "A free account invites people as editors or viewers.");
@@ -197,14 +204,17 @@ export function memberRoutes(app: App, k: Kit) {
     // A decision maker who leaves is no longer named on their projects, so approvals and their reminders fall
     // back to the organization's admins at once instead of waiting on someone who can't sign in (canApprove)
     if (next.status === "deactivated" && m.status !== "deactivated") {
-      for (const p of await repo.listProjects(t.id)) {
-        if (!p.people.some((x) => x.userId === m.userId && x.role === "decision_maker")) continue;
+      const named = (p: Project) => p.people.some((x) => x.userId === m.userId && x.role === "decision_maker");
+      // A project someone saved at the same moment is read again
+      for (const { id } of (await repo.listProjects(t.id)).filter(named)) await settling(async () => {
+        const p = await repo.getProject(t.id, id);
+        if (!p || !named(p)) return;
         const people = p.people.filter((x) => !(x.userId === m.userId && x.role === "decision_maker"));
         await repo.table.write([
           repo.projectOp({ ...p, people, version: p.version + 1, updatedAt: now(), updatedBy: actorId(c) }, { version: p.version }),
           repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "project.updated", target: p.id, summary: `${p.key}: ${m.name || m.email} left, so the organization's admins decide until a new decision maker is named` }),
-        ]).catch((e) => { if (!(e instanceof ConflictError)) throw e; });
-      }
+        ]);
+      });
     }
     return c.json(next);
   });

@@ -257,7 +257,8 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is already being deleted.`);
     const ts = at.toISOString();
     if (a.kind === "delete") {
-      const next: Tenant = { ...t, status: "active", archive: undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+      // A test organization past its time gets a new one, or the next pass would archive it again
+      const next: Tenant = { ...t, status: "active", archive: undefined, ...(t.testUntil && t.testUntil <= ts ? { testUntil: testUntilFrom(ts) } : {}), version: t.version + 1, updatedAt: ts, updatedBy: by };
       await repo.table.write([
         repo.tenantOp(next, { version: t.version }),
         { delete: { PK: ARCHIVE_PK, SK: a.SK } },

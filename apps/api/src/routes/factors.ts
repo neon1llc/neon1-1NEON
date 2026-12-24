@@ -81,7 +81,7 @@ export function factorRoutes(app: App, k: Kit) {
         await repo.activateTotp(user.id, p, { secret: p.secret, confirmed: true, lastCounter: step, fails: 0, version: (active?.version ?? 0) + 1 }, active ? { version: active.version } : { create: true });
         const replaced = Boolean(active?.confirmed);
         // This session proved the new authenticator; a replacement then ends every other session's proof
-        if (jti) await repo.saveSession(jti, user.id, true);
+        if (jti) await repo.saveSession(jti, user.id, true, { live: true });
         if (replaced) await factorChanged(c, "totp.replaced", "The authenticator app was replaced");
         else await repo.securityEvent(user.id, "totp.added", "An authenticator app was added");
         await refreshEnrolled(user, { totp: true, sms: smsFactorOn(user, cfg.smsAllowedDestinations), passkey: user.passkey ?? "unknown", cognitoTotp: "unknown", any: true }).catch(() => undefined);
@@ -162,7 +162,7 @@ export function factorRoutes(app: App, k: Kit) {
       const fresh = await repo.getUser(user.id);
       if (!fresh || !smsFactorOn(fresh, cfg.smsAllowedDestinations)) fail(409, "no_text_factor", "Turn on text codes on your profile first.");
       if (live.hash !== (await hashCode(user.id, code)) || live.phone !== fresh.smsPhone) fail(400, "wrong_code", "That code didn't match. Check the newest text.");
-      await consumeCode(live, jti ? repo.sessionOps(jti, user.id, true) : []);
+      await consumeCode(live, jti ? repo.sessionOps(jti, user.id, true, { live: true }) : []);
       return c.json({ ok: true });
     }
     const verdict = await useTotpCode(user.id, code);
@@ -170,7 +170,7 @@ export function factorRoutes(app: App, k: Kit) {
     if (verdict === "locked") fail(429, "locked", "Too many wrong codes. Try again in 15 minutes.");
     if (verdict === "busy") fail(429, "busy", "Too many tries at once. Wait a moment and try again.");
     if (verdict !== "ok") fail(400, "wrong_code", verdict === "wrong" ? "That code didn't match. Try the newest one." : "That code was already used. Wait for the next one.");
-    if (jti) await repo.saveSession(jti, user.id, true);
+    if (jti) await repo.saveSession(jti, user.id, true, { live: true });
     return c.json({ ok: true });
   });
 

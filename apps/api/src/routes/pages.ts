@@ -174,7 +174,8 @@ export function pageRoutes(app: App, k: Kit) {
     need(c, "write");
     const x = await pageOf(c, await scopeOf(c));
     const { title } = await body(c, z.object({ title: Title }));
-    const next = { ...x, title, version: x.version + 1, updatedAt: now(), updatedBy: actorId(c) };
+    // `updatedBy` stays who last wrote in it: they may delete the page, and renaming it doesn't make it yours
+    const next = { ...x, title, version: x.version + 1, updatedAt: now() };
     // The page's file in Files keeps the page's name, so the two never drift apart
     const f = (await repo.listDocs(x.tenantId, x.projectId)).find((d) => d.pageId === x.id);
     const name = `${title.replace(/[^\w .-]+/g, "").trim() || "Page"}.md`;

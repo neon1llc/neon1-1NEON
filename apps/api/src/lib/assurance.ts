@@ -63,7 +63,7 @@ export function assurance(k: Kit) {
     const at = now();
     await repo.raiseAssuranceFloor(user.id, at);
     const mine = jti ? await repo.getSession(jti) : undefined;
-    if (jti && mine?.strong) await repo.saveSession(jti, user.id, true, { strongAt: new Date(Date.parse(at) + 1).toISOString(), strongUntil: mine.strongUntil });
+    if (jti && mine?.strong) await repo.saveSession(jti, user.id, true, { strongAt: new Date(Date.parse(at) + 1).toISOString(), strongUntil: mine.strongUntil, live: true });
     await repo.securityEvent(user.id, action, summary);
   }
 

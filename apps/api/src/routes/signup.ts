@@ -245,20 +245,12 @@ export async function claimSignup(k: Pick<Kit, "repo" | "cfg">, email: string): 
   };
   const user: User = { id: uid, email, name, title: "", phone: "", operator: false, strongAuth: false, theme: "providence", menu: "default", tour: "new", version: 1, createdAt: ts, updatedAt: ts, updatedBy: uid };
 
-  // The email claim decides a race between two confirmations: the loser reads the winner's user
-  try {
-    await repo.createUser(user);
-  } catch (e) {
-    if (e instanceof ConflictError) return repo.userIdForEmail(email);
-    throw e;
-  }
-  await repo.createTenant(tenant);
-
   const member = (userId: string, mail: string, memberName: string): Member => ({
     tenantId: tenant.id, userId, email: mail, name: memberName, title: "", access: "admin", status: "joined",
     invitedBy: uid, invitedAt: ts, joinedAt: ts, version: 1, createdAt: ts, updatedAt: ts, updatedBy: uid,
   });
-  const ops = [repo.memberOp(member(uid, email, name), { create: true })];
+  // One write for all of it: an account without its organization couldn't be put right by signing in again
+  const ops = [...repo.newUserOps(user), ...repo.newTenantOps(tenant), repo.memberOp(member(uid, email, name), { create: true })];
   // neon1's operator joins, so the new prospect, their projects, and their files reach Pradeep's inbox
   const opEmail = cfg.operatorEmails[0];
   const opId = opEmail ? await repo.userIdForEmail(opEmail) : undefined;
@@ -268,7 +260,14 @@ export async function claimSignup(k: Pick<Kit, "repo" | "cfg">, email: string): 
     repo.auditOp({ tenantId: tenant.id, actorId: uid, action: "prospect.signedup", target: tenant.id, summary: `${name || email} (${email}) signed up as ${orgName} (${tenant.clientId})${[tenant.prospect?.kind && describesLabel(tenant.prospect), tenant.place, tenant.link, tenant.prospect?.found && `found via ${foundLabel(tenant.prospect)}`].filter(Boolean).map((x) => `, ${x}`).join("")}` }),
     { delete: { PK: SIGNUP_PK, SK: email } },
   );
-  await repo.table.write(ops);
+  // The email claim decides a race between two confirmations: the loser reads the winner's user
+  try {
+    await repo.table.write(ops);
+  } catch (e) {
+    const won = e instanceof ConflictError ? await repo.userIdForEmail(email) : undefined;
+    if (won) return won;
+    throw e;
+  }
   return uid;
 }
 

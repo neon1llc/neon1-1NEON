@@ -16,9 +16,11 @@ import { linkedinLink, LINKEDIN_HINT, normalizeLink } from "./forms.ts";
 export { linkedinLink, LINKEDIN_HINT, normalizeLink };
 
 // A city and state, as typed
-const Place = z.string().trim().max(80).default("");
+const placeText = z.string().trim().max(80);
+const Place = placeText.default("");
 // A website or public page; "" for none, otherwise it must make a real address
-const Link = z.string().trim().max(200).default("").refine((v) => v === "" || normalizeLink(v) !== undefined, "Enter a web address, like yourbusiness.com.").transform((v) => (v ? normalizeLink(v)! : ""));
+const linkText = z.string().trim().max(200).refine((v) => v === "" || normalizeLink(v) !== undefined, "Enter a web address, like yourbusiness.com.").transform((v) => (v ? normalizeLink(v)! : ""));
+const Link = linkText.default("");
 
 const linkedin = (kind: "person" | "company") => z.string().trim().max(200).refine((v) => v === "" || linkedinLink(v, kind) !== undefined, LINKEDIN_HINT[kind]).transform((v) => (v ? linkedinLink(v, kind)! : ""));
 
@@ -361,7 +363,8 @@ export const UpdateMeInput = z.object({
   linkedin: linkedin("person").optional(),
   // Their own business's page, for someone who works on their own account
   businessLinkedin: linkedin("company").optional(),
-  website: Link.optional(),
+  // No default here: left out means unchanged
+  website: linkText.optional(),
   linksCard: z.enum(["shown", "hidden"]).optional(),
   phone: z.string().trim().max(32).optional(),
   theme: Theme.optional(),

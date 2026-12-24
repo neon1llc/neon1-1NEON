@@ -11,6 +11,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { settling } from "../charges.ts";
 import type { SenderKind } from "../mail.ts";
 import { phoneDigest } from "../sms.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
@@ -507,10 +508,15 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
         failed++;
         continue;
       }
-      // Saved over the organization as it is now, so an edit during the sends never loses the record of them
-      const now = (await repo.getTenant(t.id)) ?? t;
-      const next: Tenant = { ...now, prospect: { ...now.prospect!, notices: (q.notices ?? 0) + (step === "nudge" ? 1 : 0), noticeAt: ts, warnedAt: step === "final" ? ts : q.warnedAt }, version: now.version + 1, updatedAt: ts };
-      await repo.saveTenant(next, now.version);
+      // Saved over the organization as it is now, so an edit during the sends never loses the record of them,
+      // or sends the same email again tomorrow
+      const tid = t.id;
+      await settling(async () => {
+        const now = await repo.getTenant(tid);
+        // Made a client meanwhile: nothing left to count
+        if (!now?.prospect) return;
+        await repo.saveTenant({ ...now, prospect: { ...now.prospect, notices: (q.notices ?? 0) + (step === "nudge" ? 1 : 0), noticeAt: ts, warnedAt: step === "final" ? ts : q.warnedAt }, version: now.version + 1, updatedAt: ts }, now.version);
+      });
       if (step === "nudge") nudged++;
       else warned++;
     } catch (e) {
