@@ -15,7 +15,7 @@ import type { Kit } from "./lib/kit.ts";
 import type { ChargeResult, SavedMethod } from "./payments.ts";
 import { inSendingHours } from "./routes/reminders.ts";
 import { currentDecision, replayKey } from "./routes/items.ts";
-import type { WriteOp } from "./store/types.ts";
+import { ConflictError, type WriteOp } from "./store/types.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -122,7 +122,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const target = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo && i.status === "issued") : undefined;
   const after = [...items.filter((i) => i.id !== it.id), next];
   const settled = target && balanceOf(target, after) === 0 ? { ...target, status: "paid", completedAt: ts, version: target.version + 1, updatedAt: ts, updatedBy: by } : undefined;
-  if (opts.answers && target?.version !== opts.answers.version) fail(409, "conflict", "This invoice changed since you opened it.", items.find((i) => i.id === issued.appliesTo));
+  // Paid or changed since the answer was given: nothing is written, and the newest copy goes back
+  if (opts.answers && (!target || target.version !== opts.answers.version || payableOn(target, items) < Math.abs(invoiceTotal(issued)))) fail(409, "conflict", "This invoice changed since you opened it.", items.find((i) => i.id === issued.appliesTo));
   const answer = opts.answers && target ? opts.answers.with(settled ?? { ...target, version: target.version + 1, updatedAt: ts, updatedBy: by }, next, payableOn(target, after)) : undefined;
   const touched = answer?.invoice ?? settled;
   const total = money(invoiceTotal(issued));
@@ -182,7 +183,7 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
       })).payment;
     } catch (e) {
       // The other path wrote first (a version or create guard): read again and settle on what it wrote
-      if (!/condition|conflict|version|exists/i.test(String(e))) throw e;
+      if (!(e instanceof ConflictError)) throw e;
     }
   }
   return undefined;
