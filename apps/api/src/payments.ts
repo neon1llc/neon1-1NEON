@@ -369,7 +369,9 @@ export class StripePayments implements Payments {
       return true;
     } catch (e) {
       // Only an open page can be closed: this one was paid on, or closed by someone else at the same moment
-      if ((e as { status?: number }).status === 400) return (await this.api<{ status: string }>("GET", `checkout/sessions/${encodeURIComponent(id)}`)).status !== "complete";
+      const is = (e as { status?: number }).status === 400 ? (await this.api<{ status: string }>("GET", `checkout/sessions/${encodeURIComponent(id)}`)).status : undefined;
+      if (is === "complete" || is === "expired") return is === "expired";
+      // Still open after all: it can be paid, so it doesn't count as closed
       throw e;
     }
   }

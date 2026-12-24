@@ -93,6 +93,11 @@ describe("payment pages for an invoice", () => {
     expect([await pay.closePage("cs_1"), await pay.closePage("cs_3"), await pay.closePage("cs_4")]).toEqual([true, false, true]);
   });
 
+  it("aren't taken for closed when Stripe won't close one that is still open", async () => {
+    vi.stubGlobal("fetch", async (u: string) => (u.endsWith("/expire") ? new Response(JSON.stringify({ error: { message: "not expireable" } }), { status: 400 }) : new Response(JSON.stringify({ id: "cs_1", status: "open" }))));
+    await expect(pay.closePage("cs_1")).rejects.toThrow("not expireable");
+  });
+
   it("are made anew when Stripe repeats one that was closed, and handed back when it was paid on", async () => {
     const made = new Map<string, string>(), status: Record<string, string> = {};
     vi.stubGlobal("fetch", async (u: string, init: RequestInit) => {

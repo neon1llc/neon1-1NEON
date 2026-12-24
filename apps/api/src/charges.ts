@@ -270,14 +270,10 @@ export async function nothingLost(k: K, invoice: Item, today: string, paying = f
  */
 async function closePages(k: K, invoiceId: string, items: Item[]) {
   const pay = k.d.payments!;
-  let paid = false, failed: unknown;
-  for (const page of await pay.pages(invoiceId)) {
-    const known = items.some((i) => i.kind === "payment" && (i.fields.stripe as { session?: string } | undefined)?.session === page.id);
-    try {
-      if (!known && (page.status === "complete" || !(await pay.closePage(page.id)))) paid = true;
-    } catch (e) { failed = e; }
-  }
-  if (failed && !paid) throw failed;
+  const open = (await pay.pages(invoiceId)).filter((page) => !items.some((i) => i.kind === "payment" && (i.fields.stripe as { session?: string } | undefined)?.session === page.id));
+  const tried = await Promise.allSettled(open.map(async (page) => page.status === "complete" || !(await pay.closePage(page.id))));
+  const paid = tried.some((r) => r.status === "fulfilled" && r.value), failed = tried.find((r) => r.status === "rejected");
+  if (failed && !paid) throw failed.reason;
   return paid;
 }
 
