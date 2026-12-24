@@ -233,8 +233,10 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const ready = Date.parse(job.markedAt) + PURGE_DRAIN_MS;
   if (at.getTime() < ready) return { deleted: false, pending: new Date(ready).toISOString() };
 
-  // A legal hold placed after the mark waits it out; nothing is listed or removed while it stands
-  if (!job.inventory && t?.hold) return { deleted: false, pending: "held" };
+  // A legal hold placed after the mark stops the purge wherever it is, until it's lifted; each step below asks again
+  const held = async () => Boolean((await repo.getTenant(tid))?.hold);
+  const waits = { deleted: false, pending: "held" };
+  if (t?.hold) return waits;
   if (!job.inventory) {
     // A client is deleted only on request (promotion refuses a marked organization), so never otherwise
     if (t && !isProspect(t) && job.reason !== "request") {
@@ -263,6 +265,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   // Anything the organization's remaining records still point to joins the inventory (nothing should,
   // after the wait, but it costs one read to be sure)
   t = await repo.getTenant(tid);
+  if (t?.hold) return waits;
   if (t) {
     const now = await take(k, t);
     const pks = [...new Set([...inv.pks, ...now.pks])];
@@ -285,6 +288,10 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   // Sign-in accounts of people who belong nowhere else; someone who has since joined another
   // organization keeps theirs, and only this organization's membership goes
   const accountsDone = new Set(job.accountsDone ?? []);
+  if (await held()) {
+    await saveJob(k, job, { filesDone: [...filesDone] });
+    return waits;
+  }
   const leaving: Inventory["accounts"] = [];
   for (const p of accounts) {
     if ((await repo.membershipsOf(p.uid)).some((x) => x.tenantId !== tid)) continue;
@@ -298,6 +305,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
     throw new PurgeIncomplete(tid, failed);
   }
 
+  if (await held()) return waits;
   // Every row: the organization's partitions (read fresh, so late rows go too), its address, and the
   // leaving people's rows. The organization's own record stays until the very end
   const rowsOf = async () => {

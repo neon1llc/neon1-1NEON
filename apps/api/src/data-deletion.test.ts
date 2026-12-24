@@ -106,6 +106,32 @@ describe("deleting a client on request", () => {
     expect(await table.get("DELETED", tid)).toMatchObject({ reason: "request", request: { note: "asked by email" } });
   });
 
+  it("stops a purge already under way for a legal hold, and finishes once it's lifted", async () => {
+    const tid = s.harbor.id, at = new Date();
+    const hold = async (on: boolean) => {
+      const t = (await repo.getTenant(tid))!;
+      await repo.saveTenant({ ...t, hold: on ? { at: at.toISOString(), by: s.pradeep.id, note: "Records request" } : undefined, version: t.version + 1 }, t.version);
+    };
+    await startPurge(kit(), tid, { at, request: { note: "asked by email", by: s.pradeep.id } });
+    // The first try takes the inventory, then fails
+    broken = true;
+    await expect(finishPurge(kit(), tid, later(at))).rejects.toThrow();
+    broken = false;
+    await hold(true);
+    const people = (await repo.listMembers(tid)).length, projects = (await repo.listProjects(tid)).length;
+    expect(await finishPurge(kit(), tid, later(at))).toEqual({ deleted: false, pending: "held" });
+    expect(copies).toEqual([]);
+    expect([(await repo.listMembers(tid)).length, (await repo.listProjects(tid)).length]).toEqual([people, projects]);
+    // Placed between steps, it stops the ones left
+    await hold(false);
+    const k = kit() as { d: { records: { put: (key: string, record: unknown) => Promise<void> } } };
+    k.d.records = { put: async (key, record) => { copies.push({ key, record }); await hold(true); } };
+    expect(await finishPurge(k as never, tid, later(at))).toEqual({ deleted: false, pending: "held" });
+    expect((await repo.listProjects(tid)).length).toBe(projects);
+    await hold(false);
+    expect(await finishPurge(kit(), tid, later(at))).toEqual({ deleted: true });
+  });
+
   it("removes access records and repeat markers, including reads during the drain", async () => {
     const tid = s.harbor.id;
     const view = { tenantId: tid, actorId: s.pradeep.id, action: "project.viewed", target: "p_example", summary: "Viewed project" };
