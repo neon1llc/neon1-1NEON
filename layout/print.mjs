@@ -26,6 +26,7 @@ const CASES = [
   { name: "closeout", path: P("ZION-1", "/closeout"), document: true },
   { name: "agreement", path: `${O}/agreement` },
   { name: "projects", path: `${O}/projects` },
+  { name: "home", path: O, press: ".vm-btn" },
 ];
 const cases = CASES.filter((c) => !args.only || new RegExp(args.only).test(c.name));
 const LOOKS = ["sentinel-light", "sentinel-dark", "matrix-dark"];
@@ -74,10 +75,13 @@ if (args.out) await mkdir(args.out, { recursive: true });
 
 for (const look of LOOKS) {
 const page = await person(browser, "desktop", look, "operator");
+// With motion on, as most people have it: a color still fading when the sheet is drawn prints pale
+await page.emulateMedia({ reducedMotion: "no-preference" });
 for (const c of cases) {
   const add = (rule, detail) => findings.push(`${rule}: ${c.name} (${look}): ${detail}`);
   try {
     await open(page, site.base, c);
+    if (c.press) await page.locator(c.press).first().click();
     await page.emulateMedia({ media: "print" });
     // The page hears of the change on its next frame, and repaints for paper then
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -101,12 +105,15 @@ for (const c of cases) {
         if ((hi + 0.05) / (lo + 0.05) < 4.5) pale.add(`${e.tagName.toLowerCase()}.${String(e.className).split(" ")[0]} "${e.textContent.trim().slice(0, 24)}" ${((hi + 0.05) / (lo + 0.05)).toFixed(1)}:1`);
       }
       const canvasIsDark = /dark/.test(getComputedStyle(document.documentElement).colorScheme);
-      return { webFonts, pale: [...pale].slice(0, 6), canvasIsDark, frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip"].filter(shown), grounds, words: (document.querySelector("main")?.innerText ?? "").trim().length, height: view?.getBoundingClientRect().height ?? 0 };
+      return { webFonts, pale: [...pale].slice(0, 6), canvasIsDark, frame: [".side", ".top", ".tabbar", ".n1chat", ".n1chat-launch", ".demo-bar", ".skip", "dialog", ".vm-panel"].filter(shown), grounds,
+        // Paper can't scroll, so a box that scrolls would lose what it hides
+        cut: [...document.querySelectorAll(".hg .tile, .hg .tile *, .reader")].filter((e) => e.checkVisibility() && /auto|scroll|hidden/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1 && e.clientHeight > 40).map((e) => e.className || e.tagName).slice(0, 4), words: (document.querySelector("main")?.innerText ?? "").trim().length, height: view?.getBoundingClientRect().height ?? 0 };
     });
     if (seen.frame.length) add("frame-on-paper", seen.frame.join(", "));
     if (seen.grounds.length) add("gray-on-paper", seen.grounds.map(([n, c]) => `${n} ${c}`).join("; "));
     if (seen.canvasIsDark) add("dark-paper", "the page's margins print black, because its color scheme is dark");
     if (seen.pale.length) add("pale-on-paper", seen.pale.join("; "));
+    if (seen.cut.length) add("cut-on-paper", seen.cut.join("; "));
     if (!seen.words) add("blank", "the page has no words in print");
     const pdf = await page.pdf({ format: "Letter", printBackground: true, preferCSSPageSize: true });
     if (args.out) await writeFile(`${args.out}/${c.name}${look === LOOKS[0] ? "" : `.${look}`}.pdf`, pdf);

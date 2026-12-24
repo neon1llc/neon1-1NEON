@@ -1595,7 +1595,11 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    A document page prints its sheet; any other page prints what it shows in main. Never hide everything and show one thing: that blanked
    every page but the proposal. The one @page rule is built where a document is drawn (lib/pagerule.ts) */
 /* Paper is light whatever theme is chosen: a dark pair sets a dark color scheme on the root, which printed the margins black */
-@media print { html { color-scheme: only light !important; } }
+@media print {
+  html { color-scheme: only light !important; }
+  /* Colors change at once: the sheet is drawn right after the repaint, and a fade would leave it halfway to light */
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
 @media print {
   .invoice-comments { display: none; }
   html, body { background: #fff; color: #000; }
@@ -1604,6 +1608,18 @@ body:has(.shell.example) { scroll-behavior: smooth; }
   .side, .top, .tabbar, .scrim, .skip, .toast, .demo-bar, .n1chat, .n1chat-launch, .rainctl, .readonly-bar, .pp-tools, .pp-state, .dispute, .toc-side { display: none; }
   .shell:not(.example) .content::after { display: none !important; }
   a { color: inherit; }
+  /* An open dialog sits above every rule but this one */
+  dialog { display: none !important; }
+  .reader { max-height: none; overflow: visible; }
+  /* Home's cards follow one another at the paper's width, each as tall as what it holds. Their sizes on screen are inline, in pixels */
+  .vm, .hg-bar, .tile-cfg, .tile-ghost { display: none; }
+  .hg { height: auto !important; }
+  .hg .tile { position: static; width: auto !important; height: auto !important; transform: none !important; }
+  .hg .tile + .tile { margin-top: var(--sp-4); }
+  /* A card starts on the next sheet when it doesn't fit; the first starts under the greeting, however long */
+  .hg .tile:not(:first-child) .card, .hg li { break-inside: avoid; }
+  .hg .tile-body > :is(section, nav, .card), .hg .tile-body > :is(section, nav, .card):last-of-type { overflow: visible; }
+  .hg .tile-body > .card > :first-child { position: static !important; background: none !important; }
 }
 
 
