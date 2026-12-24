@@ -170,11 +170,15 @@ describe("invoice disputes", () => {
     // Pay and Home ask only for the part that isn't in dispute
     const asks = async () => ((await call(s.raj.email, "GET", `/t/${s.acme.id}/workspace`)).json.waiting as { action: string; itemId: string; title: string }[]).find((w) => w.action === "pay" && w.itemId === deposit.id)?.title;
     expect(await asks()).toContain("$1,750");
+    // Files gives the same three figures: total, the part held, and the balance due outside it
+    const listed = async () => ((await call(s.raj.email, "GET", `/t/${s.acme.id}/docs`)).json.invoices as { id: string; cents: number; held: number; balance: number }[]).find((x) => x.id === deposit.id);
+    expect(await listed()).toMatchObject({ cents: 225_000, held: 50_000, balance: 175_000 });
     expect((await call(s.raj.email, "POST", `${path}/invoices/${deposit.id}/pay`)).status).toBe(200);
     expect(payments.sessions.at(-1)?.amountCents).toBe(175_000);
     // With all that's left in dispute, there's nothing to pay until neon1 answers
     await repo.table.write([repo.itemOp(whole, { version: inv.version })]);
     expect(await asks()).toBeUndefined();
+    expect(await listed()).toMatchObject({ cents: 225_000, held: 225_000, balance: 0 });
     expect((await call(s.raj.email, "POST", `${path}/invoices/${deposit.id}/pay`)).json.error).toBe("disputed");
     await repo.table.write([repo.itemOp(inv, { version: inv.version })]);
     const answered = await call(OP, "POST", `${url}/resolve`, { version: inv.version, note: "Credited the second line" });

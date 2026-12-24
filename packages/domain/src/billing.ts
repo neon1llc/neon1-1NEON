@@ -233,6 +233,19 @@ export function undisputedOn(invoice: Rec, items: Rec[]): number {
 }
 
 
+/**
+ * The three figures every screen shows for an issued invoice, from one place: its total, the part
+ * held in an open dispute (never more than what is still owed), and the balance due outside it.
+ * Only the balance can be overdue or paid; a bank payment still clearing is in the balance until it lands
+ */
+export function figuresOn(invoice: Rec, items: Rec[]): { total: number; held: number; balance: number } {
+  const f = InvoiceFields.parse(invoice.fields);
+  const owed = balanceOf(invoice, items);
+  const held = f.dispute && !f.dispute.resolved ? Math.min(owed, f.dispute.cents) : 0;
+  return { total: invoiceTotal(f), held, balance: owed - held };
+}
+
+
 /** Is the invoice's dispute open (raised and not yet answered)? */
 export const disputeOpen = (invoice: Rec) => {
   const f = InvoiceFields.parse(invoice.fields);
