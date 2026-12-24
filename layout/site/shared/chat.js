@@ -484,7 +484,7 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
   // On a phone turned sideways the button is a seventh of the screen's height, so a link or a button under it counts too.
   // Cards and other tall links do not: the button covers a corner of those, not their words
   const SIDEWAYS = 480, SMALL = 64;
-  const CLEAR = 8, CLEAR_MS = 200;
+  const CLEAR = 8, CLEAR_MS = 200, AWAY_MS = 500;
   let clearSince = 0, clearTimer = 0, fieldFrame = 0;
   // Where the button rests, from its computed place and size: its rect moves while it is tucked or in transition
   function restingBox() {
@@ -513,7 +513,8 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
       if (f === launcher || (!f.matches(FIELDS) && r.height > SMALL)) return false;
       return visibleField(f);
     });
-    if (over) { clearSince = 0; tuckField = true; }
+    // A field can also leave without a sign of it (a card above it grows as the page loads), so while the button is away it looks again
+    if (over) { clearSince = 0; tuckField = true; clearTimer = setTimeout(checkFields, AWAY_MS); }
     else if (tuckField) {
       clearSince ||= performance.now();
       const wait = CLEAR_MS - (performance.now() - clearSince);
@@ -615,7 +616,9 @@ export function chat({ root = document.body, endpoint = ENDPOINT, className = ""
     if (who === "you") msg.textContent = text;
     else render(msg, text);
     log.append(msg);
+    // Your own message and a short answer end at the bottom; a long answer opens at its first line
     log.scrollTop = log.scrollHeight;
+    if (who !== "you" && msg.offsetHeight > log.clientHeight) log.scrollTop += msg.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
     return msg;
   }
 
