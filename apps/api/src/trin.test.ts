@@ -68,6 +68,18 @@ describe("trin", () => {
     expect(seen[0]!.system).toContain("You are Neo, here inside 1NEON");
   });
 
+  it("sends no invoice, and says where invoices are", async () => {
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+    const base = `/t/${s.acme.id}/projects/${p.id}/invoices`;
+    const draft = await call("POST", base, { type: "reimbursement", lines: [{ text: "Zebra printer ribbon", qty: 1, unitCents: 4_242_42 }] });
+    expect(draft.status).toBe(201);
+    expect((await call("POST", `${base}/${draft.json.id}/issue`, { version: draft.json.version })).status).toBe(200);
+    expect((await call("POST", `/t/${s.acme.id}/trin`, { question: "Is anything still owed?", projectId: p.id })).status).toBe(200);
+    // Titles are what gather() would send, so no piece may be an invoice's
+    expect((await gather(repo, s.acme.id, s.acme.slug)).chunks.filter((c) => /INV-FLOW|^invoice in /m.test(`${c.title}\n${c.text}`))).toEqual([]);
+    expect(seen[0]!.text).toContain("invoices, payments, and balances (under Invoices on the project's Execute or Workbench page)");
+  });
+
   it("embeds each piece once", async () => {
     await call("POST", `/t/${s.acme.id}/trin`, { question: "first" });
     const first = embedded;

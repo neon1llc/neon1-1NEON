@@ -11,6 +11,7 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- Neo says where to look for invoices, files, comments, chat, and proposals, which it doesn't read, instead of saying there are none.
 - Answering a disputed invoice with a credit saves the credit and the answer together. If the save fails, neither is kept, so trying again can't credit the invoice twice.
 - When the connection drops before Neo's answer arrives, asking again within 10 minutes, before reloading the page, gets an answer at no extra cost, up to twice. 1NEON no longer keeps a copy of the first one for this.
 - A payment, a credit, or a void that reaches an invoice at the same moment as another no longer counts from the old balance: credits can't add up to more than the invoice, and an invoice that is paid in full is marked paid.

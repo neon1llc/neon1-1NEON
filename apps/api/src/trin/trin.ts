@@ -198,8 +198,12 @@ export function cite(text: string, top: Chunk[]): { answer: string; sources: { t
 }
 
 
-/** The material for one question: the pieces found, and what looks stuck */
+// What gather() never reads, said with each question: left unsaid, the model reads "I see none" as "there are none"
+const UNSEEN = "Not in this work: the organization's own invoices, payments, and balances (under Invoices on the project's Execute or Workbench page), files (under Files in the menu), comments (on each item), chat (the other tab of this window), and issued proposal and quote documents (on the project's page). Asked what these hold or show, say you can't see them and name that place; never say there are none. How-to questions about them are still answered from the 1NEON help.";
+
+
+/** The material for one question: the pieces found, what looks stuck, and what isn't here */
 export function material(top: Chunk[], stuck: string[], today: string) {
   const pieces = top.map((c, n) => `<piece n="${n + 1}" title="${c.title.replace(/"/g, "'")}" address="${c.href}">\n${c.text.slice(0, 1600)}\n</piece>`).join("\n");
-  return `Today: ${today}\n\n<work>\n${pieces || "(nothing written yet)"}\n</work>\n\n<needs-attention>\n${stuck.join("\n") || "(nothing stands out)"}\n</needs-attention>`;
+  return `Today: ${today}\n\n<work>\n${pieces || "(nothing written yet)"}\n</work>\n\n<needs-attention>\n${stuck.join("\n") || "(nothing stands out)"}\n</needs-attention>\n\n${UNSEEN}`;
 }
