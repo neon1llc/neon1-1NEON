@@ -165,17 +165,35 @@ describe("two invoices issued in one project at the same moment", () => {
     expect(await numbers()).toHaveLength(3);
   });
 
-  it("never ask for more than a fixed price, across a deposit and a final, and bill again what was credited", async () => {
+  it("never ask for more than a fixed price, across a deposit and a final, or bill again what was credited", async () => {
     const suggested = async (type: string) => { const r = await call(OP, "POST", `${path}/invoices`, { type }); expect(r.status).toBe(201); return r.json as Item; };
     const early = await suggested("progress"), last = await suggested("final");
     expect((await issue(last)).status).toBe(200);
     expect(await issue(early)).toMatchObject({ status: 409, json: { error: "already_billed" } });
-    // Credited in full, the same work can be billed again
+    // Credited in full, it still isn't billed again
     const total = balanceOf(await now(last.id), []);
     const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: last.id, lines: [{ text: "Billed too soon", unitCents: total }] });
     expect(credit.status).toBe(201);
     expect((await issue(credit.json)).status).toBe(200);
-    expect((await issue(early)).status).toBe(200);
+    expect(await issue(early)).toMatchObject({ status: 409, json: { error: "already_billed" } });
+  });
+
+  it("take a credit off the invoice that replaces the voided one it was on", async () => {
+    const suggested = async () => (await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json as Item;
+    const total = (it: Item) => invoiceTotal(InvoiceFields.parse(it.fields));
+    const stale = await suggested();
+    const before = total(await now());
+    const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, lines: [{ text: "Agreed", unitCents: 25_000 }] });
+    expect((await issue(credit.json)).status).toBe(200);
+    expect((await voids(await now())).status).toBe(200);
+    // A draft from before the credit, or typed without it, is refused
+    expect((await issue(stale)).status).toBe(409);
+    const fresh = await suggested();
+    expect(total(fresh)).toBe(total(stale) + before - 25_000);
+    const issued = await issue(fresh);
+    expect(issued.json).toMatchObject({ status: "issued" });
+    // Passed on once: nothing is left to bill on that work
+    expect((await call(OP, "POST", `${path}/invoices`, { type: "progress" })).json.error).toBe("no_lines");
   });
 
   it("never bill too little because an earlier invoice was voided after the draft was made", async () => {

@@ -696,6 +696,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
   const [type, setType] = useState<InvoiceType>("deposit");
   const [lines, setLines] = useState<{ text: string; amount: string; ref?: string }[]>([]);
   const [appliesTo, setAppliesTo] = useState("");
+  const [goodwill, setGoodwill] = useState(false);
   const [terms, setTerms] = useState("15");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -724,7 +725,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
     if (busy) return;
     setBusy(true);
     try {
-      await api(`${path}/invoices`, { method: "POST", body: { type, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, termsDays: Number(terms), note: note.trim() } });
+      await api(`${path}/invoices`, { method: "POST", body: { type, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, goodwill: type === "credit" && goodwill ? true : undefined, termsDays: Number(terms), note: note.trim() } });
       toast("Draft saved. Check it, then Issue.");
       setNote("");
       onClose();
@@ -750,6 +751,9 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
               <option value="" hidden>Choose an invoice</option>
               {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
             </select>
+            <div className="check-row">
+              <label className="check"><input type="checkbox" checked={goodwill} onChange={(e) => setGoodwill(e.target.checked)} /> Goodwill, not a refund of a difference</label>
+            </div>
           </>
         )}
         <p className="small muted">{suggest(type).length ? "Filled in from the approved option or receipts. Edit or add lines." : "Add each line with what it's for and the amount."}</p>

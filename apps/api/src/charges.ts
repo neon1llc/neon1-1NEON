@@ -6,7 +6,7 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, billedSince, canonical, cardExpired, chargingNow, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, creditedLines, overBilled, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
@@ -110,8 +110,10 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   }
   // A draft's lines count what was invoiced when it was made. Another invoice issued since, or in the seconds it was being
   // made, can leave less to bill than it asks for
-  const other = billedSince(f, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString());
-  if (other) fail(409, "already_billed", `${String(other.fields.number)} was issued for this work too, and this draft asks for more than is left to bill. Delete it and make a new one, with anything extra on its own line.`);
+  const over = overBilled(f, items.filter((i) => i.id !== it.id), new Date(Date.parse(it.createdAt) - 5_000).toISOString());
+  if (over) fail(409, "already_billed", `${over.by ? `${String(over.by.fields.number)} was issued for this work too, and this` : "This"} draft asks for more than is left to bill. Delete it and make a new one, with anything extra on its own line.`);
+  // A credit on a voided invoice comes off the invoice that bills that work again
+  if (f.type !== "credit" && creditedLines(f.lines, items).length) fail(409, "credited", "Part of this was credited on an invoice voided since. Delete this draft and make a new one, which takes the credit off.");
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
   const voided = voidedSince(f, items.filter((i) => i.id !== it.id), it.createdAt);
   if (voided) fail(409, "under_billed", `${String(voided.fields.number)} was voided after this draft was made, so this draft asks for less than is left to bill. Delete it and make a new one.`);

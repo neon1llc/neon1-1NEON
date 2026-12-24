@@ -79,7 +79,7 @@ export function contractRoutes(app: App, k: Kit) {
     const { items, today } = await states(c, p);
     const decision = currentDecision(items);
     const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-    const draft = decision && !hasFinal ? closingDraft(p, decision, items, now(), actorId(c)) : undefined;
+    const draft = decision ? closingDraft(p, decision, items, now(), actorId(c), hasFinal) : undefined;
     const due = dateLabelOf(plusBusinessDays(today, REVIEW_BUSINESS_DAYS));
     // Handed over again (after fixes): the first delivery date stands, since the defect period runs from it
     const handover = p.handover ? { ...p.handover, note: `${p.handover.note} ${input.note}`.trim().slice(0, 1000) } : event(c, input.note);

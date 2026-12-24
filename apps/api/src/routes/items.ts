@@ -365,10 +365,10 @@ export function itemRoutes(app: App, k: Kit) {
         version: 1, createdAt: ts, updatedAt: ts, updatedBy: by,
       });
     });
-    // A change drops neon1's unissued deposit drafts for the decision it replaces: nobody was asked
-    // for that money, and the new deposit takes their place
+    // A change drops neon1's unissued drafts for the decision it replaces: nobody was asked for that money,
+    // and they are made again from the new terms
     const replaced = current ? lineage(current, items) : new Set<string>();
-    const stale = items.filter((i) => i.kind === "invoice" && i.status === "draft" && i.fields.type === "deposit" && InvoiceFields.parse(i.fields).lines.some((l) => replaced.has(l.ref ?? "")));
+    const stale = items.filter((i) => i.kind === "invoice" && i.status === "draft" && i.fields.type !== "credit" && InvoiceFields.parse(i.fields).lines.some((l) => replaced.has(l.ref ?? "")));
     const kept = items.filter((i) => !stale.includes(i));
     // A price in numbers (fixed, or an hourly estimate) asks for a deposit: neon1 gets a draft to check
     // and issue, never sent on its own. After a change, what was invoiced for the earlier decision
@@ -389,6 +389,7 @@ export function itemRoutes(app: App, k: Kit) {
         : repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.approved", target: decision.id, summary: `${p.key}: approved ${snap.code} "${option.title}" (version ${option.version}), signed by ${input.signature.typedName}` }),
     ]);
     // The approval is saved: from here nothing may answer as if it wasn't
+    for (const i of stale) await releaseHold(k, i);
     await keep(`t/${p.tenantId}/p/${p.id}/decisions/${decision.id}.json`, decision);
     // Whoever approved is one of the project's people (an admin of the client may approve when no decision maker is named), so the
     // overview never says "approved by" someone People doesn't list. Someone else saving the project meanwhile means reading it again
@@ -565,6 +566,7 @@ export function itemRoutes(app: App, k: Kit) {
     // The last handover step accepted: neon1 gets a draft of the final invoice for what's left on the price. A step accepted at
     // the same moment moves the handover's revision, so this looks again and exactly one of them is the last
     let final: Item | undefined;
+    let drafted: Item | undefined;
     for (let attempt = 0; ; attempt++) {
       const rev = await repo.handoverRev(p.tenantId, p.id);
       const items = await repo.listItems(p.tenantId, p.id);
@@ -572,8 +574,10 @@ export function itemRoutes(app: App, k: Kit) {
       const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.id === it.id ? next : i));
       const all = steps.every((i) => i.fields.accepted);
       const decision = currentDecision(items);
-      const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-      final = all && decision && !hasFinal ? closingDraft(p, decision, items, ts, by) : undefined;
+      const billed = items.find((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
+      final = all && decision ? closingDraft(p, decision, items, ts, by, Boolean(billed)) : undefined;
+      // A final drafted at handover, before this acceptance, gets the hold now
+      drafted = all && billed?.status === "draft" ? billed : undefined;
       // A quick fix's card moves to Hand over once its step is accepted; closing stays manual, after payment
       const handed = all ? followWork(repo, c.get("tenant"), project, "handover", "handover accepted", ts, by) : undefined;
       try {
@@ -585,7 +589,8 @@ export function itemRoutes(app: App, k: Kit) {
       }
     }
     await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${it.id}-v${next.version}.json`, next);
-    const held = final && (await billQuickFix(c, p, final));
+    const toHold = final ?? drafted;
+    const held = toHold && (await billQuickFix(c, p, toHold));
     return c.json({ ...next, ...(held ? { held } : {}) });
   });
 
@@ -618,8 +623,8 @@ export function itemRoutes(app: App, k: Kit) {
     }
     // With the handover accepted, neon1 gets a draft of the final invoice for what's left on the price
     const decision = currentDecision(items);
-    const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-    const final = decision && !hasFinal ? closingDraft(p, decision, items, ts, by) : undefined;
+    const billed = items.find((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
+    const final = decision ? closingDraft(p, decision, items, ts, by, Boolean(billed)) : undefined;
     // Every step is done here, so a quick fix's card moves to Hand over (closing stays manual)
     const handed = followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by);
     await repo.table.write([
@@ -630,7 +635,8 @@ export function itemRoutes(app: App, k: Kit) {
       repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: accepted[0]!.id, summary: `${p.key}: ${name} accepted the handover (${accepted.length} ${accepted.length === 1 ? "step" : "steps"})${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` }),
     ]);
     for (const next of accepted) await keep(`t/${p.tenantId}/p/${p.id}/acceptances/${next.id}-v${next.version}.json`, next);
-    const held = final ? await billQuickFix(c, p, final) : undefined;
+    const toHold = final ?? (billed?.status === "draft" ? billed : undefined);
+    const held = toHold ? await billQuickFix(c, p, toHold) : undefined;
     return c.json({ accepted, final: Boolean(final), held });
   });
 }
@@ -696,8 +702,9 @@ function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "
  * or a change to a smaller option), the credit that refunds the difference, as the service agreement
  * promises. Nothing when the work is already billed in full
  */
-export function closingDraft(p: Project, decision: Item, items: Item[], ts: string, by: string): Item | undefined {
-  const final = draftInvoice(p, "final", finalLines(decision, items), ts, by);
+export function closingDraft(p: Project, decision: Item, items: Item[], ts: string, by: string, hasFinal = false): Item | undefined {
+  // With a final already there, only money owed back is drafted
+  const final = hasFinal ? undefined : draftInvoice(p, "final", finalLines(decision, items), ts, by);
   if (final) return final;
   const back = refundCredit(decision, items);
   return back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note });

@@ -168,7 +168,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       if (asked > room) fail(400, "invalid", `${String(target.fields.number)} has ${money(room)} left to credit. A credit can't be more than that.`);
     }
     const ts = now();
-    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined })!;
+    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined })!;
     await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` })]);
     return c.json(draft, 201);
   });
@@ -203,7 +203,10 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A quick fix's final invoice is charged as it's issued: neon1 has reviewed it, and the client accepted the fix
     // only up to what was quoted and agreed in writing. A total above that waits the usual notice instead
     const cap = isQuickFix(p) && it.fields.type === "final" ? quickFixCap(await repo.listItems(p.tenantId, p.id), InvoiceFields.parse(it.fields).taxCents) : undefined;
-    const now_ = cap !== undefined && invoiceTotal(InvoiceFields.parse(it.fields)) <= cap;
+    // Only for work the client accepted: every handover step, with the project not ended
+    const steps = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.kind === "handoff" && i.status !== "cancelled");
+    const accepted = !p.ended && steps.length > 0 && steps.every((i) => i.fields.accepted);
+    const now_ = accepted && cap !== undefined && invoiceTotal(InvoiceFields.parse(it.fields)) <= cap;
     const next = await issueInvoice(k, t, p, it, actorId(c), today, { chargeNow: now_ });
     if (!now_ || !next.fields.autopay) return c.json(next);
     const charged = await chargeInvoice(k, t, p, next.id, today);

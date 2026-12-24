@@ -200,6 +200,29 @@ describe("a quick fix", () => {
     expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.issued")?.summary).toMatch(/charged that day unless you choose to pay another way$/);
   });
 
+  it("isn't charged the day it's issued until the client accepts, and then holds the draft already there", async () => {
+    await saveMethod("card");
+    const { path, step } = await quickFix(25_000);
+    const p = (await call(OP, "GET", path)).json.project;
+    expect((await call(OP, "POST", `${path}/handover`, { version: p.version, note: "Router reset" })).status).toBe(200);
+    const [draft] = await invoices(path);
+    await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
+    expect(InvoiceFields.parse((await invoices(path))[0]!.fields).hold).toMatchObject({ amountCents: 25_000, status: "held" });
+    void draft;
+  });
+
+  it("gets the usual notice when issued before the client accepts", async () => {
+    await saveMethod("card");
+    const { path } = await quickFix(25_000);
+    const p = (await call(OP, "GET", path)).json.project;
+    await call(OP, "POST", `${path}/handover`, { version: p.version, note: "Router reset" });
+    const [draft] = await invoices(path);
+    const r = await issue(path, draft!);
+    expect(r.json.charged).toBeUndefined();
+    expect(InvoiceFields.parse(r.json.fields).autopay).toMatchObject({ status: "scheduled", on: plusBusinessDays(today(), 3) });
+    expect(pay.charges).toHaveLength(0);
+  });
+
   it("frees the hold when neon1 deletes the draft", async () => {
     await saveMethod("card");
     const { path, step } = await quickFix();

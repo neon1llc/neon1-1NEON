@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { AGREEMENT_TEXT } from "./agreement.ts";
-import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem } from "./billing.ts";
+import { alignPrice, quickFixCap, balanceOf, canonical, clearingOn, failedOn, payableOn, depositLines, finalLines, hoursStanding, hoursBurn, burnLine, burnState, figuresOn, undisputedOn, initialsOf, invoiceNumber, invoiceState, invoiceTotal, money, parseMoney, paymentPlan, priceLine, priceMeaning, priceOf, quoteFields, reimbursementLines, sha256Hex, signedNameProblem, creditedLines, overBilled, refundCredit } from "./billing.ts";
 import { QuoteInput } from "./api.ts";
 import { templateById } from "./defaults.ts";
 
@@ -335,5 +335,30 @@ describe("an invoice's figures with a dispute", () => {
   it("an answered dispute holds nothing, and the balance is the whole amount owed", () => {
     const i = disputed(30_375, true);
     expect(figuresOn(i, [i])).toEqual({ total: 212_625, held: 0, balance: 212_625 });
+  });
+});
+
+describe("money already credited or no longer owed", () => {
+  const at = "2026-12-01T00:00:00.000Z";
+  const rec = (id: string, kind: string, status: string, fields: Record<string, unknown>) => ({ id, kind, status, fields, title: id }) as never;
+  const d = rec("d1", "decision", "approved", { terms: { pricing: "fixed", cost: "$750 fixed" }, approvedAt: at });
+  const invoice = (id: string, status: string, type: string, cents: number, ref: string, more: Record<string, unknown> = {}) => rec(id, "invoice", status, { type, lines: [{ text: id, qty: 1, unitCents: cents, ref }], number: id, issuedAt: at, ...more });
+
+  it("refuses a draft that asks for more than the option now in force, with nothing issued since", () => {
+    expect(overBilled({ type: "final", lines: [{ text: "x", qty: 1, unitCents: 100_000, ref: "d1" }] }, [d], at)).toEqual({ by: undefined });
+  });
+
+  it("takes a voided invoice's credit off a purchase billed again", () => {
+    const items = [invoice("INV-1", "void", "reimbursement", 10_000, "buy"), invoice("CR-1", "issued", "credit", 4_000, "buy", { appliesTo: "INV-1" })];
+    const lines = [{ text: "Switch", qty: 1, unitCents: 10_000, ref: "buy" }];
+    expect(creditedLines(lines, items)).toMatchObject([{ unitCents: -4_000, ref: "CR-1" }]);
+    expect(creditedLines(lines, [...items, invoice("INV-2", "issued", "reimbursement", -4_000, "CR-1")])).toEqual([]);
+  });
+
+  it("leaves a goodwill credit out of the refund", () => {
+    const paid = invoice("INV-1", "paid", "deposit", 225_000, "d1");
+    const credit = (goodwill: boolean) => invoice("CR-1", "issued", "credit", 25_000, "x", { appliesTo: "INV-1", ...(goodwill ? { goodwill } : {}) });
+    expect(refundCredit(d, [d, paid, credit(true)])!.lines[0]!.unitCents).toBe(150_000);
+    expect(refundCredit(d, [d, paid, credit(false)])!.lines[0]!.unitCents).toBe(125_000);
   });
 });

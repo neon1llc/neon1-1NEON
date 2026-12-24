@@ -10,6 +10,9 @@
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
 ### Fixed
+- A quick fix is charged the day its invoice is issued only once the client accepted the work. Before that, the invoice gets three business days' notice.
+- A draft that asks for more than is left to bill is refused, and a changed option drops its unissued drafts.
+- A credited amount is never billed again, after a full credit or after voiding the invoice it was on. A credit can be marked goodwill, so it doesn't reduce a refund owed.
 - On the sign-in and public screens in Matrix, the logo and Neo's button only fade their glow when the mode changes, with no blink.
 
 ### Security

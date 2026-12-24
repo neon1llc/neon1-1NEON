@@ -325,6 +325,7 @@ export const CreateInvoiceInput = z.object({
   lines: z.array(InvoiceLine).min(1).max(100).optional(),
   decisionId: z.string().max(64).optional(),
   appliesTo: z.string().max(64).optional(),
+  goodwill: z.boolean().optional(),
   termsDays: z.number().int().min(0).max(90).optional(),
   note: z.string().trim().max(1000).default(""),
 });

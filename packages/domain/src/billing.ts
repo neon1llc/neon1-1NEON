@@ -104,6 +104,8 @@ export const InvoiceFields = z.object({
   note: z.string().max(1000).default(""),
   // A credit names the issued invoice it reduces
   appliesTo: id.optional(),
+  // A credit given as goodwill, which doesn't count toward a refund owed (refundCredit)
+  goodwill: z.boolean().optional(),
   number: z.string().max(32).optional(),
   issuedAt: isoDate.optional(),
   issuedBy: id.optional(),
@@ -441,6 +443,37 @@ const earlier = (d: Decision, items: Rec[]) => {
     .filter((f) => f.lines.some((l) => ids.has(l.ref ?? "")))
     .sort((a, b) => String(a.issuedAt ?? "~").localeCompare(String(b.issuedAt ?? "~")));
 };
+/**
+ * The lines that take off what was credited on an invoice voided since: the credit counts for nothing there, so the
+ * next invoice for that work passes it on, named by the credit's ID until an issued invoice carries it
+ */
+export function creditedLines(lines: InvoiceLine[], items: Rec[]): InvoiceLine[] {
+  const issued = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid"));
+  const carried = new Set(issued.filter((i) => i.fields.type !== "credit").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
+  // What these lines still ask for, by ref, so two credits can't both come off the same money
+  const room = new Map<string, number>();
+  for (const l of lines) if (l.ref) room.set(l.ref, (room.get(l.ref) ?? 0) + lineCents(l));
+  return issued.filter((c) => c.fields.type === "credit" && !carried.has(c.id)).flatMap((c) => {
+    const on = items.find((i) => i.id === c.fields.appliesTo && i.status === "void");
+    if (!on) return [];
+    // The same work under a later option counts too
+    const current = currentDecision(items).decision as Decision | undefined;
+    const were = InvoiceFields.parse(on.fields).lines.flatMap((l) => l.ref ?? []);
+    const line = current && were.some((r) => lineage(current, items).has(r)) ? [...lineage(current, items), ...were] : were;
+    let owed = -invoiceTotal(InvoiceFields.parse(c.fields));
+    let take = 0;
+    for (const ref of new Set(line)) {
+      const n = Math.max(0, Math.min(owed, room.get(ref) ?? 0));
+      room.set(ref, (room.get(ref) ?? 0) - n);
+      owed -= n;
+      take += n;
+    }
+    // Less what these lines already take off for this credit
+    take += lines.filter((l) => l.ref === c.id).reduce((n, l) => n + lineCents(l), 0);
+    return take > 0 ? [{ text: `Less ${money(take)} credited on ${String(on.fields.number)}, since voided`.slice(0, 200), qty: 1, unitCents: -take, ref: c.id }] : [];
+  });
+}
+const less = (lines: InvoiceLine[], items: Rec[]) => [...lines, ...creditedLines(lines, items)];
 /** What invoices already asked for on this decision's work, including any decision it replaced */
 export const billedOn = (d: Decision, items: Rec[]) => {
   const ids = lineage(d, items);
@@ -464,10 +497,11 @@ export function depositLines(d: Decision, percent?: number, items: Rec[] = []): 
     ? { text: `${percent}% deposit on ${named(d)}`.slice(0, 200), qty: 1, unitCents: Math.round((price.totalCents * percent) / 100), ref: d.id }
     : { text: `Deposit on ${named(d)}: ${percent}% of the estimate's low end (${dollars(price.lowCents)})`.slice(0, 200), qty: 1, unitCents: Math.round((price.lowCents * percent) / 100), ref: d.id };
   const billed = items.length ? billedOn(d, items) : 0;
-  if (billed <= 0) return [ask];
+  if (billed <= 0) return less([ask], items);
   if (ask.unitCents - billed <= 0) return [];
   const numbers = earlier(d, items).flatMap((f) => (f.number ? [f.number] : []));
-  return [ask, { text: `Less ${numbers.length ? listed(numbers) : "what was invoiced"} for the option this one replaces`.slice(0, 200), qty: 1, unitCents: -billed, ref: d.id }];
+  const lines = [ask, { text: `Less ${numbers.length ? listed(numbers) : "what was invoiced"} for the option this one replaces`.slice(0, 200), qty: 1, unitCents: -billed, ref: d.id }];
+  return less(lines, items);
 }
 
 /**
@@ -482,7 +516,7 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
   const billed = billedOn(d, items);
   if (price.kind === "fixed") {
     const left = price.totalCents - billed;
-    return left > 0 ? [{ text: `Balance on ${named(d)}`.slice(0, 200), qty: 1, unitCents: left, ref: d.id }] : [];
+    return left > 0 ? less([{ text: `Balance on ${named(d)}`.slice(0, 200), qty: 1, unitCents: left, ref: d.id }], items) : [];
   }
   const at = hoursStanding(terms, items)!;
   if (at.earnedCents - billed <= 0) return [];
@@ -491,19 +525,18 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
   if (at.free > 0) lines.push({ text: `${hoursText(at.free)} of defect fixes, warranty, or goodwill work, at no charge`, qty: at.free, unitCents: 0, ref: d.id });
   const numbers = earlier(d, items).flatMap((f) => (f.number ? [f.number] : []));
   if (billed > 0) lines.push({ text: (numbers.length ? `Less ${listed(numbers)}, invoiced earlier for this work` : "Less what was invoiced earlier for this work").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
-  return lines;
+  return less(lines, items);
 }
 
 /**
- * The issued invoice that leaves too little to bill for what this one asks on the project's decision, if there is one:
- * two drafts made for the same hours, or the same balance, once either is issued. `drafted` is when this one was made
- * (invoices it already counted are no reason). Lines that aren't for the decision don't count, and a credit gives back
- * what it took off
+ * Does this draft ask for more on the project's decision than is left to bill (hours deleted, a smaller option, or
+ * another invoice for the same work)? `by` is an invoice for it issued after the draft was made, if there is one.
+ * What was credited is never billed again, and lines that aren't for the decision don't count
  */
-export function billedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[], drafted: string): Rec | undefined {
+export function overBilled(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[], drafted: string): { by?: Rec } | undefined {
   const at = asksFor(f, items);
   if (!at || at.asks <= at.left) return undefined;
-  return at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1);
+  return { by: at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1) };
 }
 
 /**
@@ -529,10 +562,9 @@ function asksFor(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]) {
   const asks = f.lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
   const others = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid"));
   const on = others.filter((i) => ["deposit", "final", "progress"].includes(String(i.fields.type)) && InvoiceFields.parse(i.fields).lines.some((l) => ids.has(l.ref ?? "")));
-  const credited = others.filter((i) => i.fields.type === "credit" && on.some((x) => x.id === i.fields.appliesTo)).reduce((n, i) => n - invoiceTotal(InvoiceFields.parse(i.fields)), 0);
   // A deposit is asked before the hours are worked, so until the final it counts against the estimate's high end
   const all = price.kind === "fixed" ? price.totalCents : f.type === "deposit" && !on.some((i) => i.fields.type === "final") ? price.highCents : hoursStanding(terms, items)!.earnedCents;
-  return asks > 0 ? { asks, ids, on, left: all - billedOn(d, items) + credited } : undefined;
+  return asks > 0 ? { asks, ids, on, left: all - billedOn(d, items) } : undefined;
 }
 
 /**
@@ -574,7 +606,10 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
   const sums = (i: Rec) => InvoiceFields.parse(i.fields).lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
   const before = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && sums(i) > 0);
   const billed = before.reduce((n, i) => n + sums(i), 0);
-  const credited = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "credit" && before.some((b) => b.id === i.fields.appliesTo)).reduce((n, i) => n - invoiceTotal(InvoiceFields.parse(i.fields)), 0);
+  // Credits already given back, and those a voided invoice passed on to these as a line
+  const passed = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
+  const credited = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "credit" && !i.fields.goodwill && before.some((b) => b.id === i.fields.appliesTo)).reduce((n, i) => n - invoiceTotal(InvoiceFields.parse(i.fields)), 0)
+    - before.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => passed.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
   const due = billed - earned - credited;
   if (due <= 0) return undefined;
   // A credit reduces one invoice and can't take it below nothing: it names the invoice with the most
@@ -596,10 +631,11 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
 /** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice */
 export function reimbursementLines(items: (Rec & { title: string })[]): InvoiceLine[] {
   const billed = new Set(items.filter((i) => i.kind === "invoice" && i.status !== "void").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
-  return items
+  const lines = items
     .filter((i) => i.kind === "purchase" && i.fields.buyer === "neon1" && (i.status === "bought" || i.status === "done") && !billed.has(i.id))
     .flatMap((i) => {
       const cents = parseMoney(String(i.fields.actual ?? ""));
       return cents ? [{ text: `${i.title} (at cost, receipt in Files)`.slice(0, 200), qty: 1, unitCents: cents, ref: i.id }] : [];
     });
+  return less(lines, items);
 }
