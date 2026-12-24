@@ -319,7 +319,7 @@
    "howto": [
     "Chat is shared with everyone in your organization. Turn on private to keep a message between you and neon1.",
     "Write about a project in that project, so it stays together.",
-    "Under Neo's question box, a line shows what the last answer cost and the AI credit left. Add credit appears there when it runs low and opens **AI credit** on your profile."
+    "Under Neo's question box, a line shows about what a question costs, then what the last answer cost, and the AI credit left. Add credit appears there when it runs low and opens **AI credit** on your profile."
    ],
    "tour": []
   },
