@@ -160,6 +160,19 @@ describe("two invoices issued in one project at the same moment", () => {
     expect(await numbers()).toHaveLength(3);
   });
 
+  it("never ask for more than a fixed price, across a deposit and a final, and bill again what was credited", async () => {
+    const suggested = async (type: string) => { const r = await call(OP, "POST", `${path}/invoices`, { type }); expect(r.status).toBe(201); return r.json as Item; };
+    const early = await suggested("progress"), last = await suggested("final");
+    expect((await issue(last)).status).toBe(200);
+    expect(await issue(early)).toMatchObject({ status: 409, json: { error: "already_billed" } });
+    // Credited in full, the same work can be billed again
+    const total = balanceOf(await now(last.id), []);
+    const credit = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: last.id, lines: [{ text: "Billed too soon", unitCents: total }] });
+    expect(credit.status).toBe(201);
+    expect((await issue(credit.json)).status).toBe(200);
+    expect((await issue(early)).status).toBe(200);
+  });
+
   it("issue one draft once when it's sent twice", async () => {
     const one = await draftInvoice(10_000);
     meanwhile(holds(one, "issued"), async () => expect((await issue(one)).status).toBe(200));
@@ -233,9 +246,9 @@ async function earlier() {
   const it = await now();
   await repo.table.write([repo.itemOp({ ...it, fields: { ...it.fields, autopay: { ...(it.fields.autopay as object), since: new Date(Date.now() - 11 * 60_000).toISOString() } }, version: it.version + 1 }, { version: it.version })]);
 }
-/** Stripe's event for a charge that went through, or for a hold it refused with `code` */
-async function intent(id: string, amount: number, code?: string) {
-  const { body, header } = await payments.sign({ id: `evt_${id}`, type: code ? "payment_intent.payment_failed" : "payment_intent.succeeded", data: { object: { object: "payment_intent", id, status: code ? "requires_payment_method" : "succeeded", amount, payment_method_types: ["card"], ...(code ? { last_payment_error: { code } } : {}), metadata: { autopay: "1", ...(code ? { hold: "1" } : {}), tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } });
+/** Stripe's event for a charge that went through, or for a hold (or a charge) it refused with `code` */
+async function intent(id: string, amount: number, code?: string, hold = true) {
+  const { body, header } = await payments.sign({ id: `evt_${id}`, type: code ? "payment_intent.payment_failed" : "payment_intent.succeeded", data: { object: { object: "payment_intent", id, status: code ? "requires_payment_method" : "succeeded", amount, payment_method_types: ["card"], ...(code ? { last_payment_error: { code } } : {}), metadata: { autopay: "1", ...(code && hold ? { hold: "1" } : {}), tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } });
   return (await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": header }, body })).status;
 }
 /** A payment made on Stripe's page, which nothing here can hold back; a bank transfer that hasn't arrived yet otherwise */
@@ -341,6 +354,43 @@ describe("while a saved card is being charged", () => {
     expect((await check(25_000, "Check 2")).status).toBe(201);
     expect(await again()).toBe("charged");
     expect(await paidIn()).toBe(225_000);
+  });
+
+  it("finds a charge whose answer and event were both lost, instead of charging again", async () => {
+    const real = payments.charge.bind(payments);
+    payments.charge = async (r) => { await real(r); throw new Error("no answer"); };
+    expect(await charge()).toBe("error");
+    await earlier();
+    // The balance changes meanwhile, so the same request can't simply be repeated
+    expect((await check(100_000)).status).toBe(201);
+    expect(await again()).toBe("charged");
+    expect(await again()).toBe("skipped");
+    expect(payments.charges).toHaveLength(1);
+    expect(await paidIn()).toBe(325_000);
+  });
+
+  it("finds a hold's capture whose answer was lost, for what it took", async () => {
+    const it0 = await now();
+    await repo.table.write([repo.itemOp({ ...it0, fields: { ...it0.fields, hold: { intent: "pi_hold", amountCents: 300_000, method: "Visa •••• 4242", pm: "pm_x", at: new Date().toISOString(), until: "2026-12-05", status: "held" } }, version: it0.version + 1 }, { version: it0.version })]);
+    payments.holds.set("pi_hold", 300_000);
+    const real = payments.capture.bind(payments);
+    payments.capture = async (i, n) => { await real(i, n); throw new Error("no answer"); };
+    expect(await charge()).toBe("error");
+    await earlier();
+    const d = await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/dispute`, { version: (await now()).version, cents: 5_000, reason: "Not what we agreed" });
+    expect(d.status).toBe(200);
+    expect(await again()).toBe("charged");
+    expect(payments.charges).toHaveLength(0);
+    expect(await paidIn()).toBe(225_000);
+  });
+
+  it("stays off when the client chose to pay another way and the lost charge turns out refused", async () => {
+    payments.charge = async () => { throw new Error("no answer"); };
+    expect(await charge()).toBe("error");
+    await earlier();
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/autopay/off`, {})).status).toBe(200);
+    expect(await intent("pi_late", 225_000, "insufficient_funds", false)).toBe(200);
+    expect((await now()).fields.autopay).toMatchObject({ status: "off" });
   });
 
   it("isn't opened by the late refusal of a card hold", async () => {

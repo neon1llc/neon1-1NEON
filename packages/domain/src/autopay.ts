@@ -79,6 +79,8 @@ export const Autopay = z.object({
   run: z.number().int().min(0).optional(),
   // When Stripe was asked, for a try that is "charging"
   since: isoDate.optional(),
+  // What Stripe was last asked for, until its result is known: looked up before anything is asked again
+  asked: z.object({ key: z.string().max(120), customer: z.string().max(80) }).optional(),
   last: z.object({ at: isoDate, intent: z.string().max(80).optional(), reason: z.string().max(300).optional() }).optional(),
   off: z.object({ by: id, name: z.string().max(80), at: isoDate, why: z.enum(["another_way", "removed", "disputed"]) }).optional(),
 });

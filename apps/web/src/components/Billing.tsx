@@ -583,6 +583,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
                 {f.autopay?.status === "scheduled" && inv.status === "issued" && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
                 {charging && <span>being charged to {f.autopay!.method} now</span>}
+                {f.autopay?.status === "charging" && !charging && inv.status === "issued" && <span>the charge to {f.autopay.method} isn't confirmed; it's checked, and tried again if it didn't go through</span>}
                 {f.autopay?.status === "off" && f.autopay.off?.why === "another_way" && inv.status === "issued" && <span className="muted">paying another way</span>}
                 {f.voided && <span className="muted">voided: {f.voided.reason}</span>}
               </div>

@@ -495,17 +495,25 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
 }
 
 /**
- * Does an invoice for the work ask for more than is left to bill on the project's decision? Two drafts made for the
- * same hours, or the same balance, do once one of them is issued. Lines that aren't for the decision don't count
+ * The issued invoice that leaves too little to bill for what this one asks on the project's decision, if there is one:
+ * two drafts made for the same hours, or the same balance, once either is issued. `drafted` is when this one was made
+ * (invoices it already counted are no reason). Lines that aren't for the decision don't count, and a credit gives back
+ * what it took off
  */
-export function overbills(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]): boolean {
+export function billedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[], drafted: string): Rec | undefined {
   const d = currentDecision(items).decision as Decision | undefined;
   const terms = (d?.fields.terms ?? {}) as Terms;
   const price = d && priceOf(terms);
-  if (!d || !price || (f.type !== "final" && f.type !== "progress")) return false;
+  if (!d || !price || !["deposit", "final", "progress"].includes(f.type)) return undefined;
   const ids = lineage(d, items);
   const asks = f.lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
-  return asks > 0 && asks > (price.kind === "fixed" ? price.totalCents : hoursStanding(terms, items)!.earnedCents) - billedOn(d, items);
+  const others = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid"));
+  const on = others.filter((i) => ["deposit", "final", "progress"].includes(String(i.fields.type)) && InvoiceFields.parse(i.fields).lines.some((l) => ids.has(l.ref ?? "")));
+  const credited = others.filter((i) => i.fields.type === "credit" && on.some((x) => x.id === i.fields.appliesTo)).reduce((n, i) => n - invoiceTotal(InvoiceFields.parse(i.fields)), 0);
+  // A deposit is asked before the hours are worked, so it counts against the estimate's high end
+  const all = price.kind === "fixed" ? price.totalCents : f.type === "deposit" ? price.highCents : hoursStanding(terms, items)!.earnedCents;
+  if (asks <= 0 || asks <= all - billedOn(d, items) + credited) return undefined;
+  return on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1);
 }
 
 /**
