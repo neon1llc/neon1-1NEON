@@ -27,6 +27,7 @@
 
 ### Fixed
 - One message that can't be prepared no longer stops the others: it's tried again on its own. Messages behind a long queue are reached.
+- The stage chip on a project names the day the stage began in your time zone, not the UTC date.
 - An assessment request whose email went is never sent again because saving that failed, one cut off part-way is sent by a later pass, and one withdrawn while it was going shows as sent.
 - A request for a call says it's still being sent until its email has gone, and can be asked again if it was cut off.
 - The warning that hours are near an estimate's high end is tried again when saving or sending it fails.
