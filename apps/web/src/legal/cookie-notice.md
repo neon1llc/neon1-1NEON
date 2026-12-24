@@ -1,6 +1,6 @@
 # Cookies and browser storage
 
-*Last updated December 22, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
+*Last updated December 23, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
 This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech counts visits to its public pages unless you turn it off.
 
@@ -89,6 +89,16 @@ bright uses only the cookies it needs to sign you in:
 | `__Secure-bright_rm` | Remembers your "remember me" choice during sign-in | 5 minutes |
 | `__Secure-bright_cs` | Keeps a child signed in on a device their parent set up | Up to 30 days, or until the parent signs the device out |
 
-These cookies are strictly necessary and can only be read by bright's own server. bright also saves two things on your device (local storage): `bright.reading`, your text size, motion, and contrast for reading, until you clear it, and `bright.invite`, an invitation you open before signing in, for up to an hour.
+These cookies are strictly necessary and can only be read by bright's own server. bright also saves these in your browser:
+
+| Item | What it's for | How long it lasts |
+|---|---|---|
+| `bright.reading` (local storage) | Your text size, motion, and contrast for reading | Until you clear it |
+| `bright.invite` (local storage) | An invitation you open before signing in | Up to an hour |
+| `bright.who` (local storage) | The initial shown at the top of the page, so the bar doesn't shift while your account loads | Until you sign out |
+| `bright.menu` and `bright.hold` (local storage) | The menu's rows and the height of page sections, so the page doesn't shift while it loads | Until you clear them |
+| `bright.roster.view` (local storage) | How a tutor's list of learners is shown | Until you clear it |
+| `bright.practice`, `bright.quiz`, `bright.explore`, and `bright.levels` (session storage) | Your place in a practice set, quiz, or lesson, and the skill levels you last saw | Until the tab closes, you sign out, or someone else signs in |
+| `bright.person` (session storage) | Your account's ID, so the next person to sign in here doesn't get your unfinished work | Until the tab closes or you sign out |
 
 Any other optional cookie or storage will be listed here and will ask for your consent first.
