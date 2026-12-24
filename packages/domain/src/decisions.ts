@@ -3,7 +3,7 @@
 
 import { agreementCovers, AGREEMENT_EDITION } from "./agreement.ts";
 import { revisions, priceCheckDue } from "./proposal.ts";
-import { ChangeFields, PurchaseFields, currentDecision, type Item, type Project, type Tenant } from "./model.ts";
+import { ChangeFields, changesTheDeal, PurchaseFields, currentDecision, type Item, type Project, type Tenant } from "./model.ts";
 import { isQuickFix } from "./defaults.ts";
 
 /** One decision only the client can make. `since` is when it became ready to decide */
@@ -117,7 +117,7 @@ export function changesOutsidePrice(items: Item[]): Item[] {
   return items.filter((i) => {
     if (i.kind !== "change" || ["declined", "cancelled"].includes(i.status)) return false;
     const f = ChangeFields.safeParse(i.fields);
-    return f.success && Boolean(f.data.agreed) && Boolean(f.data.cost || f.data.time) && f.data.agreed!.at > agreed;
+    return f.success && Boolean(f.data.agreed) && changesTheDeal(f.data) && f.data.agreed!.at > agreed;
   });
 }
 
@@ -129,7 +129,7 @@ export function changesToPrice(items: Item[]): Item[] {
   return items.filter((i) => {
     if (i.kind !== "change" || ["done", "declined", "cancelled"].includes(i.status)) return false;
     const f = ChangeFields.safeParse(i.fields);
-    return f.success && !f.data.time && !f.data.cost && !f.data.agreed;
+    return f.success && !changesTheDeal(f.data) && !f.data.agreed;
   }).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
@@ -141,7 +141,7 @@ export function initialsWaiting(items: Item[]): Item[] {
   return items.filter((i) => {
     if (i.kind === "change") {
       const f = ChangeFields.safeParse(i.fields);
-      return f.success && Boolean(f.data.time || f.data.cost) && !f.data.agreed && !["done", "declined", "cancelled"].includes(i.status);
+      return f.success && changesTheDeal(f.data) && !f.data.agreed && !["done", "declined", "cancelled"].includes(i.status);
     }
     if (i.kind === "purchase" && i.status === "open") {
       const f = PurchaseFields.safeParse(i.fields);

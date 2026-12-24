@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
+import { dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -32,6 +32,16 @@ export function replayKey(s: string): string {
   }
   return a.toString(36).padStart(7, "0") + b.toString(36).padStart(7, "0");
 }
+
+
+// What a change does to the deal, for its activity lines: ", time: 1 week, cost: about 6 hours"
+const effect = (f: Pick<ChangeFields, "time" | "cost" | "amount">) => `${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : f.amount ? `, cost: ${dollars(f.amount * 100)}` : ""}`;
+
+// The same two rules wherever a status is set: neon1 buys only with the client's initials on record (paid back at cost,
+// with the receipt), and a change to the time or cost is done only once the decision maker agreed
+const BUY_FIRST = "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.";
+const AGREE_FIRST = "This change affects the agreed time or cost, so it waits for the decision maker's initials.";
+const bought = (status: string) => status === "bought" || status === "done";
 
 
 // Item routes: work, decisions, approvals, agreements and edits inside a project
@@ -103,6 +113,9 @@ export function itemRoutes(app: App, k: Kit) {
     const fields = validateFields(input.kind, input.fields);
     // Whoever gives a change or purchase its dollar amount is recorded, so it can't rest on their own limit
     if ((input.kind === "change" || input.kind === "purchase") && fields.amount !== undefined) fields.amountBy = actorId(c);
+    // Nothing starts out finished that the client has to agree to first
+    if (input.kind === "purchase" && bought(input.status ?? "open") && PurchaseFields.parse(fields).buyer === "neon1") fail(409, "needs_agreement", BUY_FIRST);
+    if (input.kind === "change" && input.status === "done" && changeNeedsApproval(fields)) fail(409, "needs_agreement", AGREE_FIRST);
     // Priority, dates, labels, a parent, a deliverable, a part, and hours (neon1's alone) must hold together
     await checkPlan(k, c, p, input.kind, input, input);
     // A create with a requestId has an item id derived from it (person, project, request), so a repeat
@@ -146,7 +159,7 @@ export function itemRoutes(app: App, k: Kit) {
     const healthOp = health ? [repo.projectOp({ ...p, health, ...assessed(health, actorId(c), ts), version: p.version + 1, updatedAt: ts, updatedBy: actorId(c) }, { version: p.version })] : [];
     try {
       await repo.table.write([repo.itemOp(item, { create: true }), ...healthOp, ...quota, repo.auditOp(item.kind === "change" && changeNeedsApproval(item.fields)
-        ? { tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${item.title}" waits on the decision maker's initials${item.fields.time ? `, time: ${String(item.fields.time)}` : ""}${item.fields.cost ? `, cost: ${String(item.fields.cost)}` : ""}` }
+        ? { tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${item.title}" waits on the decision maker's initials${effect(ChangeFields.parse(item.fields))}` }
         : { tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.created`, target: item.id, summary: `${p.key}: added ${label(item.kind)} "${item.title}"` }), ...assignedOp(p.tenantId, p.key, item, undefined, actorId(c))]);
     } catch (e) {
       // Two copies of the same request racing: the one that lost answers with the winner's item
@@ -214,8 +227,11 @@ export function itemRoutes(app: App, k: Kit) {
       const was = PurchaseFields.parse(item.fields), will = PurchaseFields.parse(next.fields);
       if (was.buyer !== will.buyer || was.amount !== will.amount || was.estimate !== will.estimate) delete next.fields.agreed;
       if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
-      // neon1 buys only with the client's initials on record (paid back at cost, with the receipt)
-      if (will.buyer === "neon1" && !next.fields.agreed && (next.status === "bought" || next.status === "done") && item.status !== next.status) fail(409, "needs_agreement", "neon1 buys this only after the client agrees, with their initials, to pay it back at cost.");
+      if (will.buyer === "neon1" && !next.fields.agreed && bought(next.status)) {
+        if (item.status !== next.status) fail(409, "needs_agreement", BUY_FIRST);
+        // Already bought on the client's initials: they stay with the numbers they were given for
+        if (item.fields.agreed) fail(409, "needs_agreement", "The client agreed to this purchase as it is, and it's bought. Set it back to To buy to change who buys it or its price, and they'll agree again.");
+      }
     }
     // A change's approval covers the time and cost it was given for; new numbers need a new approval,
     // and a change that touches either is done only once the decision maker has agreed
@@ -223,7 +239,10 @@ export function itemRoutes(app: App, k: Kit) {
       const was = ChangeFields.parse(item.fields), will = ChangeFields.parse(next.fields);
       if (was.time !== will.time || was.cost !== will.cost || was.amount !== will.amount) delete next.fields.agreed;
       if (was.amount !== will.amount) stampAmount(next, will.amount, actorId(c));
-      if (changeNeedsApproval(next.fields) && next.status === "done" && item.status !== "done") fail(409, "needs_agreement", "This change affects the agreed time or cost, so it waits for the decision maker's initials.");
+      if (changeNeedsApproval(next.fields) && next.status === "done") {
+        if (item.status !== "done") fail(409, "needs_agreement", AGREE_FIRST);
+        if (was.time !== will.time || was.cost !== will.cost || was.amount !== will.amount) fail(409, "needs_agreement", "This change is done as it was approved. Reopen it to change its time or cost, and the decision maker will approve the new numbers.");
+      }
     }
     // Completion is its own event: an edit to wording, assignee, or fields never moves it
     next.completedAt = completionAfter(item, next.status, next.updatedAt);
@@ -235,7 +254,7 @@ export function itemRoutes(app: App, k: Kit) {
     // A change that now carries a time or cost to approve tells the decision maker at once, not at the first reminder,
     // and its entry keeps what the save changed, from what to what
     const asked = item.kind === "change" && changeNeedsApproval(next.fields) && (!changeNeedsApproval(item.fields) || ["time", "cost", "amount"].some((k) => item.fields[k] !== next.fields[k]));
-    const ask = asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${next.title}" waits on the decision maker's initials${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}`, ...(record ? { details: record.details } : {}) })]; })() : [];
+    const ask = asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${next.title}" waits on the decision maker's initials${effect(f)}`, ...(record ? { details: record.details } : {}) })]; })() : [];
     await repo.table.write([repo.itemOp(next, { version }), ...(record && !asked ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : []), ...ask, ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
     await repo.clearEditing(p.tenantId, p.id, item.id, actorId(c));
     return c.json(next);
@@ -526,9 +545,9 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.version !== it.version) fail(409, "conflict", "This change was edited since you read it. Review it again.", it);
     const f = ChangeFields.parse(it.fields);
     if (["done", "declined", "cancelled"].includes(it.status)) fail(409, "invalid_status", "This change is closed, so there's nothing to approve.");
-    if (!f.time && !f.cost) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
+    if (!changesTheDeal(f)) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
     const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
+    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${effect(f)}${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
     return c.json(next);
   });
 

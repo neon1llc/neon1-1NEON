@@ -6,7 +6,7 @@
 // then a named approval); Accelo's retainer usage (hours used against hours included, per period).
 
 
-import { CareFields, ChangeFields, canApprove, isOwnOrg, type Item, type Project } from "@1neon/domain";
+import { CareFields, ChangeFields, canApprove, changesTheDeal, dollars, isOwnOrg, type Item, type Project } from "@1neon/domain";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -77,11 +77,12 @@ export function ChangeApproval({ item, path, project }: { item: Item; path: stri
   const f = ChangeFields.safeParse(item.fields);
   if (!f.success) return null;
   // Asked for and not priced yet: say whose turn it is
-  if (!f.data.time && !f.data.cost) {
+  if (!changesTheDeal(f.data)) {
     if (f.data.agreed || ["done", "declined", "cancelled"].includes(item.status)) return null;
     return <div className="purchase-meta">{me.operator ? <span className="tag warn">Add the effect on time or cost</span> : <span className="small muted">neon1 adds the effect on time and cost for you to approve.</span>}</div>;
   }
-  const { time, cost, agreed } = f.data;
+  const { time, agreed } = f.data;
+  const cost = f.data.cost || (f.data.amount ? dollars(f.data.amount * 100) : "");
   const decider = canApprove({ userId: me.user.id, operator: me.operator, strongSession: false }, access, project.people, isOwnOrg(org.slug), f.data.amount).ok;
   const approve = async () => {
     try {

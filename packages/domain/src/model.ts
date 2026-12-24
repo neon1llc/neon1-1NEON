@@ -709,7 +709,8 @@ export const OptionFields = z.object({
 // The material terms of an option exactly as approved, copied into the decision at approval time
 export const DecisionTerms = z.object({
   title: z.string().max(160),
-  body: z.string().max(8000).default(""),
+  // As long as an option's own text can be, or a long one couldn't be approved
+  body: z.string().max(20_000).default(""),
   cost: z.string().max(80).default(""),
   timeline: z.string().max(80).default(""),
   hours: z.string().max(80).optional(),
@@ -844,10 +845,13 @@ export function approvalAmount(item: { kind: string; fields: Record<string, unkn
   return undefined;
 }
 
+/** Whether a change states an effect on the agreed time or cost, in words or as a dollar amount alone */
+export const changesTheDeal = (f: Pick<ChangeFields, "time" | "cost" | "amount">) => Boolean(f.time || f.cost || f.amount);
+
 /** Whether a change touches the agreed time or cost, and so waits on the decision maker */
 export const changeNeedsApproval = (fields: Record<string, unknown>) => {
   const f = ChangeFields.parse(fields);
-  return Boolean(f.time || f.cost) && !f.agreed;
+  return changesTheDeal(f) && !f.agreed;
 };
 
 

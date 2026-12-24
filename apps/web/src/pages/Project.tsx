@@ -243,7 +243,7 @@ const answers = new Map<string, string>();
 function askWords(i: Item): ReactNode {
   if (i.kind !== "change") return <>Agree to the purchase: <b>{i.title}</b></>;
   const f = ChangeFields.parse(i.fields);
-  const what = [f.time, f.cost].filter(Boolean).join(", ");
+  const what = [f.time, f.cost || (f.amount ? wholeDollars(f.amount * 100) : "")].filter(Boolean).join(", ");
   return <>Approve the change: <b>{i.title}</b>{what ? ` (${what})` : ""}</>;
 }
 

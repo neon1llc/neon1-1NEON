@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import { changeRecord, dayWords, itemChanges, projectChanges, stageChanges } from "./changes.ts";
-import { occurrences, type Item, type Project } from "./model.ts";
+import { DecisionTerms, changeNeedsApproval, occurrences, type Item, type Project } from "./model.ts";
 import { businessDaysBetween, changesOutsidePrice, changesToPrice, daysSinceUpdate, federalHolidays, initialsWaiting, projectDecisions } from "./decisions.ts";
 
 
@@ -148,5 +148,22 @@ describe("opaque ids", () => {
     const base = { title: "r", status: "open", kind: "risk" } as never;
     const out = itemChanges(base, { ...(base as object), fields: { became: "i01madcgsbc6szqndxxanm8" } } as never, (() => "") as never);
     expect(out.join(" ")).toContain("became none → a linked item");
+  });
+});
+
+
+describe("a long option's terms", () => {
+  it("fit the decision whole, however long an option may be", () => {
+    expect(DecisionTerms.parse({ title: "Full rebuild", body: "a".repeat(20_000) }).body).toHaveLength(20_000);
+  });
+});
+
+
+describe("a change that states only a dollar amount", () => {
+  it("waits on initials, and counts as priced", () => {
+    const only = { kind: "change", status: "open", createdAt: "2026-12-01T00:00:00Z", fields: { amount: 400 } } as unknown as Item;
+    expect(changeNeedsApproval(only.fields)).toBe(true);
+    expect(initialsWaiting([only])).toHaveLength(1);
+    expect(changesToPrice([only])).toHaveLength(0);
   });
 });

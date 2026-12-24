@@ -2,7 +2,7 @@
 // project already holds: what was agreed, delivered, accepted, measured, and left open.
 
 
-import { CareFields, ChangeFields, isFinished, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
+import { CareFields, ChangeFields, dollars, isFinished, type DocumentRecord, type Item, type Project, type Stage } from "@1neon/domain";
 import type { MemberRow } from "./types.ts";
 import { isWork, statusReport, type ReportBudget, type ReportMeasure } from "./statusReport.ts";
 
@@ -50,7 +50,7 @@ export function closeout(project: Project, items: Item[], docs: DocumentRecord[]
     changes: of("change").flatMap((i) => {
       const f = ChangeFields.parse(i.fields);
       if (!f.agreed) return [];
-      return [{ title: i.title, at: f.agreed.at, by: f.agreed.name, note: [f.time && `Time: ${f.time}`, f.cost && `Cost: ${f.cost}`].filter(Boolean).join(". ") || undefined }];
+      return [{ title: i.title, at: f.agreed.at, by: f.agreed.name, note: [f.time && `Time: ${f.time}`, f.cost ? `Cost: ${f.cost}` : f.amount && `Cost: ${dollars(f.amount * 100)}`].filter(Boolean).join(". ") || undefined }];
     }),
     accepted: taken.map((i) => ({ title: i.title, at: accepted(i)!.at, by: accepted(i)!.name, note: once ? undefined : accepted(i)!.note || undefined })),
     acceptedNote: once,
