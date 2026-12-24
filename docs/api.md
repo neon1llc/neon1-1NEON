@@ -75,6 +75,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/agreement` | Signed-in tenant member (route permission applies) | - | agreement.opened, agreement.signed, agreement.choices |
 | PUT | `/t/:tid/agreement/choices` | Signed-in tenant member (route permission applies) | none detected | agreement.choices, invoice.drafted |
 | POST | `/t/:tid/agreement/sign` | Signed-in tenant member (route permission applies) | none detected | agreement.signed, agreement.choices |
+| GET | `/t/:tid/billing/details` | Signed-in tenant member (route permission applies) | - | billing.details, billing.method_removed |
+| PUT | `/t/:tid/billing/details` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.details, billing.method_removed |
 | DELETE | `/t/:tid/billing/method` | Signed-in tenant member (route permission applies) | none detected | billing.method_removed, invoice.autopay_off |
 | GET | `/t/:tid/billing/method` | Signed-in tenant member (route permission applies) | - | billing.method_removed |
 | POST | `/t/:tid/billing/method/confirm` | Signed-in tenant member (route permission applies) | saved | billing.method_removed, invoice.autopay_off |
@@ -136,8 +138,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute/resolve` | Signed-in tenant member (route permission applies) | none detected | invoice.dispute_resolved |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/issue` | Signed-in tenant member (route permission applies) | none detected | invoice.voided |
-| POST | `/t/:tid/projects/:pid/invoices/:iid/pay` | Signed-in tenant member (route permission applies) | hash, consent, back | none detected |
-| POST | `/t/:tid/projects/:pid/invoices/:iid/payments` | Signed-in tenant member (route permission applies) | hash, consent, back | none detected |
+| POST | `/t/:tid/projects/:pid/invoices/:iid/pay` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.details |
+| POST | `/t/:tid/projects/:pid/invoices/:iid/payments` | Signed-in tenant member (route permission applies) | none detected | billing.details |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/void` | Signed-in tenant member (route permission applies) | none detected | invoice.voided |
 | POST | `/t/:tid/projects/:pid/items` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | DELETE | `/t/:tid/projects/:pid/items/:iid` | Signed-in tenant member (route permission applies) | none detected | none detected |

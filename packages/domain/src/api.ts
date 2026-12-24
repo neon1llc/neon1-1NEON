@@ -333,6 +333,13 @@ export const UpdateInvoiceInput = z.object({
 });
 
 // Issue a draft, or void an issued invoice with a reason
+// What a client's payables team needs on an invoice. The tax ID is theirs and neon1's alone to see
+export const BillingDetailsInput = z.object({
+  poNumber: z.string().trim().max(60).default(""),
+  payablesEmail: z.union([z.literal(""), z.string().trim().max(254).email()]).default(""),
+  taxId: z.string().trim().max(40).default(""),
+});
+export type BillingDetails = z.infer<typeof BillingDetailsInput>;
 export const IssueInvoiceInput = z.object({ version: z.number().int() });
 export const VoidInvoiceInput = z.object({ version: z.number().int(), reason: z.string().trim().min(3).max(500) });
 

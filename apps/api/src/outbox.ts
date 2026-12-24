@@ -12,13 +12,14 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
+import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
 import type { Mailer, Notifier, Pusher, Texter } from "./services.ts";
 import { alertNeon1 } from "./lib/alert.ts";
-import { testRun } from "./dev-guard.ts";
+import { TEST_INBOXES, testRun } from "./dev-guard.ts";
+import { payablesMail } from "./lib/payablesmail.ts";
 import { chatAlertMail, chatFlagMail, chatReplyMail } from "./lib/chatmail.ts";
 import { smsReady, smsSendAllowed, textNotice, shortCode, welcomeText, confirmedText, isOptOut } from "./sms.ts";
 import { keys, type Repo } from "./store/repo.ts";
@@ -73,7 +74,7 @@ export function outboxOp(id: string, payload: OutboxPayload, holdMs = 0): WriteO
 
 
 // Project, item, and invoice views stay in history even when an operator's view uses the audit tier.
-const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened"]);
+const silentViews = new Set(["project.viewed", "item.viewed", "invoice.opened", "billing.details"]);
 
 
 /** How long a lane move waits before it is sent. A project often moves again within moments (neon1 setting it up, a
@@ -429,6 +430,20 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
         },
         optedOut: () => markOptedOut(repo, u),
       });
+    }
+  }
+  // The payables team gets its copy of a bill and of its voiding, whether or not it has an account. Outside
+  // production it goes only to a test inbox's alias, so no real outside address hears from a test stack
+  if (key && invoiceUrl && tenant && (e.action === "invoice.issued" || e.action === "invoice.voided")) {
+    const to = (await io(repo.getBillDetails(e.tenantId))).payablesEmail.toLowerCase();
+    const reachable = cfg.env === "prod" || (to.includes("+") && TEST_INBOXES.includes(to.replace(/\+[^@]*@/, "@")));
+    if (to && reachable && !members.some((m) => m.email.toLowerCase() === to)) {
+      const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.key === key);
+      const invoice = project ? await io(repo.getItem(e.tenantId, project.id, e.target)) : undefined;
+      if (invoice?.kind === "invoice") {
+        const mail = payablesMail(InvoiceFields.parse(invoice.fields), { org: tenant.name, voided: e.action === "invoice.voided", url: invoiceUrl });
+        targets.push({ key: "payables", channel: "email", send: (signal) => d.mailer.send(to, mail.subject, mail.text, mail.html, undefined, signal, undefined, "portal") });
+      }
     }
   }
   return targets;

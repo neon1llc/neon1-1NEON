@@ -10,6 +10,7 @@ import { lineAmount, usePay } from "../components/Billing.tsx";
 import { InvoiceComments } from "../components/InvoiceComments.tsx";
 import { InvoiceDispute } from "../components/Dispute.tsx";
 import { gate } from "../components/Reads.tsx";
+import { useBillDetails } from "../components/BillDetails.tsx";
 import { longDate, Part, Sheet } from "../components/Sheet.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { DocTools } from "../components/DocTools.tsx";
@@ -31,6 +32,8 @@ const TYPE: Record<string, string> = { deposit: "Deposit", progress: "Progress",
 /** One invoice of one project, by its ID */
 export function InvoicePage() {
   const { org, summary } = useOrg();
+  // Only the organization's admins and neon1 get an answer, so only their copy shows it
+  const taxId = useBillDetails().data?.taxId;
   const { key, iid } = useParams();
   const projects = useProjects(org.id);
   const pid = projects.data?.find((p) => p.key === key)?.id;
@@ -130,7 +133,7 @@ export function InvoicePage() {
         <div className="sh-parties">
           <div>
             <p className="sh-label">Bill to</p>
-            <p>{f.billTo ? <>{f.billTo.name && <>{f.billTo.name}<br /></>}{f.billTo.org}{f.billTo.address && <><br />{f.billTo.address}</>}{f.billTo.email && <><br />{f.billTo.email}</>}</> : org.name}</p>
+            <p>{f.billTo ? <>{f.billTo.name && <>{f.billTo.name}<br /></>}{f.billTo.org}{f.billTo.address && <><br />{f.billTo.address}</>}{f.billTo.email && <><br />{f.billTo.email}</>}{f.billTo.po && <><br />PO number {f.billTo.po}</>}{taxId && <><br />Tax ID {taxId}</>}</> : org.name}</p>
           </div>
           <div>
             <p className="sh-label">From</p>

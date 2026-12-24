@@ -1,6 +1,7 @@
 // apps/web/src/pages/Settings.tsx - Settings: the organization's details and its workflow stages.
 
 
+import { BillDetailsCard } from "../components/BillDetails.tsx";
 import { plural } from "../lib/plural.ts";
 import { Pencil } from "lucide-react";
 import { INACTIVE_DAYS, UNCHOSEN, choiceLabel, isOwnOrg, isProspect, suspendText, suspensionOf, type Layer, type Stage, type Tenant } from "@1neon/domain";
@@ -59,6 +60,7 @@ export function Settings() {
         <div className="stack">
           {/* The card or bank account invoices are charged to (a client's, not neon1's own or a prospect's) */}
           {!prospect && <PayMethodCard />}
+          {!prospect && org.slug !== "neon1" && <BillDetailsCard />}
           {/* The organization's own copy of everything, any time, without asking neon1 */}
           <ExportData />
           {/* Same entry as the menu and the profile, where people look for it */}

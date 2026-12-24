@@ -3,7 +3,7 @@
 // hand.
 
 
-import type { AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
+import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 import { timeNow } from "../lib/time.ts";
@@ -14,6 +14,8 @@ import { timeNow } from "../lib/time.ts";
 export const keys = {
   tenant: (tid: string) => ({ PK: `T#${tid}`, SK: "META" }),
   // Global lookups: slug, email, and Cognito subject point at a tenant or user ID
+  // Its own row, not part of the organization's record, which every member reads
+  billDetails: (tid: string) => ({ PK: `T#${tid}`, SK: "BILLDETAILS" }),
   slug: (slug: string) => ({ PK: `SLUG#${slug}`, SK: "META" }),
   clientCounter: { PK: "COUNTER", SK: "CLIENTID" },
   // Proposal numbers run across all of neon1 (0039, 0040, ...), one per project
@@ -174,6 +176,15 @@ export class Repo {
   // --- Organizations -------------------------------------------------------
 
   // One organization by ID
+  async getBillDetails(tid: string): Promise<BillingDetails> {
+    const r = await this.table.get(keys.billDetails(tid).PK, "BILLDETAILS");
+    return { poNumber: String(r?.poNumber ?? ""), payablesEmail: String(r?.payablesEmail ?? ""), taxId: String(r?.taxId ?? "") };
+  }
+
+  billDetailsOp(tid: string, d: BillingDetails): WriteOp {
+    return { put: { ...keys.billDetails(tid), ...d }, guard: { always: true } };
+  }
+
   async getTenant(tid: string) {
     return entity<Tenant>(await this.table.get(keys.tenant(tid).PK, "META"));
   }

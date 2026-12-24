@@ -1,0 +1,28 @@
+// apps/api/src/lib/payablesmail.ts - The copy of an invoice, or of its voiding, sent to the address an
+// organization gave for its accounts-payable team. That team usually has no 1NEON account, so the mail
+// carries what it needs to enter the bill, and asks for no sign-in.
+
+
+import { invoiceTotal, longDay, money, type InvoiceFields } from "@1neon/domain";
+import { factMail, subjectOf } from "./factmail.ts";
+
+
+export function payablesMail(f: InvoiceFields, o: { org: string; voided: boolean; url: string }) {
+  const what = f.type === "credit" ? "Credit" : "Invoice";
+  const title = o.voided ? `${what} ${f.number} was voided` : `${what} ${f.number} for ${money(Math.abs(invoiceTotal(f)))}`;
+  return { subject: subjectOf(o.voided ? "Voided" : what, `${f.number} · ${o.org}`), ...factMail({
+    kicker: "invoice",
+    title,
+    sub: o.org,
+    preheader: o.voided ? "Nothing is due on it." : f.dueDate && f.type !== "credit" ? `Due ${longDay(f.dueDate)}` : title,
+    figure: o.voided || f.type === "credit" || !f.dueDate ? undefined : { kind: "date", value: longDay(f.dueDate), note: "due" },
+    facts: [
+      ...(f.billTo?.po ? [{ k: "PO number", v: f.billTo.po, mono: true }] : []),
+      { k: "Bill to", v: f.billTo?.org ?? o.org },
+      { k: "From", v: "neon1 LLC, 418 Broadway, Ste R, Albany, NY 12207" },
+      ...(o.voided ? [] : f.lines.slice(0, 20).map((l) => ({ k: "Line", v: l.text }))),
+    ],
+    action: { label: "Open it in 1NEON", url: o.url },
+    why: `${o.org} gave this address for its invoices. An admin of the organization can change it in 1NEON under Settings.`,
+  }) };
+}

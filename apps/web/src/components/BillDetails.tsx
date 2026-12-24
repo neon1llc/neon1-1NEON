@@ -1,0 +1,64 @@
+// apps/web/src/components/BillDetails.tsx - What the organization's payables team needs on its invoices: a PO
+// number, where invoices go, and its tax ID. Its admins and neon1 see and change them; nobody else is asked for them.
+
+
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Fragment, useState } from "react";
+import type { BillingDetails } from "@1neon/domain";
+import { api } from "../lib/api.ts";
+import { problem } from "../lib/hooks.ts";
+import { read } from "../lib/reads.ts";
+import { Loading, Problem } from "./Reads.tsx";
+import { useOrg, useSession } from "./Shell.tsx";
+import { useToast } from "./ui.tsx";
+
+
+/** The saved details, for the people allowed them; everyone else never asks */
+export function useBillDetails() {
+  const { org, access } = useOrg();
+  const me = useSession();
+  return useQuery({ queryKey: ["billDetails", org.id], enabled: access === "admin" || me.operator, queryFn: () => read<BillingDetails>(`/t/${org.id}/billing/details`, { poNumber: "string" }) });
+}
+
+const FIELDS = [
+  ["poNumber", "PO number", 60, "text"],
+  ["payablesEmail", "Invoices also go to", 254, "email"],
+  ["taxId", "Tax ID", 40, "text"],
+] as const;
+
+export function BillDetailsCard() {
+  const q = useBillDetails();
+  if (!q.isEnabled) return null;
+  return (
+    <div className="card stack-tight" id="billing-details">
+      <header className="card-top"><h2 className="card-h">Billing details</h2></header>
+      {q.isError ? <Problem error={q.error} reads={[q]} /> : !q.data ? <Loading /> : <Form saved={q.data} />}
+    </div>
+  );
+}
+
+function Form({ saved }: { saved: BillingDetails }) {
+  const { org } = useOrg();
+  const [value, setValue] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const qc = useQueryClient();
+  const changed = FIELDS.some(([k]) => value[k].trim() !== saved[k]);
+  return (
+    <form className="agree-party" onSubmit={(e) => {
+      e.preventDefault();
+      setBusy(true);
+      api<BillingDetails>(`/t/${org.id}/billing/details`, { method: "PUT", body: value })
+        .then((r) => { qc.setQueryData(["billDetails", org.id], r); setValue(r); toast("Saved."); }, (err) => toast(problem(err)))
+        .finally(() => setBusy(false));
+    }}>
+      {FIELDS.map(([k, label, max, type]) => (
+        <Fragment key={k}>
+          <label htmlFor={`bill-${k}`}>{label}</label>
+          <input id={`bill-${k}`} type={type} value={value[k]} maxLength={max} autoComplete="off" onChange={(e) => setValue({ ...value, [k]: e.target.value })} />
+        </Fragment>
+      ))}
+      <button className="btn" disabled={busy || !changed}>Save</button>
+    </form>
+  );
+}
