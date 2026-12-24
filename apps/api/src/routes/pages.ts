@@ -134,13 +134,14 @@ export function pageRoutes(app: App, k: Kit) {
       const x = await pageOf(c, pid);
       const doc = new Y.Doc();
       if (x.state) Y.applyUpdate(doc, b64(x.state));
-      const before = Y.encodeStateVector(doc);
+      // The whole state, not its vector: a deletion doesn't move the vector on
+      const before = input.update ? Y.encodeStateAsUpdate(doc) : undefined;
       try {
         if (input.update) Y.applyUpdate(doc, b64(input.update));
       } catch {
         fail(400, "invalid", "That change couldn't be read. Reload the page.");
       }
-      const changed = !same(before, Y.encodeStateVector(doc));
+      const changed = before !== undefined && !same(before, Y.encodeStateAsUpdate(doc));
       const ts = now();
       const mine = x.seen[u.id];
       const renew = !mine || Date.now() - Date.parse(mine.at) > RENEW_MS;

@@ -69,6 +69,22 @@ describe("pages", () => {
     expect((await call("GET", base)).json.map((x: { id: string }) => x.id)).toEqual(["main"]);
   });
 
+  it("keeps an edit that only deletes", async () => {
+    const me = browser(`${base}/main`);
+    me.type("Keep this. Not this.");
+    await me.sync();
+    me.text.delete(10, 10);
+    expect((await me.sync()).status).toBe(200);
+    const dana = browser(`${base}/main`, DANA);
+    await dana.sync();
+    expect(dana.text.toString()).toBe("Keep this.");
+    expect((await call("GET", `${base}/main`)).json.text).toBe("Keep this.");
+    // A sync with nothing new writes no new edit
+    const at = (await call("GET", `${base}/main`)).json.updatedAt;
+    await me.sync();
+    expect((await call("GET", `${base}/main`)).json.updatedAt).toBe(at);
+  });
+
   it("merges two people typing at the same time", async () => {
     const me = browser(`${base}/main`);
     const dana = browser(`${base}/main`, DANA);
