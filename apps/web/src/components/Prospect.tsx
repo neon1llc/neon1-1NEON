@@ -197,6 +197,7 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
           <Link className="btn btn-primary btn-sm" to={`${base}/projects/new`}>Start a project</Link>
         </div>
         {call}
+        {error && <p className="small warn-text" role="alert">{error}</p>}
         {callDialog()}
       </section>
     );

@@ -37,8 +37,9 @@ export function InvitePeople({ onClose, free, accessLabels }: { onClose: () => v
       const there = out.filter((m) => m.status === "joined");
       const fresh = out.filter((m) => m.status !== "joined");
       const sent = fresh.filter((m) => m.invite?.state === "sent").length;
+      const failed = fresh.filter((m) => m.invite?.state === "failed");
       const said = [
-        fresh.length === 0 ? "" : sent === fresh.length ? (fresh.length === 1 ? `Invitation sent to ${fresh[0]!.email}` : `${fresh.length} invitations sent`) : `${fresh.length === 1 ? "Invitation" : "Invitations"} queued. People shows when ${fresh.length === 1 ? "it goes" : "they go"} out`,
+        fresh.length === 0 ? "" : failed.length ? `The invitation to ${failed.map((m) => m.email).join(", ")} didn't send. Resend it from People` : sent === fresh.length ? (fresh.length === 1 ? `Invitation sent to ${fresh[0]!.email}` : `${fresh.length} invitations sent`) : `${fresh.length === 1 ? "Invitation" : "Invitations"} queued. People shows when ${fresh.length === 1 ? "it goes" : "they go"} out`,
         there.length === 0 ? "" : `Already in ${org.name}: ${there.map((m) => m.email).join(", ")}`,
       ].filter(Boolean);
       toast(`${said.join(". ")}.`);

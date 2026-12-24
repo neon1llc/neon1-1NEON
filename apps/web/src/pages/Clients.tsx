@@ -378,6 +378,7 @@ export function Clients() {
 
       <Stale reads={[list]} />
       {wait}
+      {(sus.isError || free.isError) && <p className="small warn-text" role="alert">Requests and account states didn't load, so some actions are missing. <button type="button" className="linkish" onClick={() => { void sus.refetch(); void free.refetch(); }}>Try again</button></p>}
       {found.isError && words.length >= 2 && <p className="muted small" role="alert">Couldn't search, so everyone shows. <button type="button" className="linkish" onClick={() => void found.refetch()}>Try again</button></p>}
       {list.data && rows.length === 0 && <Empty text={filtered ? (words && found.isFetching ? "Searching…" : "No organization matches.") : "No organizations yet."} action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />}
       {list.data && rows.length > 0 && (
