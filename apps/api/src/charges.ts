@@ -298,7 +298,7 @@ export async function onlyPage(k: K, invoice: Item, id: string, items: Item[]) {
   } catch (e) {
     console.error(JSON.stringify({ level: "error", message: "couldn't close the invoice's earlier payment page", invoice: invoice.id, error: String(e).slice(0, 200) }));
     await drop();
-    fail(503, "stripe_unreachable", "Stripe can't be reached to close an earlier payment page for this invoice, so it can't be paid yet. Try again in a few minutes.");
+    fail(503, "stripe_unreachable", "An earlier payment page for this invoice couldn't be closed, so a new one can't open yet. Try again in a few minutes.");
   }
   if (!paid && !newer) return;
   await drop();

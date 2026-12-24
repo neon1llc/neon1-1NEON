@@ -366,7 +366,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // The saved method's charge, or another payment, can have come while the page was being made: then it's closed unseen
     const by = await repo.getItem(p.tenantId, p.id, it.id);
     if (by?.version !== it.version) {
-      await k.d.payments.closePage(s.id);
+      await k.d.payments.closePage(s.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "couldn't close the payment page of an invoice that changed", invoice: it.id, error: String(e).slice(0, 200) })));
       if (by) notWhileCharging(by);
       fail(409, "conflict", "This invoice changed since you opened it.", by);
     }

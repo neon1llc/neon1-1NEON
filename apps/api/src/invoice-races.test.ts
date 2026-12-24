@@ -7,7 +7,7 @@ import { InvoiceFields, balanceOf, invoiceTotal, type Item } from "@1neon/domain
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { chargeInvoice } from "./charges.ts";
-import { MemoryPayments } from "./payments.ts";
+import { DemoPayments, MemoryPayments } from "./payments.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -696,5 +696,17 @@ describe("an invoice has one payment page open at a time", () => {
     expect(await paidIn()).toBe(100_000);
     expect((await pay()).status).toBe(200);
     expect(payments.sessions.at(-1)!.amountCents).toBe(125_000);
+  });
+
+  it("opens in the browser demo too, again after the page was left, and for the rest after a payment", async () => {
+    app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), texter: new MemoryTexter(), storage: new MemoryStorage(), payments: new DemoPayments() });
+    expect((await pay()).status).toBe(200);
+    const r = await pay(s.dana.email);
+    expect(r.status).toBe(200);
+    const id = new URLSearchParams(r.json.url.split("?")[1]).get("session")!;
+    const e = { id: "evt_1", type: "checkout.session.completed", data: { object: { object: "checkout.session", id, amount_total: 100_000, payment_status: "paid", metadata: { tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } };
+    expect((await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": "demo" }, body: JSON.stringify(e) })).status).toBe(200);
+    expect(await paidIn()).toBe(100_000);
+    expect((await pay()).json.url).toContain("amount=125000");
   });
 });

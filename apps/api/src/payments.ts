@@ -551,10 +551,13 @@ export class MemoryPayments implements Payments {
  */
 export class DemoPayments implements Payments {
   private n = 0;
+  // The payment pages opened since the demo loaded, by invoice
+  private opened: (PaymentPage & { invoiceId: string })[] = [];
 
   async checkout(r: CheckoutRequest) {
     // Unique across reloads, since the demo's data outlives the page
     const id = `cs_demo_${Date.now().toString(36)}${++this.n}`;
+    this.opened.push({ id, invoiceId: r.metadata.invoiceId, status: "open", created: this.n });
     return { id, url: `demo:checkout?${new URLSearchParams({ session: id, amount: String(r.amountCents), invoice: r.invoiceNumber, ...r.metadata })}` };
   }
 
@@ -573,10 +576,13 @@ export class DemoPayments implements Payments {
     return { intent: `pi_demo_${Date.now().toString(36)}${++this.n}`, status: r.kind === "ach" ? "processing" : r.hold ? "held" : "succeeded" };
   }
 
-  // The demo's payment page is a dialog, gone with the page it's on
-  async pages() { return []; }
+  // One paid on is known by the payment it recorded
+  async pages(invoiceId: string) { return this.opened.filter((x) => x.invoiceId === invoiceId).map(({ id, status, created }) => ({ id, status, created })); }
 
-  async closePage() { return true; }
+  async closePage(id: string) {
+    this.opened = this.opened.filter((x) => x.id !== id);
+    return true;
+  }
 
   // The demo always answers, so nothing is ever lost
   async lookup() { return undefined; }
