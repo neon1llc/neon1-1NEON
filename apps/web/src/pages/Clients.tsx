@@ -21,6 +21,7 @@ import { api, apiOnce } from "../lib/api.ts";
 import { problem, useSubmit } from "../lib/hooks.ts";
 import type { ProspectsResponse } from "../lib/prospect.ts";
 import { read } from "../lib/reads.ts";
+import { tomorrow } from "../lib/tomorrow.ts";
 import "../styles/split/work.css";
 import "../styles/split/public-work.css";
 import "../styles/split/home-public-work.css";
@@ -41,7 +42,6 @@ function age(iso: string) {
 
 /** A date for an "until" field's value: noon Eastern on the chosen day, so it reads as that day anywhere */
 const dayToIso = (day: string) => (day ? new Date(`${day}T12:00:00-05:00`).toISOString() : undefined);
-const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
 
 /** The round counts: red off track or past target, amber at risk, accent waiting on neon1. Zeros stay out */

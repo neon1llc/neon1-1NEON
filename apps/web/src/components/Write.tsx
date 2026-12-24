@@ -15,6 +15,7 @@ import { lazyChunk } from "../lib/lazychunk.ts";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects } from "../lib/hooks.ts";
+import { decodeHash } from "../lib/hash.ts";
 import type { PageMeta } from "../lib/pagesync.ts";
 import { read } from "../lib/reads.ts";
 import { dots } from "../lib/dots.ts";
@@ -215,7 +216,7 @@ export function WriteProvider({ org, children }: { org?: WriteOrg; children: (pe
   const waiting = Boolean(key) && !project;
   useEffect(() => {
     if (!linked || !org || waiting) return;
-    open({ pid: project?.id, id: decodeURIComponent(linked) });
+    open({ pid: project?.id, id: decodeHash(linked) });
     navigate({ pathname: loc.pathname, search: loc.search, hash: "" }, { replace: true, preventScrollReset: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [linked, org?.id, waiting]);

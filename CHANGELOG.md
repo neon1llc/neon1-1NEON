@@ -35,6 +35,10 @@
 - The organization download includes the pages of projects in Trash.
 - A double press, or sending again after a lost reply, no longer posts a chat message, project message, or status update twice, or creates a second organization.
 - One message that can't be prepared no longer stops the others: it's tried again on its own. Messages behind a long queue are reached.
+- A link with a badly formed `#` ending no longer breaks the page; the ending is read as plain text.
+- A project measure of one spells its unit right: "1 box" and "1 entry", not "1 boxe" or "1 entrie".
+- The stage chip on a project names the day the stage began in your time zone, not the UTC date.
+- The end date for a suspension or turn-off can be tomorrow in your time zone; a US evening no longer skips it.
 - An assessment request whose email went is never sent again because saving that failed, one cut off part-way is sent by a later pass, and one withdrawn while it was going shows as sent.
 - A request for a call says it's still being sent until its email has gone, and can be asked again if it was cut off.
 - The warning that hours are near an estimate's high end is tried again when saving or sending it fails.
@@ -95,6 +99,7 @@
 - Outbound arrows beside a capital-led label (LinkedIn, Website, Report a bug) sit on the capital's midline, and the arrow's pixel rounding no longer lifts the arrow off its label; the ink check covers both and gates.
 - At Controls 50 on a phone the top bar stays tall enough for its 44px buttons (they used to poke above the screen edge).
 - At Controls 50 the phone tab bar keeps a 44px touch target on each tab.
+- Pressing Enter in the label picker picks the label named exactly what you typed, else the first match, and does nothing when the search is empty.
 - Neo's launcher no longer shows bottom left while the portal loads and then jumps to the right: it waits, then fades in on its side. A first-load check films the opening seconds of two screens (nothing saved, and two saved sizes) in CI.
 
 - Chat stays with its organization, private messages stay private, and unsent text, choices and reasons are kept when a send or save fails.

@@ -10,6 +10,7 @@ import { OutLink } from "../components/OutLink.tsx";
 import { PublicBar } from "../components/PublicBar.tsx";
 import { PublicFooter } from "../components/PublicFooter.tsx";
 import { useDocumentScroll } from "../lib/edge.ts";
+import { decodeHash } from "../lib/hash.ts";
 import { useSiteTheme } from "../lib/sitetheme.ts";
 import source from "../help/faqs.md?raw";
 import { marker, matches, parse, type Question } from "../lib/faq.ts";
@@ -53,7 +54,7 @@ export function Faqs() {
   const [q, setQ] = useState("");
   // The question a link points at (#id) opens on arrival and scrolls into view
   const { hash } = useLocation();
-  const target = decodeURIComponent(hash.replace(/^#/, ""));
+  const target = decodeHash(hash);
   useEffect(() => {
     if (target) document.getElementById(target)?.scrollIntoView({ block: "start" });
   }, [target]);

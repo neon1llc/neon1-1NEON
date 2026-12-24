@@ -242,7 +242,7 @@ export function inStageFor(iso: string) {
 }
 /** The same on the stage chip: nothing on the day it started, else "since Dec 3" */
 export function stageSince(iso: string) {
-  return daysSince(iso) === 0 ? "" : `since ${dateLabel(iso.slice(0, 10))}`;
+  return daysSince(iso) === 0 ? "" : `since ${dateLabel(iso)}`;
 }
 
 /**
