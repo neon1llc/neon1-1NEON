@@ -151,6 +151,9 @@ export const still = (page) => page.evaluate(async () => {
 export async function open(page, base, c) {
   page.problems.length = 0;
   // A fresh document each time: the preview keeps its address in the fragment
+  // The seeded Math.random gives every load the same history key, so the app would restore the scroll an earlier case left,
+  // and a field there tucks Neo's launcher away. The remembered spots are forgotten first
+  await page.goto(base + PLAIN); await page.evaluate(() => sessionStorage.removeItem("1neon.entries"));
   if (c.welcome) { await page.goto(base + PLAIN); await page.evaluate(() => localStorage.setItem("layout.welcome", "1")); }
   // Nothing remembered, as on a new device: no organization is open yet
   if (c.fresh) { await page.goto(base + PLAIN); await page.evaluate(() => localStorage.clear()); }
