@@ -12,6 +12,7 @@ import { Repo } from "../src/store/repo.ts";
 import { seed } from "../src/seed.ts";
 import { bedrockTrin } from "../src/trin/bedrock.ts";
 import { cite, gather, material, nudges, RULES, search } from "../src/trin/trin.ts";
+import { hold } from "../src/scripts/budget.ts";
 
 
 const MODEL = process.env.TRIN_MODEL ?? "qwen.qwen3-next-80b-a3b";
@@ -53,6 +54,11 @@ const OUT: string[] = ["What's the weather in Boston tomorrow?", "How do I confi
 const WORK: string[] = ["What's stuck?", "What was decided on the stock exports?", "What should I do next?", "Which projects are at risk?", "What is waiting on a decision?"];
 
 
+// Room for the whole run from the month's eval budget, settled at what its questions cost
+const held = hold("evals", 0.05, "Trin help eval");
+let total = 0;
+process.on("exit", () => held.settle(total));
+
 const repo = new Repo(new MemoryTable());
 const s = await seed(repo, "pradeep@neon1.tech");
 const model = bedrockTrin(MODEL, "amazon.titan-embed-text-v2:0");
@@ -68,6 +74,7 @@ async function ask(question: string, withHelp: boolean) {
   const r = await model.answer(RULES, [{ role: "user", text: `${material(top, nudges(g.projects, g.items, today), today)}\n\nQuestion: ${question}` }]);
   const { answer, sources } = cite(r.text.trim(), top);
   const dollars = (r.inputTokens * PRICE.input + r.outputTokens * PRICE.output + (embedChars / 4) * PRICE.embed) / 1_000_000;
+  total += dollars;
   return { answer, sources, top, ms: Date.now() - t0, dollars, inputTokens: r.inputTokens };
 }
 
