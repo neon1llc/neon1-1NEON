@@ -3,6 +3,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
+import { useToast } from "../components/ui.tsx";
 import { api, BASE_PATH, devUser, LIVE, pickPerson } from "./api.ts";
 import { forgetScroll } from "./scrollmemory.ts";
 
@@ -16,6 +17,7 @@ export function forgetDrafts() {
 export function useSignOut() {
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const toast = useToast();
   return async () => {
     forgetScroll();
     forgetDrafts();
@@ -31,7 +33,9 @@ export function useSignOut() {
       location.href = `${BASE_PATH}/`;
       return;
     }
-    const r = await api<{ redirect: string }>("/auth/logout", { method: "POST" }).catch(() => ({ redirect: "/1NEON/" }));
+    // A sign-out that didn't reach the server leaves the session open, so say so rather than leave as if it had worked
+    const r = await api<{ redirect: string }>("/auth/logout", { method: "POST" }).catch(() => null);
+    if (!r) return toast("You're still signed in. Try signing out again.");
     location.href = r.redirect;
   };
 }

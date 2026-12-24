@@ -232,7 +232,9 @@ export function Clients() {
     document.getElementById(spot)?.scrollIntoView({ block: "center" });
   });
   const shown = new Set(rows.map((r) => r.id));
-  const chosen = [...picked].filter((id) => shown.has(id));
+  // Until the search answers for what is typed, the list shows more than was asked for, so nothing is picked in bulk
+  const searching = q.trim().length >= 2 && (words !== q.trim() || !found.data);
+  const chosen = searching ? [] : [...picked].filter((id) => shown.has(id));
   const allShown = rows.length > 0 && rows.every((r) => picked.has(r.id));
   const filtered = Boolean(kind || access || tag || words);
   const clear = filtered ? () => { setQ(""); setWords(""); setParams((now) => { const next = new URLSearchParams(now); for (const k of ["kind", "access", "tag", "q"]) next.delete(k); return next; }, { replace: true }); } : undefined;
@@ -378,11 +380,12 @@ export function Clients() {
 
       <Stale reads={[list]} />
       {wait}
+      {found.isError && words.length >= 2 && <p className="muted small" role="alert">Couldn't search, so everyone shows. <button type="button" className="linkish" onClick={() => void found.refetch()}>Try again</button></p>}
       {list.data && rows.length === 0 && <Empty text={filtered ? (words && found.isFetching ? "Searching…" : "No organization matches.") : "No organizations yet."} action={clear && <button type="button" className="btn btn-ghost" onClick={clear}>Clear filters</button>} />}
       {list.data && rows.length > 0 && (
         <div className="ctable" role="table" aria-label="Organizations">
           <div className="ctr head" role="row">
-            <span role="columnheader" className="ct-pick"><label><input type="checkbox" id="pick-all" aria-label={allShown ? "Select none" : "Select all shown"} checked={allShown} onChange={(e) => setPicked((s) => { const n = new Set(s); for (const r of rows) { if (e.target.checked) n.add(r.id); else n.delete(r.id); } return n; })} /></label></span>
+            <span role="columnheader" className="ct-pick"><label><input type="checkbox" id="pick-all" aria-label={allShown ? "Select none" : "Select all shown"} checked={allShown} disabled={searching} onChange={(e) => setPicked((s) => { const n = new Set(s); for (const r of rows) { if (e.target.checked) n.add(r.id); else n.delete(r.id); } return n; })} /></label></span>
             <label className="on-phone ct-all" htmlFor="pick-all" aria-hidden="true">{rows.length} {rows.length === 1 ? "organization" : "organizations"}</label>
             <span role="columnheader">Organization</span>
             <span role="columnheader">Alerts</span>

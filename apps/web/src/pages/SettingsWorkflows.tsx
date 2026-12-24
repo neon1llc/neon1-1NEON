@@ -7,7 +7,7 @@
 import { CORE, ESTABLISHED, FULL, QUICK_LIST, Step, TEMPLATES, guideFor, isBuiltIn, linesOf, blueprintFor, newId, schemeOf, startersOf, stepOf, workflowsOf, type Blueprint, type StarterKind, type Layer, type Scheme, type Stage, type Tenant, type Workflow } from "@1neon/domain";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link2, Unlink2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useState, useEffect } from "react";
 import { useOrg } from "../components/Shell.tsx";
 import { Arr, LAYERS, layerName, useToast } from "../components/ui.tsx";
 import { api } from "../lib/api.ts";
@@ -55,8 +55,12 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
   const [at, setAt] = useState(() => saved.scheme.default ?? ESTABLISHED);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const sent = useRef<unknown>(undefined);
-  const dirty = stable({ workflows: flows, scheme, blueprints }) !== stable(saved);
+  // What the working copy was taken from: a save names this version, so it never writes over another admin's change
+  const [base, setBase] = useState(() => ({ version: org.version, saved }));
+  const dirty = stable({ workflows: flows, scheme, blueprints }) !== stable(base.saved);
+  const take = () => { setBase({ version: org.version, saved }); setFlows(saved.workflows); setScheme(saved.scheme); setBlueprints(saved.blueprints); };
+  // An unedited copy follows the organization as it changes
+  useEffect(() => { if (!dirty && org.version !== base.version) take(); }, [org.version]); // eslint-disable-line react-hooks/exhaustive-deps
   const flow = flows.find((w) => w.id === at) ?? flows[0]!;
   // The workflows that come with 1NEON are read here and copied, never changed
   const issued = isBuiltIn(flow.id);
@@ -115,12 +119,14 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
     setBusy(true);
     setError("");
     const body = { workflows: flows, scheme, blueprints };
-    sent.current = body;
     try {
-      const next = await api<Tenant>(`/t/${org.id}/workflows`, { method: "PUT", body: { version: org.version, ...body } });
+      const next = await api<Tenant>(`/t/${org.id}/workflows`, { method: "PUT", body: { version: base.version, ...body } });
       qc.setQueryData(["org", summary.id], { org: next, access });
       // The working copy becomes what was saved, as the server holds it
-      setFlows(tidy(workflowsOf(next))); setScheme(schemeOf(next)); setBlueprints(next.blueprints ?? []);
+      // Anything changed while it was saving stays in the copy
+      const now = { workflows: tidy(workflowsOf(next)), scheme: schemeOf(next), blueprints: next.blueprints ?? [] };
+      setBase({ version: next.version, saved: now });
+      setFlows((c) => (c === body.workflows ? now.workflows : c)); setScheme((c) => (c === body.scheme ? now.scheme : c)); setBlueprints((c) => (c === body.blueprints ? now.blueprints : c));
       void qc.invalidateQueries({ queryKey: ["projects", org.id] });
       toast("Workflows saved");
     } catch (e) {
@@ -128,7 +134,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
     }
     setBusy(false);
   };
-  const undo = () => { setFlows(saved.workflows); setScheme(saved.scheme); setBlueprints(saved.blueprints); setShown(undefined); if (!saved.workflows.some((w) => w.id === at)) setAt(ESTABLISHED); };
+  const undo = () => { take(); setError(""); setShown(undefined); if (!saved.workflows.some((w) => w.id === at)) setAt(ESTABLISHED); };
   const typeName = (id: string) => TYPES.find((t) => t.id === id)?.name ?? id;
   const flowName = (id: string | undefined) => flows.find((w) => w.id === id)?.name;
   // --- Blueprints ---

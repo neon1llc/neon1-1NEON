@@ -89,9 +89,12 @@ export function usePageSync(path: string, text: () => string) {
         // Keep the unsent changes in front of anything typed meanwhile
         pending = [...out, ...pending];
         if (alive) setTrouble(e instanceof HttpError ? problem(e) : "Can't reach 1NEON. Your changes are kept and will be sent.");
+        // The page was left, so no poll will try again: keep trying until they land, unless the API refuses them
+        else if (pending.length && !(e instanceof HttpError && e.status < 500)) setTimeout(() => void sync(), 5_000);
       } finally {
         busy = false;
-        if (again && alive) { again = false; void sync(); }
+        // Changes made while that was out go now, whether or not the page is still open
+        if (again) { again = false; if (alive || pending.length) void sync(); }
       }
     }
 
@@ -123,6 +126,9 @@ export function usePageSync(path: string, text: () => string) {
     // Leaving with changes still queued: send them now
     const flush = () => { if (pending.length) void sync(); };
     window.addEventListener("pagehide", flush);
+    // Closing the tab while something is unsent asks first
+    const hold = (e: BeforeUnloadEvent) => { if (pending.length) e.preventDefault(); };
+    window.addEventListener("beforeunload", hold);
 
     return () => {
       alive = false;
@@ -131,6 +137,7 @@ export function usePageSync(path: string, text: () => string) {
       clearTimeout(sendTimer);
       document.removeEventListener("visibilitychange", back);
       window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", hold);
       doc.off("update", onUpdate);
     };
   }, [doc, path]);

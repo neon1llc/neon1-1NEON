@@ -22,7 +22,15 @@ const VIEW_SHAPE = { messages: "array", hours: "object" } as const;
 // The unsent draft, one per organization, in this browser only (listed in the cookie notice)
 const DRAFT = (tid: string) => `1neon.chat.draft.${tid}`;
 const savedDraft = (tid: string) => { try { return localStorage.getItem(DRAFT(tid)) ?? ""; } catch { return ""; } };
-const keepDraft = (tid: string, text: string) => { try { if (text) localStorage.setItem(DRAFT(tid), text); else localStorage.removeItem(DRAFT(tid)); } catch { /* storage blocked: no draft is kept */ } };
+// Who a draft is for stays with it, so a restored private message is never sent to everyone
+interface How { priv?: boolean; to?: string }
+const savedHow = (tid: string): How => { try { return JSON.parse(localStorage.getItem(`${DRAFT(tid)}.how`) ?? "{}") as How; } catch { return {}; } };
+const keepDraft = (tid: string, text: string, how: How = {}) => {
+  try {
+    if (text) localStorage.setItem(DRAFT(tid), text); else localStorage.removeItem(DRAFT(tid));
+    if (text && (how.priv || how.to)) localStorage.setItem(`${DRAFT(tid)}.how`, JSON.stringify(how)); else localStorage.removeItem(`${DRAFT(tid)}.how`);
+  } catch { /* storage blocked: no draft is kept */ }
+};
 
 
 /** When Pradeep next reads, in the reader's own zone: "Saturday 8:00 AM EST" */
@@ -160,13 +168,13 @@ function Inbox({ pick, only }: { pick: (o: ChatOrg) => void; only?: "potential" 
 /** The box under the conversation. A private toggle for members; for neon1 a recipient, when the organization has more than one person */
 function Composer({ org, operator, people, block, send }: { org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
   const [text, setText] = useState(() => savedDraft(org.id));
-  const [priv, setPriv] = useState(false);
-  const [to, setTo] = useState("");
+  const [priv, setPriv] = useState(() => Boolean(savedHow(org.id).priv));
+  const [to, setTo] = useState(() => savedHow(org.id).to ?? "");
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const field = useRef<HTMLTextAreaElement>(null);
   // Another organization (neon1 picking from the inbox) has its own draft
-  useEffect(() => { setText(savedDraft(org.id)); setPriv(false); setTo(""); }, [org.id]);
+  useEffect(() => { setText(savedDraft(org.id)); setPriv(Boolean(savedHow(org.id).priv)); setTo(savedHow(org.id).to ?? ""); }, [org.id]);
   // The box grows with its text, then scrolls, as Neo's does
   useLayoutEffect(() => {
     const f = field.current;
@@ -175,13 +183,16 @@ function Composer({ org, operator, people, block, send }: { org: ChatOrg; operat
     f.style.height = `${Math.min(f.scrollHeight, 160)}px`;
     f.style.overflowY = f.scrollHeight > 160 ? "auto" : "hidden";
   }, [text]);
-  const change = (v: string) => { setText(v); keepDraft(org.id, v); };
+  const change = (v: string) => { setText(v); keepDraft(org.id, v, { priv, to }); };
+  const aim = (how: How) => { setPriv(Boolean(how.priv)); setTo(how.to ?? ""); keepDraft(org.id, text, how); };
   const go = async () => {
     const t = text.trim();
     if (!t || busy) return;
     setBusy(true);
     try {
       await send(t, operator ? (to ? { to } : {}) : priv ? { private: true } : {});
+      // Anything typed while it was sending stays, with who it is for
+      if (field.current && field.current.value.trim() !== t) return;
       change("");
       // A private choice never carries over to the next message
       setPriv(false);
@@ -202,13 +213,13 @@ function Composer({ org, operator, people, block, send }: { org: ChatOrg; operat
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void go(); } }} />
       {operator ? (
         people.length > 1 && (
-          <select className="talk-to" aria-label="Send to" value={to} onChange={(e) => setTo(e.target.value)}>
+          <select className="talk-to" aria-label="Send to" value={to} onChange={(e) => aim({ to: e.target.value })}>
             <option value="">all</option>
             {people.map((p) => <option key={p.userId} value={p.userId}>{p.name}</option>)}
           </select>
         )
       ) : (
-        <button type="button" className={`n1chat-tool talk-priv${priv ? " on" : ""}`} aria-pressed={priv} title="Only neon1 sees it" onClick={() => setPriv((v) => !v)}>private</button>
+        <button type="button" className={`n1chat-tool talk-priv${priv ? " on" : ""}`} aria-pressed={priv} title="Only neon1 sees it" onClick={() => aim({ priv: !priv })}>private</button>
       )}
       <button type="submit" className="n1chat-send" disabled={busy}>send</button>
     </form>

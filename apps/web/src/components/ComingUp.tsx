@@ -288,7 +288,7 @@ function DayPanel({ tid, base, day, entries, events, canWrite, close }: { tid: s
         </ul>
       )}
       {entries.length === 0 && !canWrite && <p className="muted small">Nothing on this day.</p>}
-      {editing !== undefined && <EventForm tid={tid} day={day} ev={editing === "new" ? undefined : editing} done={() => setEditing(undefined)} />}
+      {editing !== undefined && <EventForm key={editing === "new" ? `new ${day}` : editing.id} tid={tid} day={day} ev={editing === "new" ? undefined : editing} done={() => setEditing(undefined)} />}
     </div>
   );
 }

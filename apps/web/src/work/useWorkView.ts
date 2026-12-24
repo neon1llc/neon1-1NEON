@@ -49,7 +49,9 @@ export function useWorkView({ pid, items, today, names, layouts, implied, saved,
   const dirty = Boolean(loaded && differs(state, loaded));
 
   // Write the view into the address. A filter tweak replaces the entry (no Back step); a new layout or saved view is a step, so Back returns to the one before
-  const put = (next: WorkViewState, id: string | undefined = savedId) => {
+  // null is "no saved view"; left out, the current one stays
+  const put = (next: WorkViewState, to: string | null = savedId ?? null) => {
+    const id = to ?? undefined;
     if (next.layout !== state.layout) prefs.set(mine(pid), next.layout);
     setSp(writeView(next, id), { replace: next.layout === state.layout && id === savedId, preventScrollReset: true });
   };
@@ -66,7 +68,7 @@ export function useWorkView({ pid, items, today, names, layouts, implied, saved,
     /** Change the filter alone */
     setFilter: (patch: Partial<WorkViewState["filter"]>) => put({ ...state, filter: { ...state.filter, ...patch } }),
     /** Open a saved view, or the blank one with `undefined` */
-    open: (v?: SavedView) => put(v ? fromSaved(v, state.layout) : blankView(state.layout), v?.id),
+    open: (v?: SavedView) => put(v ? fromSaved(v, state.layout) : blankView(state.layout), v?.id ?? null),
     /** Put the working view back to the saved one it came from */
     discard: () => loaded && put({ ...fromSaved(loaded, state.layout), subItems: state.subItems, props: state.props }, loaded.id),
     /** Keep the working view's address but attach it to another saved view (after Save as new) */

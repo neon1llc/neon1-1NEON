@@ -100,7 +100,13 @@ export function MePage() {
   const prevDraft = useRef(autoPatch(draft));
   // The account's own copy moved (another tab, or a save that just landed): adopt it unless a save is under way
   useEffect(() => {
-    if (!inflight.current && me.user.version !== version.current) { version.current = me.user.version; savedAuto.current = autoPatch(saved); }
+    if (inflight.current || me.user.version === version.current) return;
+    version.current = me.user.version;
+    const was = savedAuto.current;
+    const now = autoPatch(saved);
+    savedAuto.current = now;
+    // Fields not edited here take the newer value, so a later save can't put the old one back
+    setDraft((d) => ({ ...d, ...Object.fromEntries(Object.entries(now).filter(([k]) => same(d[k as keyof Auto], was[k as keyof Auto]))) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [me.user.version]);
   const flush = async (): Promise<void> => {

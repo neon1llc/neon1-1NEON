@@ -45,7 +45,7 @@ export function EndDialog({ mode, org, open, onClose, onDone }: { mode: "delete"
   const [keep, setKeep] = useState<ResetKeep>({ people: false, settings: false, files: false });
   const [busy, setBusy] = useState(false);
   const n = Number(days);
-  const okDays = Number.isInteger(n) && n >= 0 && n <= max;
+  const okDays = days.trim() !== "" && Number.isInteger(n) && n >= 0 && n <= max;
   const until = okDays ? dateLabel(new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10)) : "";
   const ready = okDays && confirm.trim() === org.name && (org.test || request.trim().length >= 5) && !busy;
   const close = () => {
