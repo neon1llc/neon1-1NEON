@@ -4,6 +4,7 @@
   "firstLoadGzipBytes": 256354,
   "firstLoadAllowancePercent": 3,
   "baselineBytes": {
+    "BillDetails": 1440,
     "user": 1173,
     "ScrollX": 225,
     "RowMenu": 2687,
