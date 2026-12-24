@@ -166,7 +166,14 @@ export async function open(page, base, c) {
   // something drawn later took focus first
   if (c.focus) { await page.locator(c.focus).first().focus(); await page.waitForTimeout(200); }
   // A state that needs a press (an open panel, the bell, the search box with letters in it)
-  if (c.click) { await page.locator(c.click).first().click({ timeout: 8000 }); await page.waitForTimeout(500); }
+  if (c.click) {
+    // A press that never lands says what it found: the target's classes and what held focus (Neo's launcher tucks away while a field has it)
+    await page.locator(c.click).first().click({ timeout: 8000 }).catch(async (e) => {
+      const seen = await page.evaluate((sel) => { const t = document.querySelector(sel.replace(/:visible/g, "")), a = document.activeElement; return `target "${t ? t.className : "absent"}", focus on ${a ? `${a.tagName.toLowerCase()}.${String(a.className).split(" ")[0]}` : "nothing"}`; }, c.click).catch(() => "page gone");
+      throw new Error(`${e.message.split("\n")[0]} ${seen}`);
+    });
+    await page.waitForTimeout(500);
+  }
   if (c.type) {
     await page.keyboard.type(c.type);
     await page.waitForTimeout(400);
