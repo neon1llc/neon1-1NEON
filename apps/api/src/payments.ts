@@ -86,6 +86,8 @@ export interface ChargeResult {
 export interface PaymentEvent {
   id: string;
   type: string;
+  // The day it was paid, when that is known and not today
+  on?: string;
   // `method` is set when the session offered one way to pay; `methods` lists every way it offered
   session?: { id: string; paymentStatus: string; amountTotal: number; paymentIntent?: string; method?: string; methods?: string[]; metadata: Record<string, string>; mode?: string; setupIntent?: string };
   // A charge to a saved method (payment_intent.*); events for Checkout's own intents carry no invoice charge mark
@@ -96,7 +98,7 @@ export interface PaymentEvent {
 
 /** The payment provider */
 /** What Stripe says of one payment now, and when its page or charge was made (in Stripe's seconds) */
-export type HeardPayment = PaymentEvent & { created: number };
+export type HeardPayment = PaymentEvent & { created: number; refunded?: boolean };
 /** A payment page opened for an invoice, and when (in Stripe's seconds) */
 export interface PaymentPage { id: string; status: "open" | "complete"; created: number }
 
@@ -371,7 +373,8 @@ export class StripePayments implements Payments {
   }
 
   async recent(since: Date) {
-    type Made = { id: string; object: string; created: number; status: string; metadata?: Record<string, string> };
+    type Charge = { created: number; amount_refunded?: number; payment_method_details?: { type?: string } };
+    type Made = { id: string; object: string; created: number; status: string; metadata?: Record<string, string>; latest_charge?: Charge | null };
     const from = Math.floor(since.getTime() / 1000);
     const every = async (path: string) => {
       const all: Made[] = [];
@@ -382,14 +385,22 @@ export class StripePayments implements Payments {
         after = r.data.at(-1)!.id;
       }
     };
-    const heard = (o: Made, type: string): HeardPayment => ({ ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: o } })), created: o.created });
-    const [pages, charges] = await Promise.all([every("checkout/sessions?status=complete&expand[]=data.payment_intent"), every("payment_intents?")]);
+    const heard = (o: Made, type: string): HeardPayment => ({ ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: o } })), created: o.created, refunded: Boolean(o.latest_charge?.amount_refunded) });
+    // A key that may not read charges still says what was paid, without how, or whether it was refunded
+    const plain = (path: string) => (e: unknown) => { if ((e as { status?: number }).status !== 403) throw e; return every(path); };
+    const [pages, charges] = await Promise.all([
+      every("checkout/sessions?status=complete&expand[]=data.payment_intent.latest_charge").catch(plain("checkout/sessions?status=complete&expand[]=data.payment_intent")),
+      every("payment_intents?expand[]=data.latest_charge").catch(plain("payment_intents?")),
+    ]);
     return [
       ...pages.filter((o) => o.metadata?.invoiceId).map((o) => {
         const { payment_status, payment_intent: pi } = o as Made & { payment_status: string; payment_intent?: Made };
         // A bank that refused the transfer leaves the page complete and unpaid; its payment says so
         const refused = payment_status === "unpaid" && (pi?.status === "requires_payment_method" || pi?.status === "canceled");
-        return heard({ ...o, payment_intent: pi?.id } as Made, refused ? "checkout.session.async_payment_failed" : "checkout.session.completed");
+        // The page offers a card and a bank; the charge says which was used, and a card is paid the day it's charged
+        const charge = pi?.latest_charge, used = charge?.payment_method_details?.type;
+        const e = heard({ ...o, payment_intent: pi?.id, latest_charge: charge, ...(used ? { payment_method_types: [used] } : {}) } as Made, refused ? "checkout.session.async_payment_failed" : "checkout.session.completed");
+        return used === "card" ? { ...e, on: new Date(charge!.created * 1000).toISOString().slice(0, 10) } : e;
       }),
       ...charges.filter((o) => o.metadata?.autopay === "1" && o.metadata.invoiceId).flatMap((o) => {
         const type = o.status === "succeeded" ? "succeeded" : o.status === "requires_payment_method" || o.status === "canceled" ? "payment_failed" : undefined;

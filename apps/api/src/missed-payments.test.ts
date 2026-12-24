@@ -118,6 +118,101 @@ describe("a payment whose notice never came", () => {
     expect(await sweep(96)).toMatchObject({ recorded: 1 });
   }, 60_000);
 
+  it("is still reported when the alert's pass was cut off while sending, or the invoice can't be read whole", async () => {
+    await pays();
+    const it0 = (await items()).find((i) => i.id === inv.id)!;
+    await repo.table.write([repo.itemOp({ ...it0, fields: { ...it0.fields, lines: "broken" }, version: it0.version + 1 }, { version: it0.version })]);
+    await sweep(8);
+    const send = mailer.send.bind(mailer);
+    mailer.send = () => new Promise<never>(() => undefined);
+    void sweep(70);
+    await new Promise((r) => setTimeout(r, 200));
+    mailer.send = send;
+    expect(await sweep(76)).toMatchObject({ alerted: 0 });
+    expect(await sweep(86)).toMatchObject({ alerted: 1 });
+    expect(await sweep(96)).toMatchObject({ alerted: 0 });
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("isn't added to one neon1 already recorded by hand", async () => {
+    await pays();
+    const real = payments.pages.bind(payments);
+    // A day later the page is past, so the payment can be recorded by hand
+    payments.pages = async () => [];
+    const hand = (ref: string, amountCents: number) => call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents, method: "card", ref, receivedAt: "2026-12-01" });
+    expect((await hand("From Stripe", 100_000)).status).toBe(201);
+    for (const m of [8, 30]) expect(await sweep(m)).toMatchObject({ recorded: 0, waiting: 1, alerted: 0 });
+    expect(await sweep(70)).toMatchObject({ recorded: 0, alerted: 1 });
+    expect(alerts()[0]!.text).toContain("recorded by hand");
+    // With Stripe's number as the reference there's no doubt left
+    expect((await hand("pi_1", 125_000)).status).toBe(201);
+    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 0 });
+    expect(await paid()).toHaveLength(2);
+    payments.pages = real;
+  });
+
+  it("isn't recorded once refunded, or when a refusal comes after the invoice was paid", async () => {
+    await pays();
+    payments.heard = [{ ...payments.heard[0]!, refunded: true }];
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    await pays("unpaid", "checkout.session.async_payment_failed");
+    const it0 = (await items()).find((i) => i.id === inv.id)!;
+    await repo.table.write([repo.itemOp({ ...it0, status: "paid", version: it0.version + 1 }, { version: it0.version })]);
+    expect(await sweep(14)).toMatchObject({ recorded: 0, waiting: 0 });
+    expect(await paid()).toHaveLength(0);
+  });
+
+  it("is recorded for a saved card whose answer and notice were both lost, on a void invoice too", async () => {
+    const it0 = (await items()).find((i) => i.id === inv.id)!;
+    await repo.table.write([repo.itemOp({ ...it0, status: "void", version: it0.version + 1 }, { version: it0.version })]);
+    const object = { object: "payment_intent", id: "pi_7", status: "succeeded", amount: 225_000, payment_method_types: ["card"], metadata: { autopay: "1", tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } };
+    payments.heard = [{ ...readEvent(JSON.stringify({ id: "e", type: "payment_intent.succeeded", data: { object } })), created: Math.floor(t0 / 1000) }];
+    expect(await sweep(8)).toMatchObject({ recorded: 1 });
+    expect(await paid()).toMatchObject([{ status: "done" }]);
+  });
+
+  it("counts a transfer's start and its end apart, so trouble with one doesn't silence or rush the other", async () => {
+    await pays("unpaid");
+    const write = repo.table.write.bind(repo.table);
+    const block = () => { repo.table.write = async (ops) => { if (ops.some((op) => "put" in op && op.put.kind === "payment")) throw new Error("refused"); return write(ops); }; };
+    block();
+    await sweep(8);
+    expect(await sweep(70)).toMatchObject({ alerted: 1 });
+    repo.table.write = write;
+    await sweep(76);
+    expect(await paid()).toMatchObject([{ status: "pending" }]);
+    await pays("paid");
+    block();
+    expect(await sweep(5000)).toMatchObject({ waiting: 1, alerted: 0 });
+    expect(await sweep(5070)).toMatchObject({ waiting: 1, alerted: 1 });
+  }, 60_000);
+
+  it("is reported to nobody for a test organization", async () => {
+    await pays();
+    payments.heard = [{ ...payments.heard[0]!, refunded: true }];
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.table.write([repo.tenantOp({ ...t, test: true, version: t.version + 1 }, { version: t.version })]);
+    await sweep(8);
+    expect(await sweep(70)).toMatchObject({ alerted: 1 });
+    expect(alerts()).toHaveLength(0);
+  });
+
+  it("tells neon1 once when Stripe's list can't be read for an hour, and again only after it could be", async () => {
+    const real = payments.recent.bind(payments);
+    const lost = async () => { throw new Error("no permission"); };
+    const told = () => mailer.sent.filter((m) => /can't be read/.test(m.subject)).length;
+    payments.recent = lost;
+    for (const m of [0, 30, 70, 80, 200]) await sweep(m);
+    expect(told()).toBe(1);
+    payments.recent = real;
+    await sweep(210);
+    payments.recent = lost;
+    await sweep(220);
+    expect(told()).toBe(1);
+    await sweep(290);
+    expect(told()).toBe(2);
+  });
+
   it("isn't reported when it belongs to an organization that isn't here", async () => {
     await pays();
     const e = payments.heard[0]!;
@@ -139,7 +234,7 @@ describe("a payment whose notice never came", () => {
 describe("Stripe's own list", () => {
   it("reads as the notices would: paid, on its way, refused, and only 1NEON's invoices and charges", async () => {
     const meta = { tenantId: "t", projectId: "p", invoiceId: "i" };
-    const session = (id: string, payment_status: string, pi: string, metadata: object = meta) => ({ object: "checkout.session", id, created: 5, status: "complete", payment_status, amount_total: 100, metadata, payment_intent: { object: "payment_intent", id: `pi_${id}`, status: pi } });
+    const session = (id: string, payment_status: string, pi: string, metadata: object = meta) => ({ object: "checkout.session", id, created: 5, status: "complete", payment_status, amount_total: 100, metadata, payment_method_types: ["us_bank_account", "card"], payment_intent: { object: "payment_intent", id: `pi_${id}`, status: pi, latest_charge: { created: 86_400, amount_refunded: id === "c" ? 50 : 0, payment_method_details: { type: id === "a" ? "card" : "us_bank_account" } } } });
     const asked: string[] = [];
     vi.stubGlobal("fetch", async (u: string) => {
       asked.push(u);
@@ -153,6 +248,16 @@ describe("Stripe's own list", () => {
     expect(r.map((e) => [e.type, e.session?.id ?? e.intent?.id, e.session?.paymentStatus, e.session?.paymentIntent, e.created])).toEqual([
       ["checkout.session.completed", "a", "paid", "pi_a", 5], ["checkout.session.completed", "b", "unpaid", "pi_b", 5], ["checkout.session.async_payment_failed", "c", "unpaid", "pi_c", 5], ["payment_intent.succeeded", "x", undefined, undefined, 5],
     ]);
+    // How it was paid, the day a card was, and whether it was given back
+    expect(r.slice(0, 3).map((e) => [e.session!.method, e.on, e.refunded])).toEqual([["card", "1970-01-02", false], ["us_bank_account", undefined, false], ["us_bank_account", undefined, true]]);
     expect(asked.filter((u) => u.includes("created[gte]=1000"))).toHaveLength(3);
+  });
+
+  it("reads without charges when the key may not see them", async () => {
+    vi.stubGlobal("fetch", async (u: string) => (u.includes("latest_charge") ? new Response(JSON.stringify({ error: { message: "no permission" } }), { status: 403 }) : new Response(JSON.stringify({ data: [] }))));
+    expect(await new StripePayments("rk_test_x", "whsec_test").recent(new Date(0))).toEqual([]);
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ error: { message: "down" } }), { status: 500 }));
+    await expect(new StripePayments("rk_test_x", "whsec_test").recent(new Date(0))).rejects.toThrow("down");
+    vi.unstubAllGlobals();
   });
 });
