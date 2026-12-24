@@ -29,7 +29,11 @@ const linkedin = (kind: "person" | "company") => z.string().trim().max(200).refi
 export const PublicFace = z.object({ place: Place, link: Link });
 
 // A new organization: its name, and optionally its address slug and test flag
+/** A client's name for one write, so sending it again doesn't make a second (apps/api lib/once.ts) */
+export const RequestId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
+
 export const CreateTenantInput = z.object({
+  requestId: RequestId.optional(),
   name: z.string().trim().min(1).max(80),
   slug: z.string().regex(/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/).optional(),
   test: z.boolean().optional(),

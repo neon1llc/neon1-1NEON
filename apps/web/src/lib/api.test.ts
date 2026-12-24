@@ -87,3 +87,22 @@ describe("api deadlines", () => {
     await expect(api.api("/t/1/projects", { method: "POST", body: {} })).resolves.toEqual({ id: "p1" });
   });
 });
+
+describe("apiOnce", () => {
+  it("sends the same requestId for a double press and after a lost reply, and a new one once answered", async () => {
+    const ids: string[] = [];
+    let lost = true;
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      ids.push(JSON.parse(String(init.body)).requestId);
+      if (lost) throw new TypeError("network");
+      return new Response("{}");
+    });
+    const send = () => api.apiOnce("/orgs", { name: "Larkspur" });
+    await Promise.allSettled([send(), send()]);
+    lost = false;
+    await send();
+    await send();
+    expect(new Set(ids.slice(0, 3)).size).toBe(1);
+    expect(ids[3]).not.toBe(ids[0]);
+  });
+});

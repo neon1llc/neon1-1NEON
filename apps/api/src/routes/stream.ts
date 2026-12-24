@@ -7,11 +7,12 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
+import { actionOn, can, RequestId, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { offNow } from "../lib/off.ts";
+import { once } from "../lib/once.ts";
 import { activePause } from "../lib/pause.ts";
 import { readToken, THREAD } from "../lib/reply.ts";
 import type { Comment, Repo } from "../store/repo.ts";
@@ -86,11 +87,14 @@ export function streamRoutes(app: App, k: Kit) {
   app.post("/t/:tid/projects/:pid/stream", async (c) => {
     need(c, "comment");
     const p = await project(c);
-    const { body: text } = await body(c, z.object({ body: Text }));
+    const { body: text, requestId } = await body(c, z.object({ body: Text, requestId: RequestId.optional() }));
     const u = who(c).user;
-    const { comment, ops } = messageOps(repo, p, u, text);
-    await repo.table.write(ops);
-    return c.json({ type: "message", id: comment.id, at: comment.at, by: comment.authorName, authorId: u.id, body: text } satisfies StreamEntry, 201);
+    const comment = await once(repo, p.tenantId, u.id, requestId, async (cid) => (await repo.listComments(p.tenantId, p.id, THREAD)).find((x) => x.id === cid), async (claim) => {
+      const { comment, ops } = messageOps(repo, p, u, text);
+      await repo.table.write([...ops, ...claim(comment.id)]);
+      return comment;
+    });
+    return c.json({ type: "message", id: comment.id, at: comment.at, by: comment.authorName, authorId: u.id, body: comment.body } satisfies StreamEntry, 201);
   });
 
   // The author, or anyone who may delete, can take a message back

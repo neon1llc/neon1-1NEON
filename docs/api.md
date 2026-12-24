@@ -83,7 +83,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/billing/method/setup` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.method_removed |
 | GET | `/t/:tid/calendar` | Signed-in tenant member (route permission applies) | - | calendar.created |
 | GET | `/t/:tid/chat` | Signed-in tenant member (route permission applies) | - | none detected |
-| POST | `/t/:tid/chat` | Signed-in tenant member (route permission applies) | text, private, to | none detected |
+| POST | `/t/:tid/chat` | Signed-in tenant member (route permission applies) | text, private, to, requestId | none detected |
 | PATCH | `/t/:tid/chat/:mid` | Signed-in tenant member (route permission applies) | text | none detected |
 | POST | `/t/:tid/chat/:mid/report` | Signed-in tenant member (route permission applies) | state, "banned"]), hours, reason | none detected |
 | DELETE | `/t/:tid/chat/block/:uid` | Signed-in tenant member (route permission applies) | none detected | none detected |
@@ -177,7 +177,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | DELETE | `/t/:tid/projects/:pid/relations/:rid` | Signed-in tenant member (route permission applies) | none detected | relation.deleted, deliverable.created, deliverable.updated, deliverable.deleted |
 | POST | `/t/:tid/projects/:pid/resume` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
 | GET | `/t/:tid/projects/:pid/stream` | Signed-in tenant member (route permission applies) | - | none detected |
-| POST | `/t/:tid/projects/:pid/stream` | Signed-in tenant member (route permission applies) | body | none detected |
+| POST | `/t/:tid/projects/:pid/stream` | Signed-in tenant member (route permission applies) | body, requestId | none detected |
 | DELETE | `/t/:tid/projects/:pid/stream/:cid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/waiting` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/waiting/clear` | Signed-in tenant member (route permission applies) | none detected | none detected |

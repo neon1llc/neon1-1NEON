@@ -105,6 +105,19 @@ declare global {
 
 
 /** Call the API. The x-1neon header satisfies the CSRF check; cookies ride along automatically */
+// Writes not yet answered, by what they say, so saying it again carries the same requestId
+const unanswered = new Map<string, string>();
+
+/** A POST the server makes only once: pressed twice, or sent again after its answer was lost */
+export async function apiOnce<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const what = `${path} ${JSON.stringify(body)}`;
+  const requestId = unanswered.get(what) ?? crypto.randomUUID();
+  unanswered.set(what, requestId);
+  const r = await api<T>(path, { method: "POST", body: { ...body, requestId } });
+  unanswered.delete(what);
+  return r;
+}
+
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
   const headers: Record<string, string> = { "x-1neon": "1" };
   if (init.body !== undefined) headers["content-type"] = "application/json";

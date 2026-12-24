@@ -4,8 +4,9 @@
 // earlier text stays on it for the record. neon1 is alerted (email, and a push to its phone when configured) when a
 // member writes, and members are emailed when neon1 replies, unless they are reading. Replies come in the reply
 // hours (packages/domain/src/chat.ts).
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
+import { once } from "../lib/once.ts";
 import { offNow } from "../lib/off.ts";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -26,6 +27,9 @@ const gist = (s: string) => { const t = s.replace(/\s+/g, " ").trim(); return t.
 /** What a change produces: the chat's new summary, an optional new message, and other writes for the same transaction */
 interface Change { thread: ChatThread; message?: ChatMessage; extra?: WriteOp[] }
 
+
+// A change whose transaction also claims the request that asked for it
+const claimed = (ops: WriteOp[], change: (t: ChatThread | undefined) => Change) => (t: ChatThread | undefined): Change => { const out = change(t); return { ...out, extra: [...(out.extra ?? []), ...ops] }; };
 
 /** Save a chat change, trying again when someone saved at the same moment. `change` sees the summary as just read; returning nothing leaves it alone */
 async function saveChat(k: Pick<Kit, "repo" | "d" | "drainNow">, tid: string, change: (t: ChatThread | undefined) => Change | undefined) {
@@ -52,8 +56,8 @@ async function saveChat(k: Pick<Kit, "repo" | "d" | "drainNow">, tid: string, ch
  * Write one message into an organization's chat: the summary, the row, and the alert or the members' email it
  * implies. The route calls this with the signed-in person; a reply by email calls it for neon1 (below)
  */
-export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { tenant: Tenant; user: User; operator: boolean; text: string; priv?: boolean; to?: string; flags?: ChatFlag[] }) {
-  const { tenant, user, operator, text, priv, to, flags } = a;
+export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { tenant: Tenant; user: User; operator: boolean; text: string; priv?: boolean; to?: string; flags?: ChatFlag[]; claim?: (made: string) => WriteOp[] }) {
+  const { tenant, user, operator, text, priv, to, flags, claim } = a;
   const { repo } = k;
   const free = isProspect(tenant);
   const at = now();
@@ -87,7 +91,7 @@ export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { te
     }
   }
 
-  const saved = await saveChat(k, tenant.id, (t) => {
+  const saved = await saveChat(k, tenant.id, claimed(claim?.(message.id) ?? [], (t) => {
     const base = { tenantId: tenant.id, orgName: tenant.name, orgSlug: tenant.slug, free, startedAt: t?.startedAt ?? at, lastAt: at, lastId: message.id, lastBy: message.authorName, lastFrom: from, preview: gist(text), version: 0 } as const;
     if (from === "member") {
       // One alert per burst: the next waits until neon1 opens the chat
@@ -107,7 +111,7 @@ export async function writeChat(k: Pick<Kit, "repo" | "d" | "drainNow">, a: { te
       message,
       extra: recipients.length ? [...seenOps, outboxOp(`C#${tenant.id}#M#${at}`, { kind: "chat-members", tenantId: tenant.id, at, userIds: recipients })] : [],
     };
-  });
+  }));
   return { thread: saved!.thread, message };
 }
 
@@ -208,12 +212,17 @@ export function chatRoutes(app: App, k: Kit) {
     const tenant = c.get("tenant");
     const { user, actor } = who(c);
     // `private` (a member) keeps the message between them and neon1; `to` (neon1) answers one member privately
-    const { text, private: priv, to } = await body(c, z.object({ text: ChatText, private: z.boolean().optional(), to: z.string().max(40).optional() }));
+    const { text, private: priv, to, requestId } = await body(c, z.object({ text: ChatText, private: z.boolean().optional(), to: z.string().max(40).optional(), requestId: RequestId.optional() }));
+    const saved = await once(repo, tenant.id, user.id, requestId, async (mid) => {
+      const [message, thread] = await Promise.all([repo.getChatMessage(tenant.id, mid), repo.getChat(tenant.id)]);
+      return message && thread ? { message, thread } : undefined;
+    }, async (claim) => {
     // neon1's own replies aren't held to any of the protections, whichever organization they go to; everyone else's pass them
     // all (a pause, what it says, a repeat, too fast, a new account, the allowances) before anything is written
     const flags = actor.operator ? [] : await guardChat(k, c, { tenant, user, text, free: isProspect(tenant) });
 
-    const saved = await writeChat(k, { tenant, user, operator: actor.operator, text, priv, to, flags });
+    return writeChat(k, { tenant, user, operator: actor.operator, text, priv, to, flags, claim });
+    });
     const message = saved.message;
     return c.json({ message: shown(message, actor.operator), thread: summary(saved.thread, actor.operator), hours: hours() }, 201);
   });

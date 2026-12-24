@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { arrange, leads, type Change, type Entry } from "./updatesFeed.ts";
 import { RowMenu } from "./RowMenu.tsx";
-import { api } from "../lib/api.ts";
+import { api, apiOnce } from "../lib/api.ts";
 import { problem, useRefresh, useSubmit } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { gate } from "./Reads.tsx";
@@ -64,11 +64,11 @@ export function UpdatesLens({ project: p, base }: { project: Project; base: stri
         const [first = "", ...rest] = sent.trim().split("\n");
         const title = first.length > 160 ? `${first.slice(0, 159)}…` : first;
         const body = [first.length > 160 ? first : "", ...rest].join("\n").trim();
-        await api(`/t/${org.id}/projects/${p.id}/items`, { method: "POST", body: { kind: "update", title, body, fields: { health } } });
+        await apiOnce(`/t/${org.id}/projects/${p.id}/items`, { kind: "update", title, body, fields: { health } });
         setHealth("");
         toast("Update posted");
         refresh();
-      } else await api(path, { method: "POST", body: { body: sent } });
+      } else await apiOnce(path, { body: sent });
       setNote((now) => (now === sent ? "" : now));
       void stream.refetch();
     } catch (e) {

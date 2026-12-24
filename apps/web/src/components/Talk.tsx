@@ -7,7 +7,7 @@
 import { blockMessage, CHAT_MAX, chatVisibleTo, type ChatBlock, type ChatMessage, type ChatThread, type ChatView } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { api } from "../lib/api.ts";
+import { api, apiOnce } from "../lib/api.ts";
 import { problem, useMembers } from "../lib/hooks.ts";
 import { read } from "../lib/reads.ts";
 import { ago, useToast } from "./ui.tsx";
@@ -240,7 +240,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
   const who = (id: string) => people.find((p) => p.userId === id)?.name ?? "member";
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ["chat", org.id] }), qc.invalidateQueries({ queryKey: ["chat", "unread"] })]);
   const send = async (text: string, how: { private?: boolean; to?: string }) => {
-    const r = await api<{ message: ChatMessage }>(`/t/${org.id}/chat`, { method: "POST", body: { text, ...how } });
+    const r = await apiOnce<{ message: ChatMessage }>(`/t/${org.id}/chat`, { text, ...how });
     // The sent message shows at once, without waiting for the refresh below
     qc.setQueryData<ChatView>(["chat", org.id], (v) => (v ? { ...v, messages: [...v.messages.filter((m) => m.id !== r.message.id), r.message] } : v));
     await refresh();

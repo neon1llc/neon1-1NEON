@@ -477,7 +477,7 @@ export class Repo {
     return { put: { ...keys.handoverRev(tid, pid), version: rev + 1 }, guard: rev ? { version: rev } : { create: true } };
   }
 
-  // What an earlier request with this key created, if anything
+  // What an earlier request with this key created, if anything. `projectId` holds its id, whatever its kind (lib/once.ts)
   async idempotent(tid: string, key: string) {
     const k = keys.idempotency(tid, key);
     const row = await this.table.get(k.PK, k.SK);

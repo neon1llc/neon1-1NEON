@@ -17,7 +17,7 @@ import { RowMenu, type RowAction } from "../components/RowMenu.tsx";
 import { useTopBar } from "../components/Shell.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { Arr, Changes, ago, dateLabel, Dialog, Empty, SelectTitle, useAsk, useToast } from "../components/ui.tsx";
-import { api } from "../lib/api.ts";
+import { api, apiOnce } from "../lib/api.ts";
 import { problem, useSubmit } from "../lib/hooks.ts";
 import type { ProspectsResponse } from "../lib/prospect.ts";
 import { read } from "../lib/reads.ts";
@@ -143,7 +143,7 @@ function NewOrg({ open, onClose }: { open: boolean; onClose: () => void }) {
     void run(async () => {
       setError("");
       try {
-        const t = await api<{ slug: string }>("/orgs", { method: "POST", body: { name: name.trim(), ...(test ? { test: true } : {}) } });
+        const t = await apiOnce<{ slug: string }>("/orgs", { name: name.trim(), ...(test ? { test: true } : {}) });
         await Promise.all([qc.invalidateQueries({ queryKey: ["me"] }), qc.invalidateQueries({ queryKey: KEY }), qc.invalidateQueries({ queryKey: ["all-projects"] })]);
         setName("");
         setTest(false);

@@ -29,6 +29,7 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- A double press, or sending again after a lost reply, no longer posts a chat message, project message, or status update twice, or creates a second organization.
 - One message that can't be prepared no longer stops the others: it's tried again on its own. Messages behind a long queue are reached.
 - An assessment request whose email went is never sent again because saving that failed, one cut off part-way is sent by a later pass, and one withdrawn while it was going shows as sent.
 - A request for a call says it's still being sent until its email has gone, and can be asked again if it was cut off.
