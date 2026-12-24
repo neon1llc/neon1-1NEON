@@ -14,7 +14,7 @@ interface Quote { creditMicro: number; chargeMicro: number; feeMicro: number; fe
 interface Entry { id: string; kind: string; at: string; micro: number; freeMicro: number; balanceMicro: number; feature?: string }
 interface State {
   freeMicro: number; paidMicro: number; availableMicro: number; freeOpen: boolean; pending: number;
-  topUp?: { card: Quote[]; bank: Quote[] }; topUpLimits: { minDollars: number; maxDollars: number }; history: Entry[];
+  topUp?: { card: Quote[]; bank: Quote[] }; topUpLimits: { minDollars: number; maxDollars: number }; history: Entry[]; total?: number;
 }
 
 const WHAT: Record<string, string> = { "trin": "Neo in a project", "neo": "Neo", "bright.draft": "bright draft", "bright.assistant": "bright assistant", "bright.interactive": "bright tool" };
@@ -44,6 +44,24 @@ export function AiCredit() {
   const read = () => api<State>("/me/credits").then((s) => { setState(s); void loadAiCredit(true); }, (e) => { if (!(e instanceof HttpError && e.status === 404)) setError(problem(e)); });
   useEffect(() => { void read(); }, []);
   useEffect(() => { if (state && location.hash === "#credits") document.getElementById("credits")?.scrollIntoView({ block: "start" }); }, [state]);
+
+  // The first answer holds the newest lines only; the rest are read a page at a time before all are shown
+  async function showAll() {
+    if (!state) return;
+    let history = state.history;
+    try {
+      for (let from = history.length; from < (state.total ?? 0);) {
+        const page = (await api<State>(`/me/credits?from=${from}`)).history;
+        if (!page.length) break;
+        from += page.length;
+        // A use made meanwhile shifts the pages by one, so a line already held is skipped
+        const held = new Set(history.map((e) => e.id));
+        history = [...history, ...page.filter((e) => !held.has(e.id))];
+      }
+      setState({ ...state, history });
+      setAll(true);
+    } catch (e) { setError(problem(e)); }
+  }
 
   // A typed amount is priced by the server a moment after the last keystroke
   useEffect(() => {
@@ -119,7 +137,7 @@ export function AiCredit() {
               ))}
             </tbody>
           </table>
-          {!all && state.history.length > FIRST && <button type="button" className="btn" onClick={() => setAll(true)}>Show all {state.history.length}</button>}
+          {(!all && state.history.length > FIRST || state.history.length < (state.total ?? 0)) && <button type="button" className="btn" onClick={() => void showAll()}>Show all {Math.max(state.total ?? 0, state.history.length)}</button>}
         </details>
       )}
     </section>

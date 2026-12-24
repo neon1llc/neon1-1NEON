@@ -225,6 +225,17 @@ describe("Trin on the AI credit ledger", () => {
     expect(r.json.cost.leftMicro).toBe(750_000 + entry.micro);
   });
 
+  it("reads every use, past the newest 500", async () => {
+    const id = await accountOf(TOMAS);
+    await ledger.balance(id);
+    for (let i = 0; i < 510; i++) await ledger.charge(id, `use:${i}`, { ...costOf("us.anthropic.claude-haiku-4-5-20251001-v1:0", 0, 0), total: 1, bedrock: 1, infra: 0 });
+    const first = (await call("GET", "/me/credits")).json;
+    const rest = (await call("GET", `/me/credits?from=${first.history.length}`)).json;
+    expect(first.history.length).toBe(500);
+    expect(new Set([...first.history, ...rest.history].map((e: { id: string }) => e.id)).size).toBe(first.total);
+    expect(first.total).toBeGreaterThan(510);
+  });
+
   it("refuses with 402 when there is no credit, and charges nothing", async () => {
     await spendFree(await accountOf(TOMAS));
     const r = await trin();
