@@ -11,7 +11,7 @@ import { plusDays, todayIn } from "./timing.ts";
 
 
 /** The authorization's edition; a changed word means a new one, and new saves record it */
-export const AUTOPAY_EDITION = "1.0";
+export const AUTOPAY_EDITION = "1.1";
 
 /** Business days between an invoice's notice and its charge */
 export const AUTOPAY_NOTICE_DAYS = 3;
@@ -36,7 +36,7 @@ export const AUTOPAY_TEXT = `Payment authorization, edition ${AUTOPAY_EDITION}
 
 I authorize neon1 LLC to charge the card or debit the bank account I save here, for my organization, for invoices issued under neon1's service agreement:
 
-- a quick fix's final invoice, on the day neon1 issues it after reviewing the work. When I accept the fix, its quoted price is held on a card, not taken, until then. The invoice can add sales tax and extra hours or purchases I approved;
+- a quick fix's final invoice, on the day neon1 issues it after reviewing the work. When I accept the fix, its quoted price is held on a card, not taken, until then. The invoice can add sales tax and extra hours or purchases I approved. That day's charge is never more than the quoted price, the extra hours and purchases I approved, and sales tax; a total above that is charged ${AUTOPAY_NOTICE_DAYS} business days after it is issued;
 - any other invoice, except a deposit, ${AUTOPAY_NOTICE_DAYS} business days after it is issued. The invoice states the amount and the date. Before then I can choose to pay that invoice another way.
 
 An amount I dispute is not charged until the dispute is resolved. If a charge fails, neon1 may try once more ${AUTOPAY_RETRY_DAYS} business days later, and then sends the invoice to pay another way. An admin of my organization can remove or replace this method at any time in 1NEON; removing it stops future charges, not payments already started. For a bank account, this is also my authorization for these debits under the Nacha rules, and Stripe's own mandate applies.`;

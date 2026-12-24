@@ -14,7 +14,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
 import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
@@ -453,6 +453,20 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (f.autopay?.off?.why === "another_way") fail(409, "another_way", "The client chose to pay this invoice another way.");
     const today = todayIn(t.timeZone, nowFor(c));
     const ts = now();
+    // One retry per method: after it the invoice is paid another way, unless the client replaced the method
+    if (f.autopay?.status === "failed" && f.autopay.pm === m.id) fail(409, "tried", "The charge and its retry didn't go through. It's paid another way, or with a new card or bank account.");
+    // Charged now only once the invoice has shown its day. Otherwise it shows one first, with the usual notice
+    if (f.autopay?.status === "scheduled" && f.autopay.on > today) fail(409, "scheduled", `It's charged on ${longDay(f.autopay.on)}.`);
+    if (!f.autopay || f.autopay.status === "off") {
+      if (cardExpired(m, today)) fail(409, "no_method", "The saved card has expired.");
+      const amount = undisputedOn(it, await repo.listItems(p.tenantId, p.id));
+      if (amount <= 0) fail(409, "not_open", "Nothing on this invoice can be charged now.");
+      const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
+      const autopay = Autopay.parse({ on, method: methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.tries ?? 0, run: f.autopay ? (f.autopay.run ?? 0) + 1 : undefined, last: f.autopay?.last });
+      const next: Item = { ...it, fields: { ...f, dueDate: on, autopay }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
+      await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "invoice.autopay_set", target: it.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
+      return c.json({ result: "scheduled", invoice: next });
+    }
     const ready: Item = { ...it, fields: { ...f, autopay: { on: today, method: f.autopay?.asked ? f.autopay.method : methodLabel(m), pm: m.id, status: "scheduled", tries: f.autopay?.status === "failed" || f.autopay?.status === "done" ? 0 : f.autopay?.status === "charging" ? f.autopay.tries - 1 : f.autopay?.tries ?? 0, last: f.autopay?.last, asked: f.autopay?.asked, run: f.autopay && ["failed", "off", "done"].includes(f.autopay.status) ? (f.autopay.run ?? 0) + 1 : f.autopay?.run } }, version: it.version + 1, updatedAt: ts, updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(ready, { version: it.version })]);
     const r = await chargeInvoice(k, t, p, it.id, today);

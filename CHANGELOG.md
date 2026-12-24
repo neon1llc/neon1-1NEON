@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Changed
+- neon1's **Charge** on an invoice that shows no charge day now schedules it three business days out and tells the client. A charge that failed with its retry isn't run again on the same card or account. The payment authorization (edition 1.1) states the same-day limit.
 - A quick fix's same-day charge limit leaves out a change that the approved quote already includes. Help says a credited amount isn't billed again.
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 

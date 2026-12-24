@@ -586,6 +586,10 @@ describe("while a saved card is being charged", () => {
     payments.charge = async (r) => { seen.push(r.key); return { intent: `pi_${r.key}`, status: seen.length === 1 ? "failed" : "succeeded", code: seen.length === 1 ? "lost_card" : undefined }; };
     await repo.table.write([repo.itemOp({ ...(await now()), fields: { ...(await now()).fields, type: "progress" }, version: (await now()).version + 1 }, { version: (await now()).version })]);
     expect(await charge(true)).toBe("failed");
+    // Not again on the card that was refused; on the one that replaces it, under a new key
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {})).json.error).toBe("tried");
+    const tenant = (await repo.getTenant(s.acme.id))!;
+    await repo.table.write([repo.tenantOp({ ...tenant, payMethod: { ...tenant.payMethod!, id: "pm_new" }, version: tenant.version + 1 }, { version: tenant.version })]);
     const r = await call(OP, "POST", `${path}/invoices/${inv.id}/autopay/charge`, {});
     expect(r).toMatchObject({ status: 200, json: { result: "charged" } });
     expect(new Set(seen).size).toBe(2);

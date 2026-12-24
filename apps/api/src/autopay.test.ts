@@ -93,7 +93,7 @@ describe("saving a card or bank account", () => {
     // An authorization read before it changed is refused
     expect((await call(s.raj.email, "POST", `${T()}/billing/method/setup`, { hash: "0".repeat(64), consent: true })).json.error).toBe("authorization_changed");
     const m = await saveMethod("card");
-    expect(m).toMatchObject({ kind: "card", last4: "4242", name: expect.stringMatching(/Priya/), edition: "1.0", hash: await sha256Hex(AUTOPAY_TEXT) });
+    expect(m).toMatchObject({ kind: "card", last4: "4242", name: expect.stringMatching(/Priya/), edition: "1.1", hash: await sha256Hex(AUTOPAY_TEXT) });
     expect((await call(s.dana.email, "GET", `${T()}/billing/method`)).json.method).toMatchObject({ label: "Visa •••• 4242" });
     // The return to 1NEON saving the same method again changes nothing
     expect((await call(s.raj.email, "POST", `${T()}/billing/method/confirm`, { saved: pay.setups.at(-1)!.id })).json.method.label).toBe("Visa •••• 4242");
@@ -334,14 +334,36 @@ describe("other invoices", () => {
     void path;
   });
 
-  it("issued without a method aren't charged, until neon1 charges one after the client saves it", async () => {
+  it("issued without a method are charged three business days after neon1 asks, and the client is told", async () => {
     const { path, invoice } = await projectInvoice();
     expect(InvoiceFields.parse(invoice.fields).autopay).toBeUndefined();
     await saveMethod("card");
     const r = await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`);
-    expect(r.json.result).toBe("charged");
-    expect((await invoices(path))[0]!.status).toBe("paid");
+    const on = plusBusinessDays(today(), 3);
+    expect(r.json.result).toBe("scheduled");
+    expect(pay.charges).toHaveLength(0);
+    expect(InvoiceFields.parse(r.json.invoice.fields)).toMatchObject({ dueDate: on, autopay: { status: "scheduled", on } });
+    expect((await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.autopay_set")?.summary).toContain("$1,200");
+    // Asking again doesn't bring the day forward
+    expect((await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`)).json.error).toBe("scheduled");
+    expect(await sweepOn(today())).toEqual({});
+    expect(await sweepOn(on)).toEqual({ charged: 1 });
     // The client can't charge themselves this way
     expect((await call(s.raj.email, "POST", `${path}/invoices/${invoice.id}/autopay/charge`)).status).toBe(403);
+  });
+
+  it("aren't tried again on the method that failed, only on a replaced one", async () => {
+    await saveMethod("card");
+    pay.next = ["insufficient_funds", "insufficient_funds"];
+    const { path, invoice } = await projectInvoice();
+    const first = plusBusinessDays(today(), 3);
+    await sweepOn(first);
+    await sweepOn(plusBusinessDays(first, 3));
+    expect(InvoiceFields.parse((await invoices(path))[0]!.fields).autopay).toMatchObject({ status: "failed", tries: 2 });
+    expect((await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`)).json.error).toBe("tried");
+    expect(pay.charges).toHaveLength(2);
+    await saveMethod("ach");
+    pay.next = ["processing"];
+    expect((await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`)).json.result).toBe("started");
   });
 });
