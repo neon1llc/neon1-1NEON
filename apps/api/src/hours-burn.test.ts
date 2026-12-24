@@ -146,4 +146,26 @@ describe("hours near the high end", () => {
     expect(await lines("hours.near")).toHaveLength(1);
     expect(toNeon1()).toEqual([]);
   });
+
+  it("still warns when the first try to save it fails", async () => {
+    const { path } = await approved();
+    const write = repo.table.write.bind(repo.table);
+    let failed = 0;
+    repo.table.write = async (ops) => {
+      if (!failed && ops.some((o) => "put" in o && String(o.put.action ?? "").startsWith("hours."))) { failed++; throw new Error("table busy"); }
+      return write(ops);
+    };
+    await log(path, 4);
+    expect(failed).toBe(1);
+    expect((await lines("hours.near", "hours.warned")).map((e) => e.action).sort()).toEqual(["hours.near", "hours.warned"]);
+    expect(toNeon1()).toHaveLength(1);
+  });
+
+  it("still tells neon1 when the first email fails", async () => {
+    const { path } = await approved();
+    const send = mailer.send.bind(mailer);
+    mailer.send = async (...a: Parameters<typeof send>) => { if (a[0] === OP && /^Hours near/.test(a[1])) { mailer.send = send; throw new Error("mail down"); } return send(...a); };
+    await log(path, 4);
+    expect(toNeon1()).toHaveLength(1);
+  });
 });

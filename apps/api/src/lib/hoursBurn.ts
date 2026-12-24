@@ -5,7 +5,8 @@
 import { BURN_RANK, askedToDecide, burnLine, currentDecision, hoursBurn, isOwnOrg, type Item, type Project, type Tenant, type PriceTerms } from "@1neon/domain";
 import { testRun } from "../dev-guard.ts";
 import type { Kit } from "./kit.ts";
-import { alertNeon1 } from "./alert.ts";
+import type { WriteOp } from "../store/types.ts";
+import { alertNeon1, type Alert } from "./alert.ts";
 import { factMail, subjectOf } from "./factmail.ts";
 
 /**
@@ -23,29 +24,32 @@ export async function noteHoursBurn(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenan
     if (BURN_RANK[now.state] <= BURN_RANK[was.state]) return;
     const { repo, d, cfg } = k;
     const at = new Date().toISOString();
-    // A line is claimed once; a repeat finds its marker and stays quiet
-    const claim = async (line: "near" | "at") => {
-      try {
-        await repo.table.write([{ put: { PK: `T#${t.id}`, SK: `HOURS#${decision.id}#${line}`, at }, guard: { create: true } }]);
-        return true;
-      } catch {
-        return false;
-      }
-    };
-    const near = await claim("near");
-    const reached = now.state === "at" ? await claim("at") : false;
-    if (!near && !reached) return;
+    const marker = (line: "near" | "at") => ({ PK: `T#${t.id}`, SK: `HOURS#${decision.id}#${line}` });
     const line = burnLine(now)!;
     const summary = `${p.key}: ${line}`;
     const home = `${cfg.publicUrl}/1NEON/o/${t.slug}/projects/${p.key}`;
-    // The project's activity line, for everyone on it
-    const ops = [repo.auditOp({ tenantId: t.id, actorId: by.id, action: reached ? "hours.at" : "hours.near", target: p.id, summary })];
-    // The decision maker, once, at the near line: their own notice, by bell and by email as they chose
-    if (near && !isOwnOrg(t.slug)) {
-      const clients = (await repo.listMembers(t.id)).filter((m) => !cfg.operatorEmails.includes((m.email ?? "").toLowerCase()));
-      for (const to of askedToDecide(clients, p.people).ids) ops.push(repo.auditOp({ tenantId: t.id, actorId: by.id, action: "hours.warned", target: p.id, to, summary }));
+    const clients = isOwnOrg(t.slug) ? [] : (await repo.listMembers(t.id)).filter((m) => !cfg.operatorEmails.includes((m.email ?? "").toLowerCase()));
+    // The project's activity line, for everyone on it, and the decision maker's own notice, once, at the near line: by bell
+    // and by email as they chose
+    const notices = (near: boolean, reached: boolean): WriteOp[] => [
+      repo.auditOp({ tenantId: t.id, actorId: by.id, action: reached ? "hours.at" : "hours.near", target: p.id, summary }),
+      ...(near && clients.length ? askedToDecide(clients, p.people).ids : []).map((to) => repo.auditOp({ tenantId: t.id, actorId: by.id, action: "hours.warned", target: p.id, to, summary })),
+    ];
+    // Each line is said once: its marker is saved with the notices or not at all, so a save that fails or collides is tried again
+    let reached = false;
+    for (let tries = 0; ; tries++) {
+      const said = async (x: "near" | "at") => Boolean(await repo.table.get(marker(x).PK, marker(x).SK));
+      const near = !(await said("near"));
+      reached = now.state === "at" && !(await said("at"));
+      if (!near && !reached) return;
+      try {
+        await repo.table.write([...(near ? [marker("near")] : []), ...(reached ? [marker("at")] : [])].map((x): WriteOp => ({ put: { ...x, at }, guard: { create: true } })).concat(notices(near, reached)));
+        break;
+      } catch (e) {
+        if (tries >= 2) throw e;
+        await new Promise((r) => setTimeout(r, 50 * 2 ** tries));
+      }
     }
-    await repo.table.write(ops);
     // neon1 hears once per line, as its operator notice; a test organization's is logged and goes nowhere
     const mail = factMail({
       kicker: "hours", title: reached ? "Hours have reached the high end" : "Hours are near the high end", sub: `${p.key} · ${t.name}`,
@@ -55,11 +59,12 @@ export async function noteHoursBurn(k: Pick<Kit, "repo" | "d" | "cfg">, t: Tenan
       facts: [], action: { label: "Send a revised option", url: `${home}/needs#options` },
       why: "You run 1NEON.",
     });
-    await alertNeon1(d, {
+    const alert: Alert = {
       testRun: testRun(cfg, t, by.email),
       severity: reached ? "important" : "info", title: `${reached ? "Hours at the high end" : "Hours near the high end"}: ${t.name}`, text: summary, source: "hours-burn",
       url: `${home}/execute`, to: cfg.operatorEmails, mail: { subject: subjectOf(reached ? "Hours at the high end" : "Hours near the high end", `${p.key} ${t.name}`), text: mail.text, html: mail.html, as: "alerts" },
-    });
+    };
+    await alertNeon1(d, alert).catch(() => alertNeon1(d, alert));
   } catch (e) {
     console.error(JSON.stringify({ level: "error", message: "hours warning failed", tenant: t.id, project: p.id, error: String(e).slice(0, 200) }));
   }

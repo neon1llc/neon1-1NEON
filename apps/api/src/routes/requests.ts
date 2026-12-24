@@ -19,7 +19,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { ConflictError } from "../store/types.ts";
+import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import { requestEmail } from "../emails.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
@@ -34,6 +34,10 @@ export type RequestKind = keyof typeof REQUEST_KINDS;
 export const SEND_AFTER_MS = 30 * 60 * 1000;
 /** The least time between two emails to neon1 from one organization's assessment request */
 export const EMAIL_GAP_MS = 60 * 60 * 1000;
+// A claim to send whose pass never finished (cut off, or its writes failed) is another pass's after this long
+const CLAIM_MS = 10 * 60 * 1000;
+// The same for a call, sent inside its request, which ends within half a minute
+const CALL_CLAIM_MS = 60 * 1000;
 // Saves per organization per hour: plenty for real editing, not a way to hammer the table
 export const SAVES_HOURLY = 30;
 // The most projects one assessment request names
@@ -141,38 +145,47 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
     ]).catch(ignoreConflict);
     return "cancelled";
   }
-  // One pass sends one version: two passes that overlap claim it, and only the first sends
+  // One pass sends one version: two passes that overlap claim it, and only the first sends. A claim whose pass was cut
+  // off is taken over after CLAIM_MS; one whose email went but couldn't be recorded is only recorded
   const sending = { PK: `T#${tid}`, SK: `REQSEND#${row.version ?? 0}#${row.editedAt ?? ""}` };
-  try {
-    await repo.table.write([{ put: { ...sending, ttl: Math.floor(at.getTime() / 1000) + 86_400 }, guard: { create: true } }]);
+  const was = await repo.table.get(sending.PK, sending.SK);
+  const went = was?.sent ? String(was.sent) : undefined;
+  if (was && !went && !(was.at && at.getTime() - Date.parse(String(was.at)) > CLAIM_MS)) return "skipped";
+  const claim = { ...sending, at: at.toISOString(), version: Number(was?.version ?? 0) + 1, ttl: Math.floor(at.getTime() / 1000) + 86_400 };
+  if (!went) try {
+    await repo.table.write([{ put: claim, guard: was ? { version: Number(was.version) } : { create: true } }]);
   } catch (e) {
     if (e instanceof ConflictError) return "skipped";
     throw e;
   }
   const updated = Boolean(row.sentAt);
   const mail = requestEmail({ kind: "assessment", what: REQUEST_KINDS.assessment, updated, note: row.note ?? "", who: user.name, email: user.email, org: t.name, ref: t.clientId, free: isProspect(t), place: t.place, link: t.link, projects: chosen.map(projectLine).join("\n"), url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace`, at: new Date(row.editedAt ?? at) });
-  await alertNeon1(d, { testRun: testRun(cfg, t, user.email), severity: "important", title: `Assessment request: ${t.name}`, text: `${user.name || "Someone"} ${updated ? "updated a request to assess" : "asked for an assessment of"} ${chosen.map((p) => `${p.key} ${p.name}`).join(", ")}.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } }).catch(async (e) => {
+  if (!went) await alertNeon1(d, { testRun: testRun(cfg, t, user.email), severity: "important", title: `Assessment request: ${t.name}`, text: `${user.name || "Someone"} ${updated ? "updated a request to assess" : "asked for an assessment of"} ${chosen.map((p) => `${p.key} ${p.name}`).join(", ")}.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } }).catch(async (e) => {
     // Nothing went, so the next pass may try again
     await repo.table.write([{ delete: sending }]);
     throw e;
   });
-  const iso = at.toISOString();
+  const iso = went ?? at.toISOString();
+  if (!went) await repo.table.write([{ put: { ...claim, sent: iso }, guard: { always: true } }]).catch((e) => console.error(JSON.stringify({ level: "error", message: "assessment request's send not marked", tenant: tid, error: String(e).slice(0, 200) })));
   for (const p of chosen) history[p.key] = iso;
   const audit = repo.auditOp({ tenantId: tid, actorId: row.by ?? "system", action: "request.assessment", target: tid, summary: `${updated ? "Updated the assessment request" : "Asked neon1 for an assessment"} (${chosen.map((p) => p.key).join(", ")})${row.note ? `: ${row.note.slice(0, 140)}` : ""}` });
   try {
     await repo.table.write([done, { put: rowOf(tid, { ...row, state: "sent", sentAt: iso, dueAt: undefined, history, version: (row.version ?? 0) + 1 }), guard: sameAs(row) }, audit]);
   } catch (e) {
     if (!(e instanceof ConflictError)) throw e;
-    // Edited while the email went: what was sent is recorded, and the newer version waits its own turn,
-    // an hour after this email at the soonest
-    const now = (await repo.table.get(`T#${tid}`, "REQUEST#assessment")) as Assessment | undefined;
-    if (now) {
+    // Edited or withdrawn while the email went: what was sent is recorded, and a newer version waits its own turn,
+    // an hour after this email at the soonest. Another save at the same moment makes this look again
+    for (let tries = 0; ; tries++) {
+      const now = (await repo.table.get(`T#${tid}`, "REQUEST#assessment")) as Assessment | undefined;
+      // Gone, or an overlapping pass recorded this same email first
+      if (!now || now.sentAt === iso) break;
       const dueAt = now.state === "waiting" ? new Date(Math.max(Date.parse(now.dueAt ?? iso), Date.parse(iso) + EMAIL_GAP_MS)).toISOString() : undefined;
-      await repo.table.write([
-        { put: rowOf(tid, { ...now, sentAt: iso, history: { ...(now.history ?? {}), ...history }, ...(dueAt ? { dueAt } : {}), version: (now.version ?? 0) + 1 }), guard: sameAs(now) },
-        ...(dueAt ? [{ put: { PK: PENDING, SK: tid, dueAt }, guard: { always: true as const } }] : [done]),
+      const saved = await repo.table.write([
+        { put: rowOf(tid, { ...now, state: now.state ?? "sent", sentAt: iso, history: { ...(now.history ?? {}), ...history }, ...(dueAt ? { dueAt } : {}), version: (now.version ?? 0) + 1 }), guard: sameAs(now) },
+        ...(dueAt ? [{ put: { PK: PENDING, SK: tid, dueAt }, guard: { always: true as const } }] : [{ delete: { PK: PENDING, SK: tid } }]),
         audit,
-      ]).catch(() => undefined);
+      ]).then(() => true, (x) => { if (!(x instanceof ConflictError) || tries >= 4) throw x; return false; });
+      if (saved) break;
     }
   }
   return "sent";
@@ -296,10 +309,15 @@ export function requestRoutes(app: App, k: Kit) {
     const iso = at.toISOString();
     const again = requestAgainAt(iso, "call");
     const keyRow = input.key ? { PK: `T#${t.id}`, SK: `REQKEY#${input.key}` } : undefined;
+    // A claim whose request ended before its email went no longer holds anyone back
+    const cutOff = (r: Row) => Boolean(r.pending) && at.getTime() - Date.parse(String(r.at)) > CALL_CLAIM_MS;
     // A press carrying a key already used is that request again: the first answer, and no second email
     const replay = async () => {
       const was = keyRow ? await repo.table.get(keyRow.PK, keyRow.SK) : undefined;
-      return was ? c.json({ ok: true, at: String(was.at), again: String(was.again), repeated: true }) : undefined;
+      if (!was || cutOff(was)) return undefined;
+      // Its email hasn't gone yet, and may still fail
+      if (was.pending) fail(409, "still_sending", "Your request is still being sent. Try again in a moment.");
+      return c.json({ ok: true, at: String(was.at), again: String(was.again), repeated: true });
     };
     const first = await replay();
     if (first) return first;
@@ -307,12 +325,15 @@ export function requestRoutes(app: App, k: Kit) {
     if (prior?.at && at.getTime() - Date.parse(prior.at) < CALL_RESEND_DAYS * 86_400_000) fail(409, "already_asked", "You asked for a call this week. The reply comes by email.");
     // The claim, all or nothing: whoever creates it is the one request that goes out
     const lock = { PK: `T#${t.id}`, SK: "REQLOCK#call" };
-    const claims = [
-      { put: { ...lock, at: iso, again, by: user.id, ttl: Math.ceil(Date.parse(again) / 1000) }, guard: { create: true as const } },
-      ...(keyRow ? [{ put: { ...keyRow, at: iso, again, ttl: Math.ceil(at.getTime() / 1000) + 86_400 }, guard: { create: true as const } }] : []),
+    const rows: Row[] = [
+      { ...lock, at: iso, again, by: user.id, ttl: Math.ceil(Date.parse(again) / 1000) },
+      ...(keyRow ? [{ ...keyRow, at: iso, again, ttl: Math.ceil(at.getTime() / 1000) + 86_400 }] : []),
     ];
     try {
-      await repo.table.write(claims);
+      await repo.table.write(await Promise.all(rows.map(async (r): Promise<WriteOp> => {
+        const had = await repo.table.get(r.PK, r.SK);
+        return { put: { ...r, pending: true, version: Number(had?.version ?? 0) + 1 }, guard: had && cutOff(had) ? { version: Number(had.version) } : { create: true } };
+      })));
     } catch (e) {
       if (!(e instanceof ConflictError)) throw e;
       const later = await replay();
@@ -328,6 +349,7 @@ export function requestRoutes(app: App, k: Kit) {
       throw e;
     }
     await repo.table.write([
+      ...rows.map((put) => ({ put, guard: { always: true as const } })),
       { put: { PK: `T#${t.id}`, SK: "REQUEST#call", at: iso, by: user.id }, guard: { always: true as const } },
       repo.auditOp({ tenantId: t.id, actorId: actorId(c), action: "request.call", target: t.id, summary: `Asked neon1 for a call${input.note ? `: ${input.note.slice(0, 140)}` : ""}` }),
     ]);

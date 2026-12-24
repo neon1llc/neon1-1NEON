@@ -91,43 +91,48 @@ export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at 
   for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
-    const q = t.prospect;
-    if ((t.test && !opts.only) || t.archive) continue;
-    if (q && (q.deletingAt || q.heldAt || q.suspendedAt)) continue;
-    // Something waiting to go to neon1 already: no tips. Projects already sent are left out below
-    const req = await repo.table.get(`T#${t.id}`, "REQUEST#assessment");
-    if (req?.state === "waiting") continue;
-    const list = await unfinished(repo, t, (req?.history as Record<string, string> | undefined) ?? {});
-    if (!list.length) continue;
-    // The last change: in a free account any change counts (guards.ts), in a client's the projects' own
-    const active = q ? await repo.table.get(`T#${t.id}`, "ACTIVE") : undefined;
-    const last = [list[0]!.last, active?.at ? String(active.at) : ""].sort().at(-1)!;
-    const row = ((await repo.table.get(`T#${t.id}`, "NUDGE#outline")) ?? {}) as NudgeRow;
-    // A change since the last tip email starts the count again
-    const count = row.since && last > row.since ? 0 : row.count ?? 0;
-    const step = NUDGE_DAYS[count];
-    if (step === undefined || at.getTime() - Date.parse(last) < step * DAY_MS) continue;
-    if (q?.noticeAt && at.getTime() - Date.parse(q.noticeAt) < QUIET_GAP_MS) continue;
-    const mail = outlineEmail(t, list, count, portal);
-    const free = isProspect(t);
-    let to = 0, tried = 0;
-    for (const m of await repo.listMembers(t.id)) {
-      if (m.status !== "joined" || cfg.operatorEmails.includes(m.email.toLowerCase())) continue;
-      const u = await repo.getUser(m.userId);
-      if (!wantsOutlineTips(u?.notify, free)) continue;
-      tried++;
-      try {
-        await d.mailer.send(m.email, mail.subject, mail.text, mail.html, mail.replyTo, undefined, undefined, mail.as);
-        to++;
-      } catch (e) {
-        console.error(JSON.stringify({ level: "error", message: "outline tips email refused", tenant: t.id, error: String(e).slice(0, 200) }));
+    // One organization's failure never holds up the others
+    try {
+      const q = t.prospect;
+      if ((t.test && !opts.only) || t.archive) continue;
+      if (q && (q.deletingAt || q.heldAt || q.suspendedAt)) continue;
+      // Something waiting to go to neon1 already: no tips. Projects already sent are left out below
+      const req = await repo.table.get(`T#${t.id}`, "REQUEST#assessment");
+      if (req?.state === "waiting") continue;
+      const list = await unfinished(repo, t, (req?.history as Record<string, string> | undefined) ?? {});
+      if (!list.length) continue;
+      // The last change: in a free account any change counts (guards.ts), in a client's the projects' own
+      const active = q ? await repo.table.get(`T#${t.id}`, "ACTIVE") : undefined;
+      const last = [list[0]!.last, active?.at ? String(active.at) : ""].sort().at(-1)!;
+      const row = ((await repo.table.get(`T#${t.id}`, "NUDGE#outline")) ?? {}) as NudgeRow;
+      // A change since the last tip email starts the count again
+      const count = row.since && last > row.since ? 0 : row.count ?? 0;
+      const step = NUDGE_DAYS[count];
+      if (step === undefined || at.getTime() - Date.parse(last) < step * DAY_MS) continue;
+      if (q?.noticeAt && at.getTime() - Date.parse(q.noticeAt) < QUIET_GAP_MS) continue;
+      const mail = outlineEmail(t, list, count, portal);
+      const free = isProspect(t);
+      let to = 0, tried = 0;
+      for (const m of await repo.listMembers(t.id)) {
+        if (m.status !== "joined" || cfg.operatorEmails.includes(m.email.toLowerCase())) continue;
+        const u = await repo.getUser(m.userId);
+        if (!wantsOutlineTips(u?.notify, free)) continue;
+        tried++;
+        try {
+          await d.mailer.send(m.email, mail.subject, mail.text, mail.html, mail.replyTo, undefined, undefined, mail.as);
+          to++;
+        } catch (e) {
+          console.error(JSON.stringify({ level: "error", message: "outline tips email refused", tenant: t.id, error: String(e).slice(0, 200) }));
+        }
       }
+      // The mail service took none: the same email is tried on the next pass
+      if (tried && !to) continue;
+      // Counted whether or not anyone wanted it, so a person who turns tips back on isn't sent an old one
+      await repo.table.write([{ put: { PK: `T#${t.id}`, SK: "NUDGE#outline", count: count + 1, since: last, at: at.toISOString() }, guard: { always: true as const } }]);
+      if (to) sent++;
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "outline tips failed", tenant: t.id, error: String(e).slice(0, 200) }));
     }
-    // The mail service took none: the same email is tried on the next pass
-    if (tried && !to) continue;
-    // Counted whether or not anyone wanted it, so a person who turns tips back on isn't sent an old one
-    await repo.table.write([{ put: { PK: `T#${t.id}`, SK: "NUDGE#outline", count: count + 1, since: last, at: at.toISOString() }, guard: { always: true as const } }]);
-    if (to) sent++;
   }
   return { sent };
 }

@@ -7,6 +7,7 @@ import { KIND_LAYER, assignedForEmail, dateIn, daysToNextBusinessDay, isClosed, 
 import type { Kit } from "../lib/kit.ts";
 import { factMail, subjectOf, type ListRow } from "../lib/factmail.ts";
 import { linkUrl } from "../lib/links.ts";
+import { offNow } from "../lib/off.ts";
 import { activePause } from "../lib/pause.ts";
 import { inSendingHours } from "./reminders.ts";
 import type { SenderKind } from "../mail.ts";
@@ -64,7 +65,7 @@ export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
   const portal = `${cfg.publicUrl}/1NEON/`;
   const one = async (t: Tenant) => {
     const q = t.prospect;
-    if (isOwnOrg(t.slug) || t.status === "archived" || t.archive || suspensionOf(t) || (q && (q.deletingAt || q.heldAt))) return;
+    if (isOwnOrg(t.slug) || t.status === "archived" || t.archive || offNow(t.off) || suspensionOf(t) || (q && (q.deletingAt || q.heldAt))) return;
     if (t.test && !opts.only) return;
     if (!inSendingHours(at, t.timeZone)) return;
     const today = todayIn(t.timeZone, at);
@@ -76,7 +77,7 @@ export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
     }
     if (!items.length) return;
     for (const m of await repo.listMembers(t.id)) {
-      if (m.status !== "joined" || m.suspended || cfg.operatorEmails.includes(m.email.toLowerCase())) continue;
+      if (m.status !== "joined" || m.suspended || offNow(m.off) || cfg.operatorEmails.includes(m.email.toLowerCase())) continue;
       const mine = assignedForEmail(items.map((x) => x.i), m.userId, today);
       if (!mine.length) continue;
       const u = await repo.getUser(m.userId);

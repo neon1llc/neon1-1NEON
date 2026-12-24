@@ -225,34 +225,39 @@ export async function sweepBugs(d: Pick<Deps, "repo" | "storage" | "mailer" | "p
   let sent = 0;
   for (const row of rows) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;
-    const report = row.report as BugReport;
-    const expect = Number(row.expect);
-    const shots = await d.repo.table.query(`${SHOT}${report.ref}`);
-    const verdicts = await Promise.all(shots.map(async (s) => ({ s, v: await d.storage.scan(String(s.key)) })));
-    // Still scanning (or the scan couldn't be asked): not settled yet
-    const settled = verdicts.every(({ v }) => v !== "pending" && v !== "error" && v !== "absent");
-    const late = Date.now() - Date.parse(report.at) > WAIT_MS;
-    if (!late && !(shots.length >= expect && settled)) continue;
+    // One report's failure never holds up the others: it is tried again on the next pass
+    try {
+      const report = row.report as BugReport;
+      const expect = Number(row.expect);
+      const shots = await d.repo.table.query(`${SHOT}${report.ref}`);
+      const verdicts = await Promise.all(shots.map(async (s) => ({ s, v: await d.storage.scan(String(s.key)) })));
+      // Still scanning (or the scan couldn't be asked): not settled yet
+      const settled = verdicts.every(({ v }) => v !== "pending" && v !== "error" && v !== "absent");
+      const late = Date.now() - Date.parse(report.at) > WAIT_MS;
+      if (!late && !(shots.length >= expect && settled)) continue;
 
-    const files: { name: string; type: string; bytes: Uint8Array }[] = [];
-    const notes: string[] = [];
-    let total = 0;
-    for (const { s, v } of verdicts) {
-      const n = Number(s.SK);
-      const name = `screenshot-${n}.${s.type === "image/png" ? "png" : "jpg"}`;
-      if (v === "infected") notes.push(`Screenshot ${n} was not attached: the malware scan found a threat. It is kept in the bucket at ${s.key}.`);
-      else if (v !== "clean" && v !== "unscanned") notes.push(`Screenshot ${n} was not attached: it ${v === "pending" || v === "error" || v === "absent" ? "hadn't finished scanning" : "couldn't be scanned"}. Key: ${s.key}.`);
-      else if (total + Number(s.size) > ATTACH_MAX) notes.push(`Screenshot ${n} was too large to attach with the others. Key: ${s.key}.`);
-      else {
-        files.push({ name, type: String(s.type), bytes: await d.storage.get(String(s.key)) });
-        total += Number(s.size);
+      const files: { name: string; type: string; bytes: Uint8Array }[] = [];
+      const notes: string[] = [];
+      let total = 0;
+      for (const { s, v } of verdicts) {
+        const n = Number(s.SK);
+        const name = `screenshot-${n}.${s.type === "image/png" ? "png" : "jpg"}`;
+        if (v === "infected") notes.push(`Screenshot ${n} was not attached: the malware scan found a threat. It is kept in the bucket at ${s.key}.`);
+        else if (v !== "clean" && v !== "unscanned") notes.push(`Screenshot ${n} was not attached: it ${v === "pending" || v === "error" || v === "absent" ? "hadn't finished scanning" : "couldn't be scanned"}. Key: ${s.key}.`);
+        else if (total + Number(s.size) > ATTACH_MAX) notes.push(`Screenshot ${n} was too large to attach with the others. Key: ${s.key}.`);
+        else {
+          files.push({ name, type: String(s.type), bytes: await d.storage.get(String(s.key)) });
+          total += Number(s.size);
+        }
       }
+      if (shots.length < expect) notes.push(`${expect - shots.length} of ${expect} screenshots never arrived.`);
+      await deliver(d, report, files, notes);
+      sent++;
+      // Sent: nothing about the report stays in the table
+      await d.repo.table.write([{ delete: { PK: PENDING, SK: report.ref } }, ...shots.map((s) => ({ delete: { PK: String(s.PK), SK: String(s.SK) } }))]);
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "bug report not sent", ref: row.SK, error: (e as Error).name || "Error" }));
     }
-    if (shots.length < expect) notes.push(`${expect - shots.length} of ${expect} screenshots never arrived.`);
-    await deliver(d, report, files, notes);
-    sent++;
-    // Sent: nothing about the report stays in the table
-    await d.repo.table.write([{ delete: { PK: PENDING, SK: report.ref } }, ...shots.map((s) => ({ delete: { PK: String(s.PK), SK: String(s.SK) } }))]);
   }
   return { held: rows.length, sent };
 }

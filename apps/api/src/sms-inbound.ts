@@ -27,6 +27,20 @@ export async function handleInboundSms(repo: Repo, cfg: Config, message: Inbound
   if (!from || !to || !expected || to !== expected || !smsDestinationAllowedByConfig(from, cfg.smsAllowedDestinations) || !id || id.length > 128 || !/^[a-zA-Z0-9-]+$/.test(id)) return;
   if (body !== "YES" && !/^(STOP|STOPALL|UNSUBSCRIBE|CANCEL|END|QUIT)$/.test(body ?? "")) return;
 
+  // A profile saved at the same moment makes this look again: a STOP is never dropped. If every try collides, the
+  // provider delivers it again
+  for (let tries = 0; ; tries++) {
+    try {
+      return await applyInboundSms(repo, { from, id, body: body! });
+    } catch (error) {
+      if (!(error instanceof ConflictError) || tries >= 4) throw error;
+    }
+  }
+}
+
+
+/** One try at a YES or STOP over the account as it is now; one already applied does nothing */
+async function applyInboundSms(repo: Repo, { from, id, body }: { from: string; id: string; body: string }) {
   const inbound = keys.smsInbound(id);
   if (await repo.table.get(inbound.PK, inbound.SK)) return;
   const ownerKey = keys.smsOwner(from);
@@ -48,11 +62,5 @@ export async function handleInboundSms(repo: Repo, cfg: Config, message: Inbound
   // A STOP releases the number, so no row keeps it after consent ends
   if (body !== "YES") ops.push({ delete: ownerKey, guard: { version: Number(owner!.version) } } as never);
   if (body === "YES") ops.push(outboxOp(`S#${user.id}#ACK#${id}`, { kind: "sms-confirmed", userId: user.id, to: from, verifiedAt: at }));
-  try {
-    await repo.table.write(ops);
-  } catch (error) {
-    // Duplicate delivery or a concurrent profile change is safe to ignore; neither consumes a new consent
-    if (error instanceof ConflictError) return;
-    throw error;
-  }
+  await repo.table.write(ops);
 }

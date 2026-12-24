@@ -40,6 +40,8 @@ const DELIVERY = "OUTBOX#DELIVERY";
 const BACKOFF_MS = [60_000, 5 * 60_000, 15 * 60_000, 60 * 60_000, 3 * 60 * 60_000];
 // The most rows the worker reads in one pass; the rest wait for the next
 const PAGE = 500;
+// Where the next pass starts reading, kept only while the outbox is longer than a page
+const CURSOR = { PK: "CONFIG", SK: "OUTBOX#CURSOR" };
 // Rows delivered at once in a pass: the worker once did 25 a minute, which a busy night of replays outran
 const CONCURRENCY = 8;
 // A claimed row is left alone by other workers for this long
@@ -151,11 +153,15 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
   const io = <T>(p: Promise<T>) => beforeDeadline(p, clock.deadline);
   // Never the whole partition: it holds every queued row, and reading it for each write (inline mode) or
   // each minute (the worker) cost millions of read units a night once a backlog built up. Rows just written
-  // are fetched by key; the worker reads one bounded page, oldest first, and takes what is due from it
+  // are fetched by key; the worker reads one bounded page a pass and takes what is due from it. When there is more, the
+  // next pass reads on from there and then starts over, so given-up and waiting rows never hide the ones behind them
   if (opts.ids && opts.ids.length === 0) return { processed: 0, sent: 0, retrying: 0, failed: 0, pending: 0, oldestAgeSec: 0, deferred: 0, possibleDuplicates: 0 };
-  const all = opts.ids
-    ? (await io(Promise.all(opts.ids.map((id) => d.repo.table.get(OUTBOX, id))))).filter((r): r is Row => !!r)
-    : await io(d.repo.table.query(OUTBOX, "", { limit: PAGE }));
+  const from = opts.ids ? undefined : await io(d.repo.table.get(CURSOR.PK, CURSOR.SK));
+  const page = opts.ids ? undefined : await io(d.repo.table.queryPage(OUTBOX, "", { limit: PAGE, ...(from ? { after: String(from.after) } : {}) }));
+  // A place that can't be saved only means this page is read again
+  if (page?.next || from) await io(d.repo.table.write([page?.next ? { put: { ...CURSOR, after: page.next }, guard: { always: true } } : { delete: CURSOR }]))
+    .catch((e) => { if (e instanceof DeadlineError) throw e; console.error(JSON.stringify({ level: "error", message: "outbox place not saved", error: (e as Error).name || "Error" })); });
+  const all = page?.rows ?? (await io(Promise.all(opts.ids!.map((id) => d.repo.table.get(OUTBOX, id))))).filter((r): r is Row => !!r);
   const pending = all.filter((r) => r.state === "pending");
   const due = pending
     .filter((r) => (opts.ids ? opts.ids.includes(r.SK) : Date.parse(String(r.nextAt)) <= Date.now() && !(typeof r.leaseUntil === "string" && Date.parse(r.leaseUntil) > Date.now())))
@@ -175,7 +181,12 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
         throw e;
       }
       out.processed++;
-      const result = await deliver(d, claimed, clock);
+      // Recipients or receipts that can't be read count as a failed try of this row alone
+      const result = await deliver(d, claimed, clock).catch((e) => {
+        if (e instanceof DeadlineError) throw e;
+        console.error(JSON.stringify({ level: "error", message: "outbox row failed", outbox: row.SK, error: (e as Error).name || "Error" }));
+        return { sent: 0, open: 1, deferred: 0, ambiguous: 0 };
+      });
       out.sent += result.sent;
       out.possibleDuplicates += result.ambiguous;
       if (result.open === 0 && result.deferred === 0) {
@@ -202,7 +213,16 @@ export async function drainOutbox(d: OutboxDeps, opts: { ids?: string[]; budgetM
     };
     // Rows are independent and each is claimed by version, so several go at once; the deadline still bounds the pass
     let at = 0;
-    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, async () => { while (at < due.length) await handle(due[at++]!); }));
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, due.length) }, async () => {
+      while (at < due.length) {
+        const row = due[at++]!;
+        // A row that can't be claimed or settled waits out its lease; the others still go
+        await handle(row).catch((e) => {
+          if (e instanceof DeadlineError) throw e;
+          console.error(JSON.stringify({ level: "error", message: "outbox row not saved", outbox: row.SK, error: (e as Error).name || "Error" }));
+        });
+      }
+    }));
   } catch (e) {
     // Storage or a provider hung past the deadline: stop here. A claimed row's lease runs out and the
     // next pass picks it up; receipts already saved keep their recipients from a resend
@@ -432,12 +452,12 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       });
     }
   }
-  // The payables team gets its copy of a bill and of its voiding, whether or not it has an account. Outside
+  // The payables team gets its copy of a bill and of its voiding, unless this same notice already goes to that address. Outside
   // production it goes only to a test inbox's alias, so no real outside address hears from a test stack
   if (key && invoiceUrl && tenant && (e.action === "invoice.issued" || e.action === "invoice.voided")) {
     const to = (await io(repo.getBillDetails(e.tenantId))).payablesEmail.toLowerCase();
     const reachable = cfg.env === "prod" || (to.includes("+") && TEST_INBOXES.includes(to.replace(/\+[^@]*@/, "@")));
-    if (to && reachable && !members.some((m) => m.email.toLowerCase() === to)) {
+    if (to && reachable && !members.some((m) => m.email.toLowerCase() === to && targets.some((x) => x.channel === "email" && x.key === m.userId))) {
       const project = (await io(repo.listProjects(e.tenantId))).find((p) => p.key === key);
       const invoice = project ? await io(repo.getItem(e.tenantId, project.id, e.target)) : undefined;
       if (invoice?.kind === "invoice") {
