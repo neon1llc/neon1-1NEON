@@ -85,9 +85,9 @@ describe("payment pages for an invoice", () => {
       if (u.endsWith("/cs_3")) return new Response(JSON.stringify({ id: "cs_3", status: "complete" }));
       if (u.endsWith("/cs_4")) return new Response(JSON.stringify({ id: "cs_4", status: "expired" }));
       if (u.endsWith("/expire")) return new Response(JSON.stringify({ error: { message: "Only Checkout Sessions with a status in [\"open\"] can be expired" } }), { status: 400 });
-      return new Response(JSON.stringify(u.includes("starting_after=cs_2") ? { data: [{ id: "cs_3", status: "complete", metadata: { invoiceId: "i1" } }, { id: "cs_4", status: "expired", metadata: { invoiceId: "i1" } }], has_more: false } : { data: [{ id: "cs_1", status: "open", metadata: { invoiceId: "i1" } }, { id: "cs_2", status: "open", metadata: { invoiceId: "i2" } }], has_more: true }));
+      return new Response(JSON.stringify(u.includes("starting_after=cs_2") ? { data: [{ id: "cs_3", status: "complete", created: 1, metadata: { invoiceId: "i1" } }, { id: "cs_4", status: "expired", metadata: { invoiceId: "i1" } }], has_more: false } : { data: [{ id: "cs_1", status: "open", created: 2, metadata: { invoiceId: "i1" } }, { id: "cs_2", status: "open", metadata: { invoiceId: "i2" } }], has_more: true }));
     });
-    expect(await pay.pages("i1")).toEqual([{ id: "cs_1", status: "open" }, { id: "cs_3", status: "complete" }]);
+    expect(await pay.pages("i1")).toEqual([{ id: "cs_1", status: "open", created: 2 }, { id: "cs_3", status: "complete", created: 1 }]);
     expect(asked).toHaveLength(2);
     // cs_4 was closed by someone else a moment before
     expect([await pay.closePage("cs_1"), await pay.closePage("cs_3"), await pay.closePage("cs_4")]).toEqual([true, false, true]);

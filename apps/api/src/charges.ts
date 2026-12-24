@@ -12,7 +12,7 @@ import {
 } from "@1neon/domain";
 import { fail, now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
-import type { ChargeResult, SavedMethod } from "./payments.ts";
+import type { ChargeResult, PaymentPage, SavedMethod } from "./payments.ts";
 import { inSendingHours } from "./routes/reminders.ts";
 import { currentDecision, replayKey } from "./routes/items.ts";
 import { ConflictError, StoreBusyError, type WriteOp } from "./store/types.ts";
@@ -263,32 +263,61 @@ export async function nothingLost(k: K, invoice: Item, today: string, paying = f
 }
 
 
+/** The invoice's payment pages, without those whose payment is recorded here */
+async function pagesOf(k: K, invoiceId: string, items: Item[]) {
+  return (await k.d.payments!.pages(invoiceId)).filter((page) => !items.some((i) => i.kind === "payment" && (i.fields.stripe as { session?: string } | undefined)?.session === page.id));
+}
+
 /**
- * Close every payment page the client still has open for an invoice. True when one was already paid on and that payment
- * isn't recorded here yet: Stripe has the money, and its event is on the way. One page that fails doesn't hide the others:
- * it throws only once every page was tried and none was paid on
+ * Close these payment pages. True when one was already paid on: Stripe has the money, and its event is on the way. One page
+ * that fails doesn't hide the others: it throws only once every page was tried and none was paid on
  */
-async function closePages(k: K, invoiceId: string, items: Item[]) {
-  const pay = k.d.payments!;
-  const open = (await pay.pages(invoiceId)).filter((page) => !items.some((i) => i.kind === "payment" && (i.fields.stripe as { session?: string } | undefined)?.session === page.id));
-  const tried = await Promise.allSettled(open.map(async (page) => page.status === "complete" || !(await pay.closePage(page.id))));
+async function closePages(k: K, pages: PaymentPage[]) {
+  const tried = await Promise.allSettled(pages.map(async (page) => page.status === "complete" || !(await k.d.payments!.closePage(page.id))));
   const paid = tried.some((r) => r.status === "fulfilled" && r.value), failed = tried.find((r) => r.status === "rejected");
   if (failed && !paid) throw failed.reason;
   return paid;
 }
 
+const paidOn = (invoice: Item) => fail(409, "payment_found", `A payment was just made on ${String(invoice.fields.number)}, and it isn't recorded yet. Check the invoice again in a few minutes.`);
+
 /**
- * Save something that changes what an invoice asks for (a void, a payment recorded by hand, a credit) with no payment page
- * left open for the old amount. Pages are closed before, so one just paid on stops the change, and once more after, for a
+ * Leave the page just made as the invoice's only one, so it can't be paid twice: earlier pages are closed. The page isn't
+ * handed over when an earlier one was paid on or can't be closed. Of two made at the same moment, the newest stays
+ */
+export async function onlyPage(k: K, invoice: Item, id: string, items: Item[]) {
+  const pay = k.d.payments!;
+  const drop = () => pay.closePage(id).catch(() => undefined);
+  let paid = false, newer = false;
+  try {
+    const pages = (await pagesOf(k, invoice.id, items)).sort((a, b) => b.created - a.created || (a.id < b.id ? 1 : -1));
+    const mine = pages.findIndex((x) => x.id === id);
+    // A newer page belongs to a request that closes this one itself, and may have already
+    newer = mine < 0 || pages.slice(0, mine).some((x) => x.status === "open");
+    paid = pages.some((x) => x.status === "complete") || (!newer && (await closePages(k, pages.filter((x) => x.id !== id))));
+  } catch (e) {
+    console.error(JSON.stringify({ level: "error", message: "couldn't close the invoice's earlier payment page", invoice: invoice.id, error: String(e).slice(0, 200) }));
+    await drop();
+    fail(503, "stripe_unreachable", "Stripe can't be reached to close an earlier payment page for this invoice, so it can't be paid yet. Try again in a few minutes.");
+  }
+  if (!paid && !newer) return;
+  await drop();
+  if (paid) paidOn(invoice);
+  fail(409, "page_replaced", "A payment page for this invoice was opened somewhere else at the same moment. Pay there, or choose Pay again here.");
+}
+
+/**
+ * Save something that changes what an invoice asks for (a void, a payment recorded by hand, a credit, a dispute) with no
+ * payment page left open for the old amount. Pages are closed before, so one just paid on stops the change, and once more after, for a
  * page opened in between. Stripe out of reach doesn't hold up neon1's own records: a payment that still comes is recorded
  */
 export async function withPagesClosed<T>(k: K, invoice: Item, items: Item[], save: () => Promise<T>): Promise<T> {
   if (!k.d.payments) return save();
-  const close = () => closePages(k, invoice.id, items).catch((e) => {
+  const close = () => pagesOf(k, invoice.id, items).then((pages) => closePages(k, pages)).catch((e) => {
     console.error(JSON.stringify({ level: "error", message: "couldn't close the invoice's payment page", invoice: invoice.id, error: String(e).slice(0, 200) }));
     return false;
   });
-  if (await close()) fail(409, "payment_found", `The client has just paid on ${String(invoice.fields.number)}, and the payment isn't recorded yet. Check the invoice again in a few minutes.`);
+  if (await close()) paidOn(invoice);
   const saved = await save();
   await close();
   return saved;
@@ -358,7 +387,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   // A payment page the client still has open is closed first, so it can't be paid as well. One already paid on, that Stripe
   // hasn't reported yet, is the payment: this waits for it
   try {
-    if (await closePages(k, invoice.id, items)) {
+    if (await closePages(k, await pagesOf(k, invoice.id, items))) {
       await after({ status: "scheduled", tries: tries - 1, since: undefined, asked: undefined });
       return "waiting";
     }

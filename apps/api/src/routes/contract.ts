@@ -10,7 +10,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { issueInvoice, notWhileCharging } from "../charges.ts";
+import { issueInvoice, notWhileCharging, withPagesClosed } from "../charges.ts";
 import { closingDraft, currentDecision, draftInvoice } from "./items.ts";
 
 
@@ -195,7 +195,8 @@ export function contractRoutes(app: App, k: Kit) {
     const ts = now();
     const f = InvoiceFields.parse(it.fields);
     const next: Item = { ...it, fields: { ...it.fields, dispute: { by: u.id, name: u.name || u.email, at: ts, cents: input.cents, reason: input.reason } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.disputed", target: it.id, summary: `${p.key}: ${u.name || u.email} disputed ${money(input.cents)} of ${f.number}: ${input.reason}` })]);
+    // A page opened before asks for the disputed part too
+    await withPagesClosed(k, it, items, () => repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.disputed", target: it.id, summary: `${p.key}: ${u.name || u.email} disputed ${money(input.cents)} of ${f.number}: ${input.reason}` })]));
     return c.json(next);
   });
 

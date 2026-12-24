@@ -44,6 +44,11 @@ const draftCredit = async (unitCents: number): Promise<Item> => {
 const issue = (d: Item) => call(OP, "POST", `${path}/invoices/${d.id}/issue`, { version: d.version });
 const voids = (x: Item) => call(OP, "POST", `${path}/invoices/${x.id}/void`, { version: x.version, reason: "Entered in error" });
 
+// The client opens Stripe's page for the invoice, and leaves it open
+const page = async (as = s.raj.email) => { expect((await call(as, "POST", `${path}/invoices/${inv.id}/pay`, {})).status).toBe(200); return payments.sessions.at(-1)!.id; };
+// Another page still open, as an earlier version left them
+const extra = async () => (await payments.checkout({ ...payments.sessions.at(-1)! })).id;
+
 /** Runs `other` to its end just before the first write that `is` picks out */
 function meanwhile(is: (rows: Record<string, unknown>[]) => boolean, other: () => Promise<unknown>) {
   const write = repo.table.write.bind(repo.table);
@@ -392,7 +397,7 @@ describe("while a saved card is being charged", () => {
 
   it("closes a payment page the client left open, and waits for one just paid on", async () => {
     const open = async () => { const r = await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {}); expect(r.status).toBe(200); return payments.sessions.at(-1)!.id; };
-    const left = await open(), paidOn = await open();
+    const left = await open(), paidOn = await extra();
     payments.used.add(paidOn);
     // Stripe has that payment and its event hasn't come: nothing is charged on top
     expect(await charge()).toBe("waiting");
@@ -432,12 +437,11 @@ describe("while a saved card is being charged", () => {
     expect(await paidIn()).toBe(225_000);
   });
 
-  // The client opens Stripe's page for the invoice, and leaves it open
-  const page = async () => { expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).status).toBe(200); return payments.sessions.at(-1)!.id; };
   const change = {
     void: async () => voids(await now()),
     check: async () => check(25_000),
     credit: async () => issue(await draftCredit(25_000)),
+    dispute: async () => call(s.raj.email, "POST", `${path}/invoices/${inv.id}/dispute`, { version: (await now()).version, cents: 25_000, reason: "Not what we agreed" }),
   };
 
   for (const [name, act] of Object.entries(change)) {
@@ -448,7 +452,7 @@ describe("while a saved card is being charged", () => {
     });
 
     it(`stops a ${name} when the client has just paid on the page, until the payment shows`, async () => {
-      const left = await page(), paidOn = await page();
+      const left = await page(), paidOn = await extra();
       payments.used.add(paidOn);
       expect(await act()).toMatchObject({ status: 409, json: { error: "payment_found" } });
       expect(await now()).toMatchObject({ status: "issued" });
@@ -478,7 +482,7 @@ describe("while a saved card is being charged", () => {
   }
 
   it("closes the other pages, and still sees one paid on, when one page can't be closed", async () => {
-    const stuck = await page(), other = await page(), paidOn = await page();
+    const stuck = await page(), other = await extra(), paidOn = await extra();
     const real = payments.closePage.bind(payments);
     payments.closePage = async (id) => { if (id === stuck) throw new Error("timed out"); return real(id); };
     payments.used.add(paidOn);
@@ -636,5 +640,61 @@ describe("a page opened before a payment arrived", () => {
     expect(await credits()).toEqual([]);
     expect((await answer((await now()).version, 5_000)).status).toBe(200);
     expect(await now()).toMatchObject({ status: "paid" });
+  });
+});
+
+
+describe("an invoice has one payment page open at a time", () => {
+  const pay = (as = s.raj.email) => call(as, "POST", `${path}/invoices/${inv.id}/pay`, {});
+  const live = () => payments.sessions.map((x) => x.id).filter((id) => !payments.closed.has(id));
+
+  it("closes the page opened before when another is asked for", async () => {
+    const first = await page(), second = await page(s.dana.email);
+    expect(payments.closed.has(first)).toBe(true);
+    expect(live()).toEqual([second]);
+  });
+
+  it("opens no second page once the first was paid on, before the payment shows", async () => {
+    payments.used.add(await page());
+    expect(await pay(s.dana.email)).toMatchObject({ status: 409, json: { error: "payment_found" } });
+    expect(live()).toHaveLength(1);
+  });
+
+  it("leaves one page when two people ask at the same moment", async () => {
+    const real = payments.checkout.bind(payments);
+    let both!: () => void, made = 0;
+    const ready = new Promise<void>((r) => { both = r; });
+    payments.checkout = async (r) => { const x = await real(r); if (++made === 2) both(); await ready; return x; };
+    const r = await Promise.all([pay(), pay(s.dana.email)]);
+    expect(r.map((x) => x.status).sort()).toEqual([200, 409]);
+    expect(live()).toHaveLength(1);
+    expect(r.find((x) => x.status === 200)!.json.url).toContain(live()[0]);
+  });
+
+  it("doesn't hand back a page that a later request has already closed", async () => {
+    const real = payments.checkout.bind(payments);
+    let later = "";
+    payments.checkout = async (r) => { const x = await real(r); if (!later) { later = "opening"; later = await page(s.dana.email); } return x; };
+    expect(await pay()).toMatchObject({ status: 409, json: { error: "page_replaced" } });
+    expect(live()).toEqual([later]);
+  });
+
+  it("hands back no page when an earlier one can't be closed", async () => {
+    const first = await page();
+    const real = payments.closePage.bind(payments);
+    payments.closePage = async (id) => { if (id === first) throw new Error("timed out"); return real(id); };
+    expect(await pay(s.dana.email)).toMatchObject({ status: 503, json: { error: "stripe_unreachable" } });
+    expect(live()).toEqual([first]);
+  });
+
+  it("opens a new page for what is left after a payment made on the last one", async () => {
+    const first = await page();
+    payments.used.add(first);
+    const e = { id: "evt_1", type: "checkout.session.completed", data: { object: { object: "checkout.session", id: first, amount_total: 100_000, payment_status: "paid", metadata: { tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } };
+    const { body, header } = await payments.sign(e);
+    expect((await app.request("/1NEON/api/billing/stripe", { method: "POST", headers: { "stripe-signature": header }, body })).status).toBe(200);
+    expect(await paidIn()).toBe(100_000);
+    expect((await pay()).status).toBe(200);
+    expect(payments.sessions.at(-1)!.amountCents).toBe(125_000);
   });
 });

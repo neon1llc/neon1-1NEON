@@ -16,7 +16,7 @@ import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/ht
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, recordCharge, saveMethod, settling, withPagesClosed, writePayment as write } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, recordCharge, saveMethod, settling, withPagesClosed, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { bookSession } from "../lib/credits.ts";
 
@@ -370,6 +370,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       if (by) notWhileCharging(by);
       fail(409, "conflict", "This invoice changed since you opened it.", by);
     }
+    await onlyPage(k, it, s.id, all);
     return c.json({ url: s.url });
   });
 
