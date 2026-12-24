@@ -13,6 +13,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import type { WriteOp } from "./store/types.ts";
 
 
 const SIGN = { typedName: "Priya Raman", consent: true };
@@ -211,6 +212,62 @@ describe("an agreed dispute", () => {
     const note = (await repo.listAudit(s.acme.id)).find((e) => e.action === "invoice.issued" && e.target === credit.id)!;
     expect(note.summary).toMatch(/issued credit INV-\S+ for \$500\.00 against INV-/);
     expect(note.summary).not.toContain("due");
+  });
+
+  /** Makes every write that matches fail once, as a throttle or a dropped connection would */
+  const failOnce = (matches: (ops: WriteOp[]) => boolean) => {
+    const write = repo.table.write.bind(repo.table);
+    let failed = 0;
+    repo.table.write = async (ops) => { if (!failed && matches(ops)) { failed++; throw new Error("the write was lost"); } return write(ops); };
+    return () => failed;
+  };
+  const rows = (ops: WriteOp[]) => ops.flatMap((op) => ("put" in op ? [op.put] : []));
+  const credits = async (id: string) => (await flow()).items.filter((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === id);
+  const answers = async (id: string) => (await repo.listAudit(s.acme.id)).filter((e) => e.action === "invoice.dispute_resolved" && e.target === id);
+
+  it("saves the credit and the answer together, so a save that fails and is tried again credits once", async () => {
+    const { path, deposit } = await approvedWithDeposit();
+    const url = `${path}/invoices/${deposit.id}/dispute`;
+    const owed = payableOn((await flow()).items.find((i) => i.id === deposit.id)!, (await flow()).items);
+    const d = await call(s.raj.email, "POST", url, { version: deposit.version, cents: 50_000, reason: "The second line wasn't agreed" });
+    const answer = { version: d.json.version, note: "Half of it comes off", creditCents: 20_000 };
+    // The write that holds the answer is lost, whatever else was to be written before or with it
+    const failed = failOnce((ops) => rows(ops).some((r) => r.id === deposit.id));
+    expect((await call(OP, "POST", `${url}/resolve`, answer)).status).toBeGreaterThanOrEqual(500);
+    expect(failed()).toBe(1);
+    expect(await credits(deposit.id)).toEqual([]);
+    expect(await answers(deposit.id)).toEqual([]);
+    expect((await flow()).items.find((i) => i.id === deposit.id)!.fields.dispute).not.toHaveProperty("resolved");
+    // The same request again
+    expect((await call(OP, "POST", `${url}/resolve`, answer)).status).toBe(200);
+    // And again, as when the first answer was saved and only its response was lost
+    expect((await call(OP, "POST", `${url}/resolve`, answer)).status).toBe(409);
+    expect((await credits(deposit.id)).map((i) => i.status)).toEqual(["issued"]);
+    expect(await answers(deposit.id)).toHaveLength(1);
+    const items = (await flow()).items;
+    expect(payableOn(items.find((i) => i.id === deposit.id)!, items)).toBe(owed - 20_000);
+  });
+
+  it("credits once when it's answered twice at the same moment", async () => {
+    const { path, deposit } = await approvedWithDeposit();
+    const url = `${path}/invoices/${deposit.id}/dispute`;
+    const d = await call(s.raj.email, "POST", url, { version: deposit.version, cents: 50_000, reason: "Not agreed" });
+    const answer = { version: d.json.version, note: "Agreed", creditCents: 20_000 };
+    const both = await Promise.all([call(OP, "POST", `${url}/resolve`, answer), call(OP, "POST", `${url}/resolve`, answer)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(await credits(deposit.id)).toHaveLength(1);
+  });
+
+  it("settles the invoice in the same save when the credit takes all of it", async () => {
+    const { path, deposit } = await approvedWithDeposit();
+    const url = `${path}/invoices/${deposit.id}/dispute`;
+    const owed = payableOn((await flow()).items.find((i) => i.id === deposit.id)!, (await flow()).items);
+    const d = await call(s.raj.email, "POST", url, { version: deposit.version, cents: owed, reason: "None of it was agreed" });
+    const r = await call(OP, "POST", `${url}/resolve`, { version: d.json.version, note: "All of it comes off", creditCents: owed });
+    expect(r.status).toBe(200);
+    expect(r.json).toMatchObject({ status: "paid", version: d.json.version + 1 });
+    expect(r.json.fields.dispute.resolved).toMatchObject({ creditCents: owed });
+    expect((await answers(deposit.id))[0]!.summary).toContain("nothing is left to pay");
   });
 });
 

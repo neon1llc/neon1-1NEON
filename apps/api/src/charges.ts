@@ -15,6 +15,7 @@ import type { Kit } from "./lib/kit.ts";
 import type { ChargeResult, SavedMethod } from "./payments.ts";
 import { inSendingHours } from "./routes/reminders.ts";
 import { currentDecision, replayKey } from "./routes/items.ts";
+import type { WriteOp } from "./store/types.ts";
 
 
 type K = Pick<Kit, "repo" | "d" | "cfg">;
@@ -71,9 +72,11 @@ export function chargeable(t: Tenant, type: string, totalCents: number, day: str
  * Issue a draft: number it (INV-0039-01), address it, set the due date in the organization's time
  * zone, and hash what it says. From here it is a record; the client sees it and is told. With a saved
  * method, the invoice is charged to it AUTOPAY_NOTICE_DAYS business days later, or today when
- * `chargeNow` (a quick fix's handover), and that day is its due date
+ * `chargeNow` (a quick fix's handover), and that day is its due date.
+ * A credit that answers something on its invoice (`answers`) is made, issued, and answered in one write, from the copy
+ * of the invoice the answer was given on: all of it is saved or none is, so trying again can't credit twice
  */
-export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: string, today: string, opts: { chargeNow?: boolean } = {}) {
+export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: string, today: string, opts: { chargeNow?: boolean; answers?: { version: number; with: (invoice: Item, credit: Item, left: number) => { invoice: Item; audit: WriteOp } } } = {}) {
   const { repo, cfg } = k;
   const items = await repo.listItems(p.tenantId, p.id);
   const f = InvoiceFields.parse(it.fields);
@@ -117,12 +120,16 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const stamped = hours.map((h) => repo.itemOp({ ...h, fields: { ...h.fields, invoiceId: it.id }, version: h.version + 1, updatedAt: ts, updatedBy: by }, { version: h.version }));
   // A credit that leaves its invoice owing nothing settles it, as a payment in full does
   const target = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo && i.status === "issued") : undefined;
-  const settled = target && balanceOf(target, [...items.filter((i) => i.id !== it.id), next]) === 0 ? { ...target, status: "paid", completedAt: ts, version: target.version + 1, updatedAt: ts, updatedBy: by } : undefined;
+  const after = [...items.filter((i) => i.id !== it.id), next];
+  const settled = target && balanceOf(target, after) === 0 ? { ...target, status: "paid", completedAt: ts, version: target.version + 1, updatedAt: ts, updatedBy: by } : undefined;
+  if (opts.answers && target?.version !== opts.answers.version) fail(409, "conflict", "This invoice changed since you opened it.", items.find((i) => i.id === issued.appliesTo));
+  const answer = opts.answers && target ? opts.answers.with(settled ?? { ...target, version: target.version + 1, updatedAt: ts, updatedBy: by }, next, payableOn(target, after)) : undefined;
+  const touched = answer?.invoice ?? settled;
   const total = money(invoiceTotal(issued));
   const creditOf = issued.type === "credit" ? items.find((i) => i.id === issued.appliesTo) : undefined;
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
   // One transaction holds the invoice (and the invoice a credit settles) and its first 89 hours; the rest follow in writes of up to 90
-  await repo.table.write([repo.itemOp(next, { version: it.version }), ...(settled ? [repo.itemOp(settled, { version: target!.version })] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
+  await repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), ...(touched ? [repo.itemOp(touched, { version: target!.version })] : []), ...(answer ? [answer.audit] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
     // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
     ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${creditOf ? ` against ${String(creditOf.fields.number)}` : ""}`
     : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);

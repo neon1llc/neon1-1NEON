@@ -204,29 +204,30 @@ export function contractRoutes(app: App, k: Kit) {
   app.post("/t/:tid/projects/:pid/invoices/:iid/dispute/resolve", async (c) => {
     neon1(c);
     const p = await project(c);
-    let it = await issuedInvoice(c, p);
+    const it = await issuedInvoice(c, p);
     const input = await body(c, ResolveInput);
     if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
     if (!f.dispute || f.dispute.resolved) fail(409, "no_dispute", "This invoice has no open dispute.");
-    const u = who(c).user;
-    let credit: Item | undefined;
+    const u = who(c).user, dispute = f.dispute!, ts = now();
+    // The invoice with its answer, and the notice that goes with it
+    const answered = (on: Item, credit?: Item, left = 0) => ({
+      invoice: { ...on, fields: { ...on.fields, dispute: { ...dispute, resolved: { by: u.id, name: u.name || u.email, at: ts, note: input.note, ...(credit ? { creditCents: input.creditCents, credit: String(credit.fields.number) } : {}) } } } },
+      audit: repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.dispute_resolved", target: it.id, summary: `${p.key}: answered the dispute on ${f.number}: ${credit ? input.note.replace(/[.\s]+$/, "") : input.note}${credit ? `. ${money(input.creditCents!)} is credited (${String(credit.fields.number)}), so ${left > 0 ? `${money(left)} is left to pay` : "nothing is left to pay"}` : ""}` }),
+    });
     if (input.creditCents) {
       const items = await repo.listItems(p.tenantId, p.id);
       // Never more than was disputed, than is still owed, or than the invoice has left to credit
-      const room = Math.min(f.dispute!.cents, payableOn(it, items), creditRoomOn(it, items, true));
+      const room = Math.min(dispute.cents, payableOn(it, items), creditRoomOn(it, items, true));
       if (input.creditCents > room) fail(400, "too_much", `At most ${money(room)} can come off ${f.number} here. Anything already paid is credited and paid back separately.`);
-      const t = c.get("tenant"), ts0 = now();
-      const draft = draftInvoice(p, "credit", [{ text: `Dispute on ${f.number}: ${f.dispute!.reason}`.slice(0, 300), qty: 1, unitCents: input.creditCents }], ts0, u.id, { appliesTo: it.id, note: input.note })!;
-      await repo.table.write([repo.itemOp(draft, { create: true })]);
-      credit = await issueInvoice(k, t, p, draft, u.id, todayIn(t.timeZone, nowFor(c)));
-      // The credit may have settled the invoice, so the answer goes on its newest copy
-      it = (await repo.getItem(p.tenantId, p.id, it.id))!;
+      const t = c.get("tenant");
+      const draft = draftInvoice(p, "credit", [{ text: `Dispute on ${f.number}: ${dispute.reason}`.slice(0, 300), qty: 1, unitCents: input.creditCents }], ts, u.id, { appliesTo: it.id, note: input.note })!;
+      // The credit and the answer are one write: a failure leaves neither, and the dispute can be answered again
+      await issueInvoice(k, t, p, draft, u.id, todayIn(t.timeZone, nowFor(c)), { answers: { version: it.version, with: answered } });
+      return c.json((await repo.getItem(p.tenantId, p.id, it.id))!);
     }
-    const ts = now();
-    const left = credit ? payableOn(it, await repo.listItems(p.tenantId, p.id)) : 0;
-    const next: Item = { ...it, fields: { ...it.fields, dispute: { ...f.dispute, resolved: { by: u.id, name: u.name || u.email, at: ts, note: input.note, ...(credit ? { creditCents: input.creditCents, credit: String(credit.fields.number) } : {}) } } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.dispute_resolved", target: it.id, summary: `${p.key}: answered the dispute on ${f.number}: ${credit ? input.note.replace(/[.\s]+$/, "") : input.note}${credit ? `. ${money(input.creditCents!)} is credited (${String(credit.fields.number)}), so ${left > 0 ? `${money(left)} is left to pay` : "nothing is left to pay"}` : ""}` })]);
+    const { invoice: next, audit } = answered({ ...it, version: it.version + 1, updatedAt: ts, updatedBy: u.id });
+    await repo.table.write([repo.itemOp(next, { version: it.version }), audit]);
     return c.json(next);
   });
 }
