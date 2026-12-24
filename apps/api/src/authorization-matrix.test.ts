@@ -16,7 +16,7 @@ const PUBLIC = new Set([
   // Whether 1NEON is paused and sign-up is open, for the site and the admin console (routes/clients.ts)
   "GET /status",
   "GET /auth/login", "GET /auth/callback", "POST /auth/step", "POST /auth/logout",
-  "GET /auth/signup", "POST /auth/signup",
+  "GET /auth/signup", "POST /auth/signup", "POST /auth/appeal",
   "POST /contact", "POST /bug", "POST /bug/:ref/:token/image", "POST /feedback", "GET /go/:code",
   "GET /form-gate/:form",
   "POST /billing/stripe",
