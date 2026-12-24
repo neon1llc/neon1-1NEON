@@ -510,8 +510,8 @@ export function billedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec
   const others = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid"));
   const on = others.filter((i) => ["deposit", "final", "progress"].includes(String(i.fields.type)) && InvoiceFields.parse(i.fields).lines.some((l) => ids.has(l.ref ?? "")));
   const credited = others.filter((i) => i.fields.type === "credit" && on.some((x) => x.id === i.fields.appliesTo)).reduce((n, i) => n - invoiceTotal(InvoiceFields.parse(i.fields)), 0);
-  // A deposit is asked before the hours are worked, so it counts against the estimate's high end
-  const all = price.kind === "fixed" ? price.totalCents : f.type === "deposit" ? price.highCents : hoursStanding(terms, items)!.earnedCents;
+  // A deposit is asked before the hours are worked, so until the final it counts against the estimate's high end
+  const all = price.kind === "fixed" ? price.totalCents : f.type === "deposit" && !on.some((i) => i.fields.type === "final") ? price.highCents : hoursStanding(terms, items)!.earnedCents;
   if (asks <= 0 || asks <= all - billedOn(d, items) + credited) return undefined;
   return on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1);
 }

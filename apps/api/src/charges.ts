@@ -230,6 +230,29 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
 }
 
 
+/** What became of the last try on this invoice whose answer never came, recorded; undefined when Stripe never made it */
+async function findLost(k: K, invoice: Item, today: string) {
+  const f = InvoiceFields.parse(invoice.fields), pay = k.d.payments;
+  if (!f.autopay?.asked || !pay) return undefined;
+  const taken = f.hold?.status === "held" ? await pay.lookup({ intent: f.hold.intent }) : undefined;
+  const was = taken?.status === "succeeded" ? taken : await pay.lookup(f.autopay.asked);
+  if (!was?.intent || was.status === "held") return undefined;
+  const { intent, status, amountCents, code } = was;
+  await recordCharge(k, invoice.tenantId, invoice.projectId, invoice.id, { intent, status, amountCents, code }, today);
+  return { status, amountCents };
+}
+
+/**
+ * Before a person pays an invoice another way, records a payment, or voids it: not while it's being charged, and not
+ * past a charge that went through (or is on its way) without its answer. Stripe out of reach doesn't hold anyone up
+ */
+export async function nothingLost(k: K, invoice: Item, today: string) {
+  notWhileCharging(invoice);
+  const was = await findLost(k, invoice, today).catch((e) => { console.error(JSON.stringify({ level: "error", message: "autopay lookup failed to run", invoice: invoice.id, error: String(e).slice(0, 200) })); return undefined; });
+  if (was) fail(409, "charge_found", `The charge of ${money(was.amountCents)} to ${InvoiceFields.parse(invoice.fields).autopay!.method} ${was.status === "failed" ? "didn't go through" : was.status === "processing" ? "is on its way" : "went through"} after all. Check what is left on the invoice, then choose again.`);
+}
+
+
 /**
  * Charge one invoice's undisputed balance to the organization's saved method, if its automatic charge
  * is due. The invoice is marked "charging" first, under its version, so two passes never ask Stripe
@@ -249,12 +272,8 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   // The last answer never came: what Stripe did with that try counts before anything is asked again
   if (ap.asked) {
     try {
-      const taken = f.hold?.status === "held" ? await pay.lookup({ intent: f.hold.intent }) : undefined;
-      const was = taken?.status === "succeeded" ? taken : await pay.lookup(ap.asked);
-      if (was?.intent && was.status !== "held") {
-        await recordCharge(k, t.id, p.id, invoice.id, { intent: was.intent, status: was.status, amountCents: was.amountCents, code: was.code }, today);
-        return was.status === "succeeded" ? "charged" : was.status === "processing" ? "started" : "failed";
-      }
+      const was = await findLost(k, invoice, today);
+      if (was) return was.status === "succeeded" ? "charged" : was.status === "processing" ? "started" : "failed";
     } catch (e) {
       console.error(JSON.stringify({ level: "error", message: "autopay lookup failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
       return "error";

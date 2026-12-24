@@ -362,11 +362,29 @@ describe("while a saved card is being charged", () => {
     expect(await charge()).toBe("error");
     await earlier();
     // The balance changes meanwhile, so the same request can't simply be repeated
-    expect((await check(100_000)).status).toBe(201);
+    expect((await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/dispute`, { version: (await now()).version, cents: 5_000, reason: "Not what we agreed" })).status).toBe(200);
     expect(await again()).toBe("charged");
     expect(await again()).toBe("skipped");
     expect(payments.charges).toHaveLength(1);
-    expect(await paidIn()).toBe(325_000);
+    expect(await paidIn()).toBe(225_000);
+  });
+
+  it("finds a lost charge before the client pays another way, or neon1 records a check or voids", async () => {
+    const real = payments.charge.bind(payments);
+    payments.charge = async (r) => { await real(r); throw new Error("no answer"); };
+    for (const next of [() => call(s.raj.email, "POST", `${path}/invoices/${inv.id}/autopay/off`, {}), () => call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {}), () => check(225_000), async () => voids(await now())]) {
+      const before = await now();
+      expect(await charge()).toBe("error");
+      await earlier();
+      expect(await next()).toMatchObject({ status: 409, json: { error: "charge_found", message: expect.stringContaining("went through") } });
+      expect(await now()).toMatchObject({ status: "paid", fields: { autopay: { status: "done" } } });
+      // Back to an open invoice for the next one
+      const paid = (await items()).find((i) => i.kind === "payment")!;
+      await repo.deleteItem(s.acme.id, inv.projectId, paid.id, paid.version);
+      const v = await now();
+      await repo.table.write([repo.itemOp({ ...before, version: v.version + 1 }, { version: v.version })]);
+      payments.charges = [];
+    }
   });
 
   it("finds a hold's capture whose answer was lost, for what it took", async () => {

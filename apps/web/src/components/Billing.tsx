@@ -15,7 +15,7 @@ import { problem, useRefresh } from "../lib/hooks.ts";
 import { logHours } from "../lib/work.ts";
 import { useDeleteItem } from "./deleteItem.ts";
 import { useOrg, useSession } from "./Shell.tsx";
-import { Dialog, Money, dateLabel, useToast } from "./ui.tsx";
+import { Dialog, Money, dateLabel, useAsk, useToast } from "./ui.tsx";
 
 
 // --- Paying ---------------------------------------------------------------------------------
@@ -504,6 +504,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
   const { org } = useOrg();
   const me = useSession();
   const toast = useToast();
+  const ask = useAsk();
   const refresh = useRefresh(org.id);
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
@@ -524,6 +525,16 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
     try {
       await api(url, { method: "POST", body });
       toast(done);
+    } catch (e) {
+      toast(problem(e));
+    }
+    refresh();
+  };
+  // A draft asks for nothing yet, so it can go; a card hold it carries is freed
+  const drop = async (inv: Item) => {
+    if (!(await ask({ title: `Delete this ${TYPE_WORDS[InvoiceFields.parse(inv.fields).type].toLowerCase()} draft?`, body: "The client never saw it. You can make a new one.", yes: "Delete", danger: true }))) return;
+    try {
+      await api(`${path}/items/${inv.id}?version=${inv.version}`, { method: "DELETE" });
     } catch (e) {
       toast(problem(e));
     }
@@ -599,6 +610,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {/* The demo has no bank, so the visitor plays it: the transfer clears, or is refused */}
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
+                {me.operator && inv.status === "draft" && <button className="btn btn-ghost btn-sm" onClick={() => void drop(inv)}>Delete</button>}
                 {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
                 {me.operator && inv.status === "issued" && !charging && !paidOn.length && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}
               </div>
