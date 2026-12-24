@@ -85,9 +85,10 @@ export function notWhileCharging(invoice: Item) {
  * method, the invoice is charged to it AUTOPAY_NOTICE_DAYS business days later, or today when
  * `chargeNow` (a quick fix's handover), and that day is its due date.
  * A credit that answers something on its invoice (`answers`) is made, issued, and answered in one write, from the copy
- * of the invoice the answer was given on: all of it is saved or none is, so trying again can't credit twice
+ * of the invoice the answer was given on: all of it is saved or none is, so trying again can't credit twice.
+ * When another invoice of the project took the same number first, it is worked out again (`again` counts the tries)
  */
-export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: string, today: string, opts: { chargeNow?: boolean; answers?: { version: number; with: (invoice: Item, credit: Item, left: number) => { invoice: Item; audit: WriteOp } } } = {}) {
+export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: string, today: string, opts: { chargeNow?: boolean; answers?: { version: number; with: (invoice: Item, credit: Item, left: number) => { invoice: Item; audit: WriteOp } }; again?: number } = {}): Promise<Item> {
   const { repo, cfg } = k;
   const f = InvoiceFields.parse(it.fields);
   // The invoice a credit is on, read before the items its balance comes from (see writePayment)
@@ -142,10 +143,15 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const total = money(invoiceTotal(issued));
   const charge = autopay ? (opts.chargeNow ? `. Charged to ${autopay.method} now` : `. ${autopay.method} is charged that day unless you choose to pay another way`) : "";
   // One transaction holds the invoice (and the invoice a credit is on) and its first 89 hours; the rest follow in writes of up to 90
-  await repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
-    // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
-    ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${on ? ` against ${String(on.fields.number)}` : ""}`
-    : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
+  try {
+    await repo.table.write([repo.itemOp(next, opts.answers ? { create: true } : { version: it.version }), repo.invoiceNumberOp(next, issued.number!), ...(touched ? [repo.itemOp(touched, { version: on!.version })] : []), ...(answer ? [answer.audit] : []), ...stamped.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "invoice.issued", target: it.id, summary: issued.type === "credit"
+      // A credit takes money off an invoice: nothing is due on it, so it never reads as a bill
+      ? `${p.key}: issued credit ${issued.number} for ${money(Math.abs(invoiceTotal(issued)))}${on ? ` against ${String(on.fields.number)}` : ""}`
+      : `${p.key}: issued ${issued.number} for ${total}${issued.dueDate ? `, due ${longDay(issued.dueDate)}` : ""}${charge}` })]);
+  } catch (e) {
+    if (!(e instanceof ConflictError) || (opts.again ?? 0) >= 5 || !(await repo.invoiceNumberTaken(next, issued.number!))) throw e;
+    return issueInvoice(k, t, p, it, by, today, { ...opts, again: (opts.again ?? 0) + 1 });
+  }
   for (let at = 89; at < stamped.length; at += 90) await repo.table.write(stamped.slice(at, at + 90));
   await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${issued.number}.json`, next);
   return next;

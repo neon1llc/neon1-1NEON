@@ -107,9 +107,10 @@ describe("a part payment and a credit on one invoice at the same moment", () => 
 describe("two credits on one invoice at the same moment", () => {
   it("never take off more than the invoice, or share a number", async () => {
     const one = await draftCredit(100_000), two = await draftCredit(100_000);
-    meanwhile(holds(one, "issued"), async () => expect((await issue(two)).status).toBe(200));
-    expect((await issue(one)).status).toBe(409);
+    const ran = meanwhile(holds(one, "issued"), async () => expect((await issue(two)).status).toBe(200));
+    // The second to be saved is worked out again from what the first left
     expect((await issue(one)).status).toBe(200);
+    expect(ran()).toBe(true);
     expect(new Set((await credits()).map((i) => i.fields.number)).size).toBe(2);
     expect(balanceOf(await now(), await items())).toBe(25_000);
   });
@@ -120,9 +121,33 @@ describe("two credits on one invoice at the same moment", () => {
     const big = await repo.getItem(s.acme.id, inv.projectId, two.id);
     await repo.table.write([repo.itemOp({ ...big!, fields: { ...big!.fields, lines: [{ text: "Goodwill", qty: 1, unitCents: -200_000 }] }, version: big!.version + 1 }, { version: big!.version })]);
     meanwhile(holds(one, "issued"), async () => expect((await issue(await now(two.id))).status).toBe(200));
-    expect((await issue(one)).status).toBe(409);
     expect(await issue(one)).toMatchObject({ status: 409, json: { error: "over_credit" } });
     expect(balanceOf(await now(), await items())).toBe(25_000);
+  });
+});
+
+
+describe("two invoices issued in one project at the same moment", () => {
+  const draftInvoice = async (unitCents: number): Promise<Item> => {
+    const r = await call(OP, "POST", `${path}/invoices`, { type: "progress", lines: [{ text: "Design", unitCents }] });
+    expect(r.status).toBe(201);
+    return r.json;
+  };
+  const numbers = async () => (await items()).filter((i) => i.kind === "invoice" && i.fields.number).map((i) => String(i.fields.number)).sort();
+
+  it("take a number each, without either being refused", async () => {
+    const one = await draftInvoice(10_000), two = await draftInvoice(20_000);
+    const ran = meanwhile(holds(one, "issued"), async () => expect((await issue(two)).status).toBe(200));
+    expect((await issue(one)).status).toBe(200);
+    expect(ran()).toBe(true);
+    expect((await numbers()).map((n) => n.slice(-3))).toEqual(["-01", "-02", "-03"]);
+  });
+
+  it("issue one draft once when it's sent twice", async () => {
+    const one = await draftInvoice(10_000);
+    meanwhile(holds(one, "issued"), async () => expect((await issue(one)).status).toBe(200));
+    expect((await issue(one)).status).toBe(409);
+    expect(await numbers()).toHaveLength(2);
   });
 });
 

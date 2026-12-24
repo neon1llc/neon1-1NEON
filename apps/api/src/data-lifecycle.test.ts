@@ -17,7 +17,7 @@ import { readToken, replyAddress } from "./lib/reply.ts";
 const REVIEWED = [
   "billDetails", "tenant", "slug", "clientCounter", "proposalCounter", "user", "email", "subject", "session", "totp",
   "totpPending", "assurance", "smsChallenge", "smsOwner", "phoneHold", "smsInbound", "sessionRef", "subjectRef", "replyToken", "replyPointer", "smsSent", "security", "member", "bell",
-  "project", "projectCounter", "membershipRev", "idempotency", "item", "doc", "page", "edit", "comment", "audit",
+  "project", "projectCounter", "membershipRev", "idempotency", "item", "invoiceNumber", "doc", "page", "edit", "comment", "audit",
   // Access events and their repeat markers are removed with the tenant
   "access", "accessSeen",
   "calEvent", "chat", "chatMessage", "chatSeen", "chatBlock", "chatLast",
