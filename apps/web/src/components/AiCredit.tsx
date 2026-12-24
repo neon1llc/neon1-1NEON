@@ -29,6 +29,17 @@ const what = (e: Entry) => e.kind === "usage" ? `${WHAT[e.feature ?? ""] ?? "AI"
   : e.kind === "purchase" ? "Credit added" : e.kind === "grant" ? "Free this month" : e.kind === "refund" ? "Refund" : "Fee adjustment";
 
 
+export function AiCreditFailed({ error, retry }: { error: string; retry: () => void }) {
+  return (
+    <section className="card small ai-credit" id="credits" aria-labelledby="ai-credit-h">
+      <header className="card-top"><h2 className="card-h" id="ai-credit-h">AI credit</h2></header>
+      <p className="muted" role="alert">{error}</p>
+      <button type="button" className="btn btn-ghost btn-sm" onClick={retry}>Try again</button>
+    </section>
+  );
+}
+
+
 export function AiCredit() {
   const [state, setState] = useState<State>();
   const [method, setMethod] = useState<"card" | "bank">("bank");
@@ -41,7 +52,7 @@ export function AiCredit() {
   const { credit } = useAiCredit();
 
   // Coming back from Stripe, the read below books what was paid
-  const read = () => api<State>("/me/credits").then((s) => { setState(s); void loadAiCredit(true); }, (e) => { if (!(e instanceof HttpError && e.status === 404)) setError(problem(e)); });
+  const read = () => api<State>("/me/credits").then((s) => { setState(s); setError(undefined); void loadAiCredit(true); }, (e) => { if (!(e instanceof HttpError && e.status === 404)) setError(problem(e)); });
   useEffect(() => { void read(); }, []);
   useEffect(() => { if (state && location.hash === "#credits") document.getElementById("credits")?.scrollIntoView({ block: "start" }); }, [state]);
 
@@ -75,7 +86,8 @@ export function AiCredit() {
     return () => { current = false; window.clearTimeout(timer); };
   }, [pick, custom]);
 
-  if (!state) return null;
+  // Where credit is off nothing shows; any other failed read says so and can be tried again
+  if (!state) return error ? <AiCreditFailed error={error} retry={() => { setError(undefined); void read(); }} /> : null;
   const limits = state.topUpLimits;
   const q = pick === OTHER ? (typeof typed === "object" ? typed[method] : undefined) : state.topUp?.[method]?.[Number(pick)];
 

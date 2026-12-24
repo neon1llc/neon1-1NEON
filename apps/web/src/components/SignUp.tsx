@@ -17,6 +17,9 @@ import "../styles/split/public.css";
 import "../styles/split/home-public-work.css";
 
 
+const NO_CHECK = "The check that you're a person didn't load. Reload the page and try again.";
+
+
 /** The sign-up form, or the words for when it's closed. `onStep` receives the API's sign-in answer;
  * `local` is a build with no email, where the code can't arrive */
 export function SignUp({ info: known, email: start, remember, onStep, onBack, local }: { info?: SignUpInfo; email: string; remember: boolean; onStep: (r: Step, email: string) => void; onBack: () => void; local: boolean }) {
@@ -48,6 +51,8 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
   // Turnstile's token, and whether a send is waiting for it
   const [token, setToken] = useState("");
   const [waiting, setWaiting] = useState(false);
+  // The check's script or widget failed: a send says so instead of waiting for a token that won't come
+  const [noCheck, setNoCheck] = useState(false);
   // When the form was shown; the API refuses a form filled faster than a person can
   const shownAt = useRef(0);
   const box = useRef<HTMLDivElement>(null);
@@ -76,13 +81,14 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
     let gone = false;
     loadTurnstile().then((t) => {
       if (gone || !box.current) return;
+      setNoCheck(false);
       widget.current = t.render(box.current, widgetOptions(siteKey, {
         callback: setToken,
         expired: () => setToken(""),
         // The check can't run (blocked, or Cloudflare is down): stop waiting and say so
-        error: () => { setToken(""); setWaiting(false); setError("The check that you're a person didn't load. Reload the page and try again."); },
+        error: () => { setToken(""); setWaiting(false); setError(NO_CHECK); },
       }));
-    }, () => setError("The check that you're a person didn't load. Reload the page and try again."));
+    }, () => { setNoCheck(true); setWaiting(false); setError(NO_CHECK); });
     return () => {
       gone = true;
       if (widget.current) window.turnstile?.remove(widget.current);
@@ -145,7 +151,8 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
       if (first) document.getElementById(`su-${first === "place" ? "city" : first}`)?.focus();
       return;
     }
-    if (siteKey && !token) setWaiting(true);
+    if (siteKey && !token && noCheck) setError(NO_CHECK);
+    else if (siteKey && !token) setWaiting(true);
     else void send(token);
   };
 

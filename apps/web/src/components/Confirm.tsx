@@ -52,6 +52,11 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
     qc.invalidateQueries({ queryKey: ["me"] });
     toast("Confirmed. Try that again.");
   };
+  // A later failure is shown in its own words, not as the earlier missing passkey
+  const failed = (e: unknown) => {
+    setNoPasskey(false);
+    setError(stepUpMessage(e));
+  };
   const byPasskey = async () => {
     setBusy(true);
     setError("");
@@ -71,7 +76,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
       await api("/me/confirm", { method: "POST", body: { code } });
       finish();
     } catch (e) {
-      setError(stepUpMessage(e));
+      failed(e);
     }
     setBusy(false);
   };
@@ -83,7 +88,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
       setTexted("");
       toast("Code sent. It's good for 10 minutes.");
     } catch (e) {
-      setError(stepUpMessage(e));
+      failed(e);
     }
     setBusy(false);
   };
@@ -93,7 +98,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
       await api("/me/confirm", { method: "POST", body: { code: texted, via: "text" } });
       finish();
     } catch (e) {
-      setError(stepUpMessage(e));
+      failed(e);
     }
     setBusy(false);
   };
@@ -105,7 +110,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
       setEmailed("");
       toast(`Code sent to ${me.user.email}`);
     } catch (e) {
-      setError(stepUpMessage(e));
+      failed(e);
     }
     setBusy(false);
   };
@@ -115,7 +120,7 @@ export function ConfirmDialog({ me, first }: { me: Me; first?: { approve: boolea
       await api("/me/confirm", { method: "POST", body: { code: emailed, via: "email" } });
       finish();
     } catch (e) {
-      setError(stepUpMessage(e));
+      failed(e);
     }
     setBusy(false);
   };
@@ -172,6 +177,8 @@ export function TotpSetup({ open, onClose, onDone }: { open: boolean; onClose: (
   const [code, setCode] = useState("");
   // What went wrong, kept in the dialog beside the code until the next try (AP-09), not a passing toast
   const [error, setError] = useState("");
+  // Its own pending state, apart from the profile's Save, so a slow check can't be sent twice
+  const [busy, setBusy] = useState(false);
   // Each opening is a generation: a start or confirm reply that belongs to an earlier opening (Cancel,
   // then open again) is ignored, success and failure alike, so the dialog only ever shows its own
   // setup (AI-01). The server keeps one pending secret per person, so the newest start is the one in force
@@ -181,14 +188,14 @@ export function TotpSetup({ open, onClose, onDone }: { open: boolean; onClose: (
     setSetup(undefined);
     setCode("");
     setError("");
+    // A confirm still out belongs to the earlier opening, which never clears this
+    setBusy(false);
     if (!open) return;
     api<{ qr: string; secret: string; uri: string }>("/me/totp/start", { method: "POST", body: {} })
       .then((s) => { if (generation.current === mine) setSetup(s); })
       .catch((e) => { if (generation.current === mine) setError(`${problem(e)} Close this and choose Set up again.`); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  // Its own pending state, apart from the profile's Save, so a slow check can't be sent twice
-  const [busy, setBusy] = useState(false);
   const confirm = async () => {
     if (busy) return;
     const mine = generation.current;
