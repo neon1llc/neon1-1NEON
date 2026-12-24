@@ -142,15 +142,20 @@ async function sendAssessment(k: Pick<Kit, "repo" | "d" | "cfg">, tid: string, a
     return "cancelled";
   }
   // One pass sends one version: two passes that overlap claim it, and only the first sends
+  const sending = { PK: `T#${tid}`, SK: `REQSEND#${row.version ?? 0}#${row.editedAt ?? ""}` };
   try {
-    await repo.table.write([{ put: { PK: `T#${tid}`, SK: `REQSEND#${row.version ?? 0}#${row.editedAt ?? ""}`, ttl: Math.floor(at.getTime() / 1000) + 86_400 }, guard: { create: true } }]);
+    await repo.table.write([{ put: { ...sending, ttl: Math.floor(at.getTime() / 1000) + 86_400 }, guard: { create: true } }]);
   } catch (e) {
     if (e instanceof ConflictError) return "skipped";
     throw e;
   }
   const updated = Boolean(row.sentAt);
   const mail = requestEmail({ kind: "assessment", what: REQUEST_KINDS.assessment, updated, note: row.note ?? "", who: user.name, email: user.email, org: t.name, ref: t.clientId, free: isProspect(t), place: t.place, link: t.link, projects: chosen.map(projectLine).join("\n"), url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace`, at: new Date(row.editedAt ?? at) });
-  await alertNeon1(d, { testRun: testRun(cfg, t, user.email), severity: "important", title: `Assessment request: ${t.name}`, text: `${user.name || "Someone"} ${updated ? "updated a request to assess" : "asked for an assessment of"} ${chosen.map((p) => `${p.key} ${p.name}`).join(", ")}.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } });
+  await alertNeon1(d, { testRun: testRun(cfg, t, user.email), severity: "important", title: `Assessment request: ${t.name}`, text: `${user.name || "Someone"} ${updated ? "updated a request to assess" : "asked for an assessment of"} ${chosen.map((p) => `${p.key} ${p.name}`).join(", ")}.`, url: `${cfg.publicUrl}/1NEON/o/${t.slug}/workspace#activity`, source: "request-assessment", to: [CONTACT_TO], mail: { subject: t.test ? `[TEST] ${mail.subject}` : mail.subject, text: mail.text, html: mail.html, replyTo: user.email, as: mail.as } }).catch(async (e) => {
+    // Nothing went, so the next pass may try again
+    await repo.table.write([{ delete: sending }]);
+    throw e;
+  });
   const iso = at.toISOString();
   for (const p of chosen) history[p.key] = iso;
   const audit = repo.auditOp({ tenantId: tid, actorId: row.by ?? "system", action: "request.assessment", target: tid, summary: `${updated ? "Updated the assessment request" : "Asked neon1 for an assessment"} (${chosen.map((p) => p.key).join(", ")})${row.note ? `: ${row.note.slice(0, 140)}` : ""}` });
@@ -184,7 +189,12 @@ export async function sweepRequests(k: Pick<Kit, "repo" | "d" | "cfg">, opts: { 
   for (const r of rows) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;
     if (Date.parse(String(r.dueAt)) > at.getTime()) continue;
-    if ((await sendAssessment(k, String(r.SK), at, typeof r.version === "number" ? r.version : undefined)) === "sent") sent++;
+    // One organization's failure never holds up the others
+    try {
+      if ((await sendAssessment(k, String(r.SK), at, typeof r.version === "number" ? r.version : undefined)) === "sent") sent++;
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "assessment request not sent", tenant: r.SK, error: String(e).slice(0, 200) }));
+    }
   }
   return { waiting: rows.length, sent };
 }

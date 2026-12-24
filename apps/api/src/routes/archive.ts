@@ -258,7 +258,10 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
       if (kept?.hold || kept?.standing) { held++; continue; }
       // The list may be a moment old: claim the archive, then read it and its organization as they are now.
       // A restore under way, or one cut short, keeps it
-      if (!(await claim(k, listed.SK, "purge"))) continue;
+      if (!(await claim(k, listed.SK, "purge"))) {
+        console.warn(JSON.stringify({ level: "warn", message: "archive purge waits on an unfinished restore", tenant: listed.tenantId }));
+        continue;
+      }
       const a = (await k.repo.table.get(ARCHIVE_PK, listed.SK)) as ArchiveRow | undefined;
       if (!a) {
         await k.repo.table.write([unclaim(listed.SK)]);

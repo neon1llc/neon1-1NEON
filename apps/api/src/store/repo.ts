@@ -207,7 +207,8 @@ export class Repo {
   async *eachTenant(only?: Tenant): AsyncGenerator<Tenant, void> {
     if (only) return yield only;
     for (const listed of await this.listTenants()) {
-      const t = await this.getTenant(listed.id);
+      // One organization that can't be read waits for the next pass; the rest still run
+      const t = await this.getTenant(listed.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "organization not read", tenant: listed.id, error: String(e).slice(0, 200) })));
       if (t) yield t;
     }
   }

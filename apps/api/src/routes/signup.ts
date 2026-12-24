@@ -284,6 +284,8 @@ export async function sweepSignups(k: Pick<Kit, "repo" | "d">, opts: { deadline?
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;
     if (Date.now() - Date.parse(String(r.at)) <= PENDING_MS) continue;
     const email = String(r.SK);
+    // Signed up again since the list was read: that try has its own day
+    if ((await repo.table.get(SIGNUP_PK, email))?.at !== r.at) continue;
     if (r.made && !(await repo.userIdForEmail(email)) && d.directory.removeUser) {
       await d.directory.removeUser(email);
       removed++;

@@ -451,56 +451,63 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
   let nudged = 0, warned = 0, deleting = 0, failed = 0;
   const ts = at.toISOString();
   for await (let t of repo.eachTenant(opts.only)) {
-    if (!isProspect(t) || (t.test && !opts.only)) continue;
-    const last = await lastActive(k, t);
-    const p = t.prospect!;
-    // A real change since the last email: the clock and the emails start again
-    if (p.noticeAt && last > p.noticeAt) {
-      const next: Tenant = { ...t, prospect: { ...p, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: ts };
-      await repo.saveTenant(next, t.version);
-      t = next;
-    }
-    const q = t.prospect!;
-    // Being deleted: the once-a-minute pass (finishPurges) carries it on
-    if (q.deletingAt) continue;
-    // Held by neon1, or suspended: no emails and no deletion. Suspended accounts wait on neon1's
-    // review list instead (Pradeep, 2026-11-16)
-    if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold) continue;
-    const clock = prospectClock(last, q.keptUntil);
-    const step = quietStep((at.getTime() - Date.parse(clock)) / DAY_MS, q.notices ?? 0, q.warnedAt ? (at.getTime() - Date.parse(q.warnedAt)) / DAY_MS : undefined);
-    if (!step) continue;
-    if (step === "delete") {
-      // Started here, with every condition checked again on a fresh read; finished after the wait
-      try {
-        if ((await startPurge(k, t.id, { quiet: true, at })).started) deleting++;
-      } catch {
+    // One organization's failure never holds up the others
+    try {
+      if (!isProspect(t) || (t.test && !opts.only)) continue;
+      const last = await lastActive(k, t);
+      const p = t.prospect!;
+      // A real change since the last email: the clock and the emails start again
+      if (p.noticeAt && last > p.noticeAt) {
+        const next: Tenant = { ...t, prospect: { ...p, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: ts };
+        await repo.saveTenant(next, t.version);
+        t = next;
+      }
+      const q = t.prospect!;
+      // Being deleted: the once-a-minute pass (finishPurges) carries it on
+      if (q.deletingAt) continue;
+      // Held by neon1, or suspended: no emails and no deletion. Suspended accounts wait on neon1's
+      // review list instead (Pradeep, 2026-11-16)
+      if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold) continue;
+      const clock = prospectClock(last, q.keptUntil);
+      const step = quietStep((at.getTime() - Date.parse(clock)) / DAY_MS, q.notices ?? 0, q.warnedAt ? (at.getTime() - Date.parse(q.warnedAt)) / DAY_MS : undefined);
+      if (!step) continue;
+      if (step === "delete") {
+        // Started here, with every condition checked again on a fresh read; finished after the wait
+        try {
+          if ((await startPurge(k, t.id, { quiet: true, at })).started) deleting++;
+        } catch {
+          failed++;
+        }
+        continue;
+      }
+      const portal = `${cfg.publicUrl}/1NEON/`;
+      const when = new Date(at.getTime() + PROSPECT_GRACE_DAYS * DAY_MS).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+      const mail = quietEmail(t, portal, step, when, `${portal}?signup=1`);
+      // Replies reach Pradeep, so a check-in can turn into a conversation. The clock moves on only if the
+      // mail service took at least one; otherwise the same email is tried again on the next pass
+      const to = (await repo.listMembers(t.id)).filter((m) => m.status === "joined" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+      let accepted = 0;
+      for (const m of to) {
+        try {
+          await d.mailer.send(m.email, mail.subject, mail.text, mail.html, mail.replyTo, undefined, undefined, mail.as);
+          accepted++;
+        } catch (e) {
+          console.error(JSON.stringify({ level: "error", message: "quiet-prospect email refused", tenant: t.id, step, error: String(e).slice(0, 200) }));
+        }
+      }
+      if (to.length && !accepted) {
         failed++;
+        continue;
       }
-      continue;
+      // Saved over the organization as it is now, so an edit during the sends never loses the record of them
+      const now = (await repo.getTenant(t.id)) ?? t;
+      const next: Tenant = { ...now, prospect: { ...now.prospect!, notices: (q.notices ?? 0) + (step === "nudge" ? 1 : 0), noticeAt: ts, warnedAt: step === "final" ? ts : q.warnedAt }, version: now.version + 1, updatedAt: ts };
+      await repo.saveTenant(next, now.version);
+      if (step === "nudge") nudged++;
+      else warned++;
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "quiet-prospect pass failed", tenant: t.id, error: String(e).slice(0, 200) }));
     }
-    const portal = `${cfg.publicUrl}/1NEON/`;
-    const when = new Date(at.getTime() + PROSPECT_GRACE_DAYS * DAY_MS).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-    const mail = quietEmail(t, portal, step, when, `${portal}?signup=1`);
-    // Replies reach Pradeep, so a check-in can turn into a conversation. The clock moves on only if the
-    // mail service took at least one; otherwise the same email is tried again on the next pass
-    const to = (await repo.listMembers(t.id)).filter((m) => m.status === "joined" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
-    let accepted = 0;
-    for (const m of to) {
-      try {
-        await d.mailer.send(m.email, mail.subject, mail.text, mail.html, mail.replyTo, undefined, undefined, mail.as);
-        accepted++;
-      } catch (e) {
-        console.error(JSON.stringify({ level: "error", message: "quiet-prospect email refused", tenant: t.id, step, error: String(e).slice(0, 200) }));
-      }
-    }
-    if (to.length && !accepted) {
-      failed++;
-      continue;
-    }
-    const next: Tenant = { ...t, prospect: { ...q, notices: (q.notices ?? 0) + (step === "nudge" ? 1 : 0), noticeAt: ts, warnedAt: step === "final" ? ts : q.warnedAt }, version: t.version + 1, updatedAt: ts };
-    await repo.saveTenant(next, t.version);
-    if (step === "nudge") nudged++;
-    else warned++;
   }
   return { nudged, warned, deleting, failed };
 }

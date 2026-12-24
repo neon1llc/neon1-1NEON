@@ -4,6 +4,7 @@
 import { stagesFor } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { sweepArchives, resetOrg, archiveOrg, restoreArchive } from "./routes/archive.ts";
+import { oncePerMail } from "./lib/reply.ts";
 import { sweepRequests } from "./routes/requests.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
@@ -178,5 +179,27 @@ describe("the organization index", () => {
     for await (const x of repo.eachTenant()) seen.push([x.id, x.status]);
     expect(seen).toContainEqual([t.id, "archived"]);
     expect(seen.map(([id]) => id)).not.toContain("t_gone");
+  });
+});
+
+describe("an emailed reply run twice", () => {
+  it("posts once, and again only when the first try failed", async () => {
+    let posts = 0;
+    const post = async () => { posts++; return { posted: true }; };
+    await expect(oncePerMail(repo, "m1", async () => { throw new Error("down"); })).rejects.toThrow("down");
+    await oncePerMail(repo, "m1", post);
+    expect(await oncePerMail(repo, "m1", post)).toEqual({ posted: false, reason: "duplicate" });
+    expect(posts).toBe(1);
+  });
+});
+
+describe("a pass that hits one bad organization", () => {
+  it("still reads the others", async () => {
+    const all = await repo.listTenants();
+    const get = repo.getTenant.bind(repo);
+    repo.getTenant = async (tid) => { if (tid === all[0]!.id) throw new Error("throttled"); return get(tid); };
+    const seen = [];
+    for await (const t of repo.eachTenant()) seen.push(t.id);
+    expect(seen).toEqual(all.slice(1).map((t) => t.id));
   });
 });

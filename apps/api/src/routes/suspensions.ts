@@ -280,45 +280,52 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
   let noticed = 0, suspended = 0;
   const ts = at.toISOString();
   for await (let t of repo.eachTenant(opts.only)) {
-    if (!dormantCovered(opts.only ? { ...t, test: false } : t)) continue;
-    // dev's made-up sample organizations have nobody who can sign in there, so only organizations with a
-    // reachable person (dev-guard.ts) are on the clock in dev
-    if (isDev(cfg) && !(await repo.listMembers(t.id)).some((m) => !cfg.operatorEmails.includes(m.email.toLowerCase()) && neon1Only(cfg, m.email))) continue;
-    if (await engaged(k, t)) continue;
-    const last = await lastActive(k, t);
-    // Activity since the last reminder: the reminders start again
-    if (t.dormant && last > t.dormant.noticeAt) {
-      const next: Tenant = { ...t, dormant: undefined, version: t.version + 1, updatedAt: ts };
-      await repo.saveTenant(next, t.version);
-      t = next;
-    }
-    const step = dormantStep((at.getTime() - Date.parse(last)) / DAY_MS, t.dormant?.notices ?? 0, t.dormant ? (at.getTime() - Date.parse(t.dormant.noticeAt)) / DAY_MS : undefined);
-    if (step === "suspend") {
-      const next = suspendOrg(t, { at: ts, why: "inactive" }, "system", ts);
-      await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "access.suspended", target: t.id, summary: `${t.name} was suspended automatically: no activity for ${INACTIVE_DAYS} days` })]);
-      suspended++;
-      await noticeSuspension(k, "suspension-org-inactive", t.id, t.test);
-      continue;
-    }
-    if (step !== "notice") continue;
-    // The day it would be suspended: the limit, or a week after the last reminder if that comes later
-    const left = INACTIVE_NOTICE_DAYS.length - (t.dormant?.notices ?? 0);
-    const when = new Date(Math.max(Date.parse(last) + INACTIVE_DAYS * DAY_MS, at.getTime() + (left - 1 + INACTIVE_LAST_NOTICE_DAYS) * DAY_MS)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
-    const mail = dormantEmail(t, when, `${cfg.publicUrl}/1NEON/o/${t.slug}`);
-    const admins = (await repo.listMembers(t.id)).filter((m) => m.status === "joined" && m.access === "admin" && !m.suspended && !cfg.operatorEmails.includes(m.email.toLowerCase()));
-    let accepted = 0;
-    for (const m of admins) {
-      try {
-        await d.mailer.send(m.email, mail.subject, mail.text, mail.html, "hello@neon1.tech", undefined, undefined, "portal");
-        accepted++;
-      } catch (e) {
-        console.error(JSON.stringify({ level: "error", message: "inactivity email refused", tenant: t.id, error: String(e).slice(0, 200) }));
+    // One organization's failure never holds up the others
+    try {
+      if (!dormantCovered(opts.only ? { ...t, test: false } : t)) continue;
+      // dev's made-up sample organizations have nobody who can sign in there, so only organizations with a
+      // reachable person (dev-guard.ts) are on the clock in dev
+      if (isDev(cfg) && !(await repo.listMembers(t.id)).some((m) => !cfg.operatorEmails.includes(m.email.toLowerCase()) && neon1Only(cfg, m.email))) continue;
+      if (await engaged(k, t)) continue;
+      const last = await lastActive(k, t);
+      // Activity since the last reminder: the reminders start again
+      if (t.dormant && last > t.dormant.noticeAt) {
+        const next: Tenant = { ...t, dormant: undefined, version: t.version + 1, updatedAt: ts };
+        await repo.saveTenant(next, t.version);
+        t = next;
       }
+      const step = dormantStep((at.getTime() - Date.parse(last)) / DAY_MS, t.dormant?.notices ?? 0, t.dormant ? (at.getTime() - Date.parse(t.dormant.noticeAt)) / DAY_MS : undefined);
+      if (step === "suspend") {
+        const next = suspendOrg(t, { at: ts, why: "inactive" }, "system", ts);
+        await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "access.suspended", target: t.id, summary: `${t.name} was suspended automatically: no activity for ${INACTIVE_DAYS} days` })]);
+        suspended++;
+        await noticeSuspension(k, "suspension-org-inactive", t.id, t.test);
+        continue;
+      }
+      if (step !== "notice") continue;
+      // The day it would be suspended: the limit, or a week after the last reminder if that comes later
+      const left = INACTIVE_NOTICE_DAYS.length - (t.dormant?.notices ?? 0);
+      const when = new Date(Math.max(Date.parse(last) + INACTIVE_DAYS * DAY_MS, at.getTime() + (left - 1 + INACTIVE_LAST_NOTICE_DAYS) * DAY_MS)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+      const mail = dormantEmail(t, when, `${cfg.publicUrl}/1NEON/o/${t.slug}`);
+      const admins = (await repo.listMembers(t.id)).filter((m) => m.status === "joined" && m.access === "admin" && !m.suspended && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+      let accepted = 0;
+      for (const m of admins) {
+        try {
+          await d.mailer.send(m.email, mail.subject, mail.text, mail.html, "hello@neon1.tech", undefined, undefined, "portal");
+          accepted++;
+        } catch (e) {
+          console.error(JSON.stringify({ level: "error", message: "inactivity email refused", tenant: t.id, error: String(e).slice(0, 200) }));
+        }
+      }
+      // The same reminder is tried again next pass if every send failed; nobody to tell still moves the clock on
+      if (admins.length && !accepted) continue;
+      // Saved over the organization as it is now, so an edit during the sends never loses the record of them
+      const now = (await repo.getTenant(t.id)) ?? t;
+      await repo.saveTenant({ ...now, dormant: { notices: (t.dormant?.notices ?? 0) + 1, noticeAt: ts }, version: now.version + 1, updatedAt: ts }, now.version);
+      noticed++;
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "inactivity pass failed", tenant: t.id, error: String(e).slice(0, 200) }));
     }
-    // The same reminder is tried again next pass if every send failed; nobody to tell still moves the clock on
-    if (admins.length && !accepted) continue;
-    await repo.saveTenant({ ...t, dormant: { notices: (t.dormant?.notices ?? 0) + 1, noticeAt: ts }, version: t.version + 1, updatedAt: ts }, t.version);
-    noticed++;
   }
   return { noticed, suspended };
 }

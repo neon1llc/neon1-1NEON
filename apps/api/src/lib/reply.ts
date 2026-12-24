@@ -7,6 +7,7 @@
 
 import type { Repo } from "../store/repo.ts";
 import { keys } from "../store/repo.ts";
+import { ConflictError } from "../store/types.ts";
 
 
 /** The project's own comment thread, where its messages live */
@@ -47,4 +48,24 @@ export async function readToken(repo: Repo, token: string) {
   if (!/^[a-z2-7]{10}$/.test(token)) return undefined;
   const row = await repo.table.get(keys.replyToken(token).PK, keys.replyToken(token).SK);
   return row ? { tenantId: String(row.tenantId), projectId: String(row.projectId), userId: String(row.userId) } : undefined;
+}
+
+
+// How long a posted message's id is kept: longer than Lambda keeps retrying it
+const SEEN_S = 7 * 86_400;
+
+/** Post an emailed reply once per message id; a post that fails gives the id back for the retry */
+export async function oncePerMail<T>(repo: Repo, id: string | undefined, post: () => Promise<T>): Promise<T | { posted: false; reason: "duplicate" }> {
+  if (!id) return post();
+  const seen = { PK: "MAILREPLY", SK: id };
+  try {
+    await repo.table.write([{ put: { ...seen, ttl: Math.floor(Date.now() / 1000) + SEEN_S }, guard: { create: true } }]);
+  } catch (e) {
+    if (e instanceof ConflictError) return { posted: false, reason: "duplicate" };
+    throw e;
+  }
+  return post().catch(async (e) => {
+    await repo.table.write([{ delete: seen }]);
+    throw e;
+  });
 }

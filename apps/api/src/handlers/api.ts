@@ -26,6 +26,7 @@ import { beforeDeadline, drainOutbox } from "../outbox.ts";
 import { sweepFiles } from "../files.ts";
 import { sweepBugs } from "../routes/bug.ts";
 import { chatReplyByEmail } from "../routes/chat.ts";
+import { oncePerMail } from "../lib/reply.ts";
 import { projectReplyByEmail } from "../routes/stream.ts";
 import { DynamoTable } from "../store/dynamo.ts";
 import { Repo } from "../store/repo.ts";
@@ -198,17 +199,20 @@ export const handler = async (event: Parameters<typeof http>[0] | { source?: str
   // neon1-notify posting an emailed reply into a chat. A direct invoke needs IAM permission on this function, and no
   // browser request has this top-level shape, so it cannot be forged from the internet
   if ((event as { source?: string }).source === "neon1-notify") {
-    const e = event as unknown as { op?: string; tenantId?: string; ref?: string; text?: string; from?: string };
-    // A reply to a project message's email posts in that project's Updates, as the person it was sent to
-    if (e.op === "project-reply" && e.ref && e.text && e.from) {
-      const result = await projectReplyByEmail({ repo }, e.ref, e.text, e.from);
-      console.log(JSON.stringify({ level: "info", message: "project reply by email", posted: result.posted, ...(result.posted ? {} : { reason: result.reason }) }));
+    const e = event as unknown as { op?: string; tenantId?: string; ref?: string; text?: string; from?: string; id?: string };
+    // Lambda may run the same mail again, so each message posts once
+    return oncePerMail(repo, e.id, async () => {
+      // A reply to a project message's email posts in that project's Updates, as the person it was sent to
+      if (e.op === "project-reply" && e.ref && e.text && e.from) {
+        const result = await projectReplyByEmail({ repo }, e.ref, e.text, e.from);
+        console.log(JSON.stringify({ level: "info", message: "project reply by email", posted: result.posted, ...(result.posted ? {} : { reason: result.reason }) }));
+        return result;
+      }
+      if (e.op !== "chat-reply" || !e.tenantId || !e.text || !e.from) throw new Error("bad neon1-notify event");
+      const result = await chatReplyByEmail({ repo, d: deps, cfg, drainNow: async () => undefined }, e.tenantId, e.text, e.from);
+      console.log(JSON.stringify({ level: "info", message: "chat reply by email", posted: result.posted, ...(result.posted ? {} : { reason: result.reason }) }));
       return result;
-    }
-    if (e.op !== "chat-reply" || !e.tenantId || !e.text || !e.from) throw new Error("bad neon1-notify event");
-    const result = await chatReplyByEmail({ repo, d: deps, cfg, drainNow: async () => undefined }, e.tenantId, e.text, e.from);
-    console.log(JSON.stringify({ level: "info", message: "chat reply by email", posted: result.posted, ...(result.posted ? {} : { reason: result.reason }) }));
-    return result;
+    });
   }
   if ((event as { source?: string }).source === "aws.events") {
     // One absolute end for the whole pass, from the time Lambda says is left (less room to log and
