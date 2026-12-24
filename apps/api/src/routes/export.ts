@@ -22,7 +22,7 @@ export function exportRoutes(app: App, k: Kit) {
     return p;
   }
 
-  // Every trashed project with its items and files, as the project read gives a live one. Admins only:
+  // Every trashed project with its items, files, and pages' plain copies, as the project read gives a live one. Admins only:
   // the same check as Settings, so it also needs a confirmed (strong) sign-in
   app.get("/t/:tid/export/trash", async (c) => {
     need(c, "manage_settings");
@@ -30,9 +30,10 @@ export function exportRoutes(app: App, k: Kit) {
     const operator = who(c).actor.operator;
     const projects = await Promise.all((await repo.listTrashedProjects(t.id)).map(async (project) => {
       const [items, docs, labels, relations, deliverables, parts] = await Promise.all([repo.listItems(t.id, project.id), repo.listDocs(t.id, project.id), repo.listLabels(t.id, project.id), repo.listRelations(t.id, project.id), repo.listDeliverables(t.id, project.id), repo.listParts(t.id, project.id)]);
+      const pages = (await repo.listPages(t.id, project.id)).map(({ id, title, text, updatedAt }) => ({ id, title, text, updatedAt }));
       // Invoice drafts are neon1's working copies, hidden from clients here as on a live project
       const shown = operator ? items : items.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
-      return { project, items: shown.sort(byRank), docs, labels, relations, deliverables, parts };
+      return { project, items: shown.sort(byRank), docs, labels, relations, deliverables, parts, pages };
     }));
     return c.json({ projects });
   });

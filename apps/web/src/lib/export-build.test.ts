@@ -9,7 +9,7 @@ import type { DocumentRecord, Item, Project, Tenant } from "@1neon/domain";
 import { makeZip } from "client-zip";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
-import { changedSince, entries, gather, type Source } from "./export-build.ts";
+import { changedSince, entries, gather, records, type Source } from "./export-build.ts";
 import { MEMORY_LIMIT_BYTES, memoryWarning, sha256, zipName, type Manifest } from "./export-plan.ts";
 
 
@@ -22,7 +22,7 @@ const item = (pid: string, kind: string, extra: Partial<Item> = {}) => ({ id: `i
 let seq = 0;
 const doc = (name: string, projectId?: string, extra: Partial<DocumentRecord> = {}) => ({ id: `d${++seq}`, name, projectId, size: 4, uploaded: true, state: "ready", createdAt: at, updatedAt: at, ...extra }) as DocumentRecord;
 
-type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; history?: { comments: unknown[]; audit: unknown[]; access?: unknown[]; chat?: unknown[] }; billing?: unknown; orgDocs: DocumentRecord[]; members?: number };
+type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[]; pages?: unknown[] }[]; history?: { comments: unknown[]; audit: unknown[]; access?: unknown[]; chat?: unknown[] }; billing?: unknown; orgDocs: DocumentRecord[]; members?: number };
 /** How a file's download goes: bytes, or failures in order (then bytes) */
 type Plan = { bytes?: Uint8Array; fail?: unknown[] };
 
@@ -380,5 +380,14 @@ describe("complete means present and matching", () => {
     expect(f.sha256).toBe(await sha256(inZip));
     expect(f.bytes).toBe(inZip.byteLength);
     expect(m.counts.bytes.included).toBe(5);
+  });
+});
+
+describe("pages of a project in Trash", () => {
+  it("are in its folder under trash/", async () => {
+    const pages = [{ id: "main", title: "Project page", text: "Rack notes", updatedAt: at }];
+    const { src } = fake({ live: [], trash: [{ project: project("OLD-1", at), items: [], docs: [], pages }], orgDocs: [] });
+    const g = await gather(org, src, () => {});
+    expect(records(org, g).filter(([path]) => path.includes("/pages/"))).toEqual([["trash/OLD-1/pages/Project page (main).txt", "Rack notes"]]);
   });
 });

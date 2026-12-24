@@ -39,6 +39,8 @@ export type Gathered = { at: string; held: Held[]; files: Planned[]; members: Me
 
 // One project with its items and files
 type Detail = { project: Project; items: Item[]; docs: DocumentRecord[] };
+// A trashed one brings its pages along, since the page routes treat it as gone
+type Trashed = Detail & { pages?: PageCopy[] };
 
 /** Read every project (live and, where the API allows, in Trash), every member, and the file index */
 export async function gather(org: Tenant, src: Source, say: Progress): Promise<Gathered> {
@@ -50,7 +52,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     if (e?.status === 404) return undefined;
     throw e;
   };
-  const trash = await src.get<{ projects: Detail[] }>(`/t/${org.id}/export/trash`).catch(absent);
+  const trash = await src.get<{ projects: Trashed[] }>(`/t/${org.id}/export/trash`).catch(absent);
   const history = await src.get<{ comments: Comment[]; audit: AuditEvent[]; access?: AuditEvent[]; chat?: ChatMessage[] }>(`/t/${org.id}/export/history`).catch(absent);
   const [projects, members, index] = await Promise.all([
     src.get<Project[]>(`/t/${org.id}/projects`),
@@ -74,6 +76,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     const list = (await src.get<{ id: string }[]>(base).catch(absent)) ?? [];
     for (const x of list) pages.push({ projectId: pid, ...(await src.get<PageCopy>(`${base}/${x.id}`)) });
   }
+  for (const d of trash?.projects ?? []) for (const pg of d.pages ?? []) pages.push({ ...pg, projectId: d.project.id });
   // Project files come from each project's own read, which includes uploads that never finished; the
   // index adds the organization's own files
   const { held, files } = plan([
