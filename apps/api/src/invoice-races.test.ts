@@ -532,6 +532,9 @@ describe("while a saved card is being charged", () => {
     await earlier();
     expect(await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).toMatchObject({ status: 503, json: { error: "stripe_unreachable" } });
     expect(payments.sessions).toHaveLength(0);
+    // The charge itself isn't a record to make by hand: it's found again once Stripe answers, and would count twice
+    const v = await now();
+    expect(await call(OP, "POST", `${path}/invoices/${v.id}/payments`, { amountCents: 100_000, method: "card", ref: "Stripe pi_77", receivedAt: "2026-12-01" })).toMatchObject({ status: 503, json: { error: "stripe_unreachable" } });
     expect((await check(225_000)).status).toBe(201);
   });
 

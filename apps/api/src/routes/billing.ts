@@ -256,8 +256,10 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const p = await project(c);
     const it = await invoiceOf(c, p);
     if (it.status !== "issued" || it.fields.type === "credit") fail(409, "not_open", "Payments go on an open invoice.");
-    await nothingLost(k, it, todayIn(c.get("tenant").timeZone, nowFor(c)));
+    const asked = await nothingLost(k, it, todayIn(c.get("tenant").timeZone, nowFor(c)));
     const input = await body(c, RecordPaymentInput);
+    // The charge whose answer is still out is recorded once Stripe gives it, so by hand it would count twice
+    if (!asked && /\b(pi|ch|py)_\w/.test(input.ref ?? "")) fail(503, "stripe_unreachable", "Stripe can't be reached to check this charge. 1NEON records it once Stripe answers, so don't record it by hand.");
     // What a bank transfer on its way already covers isn't taken twice
     const all = await repo.listItems(p.tenantId, p.id);
     const left = payableOn(it, all);

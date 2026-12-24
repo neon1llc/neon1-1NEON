@@ -194,9 +194,10 @@ export const stripePaymentId = (tenantId: string, intent: string) => `i_s${repla
  * Record what a charge to a saved method did, once, from the charge itself or from Stripe's event,
  * whichever comes first: the payment (received, a bank debit on its way, or refused) and the invoice's
  * automatic charge moving on. A refused charge is tried again AUTOPAY_RETRY_DAYS business days later
- * when retryable says so; otherwise the invoice waits to be paid another way
+ * when retryable says so; otherwise the invoice waits to be paid another way. `skip` is asked about a payment not
+ * recorded here yet: true leaves it out. Returns the payment only when this call wrote it
  */
-export async function recordCharge(k: K, tenantId: string, projectId: string, invoiceId: string, r: { intent: string; status: "succeeded" | "processing" | "failed"; amountCents: number; kind?: "card" | "ach"; code?: string; hold?: boolean }, today: string) {
+export async function recordCharge(k: K, tenantId: string, projectId: string, invoiceId: string, r: { intent: string; status: "succeeded" | "processing" | "failed"; amountCents: number; kind?: "card" | "ach"; code?: string; hold?: boolean }, today: string, skip?: (invoice: Item) => Promise<boolean>) {
   const { repo } = k;
   return settling(async () => {
     const p = await repo.getProject(tenantId, projectId);
@@ -206,7 +207,8 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
     const had = await repo.getItem(tenantId, projectId, pid);
     const status = r.status === "succeeded" ? "done" : r.status === "processing" ? "pending" : "failed";
     // A received or refused payment is a record and stays; one on its way only moves on
-    if (had && (had.status !== "pending" || status === "pending")) return had;
+    if (had && (had.status !== "pending" || status === "pending")) return undefined;
+    if (!had && status !== "failed" && (await skip?.(invoice))) return undefined;
     const f = InvoiceFields.parse(invoice.fields);
     // A card hold that was refused took nothing and isn't the invoice's charge, which can be running now
     if (status === "failed" && (r.hold || f.hold?.intent === r.intent)) return undefined;
@@ -248,16 +250,18 @@ async function findLost(k: K, invoice: Item) {
 /**
  * Before a person pays an invoice another way, records a payment, or voids it: not while it's being charged, and not
  * past a charge that went through (or is on its way) without its answer. Stripe out of reach doesn't hold up neon1's own
- * records, but a payment at Stripe waits (`paying`), since it could be the second
+ * records, but a payment at Stripe waits (`paying`), since it could be the second. False when Stripe couldn't be asked
  */
 export async function nothingLost(k: K, invoice: Item, today: string, paying = false) {
   notWhileCharging(invoice);
+  let asked = true;
   const was = await findLost(k, invoice).catch((e) => {
     console.error(JSON.stringify({ level: "error", message: "autopay lookup failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
     if (paying) fail(503, "stripe_unreachable", "Stripe can't be reached to check an earlier charge for this invoice, so it can't be paid yet. Try again in a few minutes.");
+    asked = false;
     return undefined;
   });
-  if (!was) return;
+  if (!was) return asked;
   await recordCharge(k, invoice.tenantId, invoice.projectId, invoice.id, was, today);
   fail(409, "charge_found", `The charge of ${money(was.amountCents)} to ${InvoiceFields.parse(invoice.fields).autopay!.method} ${was.status === "failed" ? "didn't go through" : was.status === "processing" ? "is on its way" : "went through"} after all. Check what is left on the invoice, then choose again.`);
 }
