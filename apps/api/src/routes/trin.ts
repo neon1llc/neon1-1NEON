@@ -97,7 +97,13 @@ export function trinRoutes(app: App, k: Kit) {
       }
     }
     const mine = `TRIN#${user.id}#${day}`;
-    if (!paid && (await repo.table.increment("COUNTER", mine, 1, Math.floor(Date.now() / 1000) + 3 * 86_400)) > DAILY_PER_PERSON) {
+    const asked = paid ? 0 : await repo.table.increment("COUNTER", mine, 1, Math.floor(Date.now() / 1000) + 3 * 86_400).catch(async (e: Error) => {
+      // Not counted, so not asked: the hold goes back, or the same question would read as still being answered
+      console.error(JSON.stringify({ level: "error", message: "trin day count failed", error: e.name }));
+      if (ai && held) await ai.ledger.release({ reservationId: held }).catch(() => undefined);
+      return fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
+    });
+    if (asked > DAILY_PER_PERSON) {
       if (ai && held) await ai.ledger.release({ reservationId: held }).catch(() => undefined);
       fail(429, "trin_daily", "That's a lot of questions for one day. Neo is back tomorrow.");
     }
@@ -112,7 +118,10 @@ export function trinRoutes(app: App, k: Kit) {
       // Millionths of a dollar: tokens times dollars per million tokens
       const price = priceFor(d.trin.modelId);
       const micros = Math.ceil(r.inputTokens * price.input + r.outputTokens * price.output + (embedChars / 4) * price.embed);
-      for (const key of [`TRIN#${month}`, ...free.map((f) => f.key)]) await repo.table.increment("COUNTER", key, micros);
+      for (const key of [`TRIN#${month}`, ...free.map((f) => f.key)]) {
+        // The answer is already here: a count that can't be saved is logged, never a reason to throw it away
+        await repo.table.increment("COUNTER", key, micros).catch((e: Error) => { console.error(JSON.stringify({ level: "error", message: "trin month count failed", error: e.name })); });
+      }
       // Each [n] becomes a link to its piece; the cited pieces come back as the sources
       const { answer, sources } = cite(r.text.trim(), top);
       console.log(JSON.stringify({ message: "trin", pieces: chunks.length, top: top.length, ms: Date.now() - started, micros }));

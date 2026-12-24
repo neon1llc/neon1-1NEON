@@ -132,6 +132,19 @@ describe("A question sent twice", () => {
     expect((await send()).status).toBe(200);
   });
 
+  it("can be asked again at once when the day's count couldn't be saved", async () => {
+    const increment = table.increment.bind(table);
+    table.increment = async (pk, sk, by, at) => { if (!sk.startsWith("TRIN#")) return increment(pk, sk, by, at); table.increment = increment; throw new Error("throttled"); };
+    expect((await send()).status).toBe(503);
+    expect((await send()).status).toBe(200);
+  });
+
+  it("still arrives when the month's count can't be saved", async () => {
+    const increment = table.increment.bind(table);
+    table.increment = async (pk, sk, by, at) => { if (/^TRIN#\d{4}-\d{2}$/.test(sk)) throw new Error("throttled"); return increment(pk, sk, by, at); };
+    expect((await send()).json.answer).toBe("Nothing yet.");
+  });
+
   it("still arrives when the balance can't be read", async () => {
     await send();
     const balance = ledger.balance.bind(ledger);

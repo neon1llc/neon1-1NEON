@@ -30,6 +30,11 @@ interface Line {
 }
 
 
+// Each question still without an answer keeps its id, so asking it again can't be charged twice, whatever was asked in between
+// or whether the window was closed meanwhile. Held by the page alone: nothing is saved, and a reload forgets it
+const unanswered = new Map<string, string>();
+const UNANSWERED_MAX = 50;
+
 /** The conversation for one organization; `close` shuts the window when a link leaves for another page */
 export function TrinChat({ org, close }: { org: { id: string; slug: string; name: string }; close?: () => void }) {
   const loc = useLocation();
@@ -44,8 +49,6 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
   const ids = useRef(0);
   // One question at a time, even when Enter and the form's submit land in the same moment
   const asking = useRef(false);
-  // The last unanswered question keeps its id, so asking it again can't be charged twice
-  const pending = useRef<{ q: string; id: string }>(undefined);
   useEffect(() => { log.current?.scrollTo({ top: log.current.scrollHeight }); }, [lines, busy]);
 
   async function ask(q: string) {
@@ -56,17 +59,20 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
     const before = lines;
     setLines([...before, { id: ++ids.current, who: "you", text: q }]);
     setBusy(true);
+    const key = `${org.id} ${q}`;
     try {
       // The last few turns go with it, so follow-ups make sense
       const history = before.slice(-6).map((l) => ({ role: l.who === "you" ? ("user" as const) : ("assistant" as const), text: l.text.slice(0, 4000) }));
-      if (pending.current?.q !== q) pending.current = { q, id: crypto.randomUUID() };
-      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history, requestId: pending.current.id } });
-      pending.current = undefined;
+      const requestId = unanswered.get(key) ?? crypto.randomUUID();
+      unanswered.set(key, requestId);
+      if (unanswered.size > UNANSWERED_MAX) unanswered.delete(unanswered.keys().next().value!);
+      const r = await api<TrinReply>(`/t/${org.id}/trin`, { method: "POST", body: { question: q.slice(0, 1000), projectId: inView?.id, history, requestId } });
+      unanswered.delete(key);
       noteCost(r.cost);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: r.answer, sources: r.sources }]);
     } catch (e) {
       // Already answered and charged, too long ago or too often to be sent again: the next try is a new question
-      if (e instanceof HttpError && e.body.error === "trin_spent") pending.current = undefined;
+      if (e instanceof HttpError && e.body.error === "trin_spent") unanswered.delete(key);
       setText((t) => t || q);
       setLines((all) => [...all, { id: ++ids.current, who: "bot", text: e instanceof Unconfirmed ? LOST : problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
     } finally {
