@@ -1,10 +1,10 @@
 // apps/web/src/lib/export-build.ts - The organization export's work, with the network passed in: read
-// every record (Trash, comments, and the activity history too, where the API allows), then hand the zip its entries one at a time, so no
-// more than one uploaded file is in memory at once. manifest.json and README.txt come last, once every
+// every record (Trash, comments, the chat, and the activity history too, where the API allows), then
+// hand the zip its entries one at a time, so no more than one uploaded file is in memory at once. manifest.json and README.txt come last, once every
 // file has been tried. No api.ts import, so tests drive it with a fake API.
 
 
-import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, PaymentFields, revisions, type AuditEvent, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
+import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, PaymentFields, revisions, type AuditEvent, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import { csv } from "./csv.ts";
 import { expectedBytes, manifest, permanent, plan, readme, reason, sha256, size, type FileEntry, type Held, type Manifest, type Planned, type Reads, type RecordEntry } from "./export-plan.ts";
 import type { MemberRow } from "./types.ts";
@@ -32,7 +32,7 @@ export type Comment = { projectId: string; itemId: string; id: string; at: strin
 export type PageCopy = { projectId?: string; id: string; title: string; text: string; updatedAt: string };
 
 /** Everything read, with paths planned, before any file is downloaded */
-export type Gathered = { at: string; held: Held[]; files: Planned[]; members: MemberRow[]; comments: Comment[]; activity: AuditEvent[]; reads: Reads; expected: number; pages?: PageCopy[] };
+export type Gathered = { at: string; held: Held[]; files: Planned[]; members: MemberRow[]; comments: Comment[]; chat: ChatMessage[]; activity: AuditEvent[]; reads: Reads; expected: number; pages?: PageCopy[] };
 
 
 // --- Reading the records ----------------------------------------------------------------------
@@ -51,7 +51,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
     throw e;
   };
   const trash = await src.get<{ projects: Detail[] }>(`/t/${org.id}/export/trash`).catch(absent);
-  const history = await src.get<{ comments: Comment[]; audit: AuditEvent[]; access?: AuditEvent[] }>(`/t/${org.id}/export/history`).catch(absent);
+  const history = await src.get<{ comments: Comment[]; audit: AuditEvent[]; access?: AuditEvent[]; chat?: ChatMessage[] }>(`/t/${org.id}/export/history`).catch(absent);
   const [projects, members, index] = await Promise.all([
     src.get<Project[]>(`/t/${org.id}/projects`),
     src.get<MemberRow[]>(`/t/${org.id}/members`),
@@ -81,9 +81,10 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
   return {
     at, held, files, members,
     comments: history?.comments ?? [],
+    chat: history?.chat ?? [],
     // Older APIs have only audit history; current APIs also return retained access records
     activity: [...(history?.audit ?? []), ...(history?.access ?? [])].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)),
-    reads: { trash: trash ? "included" : "unavailable", history: history ? "included" : "unavailable" },
+    reads: { trash: trash ? "included" : "unavailable", history: history ? "included" : "unavailable", chat: history?.chat ? "included" : "unavailable" },
     expected: expectedBytes(files),
     pages,
   };
@@ -96,7 +97,7 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
 const dollars = (cents: number | undefined) => (cents === undefined ? "" : (cents / 100).toFixed(2));
 
 /** organization.json, the CSV tables, and each project's project.json, as [path, text] */
-export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members" | "comments" | "activity" | "reads" | "pages">): [string, string][] {
+export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members" | "comments" | "chat" | "activity" | "reads" | "pages">): [string, string][] {
   const { at, held, members, comments, activity } = g;
   const out: [string, string][] = [];
   out.push(["organization.json", JSON.stringify({ exportedAt: at, organization: org }, null, 2)]);
@@ -143,6 +144,9 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
     out.push(["activity.csv", csv(activity.map((e) => ({ at: e.at, who: nameOf.get(e.actorId) ?? e.actorId, action: e.action, tier: e.tier ?? "audit", summary: e.summary, details: e.details?.join("; ") ?? "", target: e.target, id: e.id })), ["at", "who", "action", "tier", "summary", "details", "target", "id"])]);
     out.push(["activity.json", JSON.stringify({ exportedAt: at, activity }, null, 2)]);
   }
+
+  // The chat, as this admin sees it
+  if (g.reads.chat === "included") out.push(["chat.csv", csv(g.chat.map((m) => ({ at: m.at, author: m.authorName, side: m.from === "neon1" ? "neon1" : org.name, message: m.body, private: m.privateWith ? "yes" : "", editedAt: m.editedAt ?? "", id: m.id })), ["at", "author", "side", "message", "private", "editedAt", "id"])]);
 
   // Pages as text files: the organization's under pages/, a project's in its folder
   const folderOf = new Map(held.map((h) => [h.project.id, h.folder]));
@@ -250,7 +254,7 @@ export async function* entries(org: Tenant, g: Gathered, src: Source, say: Progr
 
   // What arrived, then the plain-words guide that opens with complete or partial
   const changed = await changedSince(org, g, src);
-  const m = manifest({ org, at: g.at, held: g.held, reads: g.reads, members: g.members.length, comments: g.comments.length, activity: g.activity.length, records: recs, files: out, changed });
+  const m = manifest({ org, at: g.at, held: g.held, reads: g.reads, members: g.members.length, comments: g.comments.length, chat: g.chat.length, activity: g.activity.length, records: recs, files: out, changed });
   yield { name: "manifest.json", input: enc.encode(JSON.stringify(m, null, 2)), lastModified: when };
   yield { name: "README.txt", input: enc.encode(readme(m)), lastModified: when };
   finished(m);

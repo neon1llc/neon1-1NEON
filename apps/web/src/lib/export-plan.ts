@@ -26,7 +26,7 @@ export const DISK_MARGIN_BYTES = 64 * 1024 ** 2;
 export const safe = (s: string) => s.replace(/[\\/:*?"<>|\u0000-\u001f]/g, "_").replace(/\s+/g, " ").trim().slice(0, 120) || "file";
 
 /** Top-level names the export writes itself; a project folder never takes one */
-export const RESERVED = ["organization.json", "members.csv", "projects.csv", "decisions.csv", "invoices.csv", "payments.csv", "risks.csv", "items.csv", "manifest.json", "README.txt", "files", "trash"];
+export const RESERVED = ["organization.json", "members.csv", "projects.csv", "decisions.csv", "invoices.csv", "payments.csv", "risks.csv", "items.csv", "comments.csv", "chat.csv", "activity.csv", "activity.json", "manifest.json", "README.txt", "files", "trash"];
 
 /**
  * Hands out unique zip paths. Compared without case, since Windows and macOS treat "A.pdf" and "a.pdf"
@@ -114,6 +114,7 @@ export type Counts = {
   invoices: number;
   payments: number;
   comments: number | null;
+  chat: number | null;
   activity: number | null;
   files: { expected: number; included: number; omitted: number };
   bytes: { expected: number; included: number };
@@ -124,7 +125,7 @@ export type Counts = {
 export type NotIncluded = { what: string; why: string; partial: boolean; changed?: true };
 
 /** Which of the export's own reads the API answered ("unavailable": an older API without the route) */
-export type Reads = { trash: "included" | "unavailable"; history: "included" | "unavailable" };
+export type Reads = { trash: "included" | "unavailable"; history: "included" | "unavailable"; chat: "included" | "unavailable" };
 
 // manifest.json: what was exported, what was held back, and whether it's complete
 export type Manifest = {
@@ -134,6 +135,7 @@ export type Manifest = {
   complete: boolean;
   trash: Reads["trash"];
   history: Reads["history"];
+  chat: Reads["chat"];
   counts: Counts;
   notInExport: NotIncluded[];
   records: RecordEntry[];
@@ -144,17 +146,20 @@ export type Manifest = {
 export function notIncluded(reads: Reads, held: Held[]): NotIncluded[] {
   const out: NotIncluded[] = [];
   if (reads.trash === "unavailable") out.push({ what: "Projects in Trash", why: "this version of 1NEON can't export them; ask neon1 for them", partial: true });
-  if (reads.history === "unavailable") out.push({ what: "Comments and the activity history", why: "this version of 1NEON can't export them; ask neon1 for them", partial: true });
+  if (reads.history === "unavailable") out.push({ what: "Comments, the chat, and the activity history", why: "this version of 1NEON can't export them; ask neon1 for them", partial: true });
+  // An API from before the chat was exported
+  if (reads.history === "included" && reads.chat === "unavailable") out.push({ what: "Chat messages", why: "this version of 1NEON can't export them; ask neon1 for them", partial: true });
   // A client admin never sees invoice drafts; when the export holds none, say they're left out
   if (!held.some((h) => h.items.some((i) => i.kind === "invoice" && i.status === "draft"))) out.push({ what: "Invoice drafts neon1 hasn't issued yet, and comments on them", why: "they're neon1's working copies until issued; every issued invoice is included", partial: false });
   out.push({ what: "Files still being uploaded to the organization's own files (not to a project)", why: "they have no content until the upload finishes; ones on a project are listed in manifest.json", partial: false });
+  out.push({ what: "Private chat messages between someone else and neon1", why: "only the two of them can read those", partial: false });
   out.push({ what: "Each person's notifications, sign-in methods (passkeys, authenticator apps, phone numbers), and display preferences", why: "they belong to that person, not to the organization", partial: false });
   out.push({ what: "Who is editing what at the moment", why: "it's temporary and clears itself within minutes", partial: false });
   return out;
 }
 
 /** Build manifest.json's content. Complete: every file arrived, and Trash and the history were read */
-export function manifest(input: { org: Tenant; at: string; held: Held[]; reads: Reads; members: number; comments: number; activity: number; records: RecordEntry[]; files: FileEntry[]; changed?: string[] }): Manifest {
+export function manifest(input: { org: Tenant; at: string; held: Held[]; reads: Reads; members: number; comments: number; chat: number; activity: number; records: RecordEntry[]; files: FileEntry[]; changed?: string[] }): Manifest {
   const { org, held, files, reads } = input;
   const items: Record<string, number> = {};
   for (const h of held) for (const i of h.items) items[i.kind] = (items[i.kind] ?? 0) + 1;
@@ -171,6 +176,7 @@ export function manifest(input: { org: Tenant; at: string; held: Held[]; reads: 
     complete: omitted === 0 && !notInExport.some((n) => n.partial),
     trash: reads.trash,
     history: reads.history,
+    chat: reads.chat,
     counts: {
       projects: held.filter((h) => !h.trashed).length,
       trashedProjects: reads.trash === "included" ? held.filter((h) => h.trashed).length : null,
@@ -180,6 +186,7 @@ export function manifest(input: { org: Tenant; at: string; held: Held[]; reads: 
       invoices: all.filter((i) => i.kind === "invoice" && i.status !== "draft").length,
       payments: all.filter((i) => i.kind === "payment").length,
       comments: reads.history === "included" ? input.comments : null,
+      chat: reads.chat === "included" ? input.chat : null,
       activity: reads.history === "included" ? input.activity : null,
       files: { expected: files.length, included: included.length, omitted },
       bytes: { expected: files.reduce((n, f) => n + f.bytes, 0), included: included.reduce((n, f) => n + f.bytes, 0) },
@@ -248,6 +255,7 @@ export function readme(m: Manifest): string {
       "- comments.csv: every comment on every record, with who wrote it and when.",
       "- activity.csv and activity.json: the organization's activity and retained access history (who did what, and when), oldest\n  first, as far back as 1NEON keeps it.",
     ] : []),
+    ...(m.chat === "included" ? ["- chat.csv: the organization's chat with neon1, with who wrote each message and when."] : []),
     "- <project key>/project.json: that project's complete record, every field, as 1NEON stores it, with its\n  comments. Issued proposals are in it as \"proposal\" items, each with the exact snapshot the client approved.",
     "- <project key>/files/: the files uploaded to that project, as uploaded.",
     "- files/: files uploaded to the organization rather than to one project.",

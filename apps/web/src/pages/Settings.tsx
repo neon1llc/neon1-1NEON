@@ -75,7 +75,7 @@ export function Settings() {
 }
 
 
-/** Download everything in the organization as one zip: records, comments, and the activity history as
+/** Download everything in the organization as one zip: records, comments, the chat, and the activity history as
  * JSON and CSV, files as uploaded, Trash included, and manifest.json listing every file. Admins only,
  * since it holds every project and every person. Ends with a line saying whether the export is
  * complete, and what's missing if not */
@@ -115,7 +115,7 @@ function ExportData() {
       <p className="small">Everything in {org.name}, in one zip file.</p>
       <details className="n1-fold n1-more">
         <summary>What's inside</summary>
-        <p className="small">A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
+        <p className="small">A copy of everything in {org.name}, as one zip file: every project's records, decisions and signatures, proposals, invoices and payments, and handover steps as JSON and CSV (spreadsheets open the CSV files), every comment, the chat with neon1, the activity history, every uploaded file as it was uploaded, and projects in Trash. manifest.json in the zip lists every file with its size and checksum, and README.txt says what each file holds and what isn't included.</p>
       </details>
       <div className="actions">
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run()}>{busy ? "Preparing…" : "Download everything"}</button>
@@ -135,7 +135,7 @@ function ExportData() {
       {result && m && (
         <div className="small" role="status" style={{ display: "grid", gap: "var(--sp-1)" }}>
           <span>Saved <b>{result.name}</b>. {verdict(m)}</span>
-          {m.complete && <span className="muted">{plural(m.counts.projects, "project")}{m.counts.trashedProjects ? ` and ${m.counts.trashedProjects} in Trash` : ""}, {m.counts.members} people, {plural(m.counts.comments ?? 0, "comment")}, {plural(m.counts.activity ?? 0, "activity record")}, and {plural(m.counts.files.included, "file")} ({size(m.counts.bytes.included)}).</span>}
+          {m.complete && <span className="muted">{plural(m.counts.projects, "project")}{m.counts.trashedProjects ? ` and ${m.counts.trashedProjects} in Trash` : ""}, {m.counts.members} people, {plural(m.counts.comments ?? 0, "comment")}, {plural(m.counts.chat ?? 0, "chat message")}, {plural(m.counts.activity ?? 0, "activity record")}, and {plural(m.counts.files.included, "file")} ({size(m.counts.bytes.included)}).</span>}
           {missed.length > 0 && (
             <>
               <span>Not included:</span>

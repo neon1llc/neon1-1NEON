@@ -827,6 +827,11 @@ export class Repo {
     return entity<ChatMessage>(await this.table.get(keys.chatMessage(tid, mid).PK, keys.chatMessage(tid, mid).SK));
   }
 
+  /** A chat's every message, oldest first, for the admin's export */
+  async listAllChat(tid: string): Promise<ChatMessage[]> {
+    return (await this.table.query(keys.chat(tid).PK, "MSG#")).map((r) => entity<ChatMessage>(r)!);
+  }
+
   /** The writes for a chat's new state with its new message, if any. `expected` is the summary's version when read (none for a new chat) */
   chatOps(t: ChatThread, message: ChatMessage | undefined, expected: number | undefined): WriteOp[] {
     return [

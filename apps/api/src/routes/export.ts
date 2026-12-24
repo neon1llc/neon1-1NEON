@@ -1,10 +1,10 @@
 // apps/api/src/routes/export.ts - Reads for the admin's "Download everything" export only, so it can
 // hold everything the organization has: Trash (which every other route treats as gone) and its files,
-// and the full history (every comment, and the whole audit trail where Activity shows the latest).
+// and the full history (every comment, the chat, and the whole audit trail where Activity shows the latest).
 // Read only, admins only.
 
 
-import { neon1Only, noticeSummary } from "@1neon/domain";
+import { chatVisibleTo, neon1Only, noticeSummary } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -37,11 +37,11 @@ export function exportRoutes(app: App, k: Kit) {
     return c.json({ projects });
   });
 
-  // Every comment on every item (live and trashed projects), and the whole audit trail, oldest first
+  // Every comment on every item (live and trashed projects), the chat, and the whole audit trail, oldest first
   app.get("/t/:tid/export/history", async (c) => {
     need(c, "manage_settings");
     const t = c.get("tenant");
-    const operator = who(c).actor.operator;
+    const { user, actor: { operator } } = who(c);
     const all = [...(await repo.listProjects(t.id)), ...(await repo.listTrashedProjects(t.id))];
     // Comments on an invoice draft stay with neon1, like the draft itself
     const onProject = async (pid: string) => {
@@ -49,12 +49,14 @@ export function exportRoutes(app: App, k: Kit) {
       const hidden = new Set(items.filter((i) => i.kind === "invoice" && i.status === "draft").map((i) => i.id));
       return list.filter((x) => !hidden.has(x.itemId));
     };
-    const [comments, audit, access] = await Promise.all([
+    const [comments, audit, access, chat] = await Promise.all([
       Promise.all(all.map((p) => onProject(p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),
       repo.listAllAudit(t.id).then((x) => (operator ? x : x.filter((e) => !neon1Only(e.action)).map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
       repo.listAllAccess(t.id),
+      // As the chat shows it to this admin: another person's private messages, reports, and earlier versions stay out
+      repo.listAllChat(t.id).then((x) => x.filter((m) => chatVisibleTo(m, user.id, operator)).map((m) => (operator ? m : { ...m, history: undefined, flags: undefined, reports: undefined }))),
     ]);
-    return c.json({ comments, audit, access });
+    return c.json({ comments, audit, access, chat });
   });
 
   // A file in a trashed project: the same signed link and malware checks as any download

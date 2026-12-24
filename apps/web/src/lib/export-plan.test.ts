@@ -65,8 +65,8 @@ describe("reasons", () => {
 
 
 describe("complete or partial", () => {
-  const base = { org, at: "2026-11-14T10:00:00.000Z", members: 2, comments: 3, activity: 7, records: [] };
-  const all = { trash: "included", history: "included" } as const;
+  const base = { org, at: "2026-11-14T10:00:00.000Z", members: 2, comments: 3, chat: 4, activity: 7, records: [] };
+  const all = { trash: "included", history: "included", chat: "included" } as const;
 
   it("calls an export with every file and Trash read complete", () => {
     const m = manifest({ ...base, held: [], reads: all, files: [included("files/a.pdf")] });
@@ -94,19 +94,19 @@ describe("complete or partial", () => {
   });
 
   it("calls an export partial when the API can't read comments and the history, and leaves their counts unknown", () => {
-    const m = manifest({ ...base, held: [], reads: { ...all, history: "unavailable" }, files: [] });
+    const m = manifest({ ...base, held: [], reads: { ...all, history: "unavailable", chat: "unavailable" }, files: [] });
     expect(m.complete).toBe(false);
-    expect(m.counts).toMatchObject({ comments: null, activity: null });
-    expect(verdict(m)).toBe("This export is partial: comments and the activity history are not included (this version of 1NEON can't export them).");
+    expect(m.counts).toMatchObject({ comments: null, chat: null, activity: null });
+    expect(verdict(m)).toBe("This export is partial: comments, the chat, and the activity history are not included (this version of 1NEON can't export them).");
     expect(readme(m)).not.toContain("comments.csv");
   });
 
   it("says what's never in the export, without calling it partial", () => {
     const m = manifest({ ...base, held: [], reads: all, files: [] });
     expect(m.complete).toBe(true);
-    expect(m.counts).toMatchObject({ comments: 3, activity: 7 });
+    expect(m.counts).toMatchObject({ comments: 3, chat: 4, activity: 7 });
     expect(m.notInExport.every((n) => !n.partial)).toBe(true);
-    expect(m.notInExport.map((n) => n.what)).toEqual(expect.arrayContaining(["Who is editing what at the moment", expect.stringMatching(/^Invoice drafts/), expect.stringMatching(/^Each person's notifications/)]));
+    expect(m.notInExport.map((n) => n.what)).toEqual(expect.arrayContaining(["Who is editing what at the moment", expect.stringMatching(/^Private chat/), expect.stringMatching(/^Invoice drafts/), expect.stringMatching(/^Each person's notifications/)]));
     const text = readme(m);
     expect(text).toContain("Not in this export\n- ");
     expect(text).toContain("comments.csv");
@@ -114,7 +114,7 @@ describe("complete or partial", () => {
   });
 
   it("calls an empty organization complete, with zero counts", () => {
-    const m = manifest({ ...base, members: 0, comments: 0, activity: 0, held: [], reads: all, files: [] });
+    const m = manifest({ ...base, members: 0, comments: 0, chat: 0, activity: 0, held: [], reads: all, files: [] });
     expect(m.complete).toBe(true);
     expect(m.counts).toMatchObject({ projects: 0, trashedProjects: 0, members: 0, items: {}, decisions: 0, invoices: 0, payments: 0, comments: 0, activity: 0, files: { expected: 0, included: 0, omitted: 0 } });
   });

@@ -22,7 +22,7 @@ const item = (pid: string, kind: string, extra: Partial<Item> = {}) => ({ id: `i
 let seq = 0;
 const doc = (name: string, projectId?: string, extra: Partial<DocumentRecord> = {}) => ({ id: `d${++seq}`, name, projectId, size: 4, uploaded: true, state: "ready", createdAt: at, updatedAt: at, ...extra }) as DocumentRecord;
 
-type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; history?: { comments: unknown[]; audit: unknown[]; access?: unknown[] }; orgDocs: DocumentRecord[]; members?: number };
+type Org = { live: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; trash?: { project: Project; items: Item[]; docs: DocumentRecord[] }[]; history?: { comments: unknown[]; audit: unknown[]; access?: unknown[]; chat?: unknown[] }; orgDocs: DocumentRecord[]; members?: number };
 /** How a file's download goes: bytes, or failures in order (then bytes) */
 type Plan = { bytes?: Uint8Array; fail?: unknown[] };
 
@@ -40,7 +40,7 @@ function fake(o: Org, plans: Record<string, Plan> = {}, onFile?: (id: string) =>
     };
     // An API with the export's routes answers both; an older one (no trash given) answers neither
     if (o.trash) r[`/t/${org.id}/export/trash`] = { projects: o.trash };
-    if (o.trash) r[`/t/${org.id}/export/history`] = o.history ?? { comments: [], audit: [] };
+    if (o.trash) r[`/t/${org.id}/export/history`] = o.history ?? { comments: [], audit: [], chat: [] };
     return r;
   };
   const records = () => [...o.orgDocs, ...o.live.flatMap((d) => d.docs), ...(o.trash ?? []).flatMap((d) => d.docs)];
@@ -159,13 +159,13 @@ describe("export end to end", () => {
     const { m, zip } = await run({ live: [], orgDocs: [] });
     expect(m).toMatchObject({ trash: "unavailable", history: "unavailable", complete: false });
     const text = await zip.file("README.txt")!.async("string");
-    expect(text.split("\n")[0]).toBe("This export is partial: projects in Trash are not included (this version of 1NEON can't export them); comments and the activity history are not included (this version of 1NEON can't export them).");
+    expect(text.split("\n")[0]).toBe("This export is partial: projects in Trash are not included (this version of 1NEON can't export them); comments, the chat, and the activity history are not included (this version of 1NEON can't export them).");
     expect(text).toContain("- Projects in Trash: this version of 1NEON can't export them; ask neon1 for them.");
     expect(paths(zip)).not.toContain("comments.csv");
     await agrees(m, zip);
   });
 
-  it("includes every comment (in its project and comments.csv) and the activity history", async () => {
+  it("includes every comment (in its project and comments.csv), the chat, and the activity history", async () => {
     const a = project("FLOW-1"), gone = project("FLOW-2", "2026-10-20T09:00:00.000Z");
     const t = item(a.id, "task", { title: "Send the form" }), old = item(gone.id, "task", { title: "Old task" });
     const comments = [
@@ -174,9 +174,16 @@ describe("export end to end", () => {
     ];
     const audit = [{ tenantId: org.id, at, id: "e1", actorId: "u0", action: "project.trashed", target: gone.id, summary: "Moved FLOW-2 to Trash" }];
     const access = [{ ...audit[0]!, id: "view", action: "project.viewed", tier: "access" as const }];
-    const { m, zip } = await run({ live: [{ project: a, items: [t], docs: [] }], trash: [{ project: gone, items: [old], docs: [] }], history: { comments, audit, access }, orgDocs: [] });
+    const chat = [
+      { id: "m1", at, authorId: "u0", authorName: "M0", from: "member", body: "Is Friday fine?" },
+      { id: "m2", at, authorId: "op", authorName: "Neon", from: "neon1", body: "Yes, Friday", privateWith: "u0" },
+    ];
+    const { m, zip } = await run({ live: [{ project: a, items: [t], docs: [] }], trash: [{ project: gone, items: [old], docs: [] }], history: { comments, audit, access, chat }, orgDocs: [] });
     expect(m.complete).toBe(true);
-    expect(m.counts).toMatchObject({ comments: 2, activity: 2 });
+    expect(m.counts).toMatchObject({ comments: 2, chat: 2, activity: 2 });
+    const said = (await zip.file("chat.csv")!.async("string")).trim().split("\r\n");
+    expect(said[1]).toContain(`M0,${org.name},Is Friday fine?,`);
+    expect(said[2]).toContain(`Neon,neon1,"Yes, Friday",yes`);
     expect(JSON.parse(await zip.file("FLOW-1/project.json")!.async("string")).comments.map((c: { id: string }) => c.id)).toEqual(["c1"]);
     expect(JSON.parse(await zip.file("trash/FLOW-2/project.json")!.async("string")).comments.map((c: { id: string }) => c.id)).toEqual(["c2"]);
     const rows = (await zip.file("comments.csv")!.async("string")).trim().split("\r\n");
@@ -188,11 +195,18 @@ describe("export end to end", () => {
     await agrees(m, zip);
   });
 
+  it("is partial when an API from before the chat export leaves the chat out", async () => {
+    const { m, zip } = await run({ live: [], trash: [], history: { comments: [], audit: [] }, orgDocs: [] });
+    expect(m).toMatchObject({ complete: false, chat: "unavailable", counts: { chat: null } });
+    expect(await zip.file("README.txt")!.async("string")).toContain("- Chat messages: this version of 1NEON can't export them; ask neon1 for them.");
+    expect(paths(zip)).not.toContain("chat.csv");
+  });
+
   it("exports an empty organization as complete, records only", async () => {
     const { m, zip } = await run({ live: [], trash: [], orgDocs: [], members: 0 });
     expect(m.complete).toBe(true);
     expect(m.files).toEqual([]);
-    expect(paths(zip)).toEqual(["README.txt", "activity.csv", "activity.json", "comments.csv", "decisions.csv", "invoices.csv", "items.csv", "manifest.json", "members.csv", "organization.json", "payments.csv", "projects.csv", "risks.csv"]);
+    expect(paths(zip)).toEqual(["README.txt", "activity.csv", "activity.json", "chat.csv", "comments.csv", "decisions.csv", "invoices.csv", "items.csv", "manifest.json", "members.csv", "organization.json", "payments.csv", "projects.csv", "risks.csv"]);
     await agrees(m, zip);
   });
 

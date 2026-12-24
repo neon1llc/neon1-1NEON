@@ -1,6 +1,6 @@
 // apps/api/src/export.test.ts - The export's admin routes: an admin reads trashed projects with their
-// items and files and downloads those files through the usual malware checks, and reads every comment
-// and the whole audit trail; members who aren't admins, other organizations, and live projects are
+// items and files and downloads those files through the usual malware checks, and reads every comment,
+// the chat, and the whole audit trail; members who aren't admins, other organizations, and live projects are
 // all refused. Memory store, synthetic files.
 
 
@@ -150,6 +150,26 @@ describe("export: comments and the audit trail", () => {
     // Oldest first
     const ats = r.json.audit.map((e: { at: string }) => e.at);
     expect([...ats].sort()).toEqual(ats);
+  });
+
+  it("gives an admin the chat as the chat shows it to them: no one else's private messages, reports, or earlier versions", async () => {
+    const say = async (who: string, text: string, priv = false) => {
+      const r = await call(who, "POST", `/t/${s.acme.id}/chat`, { text, private: priv });
+      expect(r.status).toBe(201);
+      // The next message needn't wait out the cooldown
+      await repo.table.write([repo.chatLastOp(s.acme.id, r.json.message.authorId, 0)]);
+      return r.json.message.id as string;
+    };
+    const first = await say(TOMAS, "Can we meet on Friday?");
+    await say(TOMAS, "Only for neon1", true);
+    expect((await call(TOMAS, "PATCH", `/t/${s.acme.id}/chat/${first}`, { text: "Can we meet on Thursday?" })).status).toBe(200);
+    expect((await call(PRIYA, "POST", `/t/${s.acme.id}/chat/${first}/report`)).status).toBe(200);
+    const read = async (who: string) => (await call(who, "GET", `/t/${s.acme.id}/export/history`)).json.chat as Record<string, unknown>[];
+    const mine = await read(PRIYA);
+    expect(mine.map((m) => m.body)).toEqual(["Can we meet on Thursday?"]);
+    expect(mine[0]).not.toHaveProperty("history");
+    expect(mine[0]).not.toHaveProperty("reports");
+    expect((await read(OP)).map((m) => m.body)).toEqual(["Can we meet on Thursday?", "Only for neon1"]);
   });
 
   it("refuses a member who isn't an admin, and another organization", async () => {
