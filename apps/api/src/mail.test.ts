@@ -307,6 +307,11 @@ describe("the mail layout's parts", () => {
     expect(failed.text).toContain("The payment for INV-0007 failed");
     expect(failed.text).toContain("The bank payment didn't go through.");
     expect(failed.text).toContain("Pay another way:");
+    // A credit is named for what it takes off, with nothing due
+    const credit = noticeEmail({ ...base, action: "invoice.issued", summary: "FLOW-1: issued credit INV-0008 for $15.00 against INV-0007", projectKey: "FLOW-1" });
+    expect(credit.subject).toContain("Credit issued");
+    expect(credit.text.split("\n").slice(0, 4)).toEqual(["Credit INV-0008", "FLOW-1 · Harborline", "-".repeat(60), "$15.00, comes off INV-0007"]);
+    expect(credit.text).not.toMatch(/\bdue\b/i);
     // Without the numbers it is the general notice
     const bare = noticeEmail({ ...base, action: "invoice.issued", summary: "FLOW-1: issued INV-0007", projectKey: "FLOW-1" });
     expect(bare.text).toContain("Pradeep issued INV-0007");
