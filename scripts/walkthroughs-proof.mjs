@@ -14,8 +14,8 @@
 // gives another fingerprint, and the whole suite runs.
 //
 // A run counts as proof only if it uploaded the suite's proof artifact: the artifact is written after the suite
-// passed (or after it was skipped on this same proof), in a successful push run on any branch of this repo (a fork
-// can't push here, so it can't plant one), or on main. Any error, here or
+// passed (or after it was skipped on this same proof), in a successful push or manual run on any branch of this repo (a fork
+// can do neither here, so it can't plant one), or on main. Any error, here or
 // in the gh calls, means skip=false: the suite runs.
 
 import { execFileSync } from "node:child_process";
@@ -49,8 +49,8 @@ async function liveSite() {
 // Recent successful CI and deploy runs that could vouch for these inputs
 function proofs() {
   const found = [];
-  // A feature branch that passed and then merged into dev unchanged is the usual match
-  const sources = [["ci.yml", ["--event", "push"], 30], ["ci.yml", ["--branch", "main"], 12], ["deploy.yml", ["--branch", "main"], 12]];
+  // A feature branch checked by hand (gh workflow run ci.yml --ref <branch>) and then merged into dev unchanged is the usual match
+  const sources = [["ci.yml", ["--event", "workflow_dispatch"], 15], ["ci.yml", ["--event", "push"], 30], ["ci.yml", ["--branch", "main"], 12], ["deploy.yml", ["--branch", "main"], 12]];
   for (const [workflow, filter, limit] of sources) {
     const list = JSON.parse(run("gh", ["run", "list", "--workflow", workflow, ...filter, "--status", "success", "--limit", String(limit), "--json", "databaseId,headSha"]));
     for (const r of list) if (!found.some((f) => f.databaseId === r.databaseId)) found.push(r);
