@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Changed
+- A quick fix's same-day charge limit leaves out a change that the approved quote already includes. Help says a credited amount isn't billed again.
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
 ### Security

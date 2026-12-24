@@ -290,6 +290,12 @@ describe("a quick fix's charge cap", () => {
     expect(quickFixCap([...items, asked("draft")])).toBe(45_000);
     expect(quickFixCap([...items, asked("paid")])).toBe(39_000);
   });
+  it("leaves out a change agreed before the quote in force was approved, which that price includes", () => {
+    const revised = { id: "d2", kind: "decision", status: "approved", fields: { approvedAt: "2026-12-05T00:00:00.000Z", terms: { pricing: "fixed", cost: "$800 fixed" } } };
+    const change = (id: string, at: string) => ({ id, kind: "change", status: "open", fields: { cost: "$300", amount: 300, agreed: { by: "u1", name: "Priya Raman", initials: "PR", at } } });
+    expect(quickFixCap([revised, change("c1", "2026-12-01T00:00:00.000Z")])).toBe(80_000);
+    expect(quickFixCap([revised, change("c2", "2026-12-06T00:00:00.000Z")])).toBe(110_000);
+  });
   it("is an estimate's high end, and unknown when the quote has no price in numbers", () => {
     expect(quickFixCap([decision({ pricing: "estimate", rateCents: 14_000, hoursLow: 1, hoursHigh: 2 })])).toBe(28_000);
     expect(quickFixCap([decision({ cost: "Depends on the router" })])).toBeUndefined();

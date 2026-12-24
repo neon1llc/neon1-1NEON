@@ -537,7 +537,7 @@ function asksFor(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]) {
 
 /**
  * The most a quick fix's final invoice can take on the day it's issued: the quoted price (an estimate's
- * high end) not yet invoiced, the changes and neon1 purchases the client agreed to with an amount, and the
+ * high end) not yet invoiced, the changes agreed since it was approved and the neon1 purchases agreed to with an amount, and the
  * invoice's sales tax. A total above it isn't charged that day; it goes out as any other invoice does.
  * Undefined when the quote has no price in numbers, so nothing can be checked against it
  */
@@ -548,8 +548,11 @@ export function quickFixCap(items: Rec[], taxCents = 0): number | undefined {
   const quoted = (price.kind === "fixed" ? price.totalCents : price.highCents) - billedOn(d, items);
   // One already on another issued invoice was asked for there
   const asked = new Set(items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit").flatMap((i) => InvoiceFields.parse(i.fields).lines.map((l) => l.ref)));
+  // A change agreed before the quote in force was approved is inside that price
+  const since = String((d.fields as { approvedAt?: unknown }).approvedAt ?? "");
+  const inPrice = (i: Rec) => i.kind === "change" && String((i.fields.agreed as { at?: unknown }).at ?? "") <= since;
   const agreed = items
-    .filter((i) => !asked.has(i.id) && (i.kind === "change" || (i.kind === "purchase" && i.fields.buyer === "neon1")) && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status))
+    .filter((i) => !asked.has(i.id) && (i.kind === "change" || (i.kind === "purchase" && i.fields.buyer === "neon1")) && i.fields.agreed && !["declined", "cancelled", "void"].includes(i.status) && !inPrice(i))
     .reduce((n, i) => n + (approvalAmount(i) ?? 0) * 100, 0);
   return Math.max(0, quoted) + agreed + Math.max(0, taxCents);
 }
