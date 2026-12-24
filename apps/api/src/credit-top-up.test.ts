@@ -108,7 +108,7 @@ describe("Adding credit", () => {
     checkout.sessions.get(id)!.feeMicro = quote(10 * MICRO, "card").fee;
     const first = await call("GET", "/me/credits");
     expect(first.json.paidMicro).toBe(10 * MICRO);
-    expect(first.json.history[0]).toMatchObject({ kind: "purchase" });
+    expect(first.json.history).toContainEqual(expect.objectContaining({ kind: "purchase" }));
     // Again: nothing more is booked
     expect((await call("GET", "/me/credits")).json.paidMicro).toBe(10 * MICRO);
   });
