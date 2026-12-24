@@ -38,6 +38,7 @@ export function resetsOn(at: Date): string {
 
 /** The 402 a refused reservation becomes: what is missing, and where to add credit */
 export function refuse(r: Extract<Reserved, { ok: false }>, kind: string): never {
+  if (r.reason === "duplicate") fail(409, `${kind}_repeat`, "That question is already being answered. Try again in a moment.");
   if (r.reason === "disabled") fail(503, `${kind}_off`, "AI is paused right now. Try again later.");
   const message = r.reason === "global_cap"
     ? "The free AI credit neon1 sets aside for this month is used up. It returns on the 1st, or you can add credit."

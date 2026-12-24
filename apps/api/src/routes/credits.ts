@@ -4,7 +4,7 @@
 
 
 import { z } from "zod";
-import { MICRO, MIN_TOP_UP, MAX_TOP_UP, TOP_UPS, validTopUp, quote, feeFor, dollars, monthOf, DEFAULTS, type Method } from "@neon1llc/credits";
+import { MICRO, MIN_TOP_UP, MAX_TOP_UP, TOP_UPS, validTopUp, quote, feeFor, dollars, monthOf, statement, DEFAULTS, type Method } from "@neon1llc/credits";
 import { accountOf, bookSession } from "../lib/credits.ts";
 import { body, fail, nowFor, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -12,6 +12,8 @@ import type { App, Kit } from "../lib/kit.ts";
 
 // A started session is kept until paid or expired, so a bank debit that clears days later still lands
 const PENDING_DAYS = 14;
+// Lines of history sent; a year of steady use fits
+const HISTORY = 500;
 const Pay = z.strictObject({ dollars: z.number().int().refine((d) => validTopUp(d * MICRO)), method: z.enum(["card", "bank"]) });
 
 
@@ -47,8 +49,7 @@ export function creditRoutes(app: App, k: Kit) {
     const sub = accountOf(c);
     const pending = await settlePending(sub);
     const b = await d.credits.ledger.balance(sub);
-    const history = (await d.credits.ledger.history(sub)).filter((e) => ["usage", "purchase", "refund", "adjustment"].includes(e.kind)).slice(0, 40)
-      .map((e) => ({ id: e.id, kind: e.kind, at: e.at, micro: e.micro, bucket: e.bucket, feature: e.ref?.feature, inputTokens: e.ref?.inputTokens, outputTokens: e.ref?.outputTokens }));
+    const history = statement(await d.credits.ledger.history(sub)).slice(0, HISTORY);
     return c.json({
       month: monthOf(nowFor(c)), freeMonthlyMicro: DEFAULTS.freeMonthly, freeMicro: Math.min(b.free, b.poolLeft), paidMicro: b.paid, availableMicro: b.available, freeOpen: b.poolLeft > 0,
       topUp: d.credits.checkout ? Object.fromEntries((["card", "bank"] as const).map((m) => [m, TOP_UPS.map((want) => shown(want, m))])) : undefined,

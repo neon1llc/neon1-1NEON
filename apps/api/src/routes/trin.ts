@@ -10,7 +10,7 @@ import { HTTPException } from "hono/http-exception";
 import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { cite, gather, material, nudges, RULES, search } from "../trin/trin.ts";
-import { EMBED_PER_MTOK, MODELS } from "@neon1llc/credits";
+import { EMBED_PER_MTOK, MODELS, typicalCost } from "@neon1llc/credits";
 import { accountOf, creditOf, priced, refuse, tokensIn } from "../lib/credits.ts";
 import { nowFor } from "../lib/http.ts";
 
@@ -29,6 +29,9 @@ const NEW_EMBED_CHARS = 120 * 1_200 + 100_000;
 const ANSWER_TOKENS = 700;
 
 
+// How long an answer is kept for a retry of its question
+const REPLY_SECONDS = 600;
+
 // The Trin route, which answers from the organization's records
 export function trinRoutes(app: App, k: Kit) {
   const { d, repo } = k;
@@ -36,7 +39,8 @@ export function trinRoutes(app: App, k: Kit) {
   // The signed-in person's AI credit: what is left, what is free this month, and where to add more. 404 where credit is off
   app.get("/me/ai-credit", async (c) => {
     if (!d.credits) fail(404, "not_found", "Not found.");
-    return c.json(await creditOf(d.credits, accountOf(c), nowFor(c)));
+    const credit = await creditOf(d.credits, accountOf(c), nowFor(c));
+    return c.json({ ...credit, ...(d.trin && priced(d.trin.modelId) ? { typicalMicro: typicalCost("trin", d.trin.modelId) } : {}) });
   });
 
   app.post("/t/:tid/trin", async (c) => {
@@ -48,6 +52,12 @@ export function trinRoutes(app: App, k: Kit) {
     const day = new Date().toISOString().slice(0, 10);
     const month = day.slice(0, 7);
     const ai = d.credits;
+    // A question sent again, after a lost response, gets the answer it was already charged for
+    const kept = ai && ask.requestId ? { PK: `TRINREPLY#${accountOf(c)}`, SK: ask.requestId } : undefined;
+    if (kept) {
+      const row = await repo.table.get(kept.PK, kept.SK);
+      if (row) return c.json(row.reply as TrinReply);
+    }
     // The month's limit first, so a question Trin can't take doesn't count against the person's day
     if (!ai && Number((await repo.table.get("COUNTER", `TRIN#${month}`))?.n ?? 0) >= d.trin.monthlyUsd * 1_000_000) {
       fail(429, "trin_month", "Neo has reached this month's limit and is back on the 1st.");
@@ -68,6 +78,7 @@ export function trinRoutes(app: App, k: Kit) {
         model: d.trin.modelId,
         inputTokens: tokensIn(RULES.length + PIECES_CHARS + ask.history.reduce((n, h) => n + h.text.length, 0) + ask.question.length) + Math.ceil(((NEW_EMBED_CHARS + ask.question.length) / 4) * (EMBED_PER_MTOK / MODELS[d.trin.modelId]!.inputPerMTok)),
         maxOutputTokens: ANSWER_TOKENS,
+        ...(ask.requestId ? { requestId: ask.requestId } : {}),
       });
       if (!r.ok) refuse(r, "trin");
       held = r.reservationId;
@@ -104,6 +115,7 @@ export function trinRoutes(app: App, k: Kit) {
         }
       }
       const reply: TrinReply = { answer: answer || "I couldn't find anything on that yet.", sources, cost };
+      if (kept) await repo.table.write([{ put: { ...kept, reply, ttl: Math.floor(Date.now() / 1000) + REPLY_SECONDS }, guard: { always: true } }]).catch(() => undefined);
       return c.json(reply);
     } catch (e) {
       if (e instanceof HTTPException) throw e;
