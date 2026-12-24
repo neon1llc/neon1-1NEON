@@ -61,6 +61,10 @@ describe("the workflows issued with 1NEON", () => {
     expect(placeIn(DEFAULT_STAGES, full.find((x) => x.id === "closeout")).id).toBe("handover");
     expect(placeIn(core, DEFAULT_STAGES.find((x) => x.id === "listen")).id).toBe("needs");
     expect(placeIn(core, DEFAULT_STAGES.find((x) => x.id === "closed")).id).toBe("closed");
+    // Open work never lands in the closing lane, even when it's the only one in its phase
+    const quick = BUILT_IN_WORKFLOWS[3]!.stages;
+    expect(placeIn(quick, DEFAULT_STAGES.find((x) => x.id === "handover")).id).toBe("todo");
+    expect(placeIn(quick, DEFAULT_STAGES.find((x) => x.id === "closed")).id).toBe("done");
   });
 });
 

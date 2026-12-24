@@ -7,6 +7,7 @@ import { InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToP
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
+import { settling } from "../charges.ts";
 
 
 // Needs you: a preview on Home, and a bounded full list behind View all
@@ -105,18 +106,6 @@ export function workspaceRoutes(app: App, k: Kit) {
     if (new Set(mapped).size !== mapped.length) fail(400, "invalid", "A workflow can have one blueprint for each project type.");
     const next: Tenant = { ...t, stages: mine.find((w) => w.id === OWN)?.stages ?? DEFAULT_STAGES, workflows: mine, scheme, blueprints, version: t.version + 1, updatedAt: ts, updatedBy: by };
     await repo.saveTenant(next, input.version);
-    // Projects follow: one whose own workflow was removed goes back to its type's, and each lands in a lane that exists
-    const moves = [];
-    for (const p of await repo.listProjects(t.id)) {
-      const gone = Boolean(p.flow) && !workflowsOf(next).some((w) => w.id === p.flow);
-      const after: Project = gone ? (({ flow: _flow, ...rest }) => rest)(p) : p;
-      const lanes = stagesFor(next, after);
-      const to = lanes.some((s) => s.id === p.stageId) && flowOf(t, p).id === flowOf(next, after).id ? undefined : placeIn(lanes, stagesFor(t, p).find((s) => s.id === p.stageId));
-      if (!gone && (!to || to.id === p.stageId)) continue;
-      const moved: Project = { ...after, ...(to && to.id !== p.stageId ? { stageId: to.id, stageEnteredAt: ts } : {}), version: p.version + 1, updatedAt: ts, updatedBy: by };
-      moves.push(repo.projectOp(moved, { version: p.version }));
-      if (to && to.id !== p.stageId) moves.push(repo.auditOp({ tenantId: t.id, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${to.name} (workflow changed)` }, ts));
-    }
     const was = workflowsOf(t), now_ = workflowsOf(next);
     const changes = [
       ...now_.filter((w) => !was.some((x) => x.id === w.id)).map((w) => `added ${w.name}`),
@@ -125,8 +114,28 @@ export function workspaceRoutes(app: App, k: Kit) {
       ...(JSON.stringify(schemeOf(t)) !== JSON.stringify(scheme) ? ["changed which projects use which workflow"] : []),
     ];
     const record = changeRecord("Updated workflows", changes);
-    for (let i = 0; i < moves.length; i += 20) await repo.table.write(moves.slice(i, i + 20));
     if (record) await repo.table.write([repo.auditOp({ tenantId: t.id, actorId: by, action: "org.stages", target: t.id, ...record })]);
+    // Projects follow: one whose own workflow was removed goes back to its type's, and each lands in a lane that exists.
+    // One saved at the same moment is read again, so none is left in a lane that's gone
+    for (const listed of await repo.listProjects(t.id)) {
+      let seen: Project | undefined = listed;
+      await settling(async () => {
+        const p = seen ?? (await repo.getProject(t.id, listed.id));
+        seen = undefined;
+        if (!p || p.deletedAt) return;
+        const gone = Boolean(p.flow) && !workflowsOf(next).some((w) => w.id === p.flow);
+        const after: Project = gone ? (({ flow: _flow, ...rest }) => rest)(p) : p;
+        const lanes = stagesFor(next, after);
+        const to = lanes.some((s) => s.id === p.stageId) && flowOf(t, p).id === flowOf(next, after).id ? undefined : placeIn(lanes, stagesFor(t, p).find((s) => s.id === p.stageId));
+        const moves = Boolean(to && to.id !== p.stageId);
+        if (!gone && !moves) return;
+        const moved: Project = { ...after, ...(moves ? { stageId: to!.id, stageEnteredAt: ts } : {}), version: p.version + 1, updatedAt: ts, updatedBy: by };
+        await repo.table.write([
+          repo.projectOp(moved, { version: p.version }),
+          ...(moves ? [repo.auditOp({ tenantId: t.id, actorId: by, action: "project.moved", target: p.id, summary: `Moved ${p.key} to ${to!.name} (workflow changed)` }, ts)] : []),
+        ]);
+      });
+    }
     return c.json(next);
   });
 
