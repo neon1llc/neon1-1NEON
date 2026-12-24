@@ -9,6 +9,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
+import { ConflictError } from "./store/types.ts";
 
 
 // A signed approval or acceptance: the typed name and the consent box
@@ -87,6 +88,26 @@ describe("proposal revisions", () => {
     expect((after.people ?? after.project?.people ?? []).some((x: { userId: string; role: string }) => x.userId === s.raj.id)).toBe(true);
     expect(ok.json.decision.fields.code).toBe("0039-r2-A");
     expect(ok.json.decision.fields.terms.cost).toBe("$950 fixed");
+  });
+
+  it("answers as saved when the project changes while the approver is being added to it", async () => {
+    const { opt, path } = await flow();
+    const a = opt("A");
+    const edited = await call(OP, "PATCH", `${path}/items/${a.id}`, { version: a.version, fields: { pricing: "fixed", cost: "$950 fixed" } });
+    await call(OP, "POST", `${path}/proposals`, { note: "A's price changed" });
+    const before = (await call(OP, "GET", path)).json.project;
+    const project = await repo.getProject(before.tenantId, before.id);
+    await repo.table.write([repo.projectOp({ ...project!, people: project!.people.filter((x) => x.userId !== s.raj.id), version: project!.version + 1 }, { version: project!.version })]);
+    // The write that adds the approver finds the project changed since it was read, once
+    const write = repo.table.write.bind(repo.table);
+    let missed = 0;
+    repo.table.write = async (ops) => {
+      if (!missed && ops.length === 1 && "put" in ops[0]! && Array.isArray(ops[0].put.people)) { missed++; throw new ConflictError(undefined); }
+      return write(ops);
+    };
+    expect((await call(s.raj.email, "POST", `${path}/items/${a.id}/approve`, { version: edited.json.version, signature: SIGN })).status).toBe(201);
+    expect(missed).toBe(1);
+    expect((await repo.getProject(before.tenantId, before.id))!.people.some((x) => x.userId === s.raj.id)).toBe(true);
   });
 
   it("holds approval past the price check until neon1 refreshes, and records the client's ask once", async () => {

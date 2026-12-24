@@ -65,6 +65,17 @@ describe("change approval", () => {
     expect(await asked()).toBe(before + 1);
   });
 
+  it("says in the activity what a new time or cost replaced, with the rest of the save", async () => {
+    const made = await add({ time: "One more week", cost: "$400" });
+    const next = await call(EDITOR, "PATCH", `${base}/${made.json.id}`, { version: made.json.version, title: "Add two pickup locations", fields: { ...made.json.fields, cost: "$900" } });
+    expect(next.status).toBe(200);
+    const [asked] = await repo.listAuditMatching(s.acme.id, 1, (x) => x.action === "change.asked" && x.target === made.json.id);
+    const said = asked!.details!.join("; ");
+    expect(said).toContain("$400");
+    expect(said).toContain("$900");
+    expect(said).toContain("Add two pickup locations");
+  });
+
   it("waits in the decision maker's Needs you until approved, and not in anyone else's", async () => {
     const made = await add({ time: "One more week" });
     type W = { action: string; title: string; itemId: string };

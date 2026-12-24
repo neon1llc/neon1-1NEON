@@ -231,9 +231,10 @@ export function itemRoutes(app: App, k: Kit) {
     // changed nothing still saves (and moves the version on), but records no activity
     const names = new Map((await repo.listMembers(p.tenantId)).map((m) => [m.userId, m.name || m.email]));
     const record = changeRecord(`${p.key}: updated ${label(item.kind)} "${next.title}"`, itemChanges(item, next, (id) => names.get(id) ?? "someone"));
-    // A change that now carries a time or cost to approve tells the decision maker at once, not at the first reminder
+    // A change that now carries a time or cost to approve tells the decision maker at once, not at the first reminder,
+    // and its entry keeps what the save changed, from what to what
     const asked = item.kind === "change" && changeNeedsApproval(next.fields) && (!changeNeedsApproval(item.fields) || ["time", "cost", "amount"].some((k) => item.fields[k] !== next.fields[k]));
-    const ask = asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${next.title}" waits on the decision maker's initials${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}` })]; })() : [];
+    const ask = asked ? (() => { const f = ChangeFields.parse(next.fields); return [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "change.asked", target: item.id, summary: `${p.key}: the change "${next.title}" waits on the decision maker's initials${f.time ? `, time: ${f.time}` : ""}${f.cost ? `, cost: ${f.cost}` : ""}`, ...(record ? { details: record.details } : {}) })]; })() : [];
     await repo.table.write([repo.itemOp(next, { version }), ...(record && !asked ? [repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: `${item.kind}.updated`, target: item.id, ...record })] : []), ...ask, ...assignedOp(p.tenantId, p.key, next, item.assigneeId, actorId(c))]);
     await repo.clearEditing(p.tenantId, p.id, item.id, actorId(c));
     return c.json(next);
@@ -366,14 +367,21 @@ export function itemRoutes(app: App, k: Kit) {
         ? repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.changed", target: decision.id, summary: `${p.key}: changed the decision from ${was} to ${snap.code} "${option.title}" (version ${option.version}), signed by ${input.signature.typedName}. Why: ${input.reason}` })
         : repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "decision.approved", target: decision.id, summary: `${p.key}: approved ${snap.code} "${option.title}" (version ${option.version}), signed by ${input.signature.typedName}` }),
     ]);
-    // Whoever approved is one of the project's people (an admin of the client may approve when no decision maker is named), so the overview never says "approved by" someone People doesn't list
+    // The approval is saved: from here nothing may answer as if it wasn't
+    await keep(`t/${p.tenantId}/p/${p.id}/decisions/${decision.id}.json`, decision);
+    // Whoever approved is one of the project's people (an admin of the client may approve when no decision maker is named), so the
+    // overview never says "approved by" someone People doesn't list. Someone else saving the project meanwhile means reading it again
     if (!p.people.some((x) => x.userId === approver.id)) {
-      const fresh = await repo.getProject(p.tenantId, p.id);
-      if (fresh && !fresh.people.some((x) => x.userId === approver.id)) {
-        await repo.table.write([repo.projectOp({ ...fresh, people: [...fresh.people, { userId: approver.id, role: "decision_maker" }], version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version })]);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const fresh = await repo.getProject(p.tenantId, p.id);
+          if (fresh && !fresh.people.some((x) => x.userId === approver.id)) {
+            await repo.table.write([repo.projectOp({ ...fresh, people: [...fresh.people, { userId: approver.id, role: "decision_maker" }], version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version })]);
+          }
+          break;
+        } catch (e) { console.error(JSON.stringify({ level: "error", message: "approver not added to People", project: p.id, attempt, error: (e as Error).message })); }
       }
     }
-    await keep(`t/${p.tenantId}/p/${p.id}/decisions/${decision.id}.json`, decision);
     return c.json({ decision, option: approved, purchases: buys }, 201);
   });
 
