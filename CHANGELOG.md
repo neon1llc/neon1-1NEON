@@ -28,6 +28,7 @@
 ### Fixed
 - One message that can't be prepared no longer stops the others: it's tried again on its own. Messages behind a long queue are reached.
 - A link with a badly formed `#` ending no longer breaks the page; the ending is read as plain text.
+- A project measure of one spells its unit right: "1 box" and "1 entry", not "1 boxe" or "1 entrie".
 - The stage chip on a project names the day the stage began in your time zone, not the UTC date.
 - The end date for a suspension or turn-off can be tomorrow in your time zone; a US evening no longer skips it.
 - An assessment request whose email went is never sent again because saving that failed, one cut off part-way is sent by a later pass, and one withdrawn while it was going shows as sent.
