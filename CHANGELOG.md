@@ -5,6 +5,7 @@
 ## Unreleased
 
 ### Security
+- AI credit history shows every use, past the newest 500.
 - Help says what happens to an open payment page, that drafts can be deleted, and where Neo sends you; the payables email says when something may still need sending.
 - Bug-report screenshots are deleted after 90 days.
 - Deleting an organization now also removes the sign-in accounts that belonged only to it; the deletion used to stall there.

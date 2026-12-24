@@ -49,11 +49,14 @@ export function creditRoutes(app: App, k: Kit) {
     const sub = accountOf(c);
     const pending = await settlePending(sub);
     const b = await d.credits.ledger.balance(sub);
-    const history = statement(await d.credits.ledger.history(sub)).slice(0, HISTORY);
+    // Newest first, a page at a time; ?from= reads the older ones, so no use is ever out of reach
+    const lines = statement(await d.credits.ledger.history(sub));
+    const from = Math.max(0, Math.floor(Number(c.req.query("from")) || 0));
+    const history = lines.slice(from, from + HISTORY);
     return c.json({
       month: monthOf(nowFor(c)), freeMonthlyMicro: DEFAULTS.freeMonthly, freeMicro: Math.min(b.free, b.poolLeft), paidMicro: b.paid, availableMicro: b.available, freeOpen: b.poolLeft > 0,
       topUp: d.credits.checkout ? Object.fromEntries((["card", "bank"] as const).map((m) => [m, TOP_UPS.map((want) => shown(want, m))])) : undefined,
-      topUpLimits: { minDollars: MIN_TOP_UP / MICRO, maxDollars: MAX_TOP_UP / MICRO }, pending, history,
+      topUpLimits: { minDollars: MIN_TOP_UP / MICRO, maxDollars: MAX_TOP_UP / MICRO }, pending, history, total: lines.length,
     });
   });
 
