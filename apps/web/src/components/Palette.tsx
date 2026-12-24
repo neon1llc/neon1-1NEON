@@ -8,7 +8,8 @@ import { allowed, type DocumentRecord, type ItemKind, KIND_LAYER, type Project }
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { Command, defaultFilter } from "cmdk";
 import { ArrowLeftRight, CalendarDays, CalendarRange, CircleDot, CircleHelp, Clock, FilePlus2, FileText, Flag, Folder, FolderInput, FolderPlus, Home, Kanban, LayoutDashboard, ListTodo, Mail, Plus, SlidersHorizontal, UserPlus, UserRound, UserRoundCheck, Users } from "lucide-react";
-import { Fragment, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { useLocation, useNavigate } from "react-router";
 import { qk } from "../lib/hooks.ts";
 import { scoreAction, STEP_EMPTY, STEP_PLACEHOLDER, type ActionId } from "../lib/paletteActions.ts";
@@ -68,7 +69,7 @@ const ACTION_ICON: Record<ActionId, ReactNode> = {
   duplicate: <FolderInput size={16} />, hours: <Clock size={16} />, newItem: <Plus size={16} />, openWork: <ListTodo size={16} />, goWork: <Kanban size={16} />, goPlan: <CalendarRange size={16} />, goOverview: <LayoutDashboard size={16} />,
 };
 
-const ActionSource = lazy(() => import("./PaletteActions.tsx").then((m) => ({ default: m.ActionSource })));
+const ActionSource = lazyChunk(() => import("./PaletteActions.tsx").then((m) => ({ default: m.ActionSource })));
 
 /** The palette, with the actions of the project or item it was opened on (PaletteActions.tsx) */
 export function Palette(props: PaletteProps) {

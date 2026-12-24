@@ -1,5 +1,7 @@
 // apps/web/src/lib/lazychunk.ts - A screen's code that fails to download is asked for once more before it counts as failed:
 // React keeps a rejected lazy import for good, so one dropped request would otherwise leave that screen broken until a reload.
+// Opening a file in the same tab cuts off a download too, and the wait keeps that from flashing as a broken page. Used for every
+// part that loads apart.
 
 
 import { lazy, type ComponentType } from "react";

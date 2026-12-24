@@ -5,7 +5,8 @@
 import { clientMayArchive, contractStates, QUICK_LIST, SERVICE_TYPES, growRefusal, templateById, approvalAmount, holdsLimit, atEnd, ChangeFields, clockDay, limitBreached, isFinished, initialsWaiting, fileState, benchStage, isBench, isQuickFix, QUICK_FIX_HOURS, QUICK_FIX_MAX_HOURS, quoteFields, priceLine, type QuoteInput, balanceOf, billedOn, depositLines, hoursLogged, hoursText, lineage, lineCents, dollars as wholeDollars, failedOn, invoiceState, InvoiceFields, money as dollars, undisputedOn, paymentPlan, priceMeaning, priceOf, betterWhen, canApprove, changedSince, currentDecision, todayIn, isClosed, RECORD_KINDS, isOwnOrg, KIND_LAYER, metricProgress, MetricFields, OptionFields, priceCheckDue, ProjectRole, proposalRef, PurchaseFields, HandoffFields, optionHistory, revisions, type DocumentRecord, type Item, type ItemKind, type Layer, type Project, type Stage, stagesFor, stepOf, laneAt, flowOf, workflowsOf } from "@1neon/domain";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, ArchiveRestore, ExternalLink, Pencil, Plus, Shuffle, Trash2 } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { FileList, UploadButton } from "../components/Files.tsx";
 import { GUIDE, Pick, RequestBuilder, Starters } from "../components/Guide.tsx";
 import { impliedLayout, keepLens, LensBar, lensFor, PageLens, type Lens } from "./Lenses.tsx";
@@ -44,9 +45,9 @@ import "../styles/split/home-public-work.css";
 
 
 // Plan loads when its view opens
-const WorkView = lazy(() => import("../work/WorkView.tsx").then((m) => ({ default: m.WorkView })));
-const UpdatesLens = lazy(() => import("../components/Updates.tsx").then((m) => ({ default: m.UpdatesLens })));
-const PlanLens = lazy(() => import("../plan/PlanLens.tsx").then((m) => ({ default: m.PlanLens })));
+const WorkView = lazyChunk(() => import("../work/WorkView.tsx").then((m) => ({ default: m.WorkView })));
+const UpdatesLens = lazyChunk(() => import("../components/Updates.tsx").then((m) => ({ default: m.UpdatesLens })));
+const PlanLens = lazyChunk(() => import("../plan/PlanLens.tsx").then((m) => ({ default: m.PlanLens })));
 
 
 // Singular and plural labels for each kind of item
@@ -117,7 +118,7 @@ export function ProjectPage() {
         import("../components/Updates.tsx"),
         import("../work/WorkView.tsx"),
         import("../plan/PlanLens.tsx"),
-      ]);
+      ]).catch(() => { /* asked for again when the view opens */ });
     };
     const requestIdle = (window as Window & { requestIdleCallback?: Window["requestIdleCallback"] }).requestIdleCallback;
     if (requestIdle) idle = requestIdle.call(window, preload, { timeout: 2000 });

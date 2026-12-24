@@ -16,7 +16,7 @@ import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/ht
 import type { App, Kit } from "../lib/kit.ts";
 import type { PaymentEvent } from "../payments.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, recordCharge, saveMethod, writePayment as write } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, recordCharge, saveMethod, settling, writePayment as write } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { bookSession } from "../lib/credits.ts";
 
@@ -82,22 +82,24 @@ export function stripeWebhook(app: App, k: Kit) {
     }
     const { tenantId, projectId, invoiceId } = s.metadata;
     if (!tenantId || !projectId || !invoiceId) return;
-    const invoice = await repo.getItem(tenantId, projectId, invoiceId);
-    if (!invoice || invoice.kind !== "invoice") return;
-    const p = await repo.getProject(tenantId, projectId);
-    if (!p || s.amountTotal <= 0) return;
-    // The payment's ID comes from the session, so each event finds what the earlier ones recorded
-    const pid = `i_s${replayKey(`${tenantId}|${s.id}`)}`;
-    const had = await repo.getItem(tenantId, projectId, pid);
-    const done = e.type === "checkout.session.async_payment_succeeded" || (e.type === "checkout.session.completed" && s.paymentStatus === "paid");
-    const status = done ? "done" : e.type === "checkout.session.async_payment_failed" ? "failed" : e.type === "checkout.session.completed" && s.paymentStatus === "unpaid" ? "pending" : undefined;
-    // Only a transfer still on its way moves on; a received or failed payment is a record and stays
-    if (!status || (had && (had.status !== "pending" || status === "pending"))) return;
-    const today = now().slice(0, 10);
-    // Checkout offers bank and card together, so the session doesn't say which was used. A bank
-    // transfer never completes at once, so one paid on the spot was a card; one that waits is the bank
-    const startedAt = had ? String(had.fields.startedAt ?? had.fields.receivedAt) : status === "done" ? undefined : today;
-    await writePayment(p, invoice, { id: pid, status, was: had, amountCents: s.amountTotal, method: METHOD[s.method ?? ""] ?? (status !== "done" || had ? "ach" : s.methods?.includes("card") ? "card" : "other"), ref: s.paymentIntent ?? s.id, receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today, startedAt, by: "stripe", stripe: { session: s.id, intent: s.paymentIntent } });
+    await settling(async () => {
+      const invoice = await repo.getItem(tenantId, projectId, invoiceId);
+      if (!invoice || invoice.kind !== "invoice") return;
+      const p = await repo.getProject(tenantId, projectId);
+      if (!p || s.amountTotal <= 0) return;
+      // The payment's ID comes from the session, so each event finds what the earlier ones recorded
+      const pid = `i_s${replayKey(`${tenantId}|${s.id}`)}`;
+      const had = await repo.getItem(tenantId, projectId, pid);
+      const done = e.type === "checkout.session.async_payment_succeeded" || (e.type === "checkout.session.completed" && s.paymentStatus === "paid");
+      const status = done ? "done" : e.type === "checkout.session.async_payment_failed" ? "failed" : e.type === "checkout.session.completed" && s.paymentStatus === "unpaid" ? "pending" : undefined;
+      // Only a transfer still on its way moves on; a received or failed payment is a record and stays
+      if (!status || (had && (had.status !== "pending" || status === "pending"))) return;
+      const today = now().slice(0, 10);
+      // Checkout offers bank and card together, so the session doesn't say which was used. A bank
+      // transfer never completes at once, so one paid on the spot was a card; one that waits is the bank
+      const startedAt = had ? String(had.fields.startedAt ?? had.fields.receivedAt) : status === "done" ? undefined : today;
+      await writePayment(p, invoice, { id: pid, status, was: had, amountCents: s.amountTotal, method: METHOD[s.method ?? ""] ?? (status !== "done" || had ? "ach" : s.methods?.includes("card") ? "card" : "other"), ref: s.paymentIntent ?? s.id, receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today, startedAt, by: "stripe", stripe: { session: s.id, intent: s.paymentIntent } });
+    });
   }
 
   /** Save a payment on an invoice (charges.ts) */
@@ -285,12 +287,14 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const it = await invoiceOf(c, p);
     if (it.status !== "issued") fail(409, "not_issued", it.status === "draft" ? "A draft isn't issued yet. Delete it instead." : "Only an open invoice can be voided.");
     const input = await body(c, VoidInvoiceInput);
-    if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
+    // The invoice a credit is on, read before the items its balance comes from (charges.ts, writePayment)
+    const on = it.fields.type === "credit" ? await repo.getItem(p.tenantId, p.id, String(it.fields.appliesTo)) : undefined;
     const items = await repo.listItems(p.tenantId, p.id);
     // A payment received, or a bank transfer on its way, ties money to it; one the bank refused doesn't
     const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed");
     if (tied.some((i) => i.status === "pending")) fail(409, "has_payments", "A bank payment is on its way for this invoice. Once it clears, issue a credit instead, so the record stays whole.");
     if (tied.length) fail(409, "has_payments", "Payments were made on this invoice. Issue a credit instead, so the record stays whole.");
+    if (input.version !== it.version) fail(409, "conflict", "This invoice changed since you opened it.", it);
     const u = who(c).user;
     const ts = now();
     const next: Item = { ...it, status: "void", fields: { ...it.fields, voided: { by: u.id, name: u.name || u.email, at: ts, reason: input.reason } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
@@ -300,10 +304,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       void _was;
       return repo.itemOp({ ...h, fields, version: h.version + 1, updatedAt: ts, updatedBy: u.id }, { version: h.version });
     });
-    // A credit that had settled its invoice leaves it owing again once voided, so that invoice is open again
-    const was = it.fields.type === "credit" ? items.find((i) => i.id === it.fields.appliesTo && i.status === "paid") : undefined;
-    const reopened = was && balanceOf(was, [...items.filter((i) => i.id !== it.id), next]) > 0 ? { ...was, status: "issued", completedAt: undefined, version: was.version + 1, updatedAt: ts, updatedBy: u.id } : undefined;
-    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(reopened ? [repo.itemOp(reopened, { version: was!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
+    // Voiding a credit moves its invoice on, and one it had settled is open again when it leaves money owing
+    const uncredited: Item | undefined = on && { ...on, ...(on.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0 ? { status: "issued", completedAt: undefined } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
+    await repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
     for (let at = 89; at < freed.length; at += 90) await repo.table.write(freed.slice(at, at + 90));
     await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
     return c.json(next);

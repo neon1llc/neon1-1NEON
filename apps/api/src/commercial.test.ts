@@ -517,7 +517,7 @@ describe("8. refunds", () => {
     const cr = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, lines });
     const issuedCredit = await issue(path, cr.json);
     expect((await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: issuedCredit.id, lines })).status).toBe(400);
-    await call(OP, "POST", `${path}/invoices/${inv.id}/void`, { version: inv.version, reason: "Wrong invoice" });
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/void`, { version: (await itemNow(inv.id)).version, reason: "Wrong invoice" })).status).toBe(200);
     expect((await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, lines })).status).toBe(400);
   });
 });

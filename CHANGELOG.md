@@ -11,6 +11,13 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- Answering a disputed invoice with a credit saves the credit and the answer together. If the save fails, neither is kept, so trying again can't credit the invoice twice.
+- When the connection drops before Neo's answer arrives, asking again within 10 minutes, before reloading the page, gets an answer at no extra cost, up to twice. 1NEON no longer keeps a copy of the first one for this.
+- A payment, a credit, or a void that reaches an invoice at the same moment as another no longer counts from the old balance: credits can't add up to more than the invoice, and an invoice that is paid in full is marked paid.
+- An approval no longer shows an error when someone else saves the project at the same moment; it was already saved.
+- The accounts-payable copy of an invoice says when the saved card or bank account is charged, so the team doesn't also pay it.
+- Changing the time or cost of a change to approve records what it replaced in the activity.
+- **Download everything** includes the organization's billing details (PO number, payables address, and tax ID).
 - The loading words ("Loading…") wait 400ms before they fade in, so a load that takes less never flashes them.
 - Outbound arrows beside a capital-led label (LinkedIn, Website, Report a bug) sit on the capital's midline, and the arrow's pixel rounding no longer lifts the arrow off its label; the ink check covers both and gates.
 - At Controls 50 on a phone the top bar stays tall enough for its 44px buttons (they used to poke above the screen edge).
@@ -20,12 +27,12 @@
 ### Added
 - **Billing details** in Settings, for an organization's admins: a PO number shown on new invoices, an accounts-payable address that also gets issued and voided invoices, and a tax ID that only admins and neon1 see.
 - **Download everything** includes the organization's chat with neon1 (`chat.csv`). Private messages between someone else and neon1 stay out, and the README says so.
-- AI credit on your profile: what is left, and adding more by bank or card at cost, with the fee shown before you pay. The same prices and balance as Bright. Adding credit from Trin's refusal or its low-balance link opens it.
+- AI credit on your profile: what is left, and adding more by bank or card at cost, with the fee shown before you pay. The same prices and balance as bright. Adding credit from Neo's refusal or its low-balance link opens it.
 - Search (Ctrl or ⌘ K) runs actions on the open item or project: **Assign to me**, **Set status**, **Set due date**, **Set priority**, **Move to project**, **Duplicate to project**, **Log hours** (neon1), **New work item**, and ways to Work, Plan, and Overview. Type to narrow them with the results; Esc or Backspace goes back a step. Readers see only the ways around.
-- Trin also answers how to do things in 1NEON, from the 1NEON guide and FAQ, with a link to where it found each answer. Neo is the same public Neo everywhere; the signed-in Neo, its plans and tours, and its model setting are gone.
+- Neo's Project tab also answers how to do things in 1NEON, from the 1NEON guide and FAQ, with a link to where it found each answer. The Neo tab is the same public Neo everywhere; the signed-in Neo, its plans and tours, and its model setting are gone.
 - Search (Ctrl or ⌘ K) runs actions on the open item or project: **Assign to me**, **Set status**, **Set due date**, **Set priority**, **Move to project**, **Log hours** (neon1), **New work item**, and ways to Work, Plan, and Overview. Type to narrow them with the results; Esc or Backspace goes back a step. Readers see only the ways around.
-- Trin (and Neo, where its signed-in model is on) is paid for from the same AI credit as Bright: $0.75 free a month, then credit at cost. Each answer shows what it cost and what's left, and an empty balance links to Add credit. The old monthly dollar limits no longer apply once the balance is wired.
-- **Settings**, a gear at the top of the menu and on the sign-in bar, sets theme (Sentinel, Matrix, or one of four new ones: Harbor, Ember, Dusk, Ink; each has a light and a dark side), light, dark or system, size (100, 112, 125%, which Neo's button follows), and motion. The choice is one shared record across neon1.tech and 1NEON; **Use here only** keeps 1NEON's own.
+- Neo's Project tab is paid for from the same AI credit as bright: $0.75 free a month, then credit at cost. Each answer shows what it cost and what's left, and an empty balance links to Add credit. The old monthly dollar limits no longer apply once the balance is wired.
+- **Settings**, a gear at the top of the menu and on the sign-in bar, sets theme (Sentinel, Matrix, or one of four new ones: Harbor, Ember, Dusk, Ink; each has a light and a dark side), light, dark or system, size (controls and content apart, each 50 to 150%; Neo's button follows the controls), and motion. The choice is one shared record across neon1.tech and 1NEON; **Use here only** keeps 1NEON's own.
 - Home's Needs you leads with **Assigned to you**: your open work that is late or due within a week, soonest first, five rows and a link to the rest in Work. One email on business days names what is overdue or due tomorrow, on by default and off under **Work due** in the profile's Notifications.
 - Work can move to another open project of the organization, from an item's menu (**Move to project**) or a board card's. A task, milestone, risk, check, incident, or request nobody has decided keeps its id, comments, files, and history, takes its sub-items along, and carries its labels by name; its deliverable, part, and relations to work that stays are left behind and counted in both projects' activity. Options, decisions, invoices, hours, changes, and purchases stay. Editors, admins, and neon1 move work; viewers read.
 - Work can be duplicated from the same menus (**Duplicate to project**), into its own project or another open one. The copy takes the item's sub-items under new ids and its labels by name, starts as to do with no hours logged, keeps the dates and assignee, and has no deliverable, part, relations, comments, or files. Each project's activity says where it went; viewers can't duplicate.
@@ -81,7 +88,7 @@
 - Search finds work items such as tasks and risks, people, and files, grouped by type.
 - Projects and All clients filter by health.
 - A blocked item says what it waits on, on the board, in Coming up, and in each phase's list. A late card says how late.
-- Trin answers in the interactive demo, as in the walkthrough. The demo's backup project has an open risk and a change waiting on approval.
+- Neo's Project tab answers in the interactive demo, as in the walkthrough. The demo's backup project has an open risk and a change waiting on approval.
 - The demo's Harborline has a handed-over project in care, with its closeout record and this month's care hours, and a Workbench project whose page turns call notes into to-dos.
 - Workflows: Core (one lane per NEON phase), Established (the nine lanes so far), and Full (seventeen) come with 1NEON, read-only. Duplicate one in Settings to make your own lanes under the four phases. Choose a default, a workflow per project type, or one for a single project. Lanes an organization had already changed are kept as a workflow of its own.
 - Quick list, a fourth built-in workflow for small jobs and checklists: one open lane and Done. Its path shows only To do and Done, and page help lists it.
@@ -103,7 +110,7 @@
 - Saved views can be shared with a project (Share with everyone on this project when saving, or Share with the project in a tab's menu). Everyone on the project, clients included, sees them as tabs with a people icon and opens them read-only; only the one who made a shared view, or any neon1 admin, renames, unshares, or deletes it. Views from before stay personal.
 - Parts that share a day are still refused, now in the form as you pick dates: it names the part and its dates (Overlaps Part 2, Jan 5 to Jan 19. Pick dates after Jan 19.), and the API's refusal carries that part.
 - Shared pages, opened from the pen in the top bar or a project's Page view: several people write at once. Save to Files keeps one file per page and updates it in place; the file follows the page's name, shows a Page tag and Edit in Pages in Files, reads as a formatted page with its checklist boxes, and stays (as an ordinary file) if the page is deleted. Saved to Files and its time link back to the file; a trailing empty list line is left out of the file.
-- Trin, the project assistant, is a tab beside Neo and the chat. It answers questions about the organization's projects, items, and pages, with links to where it found each answer, and changes nothing. Each person can ask 40 questions a day, and a monthly cap bounds its cost; free accounts share a smaller part of it. It's off until a model is configured. The welcome tour, ? help on Home and projects, two FAQs, and a short walkthrough (Ask Trin about the work) show how to use it.
+- Neo has a Project tab, beside its neon1 tabs. It answers questions about the organization's projects, items, and pages, with links to where it found each answer, and changes nothing. Each person can ask 40 questions a day, and a monthly cap bounds its cost; free accounts share a smaller part of it. It's off until a model is configured. The welcome tour, ? help on Home and projects, two FAQs, and a short walkthrough (Ask Neo about the work) show how to use it.
 - Updates, a project's conversation: write to everyone on it, and see messages, status updates, comments on its items, and what changed in one stream, newest first. Everyone else gets each message by email and can answer by replying to that email; the answer posts as them, marked by email, only from their own address while they're still in the organization.
 - MATRIS, Inc., a made-up returning client on dev that holds every state the portal knows: projects at the start, middle, and end of each way of working, overdue decisions, disputed invoices, files in every state, chat flags, and a suspended account. `npx tsx src/scripts/matris.ts --yes` puts it on dev or resets it; docs/matris.md maps each feature to where it lives.
 - Suspensions. super can suspend an organization or one person's account, with an optional message for their banner. A suspended person can still sign in, read everything, edit their profile, and (unless suspended for abuse) write in the chat; every other change is refused. Nothing is deleted.
@@ -134,7 +141,7 @@
 ### Changed
 - Corners come from one shared scale (tokens 0.1.14): 8px for controls, cards and boxes, 4px for small parts, 12px for dialogs, pill for pills; `scripts/radius-check.mjs` fails CI on a one-off value. Outbound arrows are checked on rendered ink (`layout/ink.mjs`, within 0.5px of the label's midline).
 - Outbound arrows sit on the text's x-height midline (they sat about 1 pixel high), from the shared tokens (0.1.10).
-- With the Mini menu on a phone, the Neo and Trin panel opens beside the icon rail instead of under it.
+- With the Mini menu on a phone, the Neo panel opens beside the icon rail instead of under it.
 - The menu's Sentinel/Matrix switch is gone; Sentinel and Matrix are themes like the rest, chosen in Settings. The menu keeps its light/dark switch.
 - On a desktop with a mouse, the top bar, menu rows, rail, icons, and logo grow with the window in the shared steps (bar 68px from 1200, 74px from 1600, 80px from 1900), and the page column widens with them, so a wide screen holds less empty space either side. Phones are unchanged.
 - Home opens sooner on a slow phone: its reads start beside the organization's.
@@ -147,7 +154,7 @@
 - On phones every project view shows its name.
 - New project has a labeled box for the name and summary, and says so when the name is blank.
 - A project's Next step says in plain words what neon1 is doing; a free account is pointed to the assessment request.
-- Neo and Trin are marked AI in the chat window, and the neon1 tab says it is a person.
+- Neo is marked AI in the chat window, and the neon1 tab says it is a person.
 - 1NEON loads faster, most noticeably on a phone's first visit.
 - The menu, top bar, page and phone tab bar are drawn from the pinned `@neon1llc/portal` parts (`lib/portal/`), checked like the shared stylesheets; the markup is unchanged.
 - The menu-fit hook (`lib/menufit.ts`) is a copy of the pinned `@neon1llc/ui` package, checked like the shared stylesheets; no behavior change.
@@ -167,7 +174,7 @@
 - Business days skip US federal holidays.
 - A second "waiting on you" or a repeat handover keeps the first date and adds its note.
 - The inactivity clock holds while a project is paused, a care plan is open, or an invoice is issued, and counts any person's activity, not only sign-ins.
-- Trin leaves out projects with sensitive-data flags and reads a project's constraints.
+- Neo leaves out projects with sensitive-data flags and reads a project's constraints.
 - Lanes say "Move on when" for their exit rule, and calendar times show the organization's time zone.
 - A free account's item limit counts only open items.
 - The full walkthrough shows Plan, Updates, Kickoff, and the closeout record, and neon1 records the handover before the client accepts it. The demo's backup project has a plan, sub-items, a blocked item, a shared view, and call notes, and the sample project shows Plan, Kickoff, and the closeout record.
@@ -237,7 +244,6 @@
 - The menu's rows scroll between the 1NEON row and the neon1 row, which stay put; a shadow (a glow in the dark) marks an edge with more rows past it.
 - Normalize reads with its plain meaning, "the normal way you work", on the NEON path, in the tour, and in the FAQ.
 - Search sits beside the help button in the top bar, with its icon in the accent color.
-- The FAQ names Neo and Trin as neon1's two chat assistants.
 - The Board's column headers drop their phase letter.
 - All clients no longer carries the yellow read-only stripe; the client menu still marks it read only.
 - NEON is quieter. A project shows the full path only in its NEON view; above Overview, Page, Updates, Board, and Timeline it is one slim line of phase names with the current stage. Next step shows on Overview and in the NEON view.
@@ -256,8 +262,8 @@
 - Cards and panels stand off the page: a lighter surface and a soft two-step shadow in every look.
 - Up, Down, Home, and End move between the menu's rows, and Contact neon1 and your profile sit under a new Account name. The small round controls at the top and foot get a 44px tap area on touch. The admin menu does the same, and Escape returns focus to its button.
 - Status updates are posted in one place, Updates. Execute lists them with a Post an update link.
-- Trin's opening line is shorter, and Summarize this project is offered only with a project in view.
-- Trin always answers with the open project's summary in hand, and knows each project's stage.
+- The Project tab's opening line is shorter, and Summarize this project is offered only with a project in view.
+- Neo always answers with the open project's summary in hand, and knows each project's stage.
 - Home's ? guide is shorter. The tour and FAQs match the menu, View, and New project as they are, and a new FAQ names the six project views.
 - The contact route also takes Modernization and General tech support as topics.
 - The menu and rail no longer list the four layers: a project's layers are in its NEON view, and Projects filters by layer. Old layer addresses open Projects filtered to that layer.
@@ -361,7 +367,7 @@
 - Report a bug's mark sits centered in its button.
 - The profile's Text messages heading sits one gap above its first line.
 - A to-do chip in a checklist line shows one status.
-- Trin's page citations open the page.
+- Neo's page citations open the page.
 - The search box closes when the page changes and opens empty.
 - Timeline dates on bars are easier to read in the Matrix dark look.
 - Small avatars hold two initials.
@@ -380,19 +386,19 @@
 - Accessibility: a removed person's row on People and a hidden card's name in Home's View menu are muted by color, so they keep their contrast. A Home card that scrolls can be reached and scrolled from the keyboard. Text links are a full tap target on touch screens.
 - Count pills and Home's Arrange button sit on the spacing scale with even insets.
 - Replaced decisions, earlier proposal revisions, and switched-off stages are muted by color instead of faded, so their text stays readable.
-- Trin isn't offered to a suspended person.
+- Neo's Project tab isn't offered to a suspended person.
 - An invoice's number columns have their headings over the numbers.
 - Timeline's add field shows its whole hint on a phone, and small helper text sits on the type scale.
-- Neo and Trin answer a question once when Enter and send land together (the Trin walkthrough showed its second answer twice).
+- Neo answers a question once when Enter and send land together (its walkthrough showed the second answer twice).
 - Activity lines write dates out ("was due November 26, 2026"), and People says super once.
-- A question Trin can't answer, or one stopped by the monthly limit, no longer counts against a person's 40 a day.
+- A question Neo can't answer, or one stopped by the monthly limit, no longer counts against a person's 40 a day.
 - Emails: one notification-settings line that opens Notifications on the profile, dates written out, a quote's subject that says it once, and an inactivity reminder that gives its date once.
 - Icons sit evenly in buttons, the phone search button is centered, folded board columns hold their names, and prospect tags are spaced.
 - Budget alerts also reach the inbox through neon1-notify.
 - Deleting a free account also removes its sign-in records, queued notices, and waiting requests (a sign-in record made before this change goes once that person has signed in again). Its confirmed mobile number stays reserved for 30 days.
 - Keyboard and screen reader basics in the signed-in portal: Tab stays inside an open dialog, Escape on the menu returns to the button that opened it, date fields and the page editor show focus, and the board has a heading and list. An automated check now audits the signed-in demo.
 - In the walkthroughs, closing an item no longer leaves the walkthrough, and their steps follow the new Home and action buttons, so every story reaches its end again.
-- Deleting a quiet free account now also removes its pending file checks, its reply-by-email addresses, and Trin's index of its work.
+- Deleting a quiet free account now also removes its pending file checks, its reply-by-email addresses, and Neo's index of its work.
 - On a phone, the organization list, Home's View menu, and Work's menus (Display, filters, labels, relations, triage) end on screen, above the tab bar or keyboard, and scroll inside themselves. A tap outside closes them and a swipe scrolls the page. View is narrower on phones, and opening the organization list on touch no longer opens the keyboard.
 - A work item's label picker names its labels on a desktop again: its check boxes had stretched to the menu's width and pushed the names out of it.
 - Coming up on Home: a title that wraps stays in its own row in Safari, level with its date and kind.

@@ -3,7 +3,8 @@
 
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { useMenuFit, useTapOutside } from "../lib/menufit.ts";
 import { Content, MenuList, MenuRow, MenuSep, Scrim, Shell, Side, SkipLink, TabBar, Top } from "../lib/portal/frame.tsx";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate, useNavigationType, useParams } from "react-router";
@@ -53,12 +54,12 @@ import { Wm } from "./Wordmark.tsx";
 
 
 // Search and its library load when first used
-const Palette = lazy(() => import("./Palette.tsx").then((m) => ({ default: m.Palette })));
+const Palette = lazyChunk(() => import("./Palette.tsx").then((m) => ({ default: m.Palette })));
 // Kept out of the first download: sign-up opens from the sign-in screen, the chat launchers draw once the
 // account has loaded, and "Confirm it's you" waits for the first time the API asks (ConfirmWhenAsked)
-const SignUp = lazy(() => import("./SignUp.tsx").then((m) => ({ default: m.SignUp })));
-const PublicTalk = lazy(() => import("./PublicTalk.tsx").then((m) => ({ default: m.PublicTalk })));
-const ConfirmDialog = lazy(() => import("./Confirm.tsx").then((m) => ({ default: m.ConfirmDialog })));
+const SignUp = lazyChunk(() => import("./SignUp.tsx").then((m) => ({ default: m.SignUp })));
+const PublicTalk = lazyChunk(() => import("./PublicTalk.tsx").then((m) => ({ default: m.PublicTalk })));
+const ConfirmDialog = lazyChunk(() => import("./Confirm.tsx").then((m) => ({ default: m.ConfirmDialog })));
 
 /** Mounts the confirm dialog on the first "1neon:confirm" ask and hands it that first ask, which fired before it was listening */
 function ConfirmWhenAsked({ me }: { me: Me }) {

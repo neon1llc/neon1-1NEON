@@ -8,7 +8,8 @@ import type { User } from "@1neon/domain";
 import { RotateCw } from "lucide-react";
 import type { SmsState } from "../lib/types.ts";
 import { useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { Link, useLocation, useNavigate } from "react-router";
 import { useSession, useTopBar } from "../components/Shell.tsx";
 import { Avatar, useAsk, useToast } from "../components/ui.tsx";
@@ -27,7 +28,7 @@ import { Act } from "../components/Act.tsx";
 import "../styles/split/settings.css";
 
 // The AI credit card loads on its own, so the profile's code stays small for everyone who never adds credit
-const AiCredit = lazy(() => import("../components/AiCredit.tsx").then((m) => ({ default: m.AiCredit })));
+const AiCredit = lazyChunk(() => import("../components/AiCredit.tsx").then((m) => ({ default: m.AiCredit })));
 
 
 // What the profile says under the text consent for each state

@@ -3,7 +3,9 @@
 
 
 import { beforeEach, describe, expect, it } from "vitest";
+import { InvoiceFields } from "@1neon/domain";
 import { createApp } from "./app.ts";
+import { payablesMail } from "./lib/payablesmail.ts";
 import { drainOutbox } from "./outbox.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -75,6 +77,15 @@ describe("billing details", () => {
     const got = mailer.sent.filter((m) => m.to === "neon1llc.test+ap@gmail.com");
     expect(got).toHaveLength(1);
     expect(got[0]!.text).toContain("PO-7781");
+    expect(got[0]!.text).not.toContain("is charged");
     expect(got[0]!.text).not.toContain(TAX);
+  });
+
+  it("tell the payables team when the saved card is charged, so it doesn't also pay", async () => {
+    const f = InvoiceFields.parse({ type: "deposit", number: "INV-0039-01", lines: [{ text: "Deposit", qty: 1, unitCents: 50_000 }], dueDate: "2027-01-08", autopay: { on: "2027-01-08", method: "Visa •••• 4242", pm: "pm_1", status: "scheduled" } });
+    const o = { org: "Harborline", voided: false, url: "https://example.invalid" };
+    expect(payablesMail(f, o).text).toContain("Visa •••• 4242 is charged January 8, 2027, so there's nothing to send");
+    expect(payablesMail(f, { ...o, voided: true }).text).not.toContain("is charged");
+    expect(payablesMail({ ...f, autopay: undefined }, o).text).not.toContain("is charged");
   });
 });

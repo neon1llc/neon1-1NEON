@@ -126,13 +126,13 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | PATCH | `/t/:tid/projects/:pid/deliverables/:did` | Signed-in tenant member (route permission applies) | none detected | deliverable.updated, deliverable.deleted, part.created, part.updated |
 | POST | `/t/:tid/projects/:pid/edits` | Signed-in tenant member (route permission applies) | recordId | project.moved |
 | DELETE | `/t/:tid/projects/:pid/edits/:recordId` | Signed-in tenant member (route permission applies) | none detected | project.moved |
-| POST | `/t/:tid/projects/:pid/end` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed |
+| POST | `/t/:tid/projects/:pid/end` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
 | POST | `/t/:tid/projects/:pid/end-notice` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/grow` | Signed-in tenant member (route permission applies) | none detected | project.grown, project.moved |
 | POST | `/t/:tid/projects/:pid/handover` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/handover/accept` | Signed-in tenant member (route permission applies) | recordId | handoff.accepted |
 | POST | `/t/:tid/projects/:pid/invoices` | Signed-in tenant member (route permission applies) | none detected | invoice.drafted |
-| PATCH | `/t/:tid/projects/:pid/invoices/:iid` | Signed-in tenant member (route permission applies) | none detected | invoice.voided |
+| PATCH | `/t/:tid/projects/:pid/invoices/:iid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/autopay/charge` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/autopay/off` | Signed-in tenant member (route permission applies) | none detected | invoice.autopay_off |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
@@ -175,7 +175,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/projects/:pid/relations` | Signed-in tenant member (route permission applies) | - | relation.created, relation.deleted, deliverable.created |
 | POST | `/t/:tid/projects/:pid/relations` | Signed-in tenant member (route permission applies) | none detected | relation.created, relation.deleted, deliverable.created, deliverable.updated, deliverable.deleted |
 | DELETE | `/t/:tid/projects/:pid/relations/:rid` | Signed-in tenant member (route permission applies) | none detected | relation.deleted, deliverable.created, deliverable.updated, deliverable.deleted |
-| POST | `/t/:tid/projects/:pid/resume` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed |
+| POST | `/t/:tid/projects/:pid/resume` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
 | GET | `/t/:tid/projects/:pid/stream` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/t/:tid/projects/:pid/stream` | Signed-in tenant member (route permission applies) | body | none detected |
 | DELETE | `/t/:tid/projects/:pid/stream/:cid` | Signed-in tenant member (route permission applies) | none detected | none detected |

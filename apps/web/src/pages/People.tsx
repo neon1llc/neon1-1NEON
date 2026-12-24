@@ -8,7 +8,8 @@ import { OwnLinks } from "../components/OrgFace.tsx";
 import { AskDialog, useSuperAct } from "../components/Suspend.tsx";
 import { RowMenu, type RowAction } from "../components/RowMenu.tsx";
 import { MemberActDialog, type MemberAct } from "../components/MemberActs.tsx";
-import { lazy, Suspense, useState } from "react";
+import { Suspense, useState } from "react";
+import { lazyChunk } from "../lib/lazychunk.ts";
 import { gate, Loading, Stale } from "../components/Reads.tsx";
 import { useOrg, useSession, Trail, useTopBar } from "../components/Shell.tsx";
 import { ago, Avatar, useAsk, useToast } from "../components/ui.tsx";
@@ -22,7 +23,7 @@ import "../styles/split/home-public-work.css";
 
 
 // Invitations load only when an admin opens the form
-const InvitePeople = lazy(() => import("./InvitePeople.tsx").then((m) => ({ default: m.InvitePeople })));
+const InvitePeople = lazyChunk(() => import("./InvitePeople.tsx").then((m) => ({ default: m.InvitePeople })));
 
 
 // Plain descriptions of each access level, used in the invite form and the legend

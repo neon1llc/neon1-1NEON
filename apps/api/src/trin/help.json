@@ -1,8 +1,8 @@
 {
  "ref": "content-clean",
- "commit": "255265f100263f99fec69ec63978fdf082b4a2cb",
- "digest": "sha256:e641262245e3cd98c8371d2cfad1459a1df9de76e0d3a528010442044096fa82",
- "chars": 94790,
+ "commit": "abe9367814e78cb13aeb8e2c93c66da4e6cc65ca",
+ "digest": "sha256:a8ba8f68413bf40f8df3f3493b7009bfb1e57a2ca6c83e550c4757ca1450b4cb",
+ "chars": 94812,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -377,7 +377,7 @@
   {
    "title": "1NEON help: Can we get a copy of our data?",
    "href": "/1NEON/faqs#can-we-get-a-copy-of-our-data",
-   "text": "Can we get a copy of our data?\nYes, any time, without asking. An admin opens **Settings** and chooses **Download everything** under Your data. The zip holds every project's records, decisions and signatures, proposals, invoices, payments, and handover steps as JSON and CSV, plus every comment, the chat with neon1, the activity history, every uploaded file as uploaded, and projects in Trash. README.txt says what each file holds, and manifest.json lists every file with a SHA-256 checksum. Not included: other people's private chat messages, unissued invoice drafts, files still uploading, and each person's notifications, sign-in methods, and display preferences. If anything is missing, the file ends in -partial.zip instead of -complete.zip, and the README and Settings say what and why."
+   "text": "Can we get a copy of our data?\nYes, any time, without asking. An admin opens **Settings** and chooses **Download everything** under Your data. The zip holds every project's records, decisions and signatures, proposals, invoices, payments, and handover steps as JSON and CSV, plus your billing details, every comment, the chat with neon1, the activity history, every uploaded file as uploaded, and projects in Trash. README.txt says what each file holds, and manifest.json lists every file with a SHA-256 checksum. Not included: other people's private chat messages, unissued invoice drafts, files still uploading, and each person's notifications, sign-in methods, and display preferences. If anything is missing, the file ends in -partial.zip instead of -complete.zip, and the README and Settings say what and why."
   },
   {
    "title": "1NEON help: What happens to our data when the work ends?",
