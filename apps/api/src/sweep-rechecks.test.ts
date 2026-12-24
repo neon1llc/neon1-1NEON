@@ -103,6 +103,30 @@ describe("archive purge", () => {
     expect((await org()).status).toBe("active");
   });
 
+  it("still purges after a restore that changed nothing", async () => {
+    const a = await archiveOrg(kit(), await org(), "u_op", { days: 1 });
+    const write = table.write.bind(table);
+    table.write = async (ops) => {
+      if (ops.some((o) => "put" in o && o.put.SK === "META")) throw new Error("busy");
+      return write(ops);
+    };
+    await expect(restoreArchive(kit(), a.tenantId, a.stamp, "u_op")).rejects.toThrow("busy");
+    table.write = write;
+    expect(await sweepArchives(kit(), { at: later() })).toMatchObject({ purged: 1 });
+  });
+
+  it("keeps the files of a reset cut short before its records were cleared", async () => {
+    const write = table.write.bind(table);
+    table.write = async (ops) => {
+      if (ops.some((o) => "delete" in o && o.delete.SK === "DOC#d1")) throw new Error("cut short");
+      return write(ops);
+    };
+    await expect(reset()).rejects.toThrow("cut short");
+    table.write = write;
+    expect(await sweepArchives(kit(), { at: later() })).toMatchObject({ purged: 1 });
+    expect(removed).toEqual([]);
+  });
+
   it("never starts deleting an organization restored mid-pass", async () => {
     const a = await archiveOrg(kit(), await org(), "u_op", { days: 1 });
     let restore: unknown;

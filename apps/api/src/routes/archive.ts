@@ -60,13 +60,13 @@ async function writeAll(k: ArchiveKit, ops: WriteOp[], quiet = false) {
 }
 
 // Take an archive for a restore or a purge: the first keeps it, and can come back to finish what it began
-async function claim(k: ArchiveKit, sk: string, by: "restore" | "purge") {
+async function claim(k: ArchiveKit, sk: string, by: "restore" | "purge"): Promise<"taken" | "held" | undefined> {
   try {
     await k.repo.table.write([{ put: { PK: CLAIM_PK, SK: sk, by }, guard: { create: true } }]);
-    return true;
+    return "taken";
   } catch (e) {
     if (!(e instanceof ConflictError)) throw e;
-    return (await k.repo.table.get(CLAIM_PK, sk))?.by === by;
+    return (await k.repo.table.get(CLAIM_PK, sk))?.by === by ? "held" : undefined;
   }
 }
 const unclaim = (sk: string): WriteOp => ({ delete: { PK: CLAIM_PK, SK: sk } });
@@ -181,55 +181,64 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
   const sk = `${tid}#${stamp}`;
   const gone = "That archive doesn't exist, or was purged.";
   if (!(await repo.table.get(ARCHIVE_PK, sk))) fail(404, "not_found", gone);
-  if (!(await claim(k, sk, "restore"))) fail(409, "purging", "That archive is being purged and can't be restored.");
-  // Read again under the claim: a purge may have finished in between
-  const a = (await repo.table.get(ARCHIVE_PK, sk)) as ArchiveRow | undefined;
-  if (!a) {
-    await repo.table.write([unclaim(sk)]);
-    fail(404, "not_found", gone);
-  }
-  const t = await repo.getTenant(tid);
-  if (!t) fail(404, "not_found", "That organization was deleted.");
-  if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is already being deleted.`);
-  const ts = at.toISOString();
-  if (a.kind === "delete") {
-    const next: Tenant = { ...t, status: "active", archive: undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+  const mine = await claim(k, sk, "restore");
+  if (!mine) fail(409, "purging", "That archive is being purged and can't be restored.");
+  // A claim taken by this try is given back if nothing was restored, so the purge date still holds
+  let began = false;
+  try {
+    // Read again under the claim: a purge may have finished in between
+    const a = (await repo.table.get(ARCHIVE_PK, sk)) as ArchiveRow | undefined;
+    if (!a) {
+      await repo.table.write([unclaim(sk)]);
+      fail(404, "not_found", gone);
+    }
+    const t = await repo.getTenant(tid);
+    if (!t) fail(404, "not_found", "That organization was deleted.");
+    if (t.deletingAt || t.prospect?.deletingAt) fail(409, "deleting", `${t.name} is already being deleted.`);
+    const ts = at.toISOString();
+    if (a.kind === "delete") {
+      const next: Tenant = { ...t, status: "active", archive: undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+      await repo.table.write([
+        repo.tenantOp(next, { version: t.version }),
+        { delete: { PK: ARCHIVE_PK, SK: a.SK } },
+        unclaim(a.SK),
+        { put: { PK: `T#${tid}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
+        repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name} was restored from the archive` }, ts),
+      ]);
+      return { restored: 0, skipped: 0 };
+    }
+    let restored = 0, skipped = 0;
+    const copies = await repo.table.query(rowsPk(tid, stamp));
+    const ops: WriteOp[] = [];
+    for (const c of copies) {
+      const r = c.row as Row;
+      const now = await repo.table.get(r.PK, r.SK);
+      if (now && r.SK.startsWith("COUNTER#")) {
+        if (Number(r.n ?? 0) > Number(now.n ?? 0)) ops.push({ put: { ...now, n: r.n }, guard: { always: true } });
+        continue;
+      }
+      if (now) { skipped++; continue; }
+      ops.push({ put: r, guard: { create: true } });
+      restored++;
+    }
+    // Restored activity records already sent their notices, so none are queued again
+    began = true;
+    await writeAll(k, ops, true);
+    const fresh = (await repo.getTenant(tid))!;
+    const old = a.meta as Partial<Tenant> | undefined;
+    const settings = !a.keep?.settings && old ? Object.fromEntries(SETTINGS.map((f) => [f, old[f]])) : {};
+    await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
     await repo.table.write([
-      repo.tenantOp(next, { version: t.version }),
+      repo.tenantOp({ ...fresh, ...settings, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version }),
       { delete: { PK: ARCHIVE_PK, SK: a.SK } },
       unclaim(a.SK),
-      { put: { PK: `T#${tid}`, SK: "ACTIVE", at: ts }, guard: { always: true } },
-      repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name} was restored from the archive` }, ts),
+      repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name}'s reset was undone: ${restored} records back${skipped ? `, ${skipped} left as they are now` : ""}` }, ts),
     ]);
-    return { restored: 0, skipped: 0 };
+    return { restored, skipped };
+  } catch (e) {
+    if (mine === "taken" && !began) await repo.table.write([unclaim(sk)]);
+    throw e;
   }
-  let restored = 0, skipped = 0;
-  const copies = await repo.table.query(rowsPk(tid, stamp));
-  const ops: WriteOp[] = [];
-  for (const c of copies) {
-    const r = c.row as Row;
-    const now = await repo.table.get(r.PK, r.SK);
-    if (now && r.SK.startsWith("COUNTER#")) {
-      if (Number(r.n ?? 0) > Number(now.n ?? 0)) ops.push({ put: { ...now, n: r.n }, guard: { always: true } });
-      continue;
-    }
-    if (now) { skipped++; continue; }
-    ops.push({ put: r, guard: { create: true } });
-    restored++;
-  }
-  // Restored activity records already sent their notices, so none are queued again
-  await writeAll(k, ops, true);
-  const fresh = (await repo.getTenant(tid))!;
-  const old = a.meta as Partial<Tenant> | undefined;
-  const settings = !a.keep?.settings && old ? Object.fromEntries(SETTINGS.map((f) => [f, old[f]])) : {};
-  await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
-  await repo.table.write([
-    repo.tenantOp({ ...fresh, ...settings, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version }),
-    { delete: { PK: ARCHIVE_PK, SK: a.SK } },
-    unclaim(a.SK),
-    repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name}'s reset was undone: ${restored} records back${skipped ? `, ${skipped} left as they are now` : ""}` }, ts),
-  ]);
-  return { restored, skipped };
 }
 
 
@@ -270,13 +279,24 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
         });
         await k.repo.table.write([{ delete: { PK: ARCHIVE_PK, SK: a.SK } }, unclaim(a.SK)]);
       } else {
-        for (const key of a.files) await k.d.storage.remove(key);
         const copies = await k.repo.table.query(rowsPk(a.tenantId, a.stamp));
+        // A reset cut short may not have cleared every record, and a file whose record is still there stays.
+        // With the copy unfinished nothing was cleared at all
+        let files = a.files;
+        if (a.state === "copying") {
+          const live = new Set<unknown>(copies.length < a.rows ? a.files : []);
+          for (const c of copies) {
+            const r = c.row as Row;
+            if (r.SK.startsWith("DOC#") && (await k.repo.table.get(r.PK, r.SK))) live.add(r.key);
+          }
+          files = a.files.filter((key) => !live.has(key));
+        }
+        for (const key of files) await k.d.storage.remove(key);
         await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
         await k.repo.table.write([
           { delete: { PK: ARCHIVE_PK, SK: a.SK } },
           unclaim(a.SK),
-          { put: { PK: "DELETED", SK: `${a.tenantId}#reset#${a.stamp}`, at: at.toISOString(), rows: a.rows, files: a.files.length, reason: "reset", ...(a.request ? { request: { note: a.request, by: a.by } } : {}) }, guard: { always: true } },
+          { put: { PK: "DELETED", SK: `${a.tenantId}#reset#${a.stamp}`, at: at.toISOString(), rows: a.rows, files: files.length, reason: "reset", ...(a.request ? { request: { note: a.request, by: a.by } } : {}) }, guard: { always: true } },
         ]);
       }
       purged++;
