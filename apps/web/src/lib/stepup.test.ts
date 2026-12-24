@@ -13,7 +13,7 @@ vi.mock("./api.ts", async () => {
   const real = await vi.importActual<typeof import("./api.ts")>("./api.ts");
   return { ...real, api: async (_p: string, init: { body: unknown }) => { calls.push({ body: init.body }); const r = replies.shift(); if (r instanceof Error) throw r; return r; } };
 });
-vi.mock("./passkey.ts", () => ({ passkeyAssertion: async () => "signed" }));
+vi.mock("./portal/passkey.ts", () => ({ passkeyAssertion: async () => "signed" }));
 
 beforeEach(() => { calls.length = 0; replies = []; });
 
