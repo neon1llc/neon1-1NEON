@@ -37,7 +37,7 @@ import { aimBetween, canSlide, lessMotion } from "../lib/motion.ts";
 import type { EditMarker } from "../lib/types.ts";
 import { Act } from "../components/Act.tsx";
 import { PayMethodCard } from "../components/PayMethod.tsx";
-import { methodLabel } from "@1neon/domain";
+import { chargingNow, methodLabel } from "@1neon/domain";
 import "../styles/split/work.css";
 import { Listed } from "../components/Markdown.tsx";
 import "../styles/split/public-work.css";
@@ -377,15 +377,15 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   // Money first once anything is billed: the client's open invoices, neon1's drafts to check and issue
   const today = todayIn(org.timeZone);
   const reviewBy = p.handover && !handover.length && !p.ended ? contractStates(p, items, today, org.timeZone).reviewDue : undefined;
-  // (an invoice a bank payment already covers, or a disputed amount, asks for nothing until it's settled)
-  const owed = items.filter((i) => i.kind === "invoice" && undisputedOn(i, items) > 0);
+  // (an invoice a bank payment already covers, one being charged now, or a disputed amount, asks for nothing until it's settled)
+  const owed = items.filter((i) => i.kind === "invoice" && undisputedOn(i, items) > 0 && !chargingNow(i, new Date().toISOString()));
   const drafts = items.filter((i) => i.kind === "invoice" && i.status === "draft");
   const overdue = owed.filter((i) => invoiceState(i, items, today) === "overdue");
   if (!me.operator && owed.length) {
     const refused = owed.find((i) => failedOn(i, items));
     const first = refused ?? overdue[0] ?? owed[0]!;
     const f = InvoiceFields.parse(first.fields);
-    text = <>{refused ? <>The bank payment on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}</>;
+    text = <>{refused ? <>The {failedOn(refused, items)!.method === "card" ? "charge" : "bank payment"} on invoice {f.number} <b>didn't go through</b>, so it's still owed: </> : overdue.length ? <>Invoice {f.number} is <b>overdue</b>: </> : <>Invoice {f.number} is ready: </>}{dollars(undisputedOn(first, items))}, due {dateLabel(f.dueDate)}.{owed.length > 1 ? ` ${owed.length - 1} more ${owed.length === 2 ? "is" : "are"} open.` : ""}{mayInitial && asks.length ? ` ${asks.length} ${asks.length === 1 ? "approval waits" : "approvals wait"} on your initials too.` : ""}</>;
     action = { to: `${base}/execute#billing`, label: "See and pay" };
   } else if (me.operator && drafts.length) {
     text = <>{drafts.length === 1 ? `A ${String(drafts[0]!.fields.type)} invoice is` : `${drafts.length} invoices are`} drafted. Check {drafts.length === 1 ? "it" : "them"}, then issue.</>;

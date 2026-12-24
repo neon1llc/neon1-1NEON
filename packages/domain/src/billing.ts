@@ -501,6 +501,26 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
  * what it took off
  */
 export function billedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[], drafted: string): Rec | undefined {
+  const at = asksFor(f, items);
+  if (!at || at.asks <= at.left) return undefined;
+  return at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1);
+}
+
+/**
+ * The invoice for the same work that was voided after a draft made at `drafted` took it off, when that leaves the draft
+ * asking for less than is left to bill. A new invoice in its place that asks for as much is no reason
+ */
+export function voidedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[], drafted: string): Rec | undefined {
+  const at = asksFor(f, items);
+  if (!at || f.type === "deposit" || at.asks >= at.left) return undefined;
+  const asked = (l: Rec[]) => l.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => at.ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
+  const gone = items.filter((i) => i.kind === "invoice" && i.status === "void" && i.fields.type !== "credit" && String(i.fields.issuedAt ?? "~") <= drafted && String((i.fields.voided as { at?: string } | undefined)?.at ?? "") > drafted && asked([i]) > 0);
+  const since = at.on.filter((i) => String(i.fields.issuedAt ?? "") > drafted);
+  return asked(gone) > asked(since) ? gone.at(-1) : undefined;
+}
+
+/** What an invoice asks for on the project's decision, what is left to bill on it, and the issued invoices for it */
+function asksFor(f: Pick<InvoiceFields, "type" | "lines">, items: Rec[]) {
   const d = currentDecision(items).decision as Decision | undefined;
   const terms = (d?.fields.terms ?? {}) as Terms;
   const price = d && priceOf(terms);
@@ -510,10 +530,9 @@ export function billedSince(f: Pick<InvoiceFields, "type" | "lines">, items: Rec
   const others = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid"));
   const on = others.filter((i) => ["deposit", "final", "progress"].includes(String(i.fields.type)) && InvoiceFields.parse(i.fields).lines.some((l) => ids.has(l.ref ?? "")));
   const credited = others.filter((i) => i.fields.type === "credit" && on.some((x) => x.id === i.fields.appliesTo)).reduce((n, i) => n - invoiceTotal(InvoiceFields.parse(i.fields)), 0);
-  // A deposit is asked before the hours are worked, so it counts against the estimate's high end
-  const all = price.kind === "fixed" ? price.totalCents : f.type === "deposit" ? price.highCents : hoursStanding(terms, items)!.earnedCents;
-  if (asks <= 0 || asks <= all - billedOn(d, items) + credited) return undefined;
-  return on.filter((i) => String(i.fields.issuedAt ?? "") > drafted).at(-1);
+  // A deposit is asked before the hours are worked, so until the final it counts against the estimate's high end
+  const all = price.kind === "fixed" ? price.totalCents : f.type === "deposit" && !on.some((i) => i.fields.type === "final") ? price.highCents : hoursStanding(terms, items)!.earnedCents;
+  return asks > 0 ? { asks, ids, on, left: all - billedOn(d, items) + credited } : undefined;
 }
 
 /**
