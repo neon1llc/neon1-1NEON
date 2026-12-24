@@ -45,7 +45,7 @@ export function SubItems({ item, items, tid, path, editable, onOpen }: { item: I
           setBusy(true);
           try {
             await api(`${path}/items`, { method: "POST", body: { kind: "task", title: t, parentId: item.id } });
-            setTitle("");
+            setTitle((now) => (now.trim() === t ? "" : now));
             refresh();
           } catch (err) {
             report(err, "this item");

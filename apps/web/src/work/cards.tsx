@@ -99,7 +99,9 @@ export function QuickAdd({ onAdd, dated, label }: { onAdd: (title: string, due?:
       e.preventDefault();
       if (!title.trim()) return;
       setBusy(true);
-      if (await onAdd(title.trim(), due || undefined)) { setTitle(""); setDue(""); }
+      // What was typed while this one saved stays
+      const sent = { title, due };
+      if (await onAdd(title.trim(), due || undefined)) { setTitle((t) => (t === sent.title ? "" : t)); setDue((d) => (d === sent.due ? "" : d)); }
       setBusy(false);
     }}>
       <input aria-label={label} placeholder={label} value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} />

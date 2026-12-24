@@ -32,7 +32,6 @@ function Row({ label, depth, labels, count, tid, pid }: { label: Label; depth: 0
     try {
       await writes.update.mutateAsync({ id: label.id, version: label.version, ...body });
     } catch (e) {
-      if (body.name !== undefined) setName(label.name);
       report(e, `“${label.name}”`);
     }
   };
@@ -89,7 +88,7 @@ export function LabelsManager({ open, onClose, tid, pid, labels, items }: { open
     if (!next || writes.create.isPending) return;
     try {
       await writes.create.mutateAsync({ name: next, color: COLORS[labels.length % COLORS.length]! });
-      setName("");
+      setName((now) => (now.trim() === next ? "" : now));
     } catch (e) {
       report(e, "the labels");
     }

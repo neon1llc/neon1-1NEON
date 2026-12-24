@@ -123,7 +123,7 @@ function InOrg({ me, org, open, setOpen, publish, ways }: { me: Me; org: OrgSumm
             await logHours(path, { what: r.key, date: today, hours });
             toast(`Logged ${hours} h`);
           } catch (e) {
-            toast(problemOf(e));
+            toast(`Not logged: ${hours} h, “${r.key}”. ${problemOf(e)}`);
           }
           refresh();
         });
@@ -133,7 +133,7 @@ function InOrg({ me, org, open, setOpen, publish, ways }: { me: Me; org: OrgSumm
           await api(`${path}/items`, { method: "POST", body: { kind: "task", title: r.key } });
           toast(`Added: ${r.key}`);
         } catch (e) {
-          toast(problemOf(e));
+          toast(`Not added: “${r.key}”. ${problemOf(e)}`);
         }
         refresh();
       });
