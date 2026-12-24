@@ -308,10 +308,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     });
     // Voiding a credit moves its invoice on, and one it had settled is open again when it leaves money owing
     const uncredited: Item | undefined = on && { ...on, ...(on.status === "paid" && balanceOf(on, [...items.filter((i) => i.id !== it.id), next]) > 0 ? { status: "issued", completedAt: undefined } : {}), version: on.version + 1, updatedAt: ts, updatedBy: u.id };
-    const save = () => repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
+    const save = async () => {
+      await repo.table.write([repo.itemOp(next, { version: it.version }), ...(uncredited ? [repo.itemOp(uncredited, { version: on!.version })] : []), ...freed.slice(0, 89), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.voided", target: it.id, summary: `${p.key}: voided ${String(it.fields.number)}: ${input.reason}` })]);
+      for (let at = 89; at < freed.length; at += 90) await repo.table.write(freed.slice(at, at + 90));
+      await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
+    };
     await (on ? save() : withPagesClosed(k, it, items, save));
-    for (let at = 89; at < freed.length; at += 90) await repo.table.write(freed.slice(at, at + 90));
-    await keep(k, `t/${p.tenantId}/p/${p.id}/invoices/${String(it.fields.number)}-void.json`, next);
     return c.json(next);
   });
 

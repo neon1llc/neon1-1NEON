@@ -265,15 +265,19 @@ export async function nothingLost(k: K, invoice: Item, today: string, paying = f
 
 /**
  * Close every payment page the client still has open for an invoice. True when one was already paid on and that payment
- * isn't recorded here yet: Stripe has the money, and its event is on the way
+ * isn't recorded here yet: Stripe has the money, and its event is on the way. One page that fails doesn't hide the others:
+ * it throws only once every page was tried and none was paid on
  */
 async function closePages(k: K, invoiceId: string, items: Item[]) {
   const pay = k.d.payments!;
-  let paid = false;
+  let paid = false, failed: unknown;
   for (const page of await pay.pages(invoiceId)) {
     const known = items.some((i) => i.kind === "payment" && (i.fields.stripe as { session?: string } | undefined)?.session === page.id);
-    if (!known && (page.status === "complete" || !(await pay.closePage(page.id)))) paid = true;
+    try {
+      if (!known && (page.status === "complete" || !(await pay.closePage(page.id)))) paid = true;
+    } catch (e) { failed = e; }
   }
+  if (failed && !paid) throw failed;
   return paid;
 }
 

@@ -477,6 +477,25 @@ describe("while a saved card is being charged", () => {
     });
   }
 
+  it("closes the other pages, and still sees one paid on, when one page can't be closed", async () => {
+    const stuck = await page(), other = await page(), paidOn = await page();
+    const real = payments.closePage.bind(payments);
+    payments.closePage = async (id) => { if (id === stuck) throw new Error("timed out"); return real(id); };
+    payments.used.add(paidOn);
+    expect(await change.void()).toMatchObject({ status: 409, json: { error: "payment_found" } });
+    expect(payments.closed.has(other)).toBe(true);
+    payments.used.delete(paidOn);
+    expect((await change.void()).status).toBe(200);
+    expect(payments.closed.has(paidOn)).toBe(true);
+  });
+
+  it("tells the second of two voids sent together that the invoice changed, not that the client paid", async () => {
+    await page();
+    const v = await now(), both = await Promise.all([voids(v), voids(v)]);
+    expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect(both.find((r) => r.status === 409)!.json.error).not.toBe("payment_found");
+  });
+
   it("leaves the client's page alone when the void is refused", async () => {
     const open = await page();
     expect((await voids({ ...(await now()), version: 1 })).status).toBe(409);
