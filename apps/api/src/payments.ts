@@ -391,9 +391,9 @@ export class StripePayments implements Payments {
     const heard = (o: Made, type: string): HeardPayment => {
       const c = o.latest_charge, used = c?.payment_method_details?.type;
       return {
-        // What was offered can be a card and a bank; the charge says which was used, and a card is paid the day it's charged
+        // What was offered can be a card and a bank; the charge says which was used, and a card is paid the day it's charged (a hold's charge is from the day it was held)
         ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: { ...o, ...(used ? { payment_method_types: [used] } : {}) } } })), created: o.created,
-        ...(used === "card" && !/failed$/.test(type) ? { on: new Date(c!.created * 1000).toISOString().slice(0, 10) } : {}),
+        ...(used === "card" && !/failed$/.test(type) && o.metadata?.hold !== "1" ? { on: new Date(c!.created * 1000).toISOString().slice(0, 10) } : {}),
         // Stripe counts the part of a hold that was never taken as refunded too
         refunded: (c?.amount_refunded ?? 0) > (c?.amount ?? 0) - (c?.amount_captured ?? c?.amount ?? 0),
       };

@@ -142,14 +142,12 @@ describe("a payment whose notice never came", () => {
     // A day later the page is past, so the payment can be recorded by hand
     payments.pages = async () => [];
     const hand = (ref: string, amountCents: number) => call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents, method: "card", ref, receivedAt: "2026-12-01" });
-    expect((await hand("From Stripe", 100_000)).status).toBe(201);
+    expect((await hand("From Stripe", 225_000)).status).toBe(201);
     for (const m of [8, 30]) expect(await sweep(m)).toMatchObject({ recorded: 0, waiting: 1, alerted: 0 });
     expect(await sweep(70)).toMatchObject({ recorded: 0, alerted: 1 });
     expect(alerts()[0]!.text).toContain("recorded by hand");
-    // With Stripe's number as the reference there's no doubt left
-    expect((await hand("pi_1", 125_000)).status).toBe(201);
-    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 0 });
-    expect(await paid()).toHaveLength(2);
+    expect(alerts()[0]!.text).toContain("give this one back");
+    expect(await paid()).toHaveLength(1);
     payments.pages = real;
   });
 
@@ -161,7 +159,7 @@ describe("a payment whose notice never came", () => {
     };
     payments.pages = async () => [];
     const hand = (ref: string, amountCents: number) => call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents, method: "card", ref, receivedAt: "2026-12-01" });
-    expect((await hand("From Stripe", 100_000)).status).toBe(201);
+    expect((await hand("From Stripe", 225_000)).status).toBe(201);
     await notice();
     await notice({ payment_status: "unpaid" });
     await notice({}, "checkout.session.async_payment_succeeded");
@@ -169,23 +167,28 @@ describe("a payment whose notice never came", () => {
     // The list check then tells neon1
     await sweep(8);
     expect(await sweep(70)).toMatchObject({ recorded: 0, alerted: 1 });
-    // A page made after the hand payment is another payment
-    await notice({ id: "cs_later", payment_intent: "pi_2", amount_total: 5_000, created: Math.floor(Date.now() / 1000) + 5 });
-    expect(await paid()).toHaveLength(2);
-    // With Stripe's number as the reference it's surely the same one, whenever it was made
-    expect((await hand("pi_3", 5_000)).status).toBe(201);
-    await notice({ id: "cs_3", payment_intent: "pi_3", amount_total: 5_000, created: undefined });
-    expect(await paid()).toHaveLength(3);
   });
 
-  it("is added from a card hold taken after a payment by hand: 1NEON took that money itself", async () => {
+  it("goes by Stripe's number when neon1 wrote it down, and is reported when the amounts differ", async () => {
+    await pays();
+    payments.pages = async () => [];
+    const hand = (amountCents: number) => call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents, method: "card", ref: "Stripe pi_1", receivedAt: "2026-12-01" });
+    expect((await hand(100_000)).status).toBe(201);
+    expect(await sweep(8)).toMatchObject({ recorded: 0, waiting: 1 });
+    expect(await sweep(70)).toMatchObject({ alerted: 1 });
+    expect(alerts()[0]!.text).toContain("another amount");
+    expect((await hand(125_000)).status).toBe(201);
+    expect(await sweep(80)).toMatchObject({ recorded: 0, waiting: 0 });
+    expect(await paid()).toHaveLength(2);
+  });
+
+  it("is added beside another payment by hand while the invoice is open, so it can't be charged again", async () => {
+    const event = await pays();
     payments.pages = async () => [];
     expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 100_000, method: "check", ref: "Check 12", receivedAt: "2026-12-01" })).status).toBe(201);
-    const intent = (id: string, hold?: string) => ({ id: "e", type: "payment_intent.succeeded", data: { object: { object: "payment_intent", id, created: Math.floor(t0 / 1000) - 86_400, status: "succeeded", amount: 50_000, payment_method_types: ["card"], metadata: { autopay: "1", ...(hold ? { hold } : {}), tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } });
-    await settle(k(), readEvent(JSON.stringify(intent("pi_4"))));
-    expect(await paid()).toHaveLength(1);
-    await settle(k(), readEvent(JSON.stringify(intent("pi_5", "1"))));
+    await settle(k(), { ...readEvent(JSON.stringify(event)), created: Math.floor(t0 / 1000) });
     expect(await paid()).toHaveLength(2);
+    expect((await items()).find((i) => i.id === inv.id)!.status).toBe("paid");
   });
 
   it("isn't recorded once refunded, or when a refusal comes after the invoice was paid", async () => {
@@ -288,7 +291,8 @@ describe("Stripe's own list", () => {
     // How it was paid, the day a card was, and whether it was given back
     expect(r.slice(0, 3).map((e) => [e.session!.method, e.on, e.refunded])).toEqual([["card", "1970-01-02", false], ["us_bank_account", undefined, false], ["us_bank_account", undefined, true]]);
     // A hold taken in part: the rest was let go, not given back
-    expect(r[3]).toMatchObject({ on: "1970-01-02", refunded: false, intent: { amount: 225, kind: "card" } });
+    expect(r[3]!.on).toBeUndefined();
+    expect(r[3]).toMatchObject({ refunded: false, intent: { amount: 225, kind: "card" } });
     expect(asked.filter((u) => u.includes("created[gte]=1000"))).toHaveLength(3);
   });
 

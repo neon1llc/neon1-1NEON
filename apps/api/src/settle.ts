@@ -140,7 +140,9 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       if (before === "no" && state === "refused" && invoice.status !== "issued") continue;
       const hand = before === "no" && state !== "refused" ? await byHand(k, e, invoice) : undefined;
       if (hand === "same") continue;
-      let why = hand ? "Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, " + (invoice.status === "issued" ? "record this one by hand too, with its Stripe number as the reference." : "the client paid twice, so give this one back in Stripe.")
+      const later = state === "on its way" ? " once it clears" : "";
+      let why = hand === "differs" ? "It was recorded by hand for another amount, so 1NEON hasn't added it, and what is left on the invoice may be wrong."
+        : hand ? `Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, ${invoice.status === "issued" ? `record this one by hand too${later}, with its Stripe number as the reference.` : `the client paid twice, so give this one back in Stripe${later}.`}`
         : e.refunded ? "Stripe has since refunded some or all of it, so 1NEON hasn't recorded it." : undefined;
       if (!why) {
         await settle(k, e).catch((x) => { why = `The error: ${String(x).slice(0, 200)}`; });
@@ -168,17 +170,22 @@ function stateOf(e: PaymentEvent): "paid" | "refused" | "on its way" {
 }
 
 /**
- * Whether neon1 recorded this payment by hand while its notice was missing: surely, when the reference is Stripe's
- * number, or perhaps, when one was recorded after this one's page or charge was made. A card hold is taken by 1NEON
- * itself, days after it was made, so only Stripe's number counts
+ * Whether neon1 recorded this payment by hand while its notice was missing: surely ("same"), when the reference is
+ * Stripe's number, though perhaps for another amount ("differs"). Without the number, "maybe", when one was recorded after
+ * this one's page or charge was made, and it settled the invoice or is for the same amount. Otherwise this is another
+ * payment: left out of an open invoice, it could be charged again
  */
 async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe);
   const names = [e.session?.id, e.session?.paymentIntent, e.intent?.id].filter((x): x is string => Boolean(x));
-  if (hand.some((i) => names.some((n) => String(i.fields.ref ?? "").includes(n)))) return "same" as const;
-  if (e.created === undefined || e.intent?.metadata.hold === "1") return undefined;
+  const amount = e.session?.amountTotal ?? e.intent?.amount;
+  const named = hand.filter((i) => names.some((n) => String(i.fields.ref ?? "").includes(n)));
+  if (named.length) return named.reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount ? "same" as const : "differs" as const;
+  if (e.created === undefined) return undefined;
   const since = new Date(e.created * 1000).toISOString();
-  return hand.some((i) => i.createdAt >= since) ? "maybe" as const : undefined;
+  const after = hand.filter((i) => i.createdAt >= since);
+  // A card hold is taken by 1NEON itself, days after it was made, so an equal amount since says nothing
+  return after.length && (invoice.status !== "issued" || (e.intent?.metadata.hold !== "1" && after.some((i) => i.fields.amountCents === amount))) ? "maybe" as const : undefined;
 }
 
 /** byHand, for settle(): what it leaves out is logged */
