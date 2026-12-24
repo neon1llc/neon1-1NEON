@@ -5,7 +5,6 @@
 ## Unreleased
 
 ### Security
-- **Download everything** includes the organization's chat with neon1 (`chat.csv`). Private messages between someone else and neon1 stay out, and the README says so.
 - Bug-report screenshots are deleted after 90 days.
 - Deleting an organization now also removes the sign-in accounts that belonged only to it; the deletion used to stall there.
 - Signing out clears unsent chat drafts from the browser.
@@ -19,6 +18,7 @@
 - Neo's launcher no longer shows bottom left while the portal loads and then jumps to the right: it waits, then fades in on its side. A first-load check films the opening seconds of two screens (nothing saved, and two saved sizes) in CI.
 
 ### Added
+- **Download everything** includes the organization's chat with neon1 (`chat.csv`). Private messages between someone else and neon1 stay out, and the README says so.
 - AI credit on your profile: what is left, and adding more by bank or card at cost, with the fee shown before you pay. The same prices and balance as Bright. Adding credit from Trin's refusal or its low-balance link opens it.
 - Search (Ctrl or ⌘ K) runs actions on the open item or project: **Assign to me**, **Set status**, **Set due date**, **Set priority**, **Move to project**, **Duplicate to project**, **Log hours** (neon1), **New work item**, and ways to Work, Plan, and Overview. Type to narrow them with the results; Esc or Backspace goes back a step. Readers see only the ways around.
 - Trin also answers how to do things in 1NEON, from the 1NEON guide and FAQ, with a link to where it found each answer. Neo is the same public Neo everywhere; the signed-in Neo, its plans and tours, and its model setting are gone.
