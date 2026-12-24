@@ -1,0 +1,72 @@
+// apps/api/src/release-review.test.ts - The release review's account, privacy, and rollback fixes: paid work
+// outlasts the quiet clock, neon1's tags and holds stay neon1's, a private chat takes no emailed reply, and a
+// downgraded account carries a date the released version's clock reads
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
+import { sweepQuietProspects } from "./routes/prospects.ts";
+import { MemoryDirectory, MemoryMailer, MemoryNotifier, MemoryPusher, MemoryStorage } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const OP = "pradeep@neon1.tech";
+const PRIYA = "priya@harborlineoutfitters.example";
+const cfg = { env: "local" as const, publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true };
+let repo: Repo;
+let mailer: MemoryMailer;
+let notifier: MemoryNotifier;
+let s: Awaited<ReturnType<typeof seed>>;
+let app: ReturnType<typeof createApp>;
+
+beforeEach(async () => {
+  repo = new Repo(new MemoryTable());
+  mailer = new MemoryMailer();
+  notifier = new MemoryNotifier();
+  s = await seed(repo, OP);
+  app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, pusher: new MemoryPusher(), notifier, storage: new MemoryStorage() });
+});
+
+const as = (email: string, path: string, method = "GET", b?: unknown) =>
+  app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email }, body: b === undefined ? undefined : JSON.stringify(b) });
+const free = async (extra: object) => {
+  const t = (await repo.getTenant(s.acme.id))!;
+  await repo.saveTenant({ ...t, ...extra, prospect: { since: "2026-01-01T00:00:00.000Z", terms: "1" }, version: t.version + 1 }, t.version);
+};
+const sweep = () => sweepQuietProspects({ repo, d: { mailer, storage: new MemoryStorage(), directory: new MemoryDirectory() } as never, cfg: cfg as never }, new Date(Date.now() + 90 * 86_400_000), { only: undefined });
+
+
+describe("release review", () => {
+  it("leaves a free account with a signed agreement to neon1, with no closing emails", async () => {
+    await free({ agreements: [{ edition: "1", at: "2026-01-02T00:00:00.000Z", userId: s.dana.id, name: "Dana", title: "Owner" }], test: undefined });
+    const before = mailer.sent.length;
+    await sweep();
+    const t = (await repo.getTenant(s.acme.id))!;
+    expect(t.prospect).toMatchObject({ since: "2026-01-01T00:00:00.000Z" });
+    expect(t.prospect!.deletingAt).toBeUndefined();
+    expect(t.prospect!.warnedAt).toBeUndefined();
+    expect(mailer.sent.slice(before).filter((m) => m.subject.includes("Harborline"))).toEqual([]);
+  });
+
+  it("keeps tags and the reason for a hold from the organization's people", async () => {
+    expect((await as(OP, `/orgs/${s.acme.id}/hold`, "POST", { on: true, note: "Expected lawsuit" })).status).toBe(200);
+    expect((await as(OP, `/orgs/${s.acme.id}/meta`, "PATCH", { tags: ["slow-payer"] })).status).toBe(200);
+    for (const path of [`/t/${s.acme.id}`, `/t/${s.acme.id}/activity`, "/notifications"]) {
+      const said = await (await as(PRIYA, path)).text();
+      expect(said).not.toMatch(/lawsuit|legal hold|slow-payer/);
+    }
+    expect(await (await as(OP, `/t/${s.acme.id}`)).text()).toContain("Expected lawsuit");
+  });
+
+  it("offers no emailed reply to a private message", async () => {
+    await as(PRIYA, `/t/${s.acme.id}/chat`, "POST", { text: "About replacing a colleague.", private: true });
+    const n = notifier.sent.at(-1)!;
+    expect(n.email!.replyThread).toBeUndefined();
+    expect(n.email!.text).not.toContain("Reply to this email");
+  });
+
+  it("gives a downgraded client a keep date no quiet clock reaches", async () => {
+    expect((await as(OP, `/orgs/${s.acme.id}/downgrade`, "POST", {})).status).toBe(200);
+    expect((await repo.getTenant(s.acme.id))!.prospect!.keptUntil).toMatch(/^9999-/);
+  });
+});

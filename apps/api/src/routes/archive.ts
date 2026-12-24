@@ -10,7 +10,7 @@
 // ARCHIVE#CLAIM / <tid>#<stamp> says whether a restore or a purge has it, so the two never overlap
 
 
-import { ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant } from "@1neon/domain";
+import { NEVER_QUIET, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -445,7 +445,9 @@ export function archiveRoutes(app: App, k: Kit) {
     const input = await body(c, z.object({ on: z.boolean(), note: z.string().trim().max(400).optional() }));
     if (input.on && (input.note ?? "").length < 5) fail(400, "note", "Say what the hold is for.");
     const by = who(c).user.id, ts = now();
-    const next: Tenant = { ...t, hold: input.on ? { at: ts, by, note: input.note! } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+    // A free account on hold also carries the keep date, for a rollback to a version that ignores holds
+    const free = t.prospect && { ...t.prospect, keptUntil: input.on ? NEVER_QUIET : t.prospect.fromClient ? NEVER_QUIET : undefined };
+    const next: Tenant = { ...t, ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note! } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
     return c.json({ ok: true, hold: next.hold ?? null });
   });

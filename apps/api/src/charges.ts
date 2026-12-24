@@ -259,7 +259,8 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
       id: pid, status, was: had, amountCents: r.amountCents, method, ref: r.intent,
       receivedAt: status === "failed" && had ? String(had.fields.receivedAt) : today,
       startedAt: had ? String(had.fields.startedAt ?? had.fields.receivedAt) : status === "done" ? undefined : today,
-      by: "stripe", stripe: { intent: r.intent }, patch, said,
+      // v0.29.1 reads a session on every Stripe payment, so a rollback needs one here too
+      by: "stripe", stripe: { session: r.intent, intent: r.intent }, patch, said,
     })).payment;
   });
 }

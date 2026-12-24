@@ -166,7 +166,7 @@ function Inbox({ pick, only }: { pick: (o: ChatOrg) => void; only?: "potential" 
 
 
 /** The box under the conversation. A private toggle for members; for neon1 a recipient, when the organization has more than one person */
-function Composer({ org, operator, people, block, send }: { org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
+function Composer({ org, operator, people, block, send, answer }: { answer?: string; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
   const [text, setText] = useState(() => savedDraft(org.id));
   const [priv, setPriv] = useState(() => Boolean(savedHow(org.id).priv));
   const [to, setTo] = useState(() => savedHow(org.id).to ?? "");
@@ -175,6 +175,8 @@ function Composer({ org, operator, people, block, send }: { org: ChatOrg; operat
   const field = useRef<HTMLTextAreaElement>(null);
   // Another organization (neon1 picking from the inbox) has its own draft
   useEffect(() => { setText(savedDraft(org.id)); setPriv(Boolean(savedHow(org.id).priv)); setTo(savedHow(org.id).to ?? ""); }, [org.id]);
+  // After a private message, the answer goes to its writer unless someone else is picked
+  useEffect(() => { if (operator && answer && !savedHow(org.id).to) setTo(answer); }, [org.id, operator, answer]);
   // The box grows with its text, then scrolls, as Neo's does
   useLayoutEffect(() => {
     const f = field.current;
@@ -264,7 +266,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
-      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} />
+      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} answer={messages[messages.length - 1]?.privateWith} />
     </>
   );
 }
