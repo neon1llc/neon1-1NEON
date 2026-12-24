@@ -1,6 +1,6 @@
 # Privacy and data policy
 
-*Last updated December 22, 2026.* This edition says how a child who turns 13 gets their own bright account, and who downloads and deletes a teen's data, that a parent can invite the other parent, and how a parent leaves. The one before it named saved cards and bank accounts, and the provider that carries bright's live sessions. An earlier edition added [bright](#bright), neon1's place to learn and be tutored: who can use it, how children's and teens' information is handled, who sees what, when consent withdrawn means erasure, and how long an inactive account is kept. Another added that neon1.tech counts visits to its public pages unless you turn it off, that texts say what happened and where, and that a deletion or reset is archived for up to 30 days first.
+*Last updated December 23, 2026.* This edition describes the report and feedback forms, replying to 1NEON by email, my list of inquiries, and the record of who opened what, and how long each is kept. The one before it said how a child who turns 13 gets their own bright account, and who downloads and deletes a teen's data, that a parent can invite the other parent, and how a parent leaves. An earlier edition named saved cards and bank accounts, and the provider that carries bright's live sessions. Another added [bright](#bright), neon1's place to learn and be tutored: who can use it, how children's and teens' information is handled, who sees what, when consent withdrawn means erasure, and how long an inactive account is kept. Another added that neon1.tech counts visits to its public pages unless you turn it off, that texts say what happened and where, and that a deletion or reset is archived for up to 30 days first.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
@@ -15,6 +15,12 @@ neon1.tech has no accounts. It counts visits to public pages unless you turn it 
 When you send the contact form, your name, email address, organization, message, and, if you pick one, how you found neon1 (in your own words if you choose "Somewhere else") are emailed to my inbox (hello@neon1.tech) through Amazon's email service, with your address set as the one I reply to. The form doesn't save your message anywhere else. To stop floods, it counts messages per sender with a one-way code made from the IP address, not the address itself. Before sending, the form checks your email address the same way sign-up does (below).
 
 Emails you send me, through the form or directly, are kept in my business email (Google Workspace) as correspondence.
+
+I keep a private list of inquiries and booked calls so none goes unanswered. It holds the sender's name, email address, and subject, the dates, and my own status and notes, never the message itself.
+
+### Reporting a bug and giving feedback
+
+The [report a bug](https://neon1.tech/report-bug/) and [feedback](https://neon1.tech/feedback/) forms email me what you write, the part of neon1 you pick, and your email address if you give one. They add the page you came from (its address without anything after a "?" or "#"), your browser, window size, and theme, so I can see what you saw. A bug report can carry up to three screenshots, which are scanned for malware and attached to the email. Check that a screenshot shows nothing private before you send it. The forms count reports per sender the way the contact form does.
 
 ### Booking a call
 
@@ -42,8 +48,9 @@ The portal is available to people invited by me or by an administrator of their 
 - **Project content:** what you and your colleagues add, such as requirements, decisions, tasks, metrics, comments, and files. Every uploaded file is scanned for malware (Amazon GuardDuty) before anyone can download it, and a file that fails the scan is blocked.
 - **Signatures:** when you sign the service agreement (with your case-study and naming choices, and any later change to them), approve an option, or accept a handover (including any words you leave about the work and whether I may quote them), the portal records your name, email address, the time, your IP address and browser, and a fingerprint of exactly what you signed, so either of us can later show what was agreed.
 - **Invoices and payments:** invoices name your organization and the person they're billed to. When you pay online, you enter your card or bank details on Stripe's own payment page. I never see or store them. An admin can save a card or US bank account with Stripe for automatic charges. 1NEON keeps its brand or bank, last four digits, and expiry, who saved it, and the authorization they agreed to, which is kept like a signature. Stripe receives the amount, the invoice number, a short description naming your organization and project, and your email address, and tells the portal whether the payment succeeded. Payments by check or transfer are recorded by hand.
-- **Activity records:** who changed what and when, kept as an audit trail so both sides have a reliable history of the work, including handovers, review requests, invoice disputes, reminders, pauses, and endings.
+- **Activity records:** who changed what and when, kept as an audit trail so both sides have a reliable history of the work, including handovers, review requests, invoice disputes, reminders, pauses, and endings. The portal also records who opened a project, an item, an invoice, a file, or the service agreement, and when. An administrator can see these records in **Download everything**.
 - **Chat with neon1:** messages you send me in 1NEON's chat. Everyone in your organization can read its ordinary messages. A message marked private can be read only by its author and me, and I can read every message in your organization's chat; private doesn't mean encrypted end to end. If you edit a message, I keep up to 20 earlier versions with it. Chat messages are part of your organization's project records and are kept and deleted like them. To limit abuse, the chat counts messages per person and per network address, using a one-way code of the address, not the address itself. I may flag, mute, or ban someone from chat, and the chat mutes someone automatically for a day after repeated refused messages. Your browser keeps an unsent draft on your device.
+- **Replies by email:** when you answer a 1NEON message notice by email, your reply is added to that conversation in the portal. The email itself is stored briefly so it can be read and checked, then deleted.
 
 **Emails and texts.** The portal emails you what you need (invitations, sign-in and confirmation codes, security notices, and invoices) and notices about the kinds of changes you choose, each of which you can turn off in your profile. If you add a mobile number and agree to texts, 1NEON first texts a 6-digit code to confirm the number is yours (only a one-way code of it is stored, and it expires in 10 minutes). After that, it texts you about the kinds of changes you choose. Each text says what happened, with your organization's name, the project, who did it, and sometimes an item's title, plus a link that opens it after you sign in. It never carries amounts, message text, or files. Changing your number turns texts off until the new number is confirmed. Frequency varies with your projects, up to 10 notices a day. Message and data rates may apply. Reply STOP to opt out or HELP for help, or turn texts off in your profile at any time. A STOP reply is recorded, and turning texts back on needs a new code. I use your mobile number and text-message consent to send the notices you choose, manage opt-outs, and prevent misuse. I keep the limited records described in the retention schedule below. I never sell or share mobile numbers or text consent for another party's marketing.
 
@@ -139,10 +146,10 @@ I use a small number of service providers, all based in the United States, each 
 
 | Provider | What it does for neon1 | What it receives |
 |---|---|---|
-| Amazon Web Services | Hosts the website, the portal, and Neo; stores portal data and files; scans uploads; handles sign-in; sends emails and texts; runs Neo's models (Amazon Bedrock) | Everything in the portal, website requests, contact form messages on their way to me, and questions sent to Neo |
+| Amazon Web Services | Hosts the website, the portal, and Neo; stores portal data and files; scans uploads; handles sign-in; sends emails and texts; runs Neo's models (Amazon Bedrock) | Everything in the portal, website requests, contact, bug report, and feedback messages on their way to me, and questions sent to Neo |
 | Pushover | Delivers alerts to my phone | Your name, your organization's name, and what kind of request or project it concerns, never your message |
 | Stripe | Takes online payments | Your payment details, which you enter on Stripe's page, plus the amount, invoice number, a short description, and your email address |
-| Google (Google Workspace) | My business email and calendar | Emails you send me, contact form messages, and bookings |
+| Google (Google Workspace) | My business email and calendar | Emails you send me, contact form messages, bug reports, feedback, and bookings |
 | Calendly | Booking calls from the website | What you enter when you book |
 | Cloudflare (Turnstile) | Tells people from automated scripts on the 1NEON sign-up form | Your IP address and browser details while you fill in the sign-up form |
 | LiveKit | Carries live audio and video in bright sessions, with nothing recorded | Audio, video, shared screens, and display names during a session |
@@ -164,12 +171,17 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Database backups | 35 days |
 | Signatures, issued invoices, and payments | Write-protected for seven years from the day they're made, as my business practice, subject to applicable obligations and legal holds. Only an administrator with a special permission can shorten that |
 | Audit records of sign-ins and changes | Up to 3 years, then deleted. Removed sooner when the account or organization is deleted |
+| Records of who opened a project or an item | 90 days |
+| Records of who opened an invoice, a file, the service agreement, or a project marked as holding sensitive data, and of anything I open in your organization | Up to 3 years, with the audit records above |
+| The email behind a reply you send to a 1NEON notice | 7 days. The reply itself stays in the conversation |
 | Records that an email or text was delivered, or failed | 30 days |
 | Portal server logs (request time, route, IP address, status, and errors, never what you sent) | 90 days |
 | Neo's logs (timing, length, and errors, never the text) | 14 days |
 | Neo's search index (lists of numbers made from your organization's text) | Up to 120 days, and deleted with your organization's data |
 | AI credit records (the date, which tool, how many tokens went in and out, and what it cost, never your question or the answer) | 7 years, as payment records |
-| Contact form counters | A day after their first count |
+| Contact, bug report, and feedback form counters | A day after their first count |
+| Bug report screenshots | 90 days. A copy attached to the report's email is kept as correspondence |
+| My list of inquiries and booked calls | While useful for following up, or until you ask me to delete your entry |
 | Free accounts (everything in them, including files, trashed projects too) | Deleted 30 days after the last change anyone in the account made, unless we're working together or I've told you I'm keeping it. Home shows the date, and **Keep it** adds 30 days to it, once. A suspended account waits for my review instead. You can ask me to delete one sooner. Check-ins come after 7 and 14 days and a final notice after 21 |
 | A deleted account's sign-in details, security and audit records, queued notices, and unsent requests | Removed when the account is deleted. Delivery records, server logs, and backups follow their own periods |
 | A protected identifier made from a deleted account's confirmed mobile number | Kept for 30 days to prevent immediate reuse in 1NEON, then deleted. It cannot be used to send messages |
@@ -179,14 +191,14 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | An unconfirmed sign-up, and sign-up counters (one-way fingerprints of addresses and emails) | One day, and two days |
 | Neo's question fingerprints | Ten minutes |
 | An unfinished authenticator app setup | 10 minutes |
-| Emails and contact form messages | As correspondence, while useful for our work or required by law, or until you ask me to delete them |
+| Emails, contact form messages, bug reports, and feedback | As correspondence, while useful for our work or required by law, or until you ask me to delete them |
 | Information copied from your systems for a project | Deleted when the project ends, unless you ask me to keep it |
 | Chat network-address counters | Two days |
 | Anything an actual or reasonably expected dispute, investigation, or legal obligation needs, such as delivery records, payment requests, and project evidence | Until it's resolved, even where the schedule above would end sooner |
 
 ## Getting a copy of your data
 
-An administrator of your organization can download all of its data at any time from Settings with **Download everything**. You can also ask me for a copy of your own information, or your organization's, in a common format.
+An administrator of your organization can download all of its data at any time from Settings with **Download everything**. It includes the chat with neon1, except private messages between someone else and me, which each person can ask me for. You can also ask me for a copy of your own information, or your organization's, in a common format.
 
 ## Deleting your data
 
