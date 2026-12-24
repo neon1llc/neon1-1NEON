@@ -17,6 +17,18 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- Deleting text on a page is saved even when nothing was typed with it.
+- A legal hold stops a deletion already under way, until it's lifted.
+- Resetting an organization keeps edits made while it runs, and waits while a payment is on its way or money is held on a card.
+- A card hold is never charged twice when saving the payment fails, and it's let go once the invoice is paid another way, voided, or won't be charged.
+- Automatic charges wait while Stripe's payments can't be read.
+- The final invoice is drafted once, when every handover step is accepted. An accepted or cancelled step can't be accepted again.
+- An option can't be approved after its project has ended.
+- The same payment recorded by hand twice is refused. A second one like it needs its own reference.
+- Removing a saved card or bank account says so if an invoice is still set to be charged.
+- A second admin can save a card or bank account right after another opened the page.
+- A bank payment for AI credit that the bank refused no longer shows as on its way.
+- A replaced file is kept until the new one is ready.
 - Restoring an archived organization or reset can't be undone by the purge running at the same moment, and a purge that has begun says so instead of restoring part of it.
 - An assessment request saved just as it came due waits its new half hour and is emailed once.
 - Scheduled emails, charges, and suspensions read each organization as it is at that moment.
