@@ -31,7 +31,7 @@ export async function settle(k: K, e: PaymentEvent) {
   const pi = e.intent;
   if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
     const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
-    if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, now().slice(0, 10));
+    if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, e.on ?? now().slice(0, 10));
     return;
   }
   // A card or bank account saved: on Checkout's return, or later once a bank account is verified
@@ -90,7 +90,8 @@ async function keepSaved(k: K, setupId: string) {
 
 // How often Stripe is asked, how old a payment page is before its notice counts as missing, and how far back pages are read
 // (a bank transfer can wait days for its account to be verified, then days to clear). What can't be recorded for
-// ALERT_MINUTES is neon1's to look at. An alert being sent is left alone for LEASE_MINUTES, then sent again
+// ALERT_MINUTES is neon1's to look at. An alert that didn't go out is tried again after LEASE_MINUTES, then after twice as long each time, up to
+// a day
 const EVERY_MINUTES = 5, LOOK_BACK_DAYS = 21, ALERT_MINUTES = 60, LEASE_MINUTES = 10, SEND_MS = 8_000;
 
 /**
@@ -113,7 +114,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
   } catch (x) {
     const error = String(x).slice(0, 200);
     console.error(JSON.stringify({ level: "error", message: "couldn't read Stripe's payments", error }));
-    return { recorded, waiting, alerted: Number(await alertOnce(k, "list", at, async () => unreadable(k))), error };
+    return { recorded, waiting, alerted: Number(await alertOnce(k, "list", at, () => unreadable(k)).catch((e) => { console.error(JSON.stringify({ level: "error", message: "payment alert failed", error: String(e).slice(0, 200) })); return false; })), error };
   }
   // Read again, so the next time it can't be is news
   if (await repo.table.get("CONFIG", missKey("list"))) await repo.table.write([{ delete: { PK: "CONFIG", SK: missKey("list") } }]);
@@ -137,7 +138,7 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
       if (before === "no" && state === "refused" && invoice.status !== "issued") continue;
       const hand = before === "no" && state !== "refused" ? await byHand(k, e, invoice) : undefined;
       if (hand === "same") continue;
-      let why = hand ? "Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, record this one by hand too, with its Stripe number as the reference."
+      let why = hand ? "Another payment was recorded by hand on this invoice after this one was made, so 1NEON hasn't added it. If they are two payments, " + (invoice.status === "issued" ? "record this one by hand too, with its Stripe number as the reference." : "the client paid twice, so give this one back in Stripe.")
         : e.refunded ? "Stripe has since refunded some or all of it, so 1NEON hasn't recorded it." : undefined;
       if (!why) {
         await settle(k, e).catch((x) => { why = `The error: ${String(x).slice(0, 200)}`; });
@@ -148,6 +149,8 @@ export async function sweepMissedPayments(k: K, at = new Date()) {
         }
       }
       waiting++;
+      // Money for work that was put away since is still recorded when it can be, but isn't news
+      if (p.deletedAt || t.status === "archived") continue;
       if (await alertOnce(k, `${id}#${state === "on its way" ? "started" : "final"}`, at, () => notRecorded(k, { t, p, invoice, id, state, amountCents: e.session?.amountTotal ?? e.intent!.amount, why: why ?? "Stripe's answer couldn't be matched to the invoice." }))) alerted++;
     } catch (x) {
       console.error(JSON.stringify({ level: "error", message: "missed payment check failed", tenant: tenantId, invoice: invoiceId, payment: id, error: String(x).slice(0, 200) }));
@@ -175,14 +178,15 @@ const missKey = (what: string) => `PAYMISS#${what}`;
 
 /**
  * Send neon1 one alert about something that has been wrong for an hour. It counts as sent only once it was: a pass cut
- * off while sending leaves it to a later one
+ * off while sending, or a send that fails, leaves it to a later one
  */
 async function alertOnce(k: K, what: string, at: Date, build: () => Promise<Alert>) {
   const { table } = k.repo;
   const key = { PK: "CONFIG", SK: missKey(what) };
   const row = await table.get(key.PK, key.SK);
   let version = Number(row?.version ?? 0);
-  const save = (x: { alerted?: boolean; sendingUntil?: string }) => {
+  const tries = Number(row?.tries ?? 0) + 1;
+  const save = (x: { alerted?: boolean; sendingUntil?: string; tries?: number }) => {
     version++;
     return table.write([{ put: { ...key, since: row?.since ?? at.toISOString(), ...x, version, ttl: Math.floor(at.getTime() / 1000) + 40 * 86_400 }, guard: version === 1 ? { create: true } : { version: version - 1 } }]);
   };
@@ -190,13 +194,8 @@ async function alertOnce(k: K, what: string, at: Date, build: () => Promise<Aler
   if (row.alerted || at.getTime() - Date.parse(String(row.since)) < ALERT_MINUTES * 60_000) return false;
   if (typeof row.sendingUntil === "string" && row.sendingUntil > at.toISOString()) return false;
   const alert = await build();
-  await save({ sendingUntil: new Date(at.getTime() + LEASE_MINUTES * 60_000).toISOString() });
-  try {
-    await alertNeon1(k.d, alert, AbortSignal.timeout(SEND_MS));
-  } catch (x) {
-    await save({});
-    throw x;
-  }
+  await save({ sendingUntil: new Date(at.getTime() + Math.min(LEASE_MINUTES * 2 ** (tries - 1), 1440) * 60_000).toISOString(), tries });
+  await alertNeon1(k.d, alert, AbortSignal.timeout(SEND_MS));
   await save({ alerted: true });
   return true;
 }

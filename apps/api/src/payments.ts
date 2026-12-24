@@ -373,7 +373,7 @@ export class StripePayments implements Payments {
   }
 
   async recent(since: Date) {
-    type Charge = { created: number; amount_refunded?: number; payment_method_details?: { type?: string } };
+    type Charge = { created: number; amount?: number; amount_captured?: number; amount_refunded?: number; payment_method_details?: { type?: string } };
     type Made = { id: string; object: string; created: number; status: string; metadata?: Record<string, string>; latest_charge?: Charge | null };
     const from = Math.floor(since.getTime() / 1000);
     const every = async (path: string) => {
@@ -385,7 +385,16 @@ export class StripePayments implements Payments {
         after = r.data.at(-1)!.id;
       }
     };
-    const heard = (o: Made, type: string): HeardPayment => ({ ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: o } })), created: o.created, refunded: Boolean(o.latest_charge?.amount_refunded) });
+    const heard = (o: Made, type: string): HeardPayment => {
+      const c = o.latest_charge, used = c?.payment_method_details?.type;
+      return {
+        // What was offered can be a card and a bank; the charge says which was used, and a card is paid the day it's charged
+        ...readEvent(JSON.stringify({ id: `look_${o.id}`, type, data: { object: { ...o, ...(used ? { payment_method_types: [used] } : {}) } } })), created: o.created,
+        ...(used === "card" && !/failed$/.test(type) ? { on: new Date(c!.created * 1000).toISOString().slice(0, 10) } : {}),
+        // Stripe counts the part of a hold that was never taken as refunded too
+        refunded: (c?.amount_refunded ?? 0) > (c?.amount ?? 0) - (c?.amount_captured ?? c?.amount ?? 0),
+      };
+    };
     // A key that may not read charges still says what was paid, without how, or whether it was refunded
     const plain = (path: string) => (e: unknown) => { if ((e as { status?: number }).status !== 403) throw e; return every(path); };
     const [pages, charges] = await Promise.all([
@@ -397,10 +406,7 @@ export class StripePayments implements Payments {
         const { payment_status, payment_intent: pi } = o as Made & { payment_status: string; payment_intent?: Made };
         // A bank that refused the transfer leaves the page complete and unpaid; its payment says so
         const refused = payment_status === "unpaid" && (pi?.status === "requires_payment_method" || pi?.status === "canceled");
-        // The page offers a card and a bank; the charge says which was used, and a card is paid the day it's charged
-        const charge = pi?.latest_charge, used = charge?.payment_method_details?.type;
-        const e = heard({ ...o, payment_intent: pi?.id, latest_charge: charge, ...(used ? { payment_method_types: [used] } : {}) } as Made, refused ? "checkout.session.async_payment_failed" : "checkout.session.completed");
-        return used === "card" ? { ...e, on: new Date(charge!.created * 1000).toISOString().slice(0, 10) } : e;
+        return heard({ ...o, payment_intent: pi?.id, latest_charge: pi?.latest_charge } as Made, refused ? "checkout.session.async_payment_failed" : "checkout.session.completed");
       }),
       ...charges.filter((o) => o.metadata?.autopay === "1" && o.metadata.invoiceId).flatMap((o) => {
         const type = o.status === "succeeded" ? "succeeded" : o.status === "requires_payment_method" || o.status === "canceled" ? "payment_failed" : undefined;

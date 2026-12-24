@@ -103,19 +103,21 @@ describe("a payment whose notice never came", () => {
     const write = repo.table.write.bind(repo.table);
     repo.table.write = async (ops) => { if (ops.some((op) => "put" in op && op.put.kind === "payment")) throw new Error("refused"); return write(ops); };
     for (const m of [8, 30, 60]) expect(await sweep(m)).toMatchObject({ waiting: 1, alerted: 0 });
-    // The first email is refused, so it's sent again on the next pass
+    // While email is down it's tried again less and less often
     const send = mailer.send.bind(mailer);
-    mailer.send = async () => { throw new Error("mail is down"); };
-    await sweep(70);
+    let asked = 0;
+    mailer.send = async () => { asked++; throw new Error("mail is down"); };
+    for (let m = 70; m <= 190; m += 5) await sweep(m);
+    expect(asked).toBe(4);
     mailer.send = send;
-    expect(await sweep(76)).toMatchObject({ alerted: 1 });
-    expect(await sweep(90)).toMatchObject({ waiting: 1, alerted: 0 });
+    expect(await sweep(225)).toMatchObject({ alerted: 1 });
+    expect(await sweep(400)).toMatchObject({ waiting: 1, alerted: 0 });
     expect(alerts()).toHaveLength(1);
     expect(alerts()[0]).toMatchObject({ to: OP, subject: expect.stringContaining(String(inv.fields.number)) });
     expect(alerts()[0]!.text).toContain(s.acme.name);
     expect(alerts()[0]!.text).toContain("$2,250");
     repo.table.write = write;
-    expect(await sweep(96)).toMatchObject({ recorded: 1 });
+    expect(await sweep(410)).toMatchObject({ recorded: 1 });
   }, 60_000);
 
   it("is still reported when the alert's pass was cut off while sending, or the invoice can't be read whole", async () => {
@@ -234,13 +236,13 @@ describe("a payment whose notice never came", () => {
 describe("Stripe's own list", () => {
   it("reads as the notices would: paid, on its way, refused, and only 1NEON's invoices and charges", async () => {
     const meta = { tenantId: "t", projectId: "p", invoiceId: "i" };
-    const session = (id: string, payment_status: string, pi: string, metadata: object = meta) => ({ object: "checkout.session", id, created: 5, status: "complete", payment_status, amount_total: 100, metadata, payment_method_types: ["us_bank_account", "card"], payment_intent: { object: "payment_intent", id: `pi_${id}`, status: pi, latest_charge: { created: 86_400, amount_refunded: id === "c" ? 50 : 0, payment_method_details: { type: id === "a" ? "card" : "us_bank_account" } } } });
+    const session = (id: string, payment_status: string, pi: string, metadata: object = meta) => ({ object: "checkout.session", id, created: 5, status: "complete", payment_status, amount_total: 100, metadata, payment_method_types: ["us_bank_account", "card"], payment_intent: { object: "payment_intent", id: `pi_${id}`, status: pi, latest_charge: { created: 86_400, amount: 100, amount_captured: 100, amount_refunded: id === "c" ? 50 : 0, payment_method_details: { type: id === "a" ? "card" : "us_bank_account" } } } });
     const asked: string[] = [];
     vi.stubGlobal("fetch", async (u: string) => {
       asked.push(u);
       const data = u.includes("checkout/sessions")
         ? u.includes("starting_after=b") ? [session("c", "unpaid", "requires_payment_method"), session("d", "paid", "succeeded", { kind: "ai_credits" })] : [session("a", "paid", "succeeded"), session("b", "unpaid", "processing")]
-        : [{ object: "payment_intent", id: "x", created: 5, status: "succeeded", amount: 100, metadata: { ...meta, autopay: "1" } }, { object: "payment_intent", id: "y", created: 5, status: "succeeded", amount: 100, metadata: meta }, { object: "payment_intent", id: "z", created: 5, status: "processing", amount: 100, metadata: { ...meta, autopay: "1" } }];
+        : [{ object: "payment_intent", id: "x", created: 5, status: "succeeded", amount: 300, amount_received: 225, payment_method_types: ["us_bank_account", "card"], latest_charge: { created: 86_400, amount: 300, amount_captured: 225, amount_refunded: 75, payment_method_details: { type: "card" } }, metadata: { ...meta, autopay: "1", hold: "1" } }, { object: "payment_intent", id: "y", created: 5, status: "succeeded", amount: 100, metadata: meta }, { object: "payment_intent", id: "z", created: 5, status: "processing", amount: 100, metadata: { ...meta, autopay: "1" } }];
       return new Response(JSON.stringify({ data, has_more: u.includes("checkout/sessions") && !u.includes("starting_after") }));
     });
     const r = await new StripePayments("sk_test_x", "whsec_test").recent(new Date(1_000_000));
@@ -250,6 +252,8 @@ describe("Stripe's own list", () => {
     ]);
     // How it was paid, the day a card was, and whether it was given back
     expect(r.slice(0, 3).map((e) => [e.session!.method, e.on, e.refunded])).toEqual([["card", "1970-01-02", false], ["us_bank_account", undefined, false], ["us_bank_account", undefined, true]]);
+    // A hold taken in part: the rest was let go, not given back
+    expect(r[3]).toMatchObject({ on: "1970-01-02", refunded: false, intent: { amount: 225, kind: "card" } });
     expect(asked.filter((u) => u.includes("created[gte]=1000"))).toHaveLength(3);
   });
 
