@@ -40,12 +40,12 @@ export function PublicTalk({ org, me, demo, trin = false }: { org?: ChatOrg; me:
     return () => el?.removeAttribute("data-tour");
   }, [neo]);
 
-  // Add the tabs while this is mounted, in their order after Neo: Trin (inside one organization), then the chat
+  // Add the tabs while this is mounted, in their order after Neo: Project (Neo's answers from one organization's work), then the chat
   const withTrin = trin && Boolean(org);
-  const aria = `Chat: Neo${withTrin ? ", Trin," : ""} or ${me.operator ? "members" : "neon1"}`;
+  const aria = "Ask Neo";
   useEffect(() => {
     if (!neo || !withTrin) return;
-    const t = neo.addTab({ id: "trin", label: "Trin", tag: "AI", hint: "Automated answers from this organization's work, and how to use 1NEON", launcher: { label: "", aria }, });
+    const t = neo.addTab({ id: "trin", label: "Project", tag: "AI", hint: "Neo's answers from this organization's work, and how to use 1NEON", launcher: { label: "", aria }, });
     setTrinTab(t);
     return () => { t.remove(); setTrinTab(undefined); };
   }, [neo, withTrin, aria]);

@@ -165,15 +165,15 @@ const FRAME: Step[] = [
 ];
 const LAST: Step = { at: "help", title: "You're set", text: "Replay this tour anytime from ? or from your profile." };
 
-// The round button at the bottom right: Neo for neon1 itself, Trin inside an organization that has it, for its projects and for how to use 1NEON
+// The round button at the bottom right: Neo, who also answers about an organization's projects and how to use 1NEON where that is on
 function chatStep(trin: boolean, operator: boolean): Step {
-  const asks = ["Neo about neon1", trin && "Trin about your projects and how to use 1NEON"].filter(Boolean).join(", ");
+  const asks = trin ? "Neo about neon1, and on the Project tab about your projects and how to use 1NEON" : "Neo about neon1";
   const talk = operator ? "chat with the client" : "message neon1";
-  return { at: "neo", also: ".n1chat-launch", title: trin ? "Trin and chat" : "Chat", text: `Ask ${asks}, or ${talk}.` };
+  return { at: "neo", also: ".n1chat-launch", title: trin ? "Neo and chat" : "Chat", text: `Ask ${asks}, or ${talk}.` };
 }
 
-// Where Trin is on, Home and a project say how to ask it
-const TRIN_TIP = "Ask Trin, from the round button at the bottom right, what's stuck, what was decided, or what's next.";
+// Where Neo answers from the organization's work, Home and a project say how to ask
+const TRIN_TIP = "Ask Neo, from the round button at the bottom right (Project tab), what's stuck, what was decided, or what's next.";
 
 
 // --- Help sheet, welcome dialog, and the context that opens them ------------------

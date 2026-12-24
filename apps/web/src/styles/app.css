@@ -484,7 +484,7 @@ dialog h2 { font-size: var(--fs-lg); margin-bottom: var(--sp-2); }
 .md-table th { font: var(--fs-xs) var(--mono); color: var(--muted); border-bottom: 1px solid var(--line-strong); }
 .md-table td { border-bottom: 1px solid var(--line); }
 .own-links > a { white-space: nowrap; }
-/* Trin's "About Trin" link wraps whole, never one word per line */
+/* Neo's "About this" link wraps whole, never one word per line */
 .trin-about { white-space: nowrap; }
 .own-links { display: flex; flex-wrap: wrap; gap: var(--sp-0) var(--sp-3); font-size: var(--fs-sm); }
 .who { display: flex; align-items: center; gap: var(--sp-2); }

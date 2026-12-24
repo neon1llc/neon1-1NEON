@@ -65,7 +65,7 @@ describe("trin", () => {
     expect(r.json.sources[0].href).toMatch(/^\/1NEON\/o\/harborline-outfitters\//);
     const other = (await repo.listProjects(s.harbor.id)).map((p) => p.key);
     for (const key of other) expect(seen[0]!.text).not.toContain(`address="/1NEON/o/ridgeview-auto/projects/${key}`);
-    expect(seen[0]!.system).toContain("You are Trin");
+    expect(seen[0]!.system).toContain("You are Neo, here inside 1NEON");
   });
 
   it("embeds each piece once", async () => {

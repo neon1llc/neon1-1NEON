@@ -72,7 +72,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
     <>
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
         <div className="n1chat-msg n1chat-bot">
-          <p>I'm Trin, Neo's partner inside 1NEON. Ask me what's stuck, what was decided, or what's next{inView ? ` on ${inView.key}` : ""}.</p>
+          <p>Neo here, with your organization's work open. Ask what's stuck, what was decided, or what's next{inView ? ` on ${inView.key}` : ""}.</p>
         </div>
         {!lines.length && (
           <div className="n1chat-chips">
@@ -87,7 +87,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
             {l.sources && l.sources.length > 0 && <Reply text={l.sources.map((x, n) => `${n + 1}. [${x.title.replace(/[[\]]/g, "")}](${x.href})`).join("\n")} />}
           </div>
         ))}
-        {busy && <div className="n1chat-msg n1chat-bot n1chat-typing n1chat-in" aria-label="Trin is thinking"><span /><span /><span /></div>}
+        {busy && <div className="n1chat-msg n1chat-bot n1chat-typing n1chat-in" aria-label="Neo is thinking"><span /><span /><span /></div>}
       </div>
       <form className="n1chat-form" onSubmit={submit}>
         <textarea
@@ -97,12 +97,12 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void ask(text); } }}
-          aria-label="Ask Trin"
-          placeholder="Ask Trin"
+          aria-label="Ask Neo about this project"
+          placeholder="Ask about your work"
         />
         <button type="submit" className="n1chat-send" disabled={busy}>send</button>
       </form>
-      <AiNote>Trin reads only {org.name}'s work, and changes nothing. <Link to="/faqs#what-is-trin" className="trin-about" onClick={close}>About Trin</Link></AiNote>
+      <AiNote>Neo reads only {org.name}'s work, and changes nothing. <Link to="/faqs#how-does-neo-help-inside-1neon" className="trin-about" onClick={close}>About this</Link></AiNote>
     </>
   );
 }
