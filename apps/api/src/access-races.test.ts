@@ -6,8 +6,8 @@ import { ConditionalCheckFailedException, DynamoDBClient } from "@aws-sdk/client
 import { BUILT_IN_WORKFLOWS, CORE, ESTABLISHED, workflowsOf, type Project } from "@1neon/domain";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
-import { archiveOrg, restoreArchive, sweepTestOrgs } from "./routes/archive.ts";
-import { sweepQuietProspects } from "./routes/prospects.ts";
+import { archiveOrg, resetOrg, restoreArchive, sweepArchives, sweepTestOrgs } from "./routes/archive.ts";
+import { PURGE_DRAIN_MS, finishPurge, startPurge, sweepQuietProspects } from "./routes/prospects.ts";
 import { SIGNUP_PK, claimSignup } from "./routes/signup.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
@@ -21,6 +21,7 @@ const OP = "pradeep@neon1.tech";
 const cfg = { env: "local" as const, publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true };
 let repo: Repo;
 let mailer: MemoryMailer;
+let storage: MemoryStorage;
 let s: Awaited<ReturnType<typeof seed>>;
 let app: ReturnType<typeof createApp>;
 
@@ -28,7 +29,8 @@ beforeEach(async () => {
   repo = new Repo(new MemoryTable());
   s = await seed(repo, OP);
   mailer = new MemoryMailer();
-  app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage() });
+  storage = new MemoryStorage();
+  app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage });
 });
 
 async function call(who: string, method: string, path: string, body?: unknown) {
@@ -264,5 +266,69 @@ describe("an expired counter DynamoDB hasn't deleted yet", () => {
     expect(await table.increment("COUNTER", "ABUSE#t#u", 1, until + 60)).toBe(2);
     expect(row).toEqual({ n: 2, ttl: until });
     client.destroy();
+  });
+});
+
+
+describe("a page's file deleted while its replacement uploads", () => {
+  let pageId: string;
+  const docs = () => `/t/${s.acme.id}/docs`;
+  const save = async (n: number) => (await call(OP, "POST", docs(), { name: "Ideas.md", contentType: "text/markdown", size: n, pageId })).json.doc as { id: string; key: string };
+  const arrive = (key: string, n: number) => storage.files.set(key, { type: "text/markdown", bytes: new Uint8Array(n) });
+  /** One ready copy, and a second that has arrived but isn't confirmed */
+  async function replacing() {
+    pageId = (await call(OP, "POST", `/t/${s.acme.id}/pages`, { title: "Ideas" })).json.id;
+    const first = await save(10);
+    arrive(first.key, 10);
+    expect((await call(OP, "POST", `${docs()}/${first.id}/done`)).json.state).toBe("ready");
+    const next = await save(20);
+    arrive(next.key, 20);
+    return { id: first.id, keys: [first.key, next.key] };
+  }
+  const left = (keys: string[]) => keys.filter((x) => storage.files.has(x));
+  const kit = () => ({ repo, d: { storage, directory: new MemoryDirectory(), records: { put: async () => {} } }, cfg: { ...cfg, phoneHoldKey: "k" } }) as never;
+  const asTest = async () => {
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, test: true, version: t.version + 1 }, t.version);
+    return (await repo.getTenant(s.acme.id))!;
+  };
+
+  it("leaves neither copy in storage", async () => {
+    const { id, keys } = await replacing();
+    expect((await call(OP, "DELETE", `${docs()}/${id}`)).status).toBe(200);
+    expect(left(keys)).toEqual([]);
+  });
+
+  it("leaves nothing when another replacement starts as it's deleted", async () => {
+    const { id, keys } = await replacing();
+    let third = "";
+    const raced = before((ops) => ops.some((o) => "delete" in o && o.delete.SK === `DOC#${id}`), async () => { third = (await save(30)).key; arrive(third, 30); });
+    expect((await call(OP, "DELETE", `${docs()}/${id}`)).status).toBe(200);
+    expect(raced()).toBe(true);
+    expect(left([...keys, third])).toEqual([]);
+    expect(await repo.getDoc(s.acme.id, undefined, id)).toBeUndefined();
+  });
+
+  it("drops an unconfirmed copy when another save replaces it, and keeps the ready one", async () => {
+    const { keys } = await replacing();
+    await save(30);
+    expect(left(keys)).toEqual([keys[0]]);
+  });
+
+  it("goes whole with its organization", async () => {
+    const { keys } = await replacing();
+    await asTest();
+    const at = new Date();
+    await startPurge(kit(), s.acme.id, { at, request: { note: "test organization", by: "u_op" } });
+    expect((await finishPurge(kit(), s.acme.id, new Date(at.getTime() + PURGE_DRAIN_MS + 1000))).deleted).toBe(true);
+    expect(left(keys)).toEqual([]);
+  });
+
+  it("goes whole when a reset's archive is purged", async () => {
+    const { keys } = await replacing();
+    await resetOrg(kit(), await asTest(), "u_op", { days: 1, keep: { people: false, settings: false, files: false } });
+    expect(left(keys)).toEqual(keys);
+    expect(await sweepArchives(kit(), { at: new Date(Date.now() + 2 * 86_400_000) })).toMatchObject({ purged: 1, failed: 0 });
+    expect(left(keys)).toEqual([]);
   });
 });

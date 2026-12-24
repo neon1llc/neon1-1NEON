@@ -5,7 +5,8 @@
 import { actionOn, CreateDocInput, DocumentRecord, figuresOn, InvoiceFields, invoiceState, invoiceTotal, MoveDocInput, fileState, newId, revisions, todayIn, VIEWABLE, type FileProblem } from "@1neon/domain";
 import { ConflictError } from "../store/types.ts";
 import type { Context } from "hono";
-import { settleFile, unwatchOp, watchOp } from "../files.ts";
+import { settling } from "../charges.ts";
+import { settleFile, storedKeys, unwatchOp, watchOp } from "../files.ts";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { fileQuota } from "../lib/guards.ts";
@@ -134,6 +135,8 @@ export function docRoutes(app: App, k: Kit) {
             if (e instanceof ConflictError) continue;
             throw e;
           }
+          // A copy that never became ready is done with now; the ready one waits for this one
+          if (have.key !== last) await d.storage.remove(have.key).catch((e) => console.error(JSON.stringify({ level: "error", message: "replaced upload not removed", key: have.key, error: (e as Error).name })));
           return c.json({ doc: next, upload: await d.storage.putUrl(next.key, next.contentType, next.size), updated: true }, 201);
         }
         // The first save: a record named by the page, so two saves at once make one file
@@ -209,11 +212,14 @@ export function docRoutes(app: App, k: Kit) {
 
   // Remove a file: the person who uploaded it, or an admin
   app.delete("/t/:tid/docs/:did", async (c) => {
-    const x = await doc(c);
-    need(c, actionOn(actorId(c), x.updatedBy, "delete"));
-    await d.storage.remove(x.key);
-    // One transaction: the record, its sweep watch, and the audit event
-    await repo.table.write([{ delete: keys.doc(x.tenantId, x.projectId, x.id) }, unwatchOp(x), repo.auditOp({ tenantId: x.tenantId, actorId: actorId(c), action: "doc.deleted", target: x.id, summary: `Removed "${x.name}"` })]);
+    // One replaced or settled at the same moment is read again, so no copy outlives the record
+    await settling(async () => {
+      const x = await doc(c);
+      need(c, actionOn(actorId(c), x.updatedBy, "delete"));
+      for (const key of storedKeys(x)) await d.storage.remove(key);
+      // One transaction: the record, its sweep watch, and the audit event
+      await repo.table.write([{ delete: keys.doc(x.tenantId, x.projectId, x.id), guard: { version: x.version } }, unwatchOp(x), repo.auditOp({ tenantId: x.tenantId, actorId: actorId(c), action: "doc.deleted", target: x.id, summary: `Removed "${x.name}"` })]);
+    });
     return c.json({ ok: true });
   });
 }

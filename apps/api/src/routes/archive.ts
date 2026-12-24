@@ -18,6 +18,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import { nothingMoving, settling } from "../charges.ts";
+import { storedKeys } from "../files.ts";
 import { copyRecords, startPurge } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 
@@ -145,7 +146,7 @@ const copyOp = (t: Tenant, stamp: string, i: number, row: Row): WriteOp => ({ pu
 // Remove a row only as it was copied; a row that keeps no version is never edited
 const clearOp = (r: Row): WriteOp => ({ delete: { PK: r.PK, SK: r.SK }, ...(typeof r.version === "number" ? { guard: { version: r.version } } : {}) });
 const isMoney = (r: Row) => r.SK.startsWith("ITEM#") && (r.kind === "invoice" || r.kind === "payment");
-const filesOf = (rows: Row[]) => rows.filter((r) => r.SK.startsWith("DOC#") && typeof r.key === "string").map((r) => String(r.key));
+const filesOf = (rows: Row[]) => rows.filter((r) => r.SK.startsWith("DOC#")).flatMap(storedKeys);
 
 /**
  * Remove copied rows, a chunk at a time. One saved since its copy was made is copied again as it is now, so the archive
@@ -351,7 +352,7 @@ export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?:
           const live = new Set<unknown>(copies.length < a.rows ? a.files : []);
           for (const c of copies) {
             const r = c.row as Row;
-            if (r.SK.startsWith("DOC#") && (await k.repo.table.get(r.PK, r.SK))) live.add(r.key);
+            if (r.SK.startsWith("DOC#") && (await k.repo.table.get(r.PK, r.SK))) for (const key of storedKeys(r)) live.add(key);
           }
           files = a.files.filter((key) => !live.has(key));
         }

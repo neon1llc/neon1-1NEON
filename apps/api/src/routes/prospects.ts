@@ -12,6 +12,7 @@ import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { settling } from "../charges.ts";
+import { storedKeys } from "../files.ts";
 import type { SenderKind } from "../mail.ts";
 import { phoneDigest } from "../sms.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
@@ -195,7 +196,7 @@ async function take(k: PurgeKit, t: Tenant): Promise<Inventory> {
   const pks = [`T#${tid}`, keys.audit(tid), keys.access(tid), `T#${tid}#P#_`, `T#${tid}#TRIN`, ...projects.map((p) => `T#${tid}#P#${p.id}`), keys.chat(tid).PK];
   const globalRows = await globalRowsOf(repo, tid);
   const files: string[] = [];
-  for (const pid of [undefined, ...projects.map((p) => p.id)]) files.push(...(await repo.listDocs(tid, pid)).map((x) => x.key));
+  for (const pid of [undefined, ...projects.map((p) => p.id)]) files.push(...(await repo.listDocs(tid, pid)).flatMap(storedKeys));
   const accounts: Inventory["accounts"] = [];
   for (const m of await repo.listMembers(tid)) {
     if (cfg.operatorEmails.includes(m.email.toLowerCase())) continue;

@@ -49,6 +49,7 @@
 - A second admin can save a card or bank account right after another opened the page.
 - A bank payment for AI credit that the bank refused no longer shows as on its way.
 - A replaced file is kept until the new one is ready.
+- Deleting a page's file while a new copy uploads removes both copies, as does deleting or resetting its organization.
 - Saving part of a profile no longer clears its website.
 - Renaming a page doesn't let you delete what someone else wrote.
 - Changing workflows moves every project to a lane that exists, even one being edited at that moment, and never closes open work.

@@ -7,7 +7,11 @@
 import { fileState, type DocumentRecord, type FileProblem } from "@1neon/domain";
 import type { Storage } from "./services.ts";
 import type { Repo } from "./store/repo.ts";
-import { ConflictError, type WriteOp } from "./store/types.ts";
+import { ConflictError, type Row, type WriteOp } from "./store/types.ts";
+
+
+/** Every stored copy a file's record points at: its own, and the one a replacement under way will take the place of */
+export const storedKeys = (x: Pick<DocumentRecord, "key" | "replaces"> | Row) => [...new Set([x.key, x.replaces])].filter((k): k is string => typeof k === "string" && k !== "");
 
 
 // --- Watch list -----------------------------------------------------------
