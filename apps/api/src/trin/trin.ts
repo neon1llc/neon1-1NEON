@@ -34,6 +34,8 @@ export interface Chunk {
 // big organization stays quick and cheap, and the questions after it embed the rest
 const CHUNK = 1200;
 const NEW_PER_QUESTION = 120;
+/** The most of one text that is embedded, and so counted */
+export const EMBED_CHARS = 8000;
 const TOP = 10;
 const HELP_TOP = 3;
 // Embedded pieces are kept 120 days from when they were made
@@ -143,7 +145,7 @@ export async function search(repo: Repo, model: TrinModel, tid: string, chunks: 
   // At most this many help pieces make the ten, so a how-to question can't crowd out the work
   let helps = 0;
   const rest = scored.map((s) => s.c).filter((c) => c !== lead && (!c.shared || ++helps <= HELP_TOP));
-  return { top: [...(lead ? [lead] : []), ...rest].slice(0, TOP), embedChars: ask.question.length + fresh.reduce((n, c) => n + c.text.length, 0) };
+  return { top: [...(lead ? [lead] : []), ...rest].slice(0, TOP), embedChars: [ask.question, ...fresh.map((c) => c.text)].reduce((n, x) => n + Math.min(x.length, EMBED_CHARS), 0) };
 }
 
 

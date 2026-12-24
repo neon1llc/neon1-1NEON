@@ -9,7 +9,7 @@ import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
-import { cite, gather, type TrinModel } from "./trin/trin.ts";
+import { cite, EMBED_CHARS, gather, search, type TrinModel } from "./trin/trin.ts";
 
 
 const OP = "pradeep@neon1.tech";
@@ -78,6 +78,12 @@ describe("trin", () => {
     // Titles are what gather() would send, so no piece may be an invoice's
     expect((await gather(repo, s.acme.id, s.acme.slug)).chunks.filter((c) => /INV-FLOW|^invoice in /m.test(`${c.title}\n${c.text}`))).toEqual([]);
     expect(seen[0]!.text).toContain("invoices, payments, and balances (in the Invoices section of the project's Execute page, named Workbench on some projects)");
+  });
+
+  it("counts a long piece's embedding only as far as it is sent", async () => {
+    const long = { title: "Long", href: "/x", text: "word ".repeat(4_000), hash: "long" };
+    const { embedChars } = await search(repo, fake, s.acme.id, [long], { question: "What?" });
+    expect(embedChars).toBe("What?".length + EMBED_CHARS);
   });
 
   it("embeds each piece once", async () => {

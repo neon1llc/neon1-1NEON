@@ -5,14 +5,14 @@
 
 
 import { BedrockRuntimeClient, ConverseCommand, InvokeModelCommand } from "@aws-sdk/client-bedrock-runtime";
-import type { TrinModel } from "./trin.ts";
+import { EMBED_CHARS, type TrinModel } from "./trin.ts";
 
 
 /** Bedrock calls bounded to 15 seconds each, a few embeddings at a time */
 export function bedrockTrin(modelId: string, embedId: string, region = process.env.AWS_REGION ?? "us-east-1"): TrinModel {
   const client = new BedrockRuntimeClient({ region, maxAttempts: 2, requestHandler: { requestTimeout: 15_000 } as never });
   const one = async (text: string) => {
-    const r = await client.send(new InvokeModelCommand({ modelId: embedId, contentType: "application/json", accept: "application/json", body: JSON.stringify({ inputText: text.slice(0, 8000), dimensions: 256, normalize: true }) }));
+    const r = await client.send(new InvokeModelCommand({ modelId: embedId, contentType: "application/json", accept: "application/json", body: JSON.stringify({ inputText: text.slice(0, EMBED_CHARS), dimensions: 256, normalize: true }) }));
     return (JSON.parse(new TextDecoder().decode(r.body)) as { embedding: number[] }).embedding;
   };
   return {
