@@ -26,8 +26,9 @@ describe("suspendedMay", () => {
 
 
 describe("suspensionOf", () => {
-  it("puts the organization's first, reads a free account's older mark, then the account's", () => {
-    expect(suspensionOf({ suspended: { at, why: "super" } }, { suspended: { at, why: "abuse" } })).toMatchObject({ scope: "org", why: "super" });
+  it("puts an account's abuse first, then the organization's, reads a free account's older mark, then the account's", () => {
+    expect(suspensionOf({ suspended: { at, why: "super" } }, { suspended: { at, why: "abuse" } })).toMatchObject({ scope: "account", why: "abuse" });
+    expect(suspensionOf({ suspended: { at, why: "inactive" } }, { suspended: { at, why: "super" } })).toMatchObject({ scope: "org", why: "inactive" });
     expect(suspensionOf({ prospect: { since: at, terms: "x", suspendedAt: at } })).toMatchObject({ scope: "org", why: "super" });
     expect(suspensionOf({}, { suspended: { at, why: "abuse" } })).toMatchObject({ scope: "account" });
     expect(suspensionOf({}, {})).toBeUndefined();

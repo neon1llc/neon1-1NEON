@@ -75,6 +75,10 @@ export const actorHears = (action: string, ownOrg: boolean) => RECEIPTS.has(acti
  * handling of prospects (sign-up, keeping, suspending), apart from a promotion to client */
 export const neon1Only = (action: string) => action === "invoice.drafted" || action === "invoice.deleted" || action === "comment.drafted" || (action.startsWith("prospect.") && action !== "prospect.promoted") || action.startsWith("recommission.") || action === "org.kept" || action === "org.unkept";
 
+/** Whether a comment made at `at` was said while its invoice was neon1's draft. It stays with neon1 after the invoice is issued */
+export const saidOnDraft = (item: { kind: string; status: string; fields: Record<string, unknown> } | undefined, at: string) =>
+  item?.kind === "invoice" && (item.status === "draft" || at < String(item.fields.issuedAt ?? ""));
+
 /** One account's suspension reaches that person and the organization's admins, not every colleague */
 export const accountNotice = (action: string) => action.startsWith("account.");
 

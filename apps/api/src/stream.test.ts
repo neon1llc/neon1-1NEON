@@ -135,3 +135,26 @@ describe("replies by email", () => {
     expect(await projectReplyByEmail({ repo }, token, "Hi", TOMAS)).toEqual({ posted: false, reason: "off" });
   });
 });
+
+
+describe("what neon1 said on a draft invoice", () => {
+  it("stays with neon1 after the invoice is issued, in its comments, the project's updates, and the export", async () => {
+    const p = (await repo.listProjects(s.acme.id)).find((x) => x.key === "FLOW-1")!;
+    const path = `/t/${s.acme.id}/projects/${p.id}`;
+    const b = (await repo.listItems(p.tenantId, p.id)).find((i) => i.kind === "option" && i.title.startsWith("B."))!;
+    expect((await as(PRIYA, `${path}/items/${b.id}/approve`, "POST", { version: b.version, signature: { typedName: "Priya Raman", consent: true } })).status).toBe(201);
+    const draft = (await repo.listItems(p.tenantId, p.id)).find((i) => i.kind === "invoice" && i.status === "draft")!;
+    const say = (who: string, body: string) => as(who, `${path}/items/${draft.id}/comments`, "POST", { body });
+    expect((await say(OP, "Internal: check the rate.")).status).toBe(201);
+    await new Promise((r) => setTimeout(r, 5));
+    expect((await as(OP, `${path}/invoices/${draft.id}/issue`, "POST", { version: draft.version })).status).toBe(200);
+    expect((await say(PRIYA, "When is it due?")).status).toBe(201);
+    const read = async (who: string, url: string) => (await as(who, url)).text();
+    for (const url of [`${path}/items/${draft.id}/comments`, `${path}/stream`, `/t/${s.acme.id}/export/history`]) {
+      const client = await read(PRIYA, url);
+      expect(client).toContain("When is it due?");
+      expect(client).not.toContain("Internal: check the rate.");
+      expect(await read(OP, url)).toContain("Internal: check the rate.");
+    }
+  });
+});

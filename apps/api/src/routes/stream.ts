@@ -7,7 +7,7 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, inChangesFeed, neon1Only, newId, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
+import { actionOn, can, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -43,7 +43,7 @@ export async function projectStream(repo: Repo, p: Project, operator: boolean, l
   const name = (id: string) => members.find((m) => m.userId === id)?.name || (id === "stripe" ? "Stripe" : "");
   // Comments on the project's items, read together (a project holds tens of items, not thousands)
   const live = items.slice(0, 120);
-  const onItems = (await Promise.all(live.map((i) => repo.listComments(p.tenantId, p.id, i.id)))).flat();
+  const onItems = (await Promise.all(live.map((i) => repo.listComments(p.tenantId, p.id, i.id).then((x) => (operator ? x : x.filter((m) => !saidOnDraft(i, m.at))))))).flat();
   const byId = new Map(live.map((i) => [i.id, i]));
   // Staff are not members of a client's organization: read their names, so their updates and changes are signed like their comments
   const staff = new Map<string, string>();

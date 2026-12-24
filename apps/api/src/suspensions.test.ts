@@ -286,3 +286,50 @@ describe("suspension notices", () => {
     expect(sent.every((n) => Array.isArray(n.channels) && (n.channels as unknown[]).length === 0)).toBe(true);
   });
 });
+
+
+describe("what a suspension says and who it holds", () => {
+  it("refuses a bad end date instead of suspending without one, for an organization and an account", async () => {
+    const tid = s.acme.id;
+    expect((await as(OP, `/orgs/${tid}/suspend`, "POST", { until: "next week" })).status).toBe(400);
+    expect((await repo.getTenant(tid))!.suspended).toBeUndefined();
+    expect((await as(OP, `/orgs/${tid}/members/${s.dana.id}/suspend`, "POST", { until: "next week" })).status).toBe(400);
+    expect((await repo.getMember(tid, s.dana.id))!.suspended).toBeUndefined();
+    // No body at all still means no note and no end
+    expect((await as(OP, `/orgs/${tid}/members/${s.dana.id}/suspend`, "POST")).status).toBe(200);
+  });
+
+  it("keeps chat closed to an account suspended for abuse when its organization is suspended too", async () => {
+    const tid = s.acme.id;
+    const m = (await repo.getMember(tid, s.dana.id))!;
+    await repo.saveMember({ ...m, suspended: { at: new Date().toISOString(), why: "abuse" }, version: m.version + 1 }, { version: m.version });
+    expect((await as(TOMAS, `/t/${tid}/chat`, "POST", { text: "Hello" })).status).toBe(403);
+    await as(OP, `/orgs/${tid}/suspend`, "POST", {});
+    expect((await as(TOMAS, `/t/${tid}/chat`, "POST", { text: "Hello" })).status).toBe(403);
+  });
+
+  it("leaves an account's own request open when only its organization is recommissioned", async () => {
+    const tid = s.acme.id;
+    await as(OP, `/orgs/${tid}/members/${s.dana.id}/suspend`, "POST", {});
+    expect((await as(TOMAS, `/t/${tid}/recommission`, "POST", { scope: "account", reason: "I'm back." })).status).toBe(201);
+    await as(OP, `/orgs/${tid}/suspend`, "POST", {});
+    expect((await as(PRIYA, `/t/${tid}/recommission`, "POST", { scope: "org", reason: "Signed." })).status).toBe(201);
+    await as(OP, `/orgs/${tid}/recommission`, "POST", {});
+    const { requests } = (await json(await as(OP, "/suspensions"))) as { requests: { scope: string; state: string }[] };
+    expect(requests.map((r) => [r.scope, r.state]).sort()).toEqual([["account", "open"], ["org", "done"]]);
+  });
+
+  it("keeps one open request and one email when it's asked twice at once, and can be asked again once answered", async () => {
+    const tid = s.acme.id;
+    const ask = () => as(TOMAS, `/t/${tid}/recommission`, "POST", { scope: "account", reason: "I'm back." });
+    await as(OP, `/orgs/${tid}/members/${s.dana.id}/suspend`, "POST", {});
+    expect((await Promise.all([ask(), ask()])).map((r) => r.status).sort()).toEqual([201, 409]);
+    expect(mailer.sent.filter((m) => m.to === "hello@neon1.tech" && /^Recommission request/.test(m.subject))).toHaveLength(1);
+    const { requests } = (await json(await as(OP, "/suspensions"))) as { requests: { id: string }[] };
+    expect((await as(OP, `/recommissions/${tid}/${requests[0]!.id}/dismiss`, "POST", {})).status).toBe(200);
+    expect((await ask()).status).toBe(201);
+    await as(OP, `/orgs/${tid}/members/${s.dana.id}/recommission`, "POST", {});
+    await as(OP, `/orgs/${tid}/members/${s.dana.id}/suspend`, "POST", {});
+    expect((await ask()).status).toBe(201);
+  });
+});

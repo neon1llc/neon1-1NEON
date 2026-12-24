@@ -18,9 +18,10 @@ export { INACTIVE_DAYS, INACTIVE_NOTICE_DAYS, SUSPEND_DEFAULT, suspendText };
 
 
 
-/** The suspension in force for this person here, the organization's first; undefined when free to act.
- * A free account's older `prospect.suspendedAt` reads as super's own suspension */
+/** The suspension in force for this person here: their own for abuse, the strictest, then the organization's, then
+ * their own for anything else; undefined when free to act. A free account's older `prospect.suspendedAt` reads as super's own suspension */
 export function suspensionOf(t: Pick<Tenant, "suspended" | "prospect"> | undefined, m?: Pick<Member, "suspended">): (Suspension & { scope: "org" | "account" }) | undefined {
+  if (m?.suspended?.why === "abuse") return { ...m.suspended, scope: "account" };
   if (t?.suspended) return { ...t.suspended, scope: "org" };
   if (t?.prospect?.suspendedAt) return { at: t.prospect.suspendedAt, why: "super", scope: "org" };
   if (m?.suspended) return { ...m.suspended, scope: "account" };

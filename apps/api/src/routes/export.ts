@@ -4,7 +4,7 @@
 // Read only, admins only.
 
 
-import { chatVisibleTo, neon1Only, noticeSummary } from "@1neon/domain";
+import { chatVisibleTo, neon1Only, noticeSummary, saidOnDraft } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -43,11 +43,11 @@ export function exportRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const { user, actor: { operator } } = who(c);
     const all = [...(await repo.listProjects(t.id)), ...(await repo.listTrashedProjects(t.id))];
-    // Comments on an invoice draft stay with neon1, like the draft itself
+    // Comments made on an invoice while it was a draft stay with neon1, like the draft itself
     const onProject = async (pid: string) => {
       const [list, items] = await Promise.all([repo.listProjectComments(t.id, pid), operator ? [] : repo.listItems(t.id, pid)]);
-      const hidden = new Set(items.filter((i) => i.kind === "invoice" && i.status === "draft").map((i) => i.id));
-      return list.filter((x) => !hidden.has(x.itemId));
+      const on = new Map(items.map((i) => [i.id, i]));
+      return list.filter((x) => !saidOnDraft(on.get(x.itemId), x.at));
     };
     const [comments, audit, access, chat] = await Promise.all([
       Promise.all(all.map((p) => onProject(p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),

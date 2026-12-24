@@ -13,7 +13,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
 import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
-import type { WriteOp } from "../store/types.ts";
+import { ConflictError, type WriteOp } from "../store/types.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
 
 
@@ -22,6 +22,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Recommission requests live under one key, so super's list is one read
 const REQ_PK = "RECOMMISSION";
 const Note = AccessInput;
+// The mark of one open request, for the organization or one account in it
+const askedKey = (tid: string, uid: string | undefined) => ({ PK: `T#${tid}`, SK: `RECOMMISSION#${uid ?? "org"}` });
 
 
 /** When anyone but super last opened the portal in this organization (Member.lastSeenAt, kept by GET /me),
@@ -114,17 +116,26 @@ export function suspensionRoutes(app: App, k: Kit) {
     return next;
   }
 
-  /** Close the open requests this lift answers */
-  async function closeRequests(tid: string, scope: "org" | "account", uid: string | undefined, state: "done" | "dismissed", at: string): Promise<WriteOp[]> {
-    const open = (await repo.table.query(REQ_PK, `${tid}#`)).map((r) => Recommission.parse(r)).filter((r) => r.state === "open" && (scope === "org" || r.userId === uid));
-    return open.map((r) => ({ put: { PK: REQ_PK, SK: `${tid}#${r.id}`, ...r, state, closedAt: at }, guard: { always: true } }));
+  /** Close the open requests this lift answers. Lifting the organization leaves its people's own suspensions, so their requests stay open */
+  async function closeRequests(tid: string, scope: "org" | "account", uid: string | undefined, at: string): Promise<WriteOp[]> {
+    const open = (await repo.table.query(REQ_PK, `${tid}#`)).map((r) => Recommission.parse(r)).filter((r) => r.state === "open" && r.scope === scope && r.userId === uid);
+    return open.flatMap((r) => closeOps(r, "done", at));
   }
+
+  /** One request answered: closed, and free to be asked again */
+  const closeOps = (r: Recommission, state: "done" | "dismissed", at: string): WriteOp[] => [
+    { put: { PK: REQ_PK, SK: `${r.tenantId}#${r.id}`, ...r, state, closedAt: at }, guard: { always: true } },
+    { delete: askedKey(r.tenantId, r.userId) },
+  ];
+
+  /** The note and end date a suspension came with; a request with no body has neither, and a bad one is refused */
+  const noteOf = async (c: Context<Env>): Promise<z.infer<typeof Note>> => ((await c.req.text()).trim() ? body(c, Note) : {});
 
   // Suspend an organization: everyone but super reads only. The note, if any, is the banner's words
   app.post("/orgs/:tid/suspend", async (c) => {
     const t = await org(c);
     if (suspensionOf(t)) fail(409, "already", `${t.name} is already suspended.`);
-    const { note, until } = await body(c, Note).catch(() => ({ note: undefined, until: undefined }));
+    const { note, until } = await noteOf(c);
     const at = now();
     if (until && until <= at) fail(400, "until", "Pick a date in the future.");
     const next = suspendOrg(t, { at, why: "super", by: who(c).user.id, ...(note ? { note } : {}), ...(until ? { until } : {}) }, who(c).user.id, at);
@@ -139,7 +150,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     if (!suspensionOf(t)) fail(409, "not_suspended", `${t.name} isn't suspended.`);
     const at = now();
     const next = suspendOrg(t, undefined, who(c).user.id, at);
-    return c.json(await save(c, t, next, "access.recommissioned", `${t.name} was recommissioned`, [freshClock(t.id, at), ...(await closeRequests(t.id, "org", undefined, "done", at))]));
+    return c.json(await save(c, t, next, "access.recommissioned", `${t.name} was recommissioned`, [freshClock(t.id, at), ...(await closeRequests(t.id, "org", undefined, at))]));
   });
 
   // Downgrade a client to a potential: free-account limits, listed as Free in Clients, its client ID kept for a
@@ -168,7 +179,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     if (!m || m.status === "deactivated") fail(404, "not_found", "That person isn't in this organization.");
     if (k.cfg.operatorEmails.includes(m.email.toLowerCase())) fail(409, "super", "super can't be suspended.");
     if (m.suspended) fail(409, "already", `${m.name || m.email} is already suspended.`);
-    const { note, until } = await body(c, Note).catch(() => ({ note: undefined, until: undefined }));
+    const { note, until } = await noteOf(c);
     if (until && until <= now()) fail(400, "until", "Pick a date in the future.");
     const s: Suspension = { at: now(), why: "super", by: who(c).user.id, ...(note ? { note } : {}), ...(until ? { until } : {}) };
     await suspendAccount(k, t.id, m.userId, s, who(c).user.id, `${m.name || m.email} was suspended`);
@@ -183,7 +194,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     const at = now();
     const next: Member = { ...m, suspended: undefined, version: m.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     // A recommissioned account starts clean: its abuse count goes too
-    await repo.table.write([repo.memberOp(next, { version: m.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action: "account.recommissioned", target: m.userId, summary: `${m.name || m.email} was recommissioned` }), { delete: { PK: "COUNTER", SK: `ABUSE#${t.id}#${m.userId}` } }, ...(await closeRequests(t.id, "account", m.userId, "done", at))]);
+    await repo.table.write([repo.memberOp(next, { version: m.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action: "account.recommissioned", target: m.userId, summary: `${m.name || m.email} was recommissioned` }), { delete: { PK: "COUNTER", SK: `ABUSE#${t.id}#${m.userId}` } }, ...(await closeRequests(t.id, "account", m.userId, at))]);
     return c.json({ ok: true });
   });
 
@@ -203,7 +214,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     const row = await repo.table.get(REQ_PK, `${c.req.param("tid")}#${c.req.param("rid")}`);
     if (!row) fail(404, "not_found", "That request doesn't exist.");
     const r = Recommission.parse(row);
-    await repo.table.write([{ put: { PK: REQ_PK, SK: `${r.tenantId}#${r.id}`, ...r, state: "dismissed", closedAt: now() }, guard: { always: true } }]);
+    await repo.table.write(closeOps(r, "dismissed", now()));
     return c.json({ ok: true });
   });
 
@@ -227,11 +238,15 @@ export function suspensionRoutes(app: App, k: Kit) {
     const uid = ask.scope === "account" ? ask.userId ?? user.id : undefined;
     const target = uid ? await repo.getMember(t.id, uid) : undefined;
     if (!canAskRecommission(asker, { scope: ask.scope, userId: uid }, t, target)) fail(403, "forbidden", ask.scope === "org" ? "An admin can ask for the organization once it's suspended." : "You can ask for your own account; an admin can also ask for a colleague's.");
+    // Read before the open requests, so of two asks at once only one can be first
+    const mark = askedKey(t.id, uid);
+    const left = await repo.table.get(mark.PK, mark.SK);
     const open = (await repo.table.query(REQ_PK, `${t.id}#`)).map((r) => Recommission.parse(r)).filter((r) => r.state === "open");
-    if (open.some((r) => r.scope === ask.scope && r.userId === uid)) fail(409, "already_asked", "That's already been asked for. You'll hear back by email.");
+    const already = () => fail(409, "already_asked", "That's already been asked for. You'll hear back by email.");
+    if (open.some((r) => r.scope === ask.scope && r.userId === uid)) already();
     const r: Recommission = { id: newId("rc"), tenantId: t.id, orgName: t.name, scope: ask.scope, ...(uid ? { userId: uid, userName: target!.name || target!.email } : {}), by: user.id, byName: user.name || user.email, reason: ask.reason, at: now(), state: "open" };
     const what = ask.scope === "org" ? t.name : uid === user.id ? "their account" : `${r.userName}'s account`;
-    await repo.table.write([{ put: { PK: REQ_PK, SK: `${t.id}#${r.id}`, ...r }, guard: { create: true } }, repo.auditOp({ tenantId: t.id, actorId: user.id, action: "recommission.requested", target: uid ?? t.id, summary: `${r.byName} asked to recommission ${what}: ${ask.reason.slice(0, 200)}` })]);
+    await repo.table.write([{ put: { ...mark, id: r.id, version: Number(left?.version ?? 0) + 1 }, guard: left ? { version: Number(left.version) } : { create: true } }, { put: { PK: REQ_PK, SK: `${t.id}#${r.id}`, ...r }, guard: { create: true } }, repo.auditOp({ tenantId: t.id, actorId: user.id, action: "recommission.requested", target: uid ?? t.id, summary: `${r.byName} asked to recommission ${what}: ${ask.reason.slice(0, 200)}` })]).catch((e) => { if (e instanceof ConflictError) already(); throw e; });
     // super hears at once, with the reason, the way assessment and call requests arrive; a failed email
     // leaves the request in Clients all the same
     const mail = factMail({
