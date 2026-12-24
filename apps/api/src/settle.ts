@@ -189,8 +189,10 @@ async function byHand(k: K, e: PaymentEvent, invoice: Item) {
   const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe && (named(i) || (since !== undefined && i.createdAt >= since)));
   if (!hand.length) return undefined;
   if (hand.filter(named).reduce((sum, i) => sum + Number(i.fields.amountCents), 0) === amount) return "same" as const;
-  // A card hold is taken by 1NEON itself, days after it was made, so an equal amount since says nothing
-  return invoice.status !== "issued" || (e.intent?.metadata.hold !== "1" && hand.some((i) => i.fields.amountCents === amount)) ? "maybe" as const : "beside" as const;
+  if (invoice.status !== "issued") return "maybe" as const;
+  // A card hold is taken by 1NEON itself, days after it was made, so on an open invoice only Stripe's number says something
+  if (e.intent?.metadata.hold === "1") return hand.some(named) ? "beside" as const : undefined;
+  return hand.some((i) => i.fields.amountCents === amount) ? "maybe" as const : "beside" as const;
 }
 
 /** Whether settle() leaves this one out, which is logged. The list check tells neon1 about a "maybe" */

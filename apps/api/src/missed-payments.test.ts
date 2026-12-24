@@ -193,6 +193,17 @@ describe("a payment whose notice never came", () => {
     expect(told[0]!.text).toContain("$2,250");
   });
 
+  it("is added from a saved card or a hold beside a payment by hand, and neon1 is told once, and not of a hold 1NEON took itself", async () => {
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 50_000, method: "check", ref: "Check 12", receivedAt: "2026-12-01" })).status).toBe(201);
+    const told = () => mailer.sent.filter((m) => /may be recorded twice/.test(m.subject)).length;
+    const taken = (id: string, hold?: string) => settle(k(), readEvent(JSON.stringify({ id: "e", type: "payment_intent.succeeded", data: { object: { object: "payment_intent", id, created: Math.floor(t0 / 1000) - 86_400, status: "succeeded", amount: 60_000, payment_method_types: ["card"], metadata: { autopay: "1", ...(hold ? { hold } : {}), tenantId: s.acme.id, projectId: inv.projectId, invoiceId: inv.id } } } })));
+    await taken("pi_5", "1");
+    expect([(await paid()).length, told()]).toEqual([2, 0]);
+    // Two notices of it at the same moment
+    await Promise.all([taken("pi_4"), taken("pi_4")]);
+    expect([(await paid()).length, told()]).toEqual([3, 1]);
+  });
+
   it("isn't recorded once refunded, or when a refusal comes after the invoice was paid", async () => {
     await pays();
     payments.heard = [{ ...payments.heard[0]!, refunded: true }];
