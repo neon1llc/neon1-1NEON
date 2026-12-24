@@ -24,6 +24,8 @@ export interface CheckoutRequest {
   cancelUrl: string;
   // Read back by the webhook to find the invoice; Stripe returns it unchanged
   metadata: { tenantId: string; projectId: string; invoiceId: string };
+  // The invoice's version: once it changes, a page made for it before isn't handed out again (it can have been closed)
+  version?: number;
 }
 
 /** What the page that saves a card or bank account is opened with */
@@ -254,11 +256,11 @@ export class StripePayments implements Payments {
       f.set(`metadata[${k}]`, v);
       f.set(`payment_intent_data[metadata][${k}]`, v);
     }
-    // One session per invoice, amount and request: a double click reuses the first session, and a changed request gets its own key
+    // One session per invoice as it stands, amount and request: a double click reuses the first session, and a changed request gets its own key
     const fingerprint = fnv1a(f.toString());
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
-      headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}` },
+      headers: { authorization: `Bearer ${this.secretKey}`, "stripe-version": STRIPE_VERSION, "content-type": "application/x-www-form-urlencoded", "idempotency-key": `${r.metadata.invoiceId}-${r.version ?? 0}-${r.amountCents}-${fingerprint}-${new Date().toISOString().slice(0, 13)}` },
       body: f,
     });
     const j = (await res.json()) as { id?: string; url?: string; error?: { message?: string } };

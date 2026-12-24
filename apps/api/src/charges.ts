@@ -246,11 +246,16 @@ async function findLost(k: K, invoice: Item) {
 
 /**
  * Before a person pays an invoice another way, records a payment, or voids it: not while it's being charged, and not
- * past a charge that went through (or is on its way) without its answer. Stripe out of reach doesn't hold anyone up
+ * past a charge that went through (or is on its way) without its answer. Stripe out of reach doesn't hold up neon1's own
+ * records, but a payment at Stripe waits (`paying`), since it could be the second
  */
-export async function nothingLost(k: K, invoice: Item, today: string) {
+export async function nothingLost(k: K, invoice: Item, today: string, paying = false) {
   notWhileCharging(invoice);
-  const was = await findLost(k, invoice).catch((e) => { console.error(JSON.stringify({ level: "error", message: "autopay lookup failed to run", invoice: invoice.id, error: String(e).slice(0, 200) })); return undefined; });
+  const was = await findLost(k, invoice).catch((e) => {
+    console.error(JSON.stringify({ level: "error", message: "autopay lookup failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
+    if (paying) fail(503, "stripe_unreachable", "Stripe can't be reached to check an earlier charge for this invoice, so it can't be paid yet. Try again in a few minutes.");
+    return undefined;
+  });
   if (!was) return;
   await recordCharge(k, invoice.tenantId, invoice.projectId, invoice.id, was, today);
   fail(409, "charge_found", `The charge of ${money(was.amountCents)} to ${InvoiceFields.parse(invoice.fields).autopay!.method} ${was.status === "failed" ? "didn't go through" : was.status === "processing" ? "is on its way" : "went through"} after all. Check what is left on the invoice, then choose again.`);

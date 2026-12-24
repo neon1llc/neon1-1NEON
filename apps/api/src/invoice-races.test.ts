@@ -450,6 +450,16 @@ describe("while a saved card is being charged", () => {
     }
   });
 
+  it("holds a new Stripe page, but not neon1's own records, while Stripe can't say what became of a charge", async () => {
+    payments.charge = async () => { throw new Error("no answer"); };
+    payments.lookup = async () => { throw new Error("unreachable"); };
+    expect(await charge()).toBe("error");
+    await earlier();
+    expect(await call(s.raj.email, "POST", `${path}/invoices/${inv.id}/pay`, {})).toMatchObject({ status: 503, json: { error: "stripe_unreachable" } });
+    expect(payments.sessions).toHaveLength(0);
+    expect((await check(225_000)).status).toBe(201);
+  });
+
   it("finds a hold's capture whose answer was lost, for what it took", async () => {
     const it0 = await now();
     await repo.table.write([repo.itemOp({ ...it0, fields: { ...it0.fields, hold: { intent: "pi_hold", amountCents: 300_000, method: "Visa •••• 4242", pm: "pm_x", at: new Date().toISOString(), until: "2026-12-05", status: "held" } }, version: it0.version + 1 }, { version: it0.version })]);

@@ -69,6 +69,14 @@ describe("a charge whose answer was lost", () => {
 describe("payment pages for an invoice", () => {
   const pay = new StripePayments("sk_test_x", "whsec_test");
 
+  it("are shared by a double click, and made anew once the invoice changed", async () => {
+    const keys: string[] = [];
+    vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => { keys.push((init.headers as Record<string, string>)["idempotency-key"]!); return new Response(JSON.stringify({ id: "cs_1", url: "https://x" })); });
+    for (const version of [2, 2, 3]) await pay.checkout({ ...REQ, version });
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
   it("are read a page of a hundred at a time, and closed only while open", async () => {
     const asked: string[] = [];
     vi.stubGlobal("fetch", async (u: string) => {

@@ -523,8 +523,9 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
 
   const act = async (url: string, body: unknown, done: string) => {
     try {
-      await api(url, { method: "POST", body });
-      toast(done);
+      const r = await api<{ result?: string }>(url, { method: "POST", body });
+      // A charge that found nothing to take: the client just paid, or what's left is disputed or on its way
+      toast(r?.result === "waiting" ? "Not charged: a payment is on its way, or what's left is in dispute." : r?.result === "error" ? "Stripe didn't answer. 1NEON checks and tries again within working hours." : done);
     } catch (e) {
       toast(problem(e));
     }

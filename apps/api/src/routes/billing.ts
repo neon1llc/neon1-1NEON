@@ -344,7 +344,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const it = await invoiceOf(c, p);
     if (!k.d.payments) fail(503, "payments_off", "Online payment isn't set up yet. Pay by check, Zelle, or bank transfer, as the invoice says.");
     if (it.status !== "issued" || it.fields.type === "credit") fail(409, "not_open", "This invoice isn't open for payment.");
-    await nothingLost(k, it, todayIn(c.get("tenant").timeZone, nowFor(c)));
+    await nothingLost(k, it, todayIn(c.get("tenant").timeZone, nowFor(c)), true);
     const all = await repo.listItems(p.tenantId, p.id);
     if (balanceOf(it, all) <= 0) fail(409, "not_open", "Nothing is owed on this invoice.");
     // A bank transfer already started covers it: paying again would take the money twice
@@ -358,7 +358,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const s = await k.d.payments.checkout({
       amountCents: due, invoiceNumber: f.number!, description: `${t.name}, ${p.key} ${p.name}`, email: who(c).user.email,
       successUrl: `${back}?paid=${it.id}`, cancelUrl: `${back}?invoice=${it.id}`,
-      metadata: { tenantId: p.tenantId, projectId: p.id, invoiceId: it.id },
+      metadata: { tenantId: p.tenantId, projectId: p.id, invoiceId: it.id }, version: it.version,
     });
     // The saved method's charge, or another payment, can have come while the page was being made: then it's closed unseen
     const by = await repo.getItem(p.tenantId, p.id, it.id);
