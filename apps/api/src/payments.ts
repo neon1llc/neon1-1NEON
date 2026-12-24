@@ -86,6 +86,8 @@ export interface ChargeResult {
 export interface PaymentEvent {
   id: string;
   type: string;
+  // When the page or charge was made (in Stripe's seconds)
+  created?: number;
   // The day it was paid, when that is known and not today
   on?: string;
   // `method` is set when the session offered one way to pay; `methods` lists every way it offered
@@ -172,6 +174,7 @@ export function readEvent(body: string): PaymentEvent {
   return {
     id: e.id,
     type: e.type,
+    created: typeof o?.created === "number" ? o.created : undefined,
     intent: o?.object === "payment_intent" ? {
       id: String(o.id), status: String(o.status ?? ""),
       // A capture can take less than was held: what arrived counts, not what was asked

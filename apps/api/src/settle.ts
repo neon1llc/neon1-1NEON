@@ -23,7 +23,8 @@ const METHOD: Record<string, PaymentFields["method"]> = { us_bank_account: "ach"
 /**
  * Record what Stripe says about a Checkout session, once, however many times it sends the event.
  * A card is paid at once. A bank (ACH) transfer is recorded as started when the client finishes
- * Stripe's page, then marked received when the bank clears it days later, or failed if it refuses
+ * Stripe's page, then marked received when the bank clears it days later, or failed if it refuses.
+ * One that neon1 recorded by hand, or may have, isn't added: the list check below tells neon1 when it's in doubt
  */
 export async function settle(k: K, e: PaymentEvent) {
   const { repo } = k;
@@ -31,7 +32,7 @@ export async function settle(k: K, e: PaymentEvent) {
   const pi = e.intent;
   if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
     const status = e.type === "payment_intent.succeeded" ? "succeeded" : e.type === "payment_intent.processing" ? "processing" : e.type === "payment_intent.payment_failed" ? "failed" : undefined;
-    if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, e.on ?? now().slice(0, 10));
+    if (status) await recordCharge(k, pi.metadata.tenantId, pi.metadata.projectId, pi.metadata.invoiceId, { intent: pi.id, status, amountCents: pi.amount, kind: pi.kind, code: pi.code, hold: pi.metadata.hold === "1" }, e.on ?? now().slice(0, 10), (invoice) => leftToHand(k, e, invoice));
     return;
   }
   // A card or bank account saved: on Checkout's return, or later once a bank account is verified
@@ -68,6 +69,7 @@ export async function settle(k: K, e: PaymentEvent) {
     const status = done ? "done" : e.type === "checkout.session.async_payment_failed" ? "failed" : e.type === "checkout.session.completed" && s.paymentStatus === "unpaid" ? "pending" : undefined;
     // Only a transfer still on its way moves on; a received or failed payment is a record and stays
     if (!status || (had && (had.status !== "pending" || status === "pending"))) return;
+    if (!had && status !== "failed" && (await leftToHand(k, e, invoice))) return;
     const today = e.on ?? now().slice(0, 10);
     // Checkout offers bank and card together, so the session doesn't say which was used. A bank
     // transfer never completes at once, so one paid on the spot was a card; one that waits is the bank
@@ -165,12 +167,25 @@ function stateOf(e: PaymentEvent): "paid" | "refused" | "on its way" {
   return e.session?.paymentStatus === "unpaid" ? "on its way" : "paid";
 }
 
-/** Whether neon1 recorded this payment by hand while its notice was missing: surely, when the reference is Stripe's number, or perhaps */
-async function byHand(k: K, e: HeardPayment, invoice: Item) {
-  const since = new Date(e.created * 1000).toISOString();
-  const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe && i.createdAt >= since);
+/**
+ * Whether neon1 recorded this payment by hand while its notice was missing: surely, when the reference is Stripe's
+ * number, or perhaps, when one was recorded after this one's page or charge was made. A card hold is taken by 1NEON
+ * itself, days after it was made, so only Stripe's number counts
+ */
+async function byHand(k: K, e: PaymentEvent, invoice: Item) {
+  const hand = (await k.repo.listItems(invoice.tenantId, invoice.projectId)).filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && !i.fields.stripe);
   const names = [e.session?.id, e.session?.paymentIntent, e.intent?.id].filter((x): x is string => Boolean(x));
-  return hand.some((i) => names.some((n) => String(i.fields.ref ?? "").includes(n))) ? "same" as const : hand.length ? "maybe" as const : undefined;
+  if (hand.some((i) => names.some((n) => String(i.fields.ref ?? "").includes(n)))) return "same" as const;
+  if (e.created === undefined || e.intent?.metadata.hold === "1") return undefined;
+  const since = new Date(e.created * 1000).toISOString();
+  return hand.some((i) => i.createdAt >= since) ? "maybe" as const : undefined;
+}
+
+/** byHand, for settle(): what it leaves out is logged */
+async function leftToHand(k: K, e: PaymentEvent, invoice: Item) {
+  const hand = await byHand(k, e, invoice);
+  if (hand) console.log(JSON.stringify({ level: "warn", message: "payment not added: recorded by hand", sure: hand === "same", tenant: invoice.tenantId, invoice: invoice.id, payment: e.session?.id ?? e.intent?.id }));
+  return Boolean(hand);
 }
 
 
@@ -226,7 +241,7 @@ async function notRecorded(k: K, x: { t: Tenant; p: Project; invoice: Item; id: 
 /** The alert that Stripe's list of payments can't be read, so a missed notice would go unseen */
 async function unreadable(k: K): Promise<Alert> {
   const { cfg } = k;
-  const said = "1NEON hasn't been able to read its payments from Stripe for over an hour. Payments still arrive through Stripe's notices, but a missed one wouldn't be found.";
+  const said = "1NEON hasn't been able to read its payments from Stripe for over an hour. Payments still arrive through Stripe's notices, but one that was missed, or left out because it may be recorded by hand already, wouldn't be found.";
   const url = "https://status.stripe.com";
   const mail = factMail({
     kicker: "payment", title: "Stripe's payments can't be read", preheader: said, intro: [said, "Check Stripe's status, then that 1NEON's key may read Checkout Sessions, PaymentIntents, and Charges."],
