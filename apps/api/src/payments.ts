@@ -95,11 +95,14 @@ export interface PaymentEvent {
 }
 
 /** The payment provider */
+/** A payment page opened for an invoice, and when (in Stripe's seconds) */
+export interface PaymentPage { id: string; status: "open" | "complete"; created: number }
+
 export interface Payments {
   // Open a hosted payment page; the browser goes to `url`
   checkout(r: CheckoutRequest): Promise<{ id: string; url: string }>;
   // The payment pages opened for an invoice in the last day (a page lives that long): open to pay, or used
-  pages(invoiceId: string): Promise<{ id: string; status: "open" | "complete" }[]>;
+  pages(invoiceId: string): Promise<PaymentPage[]>;
   // Close an open payment page, so it can't be paid; false when it was paid on first
   closePage(id: string): Promise<boolean>;
   // Open a hosted page that saves a card or bank account for later; makes the customer when there's none yet
@@ -353,11 +356,11 @@ export class StripePayments implements Payments {
   }
 
   async pages(invoiceId: string) {
-    type Session = { id: string; status: string; metadata?: Record<string, string> };
-    const since = Math.floor(Date.now() / 1000) - 25 * 3600, found: { id: string; status: "open" | "complete" }[] = [];
+    type Session = { id: string; status: string; created: number; metadata?: Record<string, string> };
+    const since = Math.floor(Date.now() / 1000) - 25 * 3600, found: PaymentPage[] = [];
     for (let after = ""; ;) {
       const r = await this.api<{ data: Session[]; has_more?: boolean }>("GET", `checkout/sessions?limit=100&created[gte]=${since}${after && `&starting_after=${after}`}`);
-      for (const x of r.data) if (x.metadata?.invoiceId === invoiceId && (x.status === "open" || x.status === "complete")) found.push({ id: x.id, status: x.status });
+      for (const x of r.data) if (x.metadata?.invoiceId === invoiceId && (x.status === "open" || x.status === "complete")) found.push({ id: x.id, status: x.status, created: x.created });
       if (!r.has_more || !r.data.length) return found;
       after = r.data.at(-1)!.id;
     }
@@ -518,7 +521,7 @@ export class MemoryPayments implements Payments {
   closed = new Set<string>();
 
   async pages(invoiceId: string) {
-    return this.sessions.filter((x) => x.metadata.invoiceId === invoiceId && !this.closed.has(x.id)).map((x) => ({ id: x.id, status: this.used.has(x.id) ? "complete" as const : "open" as const }));
+    return this.sessions.filter((x) => x.metadata.invoiceId === invoiceId && !this.closed.has(x.id)).map((x) => ({ id: x.id, status: this.used.has(x.id) ? "complete" as const : "open" as const, created: this.sessions.indexOf(x) }));
   }
 
   async closePage(id: string) {
@@ -548,10 +551,13 @@ export class MemoryPayments implements Payments {
  */
 export class DemoPayments implements Payments {
   private n = 0;
+  // The payment pages opened since the demo loaded, by invoice
+  private opened: (PaymentPage & { invoiceId: string })[] = [];
 
   async checkout(r: CheckoutRequest) {
     // Unique across reloads, since the demo's data outlives the page
     const id = `cs_demo_${Date.now().toString(36)}${++this.n}`;
+    this.opened.push({ id, invoiceId: r.metadata.invoiceId, status: "open", created: this.n });
     return { id, url: `demo:checkout?${new URLSearchParams({ session: id, amount: String(r.amountCents), invoice: r.invoiceNumber, ...r.metadata })}` };
   }
 
@@ -570,10 +576,13 @@ export class DemoPayments implements Payments {
     return { intent: `pi_demo_${Date.now().toString(36)}${++this.n}`, status: r.kind === "ach" ? "processing" : r.hold ? "held" : "succeeded" };
   }
 
-  // The demo's payment page is a dialog, gone with the page it's on
-  async pages() { return []; }
+  // One paid on is known by the payment it recorded
+  async pages(invoiceId: string) { return this.opened.filter((x) => x.invoiceId === invoiceId).map(({ id, status, created }) => ({ id, status, created })); }
 
-  async closePage() { return true; }
+  async closePage(id: string) {
+    this.opened = this.opened.filter((x) => x.id !== id);
+    return true;
+  }
 
   // The demo always answers, so nothing is ever lost
   async lookup() { return undefined; }
