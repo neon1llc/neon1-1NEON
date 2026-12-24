@@ -1595,7 +1595,7 @@ body:has(.shell.example) { scroll-behavior: smooth; }
    A document page prints its sheet; any other page prints what it shows in main. Never hide everything and show one thing: that blanked
    every page but the proposal. The one @page rule is built where a document is drawn (lib/pagerule.ts) */
 /* Paper is light whatever theme is chosen: a dark pair sets a dark color scheme on the root, which printed the margins black */
-@media print { html:root:root:root { color-scheme: only light; } }
+@media print { html { color-scheme: only light !important; } }
 @media print {
   .invoice-comments { display: none; }
   html, body { background: #fff; color: #000; }
@@ -2793,6 +2793,8 @@ img.ProseMirror-separator { display: inline !important; border: none !important;
 .n1chat-tab { min-width: 24px; }
 /* A tab's tag sits close to its own name, so three tabs fit beside the window's buttons */
 .n1chat .n1chat-tab { flex: none; gap: 0; }
+.n1chat .n1chat-tablist { gap: var(--sp-3); }
+@media (pointer: coarse) { .n1chat .n1chat-tablist { gap: var(--sp-2); } }
 .neon-path li { min-width: 0; display: grid; }
 .neon-path a { --np-bg: var(--panel); position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: var(--sp-3); min-height: calc(var(--sp-7) + var(--sp-4)); padding: var(--sp-3) var(--sp-4) var(--sp-4) var(--sp-5);
   border: 1px solid var(--line-strong); background: var(--np-bg); color: var(--text); text-decoration: none; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease); }
