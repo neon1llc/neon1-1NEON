@@ -58,6 +58,8 @@
 - At Controls 50 the phone tab bar keeps a 44px touch target on each tab.
 - Neo's launcher no longer shows bottom left while the portal loads and then jumps to the right: it waits, then fades in on its side. A first-load check films the opening seconds of two screens (nothing saved, and two saved sizes) in CI.
 
+- Chat stays with its organization, private messages stay private, and unsent text, choices and reasons are kept when a send or save fails.
+- A second press never sends a second charge, signature or revision; date, money and number fields keep what you type; saves never write over someone else’s newer change.
 ### Added
 - **Billing details** in Settings, for an organization's admins: a PO number shown on new invoices, an accounts-payable address that also gets issued and voided invoices, and a tax ID that only admins and neon1 see.
 - **Download everything** includes the organization's chat with neon1 (`chat.csv`). Private messages between someone else and neon1 stay out, and the README says so.
