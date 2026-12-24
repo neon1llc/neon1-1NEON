@@ -6,7 +6,7 @@
 import type { TrinReply } from "@1neon/domain";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router";
-import { api, HttpError } from "../lib/api.ts";
+import { api, HttpError, Unconfirmed } from "../lib/api.ts";
 import { problem, useProjects } from "../lib/hooks.ts";
 import { Reply } from "./Reply.tsx";
 import { AiNote } from "./AiNote.tsx";
@@ -16,6 +16,8 @@ import { creditRefusal, noteCost } from "../lib/aicredit.ts";
 // Questions that show what Trin is for; the summary is offered only with a project in view
 const STARTERS = ["What's stuck right now?", "What should we do next?", "What did we decide?"];
 const IN_VIEW = "Summarize this project";
+// Asking is safe to repeat, unlike other writes whose response is lost
+const LOST = "The answer didn't arrive. Ask again; you won't be charged twice.";
 
 // One line in the Trin conversation
 interface Line {
@@ -66,7 +68,7 @@ export function TrinChat({ org, close }: { org: { id: string; slug: string; name
       // Already answered and charged, too long ago or too often to be sent again: the next try is a new question
       if (e instanceof HttpError && e.body.error === "trin_spent") pending.current = undefined;
       setText((t) => t || q);
-      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
+      setLines((all) => [...all, { id: ++ids.current, who: "bot", text: e instanceof Unconfirmed ? LOST : problem(e), topUp: creditRefusal(e)?.topUpUrl }]);
     } finally {
       asking.current = false;
       setBusy(false);

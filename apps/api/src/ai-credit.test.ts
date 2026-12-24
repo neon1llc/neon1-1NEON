@@ -109,12 +109,46 @@ describe("A question sent twice", () => {
     try { expect(await send()).toMatchObject({ status: 409, json: { error: "trin_spent" } }); } finally { vi.useRealTimers(); }
   });
 
-  it("counts toward the day, and can be sent again when the second answer fails", async () => {
+  it("is answered again after the day's last question", async () => {
+    const day = new Date().toISOString().slice(0, 10);
+    await table.increment("COUNTER", `TRIN#${await accountOf(TOMAS)}#${day}`, 39);
+    expect((await send()).status).toBe(200);
+    expect((await send()).status).toBe(200);
+    expect(await send({ ...ask, requestId: "0c1f6c3e-2a57-4a7e-9d0a-1f6f2c9d8e22" })).toMatchObject({ status: 429, json: { error: "trin_daily" } });
+  });
+
+  it("isn't used up by tries that were refused", async () => {
+    await send();
+    const finish: (() => void)[] = [];
+    let running!: () => void;
+    const both = new Promise<void>((done) => { running = done; });
+    wait = () => new Promise<void>((done, lost) => { finish.push(() => lost(new Error("bedrock down"))); if (finish.length === 2) running(); });
+    const tries = [send(), send()];
+    await both;
+    expect([(await send()).status, (await send()).status]).toEqual([409, 409]);
+    finish.forEach((f) => f());
+    expect((await Promise.all(tries)).map((r) => r.status)).toEqual([503, 503]);
+    wait = undefined;
+    expect((await send()).status).toBe(200);
+  });
+
+  it("still arrives when the balance can't be read", async () => {
+    await send();
+    const balance = ledger.balance.bind(ledger);
+    // The reservation reads it first; the read after the answer is the one that fails
+    let reads = 0;
+    ledger.balance = async (sub) => { if (++reads > 1) throw new Error("throttled"); return balance(sub); };
+    const again = await send();
+    expect(again.status).toBe(200);
+    expect(again.json.cost).toBeUndefined();
+  });
+
+  it("counts once toward the day, and can be sent again when the second answer fails", async () => {
     await send();
     for (let n = 0; n < 3; n++) { failNext = true; expect((await send()).status).toBe(503); }
     expect((await send()).status).toBe(200);
     const day = new Date().toISOString().slice(0, 10);
-    expect((await table.get("COUNTER", `TRIN#${await accountOf(TOMAS)}#${day}`))!.n).toBe(2);
+    expect((await table.get("COUNTER", `TRIN#${await accountOf(TOMAS)}#${day}`))!.n).toBe(1);
   });
 
   it("is still being answered while the first is running, and isn't answered free", async () => {

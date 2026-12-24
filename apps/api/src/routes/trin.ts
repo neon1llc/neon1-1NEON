@@ -30,7 +30,8 @@ const ANSWER_TOKENS = 700;
 
 
 // An answer lost on the way back is worked out again rather than kept, so its text is never stored. The question that was
-// charged is answered again at no cost, this many times and for this long after the charge
+// charged is answered again at no cost, this many times and for this long after the charge, and isn't counted toward the
+// day again
 const AGAIN_TIMES = 2;
 const AGAIN_MS = 10 * 60 * 1000;
 
@@ -81,18 +82,22 @@ export function trinRoutes(app: App, k: Kit) {
       if (r.ok) held = r.reservationId;
       else {
         // The ledger refuses a question it already holds or has charged; its own entries say which, and hold no text
-        const charges = r.reason === "duplicate" && ask.requestId ? (await ai.ledger.history(accountOf(c))).filter((e) => e.kind === "usage" && e.ref?.gen === `${ask.requestId}~${accountOf(c)}`) : [];
+        const charges = r.reason === "duplicate" && ask.requestId ? (await ai.ledger.history(accountOf(c))).filter((e) => e.kind === "usage" && e.ref?.feature === "trin" && e.ref.gen === `${ask.requestId}~${accountOf(c)}`) : [];
         if (!charges.length) refuse(r, "trin");
         const at = Math.max(...charges.map((e) => Date.parse(e.at)));
         const count = `TRINAGAIN#${accountOf(c)}#${ask.requestId}`;
-        if (Date.now() - at > AGAIN_MS || (await repo.table.increment("COUNTER", count, 1, Math.floor((at + AGAIN_MS) / 1000) + 60)) > AGAIN_TIMES) {
-          fail(409, "trin_spent", "That question was already answered. Ask it again for a new answer.");
+        const spent = () => fail(409, "trin_spent", "That question was already answered. Asking it again is charged as a new one.");
+        if (Date.now() - at > AGAIN_MS) spent();
+        if ((await repo.table.increment("COUNTER", count, 1, Math.floor((at + AGAIN_MS) / 1000) + 60)) > AGAIN_TIMES) {
+          // Refused, so it isn't one of the tries
+          await repo.table.increment("COUNTER", count, -1).catch(() => undefined);
+          spent();
         }
         paid = { micro: -charges.reduce((n, e) => n + e.micro, 0), count };
       }
     }
     const mine = `TRIN#${user.id}#${day}`;
-    if ((await repo.table.increment("COUNTER", mine, 1, Math.floor(Date.now() / 1000) + 3 * 86_400)) > DAILY_PER_PERSON) {
+    if (!paid && (await repo.table.increment("COUNTER", mine, 1, Math.floor(Date.now() / 1000) + 3 * 86_400)) > DAILY_PER_PERSON) {
       if (ai && held) await ai.ledger.release({ reservationId: held }).catch(() => undefined);
       fail(429, "trin_daily", "That's a lot of questions for one day. Neo is back tomorrow.");
     }
@@ -125,7 +130,9 @@ export function trinRoutes(app: App, k: Kit) {
           await ai.ledger.release({ reservationId: hold }).catch(() => undefined);
         }
       } else if (ai && paid) {
-        cost = { micro: paid.micro, leftMicro: (await ai.ledger.balance(accountOf(c))).available };
+        // A balance that can't be read is left out, never a reason to lose the answer again
+        const left = await ai.ledger.balance(accountOf(c)).catch(() => undefined);
+        cost = left && { micro: paid.micro, leftMicro: left.available };
       }
       const reply: TrinReply = { answer: answer || "I couldn't find anything on that yet.", sources, cost };
       return c.json(reply);
@@ -134,8 +141,7 @@ export function trinRoutes(app: App, k: Kit) {
       console.error(JSON.stringify({ level: "error", message: "trin failed", error: (e as Error).name }));
       // A question that got no answer doesn't count, and its hold goes back
       if (ai && held) await ai.ledger.release({ reservationId: held }).catch(() => undefined);
-      await repo.table.increment("COUNTER", mine, -1).catch(() => undefined);
-      if (paid) await repo.table.increment("COUNTER", paid.count, -1).catch(() => undefined);
+      await repo.table.increment("COUNTER", paid ? paid.count : mine, -1).catch(() => undefined);
       fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
     }
   });
