@@ -126,11 +126,15 @@ jobs:
       skip: ${{ steps.proof.outputs.skip }}
       fingerprint: ${{ steps.proof.outputs.fingerprint }}
       site: ${{ steps.proof.outputs.site }}
+      playwright: ${{ steps.browser.outputs.playwright }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The browser image follows this commit's lockfile: a rollback runs this workflow on an older release's files
+      - id: browser
+        run: echo "playwright=$(node -p "require('./package-lock.json').packages['node_modules/playwright'].version")" >> "$GITHUB_OUTPUT"
       - id: proof
         env:
           GH_TOKEN: ${{ github.token }}
@@ -145,9 +149,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     # Playwright's own image carries Chromium and its system libraries, so no step installs them from the
-    # Ubuntu mirror, which has stalled other jobs for 30 minutes. Its tag is the version in package-lock.json; change both together
+    # Ubuntu mirror, which has stalled other jobs for 30 minutes. Its tag is the version package-lock.json locks
     container:
-      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      image: mcr.microsoft.com/playwright:v${{ needs.proof.outputs.playwright }}-noble
       options: --init --ipc=host
     # Each shard plays a third of the walkthroughs on its own machine, so the slowest third sets the time
     strategy:
