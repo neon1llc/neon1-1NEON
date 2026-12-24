@@ -9,6 +9,10 @@
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
 ### Security
+- What neon1 wrote on a draft invoice stays with neon1 after the invoice is issued, in its comments, Updates, and the export.
+- An account suspended for abuse stays out of chat when its organization is suspended too.
+- Someone turned off, or in an organization turned off, no longer gets the work due email.
+- A STOP text always ends texts, even when the profile is saved at the same moment.
 - Neo's links to the 1NEON guide open the help page instead of a page that isn't there.
 - AI credit history shows every use, past the newest 500.
 - Help says what happens to an open payment page, that drafts can be deleted, and where Neo sends you; the payables email says when something may still need sending.
@@ -18,6 +22,15 @@
 - Editing a calendar event can only link it to a project of the same organization, as adding one already did.
 
 ### Fixed
+- One message that can't be prepared no longer stops the others: it's tried again on its own. Messages behind a long queue are reached.
+- An assessment request whose email went is never sent again because saving that failed, one cut off part-way is sent by a later pass, and one withdrawn while it was going shows as sent.
+- A request for a call says it's still being sent until its email has gone, and can be asked again if it was cut off.
+- The warning that hours are near an estimate's high end is tried again when saving or sending it fails.
+- The payables address gets its copy of an invoice unless the same notice already goes there.
+- One bug report or outline tip that fails no longer holds up the rest.
+- Suspending with an end date that can't be read is refused instead of suspending with no end.
+- Recommissioning an organization leaves its people's own requests open, and asking twice at once makes one request.
+- AI credit counts only the part of a long text that is sent to be searched.
 - Deleting text on a page is saved even when nothing was typed with it.
 - A legal hold stops a deletion already under way, until it's lifted.
 - Resetting an organization keeps edits made while it runs, and waits while a payment is on its way or money is held on a card.

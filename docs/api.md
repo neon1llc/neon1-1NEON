@@ -49,7 +49,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/orgs/:tid/keep` | Signed-in tenant member (route permission applies) | keep | account.recommissioned |
 | POST | `/orgs/:tid/members/:uid/off` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/orgs/:tid/members/:uid/on` | Signed-in tenant member (route permission applies) | on, note, until | none detected |
-| POST | `/orgs/:tid/members/:uid/recommission` | Signed-in tenant member (route permission applies) | none detected | account.recommissioned, recommission.requested |
+| POST | `/orgs/:tid/members/:uid/recommission` | Signed-in tenant member (route permission applies) | none detected | account.recommissioned |
 | POST | `/orgs/:tid/members/:uid/suspend` | Signed-in tenant member (route permission applies) | none detected | account.recommissioned |
 | PATCH | `/orgs/:tid/meta` | Signed-in tenant member (route permission applies) | tags, test | none detected |
 | POST | `/orgs/:tid/off` | Signed-in tenant member (route permission applies) | none detected | none detected |
@@ -75,8 +75,8 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/t/:tid/agreement` | Signed-in tenant member (route permission applies) | - | agreement.opened, agreement.signed, agreement.choices |
 | PUT | `/t/:tid/agreement/choices` | Signed-in tenant member (route permission applies) | none detected | agreement.choices, invoice.drafted |
 | POST | `/t/:tid/agreement/sign` | Signed-in tenant member (route permission applies) | none detected | agreement.signed, agreement.choices |
-| GET | `/t/:tid/billing/details` | Signed-in tenant member (route permission applies) | - | billing.details, billing.method_removed |
-| PUT | `/t/:tid/billing/details` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.details, billing.method_removed |
+| GET | `/t/:tid/billing/details` | Signed-in tenant member (route permission applies) | - | billing.details |
+| PUT | `/t/:tid/billing/details` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.details |
 | DELETE | `/t/:tid/billing/method` | Signed-in tenant member (route permission applies) | none detected | billing.method_removed, invoice.autopay_off |
 | GET | `/t/:tid/billing/method` | Signed-in tenant member (route permission applies) | - | billing.method_removed |
 | POST | `/t/:tid/billing/method/confirm` | Signed-in tenant member (route permission applies) | saved | billing.method_removed, invoice.autopay_off |
@@ -145,7 +145,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | DELETE | `/t/:tid/projects/:pid/items/:iid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | PATCH | `/t/:tid/projects/:pid/items/:iid` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/items/:iid/accept` | Signed-in tenant member (route permission applies) | none detected | handoff.accepted |
-| POST | `/t/:tid/projects/:pid/items/:iid/agree` | Signed-in tenant member (route permission applies) | none detected | purchase.agreed, change.agreed, handoff.accepted |
+| POST | `/t/:tid/projects/:pid/items/:iid/agree` | Signed-in tenant member (route permission applies) | none detected | purchase.agreed, change.agreed |
 | POST | `/t/:tid/projects/:pid/items/:iid/approve` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/items/:iid/approve-change` | Signed-in tenant member (route permission applies) | none detected | change.agreed, handoff.accepted |
 | POST | `/t/:tid/projects/:pid/items/:iid/archive` | Signed-in tenant member (route permission applies) | none detected | item.archived, item.restored |
