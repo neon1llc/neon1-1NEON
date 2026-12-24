@@ -2,7 +2,7 @@
 
 
 import { api, HttpError, Unconfirmed } from "./api.ts";
-import { passkeyAssertion } from "./passkey.ts";
+import { passkeyAssertion } from "./portal/passkey.ts";
 
 
 /** A reason the passkey check could not run or finish, worded for the person */

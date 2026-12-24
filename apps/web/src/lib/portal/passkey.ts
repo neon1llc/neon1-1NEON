@@ -1,4 +1,4 @@
-// apps/web/src/lib/passkey.ts - Passkey sign-in: turns Cognito's request options into a browser
+// packages/portal/src/passkey.ts - Passkey sign-in: turns Cognito's request options into a browser
 // prompt, and the signed result back into the JSON Cognito expects.
 
 

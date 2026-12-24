@@ -22,6 +22,8 @@ MAP=(
   "portal:src/frame.tsx:apps/web/src/lib/portal/frame.tsx"
   "portal:src/slot.tsx:apps/web/src/lib/portal/slot.tsx"
   "portal:src/menukeys.ts:apps/web/src/lib/portal/menukeys.ts"
+  "portal:src/keys.ts:apps/web/src/lib/portal/keys.ts"
+  "portal:src/passkey.ts:apps/web/src/lib/portal/passkey.ts"
 )
 mode="${1:-check}"
 case "$mode" in sync|check) ;; *) echo "usage: $0 sync|check" >&2; exit 2 ;; esac
