@@ -17,6 +17,9 @@
 -- After a private chat message the next one stays private, so an answer or follow-up doesn't go to the whole organization.
 - The privacy policy, cookie notice, and help match the current editions.
  A credit on a voided invoice that a replacement used only part of keeps the rest for the next one.
+- A quick fix is never charged automatically before the client accepts the work; the invoice says so and can still be paid.
+- A credit on a voided invoice is refunded when a smaller option or fewer hours leave no bill for it to come off.
+- A credit on a voided invoice that a replacement used only part of keeps the rest for the next one.
 - While suspended, paused, or turned off, a client isn't stopped from "Pay another way", disputing, or removing the card. No automatic charge is made while turned off or paused.
 - The "payment failed" email says when the card is tried again and how to stop it.
 - Authenticator setup, sign-up when the person check fails to load, code errors after a missing passkey, and AI credit that fails to load no longer get stuck or go silent.

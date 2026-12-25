@@ -14,7 +14,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
+import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
 import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld } from "../charges.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
@@ -203,9 +203,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A quick fix's final invoice is charged as it's issued: neon1 has reviewed it, and the client accepted the fix
     // only up to what was quoted and agreed in writing. A total above that waits the usual notice instead
     const cap = isQuickFix(p) && it.fields.type === "final" ? quickFixCap(await repo.listItems(p.tenantId, p.id), InvoiceFields.parse(it.fields).taxCents) : undefined;
-    // Only for work the client accepted: every handover step, with the project not ended
-    const steps = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.kind === "handoff" && i.status !== "cancelled");
-    const accepted = !p.ended && steps.length > 0 && steps.every((i) => i.fields.accepted);
+    // Only for work the client accepted
+    const accepted = workAccepted(p, await repo.listItems(p.tenantId, p.id));
     const now_ = accepted && cap !== undefined && invoiceTotal(InvoiceFields.parse(it.fields)) <= cap;
     const next = await issueInvoice(k, t, p, it, actorId(c), today, { chargeNow: now_ });
     if (!now_ || !next.fields.autopay) return c.json(next);
@@ -461,6 +460,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (f.autopay?.status === "failed" && f.autopay.pm === m.id) fail(409, "tried", "The charge and its retry didn't go through. It's paid another way, or with a new card or bank account.");
     // Charged now only once the invoice has shown its day. Otherwise it shows one first, with the usual notice
     if (f.autopay?.status === "scheduled" && f.autopay.on > today) fail(409, "scheduled", `It's charged on ${longDay(f.autopay.on)}.`);
+    if (awaitsAcceptance(p, await repo.listItems(p.tenantId, p.id), f.type)) fail(409, "not_accepted", "The client hasn't accepted this work, so it isn't charged automatically. They can pay it from the invoice.");
     if (!f.autopay || f.autopay.status === "off") {
       if (cardExpired(m, today)) fail(409, "no_method", "The saved card has expired.");
       const amount = undisputedOn(it, await repo.listItems(p.tenantId, p.id));
