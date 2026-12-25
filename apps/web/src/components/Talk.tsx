@@ -250,15 +250,15 @@ function Composer({ org, operator, people, block, send, messages }: { messages: 
         // Someone who left can still be who a draft or the last message was for: the picker shows, and asks
         (people.length > 1 || gone || choose) && (
           <select className="talk-to" aria-label="Send to" value={choose ? "?" : to} onChange={(e) => aim({ to: e.target.value })}>
-            {choose && <option value="?" disabled>Choose who</option>}
-            {gone && <option value={to} disabled>Choose who</option>}
+            {choose && <option value="?" disabled>who?</option>}
+            {gone && <option value={to} disabled>who?</option>}
             <option value="">all</option>
             {people.map((p) => <option key={p.userId} value={p.userId}>{p.name}</option>)}
           </select>
         )
       ) : choose ? (
         <select className="talk-to" aria-label="Send to" value="?" onChange={(e) => aim({ priv: e.target.value === "private" })}>
-          <option value="?" disabled>Choose who</option>
+          <option value="?" disabled>who?</option>
           <option value="all">all</option>
           <option value="private">neon1 only</option>
         </select>

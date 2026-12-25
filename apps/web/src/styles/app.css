@@ -2466,7 +2466,7 @@ h1[tabindex="-1"]:focus-visible, .page-title:focus-visible { outline: none; }
 .talk-find { width: 100%; margin: var(--sp-2) 0; }
 .talk-sep { margin: var(--sp-3) 0 0; color: var(--muted); font-size: var(--fs-xs); text-transform: lowercase; }
 .talk-priv.on { background: var(--accent); color: var(--accent-ink, #0d0208); }
-.talk-to { width: auto; min-height: 0; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-sm); }
+.talk-to { flex: none; width: auto; max-width: 40%; min-height: 0; padding: var(--sp-1) var(--sp-2); font-size: var(--fs-sm); }
 
 
 /* The profile as a settings page (GitHub, Linear, Stripe): a short list of sections on the left, one readable column of cards on the right.
