@@ -6,6 +6,10 @@
 
 ### Added
 
+- Nothing neon1 wrote or did on an invoice the client hadn't been shown, or on an option not yet shared, reaches the client: export, activity, notifications, workspace, comments, stream, or Trin, including drafts deleted earlier.
+- Chat no longer tells members who reported a message, or that it was reported.
+- A free account that is turned off or on hold isn't deleted, and gets a fresh final notice and its full wait once it's back. Logged hours or a draft invoice keep an account, and replying by email counts as activity.
+- A charge whose day passed while an organization was turned off or archived waits for neon1, which sets a new day with notice.
 - Pausing 1NEON now also stops deletions, inactivity suspensions, client reminders, and automatic charges; those dates move back by the paused time, and a charge that came due waits for neon1, then shows a new day with the usual notice.
 - New invoice asks whether a credit is a discount or a refund, and each credit says which. A discount takes off its share of sales tax too.
 - A charge held by a pause tells neon1, and the invoice says so. A quick fix that grew shows a new charge day when accepted late.

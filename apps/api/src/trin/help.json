@@ -1,8 +1,8 @@
 {
- "ref": "658476ddd39c62135a1b259cfc6485b38b37ba0f",
- "commit": "658476ddd39c62135a1b259cfc6485b38b37ba0f",
- "digest": "sha256:27c19d983e637434d5aabc48c273ae65eb4243a5b60b2d62f5a70dacacf90816",
- "chars": 97045,
+ "ref": "6038d6ce06de30dac128e03cbabfa5d9a78e4aba",
+ "commit": "6038d6ce06de30dac128e03cbabfa5d9a78e4aba",
+ "digest": "sha256:abcd7a2a41ceab03aa60617e0342df1f9be504351a980d8718003e5490060572",
+ "chars": 97127,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -592,7 +592,7 @@
   {
    "title": "1NEON guide: every page, what it shows, and who can do what — All clients: Clients and Settings",
    "href": "/1NEON/faqs",
-   "text": "All clients: Clients and Settings\n- **Clients** (`/1NEON/all/clients`, neon1 only): every organization with alerts (red off track or late, amber at risk, green recommission requests), people, access, age, and last activity. Filter by kind, access, or tag, or search inside them all. Tick several to tag, suspend, turn off, or open them, optionally until a date. A row opens to its dates and people. **New organization** is here. Potentials' old address opens it filtered to Free. A row's menu also promotes a free account, keeps it, makes a client potential again, or resets or deletes an organization. Reset and Delete archive first, and **Archived** restores.\n- **Suspended** is read only; **Off** can't be opened. Either fits an organization or one person. While suspended or paused, a client can still pay, choose **Pay another way**, dispute an invoice, or remove the saved card. No automatic charge is made while an organization is off or 1NEON is paused.\n- **Settings** (`/1NEON/all/settings`): **Pause 1NEON** (read only for all but neon1, with a notice on sign-in and the site), **Free sign-up**, and **Timers**."
+   "text": "All clients: Clients and Settings\n- **Clients** (`/1NEON/all/clients`, neon1 only): every organization with alerts (red off track or late, amber at risk, green recommission requests), people, access, age, and last activity. Filter by kind, access, or tag, or search inside them all. Tick several to tag, suspend, turn off, or open them, optionally until a date. A row opens to its dates and people. **New organization** is here. Potentials' old address opens it filtered to Free. A row's menu also promotes a free account, keeps it, makes a client potential again, or resets or deletes an organization. Reset and Delete archive first, and **Archived** restores.\n- **Suspended** is read only; **Off** can't be opened. Either fits an organization or one person. While suspended or paused, a client can still pay, choose **Pay another way**, dispute an invoice, or remove the saved card. No automatic charge is made while an organization is off or 1NEON is paused. A charge whose day passed then waits for neon1, which sets a new day with notice.\n- **Settings** (`/1NEON/all/settings`): **Pause 1NEON** (read only for all but neon1, with a notice on sign-in and the site), **Free sign-up**, and **Timers**."
   },
   {
    "title": "1NEON guide: every page, what it shows, and who can do what — People, files, and settings",
