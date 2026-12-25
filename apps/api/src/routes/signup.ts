@@ -12,7 +12,7 @@ import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textPro
 import type { Vetting } from "../vetting/types.ts";
 import type { Context } from "hono";
 import { z } from "zod";
-import { MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
+import { APPEAL_NOT_SAVED, MESSAGES, SECURITY_EMAIL } from "@neon1llc/signup-guard";
 import { isDev, neon1Only } from "../dev-guard.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { body, fail } from "../lib/http.ts";
@@ -137,7 +137,7 @@ export function signupRoutes(app: App, k: Kit) {
     return c.json({ open: await signupOpen(k), siteKey: cfg.turnstileSiteKey, terms: PORTAL_TERMS_EDITION });
   });
 
-  // A refused person asks for another look. Kept only for an address that is refused, and the answer never says
+  // A refused person asks for another look. Kept only for a refused address, within the daily caps
   app.post("/auth/appeal", async (c) => {
     const b = await body(c, AppealBody);
     if (b.website) return c.json({ ok: true });
@@ -149,7 +149,7 @@ export function signupRoutes(app: App, k: Kit) {
     if ((await repo.table.increment("COUNTER", `APPEAL#IP#${await shortHash(ip)}#${day}`, 1, Math.floor(Date.now() / 1000) + COUNTER_KEEP_S)) > SIGNUP_LIMITS.perAddressHourly) {
       fail(429, "too_many", `That's a lot of requests from one place. Email ${SECURITY_EMAIL} instead.`);
     }
-    await d.guard?.appeal(b, "1NEON");
+    if (!(await d.guard?.appeal(b, "1NEON"))) fail(409, "appeal_not_saved", APPEAL_NOT_SAVED);
     return c.json({ ok: true });
   });
 
