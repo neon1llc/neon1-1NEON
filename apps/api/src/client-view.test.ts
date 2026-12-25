@@ -142,6 +142,50 @@ describe("a note written on a draft, once the option is shared", () => {
 });
 
 
+describe("a shared option taken back to draft and shared again", () => {
+  it.each([true, false])("keeps what was tried in between from every read, email, and Neo (saved apart from sharing: %s)", async (apart) => {
+    app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage(), trin: { model, monthlyUsd: 5 } as never });
+    const raj = (await repo.getUser(s.raj.id))!;
+    await repo.saveUser({ ...raj, notify: { comments: { email: true, sms: false }, updates: { email: true, sms: false }, workflow: { email: true, sms: false } }, version: raj.version + 1 }, raj.version);
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Repriced", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    const task = (await call(OP, "POST", `${path}/items`, { kind: "task", title: "A visible task" })).json;
+    let o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Lists", body: "As shared.", fields: { cost: "$9,000 fixed" } })).json;
+    const patch = async (change: Record<string, unknown>) => {
+      await new Promise((ok) => setTimeout(ok, 3));
+      const r = await call(OP, "PATCH", `${path}/items/${o.id}`, { ...change, version: o.version });
+      expect(r.status, r.text).toBe(200);
+      o = r.json;
+    };
+    await patch({ status: "proposed" });
+    await patch({ status: "draft" });
+    await patch({ title: `${MARK}-title`, body: `${MARK}-floor is 7,500`, fields: { cost: "$14,000 fixed" } });
+    expect((await call(OP, "POST", `${path}/relations`, { from: task.id, to: o.id, type: "relates_to" })).status).toBe(201);
+    const final = { title: "Lists, revised", body: "As shared again.", fields: { cost: "$8,500 fixed" } };
+    if (apart) { await patch(final); await patch({ status: "proposed" }); }
+    else await patch({ ...final, status: "proposed" });
+
+    const hidden = [MARK, "14,000", "7,500"];
+    const leaks = (text: string) => hidden.filter((h) => text.includes(h));
+    const found: string[] = [];
+    for (const email of [s.raj.email, s.dana.email]) for (const url of reads({ tid: [s.acme.id], pid: [p.id], iid: [o.id, task.id], uid: [s.raj.id] })) {
+      const r = await call(email, "GET", url);
+      expect(r.status, url).toBeLessThan(500);
+      if (leaks(r.text).length) found.push(`${email} ${url}: ${leaks(r.text).join(", ")}`);
+    }
+    expect(found).toEqual([]);
+    const history = (await call(s.raj.email, "GET", `${T}/export/history`)).text;
+    expect(history).toContain("Lists, revised");
+    await call(s.raj.email, "POST", `${T}/trin`, { question: "What changed on Lists?", projectId: p.id });
+    expect(leaks(asked.join("\n"))).toEqual([]);
+    await drainOutbox({ repo, mailer, cfg });
+    expect(mailer.sent.filter((m) => m.to !== OP && leaks(`${m.subject}\n${m.text}`).length).map((m) => m.subject)).toEqual([]);
+    expect((await call(OP, "GET", `${T}/export/history`)).text).toContain("14,000");
+  });
+});
+
+
 describe("chat flags and reports", () => {
   it("reach no member by any read", async () => {
     const T = `/t/${s.acme.id}`;

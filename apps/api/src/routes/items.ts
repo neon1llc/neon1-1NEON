@@ -2,7 +2,7 @@
 // approving an option into an immutable decision, and the advisory edit markers.
 
 
-import { dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished } from "@1neon/domain";
+import { dollars, limitOf, AGREEMENT_EDITION, agreementCovers, AcceptInput, signedNameProblem, AgreeInput, ApproveInput, canonical, finalLines, lineage, refundCredit, priceOf, initialsOf, sha256Hex, signature, depositLines, InvoiceFields, CreateItemInput, IssueInput, QuoteInput, isQuickFix, quoteFields, changeRecord, itemChanges, assessed, completionAfter, priceCheckDue, proposalRef, can, resolveTiming, revisions, DecisionFields, Item, OptionFields, PRICE_CHECK_DAYS, PurchaseFields, ChangeFields, changeNeedsApproval, changesTheDeal, UpdateItemInput, canApprove, itemRefusal, stateRefusal, isOwnOrg, newId, rankBetween, settableStatus, todayIn, type Project, type Tenant, stagesFor, stepOf, type Step, isFinished, unshared, withholding } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, byRank, check, defined, fail, label, need, now, validateFields, who, type Env, nowFor } from "../lib/http.ts";
@@ -248,14 +248,18 @@ export function itemRoutes(app: App, k: Kit) {
     next.completedAt = completionAfter(item, next.status, next.updatedAt);
     // When an option first reaches the client, or is declined without ever having
     if (item.kind === "option" && item.status !== next.status) {
-      if (next.status === "proposed") { next.neverShared = undefined; if (item.status === "draft") next.sharedAt ??= next.updatedAt; }
-      else if (next.status === "declined" && item.status === "draft" && !item.sharedAt) next.neverShared = true;
+      if (next.status === "declined" && item.status === "draft" && !item.sharedAt) next.neverShared = true;
+      else if (next.status === "proposed") next.neverShared = undefined;
+      if (unshared(item) && !unshared(next)) next.sharedAt ??= next.updatedAt;
+      if (next.status === "draft" || item.status === "draft") next.withheld = withholding(item.withheld, unshared(next), next.updatedAt);
     }
     // Work starting never changes the project's health: that stays the team's assessment
     // What changed, in words: "status To do → Done", "due Nov 3, 2026 → Nov 10, 2026". A save that
     // changed nothing still saves (and moves the version on), but records no activity
     const names = new Map((await repo.listMembers(p.tenantId)).map((m) => [m.userId, m.name || m.email]));
-    const record = changeRecord(`${p.key}: updated ${label(item.kind)} "${next.title}"`, itemChanges(item, next, (id) => names.get(id) ?? "someone"));
+    // Sharing it says only that: the other side of any other change is what was tried on the draft
+    const changed = unshared(item) && !unshared(next) ? { ...item, status: next.status } : next;
+    const record = changeRecord(`${p.key}: updated ${label(item.kind)} "${next.title}"`, itemChanges(item, changed, (id) => names.get(id) ?? "someone"));
     // A change that now carries a time or cost to approve tells the decision maker at once, not at the first reminder,
     // and its entry keeps what the save changed, from what to what
     const asked = item.kind === "change" && changeNeedsApproval(next.fields) && (!changeNeedsApproval(item.fields) || ["time", "cost", "amount"].some((k) => item.fields[k] !== next.fields[k]));
@@ -456,7 +460,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (!priceOf(fields)) fail(400, "invalid", "Give the quote a price: a fixed amount, or an hourly rate with the most hours it can take.");
     // The one open option, priced and shared; a quick fix whose option was removed gets a new one
     const option: Item = was
-      ? { ...was, title: input.title, body: input.body, status: "proposed", ...(was.status === "draft" ? { sharedAt: was.sharedAt ?? ts } : {}), fields, version: was.version + 1, updatedAt: ts, updatedBy: by }
+      ? { ...was, title: input.title, body: input.body, status: "proposed", ...(was.status === "draft" ? { sharedAt: was.sharedAt ?? ts, withheld: withholding(was.withheld, false, ts) } : {}), fields, version: was.version + 1, updatedAt: ts, updatedBy: by }
       : Item.parse({ tenantId: p.tenantId, projectId: p.id, id: newId("i"), kind: "option", title: input.title, body: input.body, status: "proposed", rank: rankBetween(items.filter((i) => i.kind === "option").sort(byRank).at(-1)?.rank ?? "", ""), fields, version: 1, createdAt: ts, updatedAt: ts, updatedBy: by });
     // The card moves on to Decide with the quote, when the organization has that stage and it's ahead
     const t = c.get("tenant");

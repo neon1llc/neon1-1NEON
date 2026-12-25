@@ -7,6 +7,7 @@
 ### Security
 
 - One rule decides what a client may see, applied to every read: draft options and invoices, what was said on them, and chat flags stay with neon1.
+- What was tried while a shared option was back in draft stays with neon1 after it's shared again.
 - Closing notices restart after an account was turned off or held, and lifting a hold keeps a client's own extension.
 
 ### Added

@@ -609,6 +609,8 @@ export const Item = z.object({
   sharedAt: isoDate.optional(),
   // Options only: declined while still a draft, so the client never gets it
   neverShared: z.boolean().optional(),
+  // Options only: the stretches it was taken back to draft after being shared. What was tried in them stays neon1's
+  withheld: z.array(z.object({ from: isoDate, to: isoDate.optional() })).max(50).optional(),
   // Planning fields (work.ts). All optional, so items stored before they existed read as they did
   // Parsing fills the default; readers of a raw stored row use priorityOf
   priority: Priority.default("none").optional(),

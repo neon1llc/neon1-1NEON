@@ -1,7 +1,7 @@
 // apps/api/src/store/seen.ts - What a client may see. A draft invoice and a draft option are neon1's working copies:
 // they, what was said or done on them before they were the client's, and anything naming them aren't there for a client
 
-import { neon1Only, ProposalFields, saidOnDraft, unshared, type AuditEvent, type Item, type Relation } from "@1neon/domain";
+import { neon1Only, ProposalFields, saidOnDraft, unshared, withheldAt, type AuditEvent, type Item, type Relation } from "@1neon/domain";
 import type { Viewer } from "../lib/viewer.ts";
 import { THREAD } from "../lib/reply.ts";
 import type { Comment, Repo } from "./repo.ts";
@@ -34,7 +34,7 @@ const itemsOf = (repo: Repo, viewer: Viewer, tid: string) => once(viewer, `items
 });
 
 /** Said or done at `at`, was this still neon1's? */
-const before = (item: Item, at: string) => saidOnDraft(item, at) || Boolean(item.sharedAt && at < item.sharedAt);
+const before = (item: Item, at: string) => saidOnDraft(item, at) || withheldAt(item, at);
 
 /** Items and relations carry these first letters (newId), so other records need no reads to judge */
 const namesWork = (e: AuditEvent) => Boolean(e.target?.startsWith("i")) || e.action.startsWith("relation.");
@@ -47,11 +47,15 @@ export async function seenEvents(repo: Repo, viewer: Viewer, tid: string, only?:
     if (neon1Only(e.action)) return false;
     if (e.action.startsWith("relation.")) {
       const r = relations.get(e.target);
-      return Boolean(r && shown(r.from) && shown(r.to));
+      // A line naming an option while it was neon1's carries what it was called then
+    const open = (id: string) => shown(id) && !(items.get(id) && withheldAt(items.get(id)!, e.at));
+    return Boolean(r && open(r.from) && open(r.to));
     }
     const item = items.get(e.target);
     if (!item) return issued.has(e.target) || !GONE_WITH_ITEM.test(e.action);
     if (THEIR_MONEY.test(e.action)) return true;
+    // Everything on an option from a stretch when it was neon1's, whatever the line is called
+    if (item.kind === "option" && withheldAt(item, e.at)) return false;
     return !unshared(item) && !(/^(comment|option)\.|^invoice\.opened$/.test(e.action) && before(item, e.at));
   };
 }

@@ -98,6 +98,22 @@ export const unshared = (item: { kind: string; status: string; neverShared?: boo
 
 
 /** Whether a comment made at `at` was said while its invoice was neon1's draft. It stays with neon1 after the invoice is issued */
+type Withheld = { from: string; to?: string | undefined }[];
+
+/** Was this option neon1's alone at `at`: before it was first shared, or while taken back to draft? */
+export const withheldAt = (item: { sharedAt?: string | undefined; withheld?: Withheld | undefined }, at: string) =>
+  Boolean((item.sharedAt && at < item.sharedAt) || item.withheld?.some((w) => at >= w.from && (!w.to || at < w.to)));
+
+/** The stretches after an option goes back to draft, or out of it again, at `at` */
+export function withholding(was: Withheld | undefined, hidden: boolean, at: string): Withheld | undefined {
+  const list = was ?? [];
+  const open = list.length > 0 && !list.at(-1)!.to;
+  if (!hidden) return open ? [...list.slice(0, -1), { ...list.at(-1)!, to: at }] : was;
+  if (open) return was;
+  // Full: the last stretch reopens, which hides more, never less
+  return list.length >= 50 ? [...list.slice(0, -1), { from: list.at(-1)!.from }] : [...list, { from: at }];
+}
+
 export const saidOnDraft = (item: { kind: string; status: string; fields: Record<string, unknown> } | undefined, at: string) =>
   Boolean(item && (unshared(item) || (item.kind === "invoice" && at < String(item.fields.issuedAt ?? ""))));
 
