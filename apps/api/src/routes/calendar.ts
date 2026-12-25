@@ -54,13 +54,13 @@ export function calendarRoutes(app: App, k: Kit) {
     const keyOf = new Map(live.map((p) => [p.id, p.key]));
     const entries: CalEntry[] = [];
     const overdue: CalEntry[] = [];
-    for (const p of live) {
+    for await (const { project: p, items } of repo.projectsWithItems(t.id, live)) {
       const open = !p.ended && !isClosed(stagesFor(t, p), p.stageId);
       // A paused or ended project's clock stopped, so nothing in it falls late after that day
       const now = clockDay(p, today);
       if (p.targetDate && p.targetDate >= from && p.targetDate <= to) entries.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: !open, overdue: open && p.targetDate < today, mine: false });
       else if (p.targetDate && open && p.targetDate < today && p.targetDate < from) overdue.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: false, overdue: true, mine: false });
-      for (const i of await repo.listItems(t.id, p.id)) {
+      for (const i of items) {
         if (!i.dueDate || i.kind === "update" || i.kind === "decision") continue;
         const done = isFinished(i.status) || i.status === "approved" || i.status === "declined";
         // Work left open on a closed or ended project is asked of nobody; what was done stays on its day
