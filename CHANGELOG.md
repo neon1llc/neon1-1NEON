@@ -14,7 +14,9 @@
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
 ### Fixed
-- A credit on a voided invoice that a replacement used only part of keeps the rest for the next one.
+-- After a private chat message the next one stays private, so an answer or follow-up doesn't go to the whole organization.
+- The privacy policy, cookie notice, and help match the current editions.
+ A credit on a voided invoice that a replacement used only part of keeps the rest for the next one.
 - While suspended, paused, or turned off, a client isn't stopped from "Pay another way", disputing, or removing the card. No automatic charge is made while turned off or paused.
 - The "payment failed" email says when the card is tried again and how to stop it.
 - Authenticator setup, sign-up when the person check fails to load, code errors after a missing passkey, and AI credit that fails to load no longer get stuck or go silent.
@@ -26,6 +28,7 @@
 - In Settings, Matrix's light preview no longer glows.
 
 ### Security
+- A save conflict shows a client no more of a record than the pages do: no tags, hold reasons, or other people's account notes.
 - What neon1 wrote on a draft invoice stays with neon1 after the invoice is issued, in its comments, Updates, and the export.
 - An account suspended for abuse stays out of chat when its organization is suspended too.
 - Someone turned off, or in an organization turned off, gets no activity email: no work due, decision reminders, outline tips, chat replies, or project notices. Invoice, contract, and account notices still arrive.
