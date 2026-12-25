@@ -13,7 +13,6 @@ import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
 import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
-import { asClient, clientViewer } from "./lib/viewer.ts";
 import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
@@ -401,7 +400,8 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
   }
   // Whether the portal would show a client this event (store/seen.ts), worked out once for all of them
   let seen: Promise<boolean> | undefined;
-  const clientSees = () => (seen ??= io(asClient("", cfg.operatorEmails, async () => (await seenEvents(repo, clientViewer()!, e.tenantId, e))(e))));
+  // Asked outright, not by reading as a client: delivery can run beside another request, which must stay as it is
+  const clientSees = () => (seen ??= io((async () => (await seenEvents(repo.raw, { userId: "", operators: cfg.operatorEmails, seen: new Map() }, e.tenantId, e))(e))()));
   for (const m of members) {
     if (m.status !== "joined" || (m.userId === e.actorId && !selfToo)) continue;
     const u = await io(repo.getUser(m.userId));
