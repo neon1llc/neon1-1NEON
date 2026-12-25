@@ -122,6 +122,33 @@ describe("a free account already sent its final notice", () => {
     expect((await tenant()).prospect!.deletingAt).toBeUndefined();
   });
 
+  it("is not deleted while its only person is turned off, and gets a fresh notice once back on", async () => {
+    await warned();
+    for (const m of await repo.listMembers(s.acme.id)) if (m.status === "joined" && m.email !== OP) expect((await as(OP, `/orgs/${s.acme.id}/members/${m.userId}/off`, "POST", {})).status).toBe(200);
+    await sweep();
+    expect((await tenant()).prospect!.deletingAt).toBeUndefined();
+    expect((await tenant()).prospect!.warnedAt).toBeUndefined();
+  });
+
+  it("calls off a deletion that had begun when a hold goes on, so lifting it starts over", async () => {
+    await warned();
+    const t = await tenant();
+    await repo.saveTenant({ ...t, prospect: { ...t.prospect!, deletingAt: "2026-02-01T00:00:00.000Z" }, version: t.version + 1 }, t.version);
+    await repo.table.write([{ put: { PK: "PURGE", SK: t.id, markedAt: "2026-02-01T00:00:00.000Z", reason: "quiet", version: 1 }, guard: { create: true } }]);
+    expect((await as(OP, `/orgs/${t.id}/hold`, "POST", { on: true, note: "Expected lawsuit" })).status).toBe(200);
+    expect((await as(OP, `/orgs/${t.id}/hold`, "POST", { on: false })).status).toBe(200);
+    expect((await tenant()).prospect!.deletingAt).toBeUndefined();
+    expect(await repo.table.get("PURGE", t.id)).toBeUndefined();
+  });
+
+  it("keeps a client's own extension through a hold switched on and off", async () => {
+    await warned();
+    const t = await tenant();
+    await repo.saveTenant({ ...t, prospect: { ...t.prospect!, keptAt: "2026-02-01T00:00:00.000Z", keptUntil: "2099-03-01" }, version: t.version + 1 }, t.version);
+    for (const on of [true, false]) expect((await as(OP, `/orgs/${t.id}/hold`, "POST", { on, ...(on ? { note: "Expected lawsuit" } : {}) })).status).toBe(200);
+    expect((await tenant()).prospect!.keptUntil).toBe("2099-03-01");
+  });
+
   it.each(["time", "invoice"] as const)("is kept when all it has is a %s record", async (kind) => {
     await warned();
     const p = (await repo.listProjects(s.acme.id))[0]!;

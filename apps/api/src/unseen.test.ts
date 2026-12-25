@@ -99,4 +99,22 @@ describe("a draft option", () => {
     expect((await call(OP, "PATCH", `${path}/items/${kept.id}`, { status: "proposed", version: kept.version })).status).toBe(200);
     expect((await call(s.raj.email, "GET", `${T}/export/history`)).text).toContain("secret-option");
   });
+
+  it("keeps what neon1 said before sharing private, and keeps the client's own words after it's deleted", async () => {
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Shared later", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    const o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Option" })).json;
+    await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: "secret-margin" });
+    await new Promise((ok) => setTimeout(ok, 5));
+    const shared = (await call(OP, "PATCH", `${path}/items/${o.id}`, { status: "proposed", version: o.version })).json;
+    expect((await call(s.raj.email, "POST", `${path}/items/${o.id}/comments`, { body: "my own question" })).status).toBe(201);
+    const comments = (await call(s.raj.email, "GET", `${path}/items/${o.id}/comments`)).text;
+    expect(comments).toContain("my own question");
+    expect(comments).not.toContain("secret-");
+    expect((await call(OP, "DELETE", `${path}/items/${o.id}?version=${shared.version}`)).status).toBe(200);
+    const exported = (await call(s.raj.email, "GET", `${T}/export/history`)).text;
+    expect(exported).toContain("my own question");
+    expect(exported).not.toContain("secret-");
+  });
 });
