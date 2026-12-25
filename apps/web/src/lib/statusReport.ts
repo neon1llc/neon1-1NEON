@@ -2,6 +2,7 @@
 // from the same records its readers already see.
 
 import {
+  netCents,
   changeNeedsApproval,
   currentDecision,
   dollars,
@@ -171,7 +172,7 @@ export function statusReport(
       loggedHours: hoursLogged(items),
       totalCents: price.totalCents,
       invoicedCents: invoices.reduce((sum, invoice) => sum + invoiceTotal(InvoiceFields.parse(invoice.fields)), 0),
-      paidCents: payments.reduce((sum, payment) => sum + Number(payment.fields.amountCents ?? 0), 0),
+      paidCents: payments.reduce((sum, payment) => sum + netCents(payment), 0),
     };
   }
   const files = items.filter((item) => item.kind === "file_request" && !isFinished(item.status) && !docs.some((doc) => doc.itemId === item.id && (doc.uploaded || doc.state === "ready"))).map((item) => item.title);

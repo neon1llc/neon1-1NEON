@@ -109,6 +109,8 @@ export const InvoiceFields = z.object({
   goodwill: z.boolean().optional(),
   // A credit 1NEON suggested to give back money (refundCredit), not a discount: its amount is no longer invoiced
   refund: z.boolean().optional(),
+  // On a credit: the money neon1 sent back to the client for it. 1NEON moves no money itself; this is the record
+  sent: z.object({ cents: z.number().int().positive().max(1_000_000_000), method: z.enum(["card", "ach", "check", "zelle", "wire", "other"]), ref: z.string().max(120).default(""), on: z.string().date(), by: id }).optional(),
   number: z.string().max(32).optional(),
   issuedAt: isoDate.optional(),
   issuedBy: id.optional(),
@@ -134,8 +136,9 @@ export const lineCents = (l: Pick<InvoiceLine, "qty" | "unitCents">) => Math.rou
 
 /** The invoice's total: its lines plus tax. A credit's total is negative */
 export function invoiceTotal(f: Pick<InvoiceFields, "lines" | "taxCents" | "type">): number {
-  const sum = f.lines.reduce((s, l) => s + lineCents(l), 0) + f.taxCents;
-  return f.type === "credit" ? -Math.abs(sum) : sum;
+  const lines = f.lines.reduce((s, l) => s + lineCents(l), 0);
+  // A credit's lines can be typed as negatives; its tax comes off with them either way
+  return f.type === "credit" ? -(Math.abs(lines) + f.taxCents) : lines + f.taxCents;
 }
 
 /** "INV-0039-01": the project's proposal number (or project key) and the invoice's place in it */
@@ -281,6 +284,15 @@ export function figuresOn(invoice: Rec, items: Rec[]): { total: number; held: nu
   return { total: invoiceTotal(f), held, balance: owed - held };
 }
 
+
+/** Money received on an invoice beyond what it asks for after its credits, and not yet recorded as sent back */
+export function toSendBack(invoice: Rec, items: Rec[]): number {
+  if (invoice.status === "void" || invoice.status === "draft") return 0;
+  const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id).map((i) => InvoiceFields.parse(i.fields));
+  const paid = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === invoice.id && received(i)).reduce((s, i) => s + netCents(i), 0);
+  const asked = Math.max(0, invoiceTotal(InvoiceFields.parse(invoice.fields)) + credits.reduce((s, f) => s + invoiceTotal(f), 0));
+  return Math.max(0, paid - asked - credits.reduce((s, f) => s + (f.sent?.cents ?? 0), 0));
+}
 
 /** Is the invoice's dispute open (raised and not yet answered)? */
 export const disputeOpen = (invoice: Rec) => {
@@ -741,10 +753,11 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
   const { price, at, earned, account, waiting, excess, net } = owed;
   const due = Math.min(net, excess + waiting.reduce((n, c) => n + c.cents, 0));
   if (due <= 0) return undefined;
-  // A credit reduces one invoice and can't take it below nothing: it names the invoice with the most
-  // lines left to credit, is capped at that, and says so when more is owed back on another
+  // A credit reduces one invoice and can't take it below nothing. It comes off what is still unpaid before
+  // anything has to be sent back, then off the invoice with the most lines left; it says so when more is owed back
   const standing = items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && InvoiceFields.parse(i.fields).lines.some((l) => account.ids.has(l.ref ?? "") && lineCents(l) > 0));
-  const target = [...standing].sort((a, b) => linesLeftOn(b, items) - linesLeftOn(a, items))[0];
+  const unpaid = (i: Rec) => Math.min(balanceOf(i, items), linesLeftOn(i, items));
+  const target = [...standing].sort((a, b) => unpaid(b) - unpaid(a) || linesLeftOn(b, items) - linesLeftOn(a, items))[0];
   // Nothing invoiced still stands, so nothing of it was paid
   if (!target) return undefined;
   const give = Math.min(due, linesLeftOn(target, items));

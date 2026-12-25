@@ -253,7 +253,7 @@ export async function recordCharge(k: K, tenantId: string, projectId: string, in
     const method = (had?.fields.method as PaymentFields["method"] | undefined) ?? r.kind ?? (ap?.method.includes("bank") ? "ach" : "card");
     const label = ap?.method ?? (method === "ach" ? "the bank account" : "the card");
     // A client who chose to pay another way meanwhile isn't charged again
-    const off = status === "failed" && ap?.status === "off";
+    const off = status === "failed" && (ap?.status === "off" || ap?.off?.why === "removed");
     const retryOn = status === "failed" && !off && retryable(tries, r.code) ? plusBusinessDays(today, AUTOPAY_RETRY_DAYS) : undefined;
     const patch: Partial<InvoiceFields> | undefined = ap ? {
       ...(status === "done" && f.hold?.status === "held" && f.hold.intent === r.intent ? { hold: { ...f.hold, status: "captured" } } : {}),
@@ -393,8 +393,8 @@ export const resumedAt = (t: Pick<Tenant, "off" | "reopenedAt">, pauseEnded: str
 export const heldByPause = (ap: { on: string; held?: string | undefined }, issuedAt: string | undefined, resumed: string | undefined, timeZone: Tenant["timeZone"]) =>
   Boolean(ap.held) || Boolean(resumed && ap.on <= todayIn(timeZone, new Date(resumed)) && !((issuedAt ?? "") > resumed));
 
-/** Turned off, archived, or 1NEON paused: no automatic charge is made */
-export const chargesHeld = async (k: K, t: Tenant) => t.status === "archived" || offNow(t.off) || Boolean(await activePause(k));
+/** Turned off, archived, on legal hold, or 1NEON paused: no automatic charge is made */
+export const chargesHeld = async (k: K, t: Tenant) => t.status === "archived" || Boolean(t.hold) || offNow(t.off) || Boolean(await activePause(k));
 
 
 /**
@@ -423,6 +423,11 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
       console.error(JSON.stringify({ level: "error", message: "autopay lookup failed to run", invoice: invoice.id, error: String(e).slice(0, 200) }));
       return "error";
     }
+  }
+  // A stale claim can outlive the worker that would have returned it
+  if (ap.off?.why === "removed") {
+    await write({ ...ap, status: "off", asked: undefined, since: undefined }, invoice);
+    return "off";
   }
   // Nothing new is taken while the organization is shut or 1NEON is paused: the charge waits, still scheduled
   if (await chargesHeld(k, t)) return "waiting";
@@ -473,7 +478,11 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   const after = (to: Partial<Autopay>, more?: Record<string, unknown>) => settling(async () => {
     const on = await repo.getItem(t.id, p.id, invoice.id);
     const ap = on && InvoiceFields.parse(on.fields).autopay;
-    if (on && ap) await write(ap.status === "charging" ? { ...ap, ...to } : ap, on, more);
+    if (!on || !ap) return;
+    // A client can remove the method while this try is waiting for payment pages to close
+    const next = ap.status === "charging" ? { ...ap, ...to } : ap;
+    if (next.status === "scheduled" && next.off?.why === "removed") next.status = "off";
+    await write(next, on, more);
   });
   // A payment page the client still has open is closed first, so it can't be paid as well. One already paid on, that Stripe
   // hasn't reported yet, is the payment: this waits for it
@@ -488,6 +497,16 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     await after({ status: "scheduled", tries: tries - 1, since: undefined, asked: undefined }).catch(() => undefined);
     return "error";
   }
+  // Closing payment pages or releasing a card hold can outlast a change to access or consent.
+  // Give back the unspent try before waiting for the next pass.
+  const canTake = async () => {
+    const current = await repo.getTenant(t.id);
+    if (current && current.payMethod?.id === m.id && !(await chargesHeld(k, current))
+      && !(await repo.table.get("CONFIG", UNREAD))
+      && !heldByPause(ap, f.issuedAt, resumedAt(current, (await pauseSpans(k, now())).at(-1)?.to), current.timeZone)) return true;
+    await after({ status: "scheduled", tries: tries - 1, since: undefined, asked: undefined });
+    return false;
+  };
   let r: ChargeResult | undefined;
   // A quick fix's card hold covers the reviewed total when it still stands: take that much from it.
   // A total over the hold, or a hold that lapsed, frees it and charges the invoice afresh
@@ -495,6 +514,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   if (hold) {
     const fits = amount <= hold.amountCents && today <= hold.until && hold.pm === m.id;
     try {
+      if (fits && !(await canTake())) return "waiting";
       if (fits) r = await pay.capture(hold.intent, amount);
       if (!r || r.status !== "succeeded") {
         await pay.release(hold.intent);
@@ -511,6 +531,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     await recordCharge(k, t.id, p.id, invoice.id, { intent: r.intent!, status: "succeeded", amountCents: amount, kind: "card" }, today);
     return "charged";
   }
+  if (!(await canTake())) return "waiting";
   try {
     r = await pay.charge({ customer: m.customer, paymentMethod: m.id, mandate: m.mandate, kind: m.kind, amountCents: amount, invoiceNumber: String(f.number), description: `${t.name}, ${p.key} ${p.name}`, key, metadata: { tenantId: t.id, projectId: p.id, invoiceId: invoice.id } });
   } catch (e) {
@@ -579,6 +600,10 @@ export async function sweepAutopay(k: K, at = new Date(), opts: { only?: Tenant 
 }
 
 
+/** A delayed setup event must never undo a removal or detach the replacement */
+export const retiredMethod = (tid: string, id: string) => ({ PK: `T#${tid}`, SK: `RETIREDPM#${id}` });
+
+
 /**
  * Keep a method a client saved on Stripe's page as the organization's way to pay, with who saved it and
  * the authorization they agreed to. The same method saved twice changes nothing; a new one replaces the
@@ -588,11 +613,13 @@ export async function saveMethod(k: K, s: SavedMethod, who: { id: string; name: 
   const { repo, d } = k;
   const t = await repo.getTenant(s.tenantId);
   if (!t) return undefined;
-  if (t.payMethod?.id === s.id) return t.payMethod;
+  const retired = retiredMethod(t.id, s.id);
+  if (t.payMethod?.id === s.id || await repo.table.get(retired.PK, retired.SK)) return t.payMethod;
   const ts = now();
   const payMethod: PayMethod = { customer: s.customer, id: s.id, mandate: s.mandate, kind: s.kind, brand: s.brand, last4: s.last4, expMonth: s.expMonth, expYear: s.expYear, by: who.id, name: who.name, email: who.email, at: ts, edition: who.edition, hash: who.hash };
   const was = t.payMethod;
   try { await repo.table.write([
+    ...(was ? [{ put: retiredMethod(t.id, was.id), guard: { create: true } as const }] : []),
     repo.tenantOp({ ...t, payMethod, version: t.version + 1, updatedAt: ts, updatedBy: who.id }, { version: t.version }),
     repo.auditOp({ tenantId: t.id, actorId: who.id, action: "billing.method_saved", target: t.id, summary: `${who.name} saved ${methodLabel(payMethod)}${was ? `, replacing ${methodLabel(was)},` : ""} for invoices under the payment authorization, edition ${who.edition}` }),
   ]); } catch (e) {
