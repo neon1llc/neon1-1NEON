@@ -589,7 +589,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
             <div>
               <div className="invoice-head">
                 <Link className="title" to={`/o/${org.slug}/projects/${project.key}/invoices/${inv.id}`} {...NEW_TAB}>{f.number ?? `${TYPE_WORDS[f.type]} draft`}</Link>
-                <span className="tag">{TYPE_WORDS[f.type]}</span>
+                <span className="tag">{f.type === "credit" ? (f.refund ? "Refund" : "Discount") : TYPE_WORDS[f.type]}</span>
                 <span className={`tag${state === "overdue" ? " warn" : state === "paid" ? " client" : ""}`}>{STATE_WORDS[state]}</span>{disputeOpen(inv) && <span className="tag warn">disputed</span>}
               </div>
               <div className="purchase-meta">
@@ -602,7 +602,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
                 {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
                 {f.autopay?.status !== "charging" && inv.status === "issued" && due > 0 && org.payMethod && awaitsAcceptance(project, items, f.type) && <span className="muted">not charged automatically until the work is accepted</span>}
-                {f.autopay?.status === "scheduled" && f.autopay.held && inv.status === "issued" && <span className="muted">not charged while 1NEON was paused; neon1 charges it next</span>}
+                {f.autopay?.status === "scheduled" && f.autopay.held && inv.status === "issued" && <span className="muted">not charged while 1NEON was paused; {me.operator ? "charge it to set a new day" : "neon1 sets a new day, with notice"}</span>}
                 {f.autopay?.status === "scheduled" && !f.autopay.held && inv.status === "issued" && !awaitsAcceptance(project, items, f.type) && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
                 {charging && <span>being charged to {f.autopay!.method} now</span>}
                 {f.autopay?.status === "charging" && !charging && inv.status === "issued" && <span>the charge to {f.autopay.method} isn't confirmed; it's checked, and tried again if it didn't go through</span>}
@@ -732,7 +732,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
     if (busy) return;
     setBusy(true);
     try {
-      await api(`${path}/invoices`, { method: "POST", body: { type, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" && refund ? true : undefined, termsDays: Number(terms), note: note.trim() } });
+      await api(`${path}/invoices`, { method: "POST", body: { type, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" ? refund : undefined, termsDays: Number(terms), note: note.trim() } });
       toast("Draft saved. Check it, then Issue.");
       setNote("");
       onClose();
@@ -758,8 +758,9 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
               <option value="" hidden>Choose an invoice</option>
               {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
             </select>
-            <div className="check-row">
-              <label className="check"><input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> Refund of money owed back, not a discount</label>
+            <div className="check-row" role="radiogroup" aria-label="Kind of credit">
+              <label className="check"><input type="radio" name="inv-credit" checked={!refund} onChange={() => setRefund(false)} /> Discount</label>
+              <label className="check"><input type="radio" name="inv-credit" checked={refund} onChange={() => setRefund(true)} /> Refund of money owed back</label>
             </div>
           </>
         )}

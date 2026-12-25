@@ -52,7 +52,7 @@ function history(seed: number) {
     if (most <= 0) return;
     const cents = int(1, most), goodwill = next() < 0.2;
     const ref = fields(on).lines[0]!.ref;
-    const c = invoice("credit", [{ text: "Discount", qty: 1, unitCents: cents, ref }], { appliesTo: on.id, ...(goodwill ? { goodwill } : {}) });
+    const c = invoice("credit", [{ text: "Discount", qty: 1, unitCents: cents, ref }], { appliesTo: on.id, taxCents: Math.round(cents * rate), ...(goodwill ? { goodwill } : {}) });
     if (c) discounts.set(c.id, { cents, goodwill, of: String(on.fields.of ?? "work") });
   };
   const refund = () => {

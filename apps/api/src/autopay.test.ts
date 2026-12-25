@@ -522,6 +522,23 @@ describe("an accepted fix that ends afterwards", () => {
   });
 });
 
+describe("a quick fix that grew and is accepted after its charge day", () => {
+  it("shows a new day first, with the usual notice", async () => {
+    const m = await saveMethod();
+    const { path, step } = await quickFix();
+    const d = await call(OP, "POST", `${path}/invoices`, { type: "final" });
+    const issued = await call(OP, "POST", `${path}/invoices/${d.json.id}/issue`, { version: d.json.version });
+    const i = (await repo.getItem(s.acme.id, path.split("/").at(-1)!, issued.json.id))!;
+    await repo.table.write([repo.itemOp({ ...i, fields: { ...i.fields, autopay: { on: plusDays(today(), -5), method: "card", pm: m.id, status: "scheduled", tries: 0 } }, version: i.version + 1 }, { version: i.version })]);
+    const p = (await call(OP, "GET", path)).json.project;
+    expect((await call(OP, "POST", `${path}/grow`, { version: p.version, type: "tech_support", note: "" })).status).toBeLessThan(300);
+    const cur = (await itemsOf(path)).find((x) => x.id === step.id)!;
+    await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: cur.version, signature: SIGN });
+    expect(await sweepOn(today())).toMatchObject({ waiting: 1 });
+    expect(((await invoices(path))[0]!.fields.autopay as { on: string }).on > today()).toBe(true);
+  });
+});
+
 describe("refunds with sales tax or typed by hand", () => {
   const option = async (path: string, dollars: number) => {
     const o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: `$${dollars}`, status: "proposed", fields: { pricing: "fixed", cost: `$${dollars} fixed`, depositPercent: 0 } })).json as Item;
@@ -540,6 +557,23 @@ describe("refunds with sales tax or typed by hand", () => {
     await option(path, 700);
     return { path, inv };
   };
+  it("is a discount when neon1 says so, even for the amount owed back", async () => {
+    const { path, inv } = await paid();
+    const d = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, refund: false, lines: [{ text: "Discount", unitCents: 30_000 }] });
+    expect(d.json.fields).toMatchObject({ taxCents: 2_400 });
+    expect(d.json.fields.refund).toBeUndefined();
+    const i = await call(OP, "POST", `${path}/invoices/${d.json.id}/issue`, { version: d.json.version });
+    expect(i.status).toBe(200);
+  });
+  it("leaves no tax owed when discounts come to more than the work", async () => {
+    const { path, inv } = await paid();
+    const d = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, refund: false, lines: [{ text: "Discount", unitCents: 80_000 }] });
+    expect(d.json.fields.taxCents).toBe(6_400);
+    await call(OP, "POST", `${path}/invoices/${d.json.id}/issue`, { version: d.json.version });
+    const back = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, refund: true });
+    // $1,000 billed, $800 off: the $200 still asked for is the refund, with its tax
+    expect(back.json.fields).toMatchObject({ refund: true, taxCents: 1_600 });
+  });
   for (const [name, body] of [["suggested", {}], ["typed", { lines: [{ text: "Refund", unitCents: 30_000 }] }]] as const) {
     it(`a ${name} refund carries its tax and is given once`, async () => {
       const { path, inv } = await paid();

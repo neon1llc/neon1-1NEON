@@ -464,6 +464,17 @@ export function taxOn(invoice: Rec, cents: number): number {
   return lines ? Math.round((cents * InvoiceFields.parse(invoice.fields).taxCents) / lines) : 0;
 }
 
+/** What is left of an invoice's lines to credit, before tax and never more than is left with it */
+export function linesLeftOn(invoice: Rec, items: Rec[]): number {
+  const left = items.filter((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id && i.status !== "void").reduce((n, i) => n + beforeTax(i.fields), beforeTax(invoice.fields));
+  return Math.min(left, creditRoomOn(invoice, items));
+}
+
+/** The sales tax a credit of `cents` carries: its share at the invoice's rate, never past what's left to credit */
+export function creditTax(invoice: Rec, cents: number, items: Rec[]): number {
+  return Math.max(0, Math.min(taxOn(invoice, cents), creditRoomOn(invoice, items) - cents));
+}
+
 /**
  * Where the money for a decision's work stands, worked out from the whole record. Every draft, refund, and check reads
  * it, so they can't disagree. `billed` is what issued invoices ask for, less what was refunded. `discounts` are every
@@ -614,11 +625,15 @@ export function workAccepted(items: Rec[]): boolean {
   return steps.length > 0 && steps.every((i) => Boolean(i.fields.accepted));
 }
 /** On a quick fix only a deposit is charged automatically before the client accepts the work; the rest is paid by hand */
-export function awaitsAcceptance(p: { template?: string; grew?: { at: string; from?: string | undefined } | undefined }, items: Rec[], type: unknown): boolean {
-  // A quick fix grown into a project keeps the rule until a revised proposal replaces its quote
+export function awaitsAcceptance(p: Grown, items: Rec[], type: unknown): boolean {
+  return chargesOnAcceptance(p, items, type) && !workAccepted(items);
+}
+type Grown = { template?: string; grew?: { at: string; from?: string | undefined } | undefined };
+/** Whether an invoice falls under that rule. A quick fix grown into a project keeps it until a revised proposal replaces its quote */
+export function chargesOnAcceptance(p: Grown, items: Rec[], type: unknown): boolean {
   const approved = String((currentDecision(items).decision?.fields as { approvedAt?: unknown } | undefined)?.approvedAt ?? "");
   const quick = isQuickFix(p) || (isQuickFix({ template: p.grew?.from }) && approved <= p.grew!.at);
-  return quick && type !== "deposit" && type !== "credit" && !workAccepted(items);
+  return quick && type !== "deposit" && type !== "credit";
 }
 
 /**
@@ -696,15 +711,12 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
   const due = Math.min(net, excess + waiting.reduce((n, c) => n + c.cents, 0));
   if (due <= 0) return undefined;
   // A credit reduces one invoice and can't take it below nothing: it names the invoice with the most
-  // left to credit, is capped at that, and says so when more is owed back on another
-  const room = (i: Rec) => creditRoomOn(i, items);
+  // lines left to credit, is capped at that, and says so when more is owed back on another
   const standing = items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && InvoiceFields.parse(i.fields).lines.some((l) => account.ids.has(l.ref ?? "") && lineCents(l) > 0));
-  const target = [...standing].sort((a, b) => room(b) - room(a))[0];
+  const target = [...standing].sort((a, b) => linesLeftOn(b, items) - linesLeftOn(a, items))[0];
   // Nothing invoiced still stands, so nothing of it was paid
   if (!target) return undefined;
-  // Lines are before tax, so what is left of them is counted before tax too; the tax on them never passes what's left with it
-  const linesLeft = items.filter((i) => i.kind === "invoice" && i.fields.type === "credit" && i.fields.appliesTo === target.id && i.status !== "void").reduce((n, i) => n + beforeTax(i.fields), beforeTax(target.fields));
-  const give = Math.min(due, linesLeft, room(target));
+  const give = Math.min(due, linesLeftOn(target, items));
   if (give <= 0) return undefined;
   const text = price.kind === "fixed"
     ? `Refund on ${named(d)}: its fixed price of ${money(earned)} is less than the ${money(account.billed)} invoiced earlier`
@@ -715,7 +727,7 @@ export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; li
       ? "The option you changed to costs less than what was already invoiced, so the difference is refunded, as the service agreement says."
       : "The work took fewer hours than the deposit covered, so the difference is refunded, as the service agreement says.")
     + (give < due ? ` ${money(due - give)} more is owed back on another invoice. Credit it separately.` : "");
-  return { appliesTo: target.id, lines, note, refund: true, taxCents: Math.min(taxOn(target, give), room(target) - give) };
+  return { appliesTo: target.id, lines, note, refund: true, taxCents: creditTax(target, give, items) };
 }
 
 /**

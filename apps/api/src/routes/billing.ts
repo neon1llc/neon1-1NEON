@@ -6,7 +6,7 @@
 
 import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, taxOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
+  balanceOf, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -164,10 +164,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
     if (input.type === "credit") {
       const target = items.find((i) => i.id === input.appliesTo)!;
-      const room = creditRoomOn(target, items);
+      const left = linesLeftOn(target, items);
       const cents = Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
-      const asked = cents + (input.refund ? taxOn(target, cents) : 0);
-      if (asked > room) fail(400, "invalid", `${String(target.fields.number)} has ${money(room)} left to credit. A credit can't be more than that.`);
+      if (cents > left) fail(400, "invalid", `${String(target.fields.number)} has ${money(left)} left to credit${InvoiceFields.parse(target.fields).taxCents ? " before tax" : ""}. A credit can't be more than that.`);
     }
     // A credit for exactly what 1NEON says is owed back, with or without the drafts counted, is that refund. Entered
     // again after it was issued (a double press), it still is, so it can't be given twice
@@ -177,17 +176,25 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       return Boolean(back && back.appliesTo === input.appliesTo && asks(back.lines) === asks(lines));
     };
     const given = () => items.some((i) => i.kind === "invoice" && i.status === "issued" && i.fields.refund && i.fields.appliesTo === input.appliesTo && asks(i.fields.lines) === asks(lines));
-    const refund = input.type === "credit" && (input.refund || given() || suggests(items) || suggests(items.filter((i) => i.fields.type !== "credit" || i.status !== "draft"))) ? true : undefined;
-    // A refund typed by hand is recorded like a suggested one, so it uses up what it gives back; it carries its share of tax
+    // Said to be a discount, it is one, whatever its amount
+    const refund = input.type === "credit" && input.refund !== false && (input.refund || given() || suggests(items) || suggests(items.filter((i) => i.fields.type !== "credit" || i.status !== "draft"))) ? true : undefined;
+    // A refund typed by hand is recorded like a suggested one, so it uses up what it gives back. Every credit carries its share of tax
     const target = items.find((i) => i.id === input.appliesTo);
     const sum = () => Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
     if (refund && decision && input.refund && input.lines && lines.every((l) => !l.ref || l.ref === decision.id)) lines = refundLines(decision, items, sum(), lines[0]!.text);
-    const taxCents = refund && target ? taxOn(target, sum()) : undefined;
+    const taxCents = input.type === "credit" && target ? creditTax(target, sum(), items) : undefined;
     const ts = now();
     const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, ...(taxCents ? { taxCents } : {}), termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined })!;
     await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` })]);
     return c.json(draft, 201);
   });
+
+  // A credit draft's share of tax follows its lines
+  const creditTaxFor = async (p: Project, it: Item, lines: InvoiceFields["lines"]) => {
+    const items = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.id !== it.id);
+    const target = items.find((i) => i.id === it.fields.appliesTo);
+    return target ? creditTax(target, Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) })), items) : 0;
+  };
 
   /** Change a draft's lines, tax, terms, or note. Issued invoices never change */
   app.patch("/t/:tid/projects/:pid/invoices/:iid", async (c) => {
@@ -198,7 +205,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const input = await body(c, UpdateInvoiceInput);
     if (input.version !== it.version) fail(409, "conflict", "This draft changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
-    const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents: input.taxCents ?? f.taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
+    const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents: input.taxCents ?? (input.lines && f.type === "credit" ? await creditTaxFor(p, it, input.lines) : f.taxCents), termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(next, { version: it.version })]);
     return c.json(next);
