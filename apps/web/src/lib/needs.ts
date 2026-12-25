@@ -47,7 +47,11 @@ export function dueSummary(rows: Dated[], today: string): { late: number; week: 
   return { late, week };
 }
 
+// Made once: a formatter built on every call is a large part of Home's first draw on a slow phone
+const DAY = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+
+
 /** "Wednesday, December 16" for a plain date */
 export function dayName(day: string): string {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+  return DAY.format(new Date(`${day}T12:00:00Z`));
 }
