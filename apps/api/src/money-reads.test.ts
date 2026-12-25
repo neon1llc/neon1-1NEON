@@ -228,3 +228,17 @@ it("shares the export audit read with old and deleted comments", async () => {
   expect(result).toMatchObject({ comments: expect.arrayContaining([expect.objectContaining({ id: "old" }), expect.objectContaining({ id: "gone" })]) });
   expect(queries.mock.calls.filter(([pk]) => pk.endsWith("#AUDIT"))).toHaveLength(1);
 });
+
+
+it.each(roles)("the workspace overdue count matches Delivery for %s with hidden charts", async (role) => {
+  const { repo, project, items, get } = await fixture(role);
+  const late = { ...items[0]!, dueDate: "2026-12-09" };
+  await repo.saveItem({ ...late, id: "iLate" }, { create: true });
+  await repo.saveItem({ ...late, id: "iArchived", archivedAt: project.createdAt }, { create: true });
+  await repo.saveItem({ ...late, id: "iMetric", kind: "metric" }, { create: true });
+  await repo.saveItem({ ...late, id: "iBlocked", status: "blocked", dueDate: "2026-12-15" }, { create: true });
+  await repo.saveItem({ ...late, id: "iDraft", kind: "option", status: "draft" }, { create: true });
+  const overdue = role === "operator" ? 2 : 1;
+  expect(await get("workspace")).toMatchObject({ glance: [{ overdue, blocked: 1 }] });
+  expect(await get("insights")).toMatchObject({ work: { overdue } });
+});
