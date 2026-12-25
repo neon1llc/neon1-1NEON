@@ -2,11 +2,11 @@
 
 *Last updated December 24, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
-This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech counts visits to its public pages unless you turn it off.
+This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech doesn't count visits yet. Once it does, you can turn that off.
 
 ## neon1.tech
 
-neon1.tech counts visits with its own counter, and no third party sees them. A notice on your first visit says so, with **OK** and **Settings** side by side. **Settings**, and **privacy settings** at the foot of a page, give a Yes or No for each kind of count. The counts cover public pages: page views, link and search use, time on sections, and scroll depth. They leave out what you type, your account, and full addresses of pages elsewhere, and are not used for advertising. Choosing No for all of them turns counting off and asks neon1 to delete the raw events already counted. If your browser sends Global Privacy Control, nothing is counted. Raw events are kept at most 30 days, and totals at most 395 days.
+neon1.tech doesn't count visits yet, so it saves none of the three items in the table below. Once it does, it will use its own counter, and no third party will see the counts. A notice on your first visit will say so, with **OK** and **Settings** side by side. **Settings**, and **privacy settings** at the foot of a page, will give a Yes or No for each kind of count. The counts will cover public pages: page views, link and search use, time on sections, and scroll depth. They will leave out what you type, your account, and full addresses of pages elsewhere, and won't be used for advertising. Choosing No for all of them will turn counting off and ask neon1 to delete the raw events already counted. If your browser sends Global Privacy Control, nothing will be counted. Raw events will be kept at most 30 days, and totals at most 395 days.
 
 | Saved item, on pages that count visits | What it's for | How long it lasts |
 |---|---|---|
