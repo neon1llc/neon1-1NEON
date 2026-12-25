@@ -1,0 +1,63 @@
+# infra/modules/api/secrets.tf - Keys and origin secret, kept in Parameter Store.
+
+
+# --- Stripe keys ---
+
+
+# Placeholders Terraform creates once; the real values are put in by hand (aws ssm put-parameter
+# --overwrite) and never pass through Terraform state, the repo, or chat. Until then online payment is off
+resource "aws_ssm_parameter" "stripe_key" {
+  name        = "/1neon/${var.env}/stripe/secret-key"
+  description = "Stripe restricted key (rk_live_...) with Checkout Sessions write"
+  type        = "SecureString"
+  value       = "unset"
+  lifecycle { ignore_changes = [value] }
+}
+
+# The webhook endpoint's signing secret (whsec_...), from the Stripe Dashboard
+resource "aws_ssm_parameter" "stripe_webhook" {
+  name        = "/1neon/${var.env}/stripe/webhook-secret"
+  description = "Stripe webhook signing secret for /1NEON/api/billing/stripe"
+  type        = "SecureString"
+  value       = "unset"
+  lifecycle { ignore_changes = [value] }
+}
+
+# Cloudflare Turnstile's secret for the sign-up form. Same pattern: a placeholder here, the real value put in
+# by hand. Dev starts with Cloudflare's published test secret (it passes every check and protects nothing)
+resource "aws_ssm_parameter" "turnstile_secret" {
+  name        = "/1neon/${var.env}/turnstile/secret-key"
+  description = "Cloudflare Turnstile secret key for the 1NEON sign-up form"
+  type        = "SecureString"
+  value       = var.env == "dev" ? "1x0000000000000000000000000000000AA" : "unset"
+  lifecycle { ignore_changes = [value] }
+}
+
+
+# --- Origin lock ---
+
+
+# CloudFront adds this to every request it sends the API (x-origin-verify), so the API's own AWS
+# address can refuse anything that skipped CloudFront. The edge stack reads it from SSM
+resource "random_password" "origin_secret" {
+  length  = 48
+  special = false
+}
+
+# Kept in SSM so the CloudFront stack outside this repo can read it and send it
+resource "aws_ssm_parameter" "origin_secret" {
+  name        = "/1neon/${var.env}/origin_secret"
+  description = "Secret header CloudFront adds to 1NEON API requests"
+  type        = "SecureString"
+  value       = random_password.origin_secret.result
+}
+
+
+# --- Held numbers ---
+
+
+# Keys the identifier a deleted account's number is held as for 30 days. Replacing it frees current holds
+resource "random_password" "phone_hold" {
+  length  = 48
+  special = false
+}

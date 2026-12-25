@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Terraform files are grouped by purpose. Resource addresses and state are unchanged.
+
 ### Security
 
 - One rule decides what a client may see, applied to every read: draft options and invoices, what was said on them, and chat flags stay with neon1.

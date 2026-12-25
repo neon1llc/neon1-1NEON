@@ -10,7 +10,7 @@ const ROOT = join(import.meta.dirname, "..", "..", "..");
 
 describe("the API's mail permission", () => {
   it("allows plain and raw sending in the role the API runs as", () => {
-    const tf = readFileSync(join(ROOT, "infra/modules/api/main.tf"), "utf8");
+    const tf = readFileSync(join(ROOT, "infra/modules/api/iam.tf"), "utf8");
     const statement = /statement \{\s*sid\s*=\s*"Mail"[\s\S]*?\n  \}/.exec(tf)?.[0] ?? "";
     expect(statement, "the Mail statement is missing").not.toBe("");
     expect(statement).toMatch(/"ses:SendEmail"/);
