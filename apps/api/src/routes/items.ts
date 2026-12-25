@@ -706,7 +706,7 @@ export function closingDrafts(p: Project, decision: Item, items: Item[], ts: str
   // With a final already there, only money owed back is drafted
   const final = hasFinal ? undefined : draftInvoice(p, "final", finalLines(decision, items), ts, by);
   const back = refundCredit(decision, items);
-  const credit = back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note, refund: true });
+  const credit = back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note, refund: true, ...(back.taxCents ? { taxCents: back.taxCents } : {}) });
   return { ...(final ? { final } : {}), ...(credit ? { credit } : {}) };
 }
 

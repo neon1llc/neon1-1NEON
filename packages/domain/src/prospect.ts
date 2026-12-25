@@ -5,6 +5,7 @@
 // what would be refused), and tested in prospect.test.ts.
 
 
+import { afterPauses, type PauseSpan } from "./pause-spans.ts";
 import type { Tenant } from "./model.ts";
 import { DESCRIBES, type Describes } from "./forms.ts";
 
@@ -127,14 +128,15 @@ export function prospectKeepUntil(currentDeleteOn: string, at: Date): string {
  * landed after the pass read it stops the deletion. Suspended accounts are never deleted by the
  * clock (Pradeep, 2026-11-16): they wait on neon1's review list until it resumes or deletes them
  */
-export function quietDeletionDue(p: NonNullable<Tenant["prospect"]>, lastActive: string, at: Date): boolean {
+export function quietDeletionDue(p: NonNullable<Tenant["prospect"]>, lastActive: string, at: Date, pauses: PauseSpan[] = []): boolean {
   // A downgraded client is never deleted: the inactivity clock (suspension.ts) covers it instead
   if (p.heldAt || p.suspendedAt || p.deletingAt || p.fromClient) return false;
   // A real change after the last email restarts the emails, so it can't be due
   if (p.noticeAt && lastActive > p.noticeAt) return false;
   const day = 24 * 60 * 60 * 1000;
-  const clock = prospectClock(lastActive, p.keptUntil);
-  const step = quietStep((at.getTime() - Date.parse(clock)) / day, p.notices ?? 0, p.warnedAt ? (at.getTime() - Date.parse(p.warnedAt)) / day : undefined);
+  const moved = (since: string) => afterPauses(pauses, since, at.toISOString());
+  const clock = moved(prospectClock(lastActive, p.keptUntil));
+  const step = quietStep((at.getTime() - Date.parse(clock)) / day, p.notices ?? 0, p.warnedAt ? (at.getTime() - Date.parse(moved(p.warnedAt))) / day : undefined);
   return step === "delete";
 }
 

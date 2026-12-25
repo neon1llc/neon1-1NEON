@@ -6,7 +6,7 @@
 
 import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
+  balanceOf, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, taxOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -158,13 +158,15 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       if (!target || target.status === "draft" || target.status === "void" || target.fields.type === "credit") fail(400, "invalid", "A credit reduces one issued invoice. Choose which.");
     }
     const suggested = input.type === "deposit" ? (decision ? depositLines(decision, undefined, items) : []) : input.type === "final" || input.type === "progress" ? (decision ? finalLines(decision, items) : []) : input.type === "reimbursement" ? reimbursementLines(items) : [];
-    const lines = input.lines ?? suggested;
+    const back = input.type === "credit" && input.refund && decision ? refundCredit(decision, items) : undefined;
+    let lines = input.lines ?? (input.type === "credit" ? back?.lines ?? [] : suggested);
     if (!lines.length) fail(400, "no_lines", "There's nothing to bill yet. Add a line with what it's for and the amount.");
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
     if (input.type === "credit") {
       const target = items.find((i) => i.id === input.appliesTo)!;
       const room = creditRoomOn(target, items);
-      const asked = Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
+      const cents = Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
+      const asked = cents + (input.refund ? taxOn(target, cents) : 0);
       if (asked > room) fail(400, "invalid", `${String(target.fields.number)} has ${money(room)} left to credit. A credit can't be more than that.`);
     }
     // A credit for exactly what 1NEON says is owed back, with or without the drafts counted, is that refund. Entered
@@ -175,9 +177,14 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       return Boolean(back && back.appliesTo === input.appliesTo && asks(back.lines) === asks(lines));
     };
     const given = () => items.some((i) => i.kind === "invoice" && i.status === "issued" && i.fields.refund && i.fields.appliesTo === input.appliesTo && asks(i.fields.lines) === asks(lines));
-    const refund = input.type === "credit" && (given() || suggests(items) || suggests(items.filter((i) => i.fields.type !== "credit" || i.status !== "draft"))) ? true : undefined;
+    const refund = input.type === "credit" && (input.refund || given() || suggests(items) || suggests(items.filter((i) => i.fields.type !== "credit" || i.status !== "draft"))) ? true : undefined;
+    // A refund typed by hand is recorded like a suggested one, so it uses up what it gives back; it carries its share of tax
+    const target = items.find((i) => i.id === input.appliesTo);
+    const sum = () => Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
+    if (refund && decision && input.refund && input.lines && lines.every((l) => !l.ref || l.ref === decision.id)) lines = refundLines(decision, items, sum(), lines[0]!.text);
+    const taxCents = refund && target ? taxOn(target, sum()) : undefined;
     const ts = now();
-    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined })!;
+    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, ...(taxCents ? { taxCents } : {}), termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined })!;
     await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` })]);
     return c.json(draft, 201);
   });
@@ -213,7 +220,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // only up to what was quoted and agreed in writing. A total above that waits the usual notice instead
     const cap = isQuickFix(p) && it.fields.type === "final" ? quickFixCap(await repo.listItems(p.tenantId, p.id), InvoiceFields.parse(it.fields).taxCents) : undefined;
     // Only for work the client accepted
-    const accepted = workAccepted(p, await repo.listItems(p.tenantId, p.id));
+    const accepted = workAccepted(await repo.listItems(p.tenantId, p.id));
     const now_ = accepted && cap !== undefined && invoiceTotal(InvoiceFields.parse(it.fields)) <= cap;
     const next = await issueInvoice(k, t, p, it, actorId(c), today, { chargeNow: now_ });
     if (!now_ || !next.fields.autopay) return c.json(next);
@@ -473,7 +480,8 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Charged now only once the invoice has shown its day. Otherwise it shows one first, with the usual notice
     if (f.autopay?.status === "scheduled" && f.autopay.on > today) fail(409, "scheduled", `It's charged on ${longDay(f.autopay.on)}.`);
     if (awaitsAcceptance(p, await repo.listItems(p.tenantId, p.id), f.type)) fail(409, "not_accepted", "The client hasn't accepted this work, so it isn't charged automatically. They can pay it from the invoice.");
-    if (!f.autopay || f.autopay.status === "off") {
+    // Held over a pause: it shows a new day first, with the usual notice
+    if (!f.autopay || f.autopay.status === "off" || f.autopay.held) {
       if (cardExpired(m, today)) fail(409, "no_method", "The saved card has expired.");
       const amount = undisputedOn(it, await repo.listItems(p.tenantId, p.id));
       if (amount <= 0) fail(409, "not_open", "Nothing on this invoice can be charged now.");

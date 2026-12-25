@@ -4,7 +4,7 @@
 // removing the method. Stripe is MemoryPayments; its events are signed as Stripe signs them.
 
 
-import { AUTOPAY_TEXT, InvoiceFields, plusBusinessDays, plusDays, sha256Hex, todayIn, type Item } from "@1neon/domain";
+import { AUTOPAY_TEXT, InvoiceFields, plusBusinessDays, plusDays, awaitsAcceptance, sha256Hex, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { stripePaymentId, sweepAutopay } from "./charges.ts";
@@ -28,6 +28,7 @@ let app: ReturnType<typeof createApp>;
 let s: Awaited<ReturnType<typeof seed>>;
 
 beforeEach(async () => {
+  forgetPause();
   repo = new Repo(new MemoryTable());
   s = await seed(repo, OP);
   pay = new MemoryPayments();
@@ -468,4 +469,86 @@ describe("a client who is locked out", () => {
     const mail = noticeEmail({ action: said.action, summary: said.summary, orgName: "Harborline", trial: false, by: "the payment page", url: "https://example.invalid" } as never);
     expect(JSON.stringify(mail)).toMatch(/tried again on .*choose Pay another way/);
   });
+});
+
+
+describe("a charge that came due while 1NEON was paused", () => {
+  it("waits for neon1 to charge it instead of running when the pause ends", async () => {
+    await saveMethod();
+    const { path, invoice } = await projectInvoice();
+    const ago = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+    const pid = path.split("/").at(-1)!;
+    const i = (await repo.getItem(s.acme.id, pid, invoice.id))!;
+    const f = i.fields as { autopay: object };
+    await repo.table.write([repo.itemOp({ ...i, fields: { ...i.fields, issuedAt: ago(20), autopay: { ...f.autopay, on: ago(5).slice(0, 10) } }, version: i.version + 1 }, { version: i.version })]);
+    await repo.table.write([{ put: { PK: "CONFIG", SK: "PAUSE", spans: [{ from: ago(10), to: ago(1) }] }, guard: { always: true } }]);
+    forgetPause();
+
+    expect(await sweepOn(today())).toMatchObject({ waiting: 1 });
+    expect((await invoices(path))[0]!.fields.autopay).toMatchObject({ status: "scheduled", held: expect.any(String) });
+    expect(await sweepOn(today())).toMatchObject({ waiting: 1 });
+
+    const charged = await call(OP, "POST", `${path}/invoices/${invoice.id}/autopay/charge`, {});
+    // It gets a new day, with the usual notice, never a charge on the spot
+    expect(charged.json.result).toBe("scheduled");
+    expect(charged.json.invoice.fields.autopay.on > today()).toBe(true);
+    expect(charged.json.invoice.fields.autopay.held).toBeUndefined();
+  });
+});
+
+
+describe("a quick fix accepted after its charge day", () => {
+  it("shows a new day first, with the usual notice", async () => {
+    const m = await saveMethod();
+    const { path, step } = await quickFix();
+    const d = await call(OP, "POST", `${path}/invoices`, { type: "final" });
+    const issued = await call(OP, "POST", `${path}/invoices/${d.json.id}/issue`, { version: d.json.version });
+    const pid = path.split("/").at(-1)!;
+    const i = (await repo.getItem(s.acme.id, pid, issued.json.id))!;
+    const ago = plusDays(today(), -5);
+    await repo.table.write([repo.itemOp({ ...i, fields: { ...i.fields, autopay: { on: ago, method: "card", pm: m.id, status: "scheduled", tries: 0 } }, version: i.version + 1 }, { version: i.version })]);
+    await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN });
+    expect(await sweepOn(today())).toMatchObject({ waiting: 1 });
+    expect(((await invoices(path))[0]!.fields.autopay as { on: string }).on > today()).toBe(true);
+  });
+});
+
+describe("an accepted fix that ends afterwards", () => {
+  it("keeps its scheduled charge", () => {
+    const step = { id: "h", kind: "handoff", status: "done", title: "h", createdAt: "", fields: { accepted: { at: "2026-12-01" } } };
+    const fix = { template: "quick_fix", ended: { at: "2026-12-02" } };
+    expect(awaitsAcceptance(fix, [step] as never, "final")).toBe(false);
+    expect(awaitsAcceptance(fix, [{ ...step, fields: {} }] as never, "final")).toBe(true);
+  });
+});
+
+describe("refunds with sales tax or typed by hand", () => {
+  const option = async (path: string, dollars: number) => {
+    const o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: `$${dollars}`, status: "proposed", fields: { pricing: "fixed", cost: `$${dollars} fixed`, depositPercent: 0 } })).json as Item;
+    await call(OP, "POST", `${path}/proposals`, {});
+    const cur = (await itemsOf(path)).find((x) => x.id === o.id)!;
+    expect((await call(s.raj.email, "POST", `${path}/items/${o.id}/approve`, { version: cur.version, reason: "Changed the plan", signature: SIGN })).status).toBe(201);
+  };
+  const paid = async () => {
+    const p = await call(OP, "POST", `${T()}/projects`, { name: "Taxed", template: "blank" });
+    const path = `${T()}/projects/${p.json.id}`;
+    await option(path, 1000);
+    const d = (await call(OP, "POST", `${path}/invoices`, { type: "final" })).json;
+    const taxed = (await call(OP, "PATCH", `${path}/invoices/${d.id}`, { version: d.version, taxCents: 8_000 })).json;
+    const inv = (await call(OP, "POST", `${path}/invoices/${d.id}/issue`, { version: taxed.version })).json as Item;
+    expect((await call(OP, "POST", `${path}/invoices/${inv.id}/payments`, { amountCents: 108_000, method: "check", ref: "1", receivedAt: today() })).status).toBeLessThan(300);
+    await option(path, 700);
+    return { path, inv };
+  };
+  for (const [name, body] of [["suggested", {}], ["typed", { lines: [{ text: "Refund", unitCents: 30_000 }] }]] as const) {
+    it(`a ${name} refund carries its tax and is given once`, async () => {
+      const { path, inv } = await paid();
+      const d = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, refund: true, ...body });
+      expect(d.json.fields).toMatchObject({ refund: true, taxCents: 2_400 });
+      expect((await call(OP, "POST", `${path}/invoices/${d.json.id}/issue`, { version: d.json.version })).status).toBe(200);
+      expect((await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, refund: true })).json.error).toBe("no_lines");
+      const again = await call(OP, "POST", `${path}/invoices`, { type: "credit", appliesTo: inv.id, refund: true, lines: [{ text: "Refund", unitCents: 30_000 }] });
+      expect((await call(OP, "POST", `${path}/invoices/${again.json.id}/issue`, { version: again.json.version })).json.error).toBe("already_given");
+    });
+  }
 });

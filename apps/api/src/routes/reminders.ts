@@ -13,6 +13,8 @@ import { alertNeon1 } from "../lib/alert.ts";
 import { offNow } from "../lib/off.ts";
 import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
+import { activePause, pauseSpans } from "../lib/pause.ts";
+import { heldByPause } from "../charges.ts";
 
 // Each organization's reminder state lives in this one row
 const ROW = "REMIND#decisions";
@@ -120,6 +122,8 @@ export function decisionEmail(t: Tenant, list: ClientDecision[], reminder: boole
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
 export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
+  // Clients can't act while 1NEON is paused, so nothing asks them to
+  if (await activePause(k)) return { sent: 0, alerted: 0, paused: true };
   if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
   } catch {
@@ -240,6 +244,8 @@ export async function sweepDecisionReminders(k: Pick<Kit, "repo" | "d" | "cfg">,
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
 export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
+  // Clients can't act while 1NEON is paused, so nothing asks them to
+  if (await activePause(k)) return { sent: 0, paused: true };
   // At most once an hour, like the decision reminders
   if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `REMIND#inv#${at.toISOString().slice(0, 13)}`, ttl: Math.floor(at.getTime() / 1000) + 2 * 86_400 }, guard: { create: true } }]);
@@ -247,6 +253,7 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
     return { sent: 0, skipped: true };
   }
   let sent = 0;
+  const resumed = (await pauseSpans(k, at.toISOString())).at(-1)?.to;
   for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
@@ -259,6 +266,8 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
         for (const i of items) {
           if (i.kind !== "invoice" || i.status !== "issued" || invoiceState(i, items, today) !== "overdue") continue;
           const f = InvoiceFields.parse(i.fields);
+          // Held over a pause: it waits on neon1, not on the client
+          if (f.autopay?.status === "scheduled" && heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)) continue;
           const owed = undisputedOn(i, items);
           if (!f.dueDate || owed <= 0) continue;
           // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay

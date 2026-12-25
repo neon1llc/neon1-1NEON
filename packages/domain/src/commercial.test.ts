@@ -162,7 +162,7 @@ describe("8. refunds", () => {
     expect(r.appliesTo).toBe("i1");
     expect(r.lines.map((l) => l.unitCents)).toEqual([70_000]);
     // Drafted or issued, the credit suppresses a second suggestion; void brings it back
-    const credit = inv("c1", "draft", { type: "credit", appliesTo: "i1", lines: r.lines });
+    const credit = inv("c1", "draft", { type: "credit", appliesTo: "i1", lines: r.lines, refund: true });
     expect(refundCredit(d, [...items, credit])).toBeUndefined();
     expect(refundCredit(d, [...items, { ...credit, status: "void" }])).toBeDefined();
   });

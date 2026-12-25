@@ -172,10 +172,13 @@ const AIM_WINDOW = 10;
 /** Who the recent messages say the box is for. No private one: nothing to say. One private conversation, with the
  * latest message in it: the same people. Otherwise (something public since, or two people writing privately) the
  * sender chooses, so an answer never reaches more people, and an announcement never fewer, than they meant */
-export function aimFor(recent: Pick<ChatMessage, "privateWith">[], operator: boolean): How | undefined {
+export function aimFor(recent: Pick<ChatMessage, "privateWith" | "from">[], operator: boolean): How | undefined {
   const window = recent.slice(-AIM_WINDOW);
   const people = new Set(window.flatMap((m) => m.privateWith ?? []));
-  if (!people.size) return undefined;
+  // A private message still unanswered is asked about however much was said in public since
+  const latest = new Map(recent.flatMap((m) => (m.privateWith ? [[m.privateWith, m.from] as const] : [])));
+  const unanswered = [...latest.values()].includes(operator ? "member" : "neon1");
+  if (!people.size) return unanswered ? { choose: true } : undefined;
   const last = window[window.length - 1]!.privateWith;
   if (!last || people.size > 1) return { choose: true };
   return operator ? { to: last } : { priv: true };

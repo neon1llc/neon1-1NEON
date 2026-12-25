@@ -6,6 +6,10 @@
 
 ### Added
 
+- Pausing 1NEON now also stops deletions, inactivity suspensions, client reminders, and automatic charges; those dates move back by the paused time, and a charge that came due waits for neon1, then shows a new day with the usual notice.
+- Every credit on an invoice is a discount unless it's marked a refund. A refund typed by hand can be marked, carries its share of sales tax, and can't be given twice.
+- A charge whose day passed before the work was accepted shows a new day first. Ending a project doesn't stop an accepted charge.
+- The chat box keeps asking who a message is for while a private one is unanswered.
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, say why, and offer a review request.
 
 ### Changed

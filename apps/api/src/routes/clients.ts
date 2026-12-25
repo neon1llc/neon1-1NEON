@@ -5,12 +5,12 @@
 // writes an audit event in the organization it touched.
 
 
-import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, isClosed, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type ServiceStatus, type Tenant } from "@1neon/domain";
+import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, endedSpans, isClosed, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type PauseSpan, type ServiceStatus, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { PAUSE_ROW, forgetPause, readPause } from "../lib/pause.ts";
+import { PAUSE_ROW, forgetPause, readEndedSpans, readPause } from "../lib/pause.ts";
 import type { WriteOp } from "../store/types.ts";
 import { lastActive } from "./suspensions.ts";
 import { SIGNUP_SWITCH, signupOpen } from "./signup.ts";
@@ -305,8 +305,13 @@ export function clientAdminRoutes(app: App, k: Kit) {
     if (input.on && input.until && input.until <= now()) fail(400, "until", "Pick a time in the future.");
     const was = await readPause(k);
     const at = now();
-    const pause: Pause | undefined = input.on ? { at, by: who(c).user.id, ...(input.note ? { note: input.note } : {}), ...(input.until ? { until: input.until } : {}) } : undefined;
-    await repo.table.write([{ put: { ...PAUSE_ROW, ...(pause ? { pause } : {}), at, by: who(c).user.id }, guard: { always: true } }]);
+    // A change to a pause in force keeps its start; one that ends, or ran out, is kept for the clocks to leave out
+    forgetPause();
+    const [cur, ended] = [await readPause(k), await readEndedSpans(k)];
+    const running = pauseOn(cur) ? cur : undefined;
+    const spans = input.on && running ? ended : endedSpans(ended, cur, at);
+    const pause: Pause | undefined = input.on ? { at: running?.at ?? at, by: who(c).user.id, ...(input.note ? { note: input.note } : {}), ...(input.until ? { until: input.until } : {}) } : undefined;
+    await repo.table.write([{ put: { ...PAUSE_ROW, ...(pause ? { pause } : {}), spans, at, by: who(c).user.id }, guard: { always: true } }]);
     forgetPause();
     // One line in neon1's own activity; client activity stays theirs
     const own = (await repo.listTenants()).find((t) => isOwnOrg(t.slug));
@@ -354,7 +359,7 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { onl
   // An ended pause stops counting at once (pauseOn); clearing the row keeps Settings tidy
   const row = await repo.table.get(PAUSE_ROW.PK, PAUSE_ROW.SK);
   if (row?.pause && !pauseOn(row.pause as Pause, ts)) {
-    await repo.table.write([{ put: { ...PAUSE_ROW, at: ts, by: "system" }, guard: { always: true } }]);
+    await repo.table.write([{ put: { ...PAUSE_ROW, spans: endedSpans((row.spans as PauseSpan[] | undefined) ?? [], row.pause as Pause, ts), at: ts, by: "system" }, guard: { always: true } }]);
     forgetPause();
   }
   return { lifted };

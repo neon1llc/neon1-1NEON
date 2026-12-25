@@ -12,6 +12,7 @@ import { sweepRequests } from "./routes/requests.ts";
 import { sweepOutlineNudges } from "./routes/nudges.ts";
 import { PURGE_DRAIN_MS, PURGE_PK, PurgeIncomplete, finishPurge, finishPurges, purgeProspect, startPurge, sweepQuietProspects } from "./routes/prospects.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import { forgetPause } from "./lib/pause.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { Repo } from "./store/repo.ts";
 import type { Config } from "./config.ts";
@@ -26,6 +27,7 @@ let storage: MemoryStorage;
 let cfg: Config;
 
 beforeEach(async () => {
+  forgetPause();
   mailer = new MemoryMailer();
   directory = new MemoryDirectory();
   storage = new MemoryStorage();
@@ -547,6 +549,19 @@ describe("deleting a quiet free account", () => {
       expect(await repo.table.get(PURGE_PK, tid)).toBeUndefined();
     });
   }
+
+  it("is not deleted while 1NEON is paused, and the date moves back by the pause", async () => {
+    const { tid } = await warned();
+    const pause = async (row: object) => { await repo.table.write([{ put: { PK: "CONFIG", SK: "PAUSE", ...row }, guard: { always: true } }]); forgetPause(); };
+    await pause({ pause: { at: new Date(Date.now() - 1000).toISOString(), by: "u_op" } });
+    expect(await sweepQuietProspects(kit(), new Date())).toMatchObject({ paused: true, deleting: 0 });
+    // Ten days paused since the final notice: they haven't counted
+    await pause({ spans: [{ from: new Date(Date.now() - 10 * day).toISOString(), to: new Date().toISOString() }] });
+    expect(await sweepQuietProspects(kit(), new Date())).toMatchObject({ deleting: 0 });
+    expect(await startPurge(kit(), tid, { quiet: true })).toEqual({ started: false });
+    expect((await repo.getTenant(tid))!.prospect!.deletingAt).toBeUndefined();
+    await pause({});
+  });
 
   it("is due on the same fresh read when nothing changed", async () => {
     const { tid } = await warned();

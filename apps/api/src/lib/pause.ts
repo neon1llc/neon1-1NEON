@@ -3,7 +3,7 @@
 // the sign-in page, neon1.tech, and the admin console. Read through a short cache, since every change asks.
 
 
-import { Pause, pauseOn, pauseText, suspendedMay } from "@1neon/domain";
+import { Pause, endedSpans, pauseOn, pauseText, suspendedMay, type PauseSpan } from "@1neon/domain";
 import type { Context } from "hono";
 import { fail, who, type Env } from "./http.ts";
 import type { Kit } from "./kit.ts";
@@ -14,19 +14,29 @@ export const PAUSE_ROW = { PK: "CONFIG", SK: "PAUSE" } as const;
 
 // One read per warm instance every 15 seconds at most; super's own change clears it at once (forgetPause)
 const TTL_MS = 15_000;
-let cached: { until: number; pause: Pause | undefined } | undefined;
+let cached: { until: number; pause: Pause | undefined; spans: PauseSpan[] } | undefined;
 
 // Drop the cached pause so the next read sees a change at once
 export const forgetPause = () => { cached = undefined; };
 
+async function row(k: Pick<Kit, "repo">) {
+  if (cached && cached.until > Date.now()) return cached;
+  const r = await k.repo.table.get(PAUSE_ROW.PK, PAUSE_ROW.SK);
+  const parsed = r?.pause ? Pause.safeParse(r.pause) : undefined;
+  cached = { until: Date.now() + TTL_MS, pause: parsed?.success ? parsed.data : undefined, spans: (r?.spans as PauseSpan[] | undefined) ?? [] };
+  return cached;
+}
+
 /** The pause row as saved, whether or not its end has passed */
-export async function readPause(k: Pick<Kit, "repo">): Promise<Pause | undefined> {
-  if (cached && cached.until > Date.now()) return cached.pause;
-  const row = await k.repo.table.get(PAUSE_ROW.PK, PAUSE_ROW.SK);
-  const parsed = row?.pause ? Pause.safeParse(row.pause) : undefined;
-  const pause = parsed?.success ? parsed.data : undefined;
-  cached = { until: Date.now() + TTL_MS, pause };
-  return pause;
+export const readPause = async (k: Pick<Kit, "repo">) => (await row(k)).pause;
+
+/** The pauses that have ended */
+export const readEndedSpans = async (k: Pick<Kit, "repo">) => (await row(k)).spans;
+
+/** Every pause up to `now`, the one in force counted as far as `now`: what a deadline is moved back by (afterPauses) */
+export async function pauseSpans(k: Pick<Kit, "repo">, now: string): Promise<PauseSpan[]> {
+  const r = await row(k);
+  return endedSpans(r.spans, r.pause, now);
 }
 
 /** The pause in force now, if any */

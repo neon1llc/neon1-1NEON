@@ -5,7 +5,7 @@
 
 
 import { testRun } from "../dev-guard.ts";
-import { NEVER_QUIET, balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant } from "@1neon/domain";
+import { NEVER_QUIET, balanceOf, inChangesFeed, AccessInput, ABUSE_MUTES_TO_SUSPEND, ABUSE_WINDOW_DAYS, INACTIVE_DAYS, INACTIVE_LAST_NOTICE_DAYS, INACTIVE_NOTICE_DAYS, Recommission, RecommissionAsk, can, canAskRecommission, dormantCovered, dormantStep, isProspect, newId, suspensionOf, type Member, type Suspension, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -15,6 +15,7 @@ import { alertNeon1 } from "../lib/alert.ts";
 import { CONTACT_TO } from "./contact.ts";
 import { ConflictError, type WriteOp } from "../store/types.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
+import { activePause, pauseSpans } from "../lib/pause.ts";
 
 
 // One day in milliseconds
@@ -287,6 +288,9 @@ export function dormantEmail(t: Tenant, when: string, url: string) {
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
 export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
+  // A pause stops the reminders and suspensions, and the quiet clock stands still through it
+  if (await activePause(k)) return { noticed: 0, suspended: 0, paused: true };
+  const pauses = await pauseSpans(k, at.toISOString());
   if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `DORMANT#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
   } catch {
@@ -309,7 +313,8 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
         await repo.saveTenant(next, t.version);
         t = next;
       }
-      const step = dormantStep((at.getTime() - Date.parse(last)) / DAY_MS, t.dormant?.notices ?? 0, t.dormant ? (at.getTime() - Date.parse(t.dormant.noticeAt)) / DAY_MS : undefined);
+      const quiet = afterPauses(pauses, last, ts);
+      const step = dormantStep((at.getTime() - Date.parse(quiet)) / DAY_MS, t.dormant?.notices ?? 0, t.dormant ? (at.getTime() - Date.parse(afterPauses(pauses, t.dormant.noticeAt, ts))) / DAY_MS : undefined);
       if (step === "suspend") {
         const next = suspendOrg(t, { at: ts, why: "inactive" }, "system", ts);
         await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "access.suspended", target: t.id, summary: `${t.name} was suspended automatically: no activity for ${INACTIVE_DAYS} days` })]);
@@ -320,7 +325,7 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
       if (step !== "notice") continue;
       // The day it would be suspended: the limit, or a week after the last reminder if that comes later
       const left = INACTIVE_NOTICE_DAYS.length - (t.dormant?.notices ?? 0);
-      const when = new Date(Math.max(Date.parse(last) + INACTIVE_DAYS * DAY_MS, at.getTime() + (left - 1 + INACTIVE_LAST_NOTICE_DAYS) * DAY_MS)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
+      const when = new Date(Math.max(Date.parse(quiet) + INACTIVE_DAYS * DAY_MS, at.getTime() + (left - 1 + INACTIVE_LAST_NOTICE_DAYS) * DAY_MS)).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" });
       const mail = dormantEmail(t, when, `${cfg.publicUrl}/1NEON/o/${t.slug}`);
       const admins = (await repo.listMembers(t.id)).filter((m) => m.status === "joined" && m.access === "admin" && !m.suspended && !cfg.operatorEmails.includes(m.email.toLowerCase()));
       let accepted = 0;

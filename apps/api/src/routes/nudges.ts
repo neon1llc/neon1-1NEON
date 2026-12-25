@@ -9,6 +9,7 @@ import type { Kit } from "../lib/kit.ts";
 import { offNow } from "../lib/off.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
+import { activePause } from "../lib/pause.ts";
 
 
 // One day in milliseconds
@@ -82,6 +83,8 @@ export function outlineEmail(t: Tenant, list: Unfinished[], step: number, portal
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
 export async function sweepOutlineNudges(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
+  // Clients can't act while 1NEON is paused, so nothing asks them to
+  if (await activePause(k)) return { sent: 0, paused: true };
   if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `NUDGE#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
   } catch {

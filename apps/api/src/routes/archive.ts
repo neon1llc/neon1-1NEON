@@ -10,7 +10,7 @@
 // ARCHIVE#CLAIM / <tid>#<stamp> says whether a restore or a purge has it, so the two never overlap
 
 
-import { NEVER_QUIET, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant } from "@1neon/domain";
+import { NEVER_QUIET, ArchiveInput, DEFAULT_STAGES, ResetInput, archiveMaxDays, can, todayIn, type Item, isOwnOrg, isProspect, keepText, purgeOnOf, type ArchiveSummary, type ResetKeep, type Tenant, afterPauses } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -21,6 +21,7 @@ import { nothingMoving, settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
 import { copyRecords, startPurge } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
+import { activePause, pauseSpans } from "../lib/pause.ts";
 
 
 // Archive records share one partition; each archive's copied rows get their own
@@ -309,12 +310,15 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
 export async function sweepArchives(k: ArchiveKit, opts: { at?: Date; deadline?: number; only?: string } = {}) {
   const at = opts.at ?? new Date();
   let purged = 0, held = 0, failed = 0;
+  // Nothing is deleted while 1NEON is paused, and each date moves back by the pauses since the archive
+  if (await activePause(k)) return { purged, held, failed, paused: true };
+  const pauses = await pauseSpans(k, at.toISOString());
   // One organization reads only its own archive rows (their SK starts with its id), so dev's test clock doesn't read
   // every organization's archives on each day it crosses
   for (const row of await k.repo.table.query(ARCHIVE_PK, opts.only ? `${opts.only}#` : undefined, { eventual: true })) {
     if (opts.deadline && Date.now() > opts.deadline) break;
     const listed = row as unknown as ArchiveRow;
-    if (listed.purgeOn > at.toISOString() || (opts.only && listed.tenantId !== opts.only)) continue;
+    if (afterPauses(pauses, listed.purgeOn, at.toISOString(), listed.at) > at.toISOString() || (opts.only && listed.tenantId !== opts.only)) continue;
     try {
       const kept = await k.repo.getTenant(listed.tenantId);
       if (kept?.hold || kept?.standing) { held++; continue; }
@@ -383,6 +387,7 @@ export const testUntilFrom = (ts: string) => new Date(Date.parse(ts) + TEST_ORG_
 export async function sweepTestOrgs(k: ArchiveKit, opts: { at?: Date; deadline?: number; max?: number } = {}) {
   const at = (opts.at ?? new Date()).toISOString();
   let archived = 0;
+  if (await activePause(k)) return { archived };
   for (const t of await k.repo.listTenants()) {
     if (archived >= (opts.max ?? 50) || (opts.deadline && Date.now() > opts.deadline)) break;
     if (t.test !== true || !t.testUntil || t.testUntil > at || t.standing || t.archive || t.hold || t.deletingAt || t.prospect?.deletingAt) continue;
@@ -412,7 +417,9 @@ export function archiveRoutes(app: App, k: Kit) {
     const rows = (await repo.table.query(ARCHIVE_PK)) as unknown as ArchiveRow[];
     const held = new Map<string, boolean>();
     for (const a of rows) if (!held.has(a.tenantId)) held.set(a.tenantId, Boolean((await repo.getTenant(a.tenantId))?.hold));
-    return c.json({ archives: rows.map((a) => summary(a, held.get(a.tenantId)!)).sort((x, y) => x.purgeOn.localeCompare(y.purgeOn)) });
+    // The date shown is the one the purge keeps to: moved back by the pauses since the archive
+    const ts = now(), pauses = await pauseSpans(k, ts);
+    return c.json({ archives: rows.map((a) => summary({ ...a, purgeOn: afterPauses(pauses, a.purgeOn, ts, a.at) }, held.get(a.tenantId)!)).sort((x, y) => x.purgeOn.localeCompare(y.purgeOn)) });
   });
 
   // Delete: archive the whole organization for the days chosen, then purge it

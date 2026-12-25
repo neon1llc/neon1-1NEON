@@ -300,6 +300,7 @@
    "howto": [
     "Add your LinkedIn, business page, and website, if you like. People in your organizations see them.",
     "Most changes save by themselves. Phone and text settings have their own Save.",
+    "**AI credit** shows what's left and your history, and takes more by bank or card.",
     "Choose what reaches you by email or text under Notifications.",
     "Add a passkey, authenticator app, or text codes under Two-step verification. Admin actions need one.",
     "Under Help, replay the tour or bring back Get to know 1NEON. Sign out is below.",
@@ -318,7 +319,8 @@
    "purpose": "Chat, email, call or text, send a message, or book a call.",
    "howto": [
     "Chat is shared with everyone in your organization. Turn on private to keep a message between you and neon1.",
-    "Write about a project in that project, so it stays together."
+    "Write about a project in that project, so it stays together.",
+    "Under Neo's question box, a line shows about what a question costs, then what the last answer cost, and the AI credit left. Add credit appears there when it runs low and opens **AI credit** on your profile."
    ],
    "tour": []
   },

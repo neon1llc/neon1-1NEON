@@ -9,7 +9,8 @@ const { aimFor, retarget } = await import("./Talk.tsx");
 const source = readFileSync(new URL("./Talk.tsx", import.meta.url), "utf8");
 
 describe("private chat", () => {
-  const dana = { privateWith: "dana" }, sam = { privateWith: "sam" }, all = {};
+  const dana = { privateWith: "dana", from: "member" as const }, sam = { privateWith: "sam", from: "member" as const }, all = { from: "member" as const };
+  const answered = { privateWith: "dana", from: "neon1" as const };
 
   it("aims at the one private conversation being answered", () => {
     expect(aimFor([all, dana], true)).toEqual({ to: "dana" });
@@ -22,6 +23,13 @@ describe("private chat", () => {
     expect(aimFor([dana, all], true)).toEqual({ choose: true });
     expect(aimFor([dana, all], false)).toEqual({ choose: true });
     expect(aimFor([dana, sam], true)).toEqual({ choose: true });
+  });
+
+  it("keeps asking about an unanswered private message, however much was said in public since", () => {
+    const later = Array.from({ length: 30 }, () => all);
+    expect(aimFor([dana, ...later], true)).toEqual({ choose: true });
+    expect(aimFor([dana, answered, ...later], true)).toBeUndefined();
+    expect(aimFor([answered, ...later], false)).toEqual({ choose: true });
   });
 
   it("never moves unsent text to other people by itself", () => {

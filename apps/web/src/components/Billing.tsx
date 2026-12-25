@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
@@ -602,7 +602,8 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {failed && <span className="warn-text">{failed.method === "card" ? `the charge of ${money(failed.amountCents)} on ${dateLabel(failed.receivedAt)}` : `the bank payment of ${money(failed.amountCents)} started ${dateLabel(failed.receivedAt)}`} didn't go through{f.autopay?.last?.reason ? `: ${f.autopay.last.reason.toLowerCase()}` : ""}</span>}
                 {f.hold?.status === "held" && inv.status === "draft" && <span className="muted">{money(f.hold.amountCents)} held on {f.hold.method}; issuing charges it</span>}
                 {f.autopay?.status !== "charging" && inv.status === "issued" && due > 0 && org.payMethod && awaitsAcceptance(project, items, f.type) && <span className="muted">not charged automatically until the work is accepted</span>}
-                {f.autopay?.status === "scheduled" && inv.status === "issued" && !awaitsAcceptance(project, items, f.type) && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
+                {f.autopay?.status === "scheduled" && f.autopay.held && inv.status === "issued" && <span className="muted">not charged while 1NEON was paused; neon1 charges it next</span>}
+                {f.autopay?.status === "scheduled" && !f.autopay.held && inv.status === "issued" && !awaitsAcceptance(project, items, f.type) && <span>{f.autopay.tries ? "tried again" : "charged"} to {f.autopay.method} on {dateLabel(f.autopay.on)}</span>}
                 {charging && <span>being charged to {f.autopay!.method} now</span>}
                 {f.autopay?.status === "charging" && !charging && inv.status === "issued" && <span>the charge to {f.autopay.method} isn't confirmed; it's checked, and tried again if it didn't go through</span>}
                 {f.autopay?.status === "off" && f.autopay.off?.why === "another_way" && inv.status === "issued" && <span className="muted">paying another way</span>}
@@ -616,7 +617,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {/* Before its day, the client can pay this one another way instead of the saved method */}
                 {(f.autopay?.status === "scheduled" || f.autopay?.status === "charging") && !charging && inv.status === "issued" && (!me.operator || own) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/off`, {}, `It won't be charged. Pay it by ${dateLabel(f.dueDate ?? f.autopay!.on)}.`)}>Pay another way</button>}
                 {/* neon1 charges the saved method now: an invoice from before it was saved, or after a declined card was replaced */}
-                {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && !awaitsAcceptance(project, items, f.type) && f.autopay?.off?.why !== "another_way" && !charging && !["scheduled", "started"].includes(f.autopay?.status ?? "") && !(f.autopay?.status === "failed" && f.autopay.pm === org.payMethod.id) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, !f.autopay || f.autopay.status === "off" ? "Scheduled, and the client is told. The invoice shows the day." : "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}{(!f.autopay || f.autopay.status === "off") && ` in ${AUTOPAY_NOTICE_DAYS} business days`}</button>}
+                {me.operator && !own && org.payMethod && inv.status === "issued" && due > 0 && f.type !== "deposit" && f.type !== "credit" && !awaitsAcceptance(project, items, f.type) && f.autopay?.off?.why !== "another_way" && !charging && (f.autopay?.held || !["scheduled", "started"].includes(f.autopay?.status ?? "")) && !(f.autopay?.status === "failed" && f.autopay.pm === org.payMethod.id) && <button className="btn btn-ghost btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/autopay/charge`, {}, !f.autopay || f.autopay.status === "off" || f.autopay.held ? "Scheduled, and the client is told. The invoice shows the day." : "Charge sent. The invoice shows how it went.")}>Charge {methodLabel(org.payMethod)}{(!f.autopay || f.autopay.status === "off" || f.autopay.held) && ` in ${AUTOPAY_NOTICE_DAYS} business days`}</button>}
                 {/* The demo has no bank, so the visitor plays it: the transfer clears, or is refused */}
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
@@ -697,7 +698,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
   const [type, setType] = useState<InvoiceType>("deposit");
   const [lines, setLines] = useState<{ text: string; amount: string; ref?: string }[]>([]);
   const [appliesTo, setAppliesTo] = useState("");
-  const [goodwill, setGoodwill] = useState(false);
+  const [refund, setRefund] = useState(false);
   const [terms, setTerms] = useState("15");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -710,7 +711,12 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
   // Each time the form opens, or the kind changes, it starts from the suggestion (or one empty line)
   useEffect(() => {
     if (!open) return;
-    const s = suggest(type);
+    // Money owed back comes filled in, and marked as a refund
+    const d = currentDecision(items).decision;
+    const back = type === "credit" && d ? refundCredit(d, items) : undefined;
+    setRefund(Boolean(back));
+    if (back) setAppliesTo(back.appliesTo);
+    const s = back ? back.lines.map((l) => ({ text: l.text, amount: (lineCents(l) / 100).toFixed(2), ref: l.ref })) : suggest(type);
     setLines(s.length ? s : [{ text: "", amount: "" }]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, type]);
@@ -726,7 +732,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
     if (busy) return;
     setBusy(true);
     try {
-      await api(`${path}/invoices`, { method: "POST", body: { type, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, goodwill: type === "credit" && goodwill ? true : undefined, termsDays: Number(terms), note: note.trim() } });
+      await api(`${path}/invoices`, { method: "POST", body: { type, lines: typed.length ? typed : undefined, appliesTo: type === "credit" ? appliesTo : undefined, refund: type === "credit" && refund ? true : undefined, termsDays: Number(terms), note: note.trim() } });
       toast("Draft saved. Check it, then Issue.");
       setNote("");
       onClose();
@@ -753,7 +759,7 @@ function NewInvoice({ open, onClose, path, items, issued }: { open: boolean; onC
               {issued.filter((i) => i.fields.type !== "credit").map((i) => <option key={i.id} value={i.id}>{String(i.fields.number)}</option>)}
             </select>
             <div className="check-row">
-              <label className="check"><input type="checkbox" checked={goodwill} onChange={(e) => setGoodwill(e.target.checked)} /> Goodwill, not a refund of a difference</label>
+              <label className="check"><input type="checkbox" checked={refund} onChange={(e) => setRefund(e.target.checked)} /> Refund of money owed back, not a discount</label>
             </div>
           </>
         )}

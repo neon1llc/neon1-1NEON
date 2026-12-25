@@ -6,7 +6,7 @@
 // deleted by it, and neither are suspended accounts, which wait on neon1's review list.
 
 
-import { atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, prospectClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type Tenant } from "@1neon/domain";
+import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, prospectClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -17,6 +17,7 @@ import type { SenderKind } from "../mail.ts";
 import { phoneDigest } from "../sms.ts";
 import { factMail, subjectOf } from "../lib/factmail.ts";
 import { keys } from "../store/repo.ts";
+import { activePause, pauseSpans } from "../lib/pause.ts";
 import type { WriteOp } from "../store/types.ts";
 import { SIGNUP_PK, SIGNUP_SWITCH, signupOpen } from "./signup.ts";
 
@@ -144,7 +145,7 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
     return { started: true as const };
   }
   const last = await lastActive(k, t);
-  if (opts.quiet && (!quietDeletionDue(t.prospect!, last, at) || await underContract(k, t))) return { started: false as const };
+  if (opts.quiet && (!quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t))) return { started: false as const };
   const ts = at.toISOString();
   const marked: Tenant = { ...t, ...(client ? { deletingAt: ts } : { prospect: { ...t.prospect!, deletingAt: ts } }), version: t.version + 1, updatedAt: ts };
   const row: PurgeJob = { PK: PURGE_PK, SK: tid, markedAt: ts, reason: client ? "request" : opts.quiet ? "quiet" : "operator", ...(opts.quiet ? { quietSince: last } : {}), ...(opts.request ? { request: opts.request } : {}), version: 1 };
@@ -415,8 +416,11 @@ export async function dropExpiredPhoneHolds(k: Pick<Kit, "repo">, at = new Date(
 export async function finishPurges(k: PurgeKit, opts: { at?: Date; deadline?: number } = {}) {
   await dropExpiredPhoneHolds(k, opts.at);
   let deleted = 0, waiting = 0, failed = 0, cancelled = 0;
+  const paused = Boolean(await activePause(k));
   for (const row of await k.repo.table.query(PURGE_PK)) {
     if (opts.deadline && Date.now() > opts.deadline) break;
+    // A pause holds the clock's own deletions; one somebody asked for goes on
+    if (paused && row.reason === "quiet") { waiting++; continue; }
     try {
       const r = await finishPurge(k, String(row.SK), opts.at);
       if (r.deleted) deleted++;
@@ -462,10 +466,19 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
 }
 
 
+/** The day the clock deletes a quiet account, moved back by the pauses since it was counted from */
+const deleteOn = (pauses: PauseSpan[], clock: string, warnedAt?: string) => {
+  const moved = (since: string) => afterPauses(pauses, since, new Date().toISOString());
+  return prospectDeleteOn(moved(clock), warnedAt && moved(warnedAt));
+};
+
 /** The quiet-prospect pass, at most once a day: check-ins, the final notice, then deletion (prospect.ts quietStep) */
 // `only` runs the pass for one organization, test ones included, outside the daily claim: dev's test clock (clock.ts)
 export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo, d, cfg } = k;
+  // A pause stops every email and deletion; the clock stands still through it (afterPauses)
+  if (await activePause(k)) return { nudged: 0, warned: 0, deleting: 0, failed: 0, paused: true };
+  const pauses = await pauseSpans(k, at.toISOString());
   // One pass a day, claimed by a row only the first caller can create
   if (!opts.only) try {
     await repo.table.write([{ put: { PK: "CONFIG", SK: `QUIET#${at.toISOString().slice(0, 10)}`, ttl: Math.floor(at.getTime() / 1000) + 3 * 86_400 }, guard: { create: true } }]);
@@ -492,8 +505,8 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
       // Held by neon1, or suspended: no emails and no deletion. Suspended accounts wait on neon1's
       // review list instead (Pradeep, 2026-11-16)
       if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold) continue;
-      const clock = prospectClock(last, q.keptUntil);
-      const step = quietStep((at.getTime() - Date.parse(clock)) / DAY_MS, q.notices ?? 0, q.warnedAt ? (at.getTime() - Date.parse(q.warnedAt)) / DAY_MS : undefined);
+      const clock = afterPauses(pauses, prospectClock(last, q.keptUntil), ts);
+      const step = quietStep((at.getTime() - Date.parse(clock)) / DAY_MS, q.notices ?? 0, q.warnedAt ? (at.getTime() - Date.parse(afterPauses(pauses, q.warnedAt, ts))) / DAY_MS : undefined);
       // With paid work there is no deletion, so no emails that say there will be one
       if (!step || await underContract(k, t)) continue;
       if (step === "delete") {
@@ -572,6 +585,7 @@ export function prospectRoutes(app: App, k: Kit) {
   app.get("/prospects", async (c) => {
     check(can(who(c).actor, "read", undefined, "all"));
     const tenants = (await repo.listTenants()).filter((t) => isProspect(t) && !t.test);
+    const pauses = await pauseSpans(k, now());
     const rows = await Promise.all(tenants.map(async (t) => {
       const [members, projects] = await Promise.all([repo.listMembers(t.id), repo.listProjects(t.id)]);
       const people = members.filter((m) => !k.cfg.operatorEmails.includes(m.email.toLowerCase())).map((m) => ({ name: m.name, email: m.email }));
@@ -585,7 +599,7 @@ export function prospectRoutes(app: App, k: Kit) {
         id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, place: t.place, link: t.link, linkedin: t.linkedin, prospect: p, people,
         projects: projects.filter((x) => !x.deletedAt).length, files: files.length, bytes: files.reduce((n, x) => n + (x.size ?? 0), 0), lastActive: last,
         // When the clock deletes it if nothing changes; none while held, suspended, or being deleted
-        deleteOn: p.heldAt || p.suspendedAt || p.deletingAt || p.fromClient ? undefined : prospectDeleteOn(prospectClock(last, p.keptUntil), p.warnedAt),
+        deleteOn: p.heldAt || p.suspendedAt || p.deletingAt || p.fromClient ? undefined : deleteOn(pauses, prospectClock(last, p.keptUntil), p.warnedAt),
       };
     }));
     const pending = (await repo.table.query(SIGNUP_PK)).length;
@@ -674,7 +688,7 @@ export function keepRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     if (!isProspect(t)) return c.json({ free: false });
     const p = t.prospect!;
-    return c.json({ free: true, held: Boolean(p.heldAt || p.fromClient), deleteOn: p.heldAt || p.fromClient ? undefined : prospectDeleteOn(prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt), kept: p.keptAt, canKeep: !p.keptAt && !p.heldAt && !p.fromClient });
+    return c.json({ free: true, held: Boolean(p.heldAt || p.fromClient), deleteOn: p.heldAt || p.fromClient ? undefined : deleteOn(await pauseSpans(k, now()), prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt), kept: p.keptAt, canKeep: !p.keptAt && !p.heldAt && !p.fromClient });
   });
 
   // Keep it 30 more days, once: 30 days past the date shown now (Pradeep, 2026-11-16), so pressing it
@@ -686,7 +700,7 @@ export function keepRoutes(app: App, k: Kit) {
     const p = t.prospect!;
     if (p.keptAt) fail(409, "kept", "This account was already kept once. Any change you make keeps it longer, or ask neon1 to keep it.");
     const at = now();
-    const shown = prospectDeleteOn(prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt);
+    const shown = deleteOn(await pauseSpans(k, now()), prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt);
     const keptUntil = prospectKeepUntil(shown, new Date(at));
     const next: Tenant = { ...t, prospect: { ...p, keptAt: at, keptUntil, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     // Guarded by the organization's version, so it can't cross a deletion that began meanwhile

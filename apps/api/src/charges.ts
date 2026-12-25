@@ -6,12 +6,12 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, creditedLines, finalLines, lineCents, overBilled, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, isQuickFix, creditedLines, finalLines, lineCents, overBilled, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
 import { offNow } from "./lib/off.ts";
-import { activePause } from "./lib/pause.ts";
+import { activePause, pauseSpans } from "./lib/pause.ts";
 import { fail, now } from "./lib/http.ts";
 import type { Kit } from "./lib/kit.ts";
 import type { ChargeResult, PaymentPage, SavedMethod } from "./payments.ts";
@@ -122,7 +122,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
   const voided = voidedSince(f, items.filter((i) => i.id !== it.id), it.createdAt);
   if (voided) fail(409, "under_billed", `${String(voided.fields.number)} was voided after this draft was made, so this draft asks for less than is left to bill. Delete it and make a new one.`);
-  if (spentAlready(f, items.filter((i) => i.id !== it.id))) fail(409, "already_given", "This was already refunded or taken off elsewhere, so it isn't owed any more. Delete this draft.");
+  if (spentAlready(f, items.filter((i) => i.id !== it.id))) fail(409, "already_given", "This is more than is owed back, or it was already refunded or taken off. Delete this draft, or make it a discount.");
   // Numbered under the project's proposal number, or its key when it has no proposal yet
   const first = revisions(items)[0];
   const base = first ? proposalNumber(first.p.number) : p.key;
@@ -384,6 +384,10 @@ export async function withPagesClosed<T>(k: K, invoice: Item, items: Item[], sav
 }
 
 
+/** Did this scheduled charge's day pass while 1NEON was paused (`resumed`, when the last pause ended)? */
+export const heldByPause = (ap: { on: string; held?: string | undefined }, issuedAt: string | undefined, resumed: string | undefined, timeZone: Tenant["timeZone"]) =>
+  Boolean(ap.held) || Boolean(resumed && ap.on <= todayIn(timeZone, new Date(resumed)) && !((issuedAt ?? "") > resumed));
+
 /** Turned off, archived, or 1NEON paused: no automatic charge is made */
 export const chargesHeld = async (k: K, t: Tenant) => t.status === "archived" || offNow(t.off) || Boolean(await activePause(k));
 
@@ -417,6 +421,12 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   }
   // Nothing new is taken while the organization is shut or 1NEON is paused: the charge waits, still scheduled
   if (await chargesHeld(k, t)) return "waiting";
+  // A charge whose day passed during a pause doesn't run with all the others when it ends: neon1 releases each one
+  const resumed = (await pauseSpans(k, ts)).at(-1)?.to;
+  if (heldByPause(ap, f.issuedAt, resumed, t.timeZone)) {
+    if (!ap.held) await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, autopay: { ...ap, held: ts } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_held", target: invoice.id, summary: `${p.key}: the charge on ${String(f.number)} came due while 1NEON was paused, so it waits until neon1 charges it` })]);
+    return "waiting";
+  }
   // The method was removed or has expired since: the invoice is paid another way
   const m = t.payMethod;
   if (!m || cardExpired(m, today)) {
@@ -436,6 +446,13 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   }
   // A quick fix whose work isn't accepted (a handover step added since, say) waits
   if (awaitsAcceptance(p, items, f.type)) return "waiting";
+  // Accepted only after its day had passed: it shows a new day first, with the usual notice
+  const accepted = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.fields.accepted as { at?: string } | undefined)?.at ?? "").sort().at(-1);
+  if (isQuickFix(p) && f.type !== "deposit" && accepted && todayIn(t.timeZone, new Date(accepted)) > ap.on) {
+    const on = plusBusinessDays(today, AUTOPAY_NOTICE_DAYS);
+    await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, dueDate: on, autopay: { ...ap, on } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_set", target: invoice.id, summary: `${p.key}: ${money(amount)} on ${String(f.number)} is charged to ${methodLabel(m)} on ${longDay(on)}, unless you choose to pay another way` })]);
+    return "waiting";
+  }
   // Everything left is disputed (or already on its way): wait for the answer
   if (amount <= 0) {
     // A try that never answered gives way, and is made again once the dispute is answered
@@ -444,7 +461,7 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   }
   const tries = stuck ? ap.tries : ap.tries + 1;
   const key = `ap-${invoice.id}-${ap.run ? `r${ap.run}-` : ""}${tries}`;
-  const charging = Autopay.parse({ ...ap, status: "charging", tries, method: methodLabel(m), pm: m.id, since: ts, asked: { key, customer: m.customer } });
+  const charging = Autopay.parse({ ...ap, held: undefined, status: "charging", tries, method: methodLabel(m), pm: m.id, since: ts, asked: { key, customer: m.customer } });
   try { await write(charging, invoice); } catch { return "skipped"; }
   // What the try came to, saved on the invoice as it stands by then: a payment can have reached it meanwhile
   // Stripe's own event can also have settled the charge first, and then what it said stays

@@ -53,6 +53,8 @@ A 1NEON-wide read-only switch for security containment (a suspected stolen sessi
 
 The switch lives in 1NEON, where the data and super's confirmed session are; the admin console reads it. Writing it from admin would give the admin stack write access to 1NEON's table, which it doesn't have today.
 
+While it's on, no timed pass deletes, suspends, or emails clients, and no automatic charge runs. When it ends, the free-account, inactivity, archive, and unconfirmed sign-up clocks leave the paused time out (`afterPauses`; the pause row keeps past `spans`). A charge whose day passed during a pause is marked held on its invoice and waits for neon1's Charge button, which schedules it with the usual notice. Invoice due dates don't move; paying stays open throughout.
+
 ## Activity
 
 Every Clients action writes an audit event in the organization it touched (`org.tagged`, `access.off`, `access.on`, `access.until`, `platform.paused`, ...). Per-person activity is the organization's activity filtered to that person.

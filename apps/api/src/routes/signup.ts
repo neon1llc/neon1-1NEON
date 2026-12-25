@@ -6,7 +6,7 @@
 // The answer never says whether an email already has an account.
 
 
-import { cleanName, orgNameProblem, DEFAULT_STAGES, DESCRIBES, DESCRIBES_KEYS, FOUND_KEYS, FOUND_VIA, PORTAL_TERMS_EDITION, PublicFace, describesLabel, foundLabel, formatProspectId, MIN_TEXT, newId, slugify, type Member, type Tenant, type User } from "@1neon/domain";
+import { cleanName, orgNameProblem, DEFAULT_STAGES, DESCRIBES, DESCRIBES_KEYS, FOUND_KEYS, FOUND_VIA, PORTAL_TERMS_EDITION, PublicFace, describesLabel, foundLabel, formatProspectId, MIN_TEXT, newId, slugify, type Member, type Tenant, type User, afterPauses } from "@1neon/domain";
 import { testUntilFrom } from "./archive.ts";
 import { emailProblem, failFields, linkProblem, nameProblem, placeCheck, textProblem, type FieldProblems } from "../lib/vet.ts";
 import type { Vetting } from "../vetting/types.ts";
@@ -42,7 +42,7 @@ const COUNTER_KEEP_S = 2 * 24 * 60 * 60;
 // The pending sign-ups, one small partition the sweep reads whole, keyed by email
 export const SIGNUP_PK = "SIGNUP";
 // neon1's switch for sign-up, kept in the table so Pradeep can pause it from the portal
-import { activePause } from "../lib/pause.ts";
+import { activePause, pauseSpans } from "../lib/pause.ts";
 export const SIGNUP_SWITCH = { PK: "CONFIG", SK: "SIGNUP" } as const;
 // Prospect numbers (NP-0001) have their own counter, so client numbers stay for clients
 const PROSPECT_COUNTER = { PK: "COUNTER", SK: "PROSPECTID" } as const;
@@ -312,9 +312,12 @@ export async function claimSignup(k: Pick<Kit, "repo" | "cfg"> & Partial<Pick<Ki
 export async function sweepSignups(k: Pick<Kit, "repo" | "d">, opts: { deadline?: number } = {}) {
   const { repo, d } = k;
   let removed = 0;
+  if (await activePause(k)) return { removed };
+  const now = new Date().toISOString();
+  const pauses = await pauseSpans(k, now);
   for (const r of await repo.table.query(SIGNUP_PK)) {
     if (opts.deadline !== undefined && Date.now() >= opts.deadline) break;
-    if (Date.now() - Date.parse(String(r.at)) <= PENDING_MS) continue;
+    if (Date.now() - Date.parse(afterPauses(pauses, String(r.at), now)) <= PENDING_MS) continue;
     const email = String(r.SK);
     // Signed up again since the list was read: that try has its own day
     if ((await repo.table.get(SIGNUP_PK, email))?.at !== r.at) continue;
