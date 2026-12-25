@@ -117,7 +117,7 @@ it.each(["admin", "operator"] as const)("counts the reads behind the bell and Ho
     const home = reads();
     process.stdout.write(JSON.stringify({ role, count, bell, home }) + "\n");
     expect(bell).toBeLessThanOrEqual(12);
-    expect(home).toBeLessThanOrEqual(15 + count * 6);
+    expect(home).toBeLessThanOrEqual(9 + count * 2);
   }
 });
 
@@ -156,4 +156,33 @@ it("finds drafts in Trash even when a notice or attachment points to their forme
   ]);
   expect(await get("notifications")).toMatchObject({ unread: 1, events: [{ target: "i0" }] });
   expect(await get("projects/" + project.id)).toMatchObject({ docs: [{ itemId: "i0" }], edits: [{ recordId: "i0" }] });
+});
+
+
+it.each(["workspace", "calendar", "insights"])("%s reads live project items once in bounded parallel groups", async (path) => {
+  const { get, grow, queries, repo, tid, project, items } = await fixture("operator");
+  await grow(20);
+  await repo.saveProject({ ...project, id: "pArchived", key: "OLD-1", archived: true }, { create: true });
+  await repo.saveItem({ ...items[0]!, id: "iLate", dueDate: "2026-12-01" }, { create: true });
+  await repo.saveItem({ ...items[0]!, id: "iNews", kind: "update", title: "Latest" }, { create: true });
+  const before = await get(path);
+  if (path === "workspace") expect(before).toMatchObject({ counts: { projects: 21 }, updates: [{ title: "Latest" }] });
+  if (path === "calendar") expect(before).toMatchObject({ entries: [{ itemId: "iLate", overdue: true }] });
+  if (path === "insights") expect(before).toMatchObject({ work: { overdue: 1 } });
+
+  // Make simultaneous reads observable without measuring wall time on a shared machine
+  let active = 0, peak = 0;
+  const query = MemoryTable.prototype.query.bind(repo.table);
+  queries.mockImplementation(async (pk, prefix, opts) => {
+    if (prefix !== "ITEM#") return query(pk, prefix, opts);
+    peak = Math.max(peak, ++active);
+    try { return await query(pk, prefix, opts); } finally { active--; }
+  });
+  expect(await get(path)).toEqual(before);
+  const partitions = queries.mock.calls.filter(([, prefix]) => prefix === "ITEM#").map(([pk]) => pk);
+  expect(partitions).not.toContain(`T#${tid}#P#pArchived`);
+  expect(partitions).toHaveLength(21);
+  expect(new Set(partitions).size).toBe(21);
+  expect(peak).toBeGreaterThan(1);
+  expect(peak).toBeLessThanOrEqual(10);
 });
