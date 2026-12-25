@@ -145,7 +145,7 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
     return { started: true as const };
   }
   const last = await lastActive(k, t);
-  if (opts.quiet && (!quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t))) return { started: false as const };
+  if (opts.quiet && (t.off || t.hold || t.suspended || t.archive || !quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t))) return { started: false as const };
   const ts = at.toISOString();
   const marked: Tenant = { ...t, ...(client ? { deletingAt: ts } : { prospect: { ...t.prospect!, deletingAt: ts } }), version: t.version + 1, updatedAt: ts };
   const row: PurgeJob = { PK: PURGE_PK, SK: tid, markedAt: ts, reason: client ? "request" : opts.quiet ? "quiet" : "operator", ...(opts.quiet ? { quietSince: last } : {}), ...(opts.request ? { request: opts.request } : {}), version: 1 };
@@ -178,11 +178,11 @@ async function queuedFor(repo: PurgeKit["repo"], tid: string, gone: Set<string>)
 const isRecord = (i: { kind: string }) => RECORD_KINDS.has(i.kind) || /"doc":"(approval|acceptance)"/.test(JSON.stringify(i));
 
 
-/** Whether an account holds a signed agreement, a decision, or an issued invoice: paid work may be under way, so the quiet clock leaves it */
+/** Whether an account holds a signed agreement, a decision, an invoice, or logged hours: paid work may be under way, so the quiet clock leaves it */
 async function underContract(k: Pick<PurgeKit, "repo">, t: Tenant) {
   if (t.agreements?.length) return true;
   for (const p of await k.repo.listProjectsWithTrash(t.id)) {
-    if ((await k.repo.listItems(t.id, p.id)).some((i) => i.kind === "decision" || (i.kind === "invoice" && i.status !== "draft"))) return true;
+    if ((await k.repo.listItems(t.id, p.id)).some((i) => i.kind === "decision" || i.kind === "invoice" || i.kind === "time")) return true;
   }
   return false;
 }
@@ -261,7 +261,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
       return { deleted: false, cancelled: true };
     }
     // The last word for a quiet deletion: a change that landed while requests drained keeps it
-    if (t && job.reason === "quiet" && job.quietSince && (await lastActive(k, t)) > job.quietSince) {
+    if (t && job.reason === "quiet" && job.quietSince && (t.off || t.suspended || t.archive || (await lastActive(k, t)) > job.quietSince)) {
       await repo.table.write([
         repo.tenantOp({ ...t, prospect: { ...t.prospect!, deletingAt: undefined }, version: t.version + 1, updatedAt: at.toISOString() }, { version: t.version }),
         { delete: { PK: PURGE_PK, SK: tid }, guard: { version: job.version } },
@@ -504,7 +504,11 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
       if (q.deletingAt) continue;
       // Held by neon1, or suspended: no emails and no deletion. Suspended accounts wait on neon1's
       // review list instead (Pradeep, 2026-11-16)
-      if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold) continue;
+      if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold || t.off) {
+        // Notices saved before the account stopped count for nothing (rows stopped by earlier versions kept them)
+        if (q.notices || q.warnedAt) await repo.saveTenant({ ...t, prospect: { ...q, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: ts }, t.version);
+        continue;
+      }
       const clock = afterPauses(pauses, prospectClock(last, q.keptUntil), ts);
       const step = quietStep((at.getTime() - Date.parse(clock)) / DAY_MS, q.notices ?? 0, q.warnedAt ? (at.getTime() - Date.parse(afterPauses(pauses, q.warnedAt, ts))) / DAY_MS : undefined);
       // With paid work there is no deletion, so no emails that say there will be one

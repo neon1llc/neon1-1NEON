@@ -4,7 +4,7 @@
 // earlier text stays on it for the record. neon1 is alerted (email, and a push to its phone when configured) when a
 // member writes, and members are emailed when neon1 replies, unless they are reading. Replies come in the reply
 // hours (packages/domain/src/chat.ts).
-import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
+import { CHAT_AUTO_MUTE_HOURS, CHAT_EDIT_HISTORY, CHAT_PAGE, CHAT_READING_MS, ChatText, RequestId, blockActive, chatJunk, chatVisibleTo, REPLY_HOURS_TEXT, chatProblem, chatShown, isProspect, newId, replyExpectation, suspensionOf, type ChatBlock, type ChatFlag, type ChatMessage, type ChatThread, type ChatThreadPublic, type ChatView, type Tenant, type User } from "@1neon/domain";
 import { z } from "zod";
 import { once } from "../lib/once.ts";
 import { offNow } from "../lib/off.ts";
@@ -165,9 +165,6 @@ export function chatRoutes(app: App, k: Kit) {
   const summary = (t: ChatThread, operator: boolean): ChatThread | ChatThreadPublic =>
     operator ? t : { tenantId: t.tenantId, orgName: t.orgName, orgSlug: t.orgSlug, free: t.free, startedAt: t.startedAt, lastAt: t.lastAt, lastFrom: t.lastFrom };
 
-  /** What each reader may see of a message: earlier versions are for neon1 only; everyone sees that it was edited */
-  const shown = (m: ChatMessage, operator: boolean): ChatMessage => (operator ? m : { ...m, history: undefined });
-
   // Open the chat: the conversation, how many messages are new to you, and when replies come in. Opening it marks
   // it seen, which stops the reply email and neon1's alert burst
   app.get("/t/:tid/chat", async (c) => {
@@ -189,7 +186,7 @@ export function chatRoutes(app: App, k: Kit) {
     // Your own pause (so the box can say so), and for neon1 everyone's in this organization
     const block = actor.operator ? null : (await activeBlock(k, tid, user.id)) ?? null;
     const blocks = actor.operator ? (await repo.listChatBlocks(tid)).filter((b) => blockActive(b)) : undefined;
-    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => shown(m, actor.operator)), block, ...(blocks ? { blocks } : {}), unread, hours: hours() };
+    const view: ChatView = { thread: thread ? summary(thread, actor.operator) : null, messages: messages.map((m) => chatShown(m, actor.operator)), block, ...(blocks ? { blocks } : {}), unread, hours: hours() };
     return c.json(view);
   });
 
@@ -224,7 +221,7 @@ export function chatRoutes(app: App, k: Kit) {
     return writeChat(k, { tenant, user, operator: actor.operator, text, priv, to, flags, claim });
     });
     const message = saved.message;
-    return c.json({ message: shown(message, actor.operator), thread: summary(saved.thread, actor.operator), hours: hours() }, 201);
+    return c.json({ message: chatShown(message, actor.operator), thread: summary(saved.thread, actor.operator), hours: hours() }, 201);
   });
 
   // Edit your own message. The earlier text stays on it for the record; nobody else's message can be edited, and
@@ -241,13 +238,13 @@ export function chatRoutes(app: App, k: Kit) {
     if (m.authorId !== user.id) fail(403, "forbidden", "You can edit your own messages.");
     const problem = actor.operator ? undefined : chatJunk(text) ? "Say what you need in a few words." : chatProblem(text, isProspect(c.get("tenant")));
     if (problem) fail(400, "invalid", problem);
-    if (text === m.body) return c.json(shown(m, actor.operator));
+    if (text === m.body) return c.json(chatShown(m, actor.operator));
     const history = [...(m.history ?? []), { at: m.editedAt ?? m.at, body: m.body }];
     if (history.length > CHAT_EDIT_HISTORY) fail(409, "edit_limit", `A message can be edited ${CHAT_EDIT_HISTORY} times. Write a new one instead.`);
     const edited: ChatMessage = { ...m, body: text, editedAt: now(), history, version: (m.version ?? 1) + 1 };
     // The summary's preview follows when this is the latest message
     await saveChat(k, tid, (t) => t && { thread: { ...t, preview: t.lastId === m.id ? gist(text) : t.preview }, extra: [repo.chatEditOp(tid, edited, m.version ?? 1)] });
-    return c.json(shown(edited, actor.operator));
+    return c.json(chatShown(edited, actor.operator));
   });
 
 

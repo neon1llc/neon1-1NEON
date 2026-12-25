@@ -4,7 +4,7 @@
 // Read only, admins only.
 
 
-import { chatVisibleTo, neon1Only, noticeSummary } from "@1neon/domain";
+import { chatShown, chatVisibleTo, neon1Only, noticeSummary, unshared } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
 import { eventOnItem, shownToClient } from "../lib/unseen.ts";
@@ -33,7 +33,7 @@ export function exportRoutes(app: App, k: Kit) {
       const [items, docs, labels, relations, deliverables, parts] = await Promise.all([repo.listItems(t.id, project.id), repo.listDocs(t.id, project.id), repo.listLabels(t.id, project.id), repo.listRelations(t.id, project.id), repo.listDeliverables(t.id, project.id), repo.listParts(t.id, project.id)]);
       const pages = (await repo.listPages(t.id, project.id)).map(({ id, title, text, updatedAt }) => ({ id, title, text, updatedAt }));
       // Invoice drafts are neon1's working copies, hidden from clients here as on a live project
-      const shown = operator ? items : items.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
+      const shown = operator ? items : items.filter((i) => !unshared(i));
       return { project, items: shown.sort(byRank), docs, labels, relations, deliverables, parts, pages };
     }));
     return c.json({ projects });
@@ -52,7 +52,7 @@ export function exportRoutes(app: App, k: Kit) {
       repo.listAllAudit(t.id).then(async (x) => (operator ? x : (await forClient(x.filter((e) => !neon1Only(e.action)), eventOnItem)).map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
       repo.listAllAccess(t.id).then((x) => forClient(x, eventOnItem)),
       // As the chat shows it to this admin: another person's private messages, reports, and earlier versions stay out
-      repo.listAllChat(t.id).then((x) => x.filter((m) => chatVisibleTo(m, user.id, operator)).map((m) => (operator ? m : { ...m, history: undefined, flags: undefined, reports: undefined }))),
+      repo.listAllChat(t.id).then((x) => x.filter((m) => chatVisibleTo(m, user.id, operator)).map((m) => chatShown(m, operator))),
     ]);
     return c.json({ comments, audit, access, chat });
   });

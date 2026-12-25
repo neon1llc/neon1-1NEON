@@ -93,3 +93,41 @@ describe("release review", () => {
     expect(await (await as(OP, `/t/${s.acme.id}/members`)).text()).toContain("Shared a password");
   });
 });
+
+
+describe("a free account already sent its final notice", () => {
+  /** A free account with no paid work, its final notice long past */
+  const warned = async () => {
+    for (const p of await repo.listProjectsWithTrash(s.acme.id)) for (const i of await repo.listItems(s.acme.id, p.id)) await repo.deleteItem(s.acme.id, p.id, i.id, i.version);
+    const t = (await repo.getTenant(s.acme.id))!;
+    await repo.saveTenant({ ...t, agreements: undefined, test: undefined, prospect: { since: "2026-01-01T00:00:00.000Z", terms: "1", notices: 3, warnedAt: "2026-01-01T00:00:00.000Z" }, version: t.version + 1 }, t.version);
+  };
+  const tenant = async () => (await repo.getTenant(s.acme.id))!;
+
+  it("is not deleted while turned off, and gets a fresh notice once back on", async () => {
+    await warned();
+    expect((await as(OP, `/orgs/${s.acme.id}/off`, "POST", {})).status).toBe(200);
+    await sweep();
+    expect((await tenant()).prospect!.deletingAt).toBeUndefined();
+    expect((await as(OP, `/orgs/${s.acme.id}/on`, "POST", {})).status).toBe(200);
+    await sweep();
+    expect((await tenant()).prospect!.deletingAt).toBeUndefined();
+  });
+
+  it("is not deleted on the old notice after a legal hold is lifted", async () => {
+    await warned();
+    expect((await as(OP, `/orgs/${s.acme.id}/hold`, "POST", { on: true, note: "Expected lawsuit" })).status).toBe(200);
+    expect((await as(OP, `/orgs/${s.acme.id}/hold`, "POST", { on: false })).status).toBe(200);
+    await sweep();
+    expect((await tenant()).prospect!.deletingAt).toBeUndefined();
+  });
+
+  it.each(["time", "invoice"] as const)("is kept when all it has is a %s record", async (kind) => {
+    await warned();
+    const p = (await repo.listProjects(s.acme.id))[0]!;
+    const at = "2026-01-01T00:00:00.000Z";
+    await repo.table.write([repo.itemOp({ tenantId: s.acme.id, projectId: p.id, id: "i_only", kind, title: "Only record", body: "", status: kind === "time" ? "done" : "draft", rank: "a", fields: {}, version: 1, createdAt: at, updatedAt: at, updatedBy: s.raj.id } as never, { create: true })]);
+    await sweep();
+    expect((await tenant()).prospect!.deletingAt).toBeUndefined();
+  });
+});

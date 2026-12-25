@@ -253,6 +253,8 @@ export const Tenant = z.object({
   archive: z.object({ at: isoDate, by: id, stamp: z.string().max(40), purgeOn: isoDate, request: z.string().trim().max(400).optional() }).optional(),
   // A legal hold: nothing of it is purged (archives, deletion, the free-account clock) until super lifts it
   hold: z.object({ at: isoDate, by: id, note: z.string().trim().min(1).max(400) }).optional(),
+  // When it was last turned back on or restored: a charge whose day passed before then waits for neon1
+  reopenedAt: isoDate.optional(),
   // super keeps this organization: the inactivity clock skips it (suspension.ts dormantStep)
   keptAt: isoDate.optional(),
   // Inactivity reminders sent since its people last signed in or changed something, and when the last went out

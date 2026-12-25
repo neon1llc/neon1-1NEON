@@ -173,6 +173,13 @@ export interface EditMarker {
 /** Views saved before they could be shared are personal */
 const withVisibility = (v: SavedView): SavedView => ({ ...v, visibility: v.visibility ?? "personal" });
 
+// A free account that is turned off, held, suspended, or archived drops the quiet-clock notices it was sent, so once
+// it's back nothing is deleted without a fresh final notice and that notice's full wait
+const unnoticed = (t: Tenant): Tenant => (t.prospect && (t.off || t.hold || t.suspended || t.archive || t.prospect.heldAt || t.prospect.suspendedAt)
+  ? { ...t, prospect: { ...t.prospect, notices: undefined, noticeAt: undefined, warnedAt: undefined } }
+  : t);
+
+
 // Typed reads and writes over the table, grouped by record kind
 export class Repo {
   constructor(readonly table: TableStore) {}
@@ -240,13 +247,13 @@ export class Repo {
 
   // The tenant's write, for a transaction with other rows (an agreement signature and its audit)
   tenantOp(t: Tenant, guard: { version: number }): WriteOp {
-    return { put: { ...keys.tenant(t.id), type: "tenant", GSI2PK: "KIND#TENANT", GSI2SK: t.clientId, ...t }, guard };
+    return { put: { ...keys.tenant(t.id), type: "tenant", GSI2PK: "KIND#TENANT", GSI2SK: t.clientId, ...unnoticed(t) }, guard };
   }
 
   // Lands only if the stored version still matches `expected`
   async saveTenant(t: Tenant, expected: number) {
     await this.table.write([
-      { put: { ...keys.tenant(t.id), type: "tenant", GSI2PK: "KIND#TENANT", GSI2SK: t.clientId, ...t }, guard: { version: expected } },
+      { put: { ...keys.tenant(t.id), type: "tenant", GSI2PK: "KIND#TENANT", GSI2SK: t.clientId, ...unnoticed(t) }, guard: { version: expected } },
     ]);
   }
 

@@ -18,6 +18,7 @@ import {
   type Member,
   type Tenant,
   type User,
+  unshared,
 } from "@1neon/domain";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -335,6 +336,6 @@ function publicConflict(row: Row | undefined, viewer: ReturnType<typeof viewerOf
   if (row!.type === "tenant") return clientOrg(r.data as Tenant, viewer.operator);
   if (row!.type === "member") return memberView(r.data as Member, viewer);
   const item = r.data as { kind?: string; status?: string };
-  if (row!.type === "item" && !viewer.operator && item.kind === "invoice" && item.status === "draft") return undefined;
+  if (row!.type === "item" && !viewer.operator && unshared({ kind: item.kind ?? "", status: item.status ?? "" })) return undefined;
   return r.data;
 }

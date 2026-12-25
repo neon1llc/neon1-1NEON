@@ -76,3 +76,27 @@ describe("a draft invoice the client never saw", () => {
     expect((await call(OP, "GET", `${T}/export/history`)).text).toContain("secret-deleted");
   });
 });
+
+
+describe("a draft option", () => {
+  it("is neon1's until it's shared, on every read", async () => {
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Unshared", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    const option = async (title: string) => (await call(OP, "POST", `${path}/items`, { kind: "option", title, body: `${title} price 9,999`, dueDate: new Date(Date.now() + 86_400_000).toISOString().slice(0, 10) })).json;
+    const kept = await option("secret-option");
+    const gone = await option("secret-dropped");
+    await call(OP, "POST", `${path}/items/${gone.id}/comments`, { body: "secret-note" });
+    expect((await call(OP, "DELETE", `${path}/items/${gone.id}?version=${gone.version}`)).status).toBe(200);
+    for (const url of [path, `${T}/export/history`, `${T}/activity`, `${T}/notifications`, `${T}/workspace`, `${T}/upcoming`, `${path}/stream`]) {
+      const r = await call(s.raj.email, "GET", url);
+      expect(r.status, url).toBe(200);
+      expect(r.text, url).not.toContain("secret-");
+    }
+    expect((await call(s.raj.email, "GET", `${path}/items/${kept.id}/comments`)).status).toBe(404);
+    expect((await call(s.raj.email, "GET", `${path}`)).text).not.toContain(kept.id);
+    // Shared, it's theirs
+    expect((await call(OP, "PATCH", `${path}/items/${kept.id}`, { status: "proposed", version: kept.version })).status).toBe(200);
+    expect((await call(s.raj.email, "GET", `${T}/export/history`)).text).toContain("secret-option");
+  });
+});

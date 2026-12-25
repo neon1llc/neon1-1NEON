@@ -2,7 +2,7 @@
 // add (with its audit event in the same transaction), and remove.
 
 
-import { actionOn, inChangesFeed, neon1Only, newId, saidOnDraft, type Project } from "@1neon/domain";
+import { actionOn, inChangesFeed, neon1Only, newId, saidOnDraft, type Project, unshared } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -18,7 +18,7 @@ export function commentRoutes(app: App, k: Kit) {
   /** Invoice drafts and their discussions are visible only to neon1. */
   async function visibleItem(c: Context<Env>, p: Project) {
     const item = await repo.getItem(p.tenantId, p.id, c.req.param("iid")!);
-    if (!item || (item.kind === "invoice" && item.status === "draft" && !who(c).actor.operator)) fail(404, "not_found", "That item no longer exists.");
+    if (!item || (unshared(item) && !who(c).actor.operator)) fail(404, "not_found", "That item no longer exists.");
     return item;
   }
 
@@ -47,8 +47,8 @@ export function commentRoutes(app: App, k: Kit) {
     const u = who(c).user;
     const comment = { tenantId: p.tenantId, projectId: p.id, itemId: item.id, id: newId("c"), at: now(), authorId: u.id, authorName: u.name || u.email, body: text };
     // The comment and its audit event land in one transaction
-    // On an unissued invoice the event is neon1's alone, like the draft itself
-    const action = item.kind === "invoice" && item.status === "draft" ? "comment.drafted" : "comment.created";
+    // On an unissued invoice or unshared option the event is neon1's alone, like the draft itself
+    const action = unshared(item) ? "comment.drafted" : "comment.created";
     await repo.table.write([repo.commentOp(comment), repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action, target: item.id, summary: `${p.key}: ${u.name || u.email} commented on "${item.title}"` })]);
     return c.json(comment, 201);
   });

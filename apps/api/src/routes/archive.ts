@@ -260,7 +260,7 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     const ts = at.toISOString();
     if (a.kind === "delete") {
       // A test organization past its time gets a new one, or the next pass would archive it again
-      const next: Tenant = { ...t, status: "active", archive: undefined, ...(t.testUntil && t.testUntil <= ts ? { testUntil: testUntilFrom(ts) } : {}), version: t.version + 1, updatedAt: ts, updatedBy: by };
+      const next: Tenant = { ...t, status: "active", archive: undefined, reopenedAt: ts, ...(t.testUntil && t.testUntil <= ts ? { testUntil: testUntilFrom(ts) } : {}), version: t.version + 1, updatedAt: ts, updatedBy: by };
       await repo.table.write([
         repo.tenantOp(next, { version: t.version }),
         { delete: { PK: ARCHIVE_PK, SK: a.SK } },
@@ -292,7 +292,7 @@ export async function restoreArchive(k: ArchiveKit, tid: string, stamp: string, 
     const settings = !a.keep?.settings && old ? Object.fromEntries(SETTINGS.map((f) => [f, old[f]])) : {};
     await writeAll(k, copies.map((c): WriteOp => ({ delete: { PK: String(c.PK), SK: String(c.SK) } })));
     await repo.table.write([
-      repo.tenantOp({ ...fresh, ...settings, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version }),
+      repo.tenantOp({ ...fresh, ...settings, reopenedAt: ts, version: fresh.version + 1, updatedAt: ts, updatedBy: by }, { version: fresh.version }),
       { delete: { PK: ARCHIVE_PK, SK: a.SK } },
       unclaim(a.SK),
       repo.auditOp({ tenantId: tid, actorId: by, action: "org.restored", target: tid, summary: `${t.name}'s reset was undone: ${restored} records back${skipped ? `, ${skipped} left as they are now` : ""}` }, ts),
@@ -453,7 +453,7 @@ export function archiveRoutes(app: App, k: Kit) {
     if (input.on && (input.note ?? "").length < 5) fail(400, "note", "Say what the hold is for.");
     const by = who(c).user.id, ts = now();
     // A free account on hold also carries the keep date, for a rollback to a version that ignores holds
-    const free = t.prospect && { ...t.prospect, keptUntil: input.on ? NEVER_QUIET : t.prospect.fromClient ? NEVER_QUIET : undefined };
+    const free = t.prospect && { ...t.prospect, keptUntil: input.on ? NEVER_QUIET : t.prospect.fromClient ? NEVER_QUIET : undefined, notices: undefined, noticeAt: undefined, warnedAt: undefined };
     const next: Tenant = { ...t, ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note! } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
     await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
     return c.json({ ok: true, hold: next.hold ?? null });

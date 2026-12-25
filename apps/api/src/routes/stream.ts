@@ -7,7 +7,7 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, RequestId, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project } from "@1neon/domain";
+import { actionOn, can, RequestId, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import { eventOnItem, shownToClient } from "../lib/unseen.ts";
@@ -41,7 +41,7 @@ export async function projectStream(repo: Repo, p: Project, operator: boolean, l
   const [all, members, heard, thread] = await Promise.all([
     repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAuditMatching(p.tenantId, 600, (e) => inChangesFeed(e.action) && (operator || !neon1Only(e.action))), repo.listComments(p.tenantId, p.id, THREAD),
   ]);
-  const items = operator ? all : all.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
+  const items = operator ? all : all.filter((i) => !unshared(i));
   const audit = operator ? heard : await shownToClient(repo, p.tenantId, heard, eventOnItem);
   const name = (id: string) => members.find((m) => m.userId === id)?.name || (id === "stripe" ? "Stripe" : "");
   // Comments on the project's items, read together (a project holds tens of items, not thousands)
@@ -138,6 +138,7 @@ export async function projectReplyByEmail(k: Pick<Kit, "repo">, token: string, t
   const body = Text.safeParse(text);
   if (!body.success) return { posted: false as const, reason: "invalid" };
   const { ops } = messageOps(repo, project, { id: user.id, name: user.name, email: user.email }, body.data, "email");
-  await repo.table.write(ops);
+  // A reply is a change like one made on the page, so it restarts a free account's quiet clock (lib/guards.ts)
+  await repo.table.write([...ops, { put: { PK: `T#${tenant.id}`, SK: "ACTIVE", at: now() }, guard: { always: true } }]);
   return { posted: true as const };
 }

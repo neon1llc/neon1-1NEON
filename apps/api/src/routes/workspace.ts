@@ -3,7 +3,7 @@
 
 
 import { checkFace } from "../lib/vet.ts";
-import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay } from "@1neon/domain";
+import { clientOrg, InvoiceFields, contractStates, disputeOpen, assignedDueSoon, changesToPrice, daysSinceUpdate, UPDATE_EVERY_DAYS, initialsWaiting, isFinished, OrgProfileInput, RECORD_KINDS, Stage, canApprove, dollars, failedOn, inChangesFeed, noticeSummary, invoiceState, undisputedOn, changeRecord, occurrences, stageChanges, dateIn, isClosed, isOwnOrg, metricReached, mondayOf, neon1Only, plusDays, todayIn, type Tenant, suspensionOf, stagesFor, stepOf, type Project, SaveWorkflowsInput, ESTABLISHED, BUILT_IN_WORKFLOWS, isBuiltIn, type Scheme, workflowsOf, flowOf, placeIn, schemeOf, OWN, Workflow, DEFAULT_STAGES, serviceOf, type Blueprint, lateItems, isOverdue, clockDay, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who } from "../lib/http.ts";
 import { eventOnItem, shownToClient } from "../lib/unseen.ts";
@@ -144,6 +144,8 @@ export function workspaceRoutes(app: App, k: Kit) {
   app.get("/t/:tid/workspace", async (c) => {
     need(c, "read");
     const t = c.get("tenant");
+    // Draft options and invoices stay out of a client's counts and lists
+    const seen = <T extends { kind: string; status: string }>(list: T[]) => (who(c).actor.operator ? list : list.filter((i) => !unshared(i)));
     const [projects, members, latest] = await Promise.all([repo.listProjects(t.id), repo.listMembers(t.id), repo.listAuditMatching(t.id, 16, (a) => !a.to && inChangesFeed(a.action) && (who(c).actor.operator || !neon1Only(a.action)))]);
     const activity = who(c).actor.operator ? latest : await shownToClient(repo, t.id, latest, eventOnItem);
     // Members by id, to name who did what
@@ -159,7 +161,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // The caller's own work that is late or due within a week, across projects, with the keys of the projects it is on
     const mine: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[] = [];
     for (const p of live) {
-      const items = await repo.listItems(t.id, p.id);
+      const items = seen(await repo.listItems(t.id, p.id));
       // A project with an approved option no longer asks anyone to approve the others
       const mayDecide = canApprove(actor, c.get("access"), p.people, isOwnOrg(t.slug)).ok;
       const decider = mayDecide && !items.some((i) => i.kind === "option" && i.status === "approved");
@@ -224,7 +226,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     // overdue or blocked, and its next date, so Home shows where everything stands without a click
     const glance = [];
     for (const p of live) {
-      const work = (await repo.listItems(t.id, p.id)).filter((i) => i.kind !== "metric" && !RECORD_KINDS.has(i.kind));
+      const work = seen(await repo.listItems(t.id, p.id)).filter((i) => i.kind !== "metric" && !RECORD_KINDS.has(i.kind));
       const openWork = work.filter((i) => !["done", "approved", "declined", "returned"].includes(i.status));
       const next = openWork.filter((i) => i.dueDate && i.dueDate >= today).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
       const st = laneOf(p);
@@ -276,6 +278,8 @@ export function workspaceRoutes(app: App, k: Kit) {
   app.get("/t/:tid/upcoming", async (c) => {
     need(c, "read");
     const t = c.get("tenant");
+    // Draft options and invoices stay out of a client's counts and lists
+    const seen = <T extends { kind: string; status: string }>(list: T[]) => (who(c).actor.operator ? list : list.filter((i) => !unshared(i)));
     const live = (await repo.listProjects(t.id)).filter((p) => !p.archived);
     // Dates are the organization's calendar days, so an evening in New York is still that day (AUTH-P01)
     const today = todayIn(t.timeZone, new Date(now()));
@@ -287,7 +291,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     for (const p of live) {
       const open = !p.ended && !isClosed(stagesFor(t, p), p.stageId);
       if (p.targetDate && (p.targetDate >= from || open) && p.targetDate <= to) events.push({ date: p.targetDate, title: `${p.name} target`, projectKey: p.key, kind: "target", overdue: p.targetDate < today, mine: false });
-      for (const i of open ? await repo.listItems(t.id, p.id) : []) {
+      for (const i of open ? seen(await repo.listItems(t.id, p.id)) : []) {
         if (!i.dueDate || isFinished(i.status) || i.status === "approved" || i.dueDate > to) continue;
         // Overdue items stay listed however old they are; future ones only up to six weeks out
         events.push({ date: i.dueDate, title: i.title, projectKey: p.key, kind: i.kind, itemId: i.id, overdue: i.dueDate < today, mine: i.assigneeId === me, requestedTiming: i.requestedTiming });
@@ -301,6 +305,8 @@ export function workspaceRoutes(app: App, k: Kit) {
   app.get("/t/:tid/insights", async (c) => {
     need(c, "read");
     const t = c.get("tenant");
+    // Draft options and invoices stay out of a client's counts and lists
+    const seen = <T extends { kind: string; status: string }>(list: T[]) => (who(c).actor.operator ? list : list.filter((i) => !unshared(i)));
     const projects = (await repo.listProjects(t.id)).filter((p) => !p.archived);
     const members = await repo.listMembers(t.id);
 
@@ -319,7 +325,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     for (const p of projects) {
       byLayer[stagesFor(t, p).find((s) => s.id === p.stageId)?.layer ?? "needs"]!++;
       byHealth[p.health] = (byHealth[p.health] ?? 0) + 1;
-      const items = await repo.listItems(t.id, p.id);
+      const items = seen(await repo.listItems(t.id, p.id));
       // Work left open on a closed or ended project is not late
       const stopped = !!p.ended || isClosed(stagesFor(t, p), p.stageId);
       const created = new Map(items.map((i) => [i.id, i.createdAt]));

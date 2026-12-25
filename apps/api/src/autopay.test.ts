@@ -5,7 +5,7 @@
 
 
 import { AUTOPAY_TEXT, InvoiceFields, plusBusinessDays, plusDays, awaitsAcceptance, sha256Hex, todayIn, type Item } from "@1neon/domain";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "./app.ts";
 import { stripePaymentId, sweepAutopay } from "./charges.ts";
 import type { Deps } from "./lib/kit.ts";
@@ -435,6 +435,25 @@ describe("other invoices", () => {
 
 
 describe("a client who is locked out", () => {
+  it("waits for neon1 when its day passed while the organization was turned off", async () => {
+    await saveMethod("card");
+    const { invoice } = await projectInvoice();
+    const due = InvoiceFields.parse(invoice.fields).autopay!.on;
+    const later = plusBusinessDays(due, 2);
+    expect((await call(OP, "POST", `/orgs/${s.acme.id}/off`, {})).status).toBe(200);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(`${later}T14:00:00Z`));
+      expect((await call(OP, "POST", `/orgs/${s.acme.id}/on`, {})).status).toBe(200);
+      const before = pay.charges.length;
+      await sweepOn(later);
+      expect(pay.charges).toHaveLength(before);
+      expect(InvoiceFields.parse((await repo.getItem(s.acme.id, invoice.projectId, invoice.id))!.fields).autopay).toMatchObject({ status: "scheduled", held: expect.any(String) });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("can still stop, dispute, and remove the card while suspended, and isn't charged while turned off or paused", async () => {
     await saveMethod("card");
     const { path, invoice } = await projectInvoice();

@@ -392,6 +392,12 @@ describe("abuse protection", { timeout: 30_000 }, () => {
     expect((await report(mid)).status).toBe(200);
     expect(flagMails().some((m) => /Reported by\s+Priya Raman/.test(m.text) && /Something out of line/.test(m.text))).toBe(true);
     expect((await open(OP, tid)).messages[0]).toMatchObject({ flags: ["reported"], reports: [expect.any(String)] });
+    // Nothing tells the reported person, or anyone else in the organization, that it was reported or by whom
+    for (const email of [TOMAS, PRIYA]) {
+      const seen = (await open(email, tid)).messages[0]!;
+      expect([seen.reports, seen.flags]).toEqual([undefined, undefined]);
+      expect(await (await as(email, `/t/${tid}/export/history`)).text()).not.toMatch(/"reports"|"reported"/);
+    }
     // Once each, never your own, never neon1's
     const before = flagMails().length;
     expect((await report(mid)).status).toBe(200);

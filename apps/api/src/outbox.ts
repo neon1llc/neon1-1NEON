@@ -12,7 +12,7 @@
 import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
-import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions } from "@1neon/domain";
+import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
@@ -382,7 +382,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       const at = Date.parse(e.at);
       const mine = (await io(repo.listComments(e.tenantId, project.id, item.id))).filter((c) => c.authorId === e.actorId && Math.abs(Date.parse(c.at) - at) <= 2 * 60_000);
       const nearest = mine.sort((a, b) => Math.abs(Date.parse(a.at) - at) - Math.abs(Date.parse(b.at) - at))[0];
-      comment = { quote: nearest?.body, title: item.title, hidden: item.kind === "invoice" && item.status === "draft" };
+      comment = { quote: nearest?.body, title: item.title, hidden: unshared(item) };
     }
   }
   // The move that closes a client's delivered project: its people get the closing email (thanks, what was delivered,

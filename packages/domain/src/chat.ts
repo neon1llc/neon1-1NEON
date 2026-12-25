@@ -98,6 +98,14 @@ export type ChatMessage = z.infer<typeof ChatMessage>;
 export const chatVisibleTo = (m: Pick<ChatMessage, "privateWith">, userId: string, operator: boolean): boolean => !m.privateWith || operator || m.privateWith === userId;
 
 
+/** A message as this reader may have it: earlier versions, and anything about reports, are for neon1 only */
+export function chatShown(m: ChatMessage, operator: boolean): ChatMessage {
+  if (operator) return m;
+  const flags = m.flags?.filter((f) => f !== "reported");
+  return { ...m, history: undefined, reports: undefined, flags: flags?.length ? flags : undefined };
+}
+
+
 /** The text of a message to send: trimmed, not empty, not too long */
 export const ChatText = z.string().trim().min(1, "Write a message first.").max(CHAT_MAX, `Keep it under ${CHAT_MAX} characters.`);
 

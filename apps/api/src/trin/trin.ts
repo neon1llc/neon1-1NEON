@@ -5,7 +5,7 @@
 // organization: every read is by its tenant ID.
 
 
-import { lateItems, KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk } from "@1neon/domain";
+import { lateItems, KIND_LAYER, MAIN_PAGE, RECORD_KINDS, isFinished, type Item, type Project, type TrinAsk, unshared } from "@1neon/domain";
 import type { Repo } from "../store/repo.ts";
 import help from "./help.json" with { type: "json" };
 
@@ -100,7 +100,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
     for (const i of list) {
       // Records other than decisions and constraints (invoices, payments, hours, revisions) aren't project knowledge;
       // a constraint is the rule an answer has to respect
-      if (RECORD_KINDS.has(i.kind) && i.kind !== "decision" && i.kind !== "constraint") continue;
+      if (unshared(i) || (RECORD_KINDS.has(i.kind) && i.kind !== "decision" && i.kind !== "constraint")) continue;
       const risk = i.kind === "risk" ? i.fields : undefined;
       // Keep declined scope and its explanation beside the request when Trin retrieves it
       const decision = i.kind === "request" ? i.triage : undefined;

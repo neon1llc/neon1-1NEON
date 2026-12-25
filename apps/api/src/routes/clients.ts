@@ -207,7 +207,7 @@ export function clientAdminRoutes(app: App, k: Kit) {
   app.post("/orgs/:tid/on", async (c) => {
     const t = await org(c);
     if (!t.off) fail(409, "not_off", `${t.name} isn't off.`);
-    await repo.table.write(change(c, t, { ...t, off: undefined }, "access.on", `${t.name} was turned back on`));
+    await repo.table.write(change(c, t, { ...t, off: undefined, reopenedAt: now() }, "access.on", `${t.name} was turned back on`));
     return c.json({ ok: true });
   });
 
@@ -277,7 +277,7 @@ export function clientAdminRoutes(app: App, k: Kit) {
         if (accessOf(t) === "open") { skip("is already open"); continue; }
         const prospect = t.prospect ? { ...t.prospect, suspendedAt: undefined } : undefined;
         ops = [
-          ...change(c, t, { ...t, off: undefined, suspended: undefined, ...(prospect ? { prospect } : {}) }, t.off ? "access.on" : "access.recommissioned", t.off ? `${t.name} was turned back on` : `${t.name} was recommissioned`),
+          ...change(c, t, { ...t, off: undefined, suspended: undefined, ...(t.off ? { reopenedAt: at } : {}), ...(prospect ? { prospect } : {}) }, t.off ? "access.on" : "access.recommissioned", t.off ? `${t.name} was turned back on` : `${t.name} was recommissioned`),
           { put: { PK: `T#${t.id}`, SK: "ACTIVE", at }, guard: { always: true } },
         ];
       }
@@ -340,7 +340,7 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { onl
     const suspDue = Boolean(t.suspended?.until && t.suspended.until <= ts);
     if (offDue || suspDue) {
       const prospect = suspDue && t.prospect ? { ...t.prospect, suspendedAt: undefined } : t.prospect;
-      const next: Tenant = { ...t, ...(offDue ? { off: undefined } : {}), ...(suspDue ? { suspended: undefined } : {}), ...(prospect ? { prospect } : {}), version: t.version + 1, updatedAt: ts, updatedBy: "system" };
+      const next: Tenant = { ...t, ...(offDue ? { off: undefined, reopenedAt: ts } : {}), ...(suspDue ? { suspended: undefined } : {}), ...(prospect ? { prospect } : {}), version: t.version + 1, updatedAt: ts, updatedBy: "system" };
       const ops: WriteOp[] = [repo.tenantOp(next, { version: t.version })];
       if (offDue) ops.push(audit(t.id, "access.on", t.id, `${t.name} was turned back on, as set`));
       if (suspDue) ops.push(audit(t.id, "access.recommissioned", t.id, `${t.name} was recommissioned, as set`), { put: { PK: `T#${t.id}`, SK: "ACTIVE", at: ts }, guard: { always: true } });

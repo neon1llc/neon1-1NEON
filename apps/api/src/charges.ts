@@ -384,7 +384,12 @@ export async function withPagesClosed<T>(k: K, invoice: Item, items: Item[], sav
 }
 
 
-/** Did this scheduled charge's day pass while 1NEON was paused (`resumed`, when the last pause ended)? */
+/** When charges could last run again: the end of a pause, or the organization turned back on or restored */
+export const resumedAt = (t: Pick<Tenant, "off" | "reopenedAt">, pauseEnded: string | undefined) =>
+  [pauseEnded, t.reopenedAt, t.off && !offNow(t.off) ? t.off.until : undefined].filter(Boolean).sort().at(-1);
+
+
+/** Did this scheduled charge's day pass while nothing could be charged (`resumed`, when that ended)? */
 export const heldByPause = (ap: { on: string; held?: string | undefined }, issuedAt: string | undefined, resumed: string | undefined, timeZone: Tenant["timeZone"]) =>
   Boolean(ap.held) || Boolean(resumed && ap.on <= todayIn(timeZone, new Date(resumed)) && !((issuedAt ?? "") > resumed));
 
@@ -421,10 +426,10 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
   }
   // Nothing new is taken while the organization is shut or 1NEON is paused: the charge waits, still scheduled
   if (await chargesHeld(k, t)) return "waiting";
-  // A charge whose day passed during a pause doesn't run with all the others when it ends: neon1 releases each one
-  const resumed = (await pauseSpans(k, ts)).at(-1)?.to;
+  // A charge whose day passed during a pause, or while the organization was off or archived, doesn't run with all the others when it ends: neon1 releases each one
+  const resumed = resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to);
   if (heldByPause(ap, f.issuedAt, resumed, t.timeZone)) {
-    if (!ap.held) await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, autopay: { ...ap, held: ts } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_held", target: invoice.id, summary: `${p.key}: the charge on ${String(f.number)} came due while 1NEON was paused, so it waits until neon1 charges it` })]);
+    if (!ap.held) await repo.table.write([repo.itemOp({ ...invoice, fields: { ...invoice.fields, autopay: { ...ap, held: ts } }, version: invoice.version + 1, updatedAt: ts, updatedBy: "system" }, { version: invoice.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "invoice.autopay_held", target: invoice.id, summary: `${p.key}: the charge on ${String(f.number)} came due while charges were stopped, so it waits until neon1 charges it` })]);
     return "waiting";
   }
   // The method was removed or has expired since: the invoice is paid another way

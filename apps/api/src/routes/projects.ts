@@ -2,7 +2,7 @@
 // its starter items, read, edit (including who decides), move between stages, and trash.
 
 
-import { QUICK_LIST, CreateProjectInput, clientMayArchive, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES } from "@1neon/domain";
+import { QUICK_LIST, CreateProjectInput, clientMayArchive, assessed, isQuickFix, Item, MoveProjectInput, UpdateProjectInput, newId, rankBetween, templateById, type Project, changeRecord, projectChanges, stagesFor, workflowsOf, laneAt, placeIn, stepOf, starterItems, flowOf, isBuiltIn, blueprintFor, isClosed, untouchedStarters, restoredStarter, SET_ASIDE, GrowProjectInput, growRefusal, SERVICE_TYPES, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { MAX_TRANSACTION, actorId, body, byRank, defined, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -133,8 +133,8 @@ export function projectRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const p = await project(c);
     const [items, docs, edits] = await Promise.all([repo.listItems(t.id, p.id), repo.listDocs(t.id, p.id), repo.listEdits(t.id, p.id)]);
-    // Invoice drafts are neon1's working copies; a client sees an invoice once it is issued
-    const drafts = who(c).actor.operator ? items : items.filter((i) => !(i.kind === "invoice" && i.status === "draft"));
+    // Drafts are neon1's working copies; a client sees an invoice once it's issued and an option once it's shared
+    const drafts = who(c).actor.operator ? items : items.filter((i) => !unshared(i));
     // Archived work (routes/work.ts) is read with the rest, marked by archivedAt, so nothing a project
     // holds goes missing from a copy of it; ?archived=hide or only narrows the list
     const mode = c.req.query("archived");

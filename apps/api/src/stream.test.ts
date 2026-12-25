@@ -102,6 +102,8 @@ describe("replies by email", () => {
     const { p, token } = await tokenOf();
     expect(await projectReplyByEmail({ repo }, token, "Answered.", TOMAS.toUpperCase())).toEqual({ posted: true });
     expect((await stream(p.id))[0]).toMatchObject({ type: "message", by: "Tomas Greer", body: "Answered.", via: "email" });
+    // It counts as activity, as a message written on the page does, so a free account's quiet clock restarts
+    expect(await repo.table.get(`T#${s.acme.id}`, "ACTIVE")).toMatchObject({ at: expect.any(String) });
   });
 
   it("takes a reply from the plain mailbox behind a tagged address, and nothing looser", () => {

@@ -14,7 +14,7 @@ import { offNow } from "../lib/off.ts";
 import { factMail, subjectOf, type Figure, type ListRow } from "../lib/factmail.ts";
 import type { SenderKind } from "../mail.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
-import { heldByPause } from "../charges.ts";
+import { heldByPause, resumedAt } from "../charges.ts";
 
 // Each organization's reminder state lives in this one row
 const ROW = "REMIND#decisions";
@@ -267,7 +267,7 @@ export async function sweepOverdueInvoices(k: Pick<Kit, "repo">, at = new Date()
           if (i.kind !== "invoice" || i.status !== "issued" || invoiceState(i, items, today) !== "overdue") continue;
           const f = InvoiceFields.parse(i.fields);
           // Held over a pause: it waits on neon1, not on the client
-          if (f.autopay?.status === "scheduled" && heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)) continue;
+          if (f.autopay?.status === "scheduled" && heldByPause(f.autopay, f.issuedAt, resumedAt(t, resumed), t.timeZone)) continue;
           const owed = undisputedOn(i, items);
           if (!f.dueDate || owed <= 0) continue;
           // neon1 said it charges the saved method: while that charge is still to come, the client isn't asked to pay
