@@ -121,8 +121,9 @@ export class DynamoTable implements TableStore {
   // Guarded writes; a failed guard surfaces as ConflictError with the current row (for server use only)
   async write(ops: WriteOp[]) {
     // One write: a plain conditional put or delete, cheaper than a transaction
-    if (ops.length === 1) {
-      const op = ops[0]!;
+    const single = ops.length === 1 ? ops[0] : undefined;
+    if (single && !("check" in single)) {
+      const op = single;
       try {
         if ("put" in op) await this.doc.send(new PutCommand({ TableName: this.table, Item: op.put, ...condition(op.guard) }));
         else await this.doc.send(new DeleteCommand({ TableName: this.table, Key: op.delete, ...condition(op.guard) }));
@@ -140,11 +141,15 @@ export class DynamoTable implements TableStore {
     try {
       await this.doc.send(
         new TransactWriteCommand({
-          TransactItems: ops.map((op) =>
-            "put" in op
+          TransactItems: ops.map((op) => {
+            if ("check" in op) return { ConditionCheck: {
+              TableName: this.table, Key: op.check, ConditionExpression: "#v = :v",
+              ExpressionAttributeNames: { "#v": "version" }, ExpressionAttributeValues: { ":v": op.version },
+            } };
+            return "put" in op
               ? { Put: { TableName: this.table, Item: op.put, ...condition(op.guard) } }
-              : { Delete: { TableName: this.table, Key: op.delete, ...condition(op.guard) } },
-          ),
+              : { Delete: { TableName: this.table, Key: op.delete, ...condition(op.guard) } };
+          }),
         }),
       );
     } catch (e) {
@@ -154,6 +159,8 @@ export class DynamoTable implements TableStore {
         const i = e.CancellationReasons?.findIndex((r) => r.Code === "ConditionalCheckFailed") ?? -1;
         const op = ops[i];
         if (!op) throw new StoreBusyError((e.CancellationReasons ?? []).map((r) => r.Code ?? "None").join(","));
+        // A changed permission can also mean the caller must no longer see that record
+        if ("check" in op) throw new ConflictError(undefined);
         const key = "put" in op ? op.put : op.delete;
         throw new ConflictError(await this.get(key.PK, key.SK));
       }

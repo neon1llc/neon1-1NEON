@@ -132,7 +132,9 @@ export function workRoutes(app: App, k: Kit) {
     const p = await project(c);
     const input = await body(c, CreateRelationInput);
     const [items, existing] = await Promise.all([repo.listItems(p.tenantId, p.id), repo.listRelations(p.tenantId, p.id)]);
-    const problem = relationProblem(input.from, input.to, items, existing);
+    // An editor may still have the IDs after neon1 takes an option back to draft
+    const visible = who(c).actor.operator ? items : items.filter((i) => !unshared(i));
+    const problem = relationProblem(input.from, input.to, visible, existing);
     if (problem) fail(409, "invalid_relation", problem);
     if (existing.length >= MAX_RELATIONS) fail(400, "too_many", `A project holds ${MAX_RELATIONS} relations at most.`);
     const ts = now();
@@ -148,6 +150,10 @@ export function workRoutes(app: App, k: Kit) {
     const p = await project(c);
     const relation = (await repo.listRelations(p.tenantId, p.id)).find((r) => r.id === c.req.param("rid"));
     if (!relation) fail(404, "not_found", "That relation no longer exists.");
+    if (!who(c).actor.operator) {
+      const ends = await Promise.all([relation.from, relation.to].map((id) => repo.getItem(p.tenantId, p.id, id)));
+      if (ends.some((i) => !i || unshared(i))) fail(404, "not_found", "That relation no longer exists.");
+    }
     await repo.table.write([{ delete: keys.relation(p.tenantId, p.id, relation.id), guard: { version: relation.version } }, repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "relation.deleted", target: relation.id, summary: `${p.key}: removed a relation between two items` })]);
     return c.json({ ok: true });
   });
