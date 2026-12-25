@@ -73,7 +73,10 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const asked = useQuery({ queryKey: ["requests", orgId], queryFn: () => read<Asked>(`/t/${orgId}/requests`, { projects: "array" }), refetchInterval: 60_000 });
   const saved = asked.data?.assessment;
   const [editing, setEditing] = useState(false);
-  const [note, setNote] = useState("");
+  // The unsent note outlives leaving Home (the review dialog links to projects to add more)
+  const draftKey = `1neon.assessment.${orgId}`;
+  const [note, keep] = useState(() => { try { return sessionStorage.getItem(draftKey) ?? ""; } catch { return ""; } });
+  const setNote = (text: string) => { keep(text); try { if (text) sessionStorage.setItem(draftKey, text); else sessionStorage.removeItem(draftKey); } catch { /* storage blocked: this page only */ } };
   const [picked, setPicked] = useState<string[] | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -128,6 +131,8 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
     setError("");
     try {
       const r = await api<{ state: string; dueAt: string }>(`/t/${orgId}/requests/assessment`, { method: "PUT", body: { note, projects: chosen } });
+      // Saved on the server, so this tab keeps no copy
+      try { sessionStorage.removeItem(draftKey); } catch { /* storage blocked */ }
       setEditing(false);
       setPicked(undefined);
       toast(r?.state === "sent" ? "Sent. The reply comes by email." : `Saved. It goes to neon1 at ${new Date(r?.dueAt ?? Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} unless you change it.`);
@@ -182,6 +187,16 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
     );
   }
 
+  // A failed read says so: without it an empty form would read as nothing saved or sent
+  if (asked.isError && !asked.data) {
+    return (
+      <section id="next-step" className="card next-step-ask" aria-labelledby="next-step-h">
+        <h2 className="section-h" id="next-step-h">Next step</h2>
+        <p className="muted" role="alert">{problem(asked.error)}</p>
+        <div className="actions next-actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => void asked.refetch()}>Try again</button></div>
+      </section>
+    );
+  }
   // A client with nothing waiting for an assessment: no card. Free accounts always see it
   if (!prospect && (!asked.data || (list.length === 0 && !saved))) return null;
   // Nothing outlined yet: the card says what comes first, dimmed until there's something to assess

@@ -249,7 +249,7 @@ const mountChat = () => import(/* @vite-ignore */ CHAT)
     // The shared chat is mounted outside React. Close it at the portal boundary when a
     // different app control is used; this covers buttons and controls in React portals too.
     const dismissNeo = (event: Event) => {
-      if (!(event.target instanceof Element) || event.target.closest(".n1chat, .n1chat-launch")) return;
+      if (!(event.target instanceof Element) || event.target.closest(".n1chat, .n1chat-launch, .live-bar, .live-card")) return;
       if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
       neo.close();
     };

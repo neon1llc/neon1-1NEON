@@ -46,6 +46,8 @@ export interface UploadJob {
   sent?: boolean;
   result?: DocumentRecord;
   error?: string;
+  // Where this one file goes, when not where the rest of its batch goes (a proposal's markup)
+  target?: FileTarget;
 }
 
 // How long one file's bytes may take to reach storage: a minute, plus time for the size at a slow
@@ -70,7 +72,7 @@ export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTa
       if (!job.doc || !job.sent) {
         const made = await api<{ doc: DocumentRecord; upload: string }>(`/t/${tid}/docs`, {
           method: "POST",
-          body: { name: f.name, contentType: f.type || "application/octet-stream", size: f.size, ...target },
+          body: { name: f.name, contentType: f.type || "application/octet-stream", size: f.size, ...(job.target ?? target) },
         });
         job.doc = made.doc;
         upload = made.upload;
@@ -157,13 +159,19 @@ export function useUpload(target: FileTarget, onDone?: () => void) {
   };
   const run = async (files: File[]) => {
     const plain: File[] = [];
+    // Markups that didn't make it join the Retry list with the rest
+    const markups: UploadJob[] = [];
     for (const file of files) {
       const rev = await markupOf(file);
-      if (rev) await uploadFiles(org.id, [{ file }], { ...target, layer: "needs", itemId: rev }).then((r) => toast(r[0]?.error ? `${file.name} didn't upload: ${r[0].error}` : `Kept ${file.name} with the proposal. Under Needs, Options, choose See what changed.`));
-      else plain.push(file);
+      if (!rev) { plain.push(file); continue; }
+      const job: UploadJob = { file, target: { ...target, layer: "needs", itemId: rev } };
+      await uploadFiles(org.id, [job], target);
+      if (job.error && !job.result) markups.push(job);
+      toast(job.error ? `${file.name} didn't upload: ${job.error}` : `Kept ${file.name} with the proposal. Under Needs, Options, choose See what changed.`);
     }
     if (plain.length) await go(plain.map((file) => ({ file })));
     else refresh();
+    if (markups.length) setLeft((was) => [...was, ...markups]);
   };
   const retry = () => go(left);
   const cancel = () => stop.current?.abort();
