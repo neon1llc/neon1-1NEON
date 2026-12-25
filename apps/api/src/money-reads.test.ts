@@ -242,3 +242,33 @@ it.each(roles)("the workspace overdue count matches Delivery for %s with hidden 
   expect(await get("workspace")).toMatchObject({ glance: [{ overdue, blocked: 1 }] });
   expect(await get("insights")).toMatchObject({ work: { overdue } });
 });
+
+
+it.each(["notifications", "activity", "stream", "comments"])("%s skips invoice opens outside the changes feed before resolving drafts", async (page) => {
+  const { repo, tid, project, get, queries, grow, items } = await fixture();
+  await grow(8);
+  const other = { ...items[2]!, id: "iElsewhere", projectId: "pExtra1", status: "issued" as const };
+  await repo.saveItem(other, { create: true });
+  const path = page === "stream" ? `projects/${project.id}/stream`
+    : page === "comments" ? `projects/${project.id}/items/i0/comments` : page;
+  const before = await get(path);
+  await repo.table.write([repo.auditOp({ tenantId: tid, actorId: other.updatedBy, action: "invoice.opened", target: other.id, summary: "Opened invoice" })]);
+  expect(await get(path)).toEqual(before);
+  expect(queries.mock.calls.filter(([pk]) => pk.includes("#P#pExtra"))).toHaveLength(0);
+  expect(await get("activity?tier=audit")).toEqual(expect.arrayContaining([expect.objectContaining({ target: other.id, action: "invoice.opened" })]));
+});
+
+
+it("an item's own history does not look up unrelated comments, even across several pages", async () => {
+  const { repo, tid, project, get, queries, grow, items } = await fixture();
+  await grow(8);
+  const other = { ...items[0]!, id: "iElsewhere", projectId: "pExtra1" };
+  await repo.saveItem(other, { create: true });
+  const path = `projects/${project.id}/items/i0/comments`;
+  const before = await get(path);
+  await repo.table.write(Array.from({ length: 55 }, () => repo.auditOp({
+    tenantId: tid, actorId: other.updatedBy, action: "comment.created", target: other.id, summary: "OTHER-1: another task",
+  })));
+  expect(await get(path)).toEqual(before);
+  expect(queries.mock.calls.filter(([pk]) => pk.includes("#P#pExtra"))).toHaveLength(0);
+});
