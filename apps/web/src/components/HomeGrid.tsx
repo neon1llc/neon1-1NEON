@@ -129,6 +129,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
     const rows: Record<string, number> = {};
     let pxChanged = false;
     const measured: [string, HTMLElement][] = [];
+    const lasts: HTMLElement[] = [];
     for (const node of el.querySelectorAll<HTMLElement>(".tile[data-id]")) {
       const id = node.dataset.id!;
       // A body can hold more than one card (Next step and its request form): measure them all, stacked
@@ -136,10 +137,7 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
       const parts = body ? [...body.children].filter((k): k is HTMLElement => k instanceof HTMLElement && k.tagName !== "DIALOG") : [];
       if (!body || !parts.length) continue;
       for (const part of parts) for (const k of [part, ...part.children]) if (!watched.current.has(k)) { watched.current.add(k); ro.current?.observe(k); }
-      // A card that scrolls and holds nothing to tab to takes focus itself, so arrow keys can scroll it
-      const last = parts[parts.length - 1]!;
-      if (last.scrollHeight > last.clientHeight + 1 && !last.querySelector("a[href], button, input, select, textarea, [tabindex]")) last.tabIndex = 0;
-      else if (last.getAttribute("tabindex") === "0" && last.scrollHeight <= last.clientHeight + 1) last.removeAttribute("tabindex");
+      lasts.push(parts[parts.length - 1]!);
       measured.push([id, body]);
     }
     // Every card is measured in one pass (all marked, all read, all unmarked), so the page lays out once, not once per card
@@ -161,6 +159,13 @@ export function HomeGrid({ tiles, cells, bp, arranging, onChange, onHide, onFit 
     }
     if (Object.keys(rows).length) onFit(rows);
     if (pxChanged) setNatural({ ...naturalPx_.current });
+    // What scrolls is only known once the heights have settled, and asking sooner costs a layout of the whole page
+    if (Object.keys(rows).length || pxChanged) return;
+    // A card that scrolls and holds nothing to tab to takes focus itself, so arrow keys can scroll it
+    for (const last of lasts) {
+      if (last.scrollHeight > last.clientHeight + 1 && !last.querySelector("a[href], button, input, select, textarea, [tabindex]")) last.tabIndex = 0;
+      else if (last.getAttribute("tabindex") === "0" && last.scrollHeight <= last.clientHeight + 1) last.removeAttribute("tabindex");
+    }
   });
 
   // While a card is held, a finger on a phone must not scroll the page instead (non-passive, so it can

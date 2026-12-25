@@ -21,6 +21,7 @@ import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
 import { useEntryScroll } from "../lib/scrollmemory.ts";
+import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session } from "../lib/signin.ts";
@@ -836,7 +837,9 @@ function MenuThemeControls({ theme }: { theme: string }) {
 
 
 // The frame itself, inside the help context so the ? button and search can use it
-function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  const me = useSession();
+function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  // The frame and its page are drawn: what waits for the first screen may start (lib/settled.ts)
+  useEffect(onScreen, []);
+  const me = useSession();
   // The session query itself, for marking the frame when a background check of it fails
   const meRead = useMe();
   const help = useHelp();
@@ -906,7 +909,19 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   if (search && !searched) setSearched(true);
   // Loaded a moment after the page settles, so the first Ctrl+K opens at once and keeps what is typed right after it. A download that
   // fails, or is cut off by leaving the page, changes nothing here
-  useEffect(() => { const t = window.setTimeout(() => void import("./Palette.tsx").then(() => setSearched(true), () => undefined), 1500); return () => window.clearTimeout(t); }, []);
+  // Neo waits for the same moment: its code and the schemas it brings would otherwise delay the first screen
+  const [ready, setReady] = useState(false);
+  const cache = useQueryClient();
+  useEffect(() => {
+    let timer: number | undefined;
+    let gone = false;
+    void settled(cache).then(() => {
+      if (gone) return;
+      setReady(true);
+      timer = window.setTimeout(() => void import("./Palette.tsx").then(() => setSearched(true), () => undefined), 1200);
+    });
+    return () => { gone = true; window.clearTimeout(timer); };
+  }, [cache]);
   useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
   const loc = useLocation();
@@ -1211,7 +1226,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       {searched && <Suspense fallback={null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
       <ConfirmWhenAsked me={me} />
       {/* One Neo everywhere: the public window, with Trin and the chat with neon1 as tabs after it */}
-      {(IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
+      {ready && (IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
     </Shell>
   );
 }
