@@ -5,7 +5,7 @@
 
 
 import {
-  AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, InvoiceFields, Item, PaymentFields,
+  AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
   CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, creditedLines, overBilled, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
@@ -131,7 +131,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   const party = (t.agreements ?? []).filter((a) => a.party).at(-1)?.party;
   const bill = await repo.getBillDetails(p.tenantId);
   const ts = now();
-  const method = chargeable(t, f.type, invoiceTotal(f), today);
+  const method = awaitsAcceptance(p, items, f.type) ? undefined : chargeable(t, f.type, invoiceTotal(f), today);
   const chargeOn = method ? (opts.chargeNow ? today : plusBusinessDays(today, AUTOPAY_NOTICE_DAYS)) : undefined;
   const autopay = method && chargeOn ? Autopay.parse({ on: chargeOn, method: methodLabel(method), pm: method.id, status: "scheduled", tries: 0 }) : undefined;
   const issued = InvoiceFields.parse({

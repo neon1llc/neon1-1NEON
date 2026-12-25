@@ -214,16 +214,23 @@ describe("a quick fix", () => {
     void draft;
   });
 
-  it("gets the usual notice when issued before the client accepts", async () => {
+  it("is never charged automatically before the client accepts, whoever asks, and can still be paid", async () => {
     await saveMethod("card");
-    const { path } = await quickFix(25_000);
+    const { path, step } = await quickFix(25_000);
     const p = (await call(OP, "GET", path)).json.project;
     await call(OP, "POST", `${path}/handover`, { version: p.version, note: "Router reset" });
     const [draft] = await invoices(path);
     const r = await issue(path, draft!);
     expect(r.json.charged).toBeUndefined();
-    expect(InvoiceFields.parse(r.json.fields).autopay).toMatchObject({ status: "scheduled", on: plusBusinessDays(today(), 3) });
-    expect(pay.charges).toHaveLength(0);
+    expect(InvoiceFields.parse(r.json.fields).autopay).toBeUndefined();
+    expect(InvoiceFields.parse(r.json.fields).dueDate! > today()).toBe(true);
+    const charge = () => call(OP, "POST", `${path}/invoices/${draft!.id}/autopay/charge`);
+    expect((await charge()).json.error).toBe("not_accepted");
+    expect(await sweepOn(plusBusinessDays(today(), 3))).toEqual({});
+    expect(pay.charges.filter((c) => !c.hold)).toHaveLength(0);
+    // Accepted: neon1 can schedule it, with the usual notice
+    expect((await call(s.raj.email, "POST", `${path}/items/${step.id}/accept`, { version: step.version, signature: SIGN })).status).toBe(200);
+    expect((await charge()).json.result).toBe("scheduled");
   });
 
   it("frees the hold when neon1 deletes the draft", async () => {

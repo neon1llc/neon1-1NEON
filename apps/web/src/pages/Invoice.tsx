@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { InvoiceFields, PaymentFields, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -111,6 +111,7 @@ export function InvoicePage() {
       {/* A bank payment on its way, or one the bank refused, is said before anything else */}
       {clearing.map((x, i) => <p key={i} className="pp-state" role="status">A bank payment of {money(x.amountCents)} was started on {longDate(x.receivedAt)}. It takes a few business days to clear, and you'll be told when it does.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing more to pay."}</p>)}
       {/* Charged to the saved card or bank account on its day, unless the client pays it another way first */}
+      {!f.autopay && it.status === "issued" && due > 0 && org.payMethod && awaitsAcceptance(detail.data!.project, items, f.type) && <p className="pp-state" role="status">Not charged automatically: the work isn't accepted. {me.operator ? "The client can pay it from here." : "You can pay it from here."}</p>}
       {f.autopay?.status === "scheduled" && it.status === "issued" && due > 0 && <p className="pp-state" role="status">{f.autopay.method} is charged {money(due)} on {longDate(f.autopay.on)}.{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
       {f.autopay?.status === "charging" && it.status === "issued" && due > 0 && !chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">The charge to {f.autopay.method} isn't confirmed. It's checked, and tried again if it didn't go through.{!me.operator && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}
       {chargingNow(it, new Date().toISOString()) && <p className="pp-state" role="status">{money(due)} is being charged to {f.autopay!.method} now.</p>}
