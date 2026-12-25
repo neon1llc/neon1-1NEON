@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
@@ -578,6 +578,8 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
         const paidOn = on.filter(received).map((i) => PaymentFields.parse(i.fields));
         const clearing = on.filter((i) => i.status === "pending");
         const payable = payableOn(inv, items);
+        const bankHeld = bankHeldOn(inv, items);
+        const takenBack = on.reduce((s, i) => s + reversedCents(i) - reversedCents(i, "held"), 0);
         // A disputed part waits for its answer, so Pay asks only for the rest
         const due = undisputedOn(inv, items);
         const failed = failedOn(inv, items);
@@ -595,6 +597,8 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
               <div className="purchase-meta">
                 <span>{money(fig.total)}{split ? " total" : ""}</span>
                 {fig.held > 0 && <span>{money(fig.held)} in dispute, held</span>}
+                {bankHeld > 0 && <span>{money(bankHeld)} disputed with the bank</span>}
+                {takenBack > 0 && <span>{money(takenBack)} taken back by the bank</span>}
                 {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
                 {f.dueDate && state !== "paid" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
                 {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}

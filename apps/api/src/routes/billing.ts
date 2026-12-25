@@ -6,7 +6,7 @@
 
 import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
+  balanceOf, bankHeldOn, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -315,6 +315,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (balanceOf(it, all) <= 0) fail(409, "not_open", "Nothing is owed on this invoice.");
     // A bank transfer already started covers it: paying again would take the money twice
     const left = payableOn(it, all);
+    if (left <= 0 && bankHeldOn(it, all) > 0) fail(409, "clearing", "The payment on this invoice is disputed with the bank, which holds it until it decides. There's nothing to pay meanwhile.");
     if (left <= 0) fail(409, "clearing", "A bank payment for this invoice is on its way. It takes a few business days to clear, and you'll be told when it does. There's nothing more to pay.");
     const due = undisputedOn(it, all);
     if (due <= 0) fail(409, "disputed", "What's left on this invoice is in dispute. neon1 answers on the invoice.");
