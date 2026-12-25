@@ -21,9 +21,20 @@ function once<T>(viewer: Viewer, key: string, read: () => Promise<T>): Promise<T
   return found;
 }
 
+// A client read can ask for the items, files and editing markers at once. All three need the same draft state
+const projectItems = (repo: Repo, viewer: Viewer, tid: string, pid: string) => once(viewer, `items:${tid}:${pid}`, async () =>
+  new Map((await repo.raw.listItems(tid, pid)).map((i) => [i.id, i])));
+
+
+/** Keep the unfiltered index private and give callers their own sortable list */
+export async function seenItems(repo: Repo, viewer: Viewer, tid: string, pid: string) {
+  return [...(await projectItems(repo, viewer, tid, pid)).values()].filter((i) => !unshared(i));
+}
+
+
 const itemsOf = (repo: Repo, viewer: Viewer, tid: string) => once(viewer, `items:${tid}`, async () => {
   const projects = await repo.raw.listProjectsWithTrash(tid);
-  const all = (await Promise.all(projects.map((p) => repo.raw.listItems(tid, p.id)))).flat();
+  const all = (await Promise.all(projects.map(async (p) => [...(await projectItems(repo, viewer, tid, p.id)).values()]))).flat();
   const relations = (await Promise.all(projects.map((p) => repo.raw.listRelations(tid, p.id)))).flat();
   const items = new Map<string, Item>(all.map((i) => [i.id, i]));
   return {
@@ -82,8 +93,13 @@ export async function seenComments(repo: Repo, viewer: Viewer, tid: string, comm
   });
 }
 
-/** Ids of the drafts in this organization, for records that only point at one (files, edit markers, relations) */
-export async function hiddenIds(repo: Repo, viewer: Viewer, tid: string): Promise<Set<string>> {
-  const { items } = await itemsOf(repo, viewer, tid);
-  return new Set([...items.values()].filter(unshared).map((i) => i.id));
+/** A moved item can leave a reference behind. Check the whole organization on a miss, including Trash */
+export async function hiddenIds(repo: Repo, viewer: Viewer, tid: string, pid: string | undefined, ids: string[]): Promise<Set<string>> {
+  if (!ids.length) return new Set();
+  const local = pid ? await projectItems(repo, viewer, tid, pid) : undefined;
+  const items = local && ids.every((id) => local.has(id)) ? local : (await itemsOf(repo, viewer, tid)).items;
+  return new Set(ids.filter((id) => {
+    const item = items.get(id);
+    return item && unshared(item);
+  }));
 }

@@ -6,7 +6,7 @@
 import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { chatShown, unshared } from "@1neon/domain";
 import { clientViewer } from "../lib/viewer.ts";
-import { hiddenIds, seenComments, seenEvents } from "./seen.ts";
+import { hiddenIds, seenComments, seenEvents, seenItems } from "./seen.ts";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 import { timeNow } from "../lib/time.ts";
@@ -570,9 +570,10 @@ export class Repo {
   // --- Layer items and documents ------------------------------------------
 
   // Every layer item in a project, from one partition
-  async listItems(tid: string, pid: string) {
-    const items = (await this.table.query(`T#${tid}#P#${pid}`, "ITEM#")).map((r) => entity<Item>(r)!);
-    return this.viewer() ? items.filter((i) => !unshared(i)) : items;
+  async listItems(tid: string, pid: string): Promise<Item[]> {
+    const viewer = this.viewer();
+    if (viewer) return seenItems(this, viewer, tid, pid);
+    return (await this.table.query(`T#${tid}#P#${pid}`, "ITEM#")).map((r) => entity<Item>(r)!);
   }
 
   // One layer item
@@ -631,7 +632,7 @@ export class Repo {
     const list = (await this.table.query(`T#${tid}#P#${pid}`, "REL#")).map((r) => entity<Relation>(r)!);
     const viewer = this.viewer();
     if (!viewer) return list;
-    const hidden = await hiddenIds(this, viewer, tid);
+    const hidden = await hiddenIds(this, viewer, tid, pid, list.flatMap((r) => [r.from, r.to]));
     return list.filter((r) => !hidden.has(r.from) && !hidden.has(r.to));
   }
 
@@ -698,7 +699,7 @@ export class Repo {
     const list = (await this.table.query(`T#${tid}#P#${pid ?? "_"}`, "DOC#")).map((r) => entity<DocumentRecord>(r)!);
     const viewer = this.viewer();
     if (!viewer) return list;
-    const hidden = await hiddenIds(this, viewer, tid);
+    const hidden = await hiddenIds(this, viewer, tid, pid, list.flatMap((d) => d.itemId ? [d.itemId] : []));
     return list.filter((d) => !d.itemId || !hidden.has(d.itemId));
   }
 
@@ -707,7 +708,7 @@ export class Repo {
     const k = keys.doc(tid, pid, did);
     const doc = entity<DocumentRecord>(await this.table.get(k.PK, k.SK));
     const viewer = this.viewer();
-    return doc?.itemId && viewer && (await hiddenIds(this, viewer, tid)).has(doc.itemId) ? undefined : doc;
+    return doc?.itemId && viewer && (await hiddenIds(this, viewer, tid, pid, [doc.itemId])).has(doc.itemId) ? undefined : doc;
   }
 
   // Document record write to combine with others in one transaction
@@ -776,7 +777,7 @@ export class Repo {
     const list = (await this.table.query(`T#${tid}#P#${pid}`, "EDIT#")).map((r) => entity<EditMarker>(r)!);
     const viewer = this.viewer();
     if (!viewer) return list;
-    const hidden = await hiddenIds(this, viewer, tid);
+    const hidden = await hiddenIds(this, viewer, tid, pid, list.map((m) => m.recordId));
     return list.filter((m) => !hidden.has(m.recordId));
   }
 
