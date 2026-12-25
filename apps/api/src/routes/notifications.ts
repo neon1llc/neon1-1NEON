@@ -4,6 +4,7 @@
 
 import { actorHears, inChangesFeed, groupOf, isOwnOrg, isQuickFix, neon1Only, noticeSummary, settledMoves, clientEssentials } from "@1neon/domain";
 import { actorId, need, now, who } from "../lib/http.ts";
+import { eventOnItem, shownToClient } from "../lib/unseen.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { ConflictError } from "../store/types.ts";
 import { eventLinks, type NoteLink } from "../lib/links.ts";
@@ -46,9 +47,10 @@ export function notificationRoutes(app: App, k: Kit) {
     need(c, "read");
     const t = c.get("tenant");
     const me = actorId(c);
-    const [events, state] = await Promise.all([repo.listAuditMatching(t.id, 60, (e) => inChangesFeed(e.action)), readState(t.id, me)]);
+    const [heard, state] = await Promise.all([repo.listAuditMatching(t.id, 60, (e) => inChangesFeed(e.action)), readState(t.id, me)]);
     const opened = new Set(state.ids);
     const op = who(c).actor.operator;
+    const events = op ? heard : await shownToClient(repo, t.id, heard, eventOnItem);
     // Others' events, plus the caller's own signed records (a copy of what they agreed to, so signing
     // shows in the bell); in neon1's own organization, its billing too
     const own = isOwnOrg(t.slug);

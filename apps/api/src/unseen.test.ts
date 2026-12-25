@@ -1,0 +1,78 @@
+// apps/api/src/unseen.test.ts - Nothing neon1 said or did on an invoice before the client could see it reaches the
+// client, after it's issued, after its draft is deleted, or from records made before drafts had their own action
+
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const OP = "pradeep@neon1.tech";
+let repo: Repo;
+let app: ReturnType<typeof createApp>;
+let s: Awaited<ReturnType<typeof seed>>;
+
+beforeEach(async () => {
+  repo = new Repo(new MemoryTable());
+  s = await seed(repo, OP);
+  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage() });
+});
+
+async function call(as: string, method: string, path: string, body?: unknown) {
+  const r = await app.request(`/1NEON/api${path}`, { method, headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": as }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const text = await r.text();
+  return { status: r.status, text, json: text ? JSON.parse(text) : undefined };
+}
+
+
+describe("a draft invoice the client never saw", () => {
+  it("leaves no trace for them once deleted, and what they were shown stays", async () => {
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Unseen", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    const draft = async (text: string) => (await call(OP, "POST", `${path}/invoices`, { type: "final", lines: [{ text, unitCents: 10_000 }] })).json;
+    const say = async (id: string, body: string) => {
+      await call(OP, "GET", `${path}/items/${id}/comments`);
+      expect((await call(OP, "POST", `${path}/items/${id}/comments`, { body })).status).toBe(201);
+    };
+    // As records were written before drafts had their own action
+    const legacy = async (id: string, body: string, title: string) => {
+      const who = s.raj.id;
+      await repo.table.write([repo.commentOp({ tenantId: s.acme.id, projectId: p.id, itemId: id, id: `c_${body}`, at: new Date().toISOString(), authorId: who, authorName: "neon1", body }), repo.auditOp({ tenantId: s.acme.id, actorId: who, action: "comment.created", target: id, summary: `${p.key}: neon1 commented on "${title}"` })]);
+    };
+
+    const gone = await draft("Gone");
+    await say(gone.id, "secret-deleted");
+    await legacy(gone.id, "secret-legacy", "Secret title");
+    expect((await call(OP, "DELETE", `${path}/items/${gone.id}?version=${gone.version}`)).status).toBe(200);
+    const open = await draft("Open");
+    await say(open.id, "secret-open");
+    await legacy(open.id, "secret-open-legacy", "Secret title");
+    const issued = await draft("Issued");
+    await say(issued.id, "secret-before-issue");
+    expect((await call(OP, "POST", `${path}/invoices/${issued.id}/issue`, { version: issued.version })).status).toBe(200);
+    await new Promise((r) => setTimeout(r, 5));
+    await say(issued.id, "shown-after-issue");
+    const task = (await call(OP, "POST", `${path}/items`, { kind: "task", title: "A task" })).json;
+    await say(task.id, "shown-on-deleted-task");
+    expect((await call(OP, "DELETE", `${path}/items/${task.id}?version=${task.version}`)).status).toBe(200);
+
+    const exported = await call(s.raj.email, "GET", `${T}/export/history`);
+    expect(exported.status).toBe(200);
+    expect(exported.text).not.toContain("secret-");
+    expect(exported.text).toContain("shown-after-issue");
+    expect(exported.text).toContain("shown-on-deleted-task");
+    const mentions = (rows: { target: string; action: string }[], id: string) => rows.filter((e) => e.target === id && !/^invoice\.issued$/.test(e.action));
+    for (const id of [gone.id, open.id]) expect(mentions([...exported.json.audit, ...exported.json.access], id)).toEqual([]);
+    for (const url of [`${T}/activity`, `${T}/activity?tier=audit`, `${T}/notifications`, `${T}/workspace`, `${path}/stream`, `${path}/items/${issued.id}/comments`]) {
+      const r = await call(s.raj.email, "GET", url);
+      expect(r.status, url).toBe(200);
+      expect(r.text, url).not.toMatch(/secret-|Secret title/);
+      for (const id of [gone.id, open.id]) expect(r.text, url).not.toContain(`"target":"${id}"`);
+    }
+    // neon1 keeps all of it
+    expect((await call(OP, "GET", `${T}/export/history`)).text).toContain("secret-deleted");
+  });
+});

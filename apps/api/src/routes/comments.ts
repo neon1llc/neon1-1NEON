@@ -6,6 +6,7 @@ import { actionOn, inChangesFeed, neon1Only, newId, saidOnDraft, type Project } 
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
+import { eventOnItem } from "../lib/unseen.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { recordView } from "../lib/read-access.ts";
 
@@ -32,7 +33,7 @@ export function commentRoutes(app: App, k: Kit) {
     // An option's history includes its decisions (approved, changed) as well as its own edits
     const related = new Set([iid, ...items.filter((i) => i.kind === "decision" && i.fields.optionId === iid).map((i) => i.id)]);
     const history = await repo.listAuditMatching(p.tenantId, 40, (e) =>
-      !e.to && inChangesFeed(e.action) && (who(c).actor.operator || !neon1Only(e.action)) && related.has(e.target));
+      !e.to && inChangesFeed(e.action) && (who(c).actor.operator || (!neon1Only(e.action) && !(e.target === iid && saidOnDraft(item, e.at) && eventOnItem(e)))) && related.has(e.target));
     const response = c.json({ comments, history });
     await recordView(c, repo, item.kind === "invoice" ? "invoice.opened" : "item.viewed", item.id);
     return response;
