@@ -145,7 +145,9 @@ describe("a free account already sent its final notice", () => {
     await warned();
     const t = await tenant();
     await repo.saveTenant({ ...t, prospect: { ...t.prospect!, keptAt: "2026-02-01T00:00:00.000Z", keptUntil: "2099-03-01" }, version: t.version + 1 }, t.version);
-    for (const on of [true, false]) expect((await as(OP, `/orgs/${t.id}/hold`, "POST", { on, ...(on ? { note: "Expected lawsuit" } : {}) })).status).toBe(200);
+    expect((await as(OP, `/orgs/${t.id}/hold`, "POST", { on: true, note: "Expected lawsuit" })).status).toBe(200);
+    expect(await (await as(PRIYA, `/t/${t.id}/keep`)).json()).toMatchObject({ held: true });
+    expect((await as(OP, `/orgs/${t.id}/hold`, "POST", { on: false })).status).toBe(200);
     expect((await tenant()).prospect!.keptUntil).toBe("2099-03-01");
   });
 

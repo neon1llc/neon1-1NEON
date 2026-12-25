@@ -704,7 +704,9 @@ export function keepRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     if (!isProspect(t)) return c.json({ free: false });
     const p = t.prospect!;
-    return c.json({ free: true, held: Boolean(p.heldAt || p.fromClient), deleteOn: p.heldAt || p.fromClient ? undefined : deleteOn(await pauseSpans(k, now()), prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt), kept: p.keptAt, canKeep: !p.keptAt && !p.heldAt && !p.fromClient });
+    // A legal hold reads as held too: there is no date to show while it lasts
+    const held = Boolean(p.heldAt || p.fromClient || t.hold);
+    return c.json({ free: true, held, deleteOn: held ? undefined : deleteOn(await pauseSpans(k, now()), prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt), kept: p.keptAt, canKeep: !p.keptAt && !p.heldAt && !p.fromClient });
   });
 
   // Keep it 30 more days, once: 30 days past the date shown now (Pradeep, 2026-11-16), so pressing it
