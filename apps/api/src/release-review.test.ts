@@ -69,4 +69,27 @@ describe("release review", () => {
     expect((await as(OP, `/orgs/${s.acme.id}/downgrade`, "POST", {})).status).toBe(200);
     expect((await repo.getTenant(s.acme.id))!.prospect!.keptUntil).toMatch(/^9999-/);
   });
+
+  it("keeps them out of a save conflict's copy of the organization", async () => {
+    const stale = (await repo.getTenant(s.acme.id))!;
+    expect((await as(OP, `/orgs/${s.acme.id}/hold`, "POST", { on: true, note: "Expected lawsuit" })).status).toBe(200);
+    expect((await as(OP, `/orgs/${s.acme.id}/meta`, "PATCH", { tags: ["slow-payer"] })).status).toBe(200);
+    const res = await as(PRIYA, `/t/${s.acme.id}/profile`, "PUT", { version: stale.version, place: "", link: "" });
+    expect(res.status, await res.clone().text()).toBe(409);
+    const said = await res.text();
+    expect(said).toContain('"current"');
+    expect(said).not.toMatch(/lawsuit|slow-payer/);
+    // neon1 still gets the whole record
+    expect(await (await as(OP, `/t/${s.acme.id}/profile`, "PUT", { version: stale.version, place: "", link: "" })).text()).toContain("Expected lawsuit");
+  });
+
+  it("keeps the note on someone turned off from their colleagues", async () => {
+    const id = (await repo.userIdForEmail(PRIYA))!;
+    const m = (await repo.getMember(s.acme.id, id))!;
+    await repo.table.write([repo.memberOp({ ...m, off: { at: "2026-12-01T00:00:00.000Z", by: id, note: "Shared a password" }, version: m.version + 1 }, { version: m.version })]);
+    const said = await as("tomas@harborlineoutfitters.example", `/t/${s.acme.id}/members`);
+    expect(said.status).toBe(200);
+    expect(await said.text()).not.toContain("Shared a password");
+    expect(await (await as(OP, `/t/${s.acme.id}/members`)).text()).toContain("Shared a password");
+  });
 });

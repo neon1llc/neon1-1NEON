@@ -165,8 +165,14 @@ function Inbox({ pick, only }: { pick: (o: ChatOrg) => void; only?: "potential" 
 }
 
 
+/** Who the box aims at when the conversation's latest message is private: the same people, so an answer or a
+ * follow-up never goes to the whole organization by accident. A public latest message changes nothing */
+export const followPrivate = (last: Pick<ChatMessage, "privateWith"> | undefined, operator: boolean): How | undefined =>
+  (last?.privateWith ? (operator ? { to: last.privateWith } : { priv: true }) : undefined);
+
+
 /** The box under the conversation. A private toggle for members; for neon1 a recipient, when the organization has more than one person */
-function Composer({ org, operator, people, block, send, answer }: { answer?: string; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
+function Composer({ org, operator, people, block, send, last }: { last?: ChatMessage; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
   const [text, setText] = useState(() => savedDraft(org.id));
   const [priv, setPriv] = useState(() => Boolean(savedHow(org.id).priv));
   const [to, setTo] = useState(() => savedHow(org.id).to ?? "");
@@ -175,8 +181,12 @@ function Composer({ org, operator, people, block, send, answer }: { answer?: str
   const field = useRef<HTMLTextAreaElement>(null);
   // Another organization (neon1 picking from the inbox) has its own draft
   useEffect(() => { setText(savedDraft(org.id)); setPriv(Boolean(savedHow(org.id).priv)); setTo(savedHow(org.id).to ?? ""); }, [org.id]);
-  // After a private message, the answer goes to its writer unless someone else is picked
-  useEffect(() => { if (operator && answer && !savedHow(org.id).to) setTo(answer); }, [org.id, operator, answer]);
+  // Each new private message aims the box at it again, unless an unsent draft already says who it's for
+  useEffect(() => {
+    const how = followPrivate(last, operator), saved = savedHow(org.id);
+    if (!how || saved.priv || saved.to) return;
+    setPriv(Boolean(how.priv)); setTo(how.to ?? "");
+  }, [org.id, operator, last?.id]);
   // The box grows with its text, then scrolls, as Neo's does
   useLayoutEffect(() => {
     const f = field.current;
@@ -195,10 +205,8 @@ function Composer({ org, operator, people, block, send, answer }: { answer?: str
       await send(t, operator ? (to ? { to } : {}) : priv ? { private: true } : {});
       // Anything typed while it was sending stays, with who it is for
       if (field.current && field.current.value.trim() !== t) return;
+      // Who it's for stays as sent: after a private message the next one is private too
       change("");
-      // A private choice never carries over to the next message
-      setPriv(false);
-      setTo("");
     } catch (e) {
       // The draft stays in the box
       toast(problem(e));
@@ -266,7 +274,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
-      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} answer={messages[messages.length - 1]?.privateWith} />
+      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} last={messages[messages.length - 1]} />
     </>
   );
 }

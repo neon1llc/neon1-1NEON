@@ -13,6 +13,10 @@ import {
   Project as ProjectSchema,
   Tenant as TenantSchema,
   offText,
+  clientOrg,
+  memberView,
+  type Member,
+  type Tenant,
   type User,
 } from "@1neon/domain";
 import { Hono, type Context } from "hono";
@@ -96,7 +100,7 @@ export function createApp(d: Deps) {
       if (typeof err.current?.SK === "string" && err.current.SK.startsWith(QUOTA_SK)) {
         return c.json({ error: "quota_busy", message: "Another change was saving at the same moment, so this one wasn't saved. Try again." }, 409);
       }
-      const current = publicConflict(err.current);
+      const current = publicConflict(err.current, viewerOf(c));
       return c.json(current === undefined ? { error: "conflict", message: err.message } : { error: "conflict", message: err.message, current }, 409);
     }
     // A busy table wrote nothing; say so plainly instead of calling it a conflict
@@ -314,10 +318,23 @@ const CONFLICT_VIEWS: Record<string, { safeParse(v: unknown): { success: boolean
 };
 
 
-/** The newer record for a conflict dialog, or undefined when this kind of row never leaves the API */
-function publicConflict(row: Row | undefined) {
+/** Who is asking, as the reads see them. A request that failed before sign-in is nobody's */
+function viewerOf(c: Context<Env>) {
+  const who = c.get("who") as Env["Variables"]["who"] | undefined;
+  return { operator: Boolean(who?.actor.operator), admin: c.get("access") === "admin", userId: who?.user.id };
+}
+
+
+/** The newer record for a conflict dialog, or undefined when this kind of row never leaves the API. It shows the
+ * viewer no more than the reads do: neon1's tags and holds, other people's notes, and draft invoices stay out */
+function publicConflict(row: Row | undefined, viewer: ReturnType<typeof viewerOf>) {
   const view = typeof row?.type === "string" ? CONFLICT_VIEWS[row.type] : undefined;
   if (!view) return undefined;
   const r = view.safeParse(row);
-  return r.success ? r.data : undefined;
+  if (!r.success) return undefined;
+  if (row!.type === "tenant") return clientOrg(r.data as Tenant, viewer.operator);
+  if (row!.type === "member") return memberView(r.data as Member, viewer);
+  const item = r.data as { kind?: string; status?: string };
+  if (row!.type === "item" && !viewer.operator && item.kind === "invoice" && item.status === "draft") return undefined;
+  return r.data;
 }

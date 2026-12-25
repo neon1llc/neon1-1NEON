@@ -3,6 +3,7 @@
 
 
 // A person's choices per group are the schema in notify-prefs.ts, kept apart so the web app's first download needs no Zod
+import type { Member } from "./model.ts";
 import type { NotifyPrefs } from "./notify-prefs.ts";
 
 
@@ -77,6 +78,13 @@ export const neon1Only = (action: string) => action === "invoice.drafted" || act
 
 /** The organization as its own people get it: without neon1's tags and the reason for a legal hold */
 export const clientOrg = <T extends { tags?: unknown; hold?: unknown }>(t: T, operator: boolean): T => (operator ? t : { ...t, tags: undefined, hold: undefined });
+
+/** A member as another person may read them. The note on a suspension or a turned-off account is for that person,
+ * the organization's admins, and super; colleagues see only that it's so */
+export function memberView<T extends Pick<Member, "userId" | "suspended" | "off">>(m: T, viewer: { operator: boolean; admin: boolean; userId: string | undefined }): T {
+  if (viewer.operator || viewer.admin || m.userId === viewer.userId) return m;
+  return { ...m, suspended: m.suspended && { ...m.suspended, note: undefined }, off: m.off && { ...m.off, note: undefined } };
+}
 
 
 /** What someone still hears while they, or their organization, are turned off: agreements, invoices, and payments,
