@@ -919,8 +919,23 @@ describe("refused addresses", () => {
   it("keeps a review request for a refused address only", async () => {
     const guard = await withGuard();
     const appeal = (email: string) => app.request("/1NEON/api/auth/appeal", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify({ name: "Dana Kim", email, note: "It's mine" }) });
-    expect((await appeal("fine@example.com")).status).toBe(200);
     expect((await appeal(form.email)).status).toBe(200);
     expect((await guard.overview()).appeals).toMatchObject([{ email: form.email, kind: "blocked", product: "1NEON" }]);
+    // An address that isn't refused has nothing to review, and the page mustn't say it was sent
+    const other = await appeal("fine@example.com");
+    expect(other.status).toBe(409);
+    expect(await other.json()).toMatchObject({ error: "appeal_not_saved", message: expect.stringContaining("wasn't saved") });
+    expect((await guard.overview()).appeals).toHaveLength(1);
+  });
+
+  it("says a request past the day's cap wasn't saved", async () => {
+    const guard = await withGuard();
+    for (let i = 0; i < 50; i++) {
+      await guard.block(`p${i}@example.test`, "owner");
+      await guard.appeal({ name: "P", email: `p${i}@example.test` }, "1NEON");
+    }
+    const r = await app.request("/1NEON/api/auth/appeal", { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1" }, body: JSON.stringify({ name: "Dana Kim", email: form.email }) });
+    expect(r.status).toBe(409);
+    expect((await guard.overview()).appeals).toHaveLength(50);
   });
 });
