@@ -233,6 +233,37 @@ describe("a quick fix", () => {
     expect((await charge()).json.result).toBe("scheduled");
   });
 
+  it("charges nothing but the deposit before acceptance, a purchase or a care plan included", async () => {
+    await saveMethod("card");
+    const { path } = await quickFix(25_000);
+    for (const type of ["progress", "reimbursement", "retainer"] as const) {
+      const d = await call(OP, "POST", `${path}/invoices`, { type, lines: [{ text: "Extra", unitCents: 1_000 }] });
+      expect(InvoiceFields.parse((await issue(path, d.json)).json.fields).autopay, type).toBeUndefined();
+    }
+  });
+
+  it("frees the hold when a handover step added since means the issued invoice isn't charged", async () => {
+    await saveMethod("card");
+    const { path, step } = await quickFix();
+    const draft = await accepted(path, step);
+    await call(OP, "POST", `${path}/items`, { kind: "handoff", title: "Extra note" });
+    const issued = InvoiceFields.parse((await issue(path, draft)).json.fields);
+    expect([issued.autopay, issued.hold?.status]).toEqual([undefined, "released"]);
+    expect(pay.released).toHaveLength(1);
+  });
+
+  it("doesn't charge a quick fix grown into a project before its work is accepted", async () => {
+    await saveMethod("card");
+    const { path } = await quickFix();
+    let p = (await call(OP, "GET", path)).json.project;
+    await call(OP, "POST", `${path}/handover`, { version: p.version, note: "Reset" });
+    const [draft] = await invoices(path);
+    await issue(path, draft!);
+    p = (await call(OP, "GET", path)).json.project;
+    expect((await call(OP, "POST", `${path}/grow`, { version: p.version, type: "tech_support", note: "" })).status).toBe(200);
+    expect((await call(OP, "POST", `${path}/invoices/${draft!.id}/autopay/charge`)).json.error).toBe("not_accepted");
+  });
+
   it("frees the hold when neon1 deletes the draft", async () => {
     await saveMethod("card");
     const { path, step } = await quickFix();

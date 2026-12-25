@@ -65,6 +65,9 @@ jobs:
           DEPLOY_WORKFLOW: deploy.yml
           KEEP_PATHS: "infra"
           CHECKS_FROM_RELEASE: "1"
+          # v0.29.1 and earlier delete free accounts that signed, were billed, or are on hold
+          ROLLBACK_BLOCKED: v0.29.1
+          ROLLBACK_BLOCKED_WHY: it can delete free accounts that signed, were billed, or are on hold
         run: |
           cp .github/release-control.sh "$RUNNER_TEMP/release-control.sh"
           bash "$RUNNER_TEMP/release-control.sh"

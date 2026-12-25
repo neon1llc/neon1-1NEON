@@ -107,6 +107,8 @@ export const InvoiceFields = z.object({
   appliesTo: id.optional(),
   // A credit given as goodwill, which doesn't count toward a refund owed (refundCredit)
   goodwill: z.boolean().optional(),
+  // A credit 1NEON suggested to give back money (refundCredit), not a discount: its amount is no longer invoiced
+  refund: z.boolean().optional(),
   number: z.string().max(32).optional(),
   issuedAt: isoDate.optional(),
   issuedBy: id.optional(),
@@ -444,25 +446,57 @@ const earlier = (d: Decision, items: Rec[]) => {
     .filter((f) => f.lines.some((l) => ids.has(l.ref ?? "")))
     .sort((a, b) => String(a.issuedAt ?? "~").localeCompare(String(b.issuedAt ?? "~")));
 };
+/** A credit on a voided invoice takes nothing off by itself */
+const onVoid = (c: Rec, items: Rec[]) => items.some((i) => i.id === c.fields.appliesTo && i.status === "void");
+const isIssued = (i: Rec) => i.status === "issued" || i.status === "paid";
+/** What issued bills, and the refunds that stand, have already used of the credit named `id` */
+const usedOf = (id: string, items: Rec[], drafts: boolean) => items
+  .filter((i) => i.kind === "invoice" && (i.fields.type === "credit" ? (isIssued(i) || (drafts && i.status === "draft")) && !onVoid(i, items) : isIssued(i)))
+  .flatMap((i) => InvoiceFields.parse(i.fields).lines)
+  .filter((l) => l.ref === id)
+  .reduce((n, l) => n + Math.abs(lineCents(l)), 0);
+
+/**
+ * Where the money for a decision's work stands, worked out from the whole record. Every draft, refund, and check reads
+ * it, so they can't disagree. `billed` is what issued invoices ask for, less what was refunded. `discounts` are the
+ * credits given (goodwill and refunds aside). `waiting` are credits on invoices voided since that nothing has passed
+ * on yet. `drafts` counts drafted credits too, so a refund is suggested once
+ */
+export function workAccount(d: Decision, items: Rec[], drafts = false) {
+  const ids = lineage(d, items);
+  const forWork = (i: Rec | undefined) => Boolean(i) && InvoiceFields.parse(i!.fields).lines.some((l) => ids.has(l.ref ?? ""));
+  const gross = earlier(d, items).flatMap((f) => f.lines).filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
+  const credits = items.filter((c) => c.kind === "invoice" && c.fields.type === "credit" && (isIssued(c) || (drafts && c.status === "draft")) && (forWork(items.find((i) => i.id === c.fields.appliesTo)) || forWork(c)));
+  const face = (c: Rec) => -invoiceTotal(InvoiceFields.parse(c.fields));
+  // Lines naming an earlier credit pass that credit on; they aren't money given a second time
+  const named = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
+  const own = (c: Rec) => face(c) - InvoiceFields.parse(c.fields).lines.filter((l) => named.has(l.ref ?? "")).reduce((s, l) => s + Math.abs(lineCents(l)), 0);
+  const refunded = credits.filter((c) => c.fields.refund && !onVoid(c, items)).reduce((n, c) => n + own(c), 0);
+  const given = credits.filter((c) => !c.fields.refund);
+  const discounts = given.filter((c) => !c.fields.goodwill).reduce((n, c) => n + own(c), 0);
+  const waiting = given.filter((c) => isIssued(c) && onVoid(c, items)).flatMap((c) => {
+    const cents = face(c) - usedOf(c.id, items, drafts);
+    return cents > 0 ? [{ id: c.id, cents, number: String(items.find((i) => i.id === c.fields.appliesTo)!.fields.number) }] : [];
+  });
+  return { ids, gross, billed: gross - refunded, discounts, waiting };
+}
+
 /**
  * The lines that take off what was credited on an invoice voided since: the credit counts for nothing there, so the
  * next invoice for that work passes it on, named by the credit's ID, until issued invoices have carried all of it
  */
 export function creditedLines(lines: InvoiceLine[], items: Rec[]): InvoiceLine[] {
-  const issued = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid"));
-  const carried = issued.flatMap((i) => InvoiceFields.parse(i.fields).lines);
   // What these lines still ask for, by ref, so two credits can't both come off the same money
   const room = new Map<string, number>();
   for (const l of lines) if (l.ref) room.set(l.ref, (room.get(l.ref) ?? 0) + lineCents(l));
-  return issued.filter((c) => c.fields.type === "credit").flatMap((c) => {
+  return items.filter((c) => c.kind === "invoice" && isIssued(c) && c.fields.type === "credit" && !c.fields.refund).flatMap((c) => {
     const on = items.find((i) => i.id === c.fields.appliesTo && i.status === "void");
     if (!on) return [];
     // The same work under a later option counts too
     const current = currentDecision(items).decision as Decision | undefined;
     const were = InvoiceFields.parse(on.fields).lines.flatMap((l) => l.ref ?? []);
     const line = current && were.some((r) => lineage(current, items).has(r)) ? [...lineage(current, items), ...were] : were;
-    // Less what issued invoices already took off for it; one voided since gives its part back
-    let owed = -invoiceTotal(InvoiceFields.parse(c.fields)) - carried.filter((l) => l.ref === c.id).reduce((n, l) => n + Math.abs(lineCents(l)), 0);
+    let owed = -invoiceTotal(InvoiceFields.parse(c.fields)) - usedOf(c.id, items, false);
     let take = 0;
     for (const ref of new Set(line)) {
       const n = Math.max(0, Math.min(owed, room.get(ref) ?? 0));
@@ -476,11 +510,8 @@ export function creditedLines(lines: InvoiceLine[], items: Rec[]): InvoiceLine[]
   });
 }
 const less = (lines: InvoiceLine[], items: Rec[]) => [...lines, ...creditedLines(lines, items)];
-/** What invoices already asked for on this decision's work, including any decision it replaced */
-export const billedOn = (d: Decision, items: Rec[]) => {
-  const ids = lineage(d, items);
-  return earlier(d, items).flatMap((f) => f.lines).filter((l) => ids.has(l.ref ?? "")).reduce((s, l) => s + lineCents(l), 0);
-};
+/** What invoices ask for on this decision's work, including any decision it replaced, less what was refunded */
+export const billedOn = (d: Decision, items: Rec[]) => workAccount(d, items).billed;
 // "INV-0039-01 and INV-0039-02": the earlier invoices by number, so the subtraction can be checked
 const listed = (names: string[]) => (names.length > 2 ? `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}` : names.join(" and "));
 
@@ -526,7 +557,7 @@ export function finalLines(d: Decision, items: Rec[]): InvoiceLine[] {
   if (at.over > 0) lines.push({ text: `${hoursText(at.over)} past the estimate's high end, not billed`, qty: at.over, unitCents: 0, ref: d.id });
   if (at.free > 0) lines.push({ text: `${hoursText(at.free)} of defect fixes, warranty, or goodwill work, at no charge`, qty: at.free, unitCents: 0, ref: d.id });
   const numbers = earlier(d, items).flatMap((f) => (f.number ? [f.number] : []));
-  if (billed > 0) lines.push({ text: (numbers.length ? `Less ${listed(numbers)}, invoiced earlier for this work` : "Less what was invoiced earlier for this work").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
+  if (billed > 0) lines.push({ text: (numbers.length ? `Less ${listed(numbers)}, invoiced earlier for this work` : "Less what was invoiced earlier for this work").concat(billed < workAccount(d, items).gross ? ", after refunds" : "").slice(0, 200), qty: 1, unitCents: -billed, ref: d.id });
   return less(lines, items);
 }
 
@@ -574,8 +605,13 @@ export function workAccepted(p: { ended?: unknown }, items: Rec[]): boolean {
   const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
   return !p.ended && steps.length > 0 && steps.every((i) => Boolean(i.fields.accepted));
 }
-/** A quick fix's invoice for work isn't charged automatically until the client accepts it; it can still be paid by hand */
-export const awaitsAcceptance = (p: { template?: string; ended?: unknown }, items: Rec[], type: unknown) => isQuickFix(p) && (type === "final" || type === "progress") && !workAccepted(p, items);
+/** On a quick fix only a deposit is charged automatically before the client accepts the work; the rest is paid by hand */
+export function awaitsAcceptance(p: { template?: string; ended?: unknown; grew?: { at: string; from?: string | undefined } | undefined }, items: Rec[], type: unknown): boolean {
+  // A quick fix grown into a project keeps the rule until a revised proposal replaces its quote
+  const approved = String((currentDecision(items).decision?.fields as { approvedAt?: unknown } | undefined)?.approvedAt ?? "");
+  const quick = isQuickFix(p) || (isQuickFix({ template: p.grew?.from }) && approved <= p.grew!.at);
+  return quick && type !== "deposit" && type !== "credit" && !workAccepted(p, items);
+}
 
 /**
  * The most a quick fix's final invoice can take on the day it's issued: the quoted price (an estimate's
@@ -600,79 +636,87 @@ export function quickFixCap(items: Rec[], taxCents = 0): number | undefined {
 }
 
 /**
+ * What is owed back on a decision's work now: `excess`, what was asked beyond what the work came to (less the discounts
+ * already given), and `waiting`, credits on voided invoices that no later bill has anything to come off
+ */
+function owedBack(d: Decision, items: Rec[]) {
+  const terms = (d.fields.terms ?? {}) as Terms;
+  const price = priceOf(terms);
+  if (!price) return undefined;
+  const at = hoursStanding(terms, items);
+  const earned = price.kind === "fixed" ? price.totalCents : at!.earnedCents;
+  const account = workAccount(d, items, true);
+  // What is still to be billed takes waiting credits off first
+  let toBill = Math.max(0, earned - account.billed);
+  const waiting = account.waiting.map((c) => {
+    const n = Math.min(toBill, c.cents);
+    toBill -= n;
+    return { ...c, cents: c.cents - n };
+  }).filter((c) => c.cents > 0);
+  return { price, at, earned, account, waiting, excess: Math.max(0, account.billed - earned - account.discounts) };
+}
+
+/**
  * The refund the service agreement promises: when the work comes to less than what issued invoices
  * already asked for, a credit for the difference against the invoice with the most left to credit, never more than that invoice's total. On an estimate the work
  * is the hours worked (a deposit larger than the finished work); on a fixed price it's the price, which
  * can be less than what was paid after changing to a smaller option. Invoices on a decision this one
  * replaced count. Credits already made for it count too, so it is suggested once
  */
-export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; lines: InvoiceLine[]; note: string } | undefined {
-  const terms = (d.fields.terms ?? {}) as Terms;
-  const price = priceOf(terms);
-  if (!price) return undefined;
-  const at = hoursStanding(terms, items);
-  const earned = price.kind === "fixed" ? price.totalCents : at!.earnedCents;
-  const ids = lineage(d, items);
-  const sums = (i: Rec) => InvoiceFields.parse(i.fields).lines.filter((l) => ids.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
-  const before = items.filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && sums(i) > 0);
-  const billed = before.reduce((n, i) => n + sums(i), 0);
-  // Credits already given back, and those a voided invoice passed on to these as a line
-  const passed = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
-  const credited = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "credit" && !i.fields.goodwill && before.some((b) => b.id === i.fields.appliesTo)).reduce((n, i) => n - invoiceTotal(InvoiceFields.parse(i.fields)), 0)
-    - before.flatMap((i) => InvoiceFields.parse(i.fields).lines).filter((l) => passed.has(l.ref ?? "")).reduce((n, l) => n + lineCents(l), 0);
-  // A credit on a voided invoice still waiting to be passed on: what's left to bill takes it off, and the rest is refunded
-  const left = leftover(ids, items);
-  let room_ = Math.max(0, earned - billed);
-  for (const c of left) {
-    const n = Math.min(room_, c.cents);
-    c.cents -= n;
-    room_ -= n;
-  }
-  const waiting = (goodwill: boolean) => left.filter((c) => c.goodwill === goodwill).reduce((n, c) => n + c.cents, 0);
-  // Goodwill comes on top of a refund; any other credit counts toward it, as one on a live invoice does
-  const due = Math.max(billed - earned - credited, waiting(false), 0) + waiting(true);
+export function refundCredit(d: Decision, items: Rec[]): { appliesTo: string; lines: InvoiceLine[]; note: string; refund: true } | undefined {
+  const owed = owedBack(d, items);
+  if (!owed) return undefined;
+  const { price, at, earned, account, waiting, excess } = owed;
+  const due = excess + waiting.reduce((n, c) => n + c.cents, 0);
   if (due <= 0) return undefined;
   // A credit reduces one invoice and can't take it below nothing: it names the invoice with the most
   // left to credit, is capped at that, and says so when more is owed back on another
   const room = (i: Rec) => creditRoomOn(i, items);
-  const target = [...before].sort((a, b) => room(b) - room(a))[0];
+  const standing = items.filter((i) => i.kind === "invoice" && isIssued(i) && i.fields.type !== "credit" && i.fields.type !== "reimbursement" && InvoiceFields.parse(i.fields).lines.some((l) => account.ids.has(l.ref ?? "") && lineCents(l) > 0));
+  const target = [...standing].sort((a, b) => room(b) - room(a))[0];
   // Nothing invoiced still stands, so nothing of it was paid
   if (!target) return undefined;
   const give = Math.min(due, room(target));
   if (give <= 0) return undefined;
-  const text = price.kind === "fixed"
-    ? `Refund on ${named(d)}: its fixed price of ${money(earned)} is less than the ${money(billed)} invoiced earlier`
-    : `Refund on ${named(d)}: ${hoursText(at!.billable)} worked comes to ${money(earned)}, less than the ${money(billed)} invoiced earlier`;
-  const note = (price.kind === "fixed"
-    ? "The option you changed to costs less than what was already invoiced, so the difference is refunded, as the service agreement says."
-    : "The work took fewer hours than the deposit covered, so the difference is refunded, as the service agreement says.")
-    + (give < due ? ` ${money(due - give)} more is owed back on another invoice. Credit it separately.` : "");
   // Each waiting credit gets its own line, named by its ID, so it isn't passed on or refunded again
   let rest = give;
-  const lines = left.flatMap((c) => {
+  const lines = waiting.flatMap((c) => {
     const n = Math.min(rest, c.cents);
     rest -= n;
     return n > 0 ? [{ text: `Credit on ${c.number}, since voided`.slice(0, 200), qty: 1, unitCents: n, ref: c.id }] : [];
   });
+  const text = price.kind === "fixed"
+    ? `Refund on ${named(d)}: its fixed price of ${money(earned)} is less than the ${money(account.billed)} invoiced earlier`
+    : `Refund on ${named(d)}: ${hoursText(at!.billable)} worked comes to ${money(earned)}, less than the ${money(account.billed)} invoiced earlier`;
   if (rest > 0) lines.unshift({ text: text.slice(0, 200), qty: 1, unitCents: rest, ref: d.id });
-  return { appliesTo: target.id, lines, note: rest > 0 ? note : "Part of what was credited on a voided invoice has no later bill to come off, so it is refunded." };
+  const note = (rest <= 0 ? "Part of what was credited on a voided invoice has no later bill to come off, so it is refunded."
+    : price.kind === "fixed"
+      ? "The option you changed to costs less than what was already invoiced, so the difference is refunded, as the service agreement says."
+      : "The work took fewer hours than the deposit covered, so the difference is refunded, as the service agreement says.")
+    + (give < due ? ` ${money(due - give)} more is owed back on another invoice. Credit it separately.` : "");
+  return { appliesTo: target.id, lines, note, refund: true };
 }
 
 /**
- * Credits on voided invoices for this work that no bill or refund has used up, drafted refunds included
+ * Does issuing this draft give back, or take off, money the record no longer shows as owed? A refund drafted earlier
+ * can be stale, and a credit on a voided invoice can have been passed on by something issued since. `items` leaves the
+ * draft itself out
  */
-function leftover(ids: Set<string>, items: Rec[]) {
-  const used = items
-    .filter((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid" || (i.status === "draft" && i.fields.type === "credit")))
-    .flatMap((i) => InvoiceFields.parse(i.fields).lines);
-  return items
-    .filter((c) => c.kind === "invoice" && (c.status === "issued" || c.status === "paid") && c.fields.type === "credit")
-    .flatMap((c) => {
-      const on = items.find((i) => i.id === c.fields.appliesTo && i.status === "void");
-      if (!on || !InvoiceFields.parse(on.fields).lines.some((l) => ids.has(l.ref ?? ""))) return [];
-      const cents = -invoiceTotal(InvoiceFields.parse(c.fields)) - used.filter((l) => l.ref === c.id).reduce((n, l) => n + Math.abs(lineCents(l)), 0);
-      return cents > 0 ? [{ id: c.id, cents, goodwill: Boolean(c.fields.goodwill), number: String(on.fields.number) }] : [];
-    });
+export function spentAlready(f: Pick<InvoiceFields, "type" | "lines" | "taxCents" | "refund">, items: Rec[]): boolean {
+  const credits = new Set(items.filter((i) => i.kind === "invoice" && i.fields.type === "credit").map((i) => i.id));
+  const issued = items.filter((i) => i.status !== "draft" || i.kind !== "invoice");
+  const named = f.lines.filter((l) => credits.has(l.ref ?? ""));
+  for (const id of new Set(named.map((l) => l.ref!))) {
+    const c = items.find((i) => i.id === id)!;
+    // Voided since this draft took it off: there is nothing of it left to pass on
+    if (c.status === "void") return true;
+    const asked = named.filter((l) => l.ref === id).reduce((n, l) => n + Math.abs(lineCents(l)), 0);
+    if (asked > -invoiceTotal(InvoiceFields.parse(c.fields)) - usedOf(id, issued, false)) return true;
+  }
+  if (f.type !== "credit" || !f.refund) return false;
+  const d = currentDecision(issued).decision as Decision | undefined;
+  const own = -invoiceTotal(f) - named.reduce((n, l) => n + Math.abs(lineCents(l)), 0);
+  return own > 0 && own > ((d && owedBack(d, issued)?.excess) ?? 0);
 }
 
 /** Items neon1 bought for the client, at the receipt's cost, not yet on any invoice */

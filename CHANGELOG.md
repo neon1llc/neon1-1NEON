@@ -9,12 +9,17 @@
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, say why, and offer a review request.
 
 ### Changed
+- Releases v0.29.1 and earlier can't be restored by a rollback, since they can delete free accounts that signed, were billed, or are on hold.
 - neon1's **Charge** on an invoice that shows no charge day now schedules it three business days out and tells the client. A charge that failed with its retry isn't run again on the same card or account. The payment authorization (edition 1.1) states the same-day limit.
 - A quick fix's same-day charge limit leaves out a change that the approved quote already includes. Help says a credited amount isn't billed again.
 - Help says the final invoice comes at handover, and that someone with an approval limit can also initial a purchase neon1 makes.
 
 ### Fixed
-- After a private chat message the next one stays private, so an answer or follow-up doesn't go to the whole organization.
+- When something public follows a private chat message, the chat box asks who the next one is for, and the email about a private reply no longer says everyone can see it.
+- On a quick fix, only a deposit is charged automatically before you accept the work, and a quick fix grown into a project keeps that until a revised proposal is approved.
+- Money owed back is drafted even when the final invoice already exists, and voiding an invoice that carries a refund doesn't draft the refund again.
+- A card hold is freed when the invoice isn't charged after all, and neon1's chat box asks who to send to when the private recipient has left.
+- An answer to a private chat message stays private, so it doesn't go to the whole organization.
 - The privacy policy, cookie notice, and help match the current editions.
 - A quick fix is never charged automatically before the client accepts the work; the invoice says so and can still be paid.
 - A credit on a voided invoice is refunded when a smaller option or fewer hours leave no bill for it to come off.

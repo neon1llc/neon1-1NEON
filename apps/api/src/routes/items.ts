@@ -566,6 +566,7 @@ export function itemRoutes(app: App, k: Kit) {
     // The last handover step accepted: neon1 gets a draft of the final invoice for what's left on the price. A step accepted at
     // the same moment moves the handover's revision, so this looks again and exactly one of them is the last
     let final: Item | undefined;
+    let credit: Item | undefined;
     let drafted: Item | undefined;
     for (let attempt = 0; ; attempt++) {
       const rev = await repo.handoverRev(p.tenantId, p.id);
@@ -575,13 +576,13 @@ export function itemRoutes(app: App, k: Kit) {
       const all = steps.every((i) => i.fields.accepted);
       const decision = currentDecision(items);
       const billed = items.find((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-      final = all && decision ? closingDraft(p, decision, items, ts, by, Boolean(billed)) : undefined;
+      ({ final, credit } = all && decision ? closingDrafts(p, decision, items, ts, by, Boolean(billed)) : {} as ReturnType<typeof closingDrafts>);
       // A final drafted at handover, before this acceptance, gets the hold now
       drafted = all && billed?.status === "draft" ? billed : undefined;
       // A quick fix's card moves to Hand over once its step is accepted; closing stays manual, after payment
       const handed = all ? followWork(repo, c.get("tenant"), project, "handover", "handover accepted", ts, by) : undefined;
       try {
-        await repo.table.write([repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...(final ? [repo.itemOp(final, { create: true })] : []), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
+        await repo.table.write([repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...[final, credit].flatMap((d) => (d ? [repo.itemOp(d, { create: true })] : [])), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
         break;
       } catch (e) {
         if (attempt >= 5 || !(e instanceof ConflictError || e instanceof StoreBusyError) || (await repo.getItem(p.tenantId, p.id, it.id))?.version !== it.version) throw e;
@@ -624,13 +625,13 @@ export function itemRoutes(app: App, k: Kit) {
     // With the handover accepted, neon1 gets a draft of the final invoice for what's left on the price
     const decision = currentDecision(items);
     const billed = items.find((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-    const final = decision ? closingDraft(p, decision, items, ts, by, Boolean(billed)) : undefined;
+    const { final, credit } = decision ? closingDrafts(p, decision, items, ts, by, Boolean(billed)) : {} as ReturnType<typeof closingDrafts>;
     // Every step is done here, so a quick fix's card moves to Hand over (closing stays manual)
     const handed = followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by);
     await repo.table.write([
       ...accepted.map((next, n) => repo.itemOp(next, { version: waiting[n]!.version })),
       repo.handoverRevOp(p.tenantId, p.id, rev),
-      ...(final ? [repo.itemOp(final, { create: true })] : []),
+      ...[final, credit].flatMap((d) => (d ? [repo.itemOp(d, { create: true })] : [])),
       ...(handed?.ops ?? []),
       repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: accepted[0]!.id, summary: `${p.key}: ${name} accepted the handover (${accepted.length} ${accepted.length === 1 ? "step" : "steps"})${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` }),
     ]);
@@ -695,20 +696,20 @@ function followWork(repo: Pick<Repo, "projectOp" | "auditOp">, t: Pick<Tenant, "
 }
 
 
-/** A draft invoice for neon1 to check and issue; none when there is nothing to bill */
 /**
- * What neon1 gets a draft of when a handover is accepted: the final invoice for what's left on the
- * price or, when the work came to less than what was invoiced (an estimate's hours under the deposit,
- * or a change to a smaller option), the credit that refunds the difference, as the service agreement
- * promises. Nothing when the work is already billed in full
+ * What neon1 gets drafts of when a handover is accepted: the final invoice for what's left on the price,
+ * and the credit that refunds what is owed back, as the service agreement promises (an estimate's hours
+ * under the deposit, a change to a smaller option, or a credit no bill is left to take). None when the
+ * work is billed in full and nothing is owed back
  */
-export function closingDraft(p: Project, decision: Item, items: Item[], ts: string, by: string, hasFinal = false): Item | undefined {
+export function closingDrafts(p: Project, decision: Item, items: Item[], ts: string, by: string, hasFinal = false): { final?: Item; credit?: Item } {
   // With a final already there, only money owed back is drafted
   const final = hasFinal ? undefined : draftInvoice(p, "final", finalLines(decision, items), ts, by);
-  if (final) return final;
   const back = refundCredit(decision, items);
-  return back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note });
+  const credit = back && draftInvoice(p, "credit", back.lines, ts, by, { appliesTo: back.appliesTo, note: back.note, refund: true });
+  return { ...(final ? { final } : {}), ...(credit ? { credit } : {}) };
 }
+
 
 // A draft invoice item for the given lines; undefined when there are none
 export function draftInvoice(p: Project, type: "deposit" | "final" | "progress" | "reimbursement" | "retainer" | "credit", lines: InvoiceFields["lines"], ts: string, by: string, extra: Partial<InvoiceFields> = {}): Item | undefined {

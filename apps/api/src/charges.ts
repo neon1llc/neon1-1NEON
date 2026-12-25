@@ -6,7 +6,7 @@
 
 import {
   AUTOPAY_HOLD_DAYS, AUTOPAY_NOTICE_DAYS, AUTOPAY_RETRY_DAYS, AUTOPAY_TYPES, Autopay, awaitsAcceptance, InvoiceFields, Item, PaymentFields,
-  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, creditedLines, overBilled, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
+  CHARGE_MINUTES, balanceOf, canonical, cardExpired, chargingNow, creditedLines, finalLines, lineCents, overBilled, spentAlready, creditRoomOn, failureWords, invoiceNumber, invoiceTotal, isOwnOrg, isProspect, longDay, methodLabel, money,
   PayHold, dueUncharged, payableOn, plusBusinessDays, plusDays, priceOf, proposalNumber, retryable, revisions, sha256Hex, todayIn, undisputedOn, voidedSince,
   type PayMethod, type PriceTerms, type Project, type Tenant,
 } from "@1neon/domain";
@@ -102,7 +102,10 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // final); once one is issued, the same ask is never issued again
   const same = (a: InvoiceFields["lines"], b: InvoiceFields["lines"]) => canonical(a) === canonical(b);
   const twin = (f.type === "deposit" || f.type === "final") && items.find((i) => i.kind === "invoice" && i.id !== it.id && (i.status === "issued" || i.status === "paid") && i.fields.type === f.type && same(InvoiceFields.parse(i.fields).lines, f.lines));
-  if (twin) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
+  // Unless that much is still left to bill: another invoice for it was voided, or the work grew by the same amount
+  const decision = f.type === "final" ? currentDecision(items) : undefined;
+  const stillOwed = decision && finalLines(decision as never, items).reduce((n, l) => n + lineCents(l), 0) >= f.lines.reduce((n, l) => n + lineCents(l), 0);
+  if (twin && !stillOwed) fail(409, "duplicate", `${String(twin.fields.number)} already asks for exactly this. Delete this draft instead of issuing it.`);
   // A credit issued can't take its invoice below nothing, with the credits already issued counted
   if (f.type === "credit") {
     // Its invoice can have been voided since the credit was drafted
@@ -119,6 +122,7 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   // The other way round, one voided since leaves more to bill than a draft that took it off asks for
   const voided = voidedSince(f, items.filter((i) => i.id !== it.id), it.createdAt);
   if (voided) fail(409, "under_billed", `${String(voided.fields.number)} was voided after this draft was made, so this draft asks for less than is left to bill. Delete it and make a new one.`);
+  if (spentAlready(f, items.filter((i) => i.id !== it.id))) fail(409, "already_given", "This was already refunded or taken off elsewhere, so it isn't owed any more. Delete this draft.");
   // Numbered under the project's proposal number, or its key when it has no proposal yet
   const first = revisions(items)[0];
   const base = first ? proposalNumber(first.p.number) : p.key;
@@ -177,6 +181,8 @@ export async function issueInvoice(k: K, t: Tenant, p: Project, it: Item, by: st
   await markHours(k, hours.slice(89), stamp);
   // Settled by this credit: what is held on the card for it isn't needed
   if (touched?.status === "paid") await freeHold(k, touched);
+  // Not charged before acceptance, so a card hold from an earlier acceptance isn't kept either
+  if (awaitsAcceptance(p, items, f.type)) return freeHold(k, next);
   return next;
 }
 
@@ -428,6 +434,8 @@ export async function chargeInvoice(k: K, t: Tenant, p: Project, invoiceId: stri
     await freeHold(k, invoice);
     return "skipped";
   }
+  // A quick fix whose work isn't accepted (a handover step added since, say) waits
+  if (awaitsAcceptance(p, items, f.type)) return "waiting";
   // Everything left is disputed (or already on its way): wait for the answer
   if (amount <= 0) {
     // A try that never answered gives way, and is made again once the dispute is answered

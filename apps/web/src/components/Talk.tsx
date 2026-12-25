@@ -23,12 +23,13 @@ const VIEW_SHAPE = { messages: "array", hours: "object" } as const;
 const DRAFT = (tid: string) => `1neon.chat.draft.${tid}`;
 const savedDraft = (tid: string) => { try { return localStorage.getItem(DRAFT(tid)) ?? ""; } catch { return ""; } };
 // Who a draft is for stays with it, so a restored private message is never sent to everyone
-interface How { priv?: boolean; to?: string }
+// `set` once the person picked it; `choose` while nobody is picked and sending waits
+interface How { priv?: boolean; to?: string; set?: boolean; choose?: boolean }
 const savedHow = (tid: string): How => { try { return JSON.parse(localStorage.getItem(`${DRAFT(tid)}.how`) ?? "{}") as How; } catch { return {}; } };
 const keepDraft = (tid: string, text: string, how: How = {}) => {
   try {
     if (text) localStorage.setItem(DRAFT(tid), text); else localStorage.removeItem(DRAFT(tid));
-    if (text && (how.priv || how.to)) localStorage.setItem(`${DRAFT(tid)}.how`, JSON.stringify(how)); else localStorage.removeItem(`${DRAFT(tid)}.how`);
+    if (text && (how.priv || how.to || how.set || how.choose)) localStorage.setItem(`${DRAFT(tid)}.how`, JSON.stringify(how)); else localStorage.removeItem(`${DRAFT(tid)}.how`);
   } catch { /* storage blocked: no draft is kept */ }
 };
 
@@ -165,28 +166,50 @@ function Inbox({ pick, only }: { pick: (o: ChatOrg) => void; only?: "potential" 
 }
 
 
-/** Who the box aims at when the conversation's latest message is private: the same people, so an answer or a
- * follow-up never goes to the whole organization by accident. A public latest message changes nothing */
-export const followPrivate = (last: Pick<ChatMessage, "privateWith"> | undefined, operator: boolean): How | undefined =>
-  (last?.privateWith ? (operator ? { to: last.privateWith } : { priv: true }) : undefined);
+/** How many of the latest messages count as the conversation being answered */
+const AIM_WINDOW = 10;
+
+/** Who the recent messages say the box is for. No private one: nothing to say. One private conversation, with the
+ * latest message in it: the same people. Otherwise (something public since, or two people writing privately) the
+ * sender chooses, so an answer never reaches more people, and an announcement never fewer, than they meant */
+export function aimFor(recent: Pick<ChatMessage, "privateWith">[], operator: boolean): How | undefined {
+  const window = recent.slice(-AIM_WINDOW);
+  const people = new Set(window.flatMap((m) => m.privateWith ?? []));
+  if (!people.size) return undefined;
+  const last = window[window.length - 1]!.privateWith;
+  if (!last || people.size > 1) return { choose: true };
+  return operator ? { to: last } : { priv: true };
+}
+
+/** Where the box points after new messages. Unsent text keeps a target the sender picked; one they didn't pick
+ * that no longer fits is asked for again */
+export function retarget(how: How, typed: boolean, next: How | undefined): How {
+  if (!next) return how;
+  if (!typed) return next;
+  if (how.set || (!next.choose && !how.choose && (how.to ?? "") === (next.to ?? "") && Boolean(how.priv) === Boolean(next.priv))) return how;
+  return { choose: true };
+}
 
 
 /** The box under the conversation. A private toggle for members; for neon1 a recipient, when the organization has more than one person */
-function Composer({ org, operator, people, block, send, last }: { last?: ChatMessage; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
+function Composer({ org, operator, people, block, send, messages }: { messages: ChatMessage[]; org: ChatOrg; operator: boolean; people: { userId: string; name: string }[]; block: ChatBlock | null | undefined; send: (text: string, how: { private?: boolean; to?: string }) => Promise<void> }) {
   const [text, setText] = useState(() => savedDraft(org.id));
-  const [priv, setPriv] = useState(() => Boolean(savedHow(org.id).priv));
-  const [to, setTo] = useState(() => savedHow(org.id).to ?? "");
+  const [how, setHow] = useState(() => savedHow(org.id));
+  const to = how.to ?? "", priv = Boolean(how.priv), choose = Boolean(how.choose);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const field = useRef<HTMLTextAreaElement>(null);
-  // Another organization (neon1 picking from the inbox) has its own draft
-  useEffect(() => { setText(savedDraft(org.id)); setPriv(Boolean(savedHow(org.id).priv)); setTo(savedHow(org.id).to ?? ""); }, [org.id]);
-  // Each new private message aims the box at it again, unless an unsent draft already says who it's for
+  // Another organization (neon1 picking from the inbox) has its own draft. Each new message can move the target
+  const last = messages[messages.length - 1]?.id;
+  useEffect(() => { setText(savedDraft(org.id)); setHow(savedHow(org.id)); }, [org.id]);
   useEffect(() => {
-    const how = followPrivate(last, operator), saved = savedHow(org.id);
-    if (!how || saved.priv || saved.to) return;
-    setPriv(Boolean(how.priv)); setTo(how.to ?? "");
-  }, [org.id, operator, last?.id]);
+    // Unsent text goes by what was kept with it
+    setHow((now) => {
+      const draft = savedDraft(org.id), next = retarget(draft ? savedHow(org.id) : now, Boolean(draft), aimFor(messages, operator));
+      keepDraft(org.id, draft, next);
+      return next;
+    });
+  }, [org.id, operator, last]);
   // The box grows with its text, then scrolls, as Neo's does
   useLayoutEffect(() => {
     const f = field.current;
@@ -195,11 +218,12 @@ function Composer({ org, operator, people, block, send, last }: { last?: ChatMes
     f.style.height = `${Math.min(f.scrollHeight, 160)}px`;
     f.style.overflowY = f.scrollHeight > 160 ? "auto" : "hidden";
   }, [text]);
-  const change = (v: string) => { setText(v); keepDraft(org.id, v, { priv, to }); };
-  const aim = (how: How) => { setPriv(Boolean(how.priv)); setTo(how.to ?? ""); keepDraft(org.id, text, how); };
+  const change = (v: string) => { setText(v); keepDraft(org.id, v, how); };
+  const aim = (picked: How) => { const next = { ...picked, set: true }; setHow(next); keepDraft(org.id, text, next); };
   const go = async () => {
     const t = text.trim();
     if (!t || busy) return;
+    if (choose) return toast("Choose who this is for.");
     setBusy(true);
     try {
       await send(t, operator ? (to ? { to } : {}) : priv ? { private: true } : {});
@@ -214,6 +238,7 @@ function Composer({ org, operator, people, block, send, last }: { last?: ChatMes
       setBusy(false);
     }
   };
+  const gone = operator && to !== "" && !people.some((p) => p.userId === to);
   // A paused chat says so, once, in place of the box; reading stays open
   if (block) return <p className="talk-hint talk-paused" role="status">{blockMessage(block)}</p>;
   return (
@@ -222,12 +247,21 @@ function Composer({ org, operator, people, block, send, last }: { last?: ChatMes
         onChange={(e) => change(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void go(); } }} />
       {operator ? (
-        people.length > 1 && (
-          <select className="talk-to" aria-label="Send to" value={to} onChange={(e) => aim({ to: e.target.value })}>
+        // Someone who left can still be who a draft or the last message was for: the picker shows, and asks
+        (people.length > 1 || gone || choose) && (
+          <select className="talk-to" aria-label="Send to" value={choose ? "?" : to} onChange={(e) => aim({ to: e.target.value })}>
+            {choose && <option value="?" disabled>Choose who</option>}
+            {gone && <option value={to} disabled>Choose who</option>}
             <option value="">all</option>
             {people.map((p) => <option key={p.userId} value={p.userId}>{p.name}</option>)}
           </select>
         )
+      ) : choose ? (
+        <select className="talk-to" aria-label="Send to" value="?" onChange={(e) => aim({ priv: e.target.value === "private" })}>
+          <option value="?" disabled>Choose who</option>
+          <option value="all">all</option>
+          <option value="private">neon1 only</option>
+        </select>
       ) : (
         <button type="button" className={`n1chat-tool talk-priv${priv ? " on" : ""}`} aria-pressed={priv} title="Only neon1 sees it" onClick={() => aim({ priv: !priv })}>private</button>
       )}
@@ -274,7 +308,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
-      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} last={messages[messages.length - 1]} />
+      <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} />
     </>
   );
 }

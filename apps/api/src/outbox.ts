@@ -486,7 +486,7 @@ async function chatTargets(d: OutboxDeps, p: Extract<OutboxPayload, { kind: "cha
   if (p.kind === "chat-members") {
     const reply = recent.find((m) => m.from === "neon1" && m.at === p.at);
     if (!reply) return [];
-    const mail = chatReplyMail({ body: reply.body, url, at: new Date(reply.at) });
+    const mail = chatReplyMail({ body: reply.body, url, at: new Date(reply.at), private: Boolean(reply.privateWith) });
     const out: Target[] = [];
     for (const uid of p.userIds) {
       // Opened since the reply: the mark was cleared, so nothing is sent

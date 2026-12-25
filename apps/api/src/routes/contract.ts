@@ -11,7 +11,7 @@ import { z } from "zod";
 import { actorId, body, fail, need, now, nowFor, who, type Env } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { issueInvoice, notWhileCharging, withPagesClosed } from "../charges.ts";
-import { closingDraft, currentDecision, draftInvoice } from "./items.ts";
+import { closingDrafts, currentDecision, draftInvoice } from "./items.ts";
 
 
 /** A date as people read it in a notice: "December 10, 2026" */
@@ -79,13 +79,13 @@ export function contractRoutes(app: App, k: Kit) {
     const { items, today } = await states(c, p);
     const decision = currentDecision(items);
     const hasFinal = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.fields.type === "final");
-    const draft = decision ? closingDraft(p, decision, items, now(), actorId(c), hasFinal) : undefined;
+    const drafts = decision ? Object.values(closingDrafts(p, decision, items, now(), actorId(c), hasFinal)) : [];
     const due = dateLabelOf(plusBusinessDays(today, REVIEW_BUSINESS_DAYS));
     // Handed over again (after fixes): the first delivery date stands, since the defect period runs from it
     const handover = p.handover ? { ...p.handover, note: `${p.handover.note} ${input.note}`.trim().slice(0, 1000) } : event(c, input.note);
     const next = await save(c, p, input.version, { handover }, "project.handed_over",
       `handed over${p.handover ? " again" : ""}: ${input.note.replace(/[.!?]$/, "")}. Review it by ${due}.`,
-      draft ? [repo.itemOp(draft, { create: true })] : []);
+      drafts.map((d) => repo.itemOp(d, { create: true })));
     return c.json(next);
   });
 

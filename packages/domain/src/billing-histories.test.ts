@@ -1,9 +1,10 @@
 // packages/domain/src/billing-histories.test.ts - Random billing histories: after credits, voids, a smaller option, or
-// deleted hours, billing what's left and making the suggested refunds never leaves the client out a credit.
+// deleted hours, refunds made along the way, and purchases and care-plan bills beside them, a client ends up paying
+// exactly the work less their discounts, checked after every step: never more, and nothing is refunded twice.
 
 
 import { describe, expect, it } from "vitest";
-import { billedOn, creditedLines, creditRoomOn, depositLines, finalLines, hoursStanding, InvoiceFields, invoiceTotal, priceOf, refundCredit, type InvoiceLine } from "./billing.ts";
+import { billedOn, creditedLines, creditRoomOn, depositLines, finalLines, hoursStanding, InvoiceFields, invoiceTotal, priceOf, reimbursementLines, refundCredit, spentAlready, type InvoiceLine } from "./billing.ts";
 
 type R = { id: string; kind: string; status: string; title: string; createdAt: string; fields: Record<string, unknown> };
 
@@ -14,9 +15,10 @@ function history(seed: number) {
   // Spread neighbouring numbers apart, or their first draws are all alike
   const next = random((seed * 1_000_003) % 2_147_483_647);
   const int = (lo: number, hi: number) => lo + Math.floor(next() * (hi - lo + 1));
+  const pick = <T,>(of: T[]) => of[int(0, of.length - 1)]!;
   const hourly = next() < 0.4;
   let items: R[] = [];
-  let n = 0, discounts = 0;
+  let n = 0;
   const at = () => new Date(Date.UTC(2026, 0, 1) + n * 60_000).toISOString();
   const add = (kind: string, status: string, fields: Record<string, unknown>): R => {
     const r = { id: `${kind[0]}${++n}`, kind, status, title: kind, createdAt: at(), fields };
@@ -25,24 +27,33 @@ function history(seed: number) {
   };
   const terms = () => (hourly ? { pricing: "estimate", rateCents: 100 * int(50, 150), hoursLow: int(2, 8), hoursHigh: int(8, 20), depositPercent: 30 } : { pricing: "fixed", cost: `$${int(100, 2_000)} fixed`, depositPercent: 30 });
   let d = add("decision", "approved", { terms: terms(), approvedAt: at() });
+  const sum = (l: InvoiceLine[]) => l.reduce((s, x) => s + Math.round(x.qty * x.unitCents), 0);
   const invoice = (type: string, lines: InvoiceLine[], more: Record<string, unknown> = {}) =>
-    lines.length && lines.reduce((s, l) => s + Math.round(l.qty * l.unitCents), 0) >= 0 ? add("invoice", "issued", { type, lines, number: `INV-${n}`, issuedAt: at(), termsDays: 15, taxCents: 0, ...more }) : undefined;
+    lines.length && sum(lines) >= 0 ? add("invoice", "issued", { type, lines, number: `INV-${n}`, issuedAt: at(), termsDays: 15, taxCents: 0, ...more }) : undefined;
+  const fields = (i: R) => InvoiceFields.parse(i.fields);
   const invoices = () => items.filter((i) => i.kind === "invoice" && i.status === "issued");
-  const work = () => invoices().filter((i) => i.fields.type !== "credit");
+  const bills = () => invoices().filter((i) => i.fields.type !== "credit");
   const earned = () => {
     const t = d.fields.terms as Parameters<typeof priceOf>[0];
     const p = priceOf(t)!;
     return p.kind === "fixed" ? p.totalCents : hoursStanding(t, items as never)!.earnedCents;
   };
+  // What each discount was for: the work, purchases, or the care plan
+  const discounts = new Map<string, { cents: number; goodwill: boolean; of: string }>();
   const credit = () => {
-    const open = work();
-    if (!open.length) return;
-    const on = open[int(0, open.length - 1)]!;
+    if (!bills().length) return;
+    const on = pick(bills());
     const room = creditRoomOn(on as never, items as never, true);
     if (room <= 0) return;
-    const cents = int(1, room);
-    const ref = InvoiceFields.parse(on.fields).lines[0]!.ref;
-    if (invoice("credit", [{ text: "Discount", qty: 1, unitCents: cents, ref }], { appliesTo: on.id })) discounts += cents;
+    const cents = int(1, room), goodwill = next() < 0.2;
+    const ref = fields(on).lines[0]!.ref;
+    const c = invoice("credit", [{ text: "Discount", qty: 1, unitCents: cents, ref }], { appliesTo: on.id, ...(goodwill ? { goodwill } : {}) });
+    if (c) discounts.set(c.id, { cents, goodwill, of: String(on.fields.of ?? "work") });
+  };
+  const refund = () => {
+    const r = refundCredit(d as never, items as never);
+    if (!r) return false;
+    return Boolean(invoice("credit", r.lines, { appliesTo: r.appliesTo, note: r.note, refund: true }));
   };
   const bill = (part: boolean) => {
     let lines = finalLines(d as never, items as never);
@@ -53,13 +64,35 @@ function history(seed: number) {
     }
     invoice(part ? "progress" : "final", lines);
   };
-  invoice("deposit", depositLines(d as never, 30, items as never));
-  for (let i = int(3, 14); i > 0; i--) {
-    const what = int(0, 6);
+  const buy = () => add("purchase", "bought", { buyer: "neon1", actual: `$${int(10, 300)}` });
+  const reimburse = () => invoice("reimbursement", reimbursementLines(items as never), { of: "purchases" });
+  const settle = () => {
+    bill(false);
+    reimburse();
+    for (let i = 0; i < 20 && refund(); i++);
+  };
+  /** What the client has been asked for in the end, against the work less their discounts */
+  const check = () => {
+    const onVoid = (c: R) => items.some((v) => v.id === c.fields.appliesTo && v.status === "void");
+    const byId = new Set(items.filter((c) => c.kind === "invoice").map((c) => c.id));
+    const ofWork = (i: R) => String(i.fields.of ?? items.find((v) => v.id === i.fields.appliesTo)?.fields.of ?? "work") === "work";
+    // Lines that pass a voided invoice's credit on are not work
+    const workLines = (i: R) => fields(i).lines.filter((l) => !byId.has(l.ref ?? "")).reduce((a, l) => a + Math.round(l.qty * l.unitCents), 0);
+    const counted = invoices().filter((c) => (c.fields.type !== "credit" || !onVoid(c)) && ofWork(c));
+    const net = counted.reduce((s, i) => s + invoiceTotal(fields(i)), 0);
+    const given = (goodwill: boolean) => [...discounts].filter(([id, x]) => x.of === "work" && x.goodwill === goodwill && items.find((i) => i.id === id)!.status === "issued").reduce((s, [, x]) => s + x.cents, 0);
+    const gross = counted.filter((c) => c.fields.type !== "credit").reduce((s, i) => s + workLines(i), 0);
+    const back = counted.filter((c) => c.fields.refund).reduce((s, c) => s + workLines(c), 0);
+    const W = earned();
+    const owed = Math.max(0, Math.min(W, Math.max(W, gross - back) - given(false)) - given(true));
+    return { net, owed };
+  };
+  const step = () => {
+    const what = int(0, 9);
     if (what === 0) credit();
     else if (what === 1) {
-      const open = work();
-      if (open.length) open[int(0, open.length - 1)]!.status = "void";
+      // Nothing is paid in this history, so anything issued can be voided
+      if (bills().length) pick(bills()).status = "void";
     } else if (what === 2) {
       d.status = "superseded";
       d = add("decision", "approved", { terms: terms(), approvedAt: at(), supersedes: [d.id] });
@@ -68,30 +101,56 @@ function history(seed: number) {
     else if (what === 4) {
       const logged = items.filter((x) => x.kind === "time");
       if (logged.length) {
-        const gone = logged[int(0, logged.length - 1)]!;
+        const gone = pick(logged);
         items = items.filter((x) => x !== gone);
       }
-    } else bill(what === 5);
+    } else if (what === 7) refund();
+    else if (what === 8) {
+      if (next() < 0.5) { buy(); reimburse(); }
+      else invoice("retainer", [{ text: "Care plan", qty: 1, unitCents: int(100, 900) }], { of: "care" });
+    } else if (what === 9) bill(false);
+    else bill(what === 5);
+  };
+  invoice("deposit", depositLines(d as never, 30, items as never));
+  const steps = int(4, 18);
+  for (let i = 0; i < steps; i++) {
+    step();
+    // Settle a copy of the record here and check it, then carry on from where it was
+    const real = items, count = n, gave = new Map(discounts), live = d;
+    items = real.map((x) => ({ ...x }));
+    d = items.find((x) => x.id === live.id)!;
+    settle();
+    const { net, owed } = check();
+    items = real; n = count; d = live;
+    discounts.clear();
+    for (const [k, v] of gave) discounts.set(k, v);
+    if (net !== owed) return { seed, hourly, at: i, net, owed };
   }
-  // neon1 settles up: bills what's left, then makes every refund 1NEON suggests
-  bill(false);
-  for (let i = 0; i < 20; i++) {
-    const r = refundCredit(d as never, items as never);
-    if (!r) break;
-    invoice("credit", r.lines, { appliesTo: r.appliesTo });
-  }
-  // A credit on a voided invoice takes nothing off by itself
-  const counts = invoices().filter((c) => !items.some((v) => v.id === c.fields.appliesTo && v.status === "void"));
-  const net = counts.reduce((s, i) => s + invoiceTotal(InvoiceFields.parse(i.fields)), 0);
-  const owed = Math.max(0, Math.min(earned(), billedOn(d as never, items as never) - discounts));
-  return { seed, hourly, net, owed };
+  return undefined;
 }
 
 describe("random billing histories", () => {
-  it("never leaves a client paying more than the work, less every credit", () => {
-    const over = Array.from({ length: 3_000 }, (_, i) => history(i + 1)).filter((h) => h.net > h.owed);
-    expect({ count: over.length, first: over.slice(0, 4) }).toEqual({ count: 0, first: [] });
-  }, 30_000);
+  it("leaves a client paying the work less their discounts after any step: no overpayment, nothing refunded twice", () => {
+    const wrong = Array.from({ length: 4_000 }, (_, i) => history(i + 1)).flatMap((h) => h ?? []);
+    expect({ count: wrong.length, first: wrong.slice(0, 4) }).toEqual({ count: 0, first: [] });
+  }, 60_000);
+});
+
+
+describe("a refund on a final invoice voided afterwards", () => {
+  it("isn't drafted a second time, and can't be issued once stale", () => {
+    const at = (n: number) => `2026-01-0${n}T00:00:00.000Z`;
+    const decision: R = { id: "d1", kind: "decision", status: "approved", title: "Fix", createdAt: at(1), fields: { terms: { pricing: "fixed", cost: "$750 fixed" }, approvedAt: at(1) } };
+    const inv = (id: string, type: string, cents: number, more: Record<string, unknown> = {}): R => ({ id, kind: "invoice", status: "issued", title: id, createdAt: at(2), fields: { type, lines: [{ text: id, qty: 1, unitCents: cents, ref: "d1" }], number: id, taxCents: 0, termsDays: 15, ...more } });
+    const deposit = inv("i1", "deposit", 50_000), final = inv("i2", "final", 400_000);
+    const back = inv("i3", "credit", 375_000, { appliesTo: "i2", refund: true });
+    expect(refundCredit(decision as never, [decision, deposit, final] as never)!.lines[0]!.unitCents).toBe(375_000);
+    const after = [decision, deposit, { ...final, status: "void" }, back] as never;
+    expect(refundCredit(decision as never, after)).toBeUndefined();
+    expect(finalLines(decision as never, after).reduce((n, l) => n + l.qty * l.unitCents, 0)).toBe(25_000);
+    // A second copy of the refund, drafted before the first was issued
+    expect(spentAlready(InvoiceFields.parse(back.fields), [decision, deposit, final, back] as never)).toBe(true);
+  });
 });
 
 

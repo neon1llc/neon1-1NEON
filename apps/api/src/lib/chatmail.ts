@@ -25,7 +25,7 @@ export function chatAlertMail(o: { name: string; email: string; org?: string; fr
 
 
 /** To the person: a reply is waiting. The reply is in the mail so a phone can read it without signing in */
-export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: string }) {
+export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: string; private?: boolean }) {
   return {
     subject: "Reply from Pradeep at neon1",
     ...factMail({
@@ -35,7 +35,7 @@ export function chatReplyMail(o: { body: string; url: string; at: Date; zone?: s
       blocks: [["", o.body]],
       facts: [],
       action: { label: "Open the conversation", url: o.url },
-      before: ["Everyone in your organization's chat can see it."],
+      before: [o.private ? "Only you and neon1 can see it." : "Everyone in your organization's chat can see it."],
       why: `This is your organization's chat with neon1 in 1NEON. neon1 reads it ${REPLY_HOURS_TEXT}.`,
     }),
     as: "portal" as const,

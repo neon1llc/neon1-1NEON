@@ -16,6 +16,8 @@ KEEP_PATHS="${KEEP_PATHS:-}"
 RESTORE_PATHS="${RESTORE_PATHS:-}"
 SOURCE_BRANCH="${SOURCE_BRANCH:-dev}"
 VERSIONED="${VERSIONED:-}"
+ROLLBACK_BLOCKED="${ROLLBACK_BLOCKED:-}"
+ROLLBACK_BLOCKED_WHY="${ROLLBACK_BLOCKED_WHY:-}"
 POLL="${POLL:-10}"
 
 fail() { echo "::error::$*"; exit 1; }
@@ -76,6 +78,10 @@ case "$ACTION" in
     [[ "$TARGET" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "a rollback names a release tag"
     git rev-parse -q --verify "refs/tags/$TARGET^{commit}" >/dev/null || fail "no release $TARGET"
     git merge-base --is-ancestor "refs/tags/$TARGET" "$main" || fail "$TARGET is not part of main's history"
+    # A release at or below ROLLBACK_BLOCKED would do harm over today's data
+    if [ -n "$ROLLBACK_BLOCKED" ] && [ "$(printf '%s\n' "$TARGET" "$ROLLBACK_BLOCKED" | sort -V | head -1)" = "$TARGET" ]; then
+      fail "$TARGET can't be restored: ${ROLLBACK_BLOCKED_WHY:-it is unsafe to run again}. Fix forward instead."
+    fi
     git checkout -q --detach "$main"
     # Makes one path match a commit, including files that commit does not have
     take() {

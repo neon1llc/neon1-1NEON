@@ -6,7 +6,7 @@
 
 import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, canonical, dueUncharged, creditRoomOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
+  balanceOf, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -167,8 +167,17 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       const asked = Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
       if (asked > room) fail(400, "invalid", `${String(target.fields.number)} has ${money(room)} left to credit. A credit can't be more than that.`);
     }
+    // A credit for exactly what 1NEON says is owed back, with or without the drafts counted, is that refund. Entered
+    // again after it was issued (a double press), it still is, so it can't be given twice
+    const asks = (of: unknown) => canonical(InvoiceFields.shape.lines.parse(of).map((l) => [l.ref, lineCents(l)]));
+    const suggests = (of: Item[]) => {
+      const back = decision && refundCredit(decision, of);
+      return Boolean(back && back.appliesTo === input.appliesTo && asks(back.lines) === asks(lines));
+    };
+    const given = () => items.some((i) => i.kind === "invoice" && i.status === "issued" && i.fields.refund && i.fields.appliesTo === input.appliesTo && asks(i.fields.lines) === asks(lines));
+    const refund = input.type === "credit" && (given() || suggests(items) || suggests(items.filter((i) => i.fields.type !== "credit" || i.status !== "draft"))) ? true : undefined;
     const ts = now();
-    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined })!;
+    const draft = draftInvoice(p, input.type, lines, ts, actorId(c), { refund, termsDays: input.termsDays ?? 15, note: input.note, appliesTo: input.type === "credit" ? input.appliesTo : undefined, goodwill: input.type === "credit" && input.goodwill ? true : undefined })!;
     await repo.table.write([repo.itemOp(draft, { create: true }), repo.auditOp({ tenantId: p.tenantId, actorId: actorId(c), action: "invoice.drafted", target: draft.id, summary: `${p.key}: drafted ${draft.title.toLowerCase()} for ${money(invoiceTotal(InvoiceFields.parse(draft.fields)))}` })]);
     return c.json(draft, 201);
   });
@@ -224,6 +233,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const on = it.fields.type === "credit" ? await repo.getItem(p.tenantId, p.id, String(it.fields.appliesTo)) : undefined;
     if (on) notWhileCharging(on);
     const items = await repo.listItems(p.tenantId, p.id);
+    // A later invoice that takes this credit off would keep the discount
+    const carried = it.fields.type === "credit" && items.find((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && InvoiceFields.parse(i.fields).lines.some((l) => l.ref === it.id));
+    if (carried) fail(409, "carried", `${String(carried.fields.number)} already takes this credit off. Void it first.`);
     // A payment received, or a bank transfer on its way, ties money to it; one the bank refused doesn't
     const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed");
     if (tied.some((i) => i.status === "pending")) fail(409, "has_payments", "A bank payment is on its way for this invoice. Once it clears, issue a credit instead, so the record stays whole.");
