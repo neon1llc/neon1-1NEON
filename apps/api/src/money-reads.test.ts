@@ -4,6 +4,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { DocumentRecord, Item } from "@1neon/domain";
 import { createApp } from "./app.ts";
+import { asClient } from "./lib/viewer.ts";
 import { seed } from "./seed.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -65,7 +66,7 @@ async function fixture(role: Role = "admin") {
   async function grow(n: number) {
     for (let i = 1; i <= n; i++) await repo.saveProject({ ...project, id: "pExtra" + i, key: "OTHER-" + i }, { create: true });
   }
-  return { repo, tid, project, items, docs, edits, events, lee, get, grow, reads, queries };
+  return { repo, tid, project, items, docs, edits, events, lee, get, grow, reads, queries, pages };
 }
 
 
@@ -185,4 +186,45 @@ it.each(["workspace", "calendar", "insights"])("%s reads live project items once
   expect(new Set(partitions).size).toBe(21);
   expect(peak).toBeGreaterThan(1);
   expect(peak).toBeLessThanOrEqual(10);
+});
+
+
+it.each([-2000, -1999, 0, 1999, 2000])("checks only the old comment's audit window at offset %i ms", async (offset) => {
+  const { repo, tid, project, items, grow, queries, pages } = await fixture();
+  await grow(8);
+  const option = items[1]!;
+  await repo.saveItem({ ...option, status: "proposed", version: 2 }, { version: 1 });
+  const note = {
+    tenantId: tid, projectId: project.id, itemId: option.id, id: "legacy", authorId: option.updatedBy,
+    authorName: "Writer", body: "No draft flag", at: "2026-12-10T16:00:00.000Z",
+  };
+  const event = (ms: number, actorId: string) => repo.auditOp({
+    tenantId: tid, actorId, target: option.id, action: "comment.drafted", summary: "Old note",
+  }, new Date(Date.parse(note.at) + ms).toISOString());
+  // Several pages of other authors inside the window, with unrelated history on either side
+  await repo.table.write([repo.commentOp(note), event(offset, note.authorId), ...Array.from({ length: 70 }, (_, i) => event(i - 1000, "other"))]);
+  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
+    await repo.table.write(Array.from({ length: 75 }, (_, j) => event(side * (5000 + 100 * i + j), "other")));
+  }
+  const seen = await asClient("reader", [operator], () => repo.listComments(tid, project.id, option.id));
+  expect(seen).toEqual(Math.abs(offset) < 2000 ? [] : [note]);
+  expect(queries.mock.calls.filter(([pk]) => pk.endsWith("#AUDIT") || pk.includes("#P#pExtra"))).toEqual([]);
+  const evaluated = await Promise.all(pages.mock.results.map((r) => r.value));
+  expect(evaluated.reduce((n, p) => n + p.evaluated, 0)).toBeLessThan(150);
+});
+
+
+it("shares the export audit read with old and deleted comments", async () => {
+  const { repo, tid, project, items, queries, get } = await fixture();
+  const option = items[1]!;
+  await repo.saveItem({ ...option, status: "proposed", version: 2 }, { version: 1 });
+  const note = { tenantId: tid, projectId: project.id, authorId: option.updatedBy, authorName: "Writer", at: option.createdAt };
+  await repo.table.write([
+    repo.commentOp({ ...note, id: "old", itemId: option.id, body: "Shared" }),
+    repo.commentOp({ ...note, id: "gone", itemId: "iGone", body: "Deleted task" }),
+    repo.auditOp({ tenantId: tid, actorId: note.authorId, action: "task.deleted", target: "iGone", summary: "Deleted" }),
+  ]);
+  const result = await get("export/history");
+  expect(result).toMatchObject({ comments: expect.arrayContaining([expect.objectContaining({ id: "old" }), expect.objectContaining({ id: "gone" })]) });
+  expect(queries.mock.calls.filter(([pk]) => pk.endsWith("#AUDIT"))).toHaveLength(1);
 });
