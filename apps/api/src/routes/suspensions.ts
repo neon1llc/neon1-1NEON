@@ -76,7 +76,8 @@ export async function noticeSuspension(k: { d?: Pick<Kit["d"], "notifier"> }, so
 /** Suspend one account in an organization, for the abuse rule in chatguard as well as super */
 export async function suspendAccount(k: Pick<Kit, "repo">, tid: string, uid: string, s: Suspension, actorId: string, summary: string) {
   const m = await k.repo.getMember(tid, uid);
-  if (!m || m.suspended) return false;
+  // A suspension that has run out doesn't stand in the way of a new one
+  if (!m || suspensionOf(undefined, m)) return false;
   const next: Member = { ...m, suspended: s, version: m.version + 1, updatedAt: s.at, updatedBy: actorId };
   await k.repo.table.write([k.repo.memberOp(next, { version: m.version }), k.repo.auditOp({ tenantId: tid, actorId, action: "account.suspended", target: uid, summary })]);
   return true;
@@ -179,7 +180,7 @@ export function suspensionRoutes(app: App, k: Kit) {
     const m = await repo.getMember(t.id, c.req.param("uid")!);
     if (!m || m.status === "deactivated") fail(404, "not_found", "That person isn't in this organization.");
     if (k.cfg.operatorEmails.includes(m.email.toLowerCase())) fail(409, "super", "super can't be suspended.");
-    if (m.suspended) fail(409, "already", `${m.name || m.email} is already suspended.`);
+    if (suspensionOf(undefined, m)) fail(409, "already", `${m.name || m.email} is already suspended.`);
     const { note, until } = await noteOf(c);
     if (until && until <= now()) fail(400, "until", "Pick a date in the future.");
     const s: Suspension = { at: now(), why: "super", by: who(c).user.id, ...(note ? { note } : {}), ...(until ? { until } : {}) };

@@ -64,7 +64,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const operator = me.operator;
   const mayTriage = useMayTriage(p);
   const editable = canWrite && !p.archived;
-  const today = clockDay(p, todayIn(org.timeZone));
+  const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
   const path = `/t/${org.id}/projects/${p.id}`;
 
   // What the view's keys stand for

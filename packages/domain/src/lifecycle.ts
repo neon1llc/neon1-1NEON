@@ -36,7 +36,8 @@ export function plusBusinessDays(from: string, n: number): string {
 
 /** Where the client's acceptance stands: no handover steps, none accepted, some, or all */
 export function acceptanceOf(items: Pick<Item, "kind" | "status" | "fields">[]): "none" | "pending" | "partial" | "accepted" {
-  const steps = items.filter((i) => i.kind === "handoff");
+  // A cancelled step is never put to the client, so it is not waited for
+  const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled");
   if (!steps.length) return "none";
   const accepted = steps.filter((i) => Boolean((i.fields as { accepted?: unknown }).accepted)).length;
   return accepted === 0 ? "pending" : accepted < steps.length ? "partial" : "accepted";

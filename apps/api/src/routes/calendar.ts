@@ -57,7 +57,7 @@ export function calendarRoutes(app: App, k: Kit) {
     for (const p of live) {
       const open = !p.ended && !isClosed(stagesFor(t, p), p.stageId);
       // A paused or ended project's clock stopped, so nothing in it falls late after that day
-      const now = clockDay(p, today);
+      const now = clockDay(p, today, t.timeZone);
       if (p.targetDate && p.targetDate >= from && p.targetDate <= to) entries.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: !open, overdue: open && p.targetDate < today, mine: false });
       else if (p.targetDate && open && p.targetDate < today && p.targetDate < from) overdue.push({ date: p.targetDate, title: `${p.name} target`, kind: "target", source: "target", projectKey: p.key, done: false, overdue: true, mine: false });
       for (const i of await repo.listItems(t.id, p.id)) {

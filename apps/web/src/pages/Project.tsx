@@ -447,7 +447,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (mine.length) {
     // Name the one to do first (blocked, then the earliest due date) and count the rest
     const first = [...mine].sort((a, b) => Number(b.status === "blocked") - Number(a.status === "blocked") || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"))[0]!;
-    const late = daysLate(first.dueDate, false, clockDay(p, todayIn(org.timeZone)));
+    const late = daysLate(first.dueDate, false, clockDay(p, todayIn(org.timeZone), org.timeZone));
     text = <>Yours to do: <b>{first.title}</b>{first.status === "blocked" ? ", blocked" : ""}{first.dueDate ? <>, due {dateLabel(first.dueDate)}{late > 0 && <span className="due-late"> ({late}d late)</span>}</> : ""}.{mine.length > 1 ? ` ${mine.length - 1} more ${mine.length === 2 ? "is" : "are"} yours here.` : ""}</>;
     action = { to: `${base}/${layerSlug(KIND_LAYER[first.kind])}#item-${first.id}`, label: "Open it" };
   } else if (asks.length) {
@@ -521,7 +521,7 @@ function Presence({ edits }: { edits: EditMarker[] }) {
 // What's due next and what was last said, so the overview answers "what's happening" without opening a phase
 function InMotion({ project: p, items, base }: { project: Project; items: Item[]; base: string }) {
   const { org } = useOrg();
-  const today = clockDay(p, todayIn(org.timeZone));
+  const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
   // A closed project has nothing coming due: its open items wait on the project until it reopens
   const due = isClosed(stagesFor(org, p), p.stageId) ? [] : items
     .filter((i) => i.dueDate && !isFinished(i.status) && !RECORD_KINDS.has(i.kind) && !["option", "metric", "purchase", "update"].includes(i.kind))

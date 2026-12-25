@@ -230,7 +230,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       glance.push({
         key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: over, health: p.health, targetDate: p.targetDate,
         done: work.length - openWork.length, total: work.length,
-        overdue: lateItems(p, work, today, over).length,
+        overdue: lateItems(p, work, today, over, t.timeZone).length,
         blocked: over ? 0 : openWork.filter((i) => i.status === "blocked").length,
         next: next && !over ? { title: next.title, date: next.dueDate!, itemId: next.id, kind: next.kind } : undefined,
       });
@@ -347,7 +347,7 @@ export function workspaceRoutes(app: App, k: Kit) {
           if (i.dueDate) (doneOn <= i.dueDate ? onTime++ : late++);
         } else if (i.status !== "approved" && i.status !== "cancelled") {
           open++;
-          if (!stopped && isOverdue(i, clockDay(p, today))) overdue++;
+          if (!stopped && isOverdue(i, clockDay(p, today, tz))) overdue++;
         }
       }
     }

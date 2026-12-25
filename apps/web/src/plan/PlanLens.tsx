@@ -51,7 +51,7 @@ export function PlanLens({ project: p, items, kindLabel }: { project: Project; i
   // Which dialog is open, and for what (undefined `at` is a new one)
   const [dlg, setDlg] = useState<{ kind: "deliverable"; at?: DeliverableRow } | { kind: "part"; at?: PartRow } | { kind: "pick"; at: PartRow }>();
   // Due dates are read against the day work stopped when the project is paused or ended, as the rest of the project reads them
-  const today = clockDay(p, todayIn(org.timeZone));
+  const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
   const path = `/t/${org.id}/projects/${p.id}`;
   // Only neon1 plans, and not on an archived project
   const editable = me.operator && canWrite && !p.archived;

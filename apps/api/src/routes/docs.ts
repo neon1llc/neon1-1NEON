@@ -130,7 +130,7 @@ export function docRoutes(app: App, k: Kit) {
           const next = DocumentRecord.parse({ ...have, name: input.name, contentType: input.contentType, size: input.size, key: "", scan: "pending", uploaded: false, state: "receiving", problem: undefined, replaces: last, version: have.version + 1, createdAt: ts, updatedAt: ts, updatedBy: actorId(c) });
           next.key = docKey(next, rev);
           try {
-            await repo.table.write([repo.docOp(next, { version: have.version }), watchOp(next)]);
+            await repo.table.write([repo.docOp(next, { version: have.version }), watchOp(next), ...quota]);
           } catch (e) {
             if (e instanceof ConflictError) continue;
             throw e;
@@ -144,7 +144,7 @@ export function docRoutes(app: App, k: Kit) {
         x.key = docKey(x, rev);
         x.state = "receiving";
         try {
-          await repo.table.write([repo.docOp(x, { create: true }), watchOp(x)]);
+          await repo.table.write([repo.docOp(x, { create: true }), watchOp(x), ...quota]);
         } catch (e) {
           if (e instanceof ConflictError) continue;
           throw e;
