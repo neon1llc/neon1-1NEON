@@ -205,7 +205,8 @@ describe("hours", () => {
   });
 
   it("add up to a part and to the proposal option above it", async () => {
-    const option = (await call(OP, "POST", `${base()}/items`, { kind: "option", title: "Option A", estimateHours: 2 })).json;
+    // Shared, so the client has it
+    const option = (await call(OP, "POST", `${base()}/items`, { kind: "option", title: "Option A", status: "proposed", estimateHours: 2 })).json;
     const part = await make({ title: "Part", parentId: option.id, estimateHours: 4 }, OP);
     await make({ title: "T1", parentId: part.id, estimateHours: 6, loggedHours: 2.5 }, OP);
     await make({ title: "T2", parentId: part.id, estimateHours: 3, loggedHours: 0.25 }, OP);

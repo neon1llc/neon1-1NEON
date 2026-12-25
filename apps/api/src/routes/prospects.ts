@@ -6,10 +6,11 @@
 // deleted by it, and neither are suspended accounts, which wait on neon1's review list.
 
 
-import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, prospectClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant } from "@1neon/domain";
+import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, prospectClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant, suspensionOf } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
+import { offNow } from "../lib/off.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
@@ -30,6 +31,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 async function lastActive(k: Pick<Kit, "repo">, t: Tenant) {
   const row = await k.repo.table.get(`T#${t.id}`, "ACTIVE");
   return [t.prospect?.since ?? t.createdAt, row?.at ? String(row.at) : ""].filter(Boolean).sort().at(-1)!;
+}
+
+
+/** The account's own people: joined, and not neon1 */
+const theirs = async (k: Pick<Kit, "repo" | "cfg">, t: Tenant) => (await k.repo.listMembers(t.id)).filter((m) => m.status === "joined" && !k.cfg.operatorEmails.includes(m.email.toLowerCase()));
+
+
+/** Every one of them turned off or suspended: nobody could keep the account, so its clock doesn't run */
+async function shutOut(k: Pick<Kit, "repo" | "cfg">, t: Tenant) {
+  const people = await theirs(k, t);
+  return people.length > 0 && people.every((m) => offNow(m.off) || Boolean(suspensionOf(t, m)));
 }
 
 
@@ -504,7 +516,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
       if (q.deletingAt) continue;
       // Held by neon1, or suspended: no emails and no deletion. Suspended accounts wait on neon1's
       // review list instead (Pradeep, 2026-11-16)
-      if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold || t.off) {
+      if (q.heldAt || q.suspendedAt || q.fromClient || t.suspended || t.archive || t.hold || t.off || (await shutOut(k, t))) {
         // Notices saved before the account stopped count for nothing (rows stopped by earlier versions kept them)
         if (q.notices || q.warnedAt) await repo.saveTenant({ ...t, prospect: { ...q, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: ts }, t.version);
         continue;
@@ -527,7 +539,7 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
       const mail = quietEmail(t, portal, step, when, `${portal}?signup=1`);
       // Replies reach Pradeep, so a check-in can turn into a conversation. The clock moves on only if the
       // mail service took at least one; otherwise the same email is tried again on the next pass
-      const to = (await repo.listMembers(t.id)).filter((m) => m.status === "joined" && !cfg.operatorEmails.includes(m.email.toLowerCase()));
+      const to = (await theirs(k, t)).filter((m) => !offNow(m.off) && !suspensionOf(t, m));
       let accepted = 0;
       for (const m of to) {
         try {

@@ -13,6 +13,8 @@ import { messageMail } from "./lib/messagemail.ts";
 import { closingMail } from "./lib/closingmail.ts";
 import { replyAddress, THREAD, type Replies } from "./lib/reply.ts";
 import { InvoiceFields, longDay, replyOpen, actorHears, groupOf, isOwnOrg, isProspect, isQuickFix, neon1Only, accountNotice, reachesOff, noticeSummary, wants, isClosed, stagesFor, type AuditEvent, type Member, type User, askedToDecide, revisions, unshared } from "@1neon/domain";
+import { asClient, clientViewer } from "./lib/viewer.ts";
+import { seenEvents } from "./store/seen.ts";
 import type { Config } from "./config.ts";
 import { inviteEmail, noticeEmail, prospectFacts } from "./emails.ts";
 import { eventLinks, linkUrl } from "./lib/links.ts";
@@ -397,12 +399,15 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       if (delivered.length) closing = { org: tenant.name, projectKey: project.key, projectName: project.name, delivered, handover: project.handover?.note, url: `${home}/projects/${project.key}` };
     }
   }
+  // Whether the portal would show a client this event (store/seen.ts), worked out once for all of them
+  let seen: Promise<boolean> | undefined;
+  const clientSees = () => (seen ??= io(asClient("", cfg.operatorEmails, async () => (await seenEvents(repo, clientViewer()!, e.tenantId, e))(e))));
   for (const m of members) {
     if (m.status !== "joined" || (m.userId === e.actorId && !selfToo)) continue;
     const u = await io(repo.getUser(m.userId));
     if (!u) continue;
     // neon1's working drafts reach neon1 only
-    if (neon1Only(e.action) && !cfg.operatorEmails.includes(u.email)) continue;
+    if (!cfg.operatorEmails.includes(u.email.toLowerCase()) && !(await clientSees())) continue;
     if (accountNotice(e.action) && m.userId !== e.target && m.access !== "admin") continue;
     if ((offNow(tenant?.off) || offNow(m.off)) && !cfg.operatorEmails.includes(u.email.toLowerCase()) && !reachesOff(e.action, m.userId === e.target)) continue;
     // A notice for one person (work assigned to them) reaches only them

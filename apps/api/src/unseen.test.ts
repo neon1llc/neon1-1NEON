@@ -39,7 +39,7 @@ describe("a draft invoice the client never saw", () => {
     };
     // As records were written before drafts had their own action
     const legacy = async (id: string, body: string, title: string) => {
-      const who = s.raj.id;
+      const who = (await repo.userIdForEmail(OP))!;
       await repo.table.write([repo.commentOp({ tenantId: s.acme.id, projectId: p.id, itemId: id, id: `c_${body}`, at: new Date().toISOString(), authorId: who, authorName: "neon1", body }), repo.auditOp({ tenantId: s.acme.id, actorId: who, action: "comment.created", target: id, summary: `${p.key}: neon1 commented on "${title}"` })]);
     };
 

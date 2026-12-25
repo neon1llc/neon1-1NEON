@@ -413,10 +413,11 @@ describe("abuse protection", { timeout: 30_000 }, () => {
     expect(alerts().filter((m) => /Chat:/.test(m.subject))).toHaveLength(1);
     const rude = await say(TOMAS, tid, "this is bullshit");
     expect(rude.status).toBe(201);
-    expect(((await rude.json()) as { message: ChatMessage }).message.flags).toEqual(["offensive"]);
+    expect(((await rude.json()) as { message: ChatMessage }).message.flags).toBeUndefined();
     // The burst's first alert already went, but the flag is told on its own
     expect(flagMails().some((m) => /Flagged for\s+offensive/.test(m.text))).toBe(true);
     expect((await open(OP, tid)).thread).toMatchObject({ ownerFlagged: 1 });
+    expect((await open(OP, tid)).messages.at(-1)!.flags).toEqual(["offensive"]);
     // A repeat reaches the limit (an obscenity counts twice) and mutes
     await say(TOMAS, tid, "what a load of crap, bullshit again");
     await say(TOMAS, tid, "more bullshit from me");
@@ -427,7 +428,8 @@ describe("abuse protection", { timeout: 30_000 }, () => {
     const tid = s.calder.id;
     const one = await say(NOOR, tid, "My site is https://calder.example if that helps");
     expect(one.status).toBe(201);
-    expect(((await one.json()) as { message: ChatMessage }).message.flags).toEqual(["links"]);
+    expect(((await one.json()) as { message: ChatMessage }).message.flags).toBeUndefined();
+    expect((await open(OP, tid)).messages.at(-1)!.flags).toEqual(["links"]);
     const two = await say(NOOR, tid, "See https://a.example and https://b.example please");
     expect(two.status).toBe(400);
   });

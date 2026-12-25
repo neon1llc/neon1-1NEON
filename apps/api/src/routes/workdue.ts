@@ -3,7 +3,7 @@
 // off under Work due in the profile's Notifications (notify.ts). Open projects only, as Home's Needs you counts them.
 
 
-import { KIND_LAYER, assignedForEmail, dateIn, daysToNextBusinessDay, isClosed, isOwnOrg, isProspect, plusDays, stagesFor, suspensionOf, todayIn, wants, type Item, type ItemKind, type Project, type Tenant } from "@1neon/domain";
+import { KIND_LAYER, assignedForEmail, dateIn, daysToNextBusinessDay, isClosed, isOwnOrg, isProspect, plusDays, stagesFor, suspensionOf, todayIn, wants, type Item, type ItemKind, type Project, type Tenant, unshared } from "@1neon/domain";
 import type { Kit } from "../lib/kit.ts";
 import { factMail, subjectOf, type ListRow } from "../lib/factmail.ts";
 import { linkUrl } from "../lib/links.ts";
@@ -73,7 +73,7 @@ export async function sweepWorkDue(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
     const items: Due[] = [];
     for (const p of await repo.listProjects(t.id)) {
       if (p.archived || p.deletedAt || p.paused || p.ended || isClosed(stagesFor(t, p), p.stageId)) continue;
-      for (const i of await repo.listItems(t.id, p.id)) if (i.assigneeId && i.dueDate && i.dueDate <= plusDays(today, daysToNextBusinessDay(today))) items.push({ p, i });
+      for (const i of await repo.listItems(t.id, p.id)) if (i.assigneeId && !unshared(i) && i.dueDate && i.dueDate <= plusDays(today, daysToNextBusinessDay(today))) items.push({ p, i });
     }
     if (!items.length) return;
     for (const m of await repo.listMembers(t.id)) {

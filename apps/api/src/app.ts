@@ -22,6 +22,7 @@ import {
 } from "@1neon/domain";
 import { Hono, type Context } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { asClient } from "./lib/viewer.ts";
 import { ConflictError, StoreBusyError, type Row } from "./store/types.ts";
 import { REASONS, fail, who, type Env } from "./lib/http.ts";
 import { kit, type Deps } from "./lib/kit.ts";
@@ -178,6 +179,8 @@ export function createApp(d: Deps) {
     // Signed out: a copied access cookie stops here too, not when the token runs out
     if (strongSession === "ended") fail(401, "signed_out", "Sign in to continue.");
     c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub });
+    // Everything a client reads is read as a client (store/seen.ts). Asking Neo is a read too
+    if (!operator && (c.req.method === "GET" || c.req.method === "HEAD" || /\/trin$/.test(c.req.path))) return asClient(user.id, cfg.operatorEmails, next);
     await next();
   });
 

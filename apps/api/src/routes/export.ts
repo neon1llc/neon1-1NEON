@@ -4,10 +4,9 @@
 // Read only, admins only.
 
 
-import { chatShown, chatVisibleTo, neon1Only, noticeSummary, unshared } from "@1neon/domain";
+import { chatShown, chatVisibleTo, noticeSummary } from "@1neon/domain";
 import type { Context } from "hono";
 import { byRank, fail, need, who, type Env } from "../lib/http.ts";
-import { eventOnItem, shownToClient } from "../lib/unseen.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { downloadLink } from "./docs.ts";
 
@@ -33,8 +32,7 @@ export function exportRoutes(app: App, k: Kit) {
       const [items, docs, labels, relations, deliverables, parts] = await Promise.all([repo.listItems(t.id, project.id), repo.listDocs(t.id, project.id), repo.listLabels(t.id, project.id), repo.listRelations(t.id, project.id), repo.listDeliverables(t.id, project.id), repo.listParts(t.id, project.id)]);
       const pages = (await repo.listPages(t.id, project.id)).map(({ id, title, text, updatedAt }) => ({ id, title, text, updatedAt }));
       // Invoice drafts are neon1's working copies, hidden from clients here as on a live project
-      const shown = operator ? items : items.filter((i) => !unshared(i));
-      return { project, items: shown.sort(byRank), docs, labels, relations, deliverables, parts, pages };
+      return { project, items: items.sort(byRank), docs, labels, relations, deliverables, parts, pages };
     }));
     return c.json({ projects });
   });
@@ -45,12 +43,10 @@ export function exportRoutes(app: App, k: Kit) {
     const t = c.get("tenant");
     const { user, actor: { operator } } = who(c);
     const all = [...(await repo.listProjects(t.id)), ...(await repo.listTrashedProjects(t.id))];
-    // Comments and views of an invoice from before the client could see it stay with neon1, like the draft itself
-    const forClient = <T>(rows: T[], of: Parameters<typeof shownToClient<T>>[3]) => (operator ? rows : shownToClient(repo, t.id, rows, of));
     const [comments, audit, access, chat] = await Promise.all([
-      Promise.all(all.map((p) => repo.listProjectComments(t.id, p.id))).then((x) => forClient(x.flat().sort((a, b) => a.at.localeCompare(b.at)), (m) => ({ id: m.itemId, at: m.at }))),
-      repo.listAllAudit(t.id).then(async (x) => (operator ? x : (await forClient(x.filter((e) => !neon1Only(e.action)), eventOnItem)).map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
-      repo.listAllAccess(t.id).then((x) => forClient(x, eventOnItem)),
+      Promise.all(all.map((p) => repo.listProjectComments(t.id, p.id))).then((x) => x.flat().sort((a, b) => a.at.localeCompare(b.at))),
+      repo.listAllAudit(t.id).then((x) => (operator ? x : x.map((e) => ({ ...e, summary: noticeSummary(e.summary, false) })))),
+      repo.listAllAccess(t.id),
       // As the chat shows it to this admin: another person's private messages, reports, and earlier versions stay out
       repo.listAllChat(t.id).then((x) => x.filter((m) => chatVisibleTo(m, user.id, operator)).map((m) => chatShown(m, operator))),
     ]);

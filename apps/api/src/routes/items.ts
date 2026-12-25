@@ -246,6 +246,11 @@ export function itemRoutes(app: App, k: Kit) {
     }
     // Completion is its own event: an edit to wording, assignee, or fields never moves it
     next.completedAt = completionAfter(item, next.status, next.updatedAt);
+    // When an option first reaches the client, or is declined without ever having
+    if (item.kind === "option" && item.status !== next.status) {
+      if (next.status === "proposed") { next.neverShared = undefined; if (item.status === "draft") next.sharedAt ??= next.updatedAt; }
+      else if (next.status === "declined" && item.status === "draft" && !item.sharedAt) next.neverShared = true;
+    }
     // Work starting never changes the project's health: that stays the team's assessment
     // What changed, in words: "status To do → Done", "due Nov 3, 2026 → Nov 10, 2026". A save that
     // changed nothing still saves (and moves the version on), but records no activity
@@ -451,7 +456,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (!priceOf(fields)) fail(400, "invalid", "Give the quote a price: a fixed amount, or an hourly rate with the most hours it can take.");
     // The one open option, priced and shared; a quick fix whose option was removed gets a new one
     const option: Item = was
-      ? { ...was, title: input.title, body: input.body, status: "proposed", fields, version: was.version + 1, updatedAt: ts, updatedBy: by }
+      ? { ...was, title: input.title, body: input.body, status: "proposed", ...(was.status === "draft" ? { sharedAt: was.sharedAt ?? ts } : {}), fields, version: was.version + 1, updatedAt: ts, updatedBy: by }
       : Item.parse({ tenantId: p.tenantId, projectId: p.id, id: newId("i"), kind: "option", title: input.title, body: input.body, status: "proposed", rank: rankBetween(items.filter((i) => i.kind === "option").sort(byRank).at(-1)?.rank ?? "", ""), fields, version: 1, createdAt: ts, updatedAt: ts, updatedBy: by });
     // The card moves on to Decide with the quote, when the organization has that stage and it's ahead
     const t = c.get("tenant");

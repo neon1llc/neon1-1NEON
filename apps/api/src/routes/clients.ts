@@ -219,7 +219,10 @@ export function clientAdminRoutes(app: App, k: Kit) {
     return m;
   }
   const saveMember = (c: Context<Env>, t: Tenant, m: Member, next: Member, action: string, summary: string) =>
-    repo.table.write([repo.memberOp({ ...next, version: m.version + 1, updatedAt: now(), updatedBy: who(c).user.id }, { version: m.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action, target: m.userId, summary })]);
+    repo.table.write([
+      // Turning someone off in a free account voids the closing notices already sent, so what follows is a fresh one
+      ...(t.prospect && (next.off || next.suspended) ? [repo.tenantOp({ ...t, prospect: { ...t.prospect, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: now() }, { version: t.version })] : []),
+      repo.memberOp({ ...next, version: m.version + 1, updatedAt: now(), updatedBy: who(c).user.id }, { version: m.version }), repo.auditOp({ tenantId: t.id, actorId: who(c).user.id, action, target: m.userId, summary })]);
 
   app.post("/orgs/:tid/members/:uid/off", async (c) => {
     const t = await org(c);

@@ -93,7 +93,8 @@ export const reachesOff = (action: string, own: boolean) =>
   groupOf(action).id === "billing" || action.startsWith("access.") || (accountNotice(action) && own);
 
 /** neon1's working copy, not yet the client's to see: a draft invoice before it's issued, a draft option before it's shared */
-export const unshared = (item: { kind: string; status: string }) => item.status === "draft" && (item.kind === "invoice" || item.kind === "option");
+export const unshared = (item: { kind: string; status: string; neverShared?: boolean | undefined }) =>
+  Boolean(item.neverShared) || (item.status === "draft" && (item.kind === "invoice" || item.kind === "option"));
 
 
 /** Whether a comment made at `at` was said while its invoice was neon1's draft. It stays with neon1 after the invoice is issued */

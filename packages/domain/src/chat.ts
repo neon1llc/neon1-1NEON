@@ -98,11 +98,10 @@ export type ChatMessage = z.infer<typeof ChatMessage>;
 export const chatVisibleTo = (m: Pick<ChatMessage, "privateWith">, userId: string, operator: boolean): boolean => !m.privateWith || operator || m.privateWith === userId;
 
 
-/** A message as this reader may have it: earlier versions, and anything about reports, are for neon1 only */
+/** A message as this reader may have it: earlier versions, flags, and reports are for neon1 only */
 export function chatShown(m: ChatMessage, operator: boolean): ChatMessage {
   if (operator) return m;
-  const flags = m.flags?.filter((f) => f !== "reported");
-  return { ...m, history: undefined, reports: undefined, flags: flags?.length ? flags : undefined };
+  return { ...m, history: undefined, reports: undefined, flags: undefined };
 }
 
 

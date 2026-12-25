@@ -4,6 +4,9 @@
 
 
 import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
+import { chatShown, unshared } from "@1neon/domain";
+import { clientViewer } from "../lib/viewer.ts";
+import { hiddenIds, seenComments, seenEvents } from "./seen.ts";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 import { timeNow } from "../lib/time.ts";
@@ -183,6 +186,19 @@ const unnoticed = (t: Tenant): Tenant => (t.prospect && (t.off || t.hold || t.su
 // Typed reads and writes over the table, grouped by record kind
 export class Repo {
   constructor(readonly table: TableStore) {}
+
+  /** The same store read as neon1 reads it, for the rule that decides what a client sees */
+  get raw(): Repo {
+    const repo = new Repo(this.table);
+    repo.unfiltered = true;
+    return repo;
+  }
+
+  private unfiltered = false;
+
+  private viewer() {
+    return this.unfiltered ? undefined : clientViewer();
+  }
 
   // --- Organizations -------------------------------------------------------
 
@@ -553,13 +569,15 @@ export class Repo {
 
   // Every layer item in a project, from one partition
   async listItems(tid: string, pid: string) {
-    return (await this.table.query(`T#${tid}#P#${pid}`, "ITEM#")).map((r) => entity<Item>(r)!);
+    const items = (await this.table.query(`T#${tid}#P#${pid}`, "ITEM#")).map((r) => entity<Item>(r)!);
+    return this.viewer() ? items.filter((i) => !unshared(i)) : items;
   }
 
   // One layer item
   async getItem(tid: string, pid: string, iid: string) {
     const k = keys.item(tid, pid, iid);
-    return entity<Item>(await this.table.get(k.PK, k.SK));
+    const item = entity<Item>(await this.table.get(k.PK, k.SK));
+    return item && this.viewer() && unshared(item) ? undefined : item;
   }
 
   // Item write to combine with others in one transaction
@@ -608,7 +626,11 @@ export class Repo {
 
   // Every relation between a project's items
   async listRelations(tid: string, pid: string) {
-    return (await this.table.query(`T#${tid}#P#${pid}`, "REL#")).map((r) => entity<Relation>(r)!);
+    const list = (await this.table.query(`T#${tid}#P#${pid}`, "REL#")).map((r) => entity<Relation>(r)!);
+    const viewer = this.viewer();
+    if (!viewer) return list;
+    const hidden = await hiddenIds(this, viewer, tid);
+    return list.filter((r) => !hidden.has(r.from) && !hidden.has(r.to));
   }
 
   // Relation write to combine with others in one transaction
@@ -671,13 +693,19 @@ export class Repo {
 
   // A project's document records, or the general ones without a project (the files live in S3)
   async listDocs(tid: string, pid: string | undefined) {
-    return (await this.table.query(`T#${tid}#P#${pid ?? "_"}`, "DOC#")).map((r) => entity<DocumentRecord>(r)!);
+    const list = (await this.table.query(`T#${tid}#P#${pid ?? "_"}`, "DOC#")).map((r) => entity<DocumentRecord>(r)!);
+    const viewer = this.viewer();
+    if (!viewer) return list;
+    const hidden = await hiddenIds(this, viewer, tid);
+    return list.filter((d) => !d.itemId || !hidden.has(d.itemId));
   }
 
   // One document record
   async getDoc(tid: string, pid: string | undefined, did: string) {
     const k = keys.doc(tid, pid, did);
-    return entity<DocumentRecord>(await this.table.get(k.PK, k.SK));
+    const doc = entity<DocumentRecord>(await this.table.get(k.PK, k.SK));
+    const viewer = this.viewer();
+    return doc?.itemId && viewer && (await hiddenIds(this, viewer, tid)).has(doc.itemId) ? undefined : doc;
   }
 
   // Document record write to combine with others in one transaction
@@ -717,12 +745,16 @@ export class Repo {
 
   // An item's comments, oldest first
   async listComments(tid: string, pid: string, iid: string): Promise<Comment[]> {
-    return (await this.table.query(`T#${tid}#P#${pid}`, `COMMENT#${iid}#`)).map((r) => entity<Comment>(r)!);
+    const list = (await this.table.query(`T#${tid}#P#${pid}`, `COMMENT#${iid}#`)).map((r) => entity<Comment>(r)!);
+    const viewer = this.viewer();
+    return viewer ? seenComments(this, viewer, tid, list) : list;
   }
 
   /** Every comment on every item in one project, for the admin's export */
   async listProjectComments(tid: string, pid: string): Promise<Comment[]> {
-    return (await this.table.query(`T#${tid}#P#${pid}`, "COMMENT#")).map((r) => entity<Comment>(r)!);
+    const list = (await this.table.query(`T#${tid}#P#${pid}`, "COMMENT#")).map((r) => entity<Comment>(r)!);
+    const viewer = this.viewer();
+    return viewer ? seenComments(this, viewer, tid, list) : list;
   }
 
   // A new comment
@@ -739,7 +771,11 @@ export class Repo {
 
   /** Live markers only: a marker's TTL is its expiry, and both backends hide expired rows */
   async listEdits(tid: string, pid: string): Promise<EditMarker[]> {
-    return (await this.table.query(`T#${tid}#P#${pid}`, "EDIT#")).map((r) => entity<EditMarker>(r)!);
+    const list = (await this.table.query(`T#${tid}#P#${pid}`, "EDIT#")).map((r) => entity<EditMarker>(r)!);
+    const viewer = this.viewer();
+    if (!viewer) return list;
+    const hidden = await hiddenIds(this, viewer, tid);
+    return list.filter((m) => !hidden.has(m.recordId));
   }
 
   /** Take or renew the marker. Returns the current holder if someone else has it */
@@ -794,6 +830,7 @@ export class Repo {
 
   // Newest audit events first
   async listAudit(tid: string, limit = 50) {
+    if (this.viewer()) return this.listAuditMatching(tid, limit, () => true);
     return (await this.table.query(keys.audit(tid), "", { limit, reverse: true })).map((r) => entity<AuditEvent>(r)!);
   }
 
@@ -802,6 +839,9 @@ export class Repo {
   async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean } = {}) {
     const found: AuditEvent[] = [];
     if (limit <= 0) return found;
+    // Hidden entries are passed over before the limit counts, within the same read budget
+    const viewer = this.viewer();
+    const shown = viewer ? await seenEvents(this, viewer, tid) : undefined;
     const budget = opts.exact ? Infinity : Math.max(2000, limit);
     let evaluated = 0;
     let after: string | undefined;
@@ -813,7 +853,7 @@ export class Repo {
       evaluated += page.evaluated;
       for (const row of page.rows) {
         const event = entity<AuditEvent>(row)!;
-        if (matches(event)) found.push(event);
+        if ((!shown || shown(event)) && matches(event)) found.push(event);
         if (found.length === limit) return found;
       }
       after = page.next;
@@ -823,7 +863,9 @@ export class Repo {
 
   /** The whole audit trail, oldest first, for the admin's export (the Activity page shows the latest) */
   async listAllAudit(tid: string) {
-    return (await this.table.query(keys.audit(tid))).map((r) => entity<AuditEvent>(r)!);
+    const all = (await this.table.query(keys.audit(tid))).map((r) => entity<AuditEvent>(r)!);
+    const viewer = this.viewer();
+    return viewer ? all.filter(await seenEvents(this, viewer, tid)) : all;
   }
 
   /** Access reads expire after 90 days and never enter the notification outbox. */
@@ -857,11 +899,13 @@ export class Repo {
   async listAccessMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean) {
     const found: AuditEvent[] = [];
     let after: string | undefined;
+    const viewer = this.viewer();
+    const shown = viewer ? await seenEvents(this, viewer, tid) : undefined;
     while (found.length < limit) {
       const page = await this.table.queryPage(keys.access(tid), "", { limit: 100, reverse: true, after });
       for (const row of page.rows) {
         const event = entity<AuditEvent>(row)!;
-        if (matches(event)) found.push(event);
+        if ((!shown || shown(event)) && matches(event)) found.push(event);
         if (found.length === limit) return found;
       }
       after = page.next;
@@ -872,7 +916,9 @@ export class Repo {
 
   /** Every live access record for export and local case comparison. */
   async listAllAccess(tid: string) {
-    return (await this.table.query(keys.access(tid))).map((r) => entity<AuditEvent>(r)!);
+    const all = (await this.table.query(keys.access(tid))).map((r) => entity<AuditEvent>(r)!);
+    const viewer = this.viewer();
+    return viewer ? all.filter(await seenEvents(this, viewer, tid)) : all;
   }
 
   // --- Organization chat ----------------------------------------------------
@@ -884,17 +930,22 @@ export class Repo {
 
   /** A chat's newest messages, oldest first */
   async chatMessages(tid: string, limit = 100): Promise<ChatMessage[]> {
-    return (await this.table.query(keys.chat(tid).PK, "MSG#", { limit, reverse: true })).map((r) => entity<ChatMessage>(r)!).reverse();
+    return (await this.table.query(keys.chat(tid).PK, "MSG#", { limit, reverse: true })).map((r) => this.chatFor(entity<ChatMessage>(r)!)).reverse();
   }
 
   /** One message by its ID */
   async getChatMessage(tid: string, mid: string) {
-    return entity<ChatMessage>(await this.table.get(keys.chatMessage(tid, mid).PK, keys.chatMessage(tid, mid).SK));
+    const m = entity<ChatMessage>(await this.table.get(keys.chatMessage(tid, mid).PK, keys.chatMessage(tid, mid).SK));
+    return m && this.chatFor(m);
   }
 
   /** A chat's every message, oldest first, for the admin's export */
+  private chatFor(m: ChatMessage): ChatMessage {
+    return this.viewer() ? chatShown(m, false) : m;
+  }
+
   async listAllChat(tid: string): Promise<ChatMessage[]> {
-    return (await this.table.query(keys.chat(tid).PK, "MSG#")).map((r) => entity<ChatMessage>(r)!);
+    return (await this.table.query(keys.chat(tid).PK, "MSG#")).map((r) => this.chatFor(entity<ChatMessage>(r)!));
   }
 
   /** The writes for a chat's new state with its new message, if any. `expected` is the summary's version when read (none for a new chat) */

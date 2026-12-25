@@ -19,7 +19,7 @@ import { keys } from "../store/repo.ts";
 import { ConflictError, type Row, type WriteOp } from "../store/types.ts";
 import { nothingMoving, settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
-import { copyRecords, startPurge } from "./prospects.ts";
+import { copyRecords, PURGE_PK, startPurge } from "./prospects.ts";
 import { writeQuietly } from "../lib/transactions.ts";
 import { activePause, pauseSpans } from "../lib/pause.ts";
 
@@ -453,9 +453,15 @@ export function archiveRoutes(app: App, k: Kit) {
     if (input.on && (input.note ?? "").length < 5) fail(400, "note", "Say what the hold is for.");
     const by = who(c).user.id, ts = now();
     // A free account on hold also carries the keep date, for a rollback to a version that ignores holds
-    const free = t.prospect && { ...t.prospect, keptUntil: input.on ? NEVER_QUIET : t.prospect.fromClient ? NEVER_QUIET : undefined, notices: undefined, noticeAt: undefined, warnedAt: undefined };
-    const next: Tenant = { ...t, ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note! } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
+    // Lifting it gives back the keep date from before, an extension included
+    const kept = t.hold ? t.hold.kept : t.prospect?.keptUntil;
+    const free = t.prospect && { ...t.prospect, keptUntil: input.on ? NEVER_QUIET : t.prospect.fromClient ? NEVER_QUIET : kept, notices: undefined, noticeAt: undefined, warnedAt: undefined };
+    // A quiet deletion that has begun and removed nothing is called off, so lifting the hold can't finish it
+    const job = input.on && t.prospect?.deletingAt ? await repo.table.get(PURGE_PK, t.id) : undefined;
+    const calledOff = job?.reason === "quiet" && !job.inventory;
+    if (calledOff && free) free.deletingAt = undefined;
+    const next: Tenant = { ...t, ...(free ? { prospect: free } : {}), hold: input.on ? { at: ts, by, note: input.note!, ...(kept ? { kept } : {}) } : undefined, version: t.version + 1, updatedAt: ts, updatedBy: by };
+    await repo.table.write([...(calledOff ? [{ delete: { PK: PURGE_PK, SK: t.id }, guard: { version: Number(job!.version) } }] : []), repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: by, action: input.on ? "org.held" : "org.unheld", target: t.id, summary: input.on ? `${t.name} is on legal hold` : `${t.name}'s legal hold was lifted` }, ts)]);
     return c.json({ ok: true, hold: next.hold ?? null });
   });
 }

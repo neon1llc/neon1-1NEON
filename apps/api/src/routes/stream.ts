@@ -10,7 +10,6 @@
 import { actionOn, can, RequestId, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
-import { eventOnItem, shownToClient } from "../lib/unseen.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { offNow } from "../lib/off.ts";
 import { once } from "../lib/once.ts";
@@ -38,11 +37,10 @@ const quiet = (action: string) => QUIET.has(action) || action.startsWith("commen
 /** Everything said and changed on one project, newest first, at most `limit` entries. Unissued invoices, and
  * what is said and done on them, reach only neon1 */
 export async function projectStream(repo: Repo, p: Project, operator: boolean, limit = 80): Promise<StreamEntry[]> {
-  const [all, members, heard, thread] = await Promise.all([
+  const [all, members, audit, thread] = await Promise.all([
     repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAuditMatching(p.tenantId, 600, (e) => inChangesFeed(e.action) && (operator || !neon1Only(e.action))), repo.listComments(p.tenantId, p.id, THREAD),
   ]);
   const items = operator ? all : all.filter((i) => !unshared(i));
-  const audit = operator ? heard : await shownToClient(repo, p.tenantId, heard, eventOnItem);
   const name = (id: string) => members.find((m) => m.userId === id)?.name || (id === "stripe" ? "Stripe" : "");
   // Comments on the project's items, read together (a project holds tens of items, not thousands)
   const live = items.slice(0, 120);

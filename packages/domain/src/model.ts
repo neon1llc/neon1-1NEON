@@ -252,7 +252,8 @@ export const Tenant = z.object({
   // people are shut out, and super can restore it until purgeOn
   archive: z.object({ at: isoDate, by: id, stamp: z.string().max(40), purgeOn: isoDate, request: z.string().trim().max(400).optional() }).optional(),
   // A legal hold: nothing of it is purged (archives, deletion, the free-account clock) until super lifts it
-  hold: z.object({ at: isoDate, by: id, note: z.string().trim().min(1).max(400) }).optional(),
+  // `kept`: a free account's keep date from before the hold, restored when it's lifted
+  hold: z.object({ at: isoDate, by: id, note: z.string().trim().min(1).max(400), kept: z.string().optional() }).optional(),
   // When it was last turned back on or restored: a charge whose day passed before then waits for neon1
   reopenedAt: isoDate.optional(),
   // super keeps this organization: the inactivity clock skips it (suspension.ts dormantStep)
@@ -604,6 +605,10 @@ export const Item = z.object({
   rank: z.string().max(64).default("m"),
   assigneeId: id.optional(),
   dueDate: z.string().date().optional(),
+  // Options only: when neon1 first shared it. What was said on it before then stays neon1's
+  sharedAt: isoDate.optional(),
+  // Options only: declined while still a draft, so the client never gets it
+  neverShared: z.boolean().optional(),
   // Planning fields (work.ts). All optional, so items stored before they existed read as they did
   // Parsing fills the default; readers of a raw stored row use priorityOf
   priority: Priority.default("none").optional(),
