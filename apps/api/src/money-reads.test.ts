@@ -1,0 +1,122 @@
+// apps/api/src/money-reads.test.ts - Keep client visibility and read costs under test as an organization grows.
+
+
+import { afterEach, expect, it, vi } from "vitest";
+import { DocumentRecord, Item } from "@1neon/domain";
+import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+
+const operator = "operator@example.invalid";
+const cfg = { env: "local" as const, publicUrl: "https://example.invalid", operatorEmails: [operator], devAuth: true };
+const roles = ["operator", "admin", "editor", "viewer"] as const;
+type Role = typeof roles[number];
+
+afterEach(() => { vi.useRealTimers(); });
+
+
+// Keep real memberships and one project. Its drafts have attachments, editing markers and old notices.
+async function fixture(role: Role = "admin") {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-10T18:00:00Z"));
+  const table = new MemoryTable();
+  const repo = new Repo(table);
+  const { acme, raj, dana, pradeep, lee } = await seed(repo, operator);
+  const tid = acme.id;
+  const project = (await repo.listProjects(tid)).find((p) => p.key === "FLOW-1")!;
+  const pid = project.id;
+  table.restore(table.snapshot().filter((r) => !r.PK.startsWith(`T#${tid}#`) &&
+    !(r.PK === `T#${tid}` && (r.SK.startsWith("CAL#") || (r.SK.startsWith("PROJ#") && r.id !== pid)))));
+  if (role === "viewer") await repo.saveMember({ ...(await repo.getMember(tid, dana.id))!, access: "viewer" }, { version: 1 });
+  const user = role === "operator" ? pradeep : role === "admin" ? raj : dana;
+  const at = "2026-12-10T17:00:00.000Z";
+  const common = { tenantId: tid, projectId: pid, createdAt: at, updatedAt: at, updatedBy: pradeep.id, version: 1 };
+  const items = ["task", "option", "invoice"].map((kind, n) => Item.parse({
+    ...common, id: "i" + n, kind, title: n ? "Private " + kind : "Shared task", body: "",
+    fields: kind === "invoice" ? { type: "final", lines: [{ text: "Work", unitCents: 200 }] } : {},
+    rank: String(n + 1), status: n ? "draft" : "open", assigneeId: n ? undefined : raj.id,
+  }));
+  for (const [n, item] of items.entries()) {
+    await repo.saveItem(item, { create: true });
+    const doc = DocumentRecord.parse({ ...common, id: "d" + item.id, itemId: item.id, name: item.title, size: 1, key: "file", contentType: "text/plain", scan: "clean", uploaded: true });
+    await table.write([repo.docOp(doc, { create: true })]);
+    await repo.markEditing(tid, pid, { recordId: item.id, userId: pradeep.id, name: pradeep.name, expiresAt: "2026-12-10T19:00:00Z" });
+    await table.write([repo.auditOp({ tenantId: tid, actorId: "system", target: item.id, action: "comment.created", summary: project.key + ": " + item.title }, new Date(Date.parse(at) + n).toISOString())]);
+  }
+  const docs = await repo.listDocs(tid, pid);
+  const edits = await repo.listEdits(tid, pid);
+  const events = await repo.listAllAudit(tid);
+  const app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer: new MemoryMailer(), storage: new MemoryStorage(), outbox: "worker" });
+  const queries = vi.spyOn(table, "query");
+  const pages = vi.spyOn(table, "queryPage");
+  const gets = vi.spyOn(table, "get");
+  const indexes = vi.spyOn(table, "queryIndex");
+  async function get(path: string, email = user.email, status = 200) {
+    for (const spy of [queries, pages, gets, indexes]) spy.mockClear();
+    const res = await app.request(`/1NEON/api/t/${tid}/${path}`, { headers: { "x-dev-user": email, "x-1neon": "1" } });
+    const body = await res.json();
+    expect(res.status, JSON.stringify(body)).toBe(status);
+    return body;
+  }
+  const reads = () => queries.mock.calls.length + pages.mock.calls.length + gets.mock.calls.length + indexes.mock.calls.length;
+  async function grow(n: number) {
+    for (let i = 1; i <= n; i++) await repo.saveProject({ ...project, id: "pExtra" + i, key: "OTHER-" + i }, { create: true });
+  }
+  return { repo, tid, project, items, docs, edits, events, lee, get, grow, reads, queries };
+}
+
+
+it.each(roles)("preserves project, bell and Home responses for %s", async (role) => {
+  const { project, items, docs, edits, events, get, lee } = await fixture(role);
+  const op = role === "operator";
+  const visible = <T>(rows: T[]) => op ? rows : rows.slice(0, 1);
+  const notes = visible(events).reverse();
+  expect(await get("notifications")).toEqual({
+    unread: notes.length,
+    events: notes.map((e) => ({
+      ...e, group: "comments", level: "normal", unread: true,
+      link: { project: project.key, item: e.target, layer: e.target === "i1" ? "needs" : "execution" },
+    })),
+  });
+  const waiting = op ? [{ itemId: "i2", title: "Check and issue the draft: private invoice", kind: "invoice", action: "issue" }]
+    : role === "admin" ? [{ itemId: "i0", title: "Shared task", kind: "task", action: "do" }] : [];
+  expect(await get("workspace")).toEqual({
+    counts: { projects: 1, deciding: 1, building: 0, people: 3, invited: 0, documents: visible(docs).length },
+    waiting: waiting.map((w) => ({ ...w, projectId: project.id, projectKey: project.key, projectName: project.name })),
+    waitingTotal: waiting.length, assigned: { rows: [], total: 0, projects: [] }, updates: [], away: [],
+    glance: [{ key: project.key, name: project.name, stage: "Decide", layer: "needs", closed: false, health: project.health, targetDate: project.targetDate, done: 0, total: op ? 2 : 1, overdue: 0, blocked: 0 }],
+    activity: notes.map((e) => ({ ...e, by: "" })),
+  });
+  expect(await get("projects/" + project.id)).toEqual({ project, items: visible(items), docs: visible(docs), edits: visible(edits) });
+  for (const path of ["projects/" + project.id, "workspace", "notifications"]) await get(path, lee.email, 404);
+});
+
+
+it.each([1, 8, 24])("opening a project ignores unrelated projects (%i)", async (n) => {
+  const { project, get, grow, reads, queries } = await fixture();
+  const path = "projects/" + project.id;
+  const before = await get(path);
+  const cost = reads();
+  await grow(n);
+  expect(await get(path)).toEqual(before);
+  expect(reads()).toBeLessThanOrEqual(cost);
+  expect(queries.mock.calls.filter(([pk]) => pk.includes("#P#pExtra"))).toHaveLength(0);
+});
+
+
+it.each(["admin", "operator"] as const)("counts the reads behind the bell and Home for %s", async (role) => {
+  const { get, grow, reads } = await fixture(role);
+  for (const count of [1, 25]) {
+    if (count > 1) await grow(count - 1);
+    await get("notifications");
+    const bell = reads();
+    await get("workspace");
+    const home = reads();
+    process.stdout.write(JSON.stringify({ role, count, bell, home }) + "\n");
+    expect(bell).toBeLessThanOrEqual(15 + count * 2);
+    expect(home).toBeLessThanOrEqual(15 + count * 6);
+  }
+});
