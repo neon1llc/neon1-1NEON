@@ -578,6 +578,16 @@ export class Repo {
     return (await this.table.query(`T#${tid}#P#${pid}`, "ITEM#")).map((r) => entity<Item>(r)!);
   }
 
+  /** Home's cross-project totals keep project order, with a bounded number of item lists in flight */
+  async *projectsWithItems(tid: string, projects: Project[]) {
+    const batch = 8;
+    for (let i = 0; i < projects.length; i += batch) {
+      yield* await Promise.all(projects.slice(i, i + batch).map(async (project) => ({
+        project, items: await this.listItems(tid, project.id),
+      })));
+    }
+  }
+
   // One layer item
   async getItem(tid: string, pid: string, iid: string) {
     const k = keys.item(tid, pid, iid);

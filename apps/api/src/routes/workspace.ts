@@ -156,8 +156,11 @@ export function workspaceRoutes(app: App, k: Kit) {
     const today = todayIn(t.timeZone, new Date(now()));
     // The caller's own work that is late or due within a week, across projects, with the keys of the projects it is on
     const mine: { projectId: string; projectKey: string; projectName: string; itemId: string; title: string; kind: string; dueDate: string }[] = [];
-    for (const p of live) {
-      const items = await repo.listItems(t.id, p.id);
+    const laneOf = (p: Project) => stagesFor(t, p).find((s) => s.id === p.stageId);
+    // The latest written update on each live project, newest first
+    const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[] = [];
+    const glance = [];
+    for await (const { project: p, items } of repo.projectsWithItems(t.id, live)) {
       // A project with an approved option no longer asks anyone to approve the others
       const mayDecide = canApprove(actor, c.get("access"), p.people, isOwnOrg(t.slug)).ok;
       const decider = mayDecide && !items.some((i) => i.kind === "option" && i.status === "approved");
@@ -201,28 +204,13 @@ export function workspaceRoutes(app: App, k: Kit) {
           : i.kind !== "option" && i.assigneeId === me && !isFinished(i.status) ? "do" : undefined;
         if (action) waiting.push({ projectId: p.id, projectKey: p.key, projectName: p.name, itemId: i.id, title: i.title, kind: i.kind, action, dueDate: i.dueDate });
       }
-    }
-    // Money first, then choices, a handover to accept, files to send, and work; within each, the earliest due date first and
-    // undated last, so the preview shows what's most pressing
-    const order = { pay: 0, issue: 0, answer: 0, choose: 1, approve: 1, accept: 2, review: 2, upload: 3, do: 4 };
-    waiting.sort((a, b) => order[a.action] - order[b.action] || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.title.localeCompare(b.title));
-    mine.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
-    // Home shows a preview of ten; ?waiting=all (the View all list) returns up to WAITING_ALL. The total
-    // is always the true count, so the page never presents a preview as everything
-    const limit = c.req.query("waiting") === "all" ? WAITING_ALL : WAITING_PREVIEW;
-    // The latest written update on each live project, newest first
-    const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[] = [];
-    for (const p of live) {
-      const u = (await repo.listItems(t.id, p.id)).filter((i) => i.kind === "update").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+
+      const u = items.filter((i) => i.kind === "update").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), ...(p.stageId === "closed" ? { closed: true } : {}), at: u.createdAt, by: u.updatedBy });
-    }
-    updates.sort((a, b) => b.at.localeCompare(a.at));
-    const laneOf = (p: Project) => stagesFor(t, p).find((s) => s.id === p.stageId);
-    // Projects at a glance: each live project's stage, health, how much of its work is done, what's
-    // overdue or blocked, and its next date, so Home shows where everything stands without a click
-    const glance = [];
-    for (const p of live) {
-      const work = (await repo.listItems(t.id, p.id)).filter((i) => i.kind !== "metric" && !RECORD_KINDS.has(i.kind));
+
+      // Projects at a glance: each live project's stage, health, how much of its work is done, what's
+      // overdue or blocked, and its next date, so Home shows where everything stands without a click
+      const work = items.filter((i) => i.kind !== "metric" && !RECORD_KINDS.has(i.kind));
       const openWork = work.filter((i) => !["done", "approved", "declined", "returned"].includes(i.status));
       const next = openWork.filter((i) => i.dueDate && i.dueDate >= today).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!))[0];
       const st = laneOf(p);
@@ -235,6 +223,15 @@ export function workspaceRoutes(app: App, k: Kit) {
         next: next && !over ? { title: next.title, date: next.dueDate!, itemId: next.id, kind: next.kind } : undefined,
       });
     }
+    updates.sort((a, b) => b.at.localeCompare(a.at));
+    // Money first, then choices, a handover to accept, files to send, and work; within each, the earliest due date first and
+    // undated last, so the preview shows what's most pressing
+    const order = { pay: 0, issue: 0, answer: 0, choose: 1, approve: 1, accept: 2, review: 2, upload: 3, do: 4 };
+    waiting.sort((a, b) => order[a.action] - order[b.action] || (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999") || a.title.localeCompare(b.title));
+    mine.sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.title.localeCompare(b.title));
+    // Home shows a preview of ten; ?waiting=all (the View all list) returns up to WAITING_ALL. The total
+    // is always the true count, so the page never presents a preview as everything
+    const limit = c.req.query("waiting") === "all" ? WAITING_ALL : WAITING_PREVIEW;
     // Who's away in the next seven days, from leave on the organization's calendar
     const week = plusDays(today, 6);
     const away: { personId?: string; name: string; title: string; date: string; endDate?: string }[] = [];
@@ -314,10 +311,9 @@ export function workspaceRoutes(app: App, k: Kit) {
     const tz = t.timeZone;
     const today = todayIn(tz, new Date(now()));
     const week = (date: string) => mondayOf(date);
-    for (const p of projects) {
+    for await (const { project: p, items } of repo.projectsWithItems(t.id, projects)) {
       byLayer[stagesFor(t, p).find((s) => s.id === p.stageId)?.layer ?? "needs"]!++;
       byHealth[p.health] = (byHealth[p.health] ?? 0) + 1;
-      const items = await repo.listItems(t.id, p.id);
       // Work left open on a closed or ended project is not late
       const stopped = !!p.ended || isClosed(stagesFor(t, p), p.stageId);
       const created = new Map(items.map((i) => [i.id, i.createdAt]));
