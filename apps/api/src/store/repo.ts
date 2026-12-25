@@ -6,7 +6,7 @@
 import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { chatShown, unshared } from "@1neon/domain";
 import { clientViewer } from "../lib/viewer.ts";
-import { hiddenIds, projectsWithTrash, seenComments, seenEvents, seenItems } from "./seen.ts";
+import { hiddenIds, projectsWithTrash, seenAudit, seenComments, seenEvents, seenItems } from "./seen.ts";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 import { timeNow } from "../lib/time.ts";
@@ -762,14 +762,14 @@ export class Repo {
   async listComments(tid: string, pid: string, iid: string): Promise<Comment[]> {
     const list = (await this.table.query(`T#${tid}#P#${pid}`, `COMMENT#${iid}#`)).map((r) => entity<Comment>(r)!);
     const viewer = this.viewer();
-    return viewer ? seenComments(this, viewer, tid, list) : list;
+    return viewer ? seenComments(this, viewer, tid, pid, list) : list;
   }
 
   /** Every comment on every item in one project, for the admin's export */
   async listProjectComments(tid: string, pid: string): Promise<Comment[]> {
     const list = (await this.table.query(`T#${tid}#P#${pid}`, "COMMENT#")).map((r) => entity<Comment>(r)!);
     const viewer = this.viewer();
-    return viewer ? seenComments(this, viewer, tid, list) : list;
+    return viewer ? seenComments(this, viewer, tid, pid, list) : list;
   }
 
   // A new comment
@@ -877,10 +877,31 @@ export class Repo {
   }
 
   /** The whole audit trail, oldest first, for the admin's export (the Activity page shows the latest) */
-  async listAllAudit(tid: string) {
-    const all = (await this.table.query(keys.audit(tid))).map((r) => entity<AuditEvent>(r)!);
+  async listAllAudit(tid: string): Promise<AuditEvent[]> {
     const viewer = this.viewer();
-    return viewer ? all.filter(await seenEvents(this, viewer, tid, all)) : all;
+    if (viewer) return seenAudit(this, viewer, tid);
+    return (await this.table.query(keys.audit(tid))).map((r) => entity<AuditEvent>(r)!);
+  }
+
+  /** Audit keys start with the UTC timestamp. Seek directly to each legacy comment's time window,
+   * retaining the end of the last page so nearby comments don't reread the same rows */
+  async auditNear(tid: string, times: number[], radius: number) {
+    const events: AuditEvent[] = [];
+    let after = "";
+    for (const time of times.sort((a, b) => a - b)) {
+      const start = new Date(time - radius).toISOString();
+      const end = new Date(time + radius).toISOString();
+      if (after < start) after = start;
+      while (after < end) {
+        const page = await this.table.queryPage(keys.audit(tid), "", { after, limit: 32 });
+        for (const row of page.rows) events.push(entity<AuditEvent>(row)!);
+        after = page.next ?? "";
+        if (!after) break;
+      }
+      if (!after) break;
+    }
+    const viewer = this.viewer();
+    return viewer ? events.filter(await seenEvents(this, viewer, tid, events)) : events;
   }
 
   /** Access reads expire after 90 days and never enter the notification outbox. */

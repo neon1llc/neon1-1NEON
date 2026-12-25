@@ -112,21 +112,43 @@ export async function seenEvents(repo: Repo, viewer: Viewer, tid: string, batch:
   };
 }
 
-export async function seenComments(repo: Repo, viewer: Viewer, tid: string, comments: Comment[]): Promise<Comment[]> {
-  const items = await itemsOf(repo, viewer, tid);
-  const gone = comments.some((c) => c.itemId !== THREAD && !items.has(c.itemId));
+
+const allAudit = (repo: Repo, viewer: Viewer, tid: string) => once(viewer, `audit:${tid}`, () => repo.raw.listAllAudit(tid));
+
+
+/** History exports also need the unfiltered audit to decide which comments belong to the client */
+export async function seenAudit(repo: Repo, viewer: Viewer, tid: string) {
+  const all = await allAudit(repo, viewer, tid);
+  return all.filter(await seenEvents(repo, viewer, tid, all));
+}
+
+
+const DRAFT_WINDOW_MS = 2_000;
+
+
+/** Only a missing item needs the proposal and deletion history of the whole organization */
+export async function seenComments(repo: Repo, viewer: Viewer, tid: string, pid: string, comments: Comment[]): Promise<Comment[]> {
+  const ids = comments.filter((c) => !c.neon1 && c.itemId !== THREAD).map((c) => c.itemId);
+  if (!ids.length) return comments.filter((c) => !c.neon1);
+  const items = await referencedItems(repo, viewer, tid, pid, ids);
+  const gone = ids.some((id) => !items.has(id));
   // What an issued proposal carried was the client's to see, whatever became of the option
   const issued = gone ? await once(viewer, `issued:${tid}`, async () =>
     new Set([...items.values()].flatMap((i) => i.kind === "proposal" ? ProposalFields.parse(i.fields).snapshot.options.map((o) => o.id) : []))) : new Set<string>();
   // The client's own words stay theirs after the item goes; neon1's stay when the item was never a draft's to hide
   const [members, deleted] = gone ? await once(viewer, `gone:${tid}`, async () => Promise.all([
     repo.raw.listMembers(tid).then((m) => new Set(m.filter((x) => !viewer.operators.includes(x.email.toLowerCase())).map((x) => x.userId))),
-    repo.raw.listAllAudit(tid).then((x) => new Set(x.filter((e) => e.action.endsWith(".deleted") && !/^(invoice|option)\./.test(e.action)).map((e) => e.target))),
+    allAudit(repo, viewer, tid).then((x) => new Set(x.filter((e) => e.action.endsWith(".deleted") && !/^(invoice|option)\./.test(e.action)).map((e) => e.target))),
   ])) : [new Set<string>(), new Set<string>()];
   // Comments from before the mark: the audit line written with one says when it went on a draft
-  const unmarked = comments.some((c) => c.neon1 === undefined && /^(option|invoice)$/.test(items.get(c.itemId)?.kind ?? ""));
-  const drafted = unmarked ? await once(viewer, `drafted:${tid}`, () => repo.raw.listAllAudit(tid).then((x) => x.filter((e) => e.action === "comment.drafted"))) : [];
-  const onDraft = (c: Comment) => drafted.some((e) => e.target === c.itemId && e.actorId === c.authorId && Math.abs(Date.parse(e.at) - Date.parse(c.at)) < 2_000);
+  const times = comments.flatMap((c) => {
+    const item = items.get(c.itemId);
+    return c.neon1 === undefined && item && (item.kind === "option" || item.kind === "invoice") && !before(item, c.at) ? [Date.parse(c.at)] : [];
+  });
+  const history = !times.length ? [] : viewer.seen.has(`audit:${tid}`)
+    ? await allAudit(repo, viewer, tid) : await repo.raw.auditNear(tid, times, DRAFT_WINDOW_MS);
+  const drafted = history.filter((e) => e.action === "comment.drafted");
+  const onDraft = (c: Comment) => drafted.some((e) => e.target === c.itemId && e.actorId === c.authorId && Math.abs(Date.parse(e.at) - Date.parse(c.at)) < DRAFT_WINDOW_MS);
   return comments.filter((c) => {
     if (c.neon1) return false;
     if (c.itemId === THREAD) return true;
@@ -137,10 +159,16 @@ export async function seenComments(repo: Repo, viewer: Viewer, tid: string, comm
 }
 
 /** A moved item can leave a reference behind. Check the whole organization on a miss, including Trash */
+async function referencedItems(repo: Repo, viewer: Viewer, tid: string, pid: string | undefined, ids: string[]) {
+  const local = pid ? await projectItems(repo, viewer, tid, pid) : undefined;
+  return local && ids.every((id) => local.has(id)) ? local : itemsOf(repo, viewer, tid);
+}
+
+
+/** Files, edit markers and relations can point at drafts without carrying the item's own status */
 export async function hiddenIds(repo: Repo, viewer: Viewer, tid: string, pid: string | undefined, ids: string[]): Promise<Set<string>> {
   if (!ids.length) return new Set();
-  const local = pid ? await projectItems(repo, viewer, tid, pid) : undefined;
-  const items = local && ids.every((id) => local.has(id)) ? local : await itemsOf(repo, viewer, tid);
+  const items = await referencedItems(repo, viewer, tid, pid, ids);
   return new Set(ids.filter((id) => {
     const item = items.get(id);
     return item && unshared(item);
