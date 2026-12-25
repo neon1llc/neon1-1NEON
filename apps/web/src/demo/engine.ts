@@ -189,6 +189,15 @@ const ready = (async () => {
 })();
 
 
+/** One request at a time: in a browser the API has no other way to tell whose read is whose (api lib/viewer.ts) */
+let turn: Promise<unknown> = Promise.resolve();
+function serve(app: { fetch(req: Request): Response | Promise<Response> }, req: Request): Promise<Response> {
+  const answered = turn.then(() => app.fetch(req));
+  turn = answered.catch(() => undefined);
+  return answered;
+}
+
+
 /** Answer one request the way the real API would. Changes are saved on this device */
 export async function demoFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const app = await ready;
@@ -210,7 +219,7 @@ export async function demoFetch(url: string, init: RequestInit = {}): Promise<Re
       const sent = (await req.clone().json().catch(() => ({}))) as { email?: string; elapsed?: number };
       // The walkthrough types faster than a person (and instantly while catching up), so the minimum fill
       // time a real visitor passes is counted as passed here; every other check runs as it would for real
-      const res = await app.fetch(new Request(req.url, { method: "POST", headers: req.headers, body: JSON.stringify({ ...sent, elapsed: Math.max(sent.elapsed ?? 0, 60_000) }) }));
+      const res = await serve(app, new Request(req.url, { method: "POST", headers: req.headers, body: JSON.stringify({ ...sent, elapsed: Math.max(sent.elapsed ?? 0, 60_000) }) }));
       if (res.ok && sent.email) {
         const { liveSignupCode } = await import("../live/signin.ts");
         await liveSignupCode(sent.email, mailer);
@@ -220,16 +229,16 @@ export async function demoFetch(url: string, init: RequestInit = {}): Promise<Re
     // The session rides along for its own person only, never for someone acting as another
     if (session && req.headers.get("x-dev-user")?.toLowerCase() === session.email) req.headers.set("x-dev-session", session.id);
   }
-  if (live) return app.fetch(req);
+  if (live) return serve(app, req);
   // Reading: first catch up if another tab saved meanwhile
   if ((init.method ?? "GET") === "GET") {
     if (stale) await catchUp();
-    return app.fetch(req);
+    return serve(app, req);
   }
   // Changing: under the shared lock, on top of the latest saved copy, answered once it's saved
   return exclusive(async () => {
     await catchUp();
-    const res = await app.fetch(req);
+    const res = await serve(app, req);
     await save();
     return res;
   });

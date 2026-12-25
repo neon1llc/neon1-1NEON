@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+### Security
+
+- One rule decides what a client may see, applied to every read: draft options and invoices, what was said on them, and chat flags stay with neon1.
+- Closing notices restart after an account was turned off or held, and lifting a hold keeps a client's own extension.
+
 ### Added
 
 - Nothing neon1 wrote or did on an invoice the client hadn't been shown, or on an option not yet shared, reaches the client: export, activity, notifications, workspace, comments, stream, or Trin, including drafts deleted earlier.

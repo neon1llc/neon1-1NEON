@@ -106,7 +106,7 @@ describe("complete or partial", () => {
     expect(m.complete).toBe(true);
     expect(m.counts).toMatchObject({ comments: 3, chat: 4, activity: 7 });
     expect(m.notInExport.every((n) => !n.partial)).toBe(true);
-    expect(m.notInExport.map((n) => n.what)).toEqual(expect.arrayContaining(["Who is editing what at the moment", expect.stringMatching(/^Private chat/), expect.stringMatching(/^Invoice drafts/), expect.stringMatching(/^Each person's notifications/)]));
+    expect(m.notInExport.map((n) => n.what)).toEqual(expect.arrayContaining(["Who is editing what at the moment", expect.stringMatching(/^Private chat/), expect.stringMatching(/^Invoice and option drafts/), expect.stringMatching(/^Each person's notifications/)]));
     const text = readme(m);
     expect(text).toContain("Not in this export\n- ");
     expect(text).toContain("comments.csv");

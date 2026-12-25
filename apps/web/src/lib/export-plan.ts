@@ -150,7 +150,7 @@ export function notIncluded(reads: Reads, held: Held[]): NotIncluded[] {
   // An API from before the chat was exported
   if (reads.history === "included" && reads.chat === "unavailable") out.push({ what: "Chat messages", why: "this version of 1NEON can't export them; ask neon1 for them", partial: true });
   // A client admin never sees invoice drafts; when the export holds none, say they're left out
-  if (!held.some((h) => h.items.some((i) => i.kind === "invoice" && i.status === "draft"))) out.push({ what: "Invoice drafts neon1 hasn't issued yet, and comments on them", why: "they're neon1's working copies until issued; every issued invoice is included", partial: false });
+  if (!held.some((h) => h.items.some((i) => i.kind === "invoice" && i.status === "draft"))) out.push({ what: "Invoice and option drafts neon1 hasn't shared yet, and comments on them", why: "they're neon1's working copies until then; everything shared with you is included", partial: false });
   out.push({ what: "Files still being uploaded to the organization's own files (not to a project)", why: "they have no content until the upload finishes; ones on a project are listed in manifest.json", partial: false });
   out.push({ what: "Private chat messages between someone else and neon1", why: "only the two of them can read those", partial: false });
   out.push({ what: "Each person's notifications, sign-in methods (passkeys, authenticator apps, phone numbers), and display preferences", why: "they belong to that person, not to the organization", partial: false });
