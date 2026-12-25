@@ -229,7 +229,7 @@ export function Projects() {
           })}
         </div>
       ) : (
-        <Timeline projects={list} slug={summary.slug} menu={menu} stageOf={(p) => { const st = laneOf(p); return { name: st?.name ?? "", layer: st?.layer ?? "needs", last: isClosed(org.stages, p.stageId) }; }} />
+        <Timeline projects={list} slug={summary.slug} menu={menu} stageOf={(p) => { const st = laneOf(p); return { name: st?.name ?? "", layer: st?.layer ?? "needs", last: isClosed(stagesFor(org, p), p.stageId) }; }} />
       )}
       </>}
     </>

@@ -110,8 +110,9 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     }
   };
   const patch = async (i: Item, body: Record<string, unknown>) => {
+    let version: number | undefined;
     try {
-      await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
+      version = (await api<Item | undefined>(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } }))?.version;
       if (body.status === "done" && v.groups[0]?.key === "all" && (v.state.layout === "list" || v.state.layout === "sheet")) fold.hold(i.id);
       // A tick or a reopen is said aloud: the row only changes its icon or moves
       if (body.status === "done") toast(`Done: ${i.title}`);
@@ -120,6 +121,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
     }
     refresh();
+    return version;
   };
 
   const options: FilterOptions = {

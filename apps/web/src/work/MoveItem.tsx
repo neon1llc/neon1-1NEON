@@ -4,6 +4,7 @@
 // to project..." opens the same picker with this project first, and copies the item and its sub-items.
 
 
+import { clashed } from "../lib/api.ts";
 import { moveSet, movableProblem, type Item, type Project } from "@1neon/domain";
 import { useRef, useState } from "react";
 import { type RowAction } from "../components/RowMenu.tsx";
@@ -66,6 +67,8 @@ export function useMoveItem(pid: string, onMoved?: () => void) {
       refresh();
     } catch (e) {
       report(e, `“${it.title}”`);
+      // The picker holds the item as it was; after a clash it closes, so the next try starts from the latest
+      if (clashed(e)) close();
     } finally {
       setSending(false);
     }
@@ -96,6 +99,8 @@ export function useMoveItem(pid: string, onMoved?: () => void) {
       setTimeout(land, 1200);
     } catch (e) {
       report(e, `“${it.title}”`);
+      // The picker holds the item as it was; after a clash it closes, so the next try starts from the latest
+      if (clashed(e)) close();
     } finally {
       setSending(false);
     }

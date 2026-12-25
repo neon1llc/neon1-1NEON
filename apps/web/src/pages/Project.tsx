@@ -1043,6 +1043,15 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
     const { open: openItems, done: doneItems } = partitionProjectItems(list, settling);
     const countable = list.filter((i) => i.status !== "cancelled");
     const doneCount = countable.filter((i) => i.status === "done").length;
+    // What a row adds under its title, the same whether the step is open or finished
+    const extraFor = (i: Item) => kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
+                : kind === "discovery" && (!i.body.trim() || answers.has(i.id)) && canWrite ? <Answer id={i.id} question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" }).then((ok) => { if (ok) answers.delete(i.id); })} />
+                : kind === "handoff" ? <Accept item={i} path={path} project={project} />
+                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
+                : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
+                : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
+                : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
+                : undefined;
     // Viewers see only groups with content, plus Requests and Incidents, which they may add to
     const intake = kind === "request" || kind === "incident";
     if (!list.length && !canWrite && !intake) return null;
@@ -1082,18 +1091,11 @@ function LayerTab({ layer, project, items, docs, edits }: { layer: Layer; projec
           <>
           <div className="item-list">{openItems.map((i) => (
             <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} settling={settling.has(i.id)} onSettled={() => settled(i.id)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined}
-              extra={kind === "file_request" ? <FileAsk item={i} docs={docs.filter((d) => d.itemId === i.id)} />
-                : kind === "discovery" && (!i.body.trim() || answers.has(i.id)) && canWrite ? <Answer id={i.id} question={i.title} onSave={(text) => void patch(i, { body: text, status: "done" }).then((ok) => { if (ok) answers.delete(i.id); })} />
-                : kind === "handoff" ? <Accept item={i} path={path} project={project} />
-                : kind === "change" ? <ChangeApproval item={i} path={path} project={project} />
-                : kind === "care" && careTag(i) ? <span className="tag">{careTag(i)}</span>
-                : kind === "request" && i.fields.scope === "yes" ? <span className="tag warn">changes the agreed scope: goes into the next revision</span>
-                : kind === "request" && i.fields.scope === "unsure" ? <span className="tag">may change the agreed scope</span>
-                : undefined} />
+              extra={extraFor(i)} />
           ))}</div>
         {doneItems.length > 0 && <details className="ag-group fold done-items" open={openItems.length === 0}>
             <summary><h3>{doneItems.length} done</h3><Arr mixed /></summary>
-            <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} />)}</div>
+            <div className="fold-body item-list">{doneItems.map((i) => <ItemRow key={i.id} item={i} path={path} marker={edits.find((e) => e.recordId === i.id)} locked={kind === "handoff" && Boolean(i.fields.accepted)} onToggle={CHECKABLE.has(kind) && canWrite ? () => void toggle(i) : undefined} extra={extraFor(i)} />)}</div>
           </details>}
           </>
         )}
@@ -1875,6 +1877,7 @@ function Options({ items, all, docs, path, project }: { items: Item[]; all: Item
         )}
         {signed || oneScreen ? <SignBox id="approve-sign" value={sign} onChange={setSign} /> : <AgreementNeeded />}
         <p className="small muted">{inForce ? "Signing replaces the decision in force with this option's scope and price under your service agreement. 1NEON keeps both decisions, your reason, and your signature. None of it can be edited afterwards." : `Signing approves ${quick ? "this quote's" : "this option's"} scope and price under your service agreement. 1NEON keeps a copy of these terms with your signature, who signed and when. None of it can be edited afterwards.`} Invoices follow as the {word.toLowerCase()} says.</p>
+        {oneScreen && agreement.isError && <p className="small warn-text" role="alert">The service agreement didn't load, so this can't be signed yet. <button type="button" className="linkish" onClick={() => void agreement.refetch()}>Try again</button></p>}
         <div className="actions">
           <button className="btn btn-primary" disabled={(!signed && !(oneScreen && agreeRead && agreeReady(agree) && agreement.data)) || !signReady(sign) || (Boolean(inForce) && reason.trim().length < 3)} onClick={() => void approve()}>{inForce ? `Sign and change to ${aCode ?? ""}` : quick ? (oneScreen ? "Sign both and approve the quote" : "Sign and approve the quote") : `Sign and approve ${aCode ?? ""}`}</button>
           <button className="btn btn-ghost" onClick={() => setApproving(undefined)}>Cancel</button>

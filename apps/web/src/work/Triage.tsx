@@ -40,7 +40,8 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
   const [until, setUntil] = useState("");
   const [why, setWhy] = useState("");
   const [q, setQ] = useState("");
-  const close = () => { setAsk(undefined); setUntil(""); setWhy(""); setQ(""); };
+  // Closing keeps a half-written note for reopening; sending it clears it
+  const close = () => { setAsk(undefined); setUntil(""); setQ(""); };
   // The original a duplicate points to must stand on its own (triageProblem)
   const text = q.trim().toLowerCase();
   const originals = items.filter((i) => i.kind === "request" && i.id !== item.id && !i.archivedAt && i.triage?.state !== "duplicate" && i.title.toLowerCase().includes(text)).slice(0, 8);
@@ -50,6 +51,7 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
       await writes.triage.mutateAsync({ id: item.id, version: item.version, ...input });
       toast(`${said}: ${item.title}`);
       close();
+      setWhy("");
     } catch (e) {
       report(e, `“${item.title}”`);
     }
