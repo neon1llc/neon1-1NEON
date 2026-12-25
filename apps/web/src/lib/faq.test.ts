@@ -43,7 +43,8 @@ describe("faq lengths", () => {
     const length = /FULL_LENGTH = "([^"]+)"/.exec(readFileSync(new URL("../live/where.ts", import.meta.url), "utf8"))?.[1];
     const raw = readFileSync(new URL("../help/faqs.md", import.meta.url), "utf8");
     expect(length).toBeTruthy();
-    expect(raw).toContain(`the full story takes ${length}.`);
+    // The answer gives the number alone, after the walkthrough's "about three minutes"
+    expect(raw).toContain(`the full story takes ${length!.replace(/^about | minutes$/g, "")})`);
   });
 });
 
