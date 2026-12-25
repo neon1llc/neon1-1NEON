@@ -4,7 +4,7 @@
 
 
 import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
-import { chatShown, unshared } from "@1neon/domain";
+import { chatShown, inChangesFeed, unshared } from "@1neon/domain";
 import { clientViewer } from "../lib/viewer.ts";
 import { hiddenIds, projectsWithTrash, seenAudit, seenComments, seenEvents, seenItems } from "./seen.ts";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
@@ -849,9 +849,14 @@ export class Repo {
     return (await this.table.query(keys.audit(tid), "", { limit, reverse: true })).map((r) => entity<AuditEvent>(r)!);
   }
 
+  /** Access records have no place in a changes feed. An item's history also excludes unrelated targets */
+  listChanges(tid: string, limit: number, matches: (event: AuditEvent) => boolean = () => true, targets?: ReadonlySet<string>) {
+    return this.listAuditMatching(tid, limit, matches, { changes: true, targets });
+  }
+
   /** Read newest matches once per page. Feeds may return fewer rows after 2,000 evaluations
    * or the requested limit, whichever is larger. Exact callers continue to the end as needed. */
-  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean } = {}) {
+  async listAuditMatching(tid: string, limit: number, matches: (event: AuditEvent) => boolean, opts: { exact?: boolean; changes?: boolean; targets?: ReadonlySet<string> } = {}) {
     const found: AuditEvent[] = [];
     if (limit <= 0) return found;
     // Hidden entries are passed over before the limit counts, within the same read budget
@@ -865,7 +870,9 @@ export class Repo {
         limit: Math.min(after === undefined ? limit : 100, 100, budget - evaluated), reverse: true, after,
       });
       evaluated += page.evaluated;
-      const events = page.rows.map((r) => entity<AuditEvent>(r)!);
+      // Skip records outside the request before loading their projects. Callers still see only authorized events
+      const events = page.rows.map((r) => entity<AuditEvent>(r)!).filter((e) =>
+        (!opts.changes || inChangesFeed(e.action)) && (!opts.targets || opts.targets.has(e.target)));
       const shown = viewer ? await seenEvents(this, viewer, tid, events) : undefined;
       for (const event of events) {
         if ((!shown || shown(event)) && matches(event)) found.push(event);

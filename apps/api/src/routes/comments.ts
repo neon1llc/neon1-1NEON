@@ -2,7 +2,7 @@
 // add (with its audit event in the same transaction), and remove.
 
 
-import { actionOn, inChangesFeed, neon1Only, newId, saidOnDraft, type Project, unshared } from "@1neon/domain";
+import { actionOn, neon1Only, newId, saidOnDraft, type Project, unshared } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -31,8 +31,8 @@ export function commentRoutes(app: App, k: Kit) {
     const comments = who(c).actor.operator ? all : all.filter((x) => !saidOnDraft(item, x.at));
     // An option's history includes its decisions (approved, changed) as well as its own edits
     const related = new Set([iid, ...items.filter((i) => i.kind === "decision" && i.fields.optionId === iid).map((i) => i.id)]);
-    const history = await repo.listAuditMatching(p.tenantId, 40, (e) =>
-      !e.to && inChangesFeed(e.action) && (who(c).actor.operator || !neon1Only(e.action)) && related.has(e.target));
+    const history = await repo.listChanges(p.tenantId, 40, (e) =>
+      !e.to && (who(c).actor.operator || !neon1Only(e.action)), related);
     const response = c.json({ comments, history });
     await recordView(c, repo, item.kind === "invoice" ? "invoice.opened" : "item.viewed", item.id);
     return response;
