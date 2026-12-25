@@ -6,7 +6,7 @@
 import type { BillingDetails, AuditEvent, CalEvent, ChatBlock, ChatMessage, ChatSeen, ChatThread, Deliverable, DocumentRecord, Item, Label, Member, Page, Part, Project, Relation, SavedView, Tenant, User } from "@1neon/domain";
 import { chatShown, unshared } from "@1neon/domain";
 import { clientViewer } from "../lib/viewer.ts";
-import { hiddenIds, seenComments, seenEvents, seenItems } from "./seen.ts";
+import { hiddenIds, projectsWithTrash, seenComments, seenEvents, seenItems } from "./seen.ts";
 import { newId, themeOf, withOwnName } from "@1neon/domain";
 import { ConflictError, type Guard, type Row, type TableStore, type WriteOp } from "./types.ts";
 import { timeNow } from "../lib/time.ts";
@@ -529,7 +529,9 @@ export class Repo {
 
   // An organization's live projects; soft-deleted ones stay stored but hidden
   async listProjects(tid: string) {
-    return (await this.table.query(`T#${tid}`, "PROJ#")).map((r) => entity<Project>(r)!).filter((p) => !p.deletedAt);
+    const viewer = this.viewer();
+    const all = viewer ? await projectsWithTrash(this, viewer, tid) : await this.listProjectsWithTrash(tid);
+    return all.filter((p) => !p.deletedAt);
   }
 
   /** Every project an organization still holds, trashed ones included: what counts toward a
@@ -844,7 +846,6 @@ export class Repo {
     if (limit <= 0) return found;
     // Hidden entries are passed over before the limit counts, within the same read budget
     const viewer = this.viewer();
-    const shown = viewer ? await seenEvents(this, viewer, tid) : undefined;
     const budget = opts.exact ? Infinity : Math.max(2000, limit);
     let evaluated = 0;
     let after: string | undefined;
@@ -854,8 +855,9 @@ export class Repo {
         limit: Math.min(after === undefined ? limit : 100, 100, budget - evaluated), reverse: true, after,
       });
       evaluated += page.evaluated;
-      for (const row of page.rows) {
-        const event = entity<AuditEvent>(row)!;
+      const events = page.rows.map((r) => entity<AuditEvent>(r)!);
+      const shown = viewer ? await seenEvents(this, viewer, tid, events) : undefined;
+      for (const event of events) {
         if ((!shown || shown(event)) && matches(event)) found.push(event);
         if (found.length === limit) return found;
       }
@@ -868,7 +870,7 @@ export class Repo {
   async listAllAudit(tid: string) {
     const all = (await this.table.query(keys.audit(tid))).map((r) => entity<AuditEvent>(r)!);
     const viewer = this.viewer();
-    return viewer ? all.filter(await seenEvents(this, viewer, tid)) : all;
+    return viewer ? all.filter(await seenEvents(this, viewer, tid, all)) : all;
   }
 
   /** Access reads expire after 90 days and never enter the notification outbox. */
@@ -903,11 +905,11 @@ export class Repo {
     const found: AuditEvent[] = [];
     let after: string | undefined;
     const viewer = this.viewer();
-    const shown = viewer ? await seenEvents(this, viewer, tid) : undefined;
     while (found.length < limit) {
       const page = await this.table.queryPage(keys.access(tid), "", { limit: 100, reverse: true, after });
-      for (const row of page.rows) {
-        const event = entity<AuditEvent>(row)!;
+      const events = page.rows.map((r) => entity<AuditEvent>(r)!);
+      const shown = viewer ? await seenEvents(this, viewer, tid, events) : undefined;
+      for (const event of events) {
         if ((!shown || shown(event)) && matches(event)) found.push(event);
         if (found.length === limit) return found;
       }
@@ -921,7 +923,7 @@ export class Repo {
   async listAllAccess(tid: string) {
     const all = (await this.table.query(keys.access(tid))).map((r) => entity<AuditEvent>(r)!);
     const viewer = this.viewer();
-    return viewer ? all.filter(await seenEvents(this, viewer, tid)) : all;
+    return viewer ? all.filter(await seenEvents(this, viewer, tid, all)) : all;
   }
 
   // --- Organization chat ----------------------------------------------------
