@@ -66,7 +66,7 @@ async function fixture(role: Role = "admin") {
   async function grow(n: number) {
     for (let i = 1; i <= n; i++) await repo.saveProject({ ...project, id: "pExtra" + i, key: "OTHER-" + i }, { create: true });
   }
-  return { repo, tid, project, items, docs, edits, events, lee, get, grow, reads, queries, pages };
+  return { repo, tid, project, items, docs, edits, events, lee, get, grow, reads, queries, pages, gets };
 }
 
 
@@ -271,4 +271,24 @@ it("an item's own history does not look up unrelated comments, even across sever
   })));
   expect(await get(path)).toEqual(before);
   expect(queries.mock.calls.filter(([pk]) => pk.includes("#P#pExtra"))).toHaveLength(0);
+});
+
+
+it.each(["admin", "operator"] as const)("looks up each bell destination once for %s and keeps all notices", async (role) => {
+  const { repo, tid, project, items, get, gets } = await fixture(role);
+  const task = items[0]!;
+  await repo.table.write(Array.from({ length: 20 }, (_, i) => repo.auditOp({
+    tenantId: tid, actorId: "system", action: i % 2 ? "calendar.updated" : "comment.created",
+    target: i % 2 ? "eMissing" : task.id, summary: project.key + ": message " + i,
+  })));
+  const bell = await get("notifications");
+  expect(bell).toMatchObject({
+    unread: role === "operator" ? 23 : 21,
+    events: expect.arrayContaining([
+      expect.objectContaining({ target: task.id, link: { project: project.key, layer: "execution", item: task.id } }),
+      expect.objectContaining({ target: "eMissing", link: { page: "workspace", anchor: "coming-up" } }),
+    ]),
+  });
+  const destinations = gets.mock.calls.map(([, sk]) => sk).filter((sk) => sk === "ITEM#i0" || sk === "CAL#eMissing");
+  expect(destinations.sort()).toEqual(["CAL#eMissing", "ITEM#i0"]);
 });
