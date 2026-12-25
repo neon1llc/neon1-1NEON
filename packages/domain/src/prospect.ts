@@ -99,6 +99,17 @@ export function prospectClock(lastActive: string, keptUntil?: string): string {
 }
 
 
+/** An extension already includes pauses before Keep. Count every pause since then, even when
+ * the extended clock starts in the future. Later activity can still give the account more time */
+export function quietClock(p: NonNullable<Tenant["prospect"]>, last: string, pauses: PauseSpan[], now: string): string {
+  const active = afterPauses(pauses, last, now);
+  if (!p.keptUntil || p.keptUntil === NEVER_QUIET) return prospectClock(active, p.keptUntil);
+  const kept = prospectClock(p.since, p.keptUntil);
+  const extended = afterPauses(pauses, kept, now, p.keptAt ?? kept);
+  return extended > active ? extended : active;
+}
+
+
 /** A keep date so far off that no quiet clock reaches it, v0.29.1's included: it knows neither a downgraded client nor a legal hold */
 export const NEVER_QUIET = "9999-01-01T00:00:00.000Z";
 
@@ -135,7 +146,7 @@ export function quietDeletionDue(p: NonNullable<Tenant["prospect"]>, lastActive:
   if (p.noticeAt && lastActive > p.noticeAt) return false;
   const day = 24 * 60 * 60 * 1000;
   const moved = (since: string) => afterPauses(pauses, since, at.toISOString());
-  const clock = moved(prospectClock(lastActive, p.keptUntil));
+  const clock = quietClock(p, lastActive, pauses, at.toISOString());
   const step = quietStep((at.getTime() - Date.parse(clock)) / day, p.notices ?? 0, p.warnedAt ? (at.getTime() - Date.parse(moved(p.warnedAt))) / day : undefined);
   return step === "delete";
 }

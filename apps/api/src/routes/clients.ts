@@ -5,7 +5,7 @@
 // writes an audit event in the organization it touched.
 
 
-import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, endedSpans, isClosed, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type PauseSpan, type ServiceStatus, type Tenant } from "@1neon/domain";
+import { AccessInput, BulkInput, TIMERS, accessOf, can, cleanTags, endedSpans, isClosed, isOwnOrg, kindOf, memberAccessOf, pauseOn, pauseText, suspensionOf, type AuditEvent, type ClientHit, type ClientRow, type Member, type Pause, type ServiceStatus, type Tenant } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, now, who, type Env } from "../lib/http.ts";
@@ -324,7 +324,7 @@ export function clientAdminRoutes(app: App, k: Kit) {
 }
 
 
-/** The hourly pass: suspensions and turn-offs whose end has come are lifted, and an ended pause is cleared */
+/** The hourly pass: suspensions and turn-offs whose end has come are lifted */
 export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { only?: Tenant } = {}) {
   const { repo } = k;
   // One organization on its test clock (clock.ts): no hourly claim, and no read of every organization
@@ -339,8 +339,8 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { onl
   for await (const t of repo.eachTenant(opts.only)) {
     // A showcase organization sits idle unless its own test clock is moved
     if (t.standing && !opts.only) continue;
-    const offDue = Boolean(t.off?.until && t.off.until <= ts);
-    const suspDue = Boolean(t.suspended?.until && t.suspended.until <= ts);
+    const offDue = Boolean(t.off?.until && Date.parse(t.off.until) <= at.getTime());
+    const suspDue = Boolean(t.suspended?.until && Date.parse(t.suspended.until) <= at.getTime());
     if (offDue || suspDue) {
       const prospect = suspDue && t.prospect ? { ...t.prospect, suspendedAt: undefined } : t.prospect;
       const next: Tenant = { ...t, ...(offDue ? { off: undefined, reopenedAt: ts } : {}), ...(suspDue ? { suspended: undefined } : {}), ...(prospect ? { prospect } : {}), version: t.version + 1, updatedAt: ts, updatedBy: "system" };
@@ -350,21 +350,16 @@ export async function liftDue(k: Pick<Kit, "repo">, at = new Date(), opts: { onl
       await repo.table.write(ops).then(() => { lifted++; }, () => undefined);
     }
     for (const m of await repo.listMembers(t.id)) {
-      const mOff = Boolean(m.off?.until && m.off.until <= ts);
-      const mSusp = Boolean(m.suspended?.until && m.suspended.until <= ts);
+      const mOff = Boolean(m.off?.until && Date.parse(m.off.until) <= at.getTime());
+      const mSusp = Boolean(m.suspended?.until && Date.parse(m.suspended.until) <= at.getTime());
       if (!mOff && !mSusp) continue;
       const next: Member = { ...m, ...(mOff ? { off: undefined } : {}), ...(mSusp ? { suspended: undefined } : {}), version: m.version + 1, updatedAt: ts, updatedBy: "system" };
       const who = m.name || m.email;
       await repo.table.write([repo.memberOp(next, { version: m.version }), ...(mOff ? [audit(t.id, "account.on", m.userId, `${who} was turned back on, as set`)] : []), ...(mSusp ? [audit(t.id, "account.recommissioned", m.userId, `${who} was recommissioned, as set`)] : [])]).then(() => { lifted++; }, () => undefined);
     }
   }
-  if (opts.only) return { lifted };
-  // An ended pause stops counting at once (pauseOn); clearing the row keeps Settings tidy
-  const row = await repo.table.get(PAUSE_ROW.PK, PAUSE_ROW.SK);
-  if (row?.pause && !pauseOn(row.pause as Pause, ts)) {
-    await repo.table.write([{ put: { ...PAUSE_ROW, spans: endedSpans((row.spans as PauseSpan[] | undefined) ?? [], row.pause as Pause, ts), at: ts, by: "system" }, guard: { always: true } }]);
-    forgetPause();
-  }
+  // Timed pauses expire on read. Only Settings writes the pause row, so this pass
+  // cannot overwrite a new pause while tidying up the old one.
   return { lifted };
 }
 

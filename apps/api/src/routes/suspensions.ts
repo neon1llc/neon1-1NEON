@@ -315,6 +315,8 @@ export async function sweepDormant(k: Pick<Kit, "repo" | "d" | "cfg">, at = new 
       }
       const quiet = afterPauses(pauses, last, ts);
       const step = dormantStep((at.getTime() - Date.parse(quiet)) / DAY_MS, t.dormant?.notices ?? 0, t.dormant ? (at.getTime() - Date.parse(afterPauses(pauses, t.dormant.noticeAt, ts))) / DAY_MS : undefined);
+      // A pause may have started while checking projects and activity
+      if (step && await activePause(k)) break;
       if (step === "suspend") {
         const next = suspendOrg(t, { at: ts, why: "inactive" }, "system", ts);
         await repo.table.write([repo.tenantOp(next, { version: t.version }), repo.auditOp({ tenantId: t.id, actorId: "system", action: "access.suspended", target: t.id, summary: `${t.name} was suspended automatically: no activity for ${INACTIVE_DAYS} days` })]);
