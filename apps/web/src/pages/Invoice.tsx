@@ -3,7 +3,7 @@
 // (number, lines, due date, and the hash that fixes them), what has been paid, and what is left.
 
 
-import { InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
+import { InvoiceFields, PaymentFields, awaitsAcceptance, chargingNow, figuresOn, currentDecision, failedOn, hoursText, invoiceState, invoiceTotal, money, payableOn, undisputedOn, priceOf, received, bankHeldOn, reversedCents, todayIn, type Item, type PaymentMethod, type PriceTerms } from "@1neon/domain";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router";
 import { lineAmount, usePay } from "../components/Billing.tsx";
@@ -67,6 +67,9 @@ export function InvoicePage() {
   const payments = on.filter(received).map((i) => PaymentFields.parse(i.fields));
   const clearing = on.filter((i) => i.status === "pending").map((i) => PaymentFields.parse(i.fields));
   const payable = payableOn(it, items);
+  // Money a bank is deciding about, and money it has taken back for good
+  const bankHeld = bankHeldOn(it, items);
+  const takenBack = on.reduce((s, i) => s + reversedCents(i) - reversedCents(i, "held"), 0);
   // A disputed part waits for its answer, so Pay asks only for the rest
   const due = undisputedOn(it, items);
   const failed = failedOn(it, items);
@@ -100,7 +103,7 @@ export function InvoicePage() {
     : f.type === "credit" ? <p className="sh-amount">{money(total)}<small>Credit{reduces ? `, reduces ${String(reduces.fields.number)}` : ""}</small></p>
     : it.status === "draft" ? <p className="sh-amount">{money(total)}<small>Draft, not issued</small></p>
     : state === "paid" ? <p className="sh-amount">Paid in full<small>{lastPaid ? longDate(lastPaid) : "Nothing is owed"}</small></p>
-    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
+    : <p className={`sh-amount${state === "overdue" ? " late" : ""}`}>{fig.balance === 0 && fig.held > 0 ? "Nothing due" : money(fig.balance)}{!(fig.held > 0 && fig.balance === 0) && <small>{state === "overdue" ? `Overdue, was due ${longDate(f.dueDate!)}` : state === "clearing" ? "Bank transfer clearing" : state === "bank_dispute" ? "Disputed with the bank" : state === "partly_paid" && f.dueDate ? `Part paid, due ${longDate(f.dueDate)}` : f.dueDate ? `Due ${longDate(f.dueDate)}` : "Due on receipt"}</small>}{fig.held > 0 && <small className="held">{money(fig.held)} in dispute, held until neon1 answers</small>}</p>;
   return (
     <>
       {/* The client pays what's left right here, as from the project's Invoices: the one filled button */}
@@ -110,6 +113,8 @@ export function InvoicePage() {
       {payPage}
       {/* A bank payment on its way, or one the bank refused, is said before anything else */}
       {clearing.map((x, i) => <p key={i} className="pp-state" role="status">A bank payment of {money(x.amountCents)} was started on {longDate(x.receivedAt)}. It takes a few business days to clear, and you'll be told when it does.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing more to pay."}</p>)}
+      {bankHeld > 0 && <p className="pp-state warn" role="status">{money(bankHeld)} paid on this invoice is disputed with the bank, which holds it until it decides.{payable > 0 ? ` ${money(payable)} more is owed.` : " There's nothing to pay meanwhile."}</p>}
+      {takenBack > 0 && <p className="pp-state warn" role="status">The bank took back {money(takenBack)} paid on this invoice.</p>}
       {/* Charged to the saved card or bank account on its day, unless the client pays it another way first */}
       {f.autopay?.status !== "charging" && it.status === "issued" && due > 0 && org.payMethod && awaitsAcceptance(detail.data!.project, items, f.type) && <p className="pp-state" role="status">Not charged automatically: the work isn't accepted. {me.operator ? "The client can pay it from here." : "You can pay it from here."}</p>}
       {f.autopay?.status === "scheduled" && f.autopay.held && it.status === "issued" && due > 0 && <p className="pp-state" role="status">Not charged while 1NEON was paused. {me.operator ? "Charge it from the project's invoices." : "neon1 sets a new day, with notice."}{(!me.operator) && <> <button type="button" className="btn btn-ghost btn-sm" onClick={() => void payAnotherWay()}>Pay another way</button></>}</p>}

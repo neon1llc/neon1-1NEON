@@ -150,6 +150,18 @@ export type PaymentMethod = z.infer<typeof PaymentMethod>;
  * says where the money is: "done" once received; "pending" while a bank (ACH) transfer the client
  * started is still clearing; "failed" when the bank refused it. Only received money reduces a balance
  */
+// Money a bank or card network took back after a payment arrived, one per Stripe dispute: held while the bank decides,
+// then lost (it stays taken) or won (it came back)
+export const PaymentReversal = z.object({
+  id: z.string().max(200),
+  cents: z.number().int().positive().max(1_000_000_000),
+  state: z.enum(["held", "lost", "won"]),
+  // Stripe's word for why, such as "fraudulent" or "insufficient_funds"
+  reason: z.string().max(60),
+  at: z.string().date(),
+});
+export type PaymentReversal = z.infer<typeof PaymentReversal>;
+
 export const PaymentFields = z.object({
   invoiceId: id,
   amountCents: z.number().int().positive().max(1_000_000_000),
@@ -163,6 +175,7 @@ export const PaymentFields = z.object({
   recordedBy: id,
   // A Checkout session the client paid on, or the charge to a saved method (intent only)
   stripe: z.object({ session: z.string().max(200).optional(), intent: z.string().max(200).optional() }).optional(),
+  reversals: z.array(PaymentReversal).max(20).optional(),
 });
 export type PaymentFields = z.infer<typeof PaymentFields>;
 
@@ -174,11 +187,26 @@ const paymentsOn = (invoice: Rec, items: Rec[]) => items.filter((i) => i.kind ==
 /** Has this payment's money arrived? One still clearing, or refused by the bank, hasn't */
 export const received = (payment: Pick<Rec, "status">) => payment.status !== "pending" && payment.status !== "failed";
 
+/** What a payment's bank has taken back, or is holding while it decides */
+export function reversedCents(payment: Pick<Rec, "fields">, state?: "held"): number {
+  const all = (payment.fields.reversals as PaymentReversal[] | undefined) ?? [];
+  const taken = all.filter((r) => (state ? r.state === state : r.state !== "won")).reduce((s, r) => s + r.cents, 0);
+  return Math.min(Number(payment.fields.amountCents) || 0, taken);
+}
+/** What a payment still counts for, if it has arrived */
+export const netCents = (payment: Pick<Rec, "fields">) => (Number(payment.fields.amountCents) || 0) - reversedCents(payment);
+
+/** Money on an invoice that its bank is holding in an open dispute: not paid, and not to be asked for again until it decides */
+export function bankHeldOn(invoice: Rec, items: Rec[]): number {
+  const held = paymentsOn(invoice, items).filter(received).reduce((s, i) => s + reversedCents(i, "held"), 0);
+  return Math.min(balanceOf(invoice, items), held);
+}
+
 /** What is still owed on an issued invoice: its total, less payments received, less issued credits against it */
 export function balanceOf(invoice: Rec, items: Rec[]): number {
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "void" || invoice.status === "draft") return 0;
-  const paid = paymentsOn(invoice, items).filter(received).reduce((s, i) => s + PaymentFields.parse(i.fields).amountCents, 0);
+  const paid = paymentsOn(invoice, items).filter(received).reduce((s, i) => s + netCents({ fields: PaymentFields.parse(i.fields) }), 0);
   const credits = items.filter((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.type === "credit" && i.fields.appliesTo === invoice.id).reduce((s, i) => s + invoiceTotal(InvoiceFields.parse(i.fields)), 0);
   return Math.max(0, invoiceTotal(f) + credits - paid);
 }
@@ -199,8 +227,9 @@ export function clearingOn(invoice: Rec, items: Rec[]): number {
   return Math.min(balanceOf(invoice, items), started);
 }
 
-/** What can be paid right now: the balance, less bank payments on their way, so nobody pays twice */
-export const payableOn = (invoice: Rec, items: Rec[]) => balanceOf(invoice, items) - clearingOn(invoice, items);
+/** What can be paid right now: the balance, less bank payments on their way and money a bank is deciding about, so
+ * nobody pays twice */
+export const payableOn = (invoice: Rec, items: Rec[]) => Math.max(0, balanceOf(invoice, items) - clearingOn(invoice, items) - bankHeldOn(invoice, items));
 
 /** The latest bank payment that didn't go through, while the invoice still waits to be paid again */
 export function failedOn(invoice: Rec, items: Rec[]): PaymentFields | undefined {
@@ -216,17 +245,19 @@ export function failedOn(invoice: Rec, items: Rec[]): PaymentFields | undefined 
  * Where an invoice stands for people: draft, open, partly paid, clearing (a bank payment for all that
  * is owed is on its way, so it is neither open to pay nor overdue), overdue, paid, void, or credit
  */
-export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "overdue" | "paid" | "void" | "credit" {
+export function invoiceState(invoice: Rec, items: Rec[], today: string): "draft" | "open" | "partly_paid" | "clearing" | "bank_dispute" | "overdue" | "paid" | "void" | "credit" {
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "draft" || invoice.status === "void") return invoice.status;
   if (f.type === "credit") return "credit";
   const left = balanceOf(invoice, items);
   if (left === 0) return "paid";
   if (clearingOn(invoice, items) >= left) return "clearing";
+  const bankHeld = bankHeldOn(invoice, items);
+  if (bankHeld > 0 && clearingOn(invoice, items) + bankHeld >= left) return "bank_dispute";
   // Only an undisputed amount can be overdue; a disputed part waits for its answer
   if (f.dueDate && today > f.dueDate && undisputedOn(invoice, items) > 0) return "overdue";
   // Partly paid means money arrived: a credit alone lowers what is owed without anyone having paid
-  return paymentsOn(invoice, items).some(received) ? "partly_paid" : "open";
+  return paymentsOn(invoice, items).some((i) => received(i) && netCents(i) > 0) ? "partly_paid" : "open";
 }
 
 
