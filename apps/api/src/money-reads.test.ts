@@ -116,7 +116,44 @@ it.each(["admin", "operator"] as const)("counts the reads behind the bell and Ho
     await get("workspace");
     const home = reads();
     process.stdout.write(JSON.stringify({ role, count, bell, home }) + "\n");
-    expect(bell).toBeLessThanOrEqual(15 + count * 2);
+    expect(bell).toBeLessThanOrEqual(12);
     expect(home).toBeLessThanOrEqual(15 + count * 6);
   }
+});
+
+
+it("checks both ends of relations and reads past hidden pages without visiting unrelated projects", async () => {
+  const { repo, tid, project, items, get, grow, queries } = await fixture();
+  await grow(8);
+  const task = items[0]!;
+  await repo.saveItem({ ...task, id: "i3" }, { create: true });
+  const at = (n: number) => new Date(Date.parse(task.createdAt) + 1000 * n).toISOString();
+  const event = (target: string, n: number) => repo.auditOp({
+    tenantId: tid, actorId: "system", action: "relation.created", target, summary: project.key + ": " + target,
+  }, at(n));
+  for (const [id, to] of [["rShown", "i3"], ["rHidden", "i1"]] as const) {
+    await repo.table.write([repo.relationOp({
+      tenantId: tid, projectId: project.id, id, from: task.id, to, kind: "relates_to",
+      version: 1, createdAt: at(1), updatedAt: at(1), updatedBy: task.updatedBy,
+    }, { create: true })]);
+  }
+  await repo.table.write([event("rShown", 1), ...Array.from({ length: 65 }, (_, i) => event("rHidden", i + 2))]);
+  const bell = await get("notifications");
+  expect(bell).toMatchObject({ unread: 2, events: [{ target: "rShown" }, { target: task.id }] });
+  expect(queries.mock.calls.filter(([pk]) => pk.includes("#P#pExtra"))).toHaveLength(0);
+});
+
+
+it("finds drafts in Trash even when a notice or attachment points to their former project", async () => {
+  const { repo, tid, project, items, get } = await fixture();
+  const other = { ...project, id: "pTrash", key: "TRASH-1", deletedAt: project.createdAt };
+  await repo.saveProject(other, { create: true });
+  const item = items[1]!;
+  await repo.table.write([
+    { delete: { PK: `T#${tid}#P#${project.id}`, SK: "ITEM#" + item.id } },
+    repo.itemOp({ ...item, projectId: other.id }, { create: true }),
+    repo.auditOp({ tenantId: tid, actorId: "system", action: "comment.created", target: item.id, summary: "Private without a key" }),
+  ]);
+  expect(await get("notifications")).toMatchObject({ unread: 1, events: [{ target: "i0" }] });
+  expect(await get("projects/" + project.id)).toMatchObject({ docs: [{ itemId: "i0" }], edits: [{ recordId: "i0" }] });
 });
