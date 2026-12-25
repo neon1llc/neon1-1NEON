@@ -162,8 +162,8 @@ function App() {
     if (!me.data || IN_DEMO) return;
     const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
-    if (home && !home.off) startHomeReads(qc, me.data, home);
-  }, [me.data, where, qc]);
+    if (home && !home.off) startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
+  }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
@@ -589,9 +589,9 @@ export function OrgLayout() {
   // 1NEON paused as a whole reads only, like a suspension (components/PauseBar.tsx)
   const paused = Boolean(useStatus().data?.pause);
   // Opening on Home: its reads start now, beside the organization's, not after it
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
-  useEffect(() => { if (home) startHomeReads(qc, me, home); }, [home, me, qc]);
+  useEffect(() => { if (home) startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
   // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
   useEffect(() => {
     const q = new URLSearchParams(location.search);
