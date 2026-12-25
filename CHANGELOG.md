@@ -13,6 +13,7 @@
 - Change approvals, risks, care hours, a status report, and a closeout record.
 - Free accounts can invite two people and sign neon1's service agreement.
 - Billing details for organizations, credits marked as a discount or a refund, and automatic charges with notice.
+- Bank disputes and returns show on the invoice, and neon1 records money it sends back.
 - Settings: themes, size, and billing details. Neo's Project tab answers about your work, paid from AI credit.
 - For neon1: clients, chat, suspensions, access that can be turned off, and pausing all of 1NEON.
 
