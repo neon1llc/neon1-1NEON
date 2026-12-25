@@ -607,7 +607,7 @@ export const Item = z.object({
   dueDate: z.string().date().optional(),
   // Options only: when neon1 first shared it. What was said on it before then stays neon1's
   sharedAt: isoDate.optional(),
-  // Options only: declined while still a draft, so the client never gets it
+  // Options only: declined while a draft, so the client gets none of it unless it's shared again
   neverShared: z.boolean().optional(),
   // Options only: the stretches it was taken back to draft after being shared. What was tried in them stays neon1's
   withheld: z.array(z.object({ from: isoDate, to: isoDate.optional() })).max(50).optional(),

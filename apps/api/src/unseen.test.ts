@@ -116,6 +116,12 @@ describe("a draft option", () => {
       if (step === "note") expect((await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: "secret-margin" })).status).toBe(201);
       else o = (await call(OP, "PATCH", `${path}/items/${o.id}`, { status: step, version: o.version })).json;
     }
+    // Declined while a draft, the option stays neon1's, whether or not it was shared before
+    if (steps.at(-1) === "declined") {
+      expect((await call(s.raj.email, "GET", `${path}/items/${o.id}/comments`)).status).toBe(404);
+      for (const url of [path, `${path}/stream`, `${T}/activity`, `${T}/notifications`, `${T}/export/history`]) expect((await call(s.raj.email, "GET", url)).text, url).not.toContain("secret-");
+      return;
+    }
     // A later comment is the client's to read, and its email quotes nothing from before
     expect((await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: "a shared reply" })).status).toBe(201);
     for (const url of [`${path}/items/${o.id}/comments`, path, `${path}/stream`, `${T}/activity`, `${T}/notifications`, `${T}/export/history`]) {

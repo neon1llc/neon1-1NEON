@@ -142,32 +142,55 @@ describe("a note written on a draft, once the option is shared", () => {
 });
 
 
-describe("a shared option taken back to draft and shared again", () => {
-  it.each([true, false])("keeps what was tried in between from every read, email, and Neo (saved apart from sharing: %s)", async (apart) => {
+describe("a shared option taken back to draft", () => {
+  const ENDS = ["left a draft", "declined", "declined, then edited", "declined, then a draft again", "declined, then deleted", "declined, then shared again", "shared again", "shared with the change", "quoted again", "deleted", "shared again, then deleted"] as const;
+  const hidden = [MARK, "14,000", "7,500"];
+  const leaks = (text: string) => hidden.filter((h) => text.includes(h));
+
+  // Every state an option can reach from there, after the client was emailed about it, with and without an issued proposal
+  it.each(ENDS.flatMap((end) => [[end, false], [end, true]] as const))("keeps what was tried from every read, email, and Neo: %s (issued: %s)", async (end, issued) => {
     app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage(), trin: { model, monthlyUsd: 5 } as never });
     const raj = (await repo.getUser(s.raj.id))!;
     await repo.saveUser({ ...raj, notify: { comments: { email: true, sms: false }, updates: { email: true, sms: false }, workflow: { email: true, sms: false } }, version: raj.version + 1 }, raj.version);
     const T = `/t/${s.acme.id}`;
-    const p = (await call(OP, "POST", `${T}/projects`, { name: "Repriced", template: "blank" })).json;
+    const quick = end === "quoted again";
+    const p = (await call(OP, "POST", `${T}/projects`, quick ? { name: "Repriced", template: "quick_fix" } : { name: "Repriced", template: "blank" })).json;
     const path = `${T}/projects/${p.id}`;
     const task = (await call(OP, "POST", `${path}/items`, { kind: "task", title: "A visible task" })).json;
-    let o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Lists", body: "As shared.", fields: { cost: "$9,000 fixed" } })).json;
+    let o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Lists", body: "As shared.", fields: { cost: "$9,000 fixed", pricing: "fixed" } })).json;
+    const wait = () => new Promise((ok) => setTimeout(ok, 3));
     const patch = async (change: Record<string, unknown>) => {
-      await new Promise((ok) => setTimeout(ok, 3));
+      await wait();
       const r = await call(OP, "PATCH", `${path}/items/${o.id}`, { ...change, version: o.version });
       expect(r.status, r.text).toBe(200);
       o = r.json;
     };
+    const remove = async () => { await wait(); const r = await call(OP, "DELETE", `${path}/items/${o.id}?version=${o.version}`); expect(r.status, r.text).toBe(200); };
     await patch({ status: "proposed" });
+    if (issued && !quick) expect((await call(OP, "POST", `${path}/proposals`, {})).status).toBe(201);
     await patch({ status: "draft" });
-    await patch({ title: `${MARK}-title`, body: `${MARK}-floor is 7,500`, fields: { cost: "$14,000 fixed" } });
+    await patch({ title: `${MARK}-title`, body: `${MARK}-floor is 7,500`, fields: { cost: "$14,000 fixed", pricing: "fixed" } });
     expect((await call(OP, "POST", `${path}/relations`, { from: task.id, to: o.id, type: "relates_to" })).status).toBe(201);
-    const final = { title: "Lists, revised", body: "As shared again.", fields: { cost: "$8,500 fixed" } };
-    if (apart) { await patch(final); await patch({ status: "proposed" }); }
-    else await patch({ ...final, status: "proposed" });
+    expect((await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: `${MARK}-note: ask 14,000 first` })).status).toBe(201);
 
-    const hidden = [MARK, "14,000", "7,500"];
-    const leaks = (text: string) => hidden.filter((h) => text.includes(h));
+    const final = { title: "Lists, revised", body: "As shared again.", fields: { cost: "$8,500 fixed", pricing: "fixed" } };
+    const shown = /shared again|shared with|quoted/.test(end);
+    if (end.startsWith("declined")) {
+      await patch({ status: "declined" });
+      if (end === "declined, then edited") await patch({ body: `${MARK}-second floor 7,500` });
+      if (end === "declined, then a draft again") { await patch({ status: "draft" }); await patch({ body: `${MARK}-third floor 7,500` }); await patch({ status: "declined" }); }
+      if (end === "declined, then deleted") await remove();
+      if (end === "declined, then shared again") { await patch(final); await patch({ status: "proposed" }); }
+    }
+    if (end === "shared again" || end === "shared again, then deleted") { await patch(final); await patch({ status: "proposed" }); }
+    if (end === "shared with the change") await patch({ ...final, status: "proposed" });
+    if (end === "quoted again") {
+      await wait();
+      const r = await call(OP, "POST", `${path}/quote`, { optionId: o.id, version: o.version, title: final.title, body: final.body, pricing: "fixed", priceCents: 850_000 });
+      expect(r.status, r.text).toBeLessThan(300);
+    }
+    if (end === "deleted" || end === "shared again, then deleted") await remove();
+
     const found: string[] = [];
     for (const email of [s.raj.email, s.dana.email]) for (const url of reads({ tid: [s.acme.id], pid: [p.id], iid: [o.id, task.id], uid: [s.raj.id] })) {
       const r = await call(email, "GET", url);
@@ -175,8 +198,9 @@ describe("a shared option taken back to draft and shared again", () => {
       if (leaks(r.text).length) found.push(`${email} ${url}: ${leaks(r.text).join(", ")}`);
     }
     expect(found).toEqual([]);
-    const history = (await call(s.raj.email, "GET", `${T}/export/history`)).text;
-    expect(history).toContain("Lists, revised");
+    const history = await call(s.raj.email, "GET", `${T}/export/history`);
+    expect(history.status).toBe(200);
+    if (shown && !end.endsWith("deleted")) expect(history.text).toContain("Lists, revised");
     await call(s.raj.email, "POST", `${T}/trin`, { question: "What changed on Lists?", projectId: p.id });
     expect(leaks(asked.join("\n"))).toEqual([]);
     await drainOutbox({ repo, mailer, cfg });

@@ -338,7 +338,7 @@ function publicConflict(row: Row | undefined, viewer: ReturnType<typeof viewerOf
   if (!r.success) return undefined;
   if (row!.type === "tenant") return clientOrg(r.data as Tenant, viewer.operator);
   if (row!.type === "member") return memberView(r.data as Member, viewer);
-  const item = r.data as { kind?: string; status?: string };
-  if (row!.type === "item" && !viewer.operator && unshared({ kind: item.kind ?? "", status: item.status ?? "" })) return undefined;
+  const item = r.data as { kind?: string; status?: string; neverShared?: boolean };
+  if (row!.type === "item" && !viewer.operator && unshared({ kind: item.kind ?? "", status: item.status ?? "", neverShared: item.neverShared })) return undefined;
   return r.data;
 }

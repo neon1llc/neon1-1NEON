@@ -7,8 +7,9 @@ import { THREAD } from "../lib/reply.ts";
 import type { Comment, Repo } from "./repo.ts";
 
 
-// Actions that name an item still being worked out, so they aren't shown once the item is gone
-const GONE_WITH_ITEM = /^(option|comment)\.|^invoice\.opened$|\.assigned$/;
+// Actions that carry an item's own words, so they aren't shown once the item is gone: what was neon1's went with it.
+// What an issued proposal carried stays in the proposal
+const GONE_WITH_ITEM = /^(option|comment|item)\.|^invoice\.opened$|\.assigned$/;
 
 // Money held on, or refused by, the client's own card is theirs to know, even while the invoice is still a draft
 const THEIR_MONEY = /^payment\./;
@@ -42,7 +43,7 @@ const namesWork = (e: AuditEvent) => Boolean(e.target?.startsWith("i")) || e.act
 export async function seenEvents(repo: Repo, viewer: Viewer, tid: string, only?: AuditEvent): Promise<(e: AuditEvent) => boolean> {
   if (only && !namesWork(only)) return (e) => !neon1Only(e.action);
   const { items, relations, issued } = await itemsOf(repo, viewer, tid);
-  const shown = (id: string) => { const i = items.get(id); return i ? !unshared(i) : issued.has(id); };
+  const shown = (id: string) => { const i = items.get(id); return Boolean(i && !unshared(i)); };
   return (e) => {
     if (neon1Only(e.action)) return false;
     if (e.action.startsWith("relation.")) {
@@ -52,7 +53,7 @@ export async function seenEvents(repo: Repo, viewer: Viewer, tid: string, only?:
     return Boolean(r && open(r.from) && open(r.to));
     }
     const item = items.get(e.target);
-    if (!item) return issued.has(e.target) || !GONE_WITH_ITEM.test(e.action);
+    if (!item) return !GONE_WITH_ITEM.test(e.action);
     if (THEIR_MONEY.test(e.action)) return true;
     // Everything on an option from a stretch when it was neon1's, whatever the line is called
     if (item.kind === "option" && withheldAt(item, e.at)) return false;

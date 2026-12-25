@@ -248,10 +248,11 @@ export function itemRoutes(app: App, k: Kit) {
     next.completedAt = completionAfter(item, next.status, next.updatedAt);
     // When an option first reaches the client, or is declined without ever having
     if (item.kind === "option" && item.status !== next.status) {
-      if (next.status === "declined" && item.status === "draft" && !item.sharedAt) next.neverShared = true;
+      // Only sharing hands a draft to the client: declined while one, it stays neon1's, shared before or not
+      if (next.status === "declined" && item.status === "draft") next.neverShared = true;
       else if (next.status === "proposed") next.neverShared = undefined;
       if (unshared(item) && !unshared(next)) next.sharedAt ??= next.updatedAt;
-      if (next.status === "draft" || item.status === "draft") next.withheld = withholding(item.withheld, unshared(next), next.updatedAt);
+      next.withheld = withholding(item.withheld, unshared(next), next.updatedAt);
     }
     // Work starting never changes the project's health: that stays the team's assessment
     // What changed, in words: "status To do → Done", "due Nov 3, 2026 → Nov 10, 2026". A save that
