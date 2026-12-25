@@ -44,7 +44,7 @@ export function commentRoutes(app: App, k: Kit) {
     const item = await visibleItem(c, p);
     const { body: text } = await body(c, z.object({ body: z.string().trim().min(1).max(4000) }));
     const u = who(c).user;
-    const comment = { tenantId: p.tenantId, projectId: p.id, itemId: item.id, id: newId("c"), at: now(), authorId: u.id, authorName: u.name || u.email, body: text };
+    const comment = { tenantId: p.tenantId, projectId: p.id, itemId: item.id, id: newId("c"), at: now(), authorId: u.id, authorName: u.name || u.email, body: text, neon1: unshared(item) };
     // The comment and its audit event land in one transaction
     // On an unissued invoice or unshared option the event is neon1's alone, like the draft itself
     const action = unshared(item) ? "comment.drafted" : "comment.created";

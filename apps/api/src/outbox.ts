@@ -383,7 +383,7 @@ async function eventTargets(d: OutboxDeps, e: AuditEvent, clock: Clock): Promise
       const at = Date.parse(e.at);
       const mine = (await io(repo.listComments(e.tenantId, project.id, item.id))).filter((c) => c.authorId === e.actorId && Math.abs(Date.parse(c.at) - at) <= 2 * 60_000);
       const nearest = mine.sort((a, b) => Math.abs(Date.parse(a.at) - at) - Math.abs(Date.parse(b.at) - at))[0];
-      comment = { quote: nearest?.body, title: item.title, hidden: unshared(item) };
+      comment = { quote: nearest?.body, title: item.title, hidden: unshared(item) || Boolean(nearest?.neon1) };
     }
   }
   // The move that closes a client's delivered project: its people get the closing email (thanks, what was delivered,

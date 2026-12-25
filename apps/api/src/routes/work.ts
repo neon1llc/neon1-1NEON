@@ -8,8 +8,7 @@
 import {
   ArchiveItemInput, CreateDeliverableInput, CreateLabelInput, CreatePartInput, CreateRelationInput, CreateViewInput, Deliverable, Label, MAX_VIEWS, Part, Relation, SavedView,
   DuplicateItemInput, MoveItemInput, TriageInput, Triage, UpdateDeliverableInput, UpdateLabelInput, UpdatePartInput, UpdateViewInput, archiveProblem, deliverableProgress, labelProblem,
-  MOVE_WRITES, canTriage, duplicateLines, duplicateProblem, duplicatedItems, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project,
-} from "@1neon/domain";
+  MOVE_WRITES, canTriage, duplicateLines, duplicateProblem, duplicatedItems, isOwnOrg, moveLines, movedItems, moveProblem, moveSet, newId, normalizeRelation, planLabels, splitRelations, pairOf, partDatesProblem, partProgress, partState, relationProblem, relationsOf, rollups, todayIn, triageProblem, type Item, type Project, unshared } from "@1neon/domain";
 import type { Context } from "hono";
 import { actorId, body, byRank, check, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -338,7 +337,8 @@ export function workRoutes(app: App, k: Kit) {
     for (const x of [p, to]) if (x.ended) fail(409, "ended", `${x.key}'s work has ended, so it takes no more moves.`);
     const items = await repo.listItems(p.tenantId, p.id);
     const stays = moveProblem(items, item.id);
-    if (stays) fail(409, "not_movable", stays);
+    // neon1's drafts aren't named to a client
+    if (stays) fail(409, "not_movable", who(c).actor.operator || !items.some(unshared) ? stays : "It can't be moved as it is. Ask neon1.");
     const set = moveSet(items, item.id);
     const moving = new Set(set.map((i) => i.id));
     const [labels, targetLabels, relations, targetItems, docs, quota] = await Promise.all([

@@ -116,6 +116,32 @@ describe("a draft option and a draft invoice", () => {
 });
 
 
+describe("a note written on a draft, once the option is shared", () => {
+  it.each([false, true])("reaches no client by email or Neo (reply deleted before delivery: %s)", async (withdrawn) => {
+    // Delivery waits for the pass below, as it does when the outbox has its own worker
+    app = createApp({ cfg, repo, directory: new MemoryDirectory(), mailer, texter: new MemoryTexter(), storage: new MemoryStorage(), outbox: "worker", trin: { model, monthlyUsd: 5 } as never });
+    const raj = (await repo.getUser(s.raj.id))!;
+    await repo.saveUser({ ...raj, notify: { comments: { email: true, sms: false } }, version: raj.version + 1 }, raj.version);
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Noted", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    const o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Option" })).json;
+    await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: `${MARK}-margin` });
+    expect((await call(OP, "PATCH", `${path}/items/${o.id}`, { status: "proposed", version: o.version })).status).toBe(200);
+    // The reply's notice quotes the reply, never the note written seconds before it
+    const reply = (await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: "a shared reply" })).json;
+    if (withdrawn) expect((await call(OP, "DELETE", `${path}/items/${o.id}/comments/${reply.id}`)).status).toBe(200);
+    await drainOutbox({ repo, mailer, cfg });
+    const theirs = mailer.sent.filter((m) => m.to !== OP);
+    expect(theirs.some((m) => m.subject.includes("comment") || m.text.includes("commented on"))).toBe(true);
+    expect(theirs.some((m) => m.text.includes("a shared reply"))).toBe(!withdrawn);
+    expect(theirs.filter((m) => m.text.includes(MARK))).toEqual([]);
+    expect((await call(s.raj.email, "POST", `${T}/trin`, { question: "What was said on Option?", projectId: p.id })).status).toBe(200);
+    expect(asked.join("\n")).not.toContain(MARK);
+  });
+});
+
+
 describe("chat flags and reports", () => {
   it("reach no member by any read", async () => {
     const T = `/t/${s.acme.id}`;

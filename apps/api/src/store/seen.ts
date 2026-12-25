@@ -64,10 +64,15 @@ export async function seenComments(repo: Repo, viewer: Viewer, tid: string, comm
     repo.raw.listMembers(tid).then((m) => new Set(m.filter((x) => !viewer.operators.includes(x.email.toLowerCase())).map((x) => x.userId))),
     repo.raw.listAllAudit(tid).then((x) => new Set(x.filter((e) => e.action.endsWith(".deleted") && !/^(invoice|option)\./.test(e.action)).map((e) => e.target))),
   ])) : [new Set<string>(), new Set<string>()];
+  // Comments from before the mark: the audit line written with one says when it went on a draft
+  const unmarked = comments.some((c) => c.neon1 === undefined && /^(option|invoice)$/.test(items.get(c.itemId)?.kind ?? ""));
+  const drafted = unmarked ? await once(viewer, `drafted:${tid}`, () => repo.raw.listAllAudit(tid).then((x) => x.filter((e) => e.action === "comment.drafted"))) : [];
+  const onDraft = (c: Comment) => drafted.some((e) => e.target === c.itemId && e.actorId === c.authorId && Math.abs(Date.parse(e.at) - Date.parse(c.at)) < 2_000);
   return comments.filter((c) => {
+    if (c.neon1) return false;
     if (c.itemId === THREAD) return true;
     const item = items.get(c.itemId);
-    if (item) return !unshared(item) && !before(item, c.at);
+    if (item) return !unshared(item) && (c.neon1 === false || (!before(item, c.at) && !onDraft(c)));
     return members.has(c.authorId) || issued.has(c.itemId) || deleted.has(c.itemId);
   });
 }

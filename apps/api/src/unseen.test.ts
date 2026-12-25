@@ -100,6 +100,47 @@ describe("a draft option", () => {
     expect((await call(s.raj.email, "GET", `${T}/export/history`)).text).toContain("secret-option");
   });
 
+  const paths = {
+    "shared, back to draft, then shared again": ["proposed", "draft", "note", "proposed"],
+    "shared, back to draft, then declined": ["proposed", "draft", "note", "declined"],
+    "a draft declined, then proposed": ["note", "declined", "proposed"],
+    "a note while it's declined as a draft": ["declined", "note", "proposed"],
+  };
+  it.each(Object.entries(paths))("keeps a note written on the draft private: %s", async (_, steps) => {
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Paths", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    let o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Option" })).json;
+    for (const step of steps) {
+      await new Promise((ok) => setTimeout(ok, 3));
+      if (step === "note") expect((await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: "secret-margin" })).status).toBe(201);
+      else o = (await call(OP, "PATCH", `${path}/items/${o.id}`, { status: step, version: o.version })).json;
+    }
+    // A later comment is the client's to read, and its email quotes nothing from before
+    expect((await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: "a shared reply" })).status).toBe(201);
+    for (const url of [`${path}/items/${o.id}/comments`, path, `${path}/stream`, `${T}/activity`, `${T}/notifications`, `${T}/export/history`]) {
+      const r = await call(s.raj.email, "GET", url);
+      expect(r.status, url).toBe(200);
+      expect(r.text, url).not.toContain("secret-");
+    }
+    expect((await call(s.raj.email, "GET", `${path}/items/${o.id}/comments`)).text).toContain("a shared reply");
+    expect((await call(OP, "GET", `${path}/items/${o.id}/comments`)).text).toContain("secret-margin");
+  });
+
+  it("hides an unmarked older note its audit line says went on a draft", async () => {
+    const T = `/t/${s.acme.id}`;
+    const p = (await call(OP, "POST", `${T}/projects`, { name: "Older", template: "blank" })).json;
+    const path = `${T}/projects/${p.id}`;
+    const o = (await call(OP, "POST", `${path}/items`, { kind: "option", title: "Option" })).json;
+    await call(OP, "POST", `${path}/items/${o.id}/comments`, { body: "secret-old" });
+    const note = (await repo.listComments(s.acme.id, p.id, o.id))[0]!;
+    await repo.deleteComment(note);
+    await repo.table.write([repo.commentOp({ ...note, neon1: undefined })]);
+    // Shared, with no first-share time left to judge by
+    await repo.table.write([repo.itemOp({ ...(await repo.getItem(s.acme.id, p.id, o.id))!, status: "proposed", version: o.version + 1 }, { version: o.version })]);
+    expect((await call(s.raj.email, "GET", `${path}/items/${o.id}/comments`)).text).not.toContain("secret-");
+  });
+
   it("keeps what neon1 said before sharing private, and keeps the client's own words after it's deleted", async () => {
     const T = `/t/${s.acme.id}`;
     const p = (await call(OP, "POST", `${T}/projects`, { name: "Shared later", template: "blank" })).json;

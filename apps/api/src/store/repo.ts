@@ -132,6 +132,8 @@ export interface Comment {
   body: string;
   // A project message that arrived as a reply to its email
   via?: "email";
+  // Written while the item was still neon1's: never a client's to read, whatever the item becomes
+  neon1?: boolean;
 }
 
 
