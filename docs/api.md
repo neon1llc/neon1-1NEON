@@ -139,7 +139,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute` | Signed-in tenant member (route permission applies) | none detected | invoice.disputed, invoice.dispute_resolved |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/dispute/resolve` | Signed-in tenant member (route permission applies) | none detected | invoice.dispute_resolved |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/issue` | Signed-in tenant member (route permission applies) | none detected | invoice.voided |
-| POST | `/t/:tid/projects/:pid/invoices/:iid/pay` | Signed-in tenant member (route permission applies) | hash, consent, back | billing.details |
+| POST | `/t/:tid/projects/:pid/invoices/:iid/pay` | Signed-in tenant member (route permission applies) | none detected | billing.details |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/payments` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/t/:tid/projects/:pid/invoices/:iid/void` | Signed-in tenant member (route permission applies) | none detected | invoice.voided |
 | POST | `/t/:tid/projects/:pid/items` | Signed-in tenant member (route permission applies) | none detected | none detected |
