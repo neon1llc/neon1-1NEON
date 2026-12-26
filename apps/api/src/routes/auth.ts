@@ -87,6 +87,7 @@ export function authRoutes(app: App, k: Kit) {
   app.post("/auth/step", async (c) => {
     if (!d.auth) fail(404, "not_found", "Sign-in runs through the demo accounts locally.");
     const b = await body(c, SignInBody);
+    if (b.op === "start") await Promise.resolve(d.pass?.warm?.()).catch(() => undefined);
     const r = b.op === "start" ? await d.auth.start(c, b.email, b.remember, b.prefer) : b.op === "choose" ? await d.auth.choose(c, b.method) : await d.auth.answer(c, b.kind, b.value);
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
     const result = await admit(c, "verified" in r ? r.verified : undefined);

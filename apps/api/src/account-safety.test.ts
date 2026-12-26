@@ -24,6 +24,7 @@ let app: ReturnType<typeof createApp>;
 let email: string;
 let uid: string;
 let forgot: string[];
+let warmed: number;
 let revoked: string[];
 let passkeyId: string | undefined;
 
@@ -38,8 +39,9 @@ beforeEach(async () => {
   directory = new MemoryDirectory();
   mailer = new MemoryMailer();
   forgot = [];
+  warmed = 0;
   revoked = [];
-  const pass: PassService = { remember: async () => "pass-value", forget: async (e) => void forgot.push(e) };
+  const pass: PassService = { warm: async () => void warmed++, remember: async () => "pass-value", forget: async (e) => void forgot.push(e) };
   const auth = {
     identify: async (c: { req: { header(n: string): string | undefined } }) => {
       const session = c.req.header("x-test-session");
@@ -109,6 +111,7 @@ describe("new-device alerts", () => {
     const raw = phone.jar.get("__Secure-1neon_dv")!;
     expect(JSON.stringify(await repo.table.query(`USER#${uid}`))).not.toContain(raw);
     expect(phone.jar.get("__Host-neon1_pass")).toBe("pass-value");
+    expect(warmed).toBe(1);
   });
 });
 
