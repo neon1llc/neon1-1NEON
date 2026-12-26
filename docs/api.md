@@ -26,7 +26,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/clients` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/clients/bulk` | Signed-in tenant member (route permission applies) | on, note, until | none detected |
 | GET | `/clients/search` | Signed-in tenant member (route permission applies) | - | none detected |
-| POST | `/contact` | Public or signed-in flow | none detected | contact |
+| POST | `/contact` | Public or signed-in flow | none detected | none detected |
 | GET | `/dev-files/:key` | Signed-in tenant member (route permission applies) | - | none detected |
 | PUT | `/dev-files/:key` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/feedback` | Signed-in tenant member (route permission applies) | none detected | none detected |
@@ -71,13 +71,14 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | PUT | `/platform/pause` | Signed-in tenant member (route permission applies) | on, note, until | none detected |
 | GET | `/prospects` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/prospects/:tid/delete` | Signed-in tenant member (route permission applies) | confirm | prospect.kept |
-| POST | `/prospects/:tid/hold` | Signed-in tenant member (route permission applies) | confirm | prospect.kept |
+| POST | `/prospects/:tid/hold` | Signed-in tenant member (route permission applies) | confirm | none detected |
 | POST | `/prospects/:tid/promote` | Signed-in tenant member (route permission applies) | note | none detected |
 | POST | `/prospects/:tid/release` | Signed-in tenant member (route permission applies) | confirm | prospect.kept |
-| POST | `/prospects/:tid/resume` | Signed-in tenant member (route permission applies) | confirm | prospect.kept |
+| POST | `/prospects/:tid/resume` | Signed-in tenant member (route permission applies) | confirm | none detected |
 | POST | `/prospects/:tid/suspend` | Signed-in tenant member (route permission applies) | note | none detected |
 | POST | `/recommissions/:tid/:rid/dismiss` | Signed-in tenant member (route permission applies) | none detected | recommission.requested |
 | PUT | `/signup` | Public or signed-in flow | paused | prospect.kept |
+| PUT | `/signup/allowed-domain` | Public or signed-in flow | paused | prospect.kept |
 | GET | `/status` | Signed-in tenant member (route permission applies) | - | none detected |
 | GET | `/suspensions` | Signed-in tenant member (route permission applies) | - | recommission.requested |
 | GET | `/t/:tid` | Signed-in tenant member (route permission applies) | - | org.profile, org.stages |
