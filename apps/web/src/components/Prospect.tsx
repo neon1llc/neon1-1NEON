@@ -77,7 +77,8 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
   const draftKey = `1neon.assessment.${orgId}`;
   const [note, keep] = useState(() => { try { return sessionStorage.getItem(draftKey) ?? ""; } catch { return ""; } });
   const setNote = (text: string) => { keep(text); try { if (text) sessionStorage.setItem(draftKey, text); else sessionStorage.removeItem(draftKey); } catch { /* storage blocked: this page only */ } };
-  const [picked, setPicked] = useState<string[] | undefined>(undefined);
+  // A project's "Review assessment request" link arrives with that project chosen
+  const [picked, setPicked] = useState<string[] | undefined>(() => { const ask = new URLSearchParams(location.search).get("ask"); return ask ? [ask] : undefined; });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [review, setReview] = useState(false);
@@ -254,7 +255,11 @@ export function NextStep({ orgId, slug, prospect }: { orgId: string; slug: strin
             })}
           </ul>
         )}
-        {list.length < limit && <div className="actions"><Link className="btn btn-ghost btn-sm" to={`${base}/projects/new`}>Outline another project</Link></div>}
+        {/* The way to the request stays up here, so it's in sight however short the card is */}
+        <div className="actions">
+          {unsent.length > 0 && !saved && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { const el = document.getElementById("ask-note"); el?.focus(); el?.scrollIntoView({ block: "center" }); }}>Review assessment request</button>}
+          {list.length < limit && <Link className="btn btn-ghost btn-sm" to={`${base}/projects/new`}>Outline another project</Link>}
+        </div>
       </section>
     )}
     <section id="next-step" className={`card request-ask${locked ? " is-locked" : ""}`} aria-labelledby="request-h" aria-busy={asked.isPending} {...(prospect ? {} : { "data-tour": "next-step-ask" })}>

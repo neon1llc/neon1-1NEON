@@ -92,6 +92,7 @@ export const JOURNEY: Show = {
         await s.type("#su-name", "Noor Haddad", 200);
         await s.choose("#su-kind", "small", 300);
         await s.type("#su-org", SHOP, 300);
+        if (await s.has(".su-more")) await s.click(".su-more", 500);
         await s.type("#su-city", "Hudson", 200);
         await s.choose("#su-state", "NY", 300);
         await s.choose("#su-found", "maps", 300);

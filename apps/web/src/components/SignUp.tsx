@@ -47,6 +47,8 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [fieldErrs, setFieldErrs] = useState<Record<string, string>>({});
   const [terms, setTerms] = useState(false);
+  // A phone keeps the optional fields folded behind the button, unless a kept draft already filled one
+  const [more, setMore] = useState(false);
   // The hidden field. A person never sees it, so anything in it came from a script
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
@@ -204,7 +206,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
         )}
       </div>
       {/* Where the business can be seen: optional, since some people would rather stay private until we talk */}
-      <div className="su-col su-opt">
+      <div id="su-optional" className={`su-col su-opt${more || link || city || state || found ? " open" : ""}`}>
         <Field id="link" label="Website or public page" problem={problem("link")}>
           <input id="su-link" name="url" inputMode="url" maxLength={200} autoComplete="url" placeholder="yourbusiness.com" value={link} onChange={(e) => edit("link", setLink)(e.target.value)} onBlur={leave("link")} {...invalid("link", problem("link"), "su-face-hint")} />
         </Field>
@@ -240,7 +242,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
         )}
       </div>
       {/* One line on a wide screen; narrower, the second sentence moves down whole (styles: .whole) */}
-      <p className="fine face-hint" id="su-face-hint"><span>Shows neon1 who it would be working with. <span className="whole">You can add these later.</span></span></p>
+      <p className={`fine face-hint${more || link || city || state || found ? " open" : ""}`} id="su-face-hint"><span>Shows neon1 who it would be working with. <span className="whole">You can add these later.</span></span></p>
       {/* Off-screen, not display:none, since some bots skip hidden fields; people and screen readers never reach it */}
       <div className="hp" aria-hidden="true">
         <input name="website" type="text" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" data-bwignore value={website} onChange={(e) => setWebsite(e.target.value)} />
@@ -254,6 +256,7 @@ export function SignUp({ info: known, email: start, remember, onStep, onBack, lo
       {/* Turnstile draws here only if Cloudflare needs the person to do something */}
       <div ref={box} className="check full su-end1" />
       <button className="btn btn-primary full su-end2" type="submit" disabled={busy || waiting}>{busy || waiting ? "One moment…" : "Create account"}</button>
+      {!(more || link || city || state || found) && <button className="linkish fine full su-more" type="button" aria-expanded="false" aria-controls="su-optional" onClick={() => setMore(true)}>Add optional details</button>}
       {/* The link moves to the next line as a whole when the line runs out (styles: .whole) */}
       <p className="fine next-hint full su-end3">You'll get a code by email to finish. No password. <OutLink className="whole" href="/knowledge/guides/free-accounts/">How accounts work</OutLink></p>
       <p className="fine full su-end4"><button className="linkish" type="button" onClick={onBack}>Back to sign-in</button></p>

@@ -22,7 +22,7 @@ import { ago, gist, Arr, Changes, dateLabel, daysLate, Due, Health, LAYERS, laye
 import type { Project } from "@1neon/domain";
 type HealthT = Project["health"];
 import { api } from "../lib/api.ts";
-import { problem } from "../lib/hooks.ts";
+import { problem, useMembers } from "../lib/hooks.ts";
 import { calendarRead, insightsRead, needsInsights, workspaceRead } from "../lib/homeReads.ts";
 import { noun } from "../lib/plural.ts";
 import { failureOf, hidesData, read } from "../lib/reads.ts";
@@ -186,6 +186,9 @@ export function WorkspacePage() {
   const waiting = ws.data?.waiting ?? [];
   // Late work the reader does not own (a neon1 target, someone else's task): listed apart, never "all caught up"
   const elsewhere = lateElsewhere(cal.data, lateCount, waiting);
+  // Who each late row is with, by name (never an email address in a list)
+  const members = useMembers(org.id);
+  const ownerName = (id?: string) => (id ? members.data?.find((m) => m.userId === id)?.name : undefined);
   const clear = caughtUp({ loaded: Boolean(ws.data), calendarLoaded: Boolean(cal.data), waiting: n, late: Math.max(elsewhere.count, calOverdue) });
   const due = bp === "narrow" || shown < n ? { late: 0, week: 0 } : dueSummary(waiting, today);
   const lateBy = (w: (typeof waiting)[number]) => daysLate(w.dueDate, false, today);
@@ -210,10 +213,12 @@ export function WorkspacePage() {
   // Until a card's read answers, its likely answer stands (Next step and the account card shown, Get started only
   // before the tour), so the wait shows the cards that will come
   const cards: Card[] = [
-    { id: "needs", title: "Needs you", group: "todo", when: true, words: ["late", "waiting", ""], counts: cnt(pressing, Math.max(0, n - pressing)),
+    // A free account with drafts and nothing waiting leads with them, not with an empty list
+    { id: "needs", title: "Needs you", group: "todo", when: !(prospect && ws.data && n === 0 && elsewhere.count === 0 && nextList.length > 0), words: ["late", "waiting", ""], counts: cnt(pressing, Math.max(0, n - pressing)),
       sizes: { wide: [sz("M", 6, 7), sz("S", 3, 4), sz("L", 6, 14), sz("W", 12, 7)], narrow: [sz("M", 4, 9), sz("S", 2, 5), sz("L", 4, 14)] }, body: (v) => needsYou(v) },
     { id: "next", title: "Next step", group: "todo", when: canWrite && !me.operator && (prospect || asked.isPending || nextList.length > 0 || Boolean(asked.data?.assessment)),
-      words: ["", "to do", "to read"], counts: cnt(0, nextList.length ? outlineTips : 1, asked.data?.assessment ? 1 : 0),
+      // A client has no outline to finish: the number is the projects that can be sent, not work to do
+      words: ["", "to do", prospect ? "to read" : "eligible"], counts: cnt(0, !prospect ? 0 : nextList.length ? outlineTips : 1, !prospect ? nextList.length : asked.data?.assessment ? 1 : 0),
       sizes: { wide: [sz("L", 6, 11), sz("M", 6, 8), sz("W", 12, 8)], narrow: [sz("M", 4, 13), sz("L", 4, 18)] }, body: () => <NextStep orgId={org.id} slug={summary.slug} prospect={prospect} /> },
     { id: "keep", title: "Your account", group: "todo", when: prospect && !me.operator && (keep.isPending || Boolean(k?.free && !k.held && k.deleteOn)),
       counts: daysLeft !== undefined && daysLeft <= 7 ? cnt(1) : cnt(0, 0, 1),
@@ -385,7 +390,7 @@ export function WorkspacePage() {
               <ul className="todo">
                 {elsewhere.rows.slice(0, view === "M" ? 3 : 8).map((r) => (
                   <li key={r.key}>
-                    <span className="todo-t">{r.projectKey ? <Link to={`${base}/projects/${r.projectKey}`}>{r.title}</Link> : r.title}<small>{r.projectKey && <span className="mono">{r.projectKey}</span>}<span className="todo-due">{r.projectKey && <span className="todo-dot">· </span>}{r.target ? "target " : ""}<Due date={r.date} late={daysLate(r.date, false, today)} /></span></small></span>
+                    <span className="todo-t">{r.projectKey ? <Link to={`${base}/projects/${r.projectKey}`}>{r.title}</Link> : r.title}<small>{r.projectKey && <span className="mono">{r.projectKey}</span>}<span className="todo-due">{r.projectKey && <span className="todo-dot">· </span>}{r.target ? "target " : ownerName(r.personId) ? `${ownerName(r.personId)}, ` : ""}<Due date={r.date} late={daysLate(r.date, false, today)} /></span></small></span>
                   </li>
                 ))}
               </ul>
@@ -673,7 +678,7 @@ export function WorkspacePage() {
         <div className="home-hi">
           <h1 className="page-title">{first ? `Hi, ${first}` : "Home"}</h1>
           {/* The day, and what is due when the list is whole; a phone's first card already says the numbers */}
-          <p className="home-sub">{dayName(today)}{due.late > 0 && <> <i aria-hidden="true">\</i> <span className="due-late">{due.late} late</span></>}{due.week > 0 && <> <i aria-hidden="true">\</i> {due.week} due this week</>}</p>
+          <p className="home-sub">{dayName(today)}{due.late > 0 && <> <i aria-hidden="true">\</i> <span className="due-late">{due.late}{elsewhere.count > 0 ? " of yours" : ""} late</span></>}{due.week > 0 && <> <i aria-hidden="true">\</i> {due.week} due this week</>}</p>
         </div>
         <HomeViews rows={rows} ready={ready} arranging={arranging} onToggle={(id) => {
           const row = rows.find((x) => x.id === id);

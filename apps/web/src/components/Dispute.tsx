@@ -28,6 +28,8 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
   const f = InvoiceFields.parse(invoice.fields);
   if (invoice.status === "draft" || invoice.status === "void" || f.type === "credit") return null;
   const owed = payableOn(invoice, items);
+  // A credit issued against it by any route: then the answer says nothing about what was taken off
+  const credited = items.some((i) => i.kind === "invoice" && i.status !== "void" && i.status !== "draft" && i.fields.appliesTo === invoice.id);
   const d = f.dispute;
   const mayDispute = !me.operator && (access === "admin" || access === "editor" || canApprove({ userId: me.user.id, operator: false, strongSession: false }, access, project.people, isOwnOrg(org.slug)).ok);
   const post = async (url: string, body: Record<string, unknown>, done: string) => {
@@ -51,7 +53,7 @@ export function InvoiceDispute({ invoice, items, project, path }: { invoice: Ite
     return (
       <section className="dispute" aria-label="Dispute">
         <div className="pp-state dispute-notice">
-          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at)}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at)}: {sentence(d.resolved.note)}{d.resolved.creditCents ? <> {money(d.resolved.creditCents)} is credited{d.resolved.credit ? ` (${d.resolved.credit})` : ""}.</> : null}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
+          <p role="status">{d.name} disputed {money(d.cents)} on {dateLabel(d.at)}: {sentence(d.reason)}{d.resolved ? <> Answered by {d.resolved.name} on {dateLabel(d.resolved.at)}: {sentence(d.resolved.note)}{d.resolved.creditCents ? <> {money(d.resolved.creditCents)} is credited{d.resolved.credit ? ` (${d.resolved.credit})` : ""} and already off the balance.</> : credited ? null : <> Nothing has been taken off the balance.</>}</> : <> The rest stays due on its date. neon1 answers here.</>}</p>
           {me.operator && !d.resolved && !open && <div className="actions"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(true)}>Answer the dispute</button></div>}
         </div>
         {me.operator && !d.resolved && open && (

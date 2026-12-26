@@ -18,6 +18,7 @@ import { Empty, HEALTH_LABEL, inStageFor, Standing, Target, WaitingOn, worstFirs
 import { api } from "../lib/api.ts";
 import { problem, useMembers, useProjects, useRefresh } from "../lib/hooks.ts";
 import { slide } from "../lib/motion.ts";
+import { useDrafts } from "../lib/drafts.ts";
 import { prefs } from "../lib/prefs.ts";
 import { projectZoom } from "../lib/zoom.ts";
 import "../styles/split/work.css";
@@ -58,7 +59,8 @@ export function LayerRedirect() {
 
 // Every project in the organization, as a list, a board, or a timeline
 export function Projects() {
-  const { org, summary, canWrite } = useOrg();
+  const { org, summary, canWrite, prospect } = useOrg();
+  const drafts = useDrafts(org.id, prospect && canWrite);
   const projects = useProjects(org.id);
   const [q, setQ] = useState("");
   const [archived, setArchived] = useState(false);
@@ -90,6 +92,7 @@ export function Projects() {
   // Whose move it is: neon1, or for the client its decision maker by name
   const holder = (p: Project, lane: ReturnType<typeof laneOf>, closed: boolean) => {
     const on = waitingOn(p, lane, closed);
+    if (on === "neon1" && lane?.at === 0 && drafts.has(p.key)) return "draft";
     if (on !== "client") return on;
     return nameOf(p.people.find((x) => x.role === "decision_maker")?.userId) ?? (isOwnOrg(summary.slug) ? "neon1" : org.name);
   };
@@ -219,7 +222,7 @@ export function Projects() {
                 <span className="ptr-facts">
                   <span role="cell" className="small stage-cell">{s?.name ?? p.stageId} {!closed && !p.ended && <span className="muted">{inStageFor(p.stageEnteredAt)}</span>}</span>
                   <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} /></span>
-                  <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} /></span>
+                  <span role="cell" className={`small${on ? "" : " none"}`}>{on === "draft" ? <Link to={`/o/${summary.slug}/workspace?ask=${p.key}#next-step`}>Draft · Review and request assessment</Link> : <WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} />}</span>
                   <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="sr">None</span>}</span>
                   <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} today={todayIn(org.timeZone)} /></span>
                 </span>

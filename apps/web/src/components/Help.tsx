@@ -11,7 +11,7 @@ import "driver.js/dist/driver.css";
 import { X } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
-import { api } from "../lib/api.ts";
+import { api, DEMO, LIVE } from "../lib/api.ts";
 import type { Me, OrgResponse } from "../lib/types.ts";
 import { Dialog, useToast } from "./ui.tsx";
 import { lessMotion } from "../lib/motion.ts";
@@ -222,7 +222,8 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
 
   // Offer the tour once per browser session while it's new or postponed
   useEffect(() => {
-    if (me.user.tour === "done") return;
+    // The interactive demo opens on the person's own work; the tour stays under Help. The walkthrough shows the offer as part of its story
+    if (me.user.tour === "done" || (DEMO && !LIVE)) return;
     try {
       if (sessionStorage.getItem("1neon.tour-offered")) return;
     } catch {

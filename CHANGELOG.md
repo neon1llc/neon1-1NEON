@@ -8,6 +8,10 @@
 
 ### Fixed
 - Going from dark to light, Neo's button turns white as gently as the page does.
+- A disputed invoice says whether an agreed credit is already off the balance, and shows one deadline.
+- Home, project boards, and status reports say what is late and whose move it is; a free account's draft no longer says it waits on neon1.
+- Files counts uploads apart from invoices and proposals. Alert counts on All clients carry words, and All clients projects can be ordered by what needs attention.
+- Sign-in leads with the email field, a phone's sign-up asks for what's needed first, and the demo opens without the tour.
 
 ### Added
 - The restore drill runs on production with `--env prod`: copies are restored, checked, and deleted. First run: table back in 4 minutes.

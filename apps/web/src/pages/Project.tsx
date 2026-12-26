@@ -28,7 +28,7 @@ import { api, BASE_PATH, DEMO, HttpError, NEW_TAB, clashed } from "../lib/api.ts
 import { AgreementNeeded, AgreeFields, agreeBody, agreeReady, emptyAgree, type AgreeValue, QuoteFields, quoteInput, type QuoteValue, Hours, Invoices, PriceBasis, SignBox, signReady, useAgreementSigned, type Priced, type SignValue } from "../components/Billing.tsx";
 import { firstYear, money, parseCost, type Recurring } from "../lib/cost.ts";
 import { handoffSteps, handoverSummary, unownedSystems, withUnit } from "../lib/handover.ts";
-import { riskRating } from "../lib/statusReport.ts";
+import { isWork, riskRating } from "../lib/statusReport.ts";
 import { careTag, CareHours, ChangeApproval, KickoffCard } from "../components/Engagement.tsx";
 import { ContractStates } from "../components/Contract.tsx";
 import { numberProblem, optionalNumber } from "../lib/measures.ts";
@@ -270,6 +270,21 @@ function TabTitle({ text }: { text: string }) {
 /** Every stage of every workflow the organization has, to tell where a stage the project's lanes lack used to stand */
 const known = (org: Parameters<typeof workflowsOf>[0]) => workflowsOf(org).flatMap((w) => w.stages);
 
+/** What has slipped on neon1's side or anyone's: nothing to do, but never left unsaid */
+function Behind({ project: p, items }: { project: Project; items: Item[] }) {
+  const { org } = useOrg();
+  const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
+  const n = items.filter((i) => isWork(i) && !i.archivedAt && daysLate(i.dueDate, isFinished(i.status), today) > 0).length;
+  const target = daysLate(p.targetDate, false, today);
+  return (
+    <>
+      {target > 0 && <> <span className="due-late">The target date passed {target}d ago.</span></>}
+      {n > 0 && <> <span className="due-late">{n} {n === 1 ? "item is" : "items are"} past due.</span></>}
+    </>
+  );
+}
+
+
 // What the project needs next, and who it's waiting on
 function NextStep({ project: p, items, stage, base }: { project: Project; items: Item[]; stage?: Stage; base: string }) {
   const { org, access, canWrite: mayWrite, prospect } = useOrg();
@@ -477,7 +492,7 @@ function NextStep({ project: p, items, stage, base }: { project: Project; items:
   } else if (stage?.exit && !drives && !me.operator) {
     // A client reads what neon1 is doing, in their words; a free account's outline waits on their own request
     text = prospect ? <>This is your outline. Add what you can, then request an assessment from Home.</>
-      : <>Nothing needs you right now. {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}</>;
+      : <>Nothing needs you right now. {CLIENT_STEP[stage.id] ?? <>neon1 is on <b>{stage.name}</b>.</>}<Behind project={p} items={items} /></>;
   } else if (stage?.exit) {
     text = <>To finish <b>{stage.name}</b>: {stage.exit.charAt(0).toLowerCase() + stage.exit.slice(1).replace(/\.$/, "")}.{drives && ahead && !gated ? <> When it is, move it to <b>{nextName}</b>.</> : ""}</>;
     if (drives && !gated) move = ahead;

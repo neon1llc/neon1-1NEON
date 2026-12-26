@@ -257,6 +257,7 @@ export async function downloadStatusReportDocx(report: StatusReport, orgName: st
   const part = (title: string, rows: string[]) => { if (rows.length) children.push(k.head(title), ...rows.map((r) => k.bullet(r))); };
   if (report.latestUpdate) part("Latest update", [`${report.latestUpdate.title}${report.latestUpdate.at ? ` · ${day(report.latestUpdate.at)}` : ""}`, ...(report.latestUpdate.body ? [report.latestUpdate.body] : [])]);
   part(`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`, report.done.map((row) => row.title));
+  part("Past due", report.pastDue.map((row) => [row.title, `was due ${row.dueDate}`, row.owner, "no new date yet"].filter(Boolean).join(" · ")));
   part("Next up", report.next.map((row) => [row.title, row.dueDate, row.owner].filter(Boolean).join(" · ")));
   part("Blocked work", report.blocked.map((row) => row.title));
   part("Risks", report.risks.map((row) => `${row.rating}: ${row.title}. ${row.mitigation}`));

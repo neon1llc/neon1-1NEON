@@ -5,7 +5,7 @@
 import type { CalEntry, CalendarMonth, Workspace } from "./types.ts";
 
 /** One late thing the reader doesn't own */
-export interface LateRow { key: string; title: string; date: string; projectKey?: string; target: boolean }
+export interface LateRow { key: string; title: string; date: string; projectKey?: string; personId?: string; target: boolean }
 
 /** Everything overdue on the calendar that isn't the reader's own work, oldest first, each once */
 export function lateElsewhere(cal: Pick<CalendarMonth, "entries" | "overdue"> | undefined, glanceLate = 0, waiting: { itemId: string }[] = []): { rows: LateRow[]; count: number } {
@@ -18,7 +18,7 @@ export function lateElsewhere(cal: Pick<CalendarMonth, "entries" | "overdue"> | 
     const key = e.itemId ?? `${e.projectKey ?? ""}|${e.title}|${e.date}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ key, title: e.title, date: e.date, projectKey: e.projectKey, target: e.source === "target" });
+    rows.push({ key, title: e.title, date: e.date, projectKey: e.projectKey, personId: e.personId, target: e.source === "target" });
   }
   rows.sort((a, b) => a.date.localeCompare(b.date));
   // Late or blocked work the projects report that the calendar didn't list still counts as late

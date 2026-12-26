@@ -329,7 +329,7 @@ function SignIn() {
     return () => removeEventListener("popstate", follow);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // Whether sign-up is open, so the invitation note and the "New here?" link show only when it is.
+  // Whether sign-up is open, so the invitation note and the "Create an account" link show only when it is.
   // Asked once by the real portal; while closed (production until neon1 opens it) neither shows
   // The last answer is kept in this browser and used at once, so the page doesn't draw the closed
   // wording and then switch; with no answer yet (a first visit) that wording waits, hidden, for it
@@ -448,7 +448,7 @@ function SignIn() {
         ) : (
           <>
             <h2 className="signin-h">Client portal</h2>
-            <p className="signin-lead" style={signupOpen === undefined ? { visibility: "hidden" } : undefined}>{signupOpen ? "Sign in to your 1NEON account. New here? Create one." : "Sign in to your 1NEON account."}</p>
+            <p className="signin-lead">Sign in to your 1NEON account.</p>
           </>
         )}
         <PauseNotice enabled={!IN_DEMO && !IN_LIVE} />
@@ -466,10 +466,6 @@ function SignIn() {
           </div>
         )}
         {PICKER && <p className="fine"><a className="linkish" href="/1NEON/">Back to sign-in</a></p>}
-        {/* Not signed in and not a client yet: the walkthrough leads, ahead of the form. Returning clients still land on the form below */}
-        {!PICKER && !signingUp && at.step === "email" && (
-          <a className="btn btn-ghost walk-lead" href="/1NEON/live">Watch the walkthrough</a>
-        )}
         {/* Step 1: the email */}
         {!PICKER && signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
           <Suspense fallback={null}><SignUp info={signupInfo} email={email} remember={remember} onStep={signedUp} onBack={() => fade(closeSignUp)} local={pickPerson && !IN_LIVE} /></Suspense>
@@ -515,28 +511,21 @@ function SignIn() {
           </form>
         )}
         {at.step !== "email" && <p className="fine"><button className="linkish" onClick={restart}>Use a different email</button></p>}
-        {/* Not a client yet: start in 1NEON on your own, as a new account */}
-        {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
-          <p className="fine"><button className="linkish" onClick={() => fade(openSignUp)}>Create an account</button></p>
-        )}
-        {/* Not a client yet: one door, the guided walkthrough, with no sign-in to attempt. The sample
-            project and the demo stay reachable from inside it (its end card) and from the FAQs.
-            The demo, already one of them, offers the guided walkthrough in the same place instead */}
+        {/* The demo, already one of them, offers the walkthrough in the same place */}
         {PICKER && (
           <nav className="signin-more" aria-label="Another way to see it">
-            <a href="/1NEON/live">Or watch the guided walkthrough</a>
+            <a href="/1NEON/live">Watch the walkthrough</a>
           </nav>
         )}
-        {/* Without an account: the demo to click around in, and the guided walkthrough, side by side on
-            sign-in and create account alike */}
+        {/* Not a client yet: an account of your own, the demo, or the walkthrough, below the sign-in form and
+            under the same names on every screen here */}
         {!PICKER && (
           <nav className="signin-more" aria-label="Without an account">
+            {SIGNUP_HERE && signupOpen && !signingUp && (at.step === "email" || at.step === "failed" || at.step === "not_invited") && (
+              <button className="linkish" type="button" onClick={() => fade(openSignUp)}>Create an account</button>
+            )}
             <a href="/1NEON/demo/">Try it yourself</a>
-            {/* The walkthrough already leads above the form on the plain sign-in screen */}
-            {(signingUp || at.step !== "email") && (<>
-              <span className="more-sep" aria-hidden="true">\</span>
-              <a href="/1NEON/live">Or see how it works</a>
-            </>)}
+            <a href="/1NEON/live">Watch the walkthrough</a>
           </nav>
         )}
         {/* Local builds also offer the demo people under the real form */}

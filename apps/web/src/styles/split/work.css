@@ -554,7 +554,8 @@
 .ct-people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--soft); }
 .ct-people li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
-.alert-dots { display: inline-flex; gap: var(--sp-1); }
+.alert-dots { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
+.alert-dot { white-space: nowrap; text-decoration: none; }
 .alert-dot { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
 .alert-dot.red { background: var(--red); }
 .alert-dot.amber { background: var(--amber); }

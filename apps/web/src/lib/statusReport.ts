@@ -64,6 +64,8 @@ export interface StatusReport {
   health: { value: string; assessedBy: string; assessedAt?: string };
   latestUpdate?: { title: string; body?: string; health?: string; at: string; by?: string };
   done: ReportWork[];
+  /** Open work whose date has passed, kept apart from what's still ahead */
+  pastDue: ReportWork[];
   next: ReportWork[];
   needs: {
     options: string[];
@@ -203,7 +205,8 @@ export function statusReport(
       at: latestUpdate.createdAt,
     } : undefined,
     done: work.filter((item) => item.status === "done" && String(item.completedAt ?? item.updatedAt ?? item.createdAt) >= since).sort((a, b) => String(b.completedAt ?? b.updatedAt ?? b.createdAt).localeCompare(String(a.completedAt ?? a.updatedAt ?? a.createdAt))).map(asWork),
-    next: work.filter((item) => item.status === "open" || item.status === "doing").sort((a, b) => String(a.dueDate ?? "9999-12-31").localeCompare(String(b.dueDate ?? "9999-12-31"))).slice(0, 7).map(asWork),
+    pastDue: work.filter((item) => (item.status === "open" || item.status === "doing") && item.dueDate !== undefined && item.dueDate < today).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))).map(asWork),
+    next: work.filter((item) => (item.status === "open" || item.status === "doing") && !(item.dueDate !== undefined && item.dueDate < today)).sort((a, b) => String(a.dueDate ?? "9999-12-31").localeCompare(String(b.dueDate ?? "9999-12-31"))).slice(0, 7).map(asWork),
     needs: {
       options: decision.option ? [] : items.filter((item) => item.kind === "option" && item.status === "proposed").map((item) => item.title),
       files,

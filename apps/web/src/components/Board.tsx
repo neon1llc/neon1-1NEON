@@ -5,12 +5,12 @@
 
 
 import { BUILT_IN_WORKFLOWS, CORE, isBench, isClosed, placeIn, type Layer, type Project, type Stage } from "@1neon/domain";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { RowMenu } from "./RowMenu.tsx";
 import { byRank } from "../lib/hooks.ts";
 import { projectZoom } from "../lib/zoom.ts";
-import { daysSince, LAYERS, Standing, stageAge } from "./ui.tsx";
+import { dateLabel, daysLate, daysSince, LAYERS, Standing, stageAge } from "./ui.tsx";
 
 
 /** A requested move: target stage and the ranks of the neighbours it lands between */
@@ -61,6 +61,7 @@ export function Board({
   onMove,
   orgName,
   note,
+  waits,
   phaseFilter,
   place,
 }: {
@@ -69,6 +70,8 @@ export function Board({
   hrefFor: (p: Project) => string;
   onMove?: (m: MoveRequest) => void;
   orgName?: (p: Project) => string | undefined;
+  /** Whose move an open project is, in the list's own words, so the board says what the list says */
+  waits?: (p: Project) => ReactNode;
   /** One quiet line under a card's name, such as what the client calls its lane */
   note?: (p: Project) => string | undefined;
   phaseFilter?: Layer;
@@ -296,6 +299,11 @@ export function Board({
                 </div>
                 <Link className="name" to={hrefFor(p)}>{p.name}</Link>
                 {note?.(p) && <div className="note">{note(p)}</div>}
+                {/* Whose move it is, and a target that has passed, ahead of how long it has sat */}
+                {!isClosed(stages, s.id) && !p.ended && <div className="meta">
+                  {waits?.(p)}
+                  {daysLate(p.targetDate, false) > 0 && <span className="due-late">Target {dateLabel(p.targetDate!)}, {daysLate(p.targetDate, false)}d late</span>}
+                </div>}
                 {/* The column already names the lane, so the card says only how long */}
                 <div className="meta">
                   <Standing health={p.health} closed={isClosed(stages, s.id)} since={p.stageEnteredAt} ended={p.ended} />

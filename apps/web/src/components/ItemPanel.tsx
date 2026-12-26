@@ -429,11 +429,40 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
   const unreadable = fieldsProblem(draft.f, draftOf(base).f, base.kind);
   const StateIcon = STATE_ICONS[draft.status as keyof typeof STATE_ICONS] ?? Circle;
   const stateMark = <StateIcon className="pfact-mark" data-state={draft.status} size={16} aria-hidden="true" />;
+  const planning = draft.priority !== "none" || draft.startDate || draft.partId || draft.deliverableId;
+  const scheduling = planned && !askOnly && (
+    <>
+      {canWrite ? (
+        <Fact label="Priority" empty={draft.priority === "none"}>
+          <select value={draft.priority} onChange={(e) => setProp("priority", e.target.value)}>
+            {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_WORDS[p]}</option>)}
+          </select>
+        </Fact>
+      ) : <FactText label="Priority" empty={draft.priority === "none"}>{PRIORITY_WORDS[draft.priority] ?? draft.priority}</FactText>}
+      <DateFact label="Start" value={draft.startDate} max={draft.dueDate || undefined} editable={canWrite} onChange={(v) => setProp("startDate", v)} />
+      {(me.operator || draft.partId) && (canWrite && me.operator ? (
+        <Fact label="Part" empty={!draft.partId}>
+          <select value={draft.partId} onChange={(e) => setProp("partId", e.target.value)}>
+            <option value="">None</option>
+            {(parts ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </Fact>
+      ) : <FactText label="Part" empty={!draft.partId}>{(parts ?? []).find((s) => s.id === draft.partId)?.name ?? "None"}</FactText>)}
+      {(me.operator || draft.deliverableId) && (canWrite && me.operator ? (
+        <Fact label="Deliverable" empty={!draft.deliverableId}>
+          <select value={draft.deliverableId} onChange={(e) => setProp("deliverableId", e.target.value)}>
+            <option value="">None</option>
+            {(deliverables ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+          </select>
+        </Fact>
+      ) : <FactText label="Deliverable" empty={!draft.deliverableId}>{(deliverables ?? []).find((d) => d.id === draft.deliverableId)?.name ?? "None"}</FactText>)}
+    </>
+  );
   return (
     <Dialog open={open} onClose={() => void requestClose()} ownClose label={`${label}: ${item.title}`} className="sheet item-panel">
       {/* The close button takes first focus, so the title isn't selected on open */}
       <div className="panel-head">
-        <p className="eyebrow">{label}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
+        <p className="eyebrow">{label}{item.kind === "request" && <> <span className="pl-whose">{org.name}{project.data && ` · ${project.data.project.key} ${project.data.project.name}`}{thread.data?.history.length ? ` · from ${nameOf(thread.data.history.at(-1)!.actorId)}` : ""}</span></>}{item.archivedAt && <> <span className="tag">Archived</span></>}</p>
         <div className="pl-head">
           {/* Put finished work away, or bring it back (neon1's), and delete. A refusal shows its reason in the menu */}
           {(() => {
@@ -484,45 +513,10 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           </Fact>
         ) : <FactText label="Owner" mark={owner ? <Avatar id={owner.userId} name={owner.name || owner.email} size={24} /> : undefined} empty={!draft.assigneeId}>{owner ? owner.name || owner.email : "No one yet"}</FactText>}
         {(!askOnly || draft.dueDate) && <DateFact label="Due" value={draft.dueDate} editable={canWrite && !askOnly} onChange={(v) => setProp("dueDate", v)} />}
-        {planned && !askOnly && (
-          <>
-            {canWrite ? (
-              <Fact label="Priority" empty={draft.priority === "none"}>
-                <select value={draft.priority} onChange={(e) => setProp("priority", e.target.value)}>
-                  {PRIORITY_ORDER.map((p) => <option key={p} value={p}>{PRIORITY_WORDS[p]}</option>)}
-                </select>
-              </Fact>
-            ) : <FactText label="Priority" empty={draft.priority === "none"}>{PRIORITY_WORDS[draft.priority] ?? draft.priority}</FactText>}
-            <DateFact label="Start" value={draft.startDate} max={draft.dueDate || undefined} editable={canWrite} onChange={(v) => setProp("startDate", v)} />
-            {(me.operator || draft.partId) && (canWrite && me.operator ? (
-              <Fact label="Part" empty={!draft.partId}>
-                <select value={draft.partId} onChange={(e) => setProp("partId", e.target.value)}>
-                  <option value="">None</option>
-                  {(parts ?? []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </Fact>
-            ) : <FactText label="Part" empty={!draft.partId}>{(parts ?? []).find((s) => s.id === draft.partId)?.name ?? "None"}</FactText>)}
-            {(me.operator || draft.deliverableId) && (canWrite && me.operator ? (
-              <Fact label="Deliverable" empty={!draft.deliverableId}>
-                <select value={draft.deliverableId} onChange={(e) => setProp("deliverableId", e.target.value)}>
-                  <option value="">None</option>
-                  {(deliverables ?? []).map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-              </Fact>
-            ) : <FactText label="Deliverable" empty={!draft.deliverableId}>{(deliverables ?? []).find((d) => d.id === draft.deliverableId)?.name ?? "None"}</FactText>)}
-          </>
-        )}
+        {planned && !askOnly && (item.kind === "request" && !planning ? (
+          <details className="n1-fold n1-more pl-sched"><summary>Scheduling</summary>{scheduling}</details>
+        ) : scheduling)}
       </div>
-      {/* A request's decision, quietly; who may triage decides here as in the inbox */}
-      {item.kind === "request" && (() => {
-        const said = triageLine(item, projectItems ?? [], today);
-        return (said || (mayTriage && !item.archivedAt)) ? (
-          <div className="pl-triage">
-            {said && <span className="tag">{said}</span>}
-            {mayTriage && !item.archivedAt && projectItems && <TriageActions item={item} items={projectItems} tid={org.id} pid={pid} today={today} />}
-          </div>
-        ) : null;
-      })()}
       {/* Priority, dates, and where the work sits in the plan. Deliverable and part are neon1's to set */}
       {planned && (
         <>
@@ -540,6 +534,16 @@ export function ItemPanel({ item, label, path, open, onClose }: { item: Item; la
           {looksSecret(draft.body) && <p className="small warn-text" role="status">{SECRET_HINT}</p>}
         </>
       ) : item.body ? <p className="pre">{item.body}</p> : null}
+      {/* A request's decision, quietly; who may triage decides here as in the inbox */}
+      {item.kind === "request" && (() => {
+        const said = triageLine(item, projectItems ?? [], today);
+        return (said || (mayTriage && !item.archivedAt)) ? (
+          <div className="pl-triage">
+            {said && <span className="tag">{said}</span>}
+            {mayTriage && !item.archivedAt && projectItems && <TriageActions item={item} items={projectItems} tid={org.id} pid={pid} today={today} />}
+          </div>
+        ) : null;
+      })()}
       {/* An option's terms and scores, and a measure's unit and range, edit here too */}
       {canWrite && <KindFields kind={item.kind} f={draft.f} onChange={(f) => setDraft({ ...draft, f })} />}
       {item.status === "approved" && <p className="small muted">Approved, so its terms are locked in the decision record. A different plan is a new option.</p>}

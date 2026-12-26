@@ -272,7 +272,7 @@ class Thought {
   // The screen's bottom edge, which a thought stays above
   private floor = innerHeight;
   private on = false;
-  constructor(who: string) {
+  constructor(readonly who: string) {
     this.el = document.createElement("div");
     this.el.className = "live-think";
     this.el.setAttribute("role", "status");
@@ -969,7 +969,9 @@ export class Player {
         // Never at the same moment as the narration, nor over a thought still being read
         const left = Math.max(p.lastThought.at + p.lastThought.read, p.lastCaption.at + p.lastCaption.read) - p.clock();
         if (left > 0) await pause(left / p.pace(1));
-        p.cursor!.thought.say(text, p.cursor!.x, p.cursor!.y);
+        // A phone has no room beside the cursor without covering controls, so the thought takes the band's one line
+        if (innerWidth <= 640) p.emit({ caption: `${p.cursor!.thought.who}: ${text}` });
+        else p.cursor!.thought.say(text, p.cursor!.x, p.cursor!.y);
         p.lastThought = { at: p.clock(), read: p.pace(450 + text.length * 22) };
         p.thinking = true;
         p.thoughtMoves = 0;

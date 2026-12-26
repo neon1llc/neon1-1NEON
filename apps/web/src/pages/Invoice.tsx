@@ -130,7 +130,7 @@ export function InvoicePage() {
         kind={f.type === "credit" ? "Credit" : "Invoice"} who={`For ${f.billTo?.org ?? org.name}`}
         title={`${f.type === "credit" ? "Credit" : "Invoice"} ${f.number ?? "(draft)"}`}
         amount={amount}
-        line={[[f.type === "credit" ? (f.refund ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" ? undefined : f.autopay && f.dueDate ? `Due ${longDate(f.dueDate)}` : f.termsDays ? `Due in ${f.termsDays} days` : "Due on receipt"]]}
+        line={[[f.type === "credit" ? (f.refund ? "Refund" : "Discount") : TYPE[f.type], `${detail.data!.project.key} ${detail.data!.project.name}`], [f.issuedAt && `Issued ${longDate(f.issuedAt)}`, f.type === "credit" || (f.dueDate && state !== "paid" && state !== "void") ? undefined : f.termsDays ? (f.dueDate ? `Payment terms: ${f.termsDays} days` : `Due in ${f.termsDays} days`) : "Due on receipt"]]}
         foot={{ kind: f.type === "credit" ? "Credit" : "Invoice", id: f.number, title: detail.data!.project.name, date: f.issuedAt ? longDate(f.issuedAt) : "Draft", note: DEMO ? "Fictional sample" : undefined }}
         address={false}
       >

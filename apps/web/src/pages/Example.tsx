@@ -195,7 +195,7 @@ function carriedCards(s: Scenario, layer: Layer): Card[] {
   return [{ title: "From the outline", lines: [`What ${s.owner.first} wrote before the work started, so nothing is asked twice.`], list: here.map((x) => ({ text: `${label(x.id)}: ${x.went}`, state: "done" as const })) }];
 }
 
-/** This engagement's readiness at each step, from the same function the portal uses, so the percents are the portal's own */
+/** This engagement's readiness at each step, from the same function the portal uses, so the total is the portal's own */
 function readyPath(s: Scenario) {
   const m = s.measures[0]!;
   const project = { summary: s.blurb, outcome: s.project.outcome, targetDate: "2027-01-15" };
@@ -231,12 +231,15 @@ function ReadySection({ s }: { s: Scenario }) {
             <li key={x.step}>
               <span className="tick on" aria-hidden="true"><Check size={12} /></span>
               <span><b>{x.step}</b> <span className="muted small">{x.note}</span></span>
-              <span className="ready-pct">{x.r.percent}%</span>
+              <span className="muted small">Complete</span>
             </li>
           ))}
         </ol>
         <span className="ready-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={100} aria-label="Ready for Execute"><i style={{ width: "100%" }} /></span>
-        <p className="small muted">Ten points per outline part, ten for the assessment, ten for options, twenty for the decision. Only a decision reaches 100%.</p>
+        <details className="small muted n1-fold n1-more">
+          <summary>How the percent counts</summary>
+          <p>Ten points per outline part, ten for the assessment, ten for options, twenty for the decision. Only a decision reaches 100%.</p>
+        </details>
       </div>
       <div className="example-cards">
         <article className="card">

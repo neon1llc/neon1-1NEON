@@ -87,48 +87,53 @@ export function Documents() {
     <>
       <h1 className="page-title">Files</h1>
       <p className="lead">Private to {atEnd(org.name)} Every file is checked for viruses before anyone can download it.</p>
-      {/* A free account's room, before an upload is refused: how much is used, and what it takes */}
-      {prospect && q.data && <p className="small muted" data-testid="file-room">{docs.length} of {PROSPECT_LIMITS.files} files, {mbText(docs.reduce((n, d) => n + (d.size ?? 0), 0))} of {PROSPECT_LIMITS.totalBytes / 1024 / 1024} MB used. PDFs, pictures, text, CSV, and Office files, up to {PROSPECT_LIMITS.fileBytes / 1024 / 1024} MB each.</p>}
-      {/* One strip: drop or choose, and where the files go ("into" the project, and its phase once one is chosen) */}
-      <DropZone target={{ layer: projectId && layer ? layer : undefined, projectId: projectId || undefined }} into={
-        <span className="drop-into">
-          <span>into</span>
-          <select aria-label="Project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-            <option value="">Organization level</option>
-            {/* Archived projects keep their files for browsing but take no new uploads (the API refuses
-                them too), so they're shown and disabled rather than offered (AUTH-P05) */}
-            {q.data?.projects.map((p) => <option key={p.id} value={p.id} disabled={p.archived}>{p.key} · {p.name}{p.archived ? " (archived)" : ""}</option>)}
-          </select>
-          {/* Organization level is the catch-all: no layer to pick. A project adds "in" and its layers */}
-          {projectId && <>
-            <span>in</span>
-            <select aria-label="Phase" value={layer} onChange={(e) => setLayer(e.target.value as Layer | "")}>
-              <option value="">Project level</option>
-              {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
+      {/* What people uploaded, under its own heading so the filters' counts read as theirs and nothing else's */}
+      <section className="kind-group" aria-labelledby="files-uploads">
+        <h2 className="section-h" id="files-uploads">Uploaded files{q.data && <> <small>{docs.length}</small></>}</h2>
+        {/* A free account's room, before an upload is refused: how much is used, and what it takes */}
+        {prospect && q.data && <p className="small muted" data-testid="file-room">{docs.length} of {PROSPECT_LIMITS.files} files, {mbText(docs.reduce((n, d) => n + (d.size ?? 0), 0))} of {PROSPECT_LIMITS.totalBytes / 1024 / 1024} MB used. PDFs, pictures, text, CSV, and Office files, up to {PROSPECT_LIMITS.fileBytes / 1024 / 1024} MB each.</p>}
+        {/* One strip: drop or choose, and where the files go ("into" the project, and its phase once one is chosen) */}
+        <DropZone target={{ layer: projectId && layer ? layer : undefined, projectId: projectId || undefined }} into={
+          <span className="drop-into">
+            <span>into</span>
+            <select aria-label="Project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              <option value="">Organization level</option>
+              {/* Archived projects keep their files for browsing but take no new uploads (the API refuses
+                  them too), so they're shown and disabled rather than offered (AUTH-P05) */}
+              {q.data?.projects.map((p) => <option key={p.id} value={p.id} disabled={p.archived}>{p.key} · {p.name}{p.archived ? " (archived)" : ""}</option>)}
             </select>
-          </>}
-        </span>
-      }>
-        Files a project asks for can also be sent from its Needs tab.
-      </DropZone>
-      {/* Filter by where a file is kept, then by phase in words (phase is quiet metadata: no letter badges outside the NEON view) */}
-      {chips.length > 1 && (
-        <div className="chips" role="group" aria-label="Show files from">
-          {chips.map((c) => (
-            <button key={c.key} className={`chip${show === c.key ? " on" : ""}`} aria-pressed={show === c.key} onClick={() => setShow(c.key)}>{c.label} {count(c.n)}</button>
-          ))}
-        </div>
-      )}
-      <Stale reads={[q]} />
-      {/* Files still being checked say so, with a way to look again now */}
-      {checking > 0 && (
-        <p className="small muted" role="status">
-          {checking} {checking === 1 ? "file is" : "files are"} still being checked for viruses; {checking === 1 ? "it opens" : "they open"} when the check finishes.{" "}
-          <Act icon={RotateCw} label="Check again" run={() => { polls.current = 0; void q.refetch(); }} />
-        </p>
-      )}
+            {/* Organization level is the catch-all: no layer to pick. A project adds "in" and its layers */}
+            {projectId && <>
+              <span>in</span>
+              <select aria-label="Phase" value={layer} onChange={(e) => setLayer(e.target.value as Layer | "")}>
+                <option value="">Project level</option>
+                {LAYERS.map((l) => <option key={l} value={l}>{layerName(l)}</option>)}
+              </select>
+            </>}
+          </span>
+        }>
+          Files a project asks for can also be sent from its Needs tab.
+        </DropZone>
+        {/* Filter by where a file is kept, then by phase in words (phase is quiet metadata: no letter badges outside the NEON view) */}
+        {chips.length > 1 && (
+          <div className="chips" role="group" aria-label="Show files from">
+            {chips.map((c) => (
+              <button key={c.key} className={`chip${show === c.key ? " on" : ""}`} aria-pressed={show === c.key} onClick={() => setShow(c.key)}>{c.label} {count(c.n)}</button>
+            ))}
+          </div>
+        )}
+        <Stale reads={[q]} />
+        {/* Files still being checked say so, with a way to look again now */}
+        {checking > 0 && (
+          <p className="small muted" role="status">
+            {checking} {checking === 1 ? "file is" : "files are"} still being checked for viruses; {checking === 1 ? "it opens" : "they open"} when the check finishes.{" "}
+            <Act icon={RotateCw} label="Check again" run={() => { polls.current = 0; void q.refetch(); }} />
+          </p>
+        )}
+        {gate([q]) ?? <FileList docs={shown} projectName={projectName} empty={show === "all" ? "No uploads yet." : "No files here yet."} />}
+      </section>
       {/* Invoices: every bill and what became of it, so nobody has to know its project */}
-      {invoices.length > 0 && show === "all" && (
+      {invoices.length > 0 && (
         <section className="kind-group" aria-labelledby="files-invoices">
           <h2 className="section-h" id="files-invoices">Invoices <small>{invoices.length}</small></h2>
           <div className="rows">
@@ -147,7 +152,7 @@ export function Documents() {
         </section>
       )}
       {/* Proposals: each issued revision, what was decided on it, and the markups filed with it */}
-      {proposals.length > 0 && (show === "all" || show === "needs") && (
+      {proposals.length > 0 && (
         <section className="kind-group" aria-labelledby="files-proposals">
           <h2 className="section-h" id="files-proposals">Proposals <small>{proposals.length}</small></h2>
           <div className="rows">
@@ -171,7 +176,6 @@ export function Documents() {
           </div>
         </section>
       )}
-      {gate([q]) ?? <FileList docs={shown} projectName={projectName} empty={show === "all" && (invoices.length || proposals.length) ? "No uploads yet." : "No files here yet."} />}
     </>
   );
 }

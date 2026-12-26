@@ -4,13 +4,14 @@
 
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { flowOf, stagesFor, type Project } from "@1neon/domain";
+import { flowOf, isOwnOrg, stagesFor, waitingOn, type Project } from "@1neon/domain";
 import { Board, PHASE_LANES, inPhases, type BoardBy, type MoveRequest } from "../components/Board.tsx";
 import { BoardBySwitch, readBoardBy } from "../components/BoardBy.tsx";
 import { gate, Stale } from "../components/Reads.tsx";
 import { useOrg, Trail, useTopBar } from "../components/Shell.tsx";
 import { Dialog, Empty, layerFromSlug, useToast } from "../components/ui.tsx";
 import { api, HttpError } from "../lib/api.ts";
+import { useDrafts } from "../lib/drafts.ts";
 import { problem, useProjects, useRefresh } from "../lib/hooks.ts";
 
 
@@ -20,7 +21,16 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
   /** What that page's filters keep, and how to clear them */
   only?: (p: Project) => boolean; clear?: () => void;
 }) {
-  const { org, summary, canWrite } = useOrg();
+  const { org, summary, canWrite, prospect } = useOrg();
+  const drafts = useDrafts(org.id, prospect && canWrite);
+  // Whose move a card is, as the Projects list words it
+  const waits = (p: Project) => {
+    const lanes = stagesFor(org, p);
+    const on = waitingOn(p, lanes.find((x) => x.id === p.stageId), false);
+    if (on === "paused") return <span>Paused</span>;
+    if (on === "neon1" && drafts.has(p.key) && lanes[0]?.id === p.stageId) return <span>Draft · Review and request assessment</span>;
+    return <span>Waiting on {on === "client" && !isOwnOrg(summary.slug) ? org.name : "neon1"}</span>;
+  };
   const projects = useProjects(org.id);
   const [params] = useSearchParams();
   const phaseFilter = layerFromSlug(params.get("layer") ?? undefined);
@@ -78,11 +88,11 @@ export function Workflow({ embedded = false, by: asked, setBy: setAsked, only, c
       ) : (
         by === "phases" ? (
           // Each card says its own lane; cards move in Lanes, where a move names a real lane
-          <Board place={`${org.id}:phases`} stages={PHASE_LANES} projects={inPhases(live, (p) => stagesFor(org, p).find((s) => s.id === p.stageId))} hrefFor={href} orgName={(p) => { const own = live.find((x) => x.id === p.id); const lane = own && stagesFor(org, own).find((s) => s.id === own.stageId)?.name; return lane === PHASE_LANES.find((s) => s.id === p.stageId)?.name ? undefined : lane; }} phaseFilter={phaseFilter} />
+          <Board waits={waits} place={`${org.id}:phases`} stages={PHASE_LANES} projects={inPhases(live, (p) => stagesFor(org, p).find((s) => s.id === p.stageId))} hrefFor={href} orgName={(p) => { const own = live.find((x) => x.id === p.id); const lane = own && stagesFor(org, own).find((s) => s.id === own.stageId)?.name; return lane === PHASE_LANES.find((s) => s.id === p.stageId)?.name ? undefined : lane; }} phaseFilter={phaseFilter} />
         ) : flows.map((w) => (
           <section key={w.id} className="flow-board" aria-label={`${w.name} workflow`}>
             {flows.length > 1 && <h2 className="flow-name">{w.name}</h2>}
-            <Board place={`${org.id}:${w.id}`} stages={w.stages} projects={live.filter((p) => flowOf(org, p).id === w.id)} hrefFor={href} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
+            <Board waits={waits} place={`${org.id}:${w.id}`} stages={w.stages} projects={live.filter((p) => flowOf(org, p).id === w.id)} hrefFor={href} onMove={canWrite ? (m) => void move(m) : undefined} phaseFilter={phaseFilter} />
           </section>
         ))
       ))}

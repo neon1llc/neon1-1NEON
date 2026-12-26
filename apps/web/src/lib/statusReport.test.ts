@@ -74,6 +74,12 @@ describe("status report", () => {
     expect(report.done.map((row) => row.title)).toEqual(["This week"]);
   });
 
+  it("lists past dates apart from what's coming", () => {
+    const report = build([item("task", "Slipped", { status: "open", dueDate: "2026-11-30" }), item("task", "Ahead", { status: "open", dueDate: "2026-12-30" })]);
+    expect(report.pastDue.map((row) => row.title)).toEqual(["Slipped"]);
+    expect(report.next.map((row) => row.title)).toEqual(["Ahead"]);
+  });
+
   it("orders open and doing work by due date and keeps at most seven", () => {
     const work = Array.from({ length: 9 }, (_, n) => item("task", `Task ${n}`, { status: n === 0 ? "doing" : "open", dueDate: `2026-12-${String(10 + n).padStart(2, "0")}` }));
     expect(build(work).next.map((row) => row.title)).toEqual(["Task 0", "Task 1", "Task 2", "Task 3", "Task 4", "Task 5", "Task 6"]);
@@ -181,7 +187,7 @@ describe("status report", () => {
   it("returns useful empty sections for a nearly empty and a closed project", () => {
     const nearlyEmpty = statusReport(project({ key: "NEB-1", health: "not_started", assessedBy: undefined, assessedAt: undefined, stageEnteredAt: "2026-12-08T15:00:00.000Z" }), [], [], [], STAGES, TODAY);
     const closed = statusReport(project({ key: "ZION-1", stageId: "closed" }), [], [], [], STAGES, TODAY);
-    expect(nearlyEmpty).toMatchObject({ project: { key: "NEB-1", daysInStage: 1, closed: false }, health: { value: "Not assessed", assessedBy: "Nobody has assessed health yet" }, done: [], next: [], blocked: [], changes: [], measures: [], needs: { options: [], files: [], signoffs: [], purchases: [], invoices: [] } });
+    expect(nearlyEmpty).toMatchObject({ project: { key: "NEB-1", daysInStage: 1, closed: false }, health: { value: "Not assessed", assessedBy: "Nobody has assessed health yet" }, done: [], pastDue: [], next: [], blocked: [], changes: [], measures: [], needs: { options: [], files: [], signoffs: [], purchases: [], invoices: [] } });
     expect(closed.project).toMatchObject({ key: "ZION-1", closed: true });
   });
 

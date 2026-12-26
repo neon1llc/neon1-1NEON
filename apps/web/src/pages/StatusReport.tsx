@@ -88,6 +88,7 @@ export function StatusReportPage() {
           </Part>
         )}
         {report.done.length > 0 && <Part title={`Done since ${report.latestUpdate ? "the last update" : "the last 7 days"}`}>{work(report.done)}</Part>}
+        {report.pastDue.length > 0 && <Part title="Past due"><Rows rows={report.pastDue.map((r) => ({ text: r.title, meta: [`Was due ${shortDate(r.dueDate)}`, r.owner, "no new date yet"].filter(Boolean).join(" · ") }))} /></Part>}
         {report.next.length > 0 && <Part title="Next up">{work(report.next)}</Part>}
         {report.blocked.length > 0 && <Part title="Blocked work">{work(report.blocked)}</Part>}
         {report.risks.length > 0 && (

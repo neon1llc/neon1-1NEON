@@ -44,14 +44,14 @@ function age(iso: string) {
 const dayToIso = (day: string) => (day ? new Date(`${day}T12:00:00-05:00`).toISOString() : undefined);
 
 
-/** The round counts: red off track or past target, amber at risk, accent waiting on neon1. Zeros stay out */
-function Alerts({ a }: { a: ClientRow["alerts"] }) {
-  const parts = [["red", a.red, "off track or past target"], ["amber", a.amber, "at risk"], ["neon1", a.neon1, "asking neon1"]] as const;
+/** What's open for a client, each count in words as well as color; with the client's address, a count opens what it counts */
+function Alerts({ a, slug }: { a: ClientRow["alerts"]; slug: string }) {
+  const parts = [["red", a.red, "late", "off track or past target", "projects"], ["amber", a.amber, "at risk", "at risk", "projects?health=at_risk"], ["neon1", a.neon1, "asking", "asking neon1", "workspace"]] as const;
   const shown = parts.filter(([, n]) => n > 0);
   if (!shown.length) return <span className="muted small off-phone">None</span>;
   return (
     <span className="alert-dots">
-      {shown.map(([k, n, what]) => <span key={k} className={`alert-dot ${k}`} title={`${n} ${what}`} aria-label={`${n} ${what}`}>{n}</span>)}
+      {shown.map(([k, n, word, what, to]) => <Link key={k} to={`/o/${slug}/${to}`} className={`alert-dot ${k}`} title={`${n} ${what}`} aria-label={`${n} ${what}`}>{n} {word}</Link>)}
     </span>
   );
 }
@@ -412,13 +412,13 @@ export function Clients() {
                     {r.kind !== "client" && <span className={`tag${r.kind === "test" ? " warn" : ""}`}>{KIND_LABEL[r.kind as ClientKind]}</span>}
                     {r.showcase && <span className="tag client">Showcase</span>}
                     {r.tags.filter((t) => t !== "test").map((t) => <button key={t} type="button" className="tag tag-btn" onClick={() => setParam("tag", t)} title={`Only ${t}`}>{t}</button>)}
-                    {r.alerts.red + r.alerts.amber + r.alerts.neon1 > 0 && <span className="on-phone"><Alerts a={r.alerts} /></span>}
+                    {r.alerts.red + r.alerts.amber + r.alerts.neon1 > 0 && <span className="on-phone"><Alerts a={r.alerts} slug={r.slug} /></span>}
                   </span>
                   {hits?.[r.id]?.map((h) => (
                     <span key={h.id} className="ct-hit small"><span className="muted">{h.where}</span> {h.href ? <Link to={h.href}>{h.text}</Link> : h.text}</span>
                   ))}
                 </span>
-                <span role="cell"><Alerts a={r.alerts} /></span>
+                <span role="cell"><Alerts a={r.alerts} slug={r.slug} /></span>
                 <span role="cell" className={`small ct-access ${r.access}`}>{ACCESS_LABEL[r.access]}{r.accessUntil && <span className="muted"> until {dateLabel(r.accessUntil.slice(0, 10))}</span>}</span>
                 <span role="cell" className="small">{r.people.length}<span className="on-phone"> {r.people.length === 1 ? "person" : "people"}</span></span>
                 <span role="cell" className="small" title={dateLabel(r.createdAt)}>{age(r.createdAt)}</span>

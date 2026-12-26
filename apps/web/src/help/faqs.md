@@ -26,7 +26,7 @@ Outline up to three projects, then ask for an assessment under **Next step** on 
 What you write about a project before neon1 assesses it, in six parts: what it is, how it works today, what done looks like, who and what it touches, a measure, and timing and limits. Every part is optional. **Next step** on Home and the project's **Overview** show what's written, with a tip for each missing part. [What to write](/knowledge/guides/free-accounts/#what-to-write) has examples.
 
 ### What is Ready for Execute?
-The percent on a project's **Overview**, before the work starts. Each outline section is 10, the assessment 10, options 10, and an approved option 20, so 100% needs a decision. The outline then carries into the work, its measure into **Observe** and what done looks like into the checks. [Watch it](/1NEON/live?play=free).
+The meter on a project's **Overview**, before the work starts. A free account first sees only its six outline sections, all optional; the percent follows once you ask for an assessment. Each outline section is 10, the assessment 10, options 10, and an approved option 20, so 100% needs a decision. The outline then carries into the work, its measure into **Observe** and what done looks like into the checks. [Watch it](/1NEON/live?play=free).
 
 ### How do I ask for an assessment?
 Under **Next step** on Home, write the note (required, a sentence or two), choose one to three projects, and choose **Request assessment**, then **Submit request**. neon1 gets it 30 minutes after your last change, so you can **Edit** or **Withdraw** it until then. An edit after that goes out as an update. neon1 replies by email.
