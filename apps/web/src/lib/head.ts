@@ -41,6 +41,7 @@ export function headFor(pathname: string): Head {
   if (path === "/1NEON/example") {
     return { title: "Sample projects · 1NEON", description: "Three made-up projects in the 1NEON portal, each from the request to the handover, with the work and the setbacks along the way.", canonical: `${SITE}/1NEON/example` };
   }
+  if (path === "/1NEON/not-me") return { title: "Wasn't you? · 1NEON", description: "Sign every device out of your account.", canonical: `${SITE}/1NEON/not-me` };
   if (path === "/1NEON/faqs") {
     // The same answers are published in the knowledge center, which is the copy to credit
     return { title: "1NEON FAQs · neon1", description: "Short answers about using the 1NEON client portal: signing in, projects, approvals, files, access, support, and your data.", canonical: `${SITE}/knowledge/faq/1neon-help/` };

@@ -6,6 +6,7 @@
 // form as signup:{name, kind, org, ...}. The key stands in for the bot check, the rate counters, and the emailed code.
 
 
+import type { Context } from "hono";
 import { MESSAGES } from "@neon1llc/signup-guard";
 import { InitiateAuthCommand, RespondToAuthChallengeCommand } from "@aws-sdk/client-cognito-identity-provider";
 import { cleanName } from "@1neon/domain";
@@ -20,7 +21,7 @@ import type { App, Kit } from "./lib/kit.ts";
 
 /** The two steps, finishing through the same admission (invite check, session record) as any sign-in.
  * Nothing runs at import, so a bundle that never calls this drops the whole module */
-export function machineRoutes(app: App, k: Kit, auth: CognitoAuth, admit: (r: Verified | undefined) => Promise<string>) {
+export function machineRoutes(app: App, k: Kit, auth: CognitoAuth, admit: (c: Context, r: Verified | undefined) => Promise<string>) {
   const { idp, clientId } = auth.cognito;
   const Body = z.discriminatedUnion("op", [
     z.object({ op: z.literal("start"), email: z.string().trim().toLowerCase().email().max(254), signup: z.boolean().default(false) }),
@@ -52,7 +53,7 @@ export function machineRoutes(app: App, k: Kit, auth: CognitoAuth, admit: (r: Ve
       await pend(k, f, f.kind === "individual" || !f.org ? f.name : f.org, place, "machine", { test: true });
     }
     const v = await auth.adopt(c, "machine", r.AuthenticationResult, b.remember);
-    const result = await admit(v);
+    const result = await admit(c, v);
     if (result !== "ok") {
       await auth.logout(c);
       return c.json({ step: result }, 403);

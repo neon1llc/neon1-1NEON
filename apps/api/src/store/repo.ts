@@ -45,6 +45,11 @@ export const keys = {
   // A reply-by-email token: which person, organization, and project an emailed reply posts as (lib/reply.ts)
   // A person's own list of their sign-in sessions and sign-in IDs, so deleting the account finds the global rows
   sessionRef: (uid: string, jti: string) => ({ PK: `USER#${uid}`, SK: `SESSIONREF#${jti}` }),
+  // A browser the person signed in on (lib/devices.ts), and the sessions it holds
+  device: (uid: string, id: string) => ({ PK: `USER#${uid}`, SK: `DEVICE#${id}` }),
+  deviceSession: (uid: string, id: string, jti: string) => ({ PK: `USER#${uid}`, SK: `DSESSION#${id}#${jti}` }),
+  // That this person has signed in before; no expiry, removed with the account
+  signedIn: (uid: string) => ({ PK: `USER#${uid}`, SK: "SIGNEDIN" }),
   subjectRef: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `SUBJECTREF#${sub}` }),
   replyToken: (token: string) => ({ PK: `REPLY#${token}`, SK: "META" }),
   replyPointer: (tid: string, token: string) => ({ PK: `T#${tid}`, SK: `REPLY#${token}` }),
@@ -372,9 +377,9 @@ export class Repo {
   }
 
   // Sign-out ends the session at once: its assurance goes, and its last access token (15 minutes) is refused.
-  // The mark outlives any token the session could still hold
+  // The mark outlives the refresh token (30 days), since a device signed out from elsewhere still holds one
   async endSession(jti: string) {
-    const ttl = Math.floor(Date.now() / 1000) + 24 * 3600;
+    const ttl = Math.floor(Date.now() / 1000) + 31 * 24 * 3600;
     await this.table.write([{ put: { ...keys.session(jti), ended: true, strong: false, ttl }, guard: { always: true } }]);
   }
 
@@ -412,10 +417,10 @@ export class Repo {
   }
 
   // A record that a sign-in method changed; kept three years, never shown to other people
-  async securityEvent(uid: string, action: string, summary: string) {
+  async securityEvent(uid: string, action: string, summary: string, keepDays = 3 * 365) {
     const at = new Date().toISOString();
     const id = newId();
-    const ttl = Math.floor(Date.now() / 1000) + 3 * 365 * 24 * 3600;
+    const ttl = Math.floor(Date.now() / 1000) + keepDays * 24 * 3600;
     await this.table.write([{ put: { ...keys.security(uid, at, id), type: "security", action, summary, at, ttl }, guard: { always: true } }]);
   }
 

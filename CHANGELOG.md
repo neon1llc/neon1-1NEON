@@ -6,6 +6,11 @@
 
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
+### Added
+- An email when a new browser signs in, with "This wasn't me" to sign every device out.
+- Your devices and Recent activity under Security, with Sign out and Sign out everywhere.
+- Remove a passkey from Settings.
+
 ### Fixed
 - A status report no longer lists work as past due while its project is paused.
 - Files lists invoices and proposals before uploads, and work that is late but not yours sits under Project delays.

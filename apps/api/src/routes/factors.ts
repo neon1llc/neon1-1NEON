@@ -6,6 +6,7 @@ import { z } from "zod";
 import { factorRemovedEmail, passkeyEmail } from "../emails.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
+import { notMeLink } from "../lib/signins.ts";
 import { body, fail, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { PENDING_TOTP_MS, PENDING_TOTP_TRIES } from "../store/repo.ts";
@@ -36,7 +37,7 @@ export function factorRoutes(app: App, k: Kit) {
     });
     await repo.securityEvent(user.id, "passkey.added", "A passkey was added");
     // Tell the person by email, so a passkey they didn't add doesn't go unnoticed
-    await notice(user, passkeyEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me` }));
+    await notice(user, passkeyEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id) }));
     return c.json({ ok: true });
   });
 
@@ -85,7 +86,7 @@ export function factorRoutes(app: App, k: Kit) {
         if (replaced) await factorChanged(c, "totp.replaced", "The authenticator app was replaced");
         else await repo.securityEvent(user.id, "totp.added", "An authenticator app was added");
         await refreshEnrolled(user, { totp: true, sms: smsFactorOn(user, cfg.smsAllowedDestinations), passkey: user.passkey ?? "unknown", cognitoTotp: "unknown", any: true }).catch(() => undefined);
-        await notice(user, replaced ? factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me`, what: "Your authenticator app", how: "replaced" }) : passkeyEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me`, what: "An authenticator app" }));
+        await notice(user, replaced ? factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id), what: "Your authenticator app", how: "replaced" }) : passkeyEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id), what: "An authenticator app" }));
         return c.json({ ok: true });
       } catch (e) {
         // Someone else's try or setup landed first: read again and decide afresh, never echo a row
@@ -108,7 +109,7 @@ export function factorRoutes(app: App, k: Kit) {
     const fresh = (await repo.getUser(user.id))!;
     await repo.saveUser({ ...fresh, smsFactorAt: now(), strongAuth: true, version: fresh.version + 1, updatedAt: now(), updatedBy: user.id }, fresh.version);
     await repo.securityEvent(user.id, "sms.added", "Text-message codes were turned on");
-    await notice(user, passkeyEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me`, what: "Text-message confirmation" }));
+    await notice(user, passkeyEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id), what: "Text-message confirmation" }));
     return c.json({ ok: true });
   });
 
@@ -121,7 +122,7 @@ export function factorRoutes(app: App, k: Kit) {
     await factorChanged(c, "sms.removed", "Text-message codes were turned off");
     const after = (await repo.getUser(user.id))!;
     await refreshEnrolled(after, await factorInventory(repo, d.directory, after, tokenOf(c), cfg.smsAllowedDestinations)).catch(() => undefined);
-    await notice(user, factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me`, what: "Text-message confirmation", how: "removed" }));
+    await notice(user, factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id), what: "Text-message confirmation", how: "removed" }));
     return c.json({ ok: true });
   });
 
@@ -181,7 +182,7 @@ export function factorRoutes(app: App, k: Kit) {
     await repo.deleteTotp(user.id);
     await factorChanged(c, "totp.removed", "The authenticator app was removed");
     await refreshEnrolled(user, await factorInventory(repo, d.directory, user, tokenOf(c), cfg.smsAllowedDestinations)).catch(() => undefined);
-    await notice(user, factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me`, what: "Your authenticator app", how: "removed" }));
+    await notice(user, factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id), what: "Your authenticator app", how: "removed" }));
     return c.json({ ok: true });
   });
 }

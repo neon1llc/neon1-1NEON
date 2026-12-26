@@ -6,6 +6,8 @@ import {
   AdminCreateUserCommand,
   AdminDeleteUserCommand,
   AdminGetUserCommand,
+  AdminUserGlobalSignOutCommand,
+  DeleteWebAuthnCredentialCommand,
   CognitoIdentityProviderClient,
   GetUserCommand,
   ListWebAuthnCredentialsCommand,
@@ -37,6 +39,45 @@ export interface Directory {
   startPasskey(accessToken: string): Promise<unknown>;
   /** Finish adding a passkey with the browser's signed credential */
   finishPasskey(accessToken: string, credential: unknown): Promise<void>;
+  /** The person's passkeys, to name and remove */
+  listPasskeys?(accessToken: string): Promise<Passkey[]>;
+  removePasskey?(accessToken: string, id: string): Promise<void>;
+  /** Revoke every refresh token Cognito holds for this account, across neon1's apps */
+  signOut?(email: string): Promise<void>;
+}
+
+
+export interface Passkey { id: string; name: string; added?: string }
+
+
+/**
+ * The human check's browser pass (neon1-verify): a browser that just signed in skips the puzzle and the
+ * emailed code on neon1's public forms. Never a security proof for 1NEON itself
+ */
+export interface PassService {
+  /** `proof` names this one sign-in; returns the value of the pass cookie */
+  remember(email: string, proof: string, device?: string): Promise<string | undefined>;
+  /** Without `device`, every pass for the address */
+  forget(email: string, device?: string): Promise<void>;
+}
+
+
+/** neon1-verify, invoked directly with IAM; nothing from a page reaches `op` */
+export class LambdaPass implements PassService {
+  private client = new LambdaClient({});
+  constructor(private fn: string) {}
+  private async run(input: Record<string, unknown>) {
+    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify(input)) }), { abortSignal: AbortSignal.timeout(2000) });
+    if (r.FunctionError) throw Object.assign(new Error("verify failed"), { name: "VerifyError" });
+    return JSON.parse(new TextDecoder().decode(r.Payload)) as { ok?: boolean; device?: string };
+  }
+  async remember(email: string, proof: string, device?: string) {
+    const r = await this.run({ op: "device.remember", email, proof, device });
+    return r.ok ? r.device : undefined;
+  }
+  async forget(email: string, device?: string) {
+    await this.run({ op: "device.forget", email, device, all: device ? undefined : true });
+  }
 }
 
 
@@ -329,6 +370,22 @@ export class CognitoDirectory implements Directory {
 
   async finishPasskey(accessToken: string, credential: unknown) {
     await this.idp.send(new CompleteWebAuthnRegistrationCommand({ AccessToken: accessToken, Credential: credential as never }));
+  }
+
+  async listPasskeys(accessToken: string) {
+    const r = await this.idp.send(new ListWebAuthnCredentialsCommand({ AccessToken: accessToken }));
+    return (r.Credentials ?? []).map((c) => ({ id: c.CredentialId!, name: c.FriendlyCredentialName || "Passkey", added: c.CreatedAt?.toISOString() }));
+  }
+
+  async removePasskey(accessToken: string, id: string) {
+    await this.idp.send(new DeleteWebAuthnCredentialCommand({ AccessToken: accessToken, CredentialId: id }));
+  }
+
+  async signOut(email: string) {
+    await this.idp.send(new AdminUserGlobalSignOutCommand({ UserPoolId: this.userPoolId, Username: email })).catch((e) => {
+      // Invited but never signed in, or Google only: no account by this name to sign out
+      if ((e as Error).name !== "UserNotFoundException") throw e;
+    });
   }
 }
 

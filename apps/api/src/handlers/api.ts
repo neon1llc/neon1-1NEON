@@ -8,7 +8,7 @@ import type { Deps } from "../lib/kit.ts";
 import { CognitoAuth } from "../auth.ts";
 import { loadConfig, type Config } from "../config.ts";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
-import { AwsTexter, CognitoDirectory, LambdaNotifier, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
+import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
 import { sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
@@ -157,6 +157,7 @@ const deps: Deps = {
   texter,
   pusher,
   notifier,
+  pass: cfg.verifyFunction ? new LambdaPass(cfg.verifyFunction) : undefined,
   replies,
   auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl }),
   // Messages wait in the outbox for the scheduled worker below, never inside a request

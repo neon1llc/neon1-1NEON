@@ -24,6 +24,7 @@ import { ReportBug } from "../components/BugReport.tsx";
 import { askToConfirm, TotpSetup } from "../components/Confirm.tsx";
 import { chosenLessMotion, deviceLessMotion, setLessMotion } from "../lib/motion.ts";
 import { useSignOut } from "../lib/signout.ts";
+import { AccountSafety, Passkeys } from "../components/AccountSafety.tsx";
 import { Act } from "../components/Act.tsx";
 import "../styles/split/settings.css";
 
@@ -250,6 +251,7 @@ export function MePage() {
       const { options } = await api<{ options: Parameters<typeof passkeyCreation>[0] }>("/me/passkey/start", { method: "POST", body: {} });
       const credential = await passkeyCreation(options);
       await api("/me/passkey/finish", { method: "POST", body: { credential } });
+      void qc.invalidateQueries({ queryKey: ["safety"] });
       toast("Passkey added. Use it whenever 1NEON asks you to confirm it's you.");
       qc.invalidateQueries({ queryKey: ["me"] });
     } catch (e) {
@@ -369,6 +371,7 @@ export function MePage() {
               {me.factors?.passkey ? <span className="tag client">on</span> : null}
               <button className="btn btn-ghost btn-sm" type="button" onClick={() => void addPasskey()}>{me.factors?.passkey ? "Add another" : "Add"}</button>
             </li>
+            <Passkeys zone={draft.timeZone} onRemoved={() => void qc.invalidateQueries({ queryKey: ["me"] })} />
             <li>
               <span><b>Authenticator app</b><br /><span className="muted">A 6-digit code from Google Authenticator, Authy, or similar.</span></span>
               {me.factors?.totp ? <span className="tag client">on</span> : null}
@@ -397,6 +400,7 @@ export function MePage() {
         </div>
         </div>
       </div>
+        <div className="cols2" style={{ alignItems: "start" }}><AccountSafety zone={draft.timeZone} /></div>
         <Suspense fallback={null}><AiCredit /></Suspense>
         {/* Each notification kind keeps its email and text choices together */}
         <div className="card small notify" id="notifications">

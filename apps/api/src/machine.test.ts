@@ -35,7 +35,7 @@ function build(script: (Record<string, unknown> | Error)[], admitted = "ok") {
     d: { directory: { ensureUser: async (e: string) => { made.push(e); return true; } } },
   };
   const app = new Hono();
-  machineRoutes(app as never, k as never, auth, async (r) => { seen.push(r); return admitted; });
+  machineRoutes(app as never, k as never, auth, async (_c, r) => { seen.push(r); return admitted; });
   const post = (b: unknown) => app.request("/auth/machine", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) });
   return { post, calls, seen, made, rows, loggedOut: () => loggedOut };
 }

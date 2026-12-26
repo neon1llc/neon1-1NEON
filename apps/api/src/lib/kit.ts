@@ -6,7 +6,7 @@ import { canNameDecider, deciderIds, dollars, holdsLimit, isOwnOrg, fileState, t
 import type { Context, Hono } from "hono";
 import type { CognitoAuth } from "../auth.ts";
 import type { Config } from "../config.ts";
-import type { Directory, HumanCheck, Mailer, Notifier, Pusher, Storage, Texter } from "../services.ts";
+import type { Directory, HumanCheck, Mailer, Notifier, Pusher, Storage, Texter, PassService } from "../services.ts";
 import type { Repo } from "../store/repo.ts";
 import type { AiCredits } from "./credits.ts";
 import type { TrinModel } from "../trin/trin.ts";
@@ -32,6 +32,8 @@ export interface Deps {
   // Optional: neon1's alert service. When set, mail only neon1 receives and phone pushes go through it; without it
   // (local runs, tests, production until its service exists) they are sent here directly
   notifier?: Notifier;
+  /** The human check's browser pass, where neon1-verify is deployed */
+  pass?: PassService;
   // Optional: reply-by-email for project messages (lib/reply.ts)
   replies?: Replies;
   auth?: CognitoAuth;

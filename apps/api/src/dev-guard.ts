@@ -64,5 +64,8 @@ export function guardDirectory(cfg: Pick<Config, "env" | "operatorEmails">, dire
     factors: (t) => directory.factors(t),
     startPasskey: (t) => directory.startPasskey(t),
     finishPasskey: (t, c) => directory.finishPasskey(t, c),
+    listPasskeys: directory.listPasskeys && ((t) => directory.listPasskeys!(t)),
+    removePasskey: directory.removePasskey && ((t, id) => directory.removePasskey!(t, id)),
+    signOut: directory.signOut && ((email) => directory.signOut!(email)),
   };
 }

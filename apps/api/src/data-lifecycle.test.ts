@@ -16,7 +16,7 @@ import { readToken, replyAddress } from "./lib/reply.ts";
 // A new family fails here until someone decides what the free-account purge does with it.
 const REVIEWED = [
   "billDetails", "tenant", "slug", "clientCounter", "proposalCounter", "user", "email", "subject", "session", "totp",
-  "totpPending", "assurance", "smsChallenge", "smsOwner", "phoneHold", "smsInbound", "sessionRef", "subjectRef", "replyToken", "replyPointer", "smsSent", "security", "member", "bell",
+  "totpPending", "assurance", "smsChallenge", "smsOwner", "phoneHold", "smsInbound", "sessionRef", "device", "deviceSession", "signedIn", "subjectRef", "replyToken", "replyPointer", "smsSent", "security", "member", "bell",
   "project", "projectCounter", "membershipRev", "idempotency", "item", "invoiceNumber", "handoverRev", "doc", "page", "edit", "comment", "audit",
   // Access events and their repeat markers are removed with the tenant
   "access", "accessSeen",

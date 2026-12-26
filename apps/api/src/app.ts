@@ -54,6 +54,7 @@ import { factorRoutes } from "./routes/factors.ts";
 import { editRoutes, itemRoutes } from "./routes/items.ts";
 import { memberRoutes } from "./routes/members.ts";
 import { meRoutes } from "./routes/me.ts";
+import { securityRoutes } from "./routes/security.ts";
 import { notificationRoutes } from "./routes/notifications.ts";
 import { orgRoutes } from "./routes/orgs.ts";
 import { clientAdminRoutes, clientRoutes } from "./routes/clients.ts";
@@ -210,6 +211,7 @@ export function createApp(d: Deps) {
   // --- The signed-in person: profile, number check, and second steps -------
   meRoutes(app, k);
   factorRoutes(app, k);
+  securityRoutes(app, k);
 
   // --- The operator's chat inbox: every organization that wrote ---
   chatInboxRoutes(app, k);

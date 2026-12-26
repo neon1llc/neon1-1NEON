@@ -17,6 +17,8 @@ const PUBLIC = new Set([
   "GET /status",
   "GET /auth/login", "GET /auth/callback", "POST /auth/step", "POST /auth/logout",
   "GET /auth/signup", "POST /auth/signup", "POST /auth/appeal",
+  // "This wasn't me": only a single-use emailed token, and it can only sign the account out (routes/auth.ts)
+  "POST /auth/not-me",
   "POST /contact", "POST /bug", "POST /bug/:ref/:token/image", "POST /feedback", "GET /go/:code",
   "GET /form-gate/:form",
   "POST /billing/stripe",
