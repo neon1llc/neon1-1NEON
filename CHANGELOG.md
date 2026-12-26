@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v0.29.3 - 2026-12-25
+
+### Changed
+- The privacy policy and cookie notice describe neon1.tech's new visitor monitoring and access logs. 1NEON itself isn't monitored.
+
 ## v0.29.2 - 2026-12-25
 
 ### Fixed

@@ -1,12 +1,14 @@
 # Privacy and data policy
 
-*Last updated November 16, 2026.* This edition adds free accounts: what I collect at sign-up (the business location, link, and how you found neon1 are optional), the Cloudflare Turnstile bot check, the check-in emails, and deletion after a quiet period, which a suspension pauses for my review. Nothing changes for clients.
+*Last updated December 26, 2026.* This edition adds monitoring of the public website (device, connection, approximate location, actions, and session recordings), with a way to turn it off, and security access logs.
 
 neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it and lists every cookie and saved item in detail. How the systems themselves are built is described in [How neon1 is built](https://neon1.tech/knowledge/company/architecture/).
 
+Turn website monitoring on or off in your [privacy settings](https://neon1.tech/#privacy-settings).
+
 ## The short version
 
-- The website has no analytics, ads, or trackers, and sets no cookies.
+- The website has no ads or outside trackers, and its one cookie keeps your monitoring choices. For security, neon1 monitors its public pages, and you can turn that off.
 - I collect only what's needed to answer you, run your projects, and get paid, and I never sell, rent, or advertise with it.
 - Clients' projects and files are deleted when your organization asks, never on a schedule. The table under "How long I keep it" lists everything else.
 - Tests and development never use your information. They run on made-up data.
@@ -17,7 +19,20 @@ neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant o
 
 ### The website
 
-There are no accounts, analytics, or tracking on neon1.tech. Like any website, the servers that deliver it (Amazon CloudFront) handle your IP address and browser details to send you the pages, and Amazon may keep them briefly for security and operations. I don't turn on access logs for the website. Your browser saves the rain display settings you pick, on your device only.
+There are no accounts on neon1.tech. To protect users, keep its systems secure, improve your experience, and see who visits and what they do there, neon1 monitors its public pages. It records:
+
+- **Your device and browser:** the browser and operating system, language, time zone, screen and window size, and similar details, with a random ID saved in your browser so a return visit is recognized.
+- **Your connection:** your IP address, network, connection details, and approximate location (country, region, and city) worked out from them.
+- **What you do:** the pages you view and how you reached them, clicks, scrolling, time on a page, loading speed and errors, that a form was sent, and how much text you copy.
+- **Session recordings:** a replay of the pages as you see and use them. What you type is masked, Neo's panel is left out, and forms in the Knowledge Center aren't recorded.
+
+It never records passwords, sign-in codes, payment details, or what you type, and it doesn't run inside 1NEON, its demo, or its walkthrough.
+
+Monitoring is on unless you turn it off. Under **cookies: manage** at the foot of a page you can turn off all of it, or just session recordings, device and location details, or recognizing return visits. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it. neon1 doesn't change what it monitors when your browser sends a Global Privacy Control or Do Not Track signal; use **cookies: manage** instead.
+
+Whatever you choose, the servers that deliver neon1.tech and 1NEON (Amazon CloudFront) keep an access log of each request for security: your IP address, browser, country and network, the page or file asked for, the page you came from, and the response. Query strings and cookies are left out.
+
+Monitoring records are kept 90 days, session recordings 30 days, and access logs 90 days, in my AWS account in the United States. Only I see them. I don't sell them or use them for advertising. Your browser also saves the rain display settings you pick, on your device only.
 
 ### The contact form and email
 
@@ -125,6 +140,9 @@ Clients' projects and files are never deleted on a schedule. The table lists eve
 | Projects, items, comments, and uploaded files | Until your organization asks me to delete them, including after our work ends, so either of us can refer back to them |
 | Projects moved to the trash | Hidden from everyone but kept, and erased if your organization asks |
 | Files you delete | Removed right away; earlier copies of deleted or replaced files are erased after 90 days |
+| Website monitoring records | 90 days |
+| Session recordings from the website | 30 days |
+| Website and portal access logs | 90 days |
 | Database backups | 35 days, then they roll off |
 | Signatures, issued invoices, and payments | Write-protected for seven years from the day they're made, because tax and contract law expect those records kept. Only an administrator with a special permission can shorten that |
 | Audit records of sign-ins and changes | Up to 3 years, then deleted |
@@ -163,7 +181,7 @@ Your organization's administrator controls who can access its workspace. If a re
 
 ## Cookies and browser storage
 
-The website sets no cookies. The portal uses only the cookies it needs to sign you in and keep you signed in, so it shows no consent banner. A few settings are saved in your browser, on your device only. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) lists each one and how long it lasts.
+The website's monitoring saves a few items in your browser, one of them a cookie for your choices, and you can turn it off (above). The portal uses only the cookies it needs to sign you in and keep you signed in. A few settings are saved in your browser, on your device only. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) lists each one and how long it lasts.
 
 ## Children
 
