@@ -1019,6 +1019,9 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
   .ptr-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; font-size: var(--fs-sm); }
   /* The owner is on the project's Overview; the phone line keeps to lane, health, whose move, and target */
   .ptr-facts > .none, .ptr-facts > .owner-cell { display: none; }
+  /* A draft's link is one small line; a finger gets the whole height around it */
+  .ptr-facts > .small > a { position: relative; }
+  .ptr-facts > .small > a::after { content: ""; position: absolute; inset-inline: 0; top: 50%; height: var(--hit); translate: 0 -50%; }
   :is(.on-phone, .ptr .on-phone) { display: inline; }
   .ptr .s.on-phone { display: block; }
   :is(.off-phone, .ptr .off-phone) { display: none; }
