@@ -4,6 +4,11 @@
 
 ## Unreleased
 
+## v0.29.4 - 2026-12-26
+
+### Fixed
+- An invite link's email address no longer reaches access logs. 1NEON takes it out of the address once the sign-in form has it.
+
 ## v0.29.3 - 2026-12-25
 
 ### Changed
