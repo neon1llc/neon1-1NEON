@@ -1,2 +1,4 @@
 apps/api/src/vetting/places-data.ts -diff linguist-generated
 apps/api/src/vetting/disposable-data.ts -diff linguist-generated
+# Both sides add changelog entries; keep both instead of stopping the branch sync
+CHANGELOG.md merge=union
