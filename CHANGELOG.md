@@ -32,6 +32,11 @@
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, and offer a review request.
 - Free accounts with work, a hold, or a turn-off aren't deleted early. Deleting an organization removes its sign-in accounts.
 
+## v0.29.2 - 2026-12-25
+
+### Fixed
+- Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
+
 ## v0.29.1 - 2026-12-21
 
 ### Fixed
