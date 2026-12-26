@@ -1,8 +1,8 @@
 # Cookies and browser storage
 
-*Last updated November 20, 2026.* Scroll positions are now kept per page in a tab's history, and the older per-section record is removed. Matrix or Sentinel and light or dark mode are saved separately and shared with neon1.tech. There is no new tracking.
+*Last updated December 25, 2026.* This edition adds the items the website's monitoring saves in your browser.
 
-This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists, in detail, every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses analytics, advertising, or tracking of any kind.
+This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists, in detail, every cookie and item neon1 saves in your browser. neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says, and you can turn that off with **cookies: manage** at the foot of a page. The 1NEON portal has no analytics, and neither uses advertising.
 
 ## neon1.tech
 
@@ -10,6 +10,9 @@ The website sets no cookies. Your browser keeps preferences on your device only.
 
 | Saved item | What it's for | How long it lasts |
 |---|---|---|
+| `neon1.visitor` (local storage) | A random ID so website monitoring recognizes a return visit | Until you turn monitoring off or clear it |
+| `neon1.visit` and `neon1.visit.seq` (session storage) | A random ID for one visit, and the order of its recording | Until the tab closes |
+| `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and that you've closed the notice | Until you clear it |
 | `neon1.rain` (local storage) | The rain settings you pick: grid or free, the characters, and pause | Until you clear it |
 | `n1.entries` (session storage) | How far down you had scrolled on each page in this tab's history, so Back, Forward, and reload land where you were | Until the tab closes |
 | `neon1.theme.shared` (local storage) | That you picked a look in this browser, so neon1.tech and 1NEON both follow it | Until you clear it |
@@ -66,4 +69,4 @@ The interactive demo (neon1.tech/1NEON/demo) and the guided walkthrough (neon1.t
 | `1neon.liveFrom` (session storage) | Guided walkthrough: the page and answer you opened it from, so Exit takes you back there | Until the tab closes |
 | `1neon.liveSpeed` (local storage) | The walkthrough speed you picked | Until you clear it |
 
-If I ever add optional cookies or storage, such as analytics, I'll update this notice and ask for your consent first.
+If I add more cookies or storage, I'll update this notice.
