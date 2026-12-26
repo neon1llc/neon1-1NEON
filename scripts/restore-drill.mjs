@@ -5,11 +5,12 @@
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs plan [--at ISO]       reads only: what a run would do
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs run --yes [--at ISO] [--prefix t/] [--sample 25]
 //                       [--max-objects 5000] [--live-rows 2000] [--keep] [--out file.json]
+//   Add --env prod to any command to drill production: its table and bucket are only read, and the copy is deleted
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs teardown --stamp 20261222t2330z --yes
 //   AWS_PROFILE=neon1 node scripts/restore-drill.mjs leftovers           drill tables and buckets still standing
 
 import { writeFileSync } from "node:fs";
-import { DrillError, SOURCES, leftovers, planDrill, runDrill, teardown } from "./restore-drill/lib.mjs";
+import { DrillError, SOURCES, leftovers, planDrill, runDrill, teardown, useEnv } from "./restore-drill/lib.mjs";
 
 
 // --- Arguments --------------------------------------------------------------
@@ -26,6 +27,8 @@ const raw = {
 };
 
 try {
+  if (flag("env")) useEnv(value("env"));
+  if (flag("env") && value("env") === "prod" && flag("keep")) throw new DrillError("a production copy is never kept");
   if (!["plan", "run", "teardown", "leftovers"].includes(command)) throw new DrillError(`unknown command ${command}; use plan, run, teardown, or leftovers`);
   const aws = await sdkAdapter(SOURCES.region);
 

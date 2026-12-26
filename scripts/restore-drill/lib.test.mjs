@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  DrillError, SOURCES, TAGS, assertSource, guard, isDrillName, itemTime, leftovers, options, pickVersionsAt, planDrill,
+  DrillError, SOURCES, TAGS, assertSource, useEnv, guard, isDrillName, itemTime, leftovers, options, pickVersionsAt, planDrill,
   redactKey, runDrill, sameItem, spread, stampOf, targetsFor, teardown,
 } from "./lib.mjs";
 
@@ -441,4 +441,20 @@ describe("teardown", () => {
     await runDrill(w.aws, { ...quiet, keep: true });
     assert.deepEqual(await leftovers(w.aws), { tables: [TO.table], buckets: [TO.bucket] });
   });
+});
+
+
+it("useEnv points the drill at production and back, with writes still held to drill names", () => {
+  try {
+    useEnv("prod");
+    assert.equal(SOURCES.table, "1neon-prod");
+    assert.equal(TAGS.Environment, "prod");
+    assert.ok(isDrillName("1neon-prod-drill-20261222t2330z"));
+    for (const n of ["1neon-prod", "neon1-1neon-docs-prod", "1neon-dev-drill-20261222t2330z"]) assert.ok(!isDrillName(n), n);
+    assert.throws(() => assertSource("table", "1neon-dev"), DrillError);
+    assert.throws(() => useEnv("staging"), DrillError);
+  } finally {
+    useEnv("dev");
+  }
+  assert.equal(SOURCES.table, "1neon-dev");
 });

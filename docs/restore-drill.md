@@ -66,7 +66,7 @@ AWS_PROFILE=neon1 node scripts/restore-drill.mjs teardown --stamp 20261222t2330z
 
 ## Safety
 
-- The sources are fixed in code to dev's table and bucket. Production is not an option.
+- The sources are fixed in code to dev's table and bucket, or production's with `--env prod`. A production copy puts client data in a new table and bucket, so it can't be kept (`--keep` is refused) and the run ends with `leftovers --env prod`.
 - Every write goes through one guard that refuses any table or bucket whose name isn't `<dev source>-drill-<stamp>`, before the call is made. The tests check that no write reaches a source.
 - The live dev table is read no further than `--live-rows`, plus 25 lookups, so a drill stays far under its read alarm (170,000 read units in five minutes). The restored table is read whole; it is the drill's own.
 

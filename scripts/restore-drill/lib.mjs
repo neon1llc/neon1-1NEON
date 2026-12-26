@@ -8,7 +8,8 @@ import { createHash } from "node:crypto";
 
 // --- Names -----------------------------------------------------------------
 
-// The only sources the drill reads: dev's table and documents bucket (infra/envs/dev)
+// The only sources the drill reads: one environment's table and documents bucket (infra/envs). Dev unless useEnv says prod
+const ENVS = ["dev", "prod"];
 export const SOURCES = { table: "1neon-dev", bucket: "neon1-1neon-docs-dev", region: "us-east-1" };
 
 // Every drill resource carries these tags; teardown deletes nothing without Drill=restore
@@ -16,7 +17,19 @@ export const TAGS = { Project: "1neon", Environment: "dev", Drill: "restore", Ma
 
 // A drill name is a source name, "-drill-", and a UTC stamp such as 20261222t2330z
 const STAMP = /^\d{8}t\d{4}z$/;
-const DRILL = new RegExp(`^(${escape(SOURCES.table)}|${escape(SOURCES.bucket)})-drill-(\\d{8}t\\d{4}z)$`);
+let DRILL = drillPattern();
+
+/** Point the drill at dev or prod. Sources are still only read, and every write is still held to a drill name */
+export function useEnv(env) {
+  if (!ENVS.includes(env)) throw new DrillError(`env must be dev or prod, not ${env}`);
+  Object.assign(SOURCES, { table: `1neon-${env}`, bucket: `neon1-1neon-docs-${env}` });
+  TAGS.Environment = env;
+  DRILL = drillPattern();
+}
+
+function drillPattern() {
+  return new RegExp(`^(${escape(SOURCES.table)}|${escape(SOURCES.bucket)})-drill-(\\d{8}t\\d{4}z)$`);
+}
 
 /** The stamp for a time: yyyymmdd, t, hhmm, z, in UTC */
 export function stampOf(at) {
@@ -35,10 +48,9 @@ export function isDrillName(name) {
   return typeof name === "string" && DRILL.test(name);
 }
 
-/** A source must be exactly dev's table or bucket */
+/** A source must be exactly the chosen environment's table or bucket */
 export function assertSource(kind, name) {
   if (name !== SOURCES[kind]) throw new DrillError(`source ${kind} must be ${SOURCES[kind]}, not ${name}`);
-  if (!name.endsWith("-dev")) throw new DrillError(`source ${kind} must be a dev resource`);
 }
 
 /** A failure the drill reports and stops on */
