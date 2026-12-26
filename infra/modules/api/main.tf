@@ -102,6 +102,12 @@ variable "notify_function_arn" {
   default = ""
 }
 
+# neon1's human check (neon1-verify). When set, a sign-in passes the browser and this role may invoke it
+variable "verify_function_arn" {
+  type    = string
+  default = ""
+}
+
 # Reply-by-email for project messages: neon1-notify's reply domain and the SSM SecureString holding its signing
 # secret, which the API uses to sign each person's Reply-To. Empty leaves those emails without one
 variable "reply_domain" {
@@ -252,6 +258,14 @@ data "aws_iam_policy_document" "api" {
     for_each = var.notify_function_arn == "" ? [] : [var.notify_function_arn]
     content {
       sid       = "NotifyInvoke"
+      actions   = ["lambda:InvokeFunction"]
+      resources = [statement.value]
+    }
+  }
+  dynamic "statement" {
+    for_each = var.verify_function_arn == "" ? [] : [var.verify_function_arn]
+    content {
+      sid       = "VerifyInvoke"
       actions   = ["lambda:InvokeFunction"]
       resources = [statement.value]
     }
@@ -499,6 +513,7 @@ resource "aws_lambda_function" "api" {
       TURNSTILE_SITE_KEY                  = var.turnstile_site_key
       TURNSTILE_SECRET_PARAM              = aws_ssm_parameter.turnstile_secret.name
       NOTIFY_FUNCTION                     = var.notify_function_arn
+      VERIFY_FUNCTION                     = var.verify_function_arn
       PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
       PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
       REPLY_DOMAIN                        = var.reply_domain

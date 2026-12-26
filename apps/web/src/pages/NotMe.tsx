@@ -40,19 +40,19 @@ export function NotMe() {
         <div className="card form">
           {state === "done" ? (
             <>
-              <h1 className="page-title">Signed out everywhere</h1>
+              <h1 className="page-title" style={{ margin: 0 }}>Signed out everywhere</h1>
               <p>Sign in again, then check your passkeys under Security.</p>
               <a className="btn btn-primary" href="/1NEON/me#security">Sign in</a>
             </>
           ) : state === "used" ? (
             <>
-              <h1 className="page-title">This link no longer works</h1>
+              <h1 className="page-title" style={{ margin: 0 }}>This link no longer works</h1>
               <p>Sign in and choose Sign out everywhere under Security, or email <a href="mailto:security@neon1.tech">security@neon1.tech</a>.</p>
               <a className="btn btn-primary" href="/1NEON/me#devices">Sign in</a>
             </>
           ) : (
             <>
-              <h1 className="page-title">Wasn't you?</h1>
+              <h1 className="page-title" style={{ margin: 0 }}>Wasn't you?</h1>
               <p>This signs every device out of your account, yours included.</p>
               {error && <p className="helper warn" role="alert">{error}</p>}
               <button className="btn btn-primary" type="button" disabled={state === "busy"} onClick={() => void go()}>{state === "busy" ? "Signing out…" : "Sign out everywhere"}</button>
