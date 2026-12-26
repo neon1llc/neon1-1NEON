@@ -7,8 +7,18 @@ import type { App, Kit } from "../lib/kit.ts";
 import { originCheck } from "../lib/formgate.ts";
 import { Check, ask, keep, refuse, sender, type Verifier } from "../lib/verify.ts";
 import { siteCodeEmail } from "../emails.ts";
+import { alertNeon1 } from "../lib/alert.ts";
+import { CONTACT_TO } from "./contact.ts";
+import { testRun } from "../dev-guard.ts";
 
 const Address = z.string().trim().max(200);
+
+// The service says when the day's codes pass a limit; a failed notice never holds up the person's code
+async function highCodes(d: Kit["d"], test: boolean) {
+  const text = "Today's emailed codes passed a limit. If that isn't real traffic, someone may be flooding the forms, and SES's bounce rate is worth a look.";
+  await alertNeon1(d, { testRun: test, severity: "important", title: "Email codes are running high", text, source: "human-check", to: [CONTACT_TO], mail: { subject: "Email codes are running high", text, html: `<p>${text}</p>`, as: "requests" } })
+    .catch((e) => console.error(JSON.stringify({ level: "error", message: "high-codes alert not sent", error: (e as Error).name })));
+}
 
 export function checkRoutes(app: App, k: Kit) {
   const { d } = k;
@@ -44,6 +54,7 @@ export function checkRoutes(app: App, k: Kit) {
     if (r.reason === "busy") refuse(r);
     if (r.known) return c.json({ ok: true, known: true });
     if (!r.ok || !r.send) return c.json({ ok: false, message: r.message, reason: r.reason });
+    if (r.alert) await highCodes(d, testRun(d.cfg, undefined, m.email));
     const mail = siteCodeEmail({ code: r.send.code });
     await d.mailer.send(r.send.to, mail.subject, mail.text, mail.html, undefined, undefined, undefined, mail.as);
     // The ticket goes to the page and the code to the inbox, never the other way round

@@ -7,6 +7,7 @@ import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
 import { fail } from "./http.ts";
 import { viewerIp } from "./edge.ts";
+import type { TableStore } from "../store/types.ts";
 
 /** What the service answers; fields depend on the operation */
 export interface VerifyAnswer {
@@ -17,6 +18,10 @@ export interface VerifyAnswer {
   known?: boolean;
   // The table behind the service is down; the send goes on without it
   degraded?: boolean;
+  // The hidden field was filled: deliver, marked as possible spam
+  suspect?: boolean;
+  // This code tipped the day's total into the busy range
+  alert?: boolean;
   challenge?: unknown;
   pass?: string;
   ticket?: string;
@@ -79,28 +84,33 @@ export function sender(c: Context) {
 export function refuse(r: VerifyAnswer): never {
   if (r.challenge) fail(409, "check_again", "One quick check.", { challenge: r.challenge });
   if (r.reason === "email") fail(403, "check_email", "Verify your email to send this.");
-  if (r.reason === "busy") fail(429, "busy", r.message ?? "Busy right now. Try again in a moment.");
+  // Its own code: "busy" already means a form paused for the day, which a page must not retry
+  if (r.reason === "busy") fail(429, "check_busy", r.message ?? "Busy right now. Try again in a moment.");
   if (r.reason === "too_many") fail(429, "too_many", r.message ?? "That's a lot of tries. Email hello@neon1.tech instead.");
   fail(403, "refused", r.message ?? "That didn't go through. Email hello@neon1.tech instead.");
 }
 
 /** The check for a form whose message must still arrive when the service can't be reached: `unchecked` then,
- * and the form's own counters are what limit it. A refusal or a further step still ends the request */
-export async function checkForm(c: Context, verify: Verifier, action: "contact" | "bug" | "feedback", check: z.infer<typeof Check> | undefined) {
+ * and the form's own counters are what limit it. A refusal or a further step still ends the request. `trap` is
+ * the hidden field: filled, the message is marked, never dropped, since autofill fills such fields too */
+export async function checkForm(c: Context, verify: Verifier, action: "contact" | "bug" | "feedback", check: z.infer<typeof Check> | undefined, trap = "") {
   try {
-    const r = await verify.run("gate.verify", { action, ...(check ?? {}), ...sender(c) });
+    const r = await verify.run("gate.verify", { action, ...(check ?? {}), ...sender(c), ...(trap ? { hidden: "filled" } : {}) });
     if (!r.ok) refuse(r);
-    return { unchecked: Boolean(r.degraded) };
+    return { unchecked: Boolean(r.degraded), suspect: Boolean(trap || r.suspect) };
   } catch (e) {
     if (e instanceof HTTPException) throw e;
     console.error(JSON.stringify({ level: "error", message: "verify unreachable", action, error: (e as Error).name }));
-    return { unchecked: true };
+    return { unchecked: true, suspect: Boolean(trap) };
   }
 }
 
-/** Tell the service a hidden field was filled. It never holds up the quiet answer the bot gets */
-export async function reportHidden(c: Context, verify: Verifier, action: "contact" | "bug" | "feedback") {
-  await verify.run("gate.verify", { action, ...sender(c), hidden: "filled" }).catch(() => undefined);
+// Possible spam gets a smaller share of a form's day, so scripts that fill the trap can't pause it for people
+export const SPAM_DAILY = 10;
+export async function spamShare(table: TableStore, form: string, keep: number) {
+  const day = new Date().toISOString().slice(0, 10);
+  // Refused out loud, so a person whose browser filled the field knows it didn't go
+  if ((await table.increment("COUNTER", `SPAM#${form}#${day}`, 1, keep)) > SPAM_DAILY) fail(429, "too_many", "That didn't send. Email hello@neon1.tech instead.");
 }
 
 /** A call for the email step, which stops safely when the service can't be reached: nothing is sent */

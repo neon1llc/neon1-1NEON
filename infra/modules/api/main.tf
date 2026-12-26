@@ -622,6 +622,22 @@ resource "aws_apigatewayv2_route" "signup" {
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
+# The public forms and their human check get their own routes for the same reason: a flood of one can't
+# run the API, or the check's table behind it, at the default rate
+locals {
+  public_form_routes = toset([
+    "POST /1NEON/api/contact", "POST /1NEON/api/bug", "POST /1NEON/api/feedback",
+    "GET /1NEON/api/check/challenge/{action}", "POST /1NEON/api/check/address", "POST /1NEON/api/check/code", "POST /1NEON/api/check/confirm",
+  ])
+}
+
+resource "aws_apigatewayv2_route" "public_form" {
+  for_each  = local.public_form_routes
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = each.value
+  target    = "integrations/${aws_apigatewayv2_integration.api.id}"
+}
+
 
 # One JSON line per request, for incident review
 resource "aws_cloudwatch_log_group" "access" {
@@ -649,6 +665,16 @@ resource "aws_apigatewayv2_stage" "default" {
     route_key              = aws_apigatewayv2_route.signup.route_key
     throttling_rate_limit  = 1
     throttling_burst_limit = 5
+  }
+
+  # Each form and check route across everyone: five requests a second, ten at once
+  dynamic "route_settings" {
+    for_each = local.public_form_routes
+    content {
+      route_key              = aws_apigatewayv2_route.public_form[route_settings.value].route_key
+      throttling_rate_limit  = 5
+      throttling_burst_limit = 10
+    }
   }
 
   # Request ID, caller, route, status, latency, and integration errors; no bodies or cookies

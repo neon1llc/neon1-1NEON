@@ -43,6 +43,7 @@ describe("contact form with the human check", () => {
       [{ ok: false, reason: "ask", challenge: { id: "x" } }, 409, "check_again"],
       [{ ok: false, reason: "email" }, 403, "check_email"],
       [{ ok: false, reason: "too_many" }, 429, "too_many"],
+      [{ ok: false, reason: "busy" }, 429, "check_busy"],
       [{ ok: false, reason: "refused" }, 403, "refused"],
     ];
     for (const [answer, status, error] of cases) {
@@ -55,6 +56,26 @@ describe("contact form with the human check", () => {
     answers["email.check"] = { ok: false, reason: "blocked" };
     expect((await post(make(), "/contact", { ...good, check })).status).toBe(403);
     expect(mailer.sent).toHaveLength(0);
+  });
+  it("delivers a message whose hidden field was filled, marked, and says when it can't", async () => {
+    const app = make();
+    const filled = { ...good, check, website: "https://autofilled.example" };
+    expect((await post(app, "/contact", filled)).status).toBe(200);
+    expect(mailer.sent[0]!.subject).toContain("(possible spam)");
+    expect(calls[0]![1].hidden).toBe("filled");
+    // Past the share for possible spam the sender is told, never answered as if it went
+    for (let i = 1; i < 10; i++) expect((await post(app, "/contact", filled, { "x-forwarded-for": `203.0.113.${i}` })).status).toBe(200);
+    expect((await post(app, "/contact", filled, { "x-forwarded-for": "203.0.113.99" })).status).toBe(429);
+    expect((await post(app, "/contact", { ...good, check }, { "x-forwarded-for": "203.0.113.100" })).status).toBe(200);
+    const what = "The menu closes when I scroll the page.";
+    expect((await post(app, "/bug", { where: "site", what, check, website: "x" })).status).toBe(200);
+    expect((await post(app, "/feedback", { kind: "comment", where: "site", what, check, website: "x" })).status).toBe(200);
+    expect(mailer.sent.slice(-2).every((m) => m.subject.endsWith("(possible spam)"))).toBe(true);
+  });
+  it("tells neon1 when the day's codes run high, and still sends the person theirs", async () => {
+    answers["code.start"] = { ...answers["code.start"]!, alert: true };
+    expect((await post(make(), "/check/code", { email: good.email, check })).status).toBe(200);
+    expect(mailer.sent.map((m) => m.to).sort()).toEqual(["hello@neon1.tech", "tomas@example.com"]);
   });
   it("names its own operation and action, whatever the page sends", async () => {
     await post(make(), "/check/code", { email: good.email, check: { ...check, op: "email.unblock", action: "contact" }, op: "device.remember" });
@@ -84,7 +105,7 @@ describe("when neon1-verify is down", () => {
     expect((await post(down(), "/contact", good)).status).toBe(200);
     expect(mailer.sent[0]!.subject).toContain("(unchecked)");
     expect((await post(down(), "/contact", { ...good, website: "x" })).status).toBe(200);
-    expect(mailer.sent).toHaveLength(1);
+    expect(mailer.sent[1]!.subject).toContain("(unchecked) (possible spam)");
   });
   it("still takes bug reports and feedback, marked", async () => {
     expect((await post(down(), "/feedback", { kind: "comment", where: "site", what: "The menu closes when I scroll the page." })).status).toBe(200);

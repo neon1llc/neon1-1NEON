@@ -9,6 +9,8 @@
 ### Added
 
 - The contact form on neon1.tech can use a human check and an emailed code, off unless a dev switch turns it on.
+- With that check on, a message whose hidden spam trap was filled arrives marked "possible spam" instead of being dropped, so a browser's autofill can't lose it.
+- The public forms and the check each take at most five requests a second.
 
 ### Fixed
 - A status report no longer lists work as past due while its project is paused.

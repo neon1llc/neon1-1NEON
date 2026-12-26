@@ -11,7 +11,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { alertNeon1 } from "../lib/alert.ts";
-import { Check, checkForm, refuse, reportHidden, sender } from "../lib/verify.ts";
+import { Check, checkForm, refuse, sender, spamShare } from "../lib/verify.ts";
 import { HTTPException } from "hono/http-exception";
 
 
@@ -76,12 +76,9 @@ export function contactRoutes(app: App, k: Kit) {
 
   app.post("/contact", async (c) => {
     const m = await body(c, Message);
-    // A filled hidden field looks like success to the bot, and nothing is sent. With the check on, it is
-    // told first, since a second one is a strong sign
-    if (m.website) {
-      if (d.verify) await reportHidden(c, d.verify, "contact");
-      return c.json({ ok: true });
-    }
+    // Without the human check, a filled hidden field looks like success to the bot and nothing is sent. With
+    // it, the message goes on, marked, since a browser's autofill can fill that field for a real person
+    if (m.website && !d.verify) return c.json({ ok: true });
 
     // Each field's check, the same as sign-up's but lighter on the name (one name is fine here), answered
     // field by field so the site can show each beside its field. Counters don't move for a typo
@@ -105,8 +102,11 @@ export function contactRoutes(app: App, k: Kit) {
     // this browser hasn't proved still arrives, marked, as does one sent while the service is down
     // What to say about the sender when the service is on: nothing, "email not confirmed", or "unchecked"
     let mark = "";
+    let spam = false;
     if (d.verify) {
-      mark = (await checkForm(c, d.verify, "contact", m.check)).unchecked ? " (unchecked)" : "";
+      const checked = await checkForm(c, d.verify, "contact", m.check, m.website);
+      mark = checked.unchecked ? " (unchecked)" : "";
+      spam = checked.suspect;
       if (!mark) {
         try {
           const address = await d.verify.run("email.check", { email: m.email });
@@ -128,6 +128,10 @@ export function contactRoutes(app: App, k: Kit) {
     const expiresAt = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `CONTACT#${who}#${hour}`, 1, expiresAt)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of messages in an hour. Email hello@neon1.tech instead.");
     if ((await repo.table.increment("COUNTER", `CONTACT#${hour.slice(0, 10)}`, 1, expiresAt)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
+    if (spam) {
+      await spamShare(repo.table, "contact", expiresAt);
+      mark += " (possible spam)";
+    }
 
     // Every picked topic by name, then their own words; "Not said" when they picked nothing
     const keys = [...new Set([...m.topics, ...(m.topic ? [m.topic] : [])])].filter((t) => t !== "other");

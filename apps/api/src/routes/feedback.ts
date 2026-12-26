@@ -7,7 +7,7 @@ import { messageProblem } from "@1neon/domain";
 import { z } from "zod";
 import { emailProblem, failFields, type FieldProblems } from "../lib/vet.ts";
 import { fail } from "../lib/http.ts";
-import { Check, checkForm, reportHidden } from "../lib/verify.ts";
+import { Check, checkForm, spamShare } from "../lib/verify.ts";
 import { originCheck, readForm, themeOk, verifyGate, viewportOk } from "../lib/formgate.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
@@ -77,15 +77,18 @@ export function feedbackRoutes(app: App, k: Kit) {
     const parsed = Body.safeParse(raw);
     if (!parsed.success) fail(400, "invalid", parsed.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
     const m = parsed.data;
-    // A filled hidden field looks like success to the bot, and nothing is sent
-    if (m.website) {
-      if (d.verify) await reportHidden(c, d.verify, "feedback");
-      return c.json({ ok: true, ref: "FDB-000000" });
-    }
+    // Without the human check, a filled hidden field looks like success and nothing is sent. With it, the
+    // feedback goes on, marked
+    if (m.website && !d.verify) return c.json({ ok: true, ref: "FDB-000000" });
     // Where neon1-verify is on it takes the form gate's place, with no email step. A report sent while it is down
     // still arrives, marked, within this route's own counters
     let mark = "";
-    if (d.verify) mark = (await checkForm(c, d.verify, "feedback", m.check)).unchecked ? " (unchecked)" : "";
+    let spam = false;
+    if (d.verify) {
+      const checked = await checkForm(c, d.verify, "feedback", m.check, m.website);
+      mark = checked.unchecked ? " (unchecked)" : "";
+      spam = checked.suspect;
+    }
     // Otherwise, a challenge this server issued, answered at person speed, once
     else await verifyGate(k, "feedback", m.gate);
 
@@ -105,6 +108,10 @@ export function feedbackRoutes(app: App, k: Kit) {
     const keep = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `FDB#${who}#${hour}`, 1, keep)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of feedback in an hour. Email hello@neon1.tech instead.");
     if ((await repo.table.increment("COUNTER", `FDB#${hour.slice(0, 10)}`, 1, keep)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
+    if (spam) {
+      await spamShare(repo.table, "feedback", keep);
+      mark += " (possible spam)";
+    }
 
     const ref = `FDB-${refCode()}`;
     const fb: Feedback = { ref, kind: KIND[m.kind], where: WHERE[m.where], what: m.what, email: m.email, page: cleanPage(m.page), theme: themeOk(m.theme), browser: m.browser, viewport: viewportOk(m.viewport), at: new Date().toISOString() };
