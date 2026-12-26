@@ -6,7 +6,7 @@
 import { type Label, type LabelColor, type Item } from "@1neon/domain";
 import { Act } from "../components/Act.tsx";
 import { Trash2 } from "lucide-react";
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { Dialog, useAsk, useToast } from "../components/ui.tsx";
 import { plural } from "../lib/plural.ts";
 import { labelTree, labelUse, useLabelWrites } from "../lib/work.ts";
@@ -35,10 +35,14 @@ function Row({ label, depth, labels, count, tid, pid }: { label: Label; depth: 0
       report(e, `“${label.name}”`);
     }
   };
+  // Enter and then leaving the field are one rename, sent once
+  const renaming = useRef<string | undefined>(undefined);
   const commit = () => {
     const next = name.trim();
     if (!next) { setName(label.name); return; }
-    if (next !== label.name) void change({ name: next });
+    if (next === label.name || renaming.current === next) return;
+    renaming.current = next;
+    void change({ name: next }).finally(() => { renaming.current = undefined; });
   };
   const remove = async () => {
     const yes = await ask({ title: `Delete ${label.name}?`, body: count ? `It comes off ${plural(count, "item")}. They keep their other labels.` : "No item carries it.", yes: "Delete", danger: true });

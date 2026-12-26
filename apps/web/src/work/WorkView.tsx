@@ -6,7 +6,7 @@
 
 
 import { RECORD_KINDS, clockDay, rollups, todayIn, type Item, type ItemKind, type Project } from "@1neon/domain";
-import { Suspense, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useMemo, useState, type ReactNode, useRef } from "react";
 import { useLocation, useSearchParams } from "react-router";
 import { ItemPanel, STATUS_WORDS, statusWord } from "../components/ItemPanel.tsx";
 import { useOrg, useSession } from "../components/Shell.tsx";
@@ -64,7 +64,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
   const operator = me.operator;
   const mayTriage = useMayTriage(p);
   const editable = canWrite && !p.archived;
-  const today = clockDay(p, todayIn(org.timeZone));
+  const today = clockDay(p, todayIn(org.timeZone), org.timeZone);
   const path = `/t/${org.id}/projects/${p.id}`;
 
   // What the view's keys stand for
@@ -110,8 +110,9 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     }
   };
   const patch = async (i: Item, body: Record<string, unknown>) => {
+    let version: number | undefined;
     try {
-      await api(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } });
+      version = (await api<Item | undefined>(`${path}/items/${i.id}`, { method: "PATCH", body: { version: i.version, ...body } }))?.version;
       if (body.status === "done" && v.groups[0]?.key === "all" && (v.state.layout === "list" || v.state.layout === "sheet")) fold.hold(i.id);
       // A tick or a reopen is said aloud: the row only changes its icon or moves
       if (body.status === "done") toast(`Done: ${i.title}`);
@@ -120,6 +121,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
       toast(clashed(e) ? `Someone changed "${i.title}" first. Showing the latest.` : problem(e));
     }
     refresh();
+    return version;
   };
 
   const options: FilterOptions = {
@@ -143,6 +145,9 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
     onOpen: (i) => open(i.id),
     view: v.state, rollups: roll, today, kindLabel, editable, operator, patch, add, setSort: (sort) => v.set({ sort }),
   };
+  // The view as it is when a save lands, not as it was when Save was pressed
+  const latest = useRef(v);
+  latest.current = v;
   const openItem = items.find((i) => hash === `#item-${i.id}`);
   // The request inbox, first in the strip, for whoever decides requests: its own address (?inbox=1), so Back and a link keep it
   const inbox = mayTriage && sp.get("inbox") === "1";
@@ -152,7 +157,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
 
   return (
     <section className="wk" aria-label="Work">
-      <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={mayTriage && (operator || waiting > 0 || inbox) ? { count: waiting, on: inbox, open: () => setSp({ inbox: "1" }, { replace: true, preventScrollReset: true }) } : undefined} />
+      <ViewTabs tid={org.id} views={mine} current={v.savedId} onOpen={v.open} canChange={operator} triage={mayTriage && (operator || waiting > 0 || inbox) ? { count: waiting, on: inbox, open: () => setSp((now) => { const next = new URLSearchParams(now); next.set("inbox", "1"); return next; }, { replace: true, preventScrollReset: true }) } : undefined} />
       {inbox ? <TriageInbox items={work} tid={org.id} pid={p.id} today={today} onOpen={(i) => open(i.id)} /> : <>
       <Filters filter={v.state.filter} onChange={v.setFilter} options={options} operator={operator}
         onManageLabels={editable ? () => setManaging(true) : undefined}
@@ -170,7 +175,7 @@ export function WorkView({ project: p, items, kindLabel, implied, request }: { p
           </div>
         </>}
       />
-      {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => v.attach(s.id)} onDiscard={() => void v.discard()} />}
+      {unsaved && <UnsavedBar tid={org.id} projectId={p.id} view={v.state} loaded={v.loaded} onSaved={(s) => latest.current.attach(s.id)} onDiscard={() => void v.discard()} />}
       {loading ? wait : <Suspense fallback={wait}><Layout {...props} /><WarmLayouts /></Suspense>}
       </>}
       {openItem && <OpenPanel key={openItem.id} item={openItem} path={path} label={kindLabel(openItem.kind)} />}

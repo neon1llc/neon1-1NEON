@@ -52,7 +52,7 @@ export function CloseoutPage() {
   const price = budget ? (budget.kind === "fixed" ? usd(budget.totalCents) : usd(budget.earnedCents)) : undefined;
   return (
     <>
-      <DocTools label="Closeout record actions" back={{ to: base, label: "Back to the project" }} onWord={() => void downloadCloseoutDocx(record, org.name)} />
+      <DocTools label="Closeout record actions" back={{ to: base, label: "Back to the project" }} onWord={() => void downloadCloseoutDocx(record, org.name, org.timeZone)} />
       <Sheet
         kind="Closeout record" who={`For ${org.name}`} title={record.project.name} sweep
         line={[[record.project.key, `Record of ${longDate(today)}`]]}

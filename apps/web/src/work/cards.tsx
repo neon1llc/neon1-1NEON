@@ -20,6 +20,8 @@ import type { Prop, WorkLayoutProps } from "./types.ts";
 export function useOptimistic(items: readonly Item[]) {
   const [over, setOver] = useState<Record<string, Partial<Item>>>({});
   const settled = useRef(new Set<string>());
+  // Edits to one item go one after another, each on the version the last one made
+  const queue = useRef(new Map<string, Promise<number | undefined>>());
   const drop = (ids: ReadonlySet<string>) => setOver((o) => Object.fromEntries(Object.entries(o).filter(([id]) => !ids.has(id))));
   // Fresh items carry the written values (or the unchanged ones, if a write failed), so what was shown ahead of them goes
   useEffect(() => {
@@ -32,7 +34,9 @@ export function useOptimistic(items: readonly Item[]) {
     of: (i: Item): Item => (over[i.id] ? { ...i, ...over[i.id] } : i),
     change: async (p: Pick<WorkLayoutProps, "patch">, item: Item, body: Record<string, unknown>) => {
       setOver((o) => ({ ...o, [item.id]: { ...o[item.id], ...shapeOf(body) } }));
-      await p.patch(item, body);
+      const sent = (queue.current.get(item.id) ?? Promise.resolve(undefined)).then(async (last) => (await p.patch({ ...item, version: Math.max(item.version, last ?? 0) }, body)) ?? last);
+      queue.current.set(item.id, sent);
+      await sent;
       settled.current.add(item.id);
       // A failed write may bring no new items; the old values then come back after a moment
       setTimeout(() => { if (settled.current.delete(item.id)) drop(new Set([item.id])); }, 2000);

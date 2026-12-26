@@ -37,6 +37,8 @@ const NEW_PER_QUESTION = 120;
 /** The most of one text that is embedded, and so counted */
 export const EMBED_CHARS = 8000;
 const TOP = 10;
+// The most of one piece the model is sent; longer text is cut into parts, so none of it is left out
+const PIECE = 1600;
 const HELP_TOP = 3;
 // Embedded pieces are kept 120 days from when they were made
 const KEEP_S = 120 * 86_400;
@@ -47,7 +49,7 @@ const LAYER_SLUG = { needs: "needs", execution: "execute", observation: "observe
 
 // A piece's identity: two FNV-1a passes over its text (not a security hash; it only spots changed text), and
 // base64 without Buffer, so the browser demo's copy of the API runs this too
-const sha = (s: string) => {
+export const sha = (s: string) => {
   let a = 0x811c9dc5, b = 0x01000193 ^ s.length;
   for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 0x01000193); b = Math.imul(b ^ s.charCodeAt(i), 0x5bd1e995); }
   return `${(a >>> 0).toString(16).padStart(8, "0")}${(b >>> 0).toString(16).padStart(8, "0")}${s.length.toString(16)}`;
@@ -90,7 +92,13 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
   const items = new Map<string, Item[]>();
   const chunks: Chunk[] = [];
   const stage = new Map(stages.map((x) => [x.id, x.name]));
-  const add = (c: Omit<Chunk, "hash">) => { if (c.text.trim()) chunks.push({ ...c, hash: sha(c.text) }); };
+  const add = (c: Omit<Chunk, "hash">) => {
+    if (!c.text.trim()) return;
+    for (let at = 0, n = 1; at < c.text.length; at += PIECE, n++) {
+      const text = c.text.slice(at, at + PIECE);
+      chunks.push({ ...c, title: at ? `${c.title} (cont. ${n})` : c.title, lead: at ? undefined : c.lead, text, hash: sha(text) });
+    }
+  };
   for (const pg of await repo.listPages(tid, undefined)) split(pg.text).forEach((t, n) => add({ title: `Page: ${pg.title}${n ? ` (part ${n + 1})` : ""}`, href: `/1NEON/o/${slug}/workspace#page-${pg.id}`, text: `${pg.title}\n${t}` }));
   await Promise.all(projects.map(async (p) => {
     const base = `/1NEON/o/${slug}/projects/${p.key}`;
@@ -111,7 +119,7 @@ export async function gather(repo: Repo, tid: string, slug: string, stages: read
       split(pg.text).forEach((t, n) => add({ title: `${p.key} page${pg.id === MAIN_PAGE ? "" : `: ${pg.title}`}${n ? ` (part ${n + 1})` : ""}`, href, projectId: p.id, text: t }));
     }
   }));
-  chunks.push(...helpChunks());
+  for (const h of helpChunks()) add(h);
   return { chunks, projects, items };
 }
 
@@ -129,7 +137,8 @@ export async function search(repo: Repo, model: TrinModel, tid: string, chunks: 
   const [q, ...vs] = await model.embed([ask.question, ...fresh.map((c) => c.text)]);
   const ttl = Math.floor(Date.now() / 1000) + KEEP_S;
   const writes = fresh.map((c, n) => ({ put: { PK: c.shared ? shared : pk, SK: `V#${c.hash}`, v: pack(vs[n]!), ttl }, guard: { always: true as const } }));
-  for (let i = 0; i < writes.length; i += 25) await repo.table.write(writes.slice(i, i + 25));
+  // The cache only saves paying again: a write that fails is logged, and the question is still answered
+  for (let i = 0; i < writes.length; i += 25) await repo.table.write(writes.slice(i, i + 25)).catch((e: Error) => console.error(JSON.stringify({ level: "error", message: "trin cache write failed", error: e.name })));
   fresh.forEach((c, n) => known.set(c.hash, vs[n]!));
   const qw = words(ask.question);
   const scored = chunks.map((c) => {
@@ -150,20 +159,21 @@ export async function search(repo: Repo, model: TrinModel, tid: string, chunks: 
 
 
 /** What's stuck, worked out from the items: overdue, blocked, no owner, and long in one stage */
-export function nudges(projects: Project[], items: Map<string, Item[]>, today: string): string[] {
+export function nudges(projects: Project[], items: Map<string, Item[]>, today: string, timeZone?: string): string[] {
   const out: string[] = [];
   for (const p of projects.filter((x) => !x.archived)) {
     const open = (items.get(p.id) ?? []).filter((i) => !RECORD_KINDS.has(i.kind) && !isFinished(i.status) && !["option", "metric"].includes(i.kind));
     // Each count names up to three of its items, so an answer can say which ones
     const named = (list: Item[], what: string) => list.length ? `${list.length} ${what} (${list.slice(0, 3).map((i) => `"${i.title.replace(/"/g, "'")}"`).join(", ")}${list.length > 3 ? ", and more" : ""})` : "";
-    const late = named(lateItems(p, open, today), "overdue");
+    const late = named(lateItems(p, open, today, false, timeZone), "overdue");
     const blocked = named(open.filter((i) => i.status === "blocked"), "blocked");
     const unowned = named(open.filter((i) => !i.assigneeId), "with no owner");
     const days = Math.floor((Date.parse(today) - Date.parse(p.stageEnteredAt)) / 86_400_000);
     const bits = [late, blocked, unowned, days >= 14 && `in its stage ${days} days`].filter(Boolean);
     if (bits.length) out.push(`${p.key} ${p.name}: ${bits.join(", ")}`);
   }
-  return out.slice(0, 12);
+  // Said when some are left off, so the list isn't taken for all of them
+  return out.length > 12 ? [...out.slice(0, 12), `and ${out.length - 12} more projects with something stuck, not listed`] : out;
 }
 
 
@@ -206,6 +216,6 @@ const UNSEEN = "Not in this work: the organization's own invoices, payments, and
 
 /** The material for one question: the pieces found, what looks stuck, and what isn't here */
 export function material(top: Chunk[], stuck: string[], today: string) {
-  const pieces = top.map((c, n) => `<piece n="${n + 1}" title="${c.title.replace(/"/g, "'")}" address="${c.href}">\n${c.text.slice(0, 1600)}\n</piece>`).join("\n");
+  const pieces = top.map((c, n) => `<piece n="${n + 1}" title="${c.title.replace(/"/g, "'")}" address="${c.href}">\n${c.text.slice(0, PIECE)}\n</piece>`).join("\n");
   return `Today: ${today}\n\n<work>\n${pieces || "(nothing written yet)"}\n</work>\n\n<needs-attention>\n${stuck.join("\n") || "(nothing stands out)"}\n</needs-attention>\n\n${UNSEEN}`;
 }

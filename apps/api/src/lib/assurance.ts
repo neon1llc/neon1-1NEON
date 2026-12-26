@@ -128,20 +128,26 @@ export function assurance(k: Kit) {
 
   /**
    * Email a code that confirms it's you for one approval, kept like a texted code: only its hash, bound to
-   * the session that asked, ten minutes, five tries. At most five a person an hour, counted on the row
+   * the session that asked, ten minutes, five tries. At most five a person an hour, counted on a history row
+   * of its own, so using a code (which deletes the code row) doesn't start the count again
    */
   async function emailCode(user: User, jti: string | undefined) {
     const k = keys.smsChallenge(user.id, "approve");
     let code: string | undefined;
     for (let tries = 0; tries < 5 && code === undefined; tries++) {
-      const prev = await repo.table.get(k.PK, k.SK);
-      const sentAt = ((prev?.sentAt as string[] | undefined) ?? []).filter((t) => Date.now() - Date.parse(t) < 3600_000);
+      const h = { PK: k.PK, SK: `${k.SK}#SENT` };
+      const [prev, hist] = await Promise.all([repo.table.get(k.PK, k.SK), repo.table.get(h.PK, h.SK)]);
+      // Code rows written before the history row carried their own send times
+      const sentAt = ((hist?.sentAt ?? prev?.sentAt ?? []) as string[]).filter((t) => Date.now() - Date.parse(t) < 3600_000);
       if (sentAt.length >= 5) fail(429, "too_many_codes", "Too many codes this hour. Try again later.");
       const next = await newCode(user.id);
       const ttl = Math.floor(Date.now() / 1000) + 3600;
-      const row = { ...k, id: newId("em"), purpose: "approve", jti: jti ?? "dev", hash: next.hash, phone: user.email, sentAt: [...sentAt, now()], expiresAt: new Date(Date.now() + CODE_MS).toISOString(), attempts: 0, version: Number(prev?.version ?? 0) + 1, ttl };
+      const row = { ...k, id: newId("em"), purpose: "approve", jti: jti ?? "dev", hash: next.hash, phone: user.email, expiresAt: new Date(Date.now() + CODE_MS).toISOString(), attempts: 0, version: Number(prev?.version ?? 0) + 1, ttl };
       try {
-        await repo.table.write([{ put: row, guard: prev ? { version: Number(prev.version) } : { create: true } }]);
+        await repo.table.write([
+          { put: { ...h, sentAt: [...sentAt, now()], version: Number(hist?.version ?? 0) + 1, ttl }, guard: hist ? { version: Number(hist.version) } : { create: true } },
+          { put: row, guard: prev ? { version: Number(prev.version) } : { create: true } },
+        ]);
         code = next.code;
       } catch (e) {
         if (!(e instanceof ConflictError)) throw e;

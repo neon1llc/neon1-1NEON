@@ -46,6 +46,8 @@ export interface UploadJob {
   sent?: boolean;
   result?: DocumentRecord;
   error?: string;
+  // Where this one file goes, when not where the rest of its batch goes (a proposal's markup)
+  target?: FileTarget;
 }
 
 // How long one file's bytes may take to reach storage: a minute, plus time for the size at a slow
@@ -70,7 +72,7 @@ export async function uploadFiles(tid: string, jobs: UploadJob[], target: FileTa
       if (!job.doc || !job.sent) {
         const made = await api<{ doc: DocumentRecord; upload: string }>(`/t/${tid}/docs`, {
           method: "POST",
-          body: { name: f.name, contentType: f.type || "application/octet-stream", size: f.size, ...target },
+          body: { name: f.name, contentType: f.type || "application/octet-stream", size: f.size, ...(job.target ?? target) },
         });
         job.doc = made.doc;
         upload = made.upload;
@@ -157,13 +159,19 @@ export function useUpload(target: FileTarget, onDone?: () => void) {
   };
   const run = async (files: File[]) => {
     const plain: File[] = [];
+    // Markups that didn't make it join the Retry list with the rest
+    const markups: UploadJob[] = [];
     for (const file of files) {
       const rev = await markupOf(file);
-      if (rev) await uploadFiles(org.id, [{ file }], { ...target, layer: "needs", itemId: rev }).then((r) => toast(r[0]?.error ? `${file.name} didn't upload: ${r[0].error}` : `Kept ${file.name} with the proposal. Under Needs, Options, choose See what changed.`));
-      else plain.push(file);
+      if (!rev) { plain.push(file); continue; }
+      const job: UploadJob = { file, target: { ...target, layer: "needs", itemId: rev } };
+      await uploadFiles(org.id, [job], target);
+      if (job.error && !job.result) markups.push(job);
+      toast(job.error ? `${file.name} didn't upload: ${job.error}` : `Kept ${file.name} with the proposal. Under Needs, Options, choose See what changed.`);
     }
     if (plain.length) await go(plain.map((file) => ({ file })));
     else refresh();
+    if (markups.length) setLeft((was) => [...was, ...markups]);
   };
   const retry = () => go(left);
   const cancel = () => stop.current?.abort();
@@ -285,15 +293,19 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
   const write = useWrite();
   const [reading, setReading] = useState<{ doc: DocumentRecord; text?: string; error?: string }>();
   const isMd = (d: DocumentRecord) => d.contentType === "text/markdown" || /\.md$/i.test(d.name);
+  // Only the file asked for last, and still open, is shown when its text arrives
+  const asked = useRef<string | undefined>(undefined);
   const read = async (d: DocumentRecord) => {
+    asked.current = d.id;
     setReading({ doc: d });
     try {
       const { url } = await api<{ url: string }>(`/t/${org.id}/docs/${d.id}/download${q(d)}`);
       const r = await fetch(await openable(url));
       if (!r.ok) throw new Error("the file didn't open");
-      setReading({ doc: d, text: await r.text() });
+      const text = await r.text();
+      if (asked.current === d.id) setReading({ doc: d, text });
     } catch (e) {
-      setReading({ doc: d, error: e instanceof HttpError ? problem(e) : (e as Error).message });
+      if (asked.current === d.id) setReading({ doc: d, error: e instanceof HttpError ? problem(e) : (e as Error).message });
     }
   };
   // Where a file is filed, set from its menu: organization level, a project, or a layer of one
@@ -351,15 +363,15 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           <button className="btn btn-ghost" onClick={() => setMoveDoc(undefined)} autoFocus>Cancel</button>
         </div>
       </Dialog>
-      <Dialog open={Boolean(reading)} onClose={() => setReading(undefined)} label={reading ? reading.doc.name : "File"} className="ask">
+      <Dialog open={Boolean(reading)} onClose={() => { asked.current = undefined; setReading(undefined); }} label={reading ? reading.doc.name : "File"} className="ask">
         <h2>{reading?.doc.name}</h2>
         <div className="reader">
           {reading?.error ? <p className="warn-text" role="alert">{reading.error}</p> : reading?.text === undefined ? <p className="helper" role="status">Opening…</p> : <Markdown source={reading.text} />}
         </div>
         <div className="actions">
-          {reading?.doc.pageId && <button className="btn btn-primary" onClick={() => { const d = reading.doc; setReading(undefined); write.open({ pid: d.projectId, id: d.pageId! }); }}>Edit in Pages</button>}
+          {reading?.doc.pageId && <button className="btn btn-primary" onClick={() => { const d = reading.doc; asked.current = undefined; setReading(undefined); write.open({ pid: d.projectId, id: d.pageId! }); }}>Edit in Pages</button>}
           {reading && <button className="btn btn-ghost" onClick={() => void download(reading.doc)}>Download</button>}
-          <button className="btn btn-ghost" onClick={() => setReading(undefined)} autoFocus>Close</button>
+          <button className="btn btn-ghost" onClick={() => { asked.current = undefined; setReading(undefined); }} autoFocus>Close</button>
         </div>
       </Dialog>
       <div className="files-head" aria-hidden="true"><span>File</span><span>Actions</span></div>

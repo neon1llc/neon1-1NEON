@@ -92,6 +92,24 @@ export function optionLetter(title: string, index: number): string {
 
 // --- Building and reading ------------------------------------------------------------
 
+/** One letter per option, never twice: a title's own letter first, then the next free one from its position */
+function optionLetters(titles: string[]) {
+  const used = new Set<string>();
+  const own = titles.map((t, i) => {
+    const named = /^([A-Z])[.)]\s/.exec(t)?.[1];
+    if (!named || used.has(named)) return undefined;
+    used.add(named);
+    return named;
+  });
+  return own.map((letter, i) => {
+    if (letter) return letter;
+    let n = i;
+    while (used.size < 26 && used.has(optionLetter("", n))) n++;
+    used.add(optionLetter("", n));
+    return optionLetter("", n);
+  });
+}
+
 // A person as the proposal names them
 type Who = { userId: string; name: string; title?: string; email: string; admin?: boolean };
 
@@ -108,6 +126,7 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
   const deciders = p.people.filter((x) => x.role === "decision_maker").map((x) => byId.get(x.userId)).filter((x): x is Who => Boolean(x));
   const lead = deciders[0] ?? input.people.find((x) => x.admin);
   const options = of("option").filter((o) => o.status === "proposed" || o.status === "approved");
+  const letters = optionLetters(options.map((o) => o.title));
   return ProposalSnapshot.parse({
     orgName: input.orgName,
     project: { key: p.key, name: p.name, summary: p.summary, outcome: p.outcome, targetDate: p.targetDate },
@@ -124,7 +143,7 @@ export function buildSnapshot(input: { project: Project; items: Item[]; orgName:
     assets: of("asset").map((a) => a.title),
     files: of("file_request").map((f) => f.title),
     options: options.map((o, i) => {
-      const letter = optionLetter(o.title, i);
+      const letter = letters[i]!;
       return { id: o.id, version: o.version, letter, code: optionCode(number, rev, letter), title: o.title, body: o.body, status: o.status, fields: OptionFields.parse(o.fields) };
     }),
   });

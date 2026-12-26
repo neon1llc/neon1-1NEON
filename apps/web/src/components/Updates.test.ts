@@ -6,7 +6,7 @@ import { arrange, foldLabel, type Entry } from "./updatesFeed.ts";
 
 let n = 0;
 const at = (minutes: number) => new Date(Date.UTC(2026, 11, 1) + minutes * 60_000).toISOString();
-const event = (minutes: number, action: string, summary: string): Extract<Entry, { type: "event" }> => ({ type: "event", id: `e${++n}`, at: at(minutes), by: "Pradeep", summary, action, target: "t" });
+const event = (minutes: number, action: string, summary: string): Extract<Entry, { type: "event" }> => ({ type: "event", id: `e${++n}`, at: at(minutes), by: "Pradeep", summary, action, target: `t${n}` });
 const moved = (minutes: number, to: string) => event(minutes, "task.updated", `updated task "Pour slab": status To do → ${to}`);
 const comment = (minutes: number): Entry => ({ type: "comment", id: `c${++n}`, at: at(minutes), by: "Ken Wu", body: "Board voted yes", itemId: "i1", itemTitle: "Pump", itemKind: "decision" });
 const update = (minutes: number): Entry => ({ type: "update", id: `u${++n}`, at: at(minutes), by: "Pradeep", title: "Status", body: "", health: "at_risk" });

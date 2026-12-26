@@ -103,7 +103,7 @@ const routes = [
     // Clickable design prototypes: local and dev builds only, left out of a production build
     ...(import.meta.env.DEV || import.meta.env.VITE_LAB ? [{ path: "lab/workflows", lazy: page(() => import("./lab/WorkflowLab.tsx"), "WorkflowLab"), errorElement: <RouteError /> }] : []),
     // A text's short link opens the item it names, or Home once it has expired
-    { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null },
+    { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null, errorElement: <RouteError /> },
     { path: "faq", element: <Navigate to="/faqs" replace /> },
     { path: "help", element: <Navigate to="/faqs" replace /> },
     {
@@ -249,7 +249,7 @@ const mountChat = () => import(/* @vite-ignore */ CHAT)
     // The shared chat is mounted outside React. Close it at the portal boundary when a
     // different app control is used; this covers buttons and controls in React portals too.
     const dismissNeo = (event: Event) => {
-      if (!(event.target instanceof Element) || event.target.closest(".n1chat, .n1chat-launch")) return;
+      if (!(event.target instanceof Element) || event.target.closest(".n1chat, .n1chat-launch, .live-bar, .live-card")) return;
       if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
       neo.close();
     };

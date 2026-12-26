@@ -31,7 +31,8 @@ export function signedNameProblem(typed: string, profileName: string | undefined
   const t = typed.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   if (/\d/.test(t) || !/\p{L}.*\p{L}/u.test(t)) return "Type your name as you'd sign it, in letters.";
   const name = (profileName ?? "").includes("@") ? "" : (profileName ?? "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const parts = name.split(/[^\p{L}]+/u).filter((w) => w.length >= 2);
+  // A generation suffix is not the last name
+  const parts = name.split(/[^\p{L}]+/u).filter((w) => w.length >= 2 && !/^(jr|sr|ii|iii|iv)$/.test(w));
   if (!parts.length) return undefined;
   const typedParts = t.split(/[^\p{L}]+/u).filter(Boolean);
   const last = parts.at(-1)!, first = parts.length > 1 ? parts[0]! : undefined;

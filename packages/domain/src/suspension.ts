@@ -50,7 +50,10 @@ const CHAT: [method: string, path: RegExp][] = [
 export function suspendedMay(method: string, rest: string, why: SuspendWhy): boolean {
   const m = method.toUpperCase();
   if (m === "GET" || m === "HEAD") return true;
-  const path = rest.replace(/\/+$/, "");
+  // Trimmed by hand: a pattern for trailing slashes is quadratic on a long run of them
+  let end = rest.length;
+  while (end > 0 && rest[end - 1] === "/") end--;
+  const path = rest.slice(0, end);
   const list = why === "abuse" ? ALWAYS : [...ALWAYS, ...CHAT];
   return list.some(([am, re]) => am === m && re.test(path));
 }

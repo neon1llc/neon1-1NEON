@@ -111,7 +111,7 @@ function daysBetween(from: string, to: string) {
 export function riskRating(fields: Record<string, unknown>) {
   const n = (v: unknown) => (v === "high" ? 3 : v === "low" ? 1 : 2);
   const score = n(fields.likelihood) * n(fields.impact);
-  return score >= 9 ? "High" : score >= 3 ? "Medium" : "Low";
+  return score >= 9 ? "High" : score >= 2 ? "Medium" : "Low";
 }
 
 

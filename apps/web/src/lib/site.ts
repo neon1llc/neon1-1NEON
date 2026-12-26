@@ -10,4 +10,4 @@ const PRODUCTION = /^https?:\/\/(www\.)?neon1\.tech(?=[/?#]|$)/;
 
 
 /** An address on this site written in full becomes its path, so it opens in the environment it is read in; anything else is unchanged */
-export const ownSite = (href: string) => (PRODUCTION.test(href) ? href.replace(PRODUCTION, "") || "/" : href);
+export const ownSite = (href: string) => (PRODUCTION.test(href) ? href.replace(PRODUCTION, "").replace(/^(?!\/)/, "/") : href);

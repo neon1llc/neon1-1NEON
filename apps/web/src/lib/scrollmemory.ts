@@ -120,7 +120,8 @@ export function useEntryScroll(key: string, section: string, hash: string, how: 
         pageScroller().scrollTo({ top: target, left: 0, behavior: "instant" });
         const reached = Math.abs(pageTop() - target) < 2;
         if (reached && performance.now() - t0 > 250) { settle(); onScroll(); return; }
-        if (performance.now() - t0 > 1500) { settle(); onScroll(); return; }
+        // Never reached: the saved spot is kept, not the clamped one
+        if (performance.now() - t0 > 1500) { settle(); return; }
         frame = requestAnimationFrame(step);
       };
       step();

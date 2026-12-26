@@ -214,7 +214,7 @@ export function workspaceRoutes(app: App, k: Kit) {
     const updates: { projectKey: string; projectName: string; title: string; body: string; health: string; closed?: boolean; at: string; by: string }[] = [];
     for (const p of live) {
       const u = (await repo.listItems(t.id, p.id)).filter((i) => i.kind === "update").sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
-      if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), ...(p.stageId === "closed" ? { closed: true } : {}), at: u.createdAt, by: u.updatedBy });
+      if (u) updates.push({ projectKey: p.key, projectName: p.name, title: u.title, body: u.body, health: String(u.fields.health ?? p.health), ...(isClosed(stagesFor(t, p), p.stageId) ? { closed: true } : {}), at: u.createdAt, by: u.updatedBy });
     }
     updates.sort((a, b) => b.at.localeCompare(a.at));
     const laneOf = (p: Project) => stagesFor(t, p).find((s) => s.id === p.stageId);
@@ -230,7 +230,7 @@ export function workspaceRoutes(app: App, k: Kit) {
       glance.push({
         key: p.key, name: p.name, stage: st?.name ?? "", layer: st?.layer ?? "needs", closed: over, health: p.health, targetDate: p.targetDate,
         done: work.length - openWork.length, total: work.length,
-        overdue: lateItems(p, work, today, over).length,
+        overdue: lateItems(p, work, today, over, t.timeZone).length,
         blocked: over ? 0 : openWork.filter((i) => i.status === "blocked").length,
         next: next && !over ? { title: next.title, date: next.dueDate!, itemId: next.id, kind: next.kind } : undefined,
       });
@@ -347,7 +347,7 @@ export function workspaceRoutes(app: App, k: Kit) {
           if (i.dueDate) (doneOn <= i.dueDate ? onTime++ : late++);
         } else if (i.status !== "approved" && i.status !== "cancelled") {
           open++;
-          if (!stopped && isOverdue(i, clockDay(p, today))) overdue++;
+          if (!stopped && isOverdue(i, clockDay(p, today, tz))) overdue++;
         }
       }
     }

@@ -168,6 +168,9 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
 
 /** Where a text's short link leads, or undefined once it has expired */
 export async function shortPath(code: string): Promise<string | undefined> {
-  const res = await fetch(`${BASE}/go/${encodeURIComponent(code)}`).catch(() => undefined);
-  return res?.ok ? ((await res.json()) as { path?: string }).path : undefined;
+  const res = await fetch(`${BASE}/go/${encodeURIComponent(code)}`);
+  if (res.ok) return ((await res.json()) as { path?: string }).path;
+  // Only "no such link" reads as expired; a fault is shown as one, so the link can be tried again
+  if (res.status === 404 || res.status === 410) return undefined;
+  throw new HttpError(res.status, { error: "http", message: "That link didn't open. Try again." });
 }

@@ -376,7 +376,7 @@ a.row:hover { background: var(--accent-soft); }
 .col header .n.over { color: var(--amber); font-weight: 700; }
 .col .exit { font-size: var(--fs-xs); color: var(--muted); padding: 0 var(--sp-1) var(--sp-2); }
 /* Project cards */
-.pcard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-3); margin-bottom: var(--sp-2); cursor: grab; box-shadow: var(--shadow); }
+.pcard { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--sp-3); margin-bottom: var(--sp-2); cursor: grab; box-shadow: var(--shadow); }
 .pcard[aria-disabled="true"] { cursor: pointer; }
 /* A finger leaves :hover behind on what it last touched, so only a pointer that hovers gets it */
 @media (hover: hover) { .pcard:hover { border-color: var(--line-strong); } }
@@ -2882,6 +2882,8 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .file .s .page-tag { width: auto; height: auto; padding: 0 var(--sp-1); margin-right: var(--sp-1); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .reader { max-height: 60vh; overflow: auto; margin: var(--sp-3) 0; overflow-wrap: anywhere; }
 .reader > * + * { margin-top: var(--sp-2); }
+/* On paper the whole text prints; this has to follow the rule above to win over it */
+@media print { .reader { max-height: none; overflow: visible; } }
 
 
 /* --- One row pattern: every list with row separators (Files, People, ...) ---
@@ -2892,7 +2894,7 @@ li.task[data-checked="true"] > span { color: var(--muted); text-decoration: line
 .rp { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-1); border-bottom: 1px solid var(--line); }
 .rp > .rp-body > :first-child { grid-row: 1; }
 /* The name keeps its line, so every row has one rhythm; a clear layer takes the 44px */
-@media (pointer: coarse) { .file .rp-t.item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: var(--hit); translate: 0 -50%; } }
+@media (pointer: coarse) { .file .rp-t.item-open { position: relative; } .file .rp-t.item-open::after { content: ""; position: absolute; top: 50%; left: 0; width: max(100%, var(--hit)); height: var(--hit); translate: 0 -50%; } }
 .ct-people li { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-bottom: 1px solid var(--soft); }
 .clients-asks { margin-bottom: var(--sp-4); }
 .clients-asks ul { list-style: none; margin: 0; padding: 0; }

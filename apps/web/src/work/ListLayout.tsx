@@ -55,10 +55,18 @@ function Row({ item, p, child }: { item: Item; p: WorkLayoutProps; child: boolea
   // A request's decision, as the person who asked reads it
   const decision = triageLine(item, p.items, today);
   const toggle = p.editable && !item.archivedAt && settableStatus(item.kind, "done") && settableStatus(item.kind, "open") && isPlannableStatus(item.status) && !stateRefusal(item);
+  // One press at a time, and a second press goes on the version the first one made
+  const [sending, setSending] = useState(false);
+  const made = useRef(0);
+  const flip = async () => {
+    setSending(true);
+    made.current = (await p.patch({ ...item, version: Math.max(item.version, made.current) }, { status: item.status === "done" ? "open" : "done" })) ?? made.current;
+    setSending(false);
+  };
   return (
     <li ref={keepRowFocus} className={`wk-row${closed ? " is-done" : ""}${child ? " is-child" : ""}${item.archivedAt ? " is-archived" : ""}`} data-state={item.status}>
       {shows("status") && (toggle
-        ? <button type="button" className="wk-state" aria-label={item.status === "done" ? `Reopen ${item.title}` : `Mark done: ${item.title}`} onClick={() => void p.patch(item, { status: item.status === "done" ? "open" : "done" })}><Icon size={16} aria-hidden="true" /></button>
+        ? <button type="button" className="wk-state" aria-label={item.status === "done" ? `Reopen ${item.title}` : `Mark done: ${item.title}`} disabled={sending} onClick={() => void flip()}><Icon size={16} aria-hidden="true" /></button>
         : <span className="wk-state" title={statusWord(item.kind, item.status)}><Icon size={16} aria-hidden="true" /><span className="sr">{statusWord(item.kind, item.status)}</span></span>)}
       <span className="wk-main">
         <button type="button" className="item-open wk-title" data-wk-row onClick={() => p.onOpen(item)}>{item.title}</button>

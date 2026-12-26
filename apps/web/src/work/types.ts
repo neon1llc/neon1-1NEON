@@ -78,7 +78,8 @@ export interface WorkLayoutProps {
   kindLabel: (k: Item["kind"]) => string;
   editable: boolean;
   operator: boolean;
-  patch: (item: Item, body: Record<string, unknown>) => Promise<void>;
+  // Answers with the item's new version when the write lands
+  patch: (item: Item, body: Record<string, unknown>) => Promise<number | void>;
   // Changes Order by (a spreadsheet's header click); absent when a layout may not reorder the view
   setSort?: (sort: ViewSort[]) => void;
   add: (title: string, extra?: Record<string, unknown>) => Promise<boolean>;

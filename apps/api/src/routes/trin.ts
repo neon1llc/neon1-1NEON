@@ -9,7 +9,7 @@ import { isProspect, TrinAsk, type TrinReply, workflowsOf } from "@1neon/domain"
 import { HTTPException } from "hono/http-exception";
 import { body, fail, need, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { cite, gather, material, nudges, RULES, search } from "../trin/trin.ts";
+import { cite, gather, material, nudges, RULES, search, sha } from "../trin/trin.ts";
 import { EMBED_PER_MTOK, MODELS, typicalCost } from "@neon1llc/credits";
 import { accountOf, creditOf, priced, refuse, tokensIn } from "../lib/credits.ts";
 import { nowFor } from "../lib/http.ts";
@@ -69,6 +69,8 @@ export function trinRoutes(app: App, k: Kit) {
     let held: string | undefined;
     // What the question already cost, when it is sent again after its answer was charged and lost
     let paid: { micro: number; count: string } | undefined;
+    // The ledger knows a request by what it asked, so an id sent again with other words is a new, charged question
+    const requestId = ask.requestId && `${ask.requestId.slice(0, 40)}_${sha(JSON.stringify([ask.requestId, ask.projectId, ask.history, ask.question]))}`;
     if (ai) {
       if (!priced(d.trin.modelId)) fail(503, "trin_unavailable", "Neo couldn't answer. Try again.");
       const r = await ai.ledger.reserve({
@@ -77,15 +79,15 @@ export function trinRoutes(app: App, k: Kit) {
         model: d.trin.modelId,
         inputTokens: tokensIn(RULES.length + PIECES_CHARS + ask.history.reduce((n, h) => n + h.text.length, 0) + ask.question.length) + Math.ceil(((NEW_EMBED_CHARS + ask.question.length) / 4) * (EMBED_PER_MTOK / MODELS[d.trin.modelId]!.inputPerMTok)),
         maxOutputTokens: ANSWER_TOKENS,
-        ...(ask.requestId ? { requestId: ask.requestId } : {}),
+        ...(requestId ? { requestId } : {}),
       });
       if (r.ok) held = r.reservationId;
       else {
         // The ledger refuses a question it already holds or has charged; its own entries say which, and hold no text
-        const charges = r.reason === "duplicate" && ask.requestId ? (await ai.ledger.history(accountOf(c))).filter((e) => e.kind === "usage" && e.ref?.feature === "trin" && e.ref.gen === `${ask.requestId}~${accountOf(c)}`) : [];
+        const charges = r.reason === "duplicate" && requestId ? (await ai.ledger.history(accountOf(c))).filter((e) => e.kind === "usage" && e.ref?.feature === "trin" && e.ref.gen === `${requestId}~${accountOf(c)}`) : [];
         if (!charges.length) refuse(r, "trin");
         const at = Math.max(...charges.map((e) => Date.parse(e.at)));
-        const count = `TRINAGAIN#${accountOf(c)}#${ask.requestId}`;
+        const count = `TRINAGAIN#${accountOf(c)}#${requestId}`;
         const spent = () => fail(409, "trin_spent", "That question was already answered. Asking it again is charged as a new one.");
         if (Date.now() - at > AGAIN_MS) spent();
         if ((await repo.table.increment("COUNTER", count, 1, Math.floor((at + AGAIN_MS) / 1000) + 60)) > AGAIN_TIMES) {
@@ -113,7 +115,7 @@ export function trinRoutes(app: App, k: Kit) {
       const { top, embedChars } = await search(repo, d.trin.model, t.id, chunks, ask);
       const today = new Date().toLocaleDateString("en-CA", { timeZone: t.timeZone ?? "America/New_York" });
       const inView = ask.projectId ? projects.find((p) => p.id === ask.projectId) : undefined;
-      const question = `${material(top, nudges(projects, items, today), today)}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
+      const question = `${material(top, nudges(projects, items, today, t.timeZone), today)}\n\n${inView ? `Project in view: ${inView.key} ${inView.name}\n\n` : ""}Question: ${ask.question}`;
       const r = await d.trin.model.answer(RULES, [...ask.history.map((h) => ({ role: h.role, text: h.text })), { role: "user" as const, text: question }]);
       // Millionths of a dollar: tokens times dollars per million tokens
       const price = priceFor(d.trin.modelId);
