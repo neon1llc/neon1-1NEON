@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { Verified } from "../auth.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
-import { takeNotMe } from "../lib/devices.ts";
+import { peekNotMe } from "../lib/devices.ts";
 import { afterSignIn, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -39,7 +39,7 @@ export function authRoutes(app: App, k: Kit) {
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment
     if (user) await refreshEnrolled(user, await factorInventory(repo, d.directory, user, r.accessToken, d.cfg.smsAllowedDestinations)).catch(() => undefined);
-    if (user) await afterSignIn(k, c, user, r.jti, r.method);
+    if (user) await afterSignIn(k, c, user, r.jti, r.method, r.refreshToken);
     return "ok";
   }
 
@@ -82,10 +82,11 @@ export function authRoutes(app: App, k: Kit) {
   // the account out everywhere, once. A POST from the confirm page, so a mail scanner opening the link does nothing
   app.post("/auth/not-me", async (c) => {
     const { token } = await body(c, z.object({ token: z.string().regex(/^[A-Za-z0-9_-]{43}$/) }));
-    const uid = await takeNotMe(repo, token);
-    const user = uid ? await repo.getUser(uid) : undefined;
-    if (!user) fail(410, "link_used", "This link has been used or has expired.");
+    const link = await peekNotMe(repo, token);
+    const user = link ? await repo.getUser(link.userId) : undefined;
+    if (!link || !user) fail(410, "link_used", "This link has been used or has expired.");
     await shutEverything(k, user, "signin.disowned", "Reported a sign-in as not yours, and signed out everywhere");
+    await link.use();
     return c.json({ ok: true });
   });
 

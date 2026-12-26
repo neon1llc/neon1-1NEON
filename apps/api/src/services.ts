@@ -382,7 +382,10 @@ export class CognitoDirectory implements Directory {
   }
 
   async signOut(email: string) {
-    await this.idp.send(new AdminUserGlobalSignOutCommand({ UserPoolId: this.userPoolId, Username: email }));
+    await this.idp.send(new AdminUserGlobalSignOutCommand({ UserPoolId: this.userPoolId, Username: email })).catch((e) => {
+      // Invited but never signed in, or Google only: no account by this name to sign out
+      if ((e as Error).name !== "UserNotFoundException") throw e;
+    });
   }
 }
 

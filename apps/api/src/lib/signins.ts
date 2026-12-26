@@ -9,7 +9,7 @@ import { getCookie, setCookie } from "hono/cookie";
 import type { Method } from "../auth.ts";
 import { newDeviceEmail } from "../emails.ts";
 import { bounded } from "../outbox.ts";
-import { PASS_COOKIE, noteDevice, notMeToken, signOutAll } from "./devices.ts";
+import { PASS_COOKIE, alerted, noteDevice, notMeToken, signOutAll, unseal, type Revoke } from "./devices.ts";
 import type { Kit } from "./kit.ts";
 
 
@@ -30,14 +30,15 @@ export async function notMeLink(k: Kit, uid: string) {
 }
 
 
-export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | undefined, method: Method) {
+export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | undefined, method: Method, refresh?: string) {
   await quietly("sign-in record", async () => {
-    const { device, unfamiliar } = await noteDevice(k.repo, c, k.cfg, user.id, jti);
+    const { device, unfamiliar } = await noteDevice(k.repo, c, k.cfg, user.id, jti, refresh);
     await k.repo.securityEvent(user.id, "signin", `Signed in with ${HOW[method]} on ${device.name}${device.place ? `, near ${device.place}` : ""}`, SIGNIN_KEEP_DAYS);
     if (unfamiliar && method !== "machine") {
       const mail = newDeviceEmail({ email: user.email, device: device.name, place: device.place, zone: user.timeZone, notMe: await notMeLink(k, user.id) });
       await bounded((signal) => k.d.mailer.send(user.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as), 8_000);
     }
+    if (unfamiliar) await alerted(k.repo, user.id, device.id);
   });
   if (k.d.pass) await quietly("pass", async () => {
     const value = await k.d.pass!.remember(user.email, jti && /^[A-Za-z0-9_-]{16,128}$/.test(jti) ? jti : newId("si").padEnd(16, "0"), getCookie(c, PASS_COOKIE));
@@ -46,10 +47,19 @@ export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | 
 }
 
 
-/** Every device out, every pass gone, Cognito's refresh tokens revoked */
+/** Revoke a sealed refresh token at Cognito */
+export const revoker = (k: Kit): Revoke => async (sealed) => {
+  const token = k.cfg.originSecret ? await unseal(k.cfg.originSecret, sealed) : undefined;
+  if (token) await k.d.auth?.revoke(token);
+};
+
+/**
+ * Every device out, every pass gone, Cognito's refresh tokens revoked. Cognito goes first and a
+ * failure is thrown, so nobody is told they're signed out when they may not be
+ */
 export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
-  await signOutAll(k.repo, user.id);
-  await quietly("cognito sign-out", async () => k.d.directory.signOut?.(user.email));
+  await k.d.directory.signOut?.(user.email);
+  await signOutAll(k.repo, user.id, revoker(k));
   await quietly("pass forget", async () => k.d.pass?.forget(user.email));
-  await k.repo.securityEvent(user.id, what, summary);
+  await quietly("sign-out record", () => k.repo.securityEvent(user.id, what, summary, SIGNIN_KEEP_DAYS));
 }

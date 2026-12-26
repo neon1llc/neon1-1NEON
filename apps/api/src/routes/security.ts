@@ -8,7 +8,7 @@ import { assurance } from "../lib/assurance.ts";
 import { currentDeviceId, listDevices, signOutDevice } from "../lib/devices.ts";
 import { fail, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
-import { notMeLink, shutEverything } from "../lib/signins.ts";
+import { SIGNIN_KEEP_DAYS, notMeLink, revoker, shutEverything } from "../lib/signins.ts";
 
 
 const SHOWN = 20;
@@ -37,8 +37,8 @@ export function securityRoutes(app: App, k: Kit) {
   app.delete("/me/security/devices/:id", async (c) => {
     const { user } = who(c);
     const id = c.req.param("id");
-    if (!(await signOutDevice(repo, user.id, id))) fail(404, "not_found", "That device is already signed out.");
-    await repo.securityEvent(user.id, "device.signedout", "A device was signed out");
+    if (!(await signOutDevice(repo, user.id, id, revoker(k)))) fail(404, "not_found", "That device is already signed out.");
+    await repo.securityEvent(user.id, "device.signedout", "A device was signed out", SIGNIN_KEEP_DAYS);
     // One device's pass can't be picked out from here, so all of them go; each returns at its next sign-in
     await Promise.resolve(d.pass?.forget(user.email)).catch(() => undefined);
     return c.json({ ok: true });
@@ -57,7 +57,7 @@ export function securityRoutes(app: App, k: Kit) {
     if (!d.directory.removePasskey) fail(404, "not_found", "Passkeys can't be removed here.");
     await d.directory.removePasskey(tokenOf(c), c.req.param("id"));
     await factorChanged(c, "passkey.removed", "A passkey was removed");
-    await refreshEnrolled({ ...user, passkey: false }, await factorInventory(repo, d.directory, { ...user, passkey: false }, tokenOf(c), cfg.smsAllowedDestinations)).catch(() => undefined);
+    await refreshEnrolled(user, await factorInventory(repo, d.directory, { ...user, passkey: false }, tokenOf(c), cfg.smsAllowedDestinations)).catch(() => undefined);
     await notice(user, factorRemovedEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, what: "A passkey", how: "removed", notMe: await notMeLink(k, user.id) }));
     return c.json({ ok: true });
   });

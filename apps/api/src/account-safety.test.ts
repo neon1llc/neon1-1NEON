@@ -23,6 +23,7 @@ let app: ReturnType<typeof createApp>;
 let email: string;
 let uid: string;
 let forgot: string[];
+let revoked: string[];
 
 
 beforeEach(async () => {
@@ -35,6 +36,7 @@ beforeEach(async () => {
   directory = new MemoryDirectory();
   mailer = new MemoryMailer();
   forgot = [];
+  revoked = [];
   const pass: PassService = { remember: async () => "pass-value", forget: async (e) => void forgot.push(e) };
   const auth = {
     identify: async (c: { req: { header(n: string): string | undefined } }) => {
@@ -43,12 +45,13 @@ beforeEach(async () => {
     },
     start: async (c: { req: { header(n: string): string | undefined } }, to: string) => ({
       next: { step: "done" },
-      verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: "code", accessToken: "t" },
+      verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: "code", accessToken: "t", refreshToken: `rt-${c.req.header("x-test-session")}` },
     }),
     logout: async () => "/1NEON/",
+    revoke: async (t: string) => void revoked.push(t),
     accessToken: () => "t",
   };
-  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false }, repo, directory, mailer, storage: new MemoryStorage(), auth: auth as never, pass });
+  app = createApp({ cfg: { env: "local", publicUrl: "https://example.invalid", operatorEmails: [OP], devAuth: false, originSecret: "test-secret" }, repo, directory, mailer, storage: new MemoryStorage(), auth: auth as never, pass });
 });
 
 
@@ -204,5 +207,54 @@ describe("device names", () => {
     expect(deviceName(PHONE)).toBe("Safari on iPhone");
     expect(deviceName(PC)).toBe("Chrome on Windows");
     expect(deviceName(undefined)).toBe("Unknown device");
+  });
+});
+
+describe("revoking at Cognito", () => {
+  it("revokes a signed-out device's refresh token, which is never stored in the clear", async () => {
+    const phone = browser(PHONE);
+    const pc = browser(PC);
+    await phone.signIn("s1");
+    await pc.signIn("s2");
+    expect(JSON.stringify(await repo.table.query(`USER#${uid}`))).not.toContain("rt-s2");
+    const other = (await phone.safety("s1")).devices.find((d) => !d.current)!;
+    await phone.send("DELETE", `/me/security/devices/${other.id}`, "s1");
+    expect(revoked).toEqual(["rt-s2"]);
+    await phone.send("POST", "/me/security/signout-all", "s1");
+    expect(revoked).toEqual(["rt-s2", "rt-s1"]);
+  });
+
+  it("keeps the link usable when Cognito can't be reached", async () => {
+    const phone = browser(PHONE);
+    await phone.signIn("s1");
+    await browser(PC).signIn("s2");
+    const t = token(alerts()[0]!.text);
+    const signOut = directory.signOut.bind(directory);
+    directory.signOut = async () => { throw new Error("down"); };
+    expect((await phone.send("POST", "/auth/not-me", undefined, { token: t })).status).toBe(500);
+    directory.signOut = signOut;
+    expect((await phone.send("POST", "/auth/not-me", undefined, { token: t })).status).toBe(200);
+  });
+});
+
+describe("alerts that must not be lost", () => {
+  it("tries a failed alert again at the next sign-in", async () => {
+    await browser(PHONE).signIn("s1");
+    const send = mailer.send.bind(mailer);
+    mailer.send = async () => { throw new Error("mail down"); };
+    const pc = browser(PC);
+    await pc.signIn("s2");
+    mailer.send = send;
+    await pc.signIn("s3");
+    expect(alerts()).toHaveLength(1);
+    await pc.signIn("s4");
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("still warns an account idle past every other record", async () => {
+    await browser(PHONE).signIn("s1");
+    for (const prefix of ["DEVICE#", "SESSIONREF#"]) for (const r of await repo.table.query(`USER#${uid}`, prefix)) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
+    await browser(PC).signIn("s2");
+    expect(alerts()).toHaveLength(1);
   });
 });

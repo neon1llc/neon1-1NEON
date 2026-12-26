@@ -42,6 +42,7 @@ export interface Verified {
   jti?: string;
   // How this sign-in was proved; only a passkey counts as strong
   method: Method;
+  refreshToken?: string;
 }
 
 
@@ -78,6 +79,8 @@ async function sha256(s: string) {
 
 // Managed Login flow and cookie handling for one user pool and app client
 export class CognitoAuth {
+  // An access token renewed during this request: the request still carries the expired one
+  private renewed = new WeakMap<Request, string>();
   // Verifiers cache the pool's signing keys between requests
   private access;
   private idt;
@@ -127,6 +130,7 @@ export class CognitoAuth {
     if (!p) return undefined;
     // The renewed access cookie is session-only, like the first; Remember me rides on the refresh cookie alone
     setCookie(c, COOKIE.access, tokens.access_token, this.sessionOnly());
+    this.renewed.set(c.req.raw, tokens.access_token);
     return { sub: p.sub, jti: p.origin_jti as string | undefined };
   }
 
@@ -143,7 +147,7 @@ export class CognitoAuth {
 
   /** The caller's current access token, for Cognito calls made on their behalf (passkeys) */
   accessToken(c: Context) {
-    return getCookie(c, COOKIE.access);
+    return this.renewed.get(c.req.raw) ?? getCookie(c, COOKIE.access);
   }
 
   /** GET /auth/login: start Managed Login with PKCE; `hint` pre-fills the email, `provider` skips straight to it */
@@ -188,7 +192,7 @@ export class CognitoAuth {
     deleteCookie(c, COOKIE.remember, { path: "/1NEON/api", secure: true });
     setCookie(c, COOKIE.access, access, this.sessionOnly());
     if (refresh) setCookie(c, COOKIE.refresh, refresh, forget ? this.sessionOnly() : this.cookieOpts(30 * 24 * 3600));
-    return { sub: id.sub, email: String(id.email ?? "").toLowerCase(), emailVerified: String(id.email_verified) === "true", accessToken: access, jti: at.origin_jti as string | undefined, method };
+    return { sub: id.sub, email: String(id.email ?? "").toLowerCase(), emailVerified: String(id.email_verified) === "true", accessToken: access, jti: at.origin_jti as string | undefined, method, refreshToken: refresh };
   }
 
   // --- On-page sign-in: Cognito's session token waits in an HttpOnly cookie between steps ---
@@ -284,16 +288,20 @@ export class CognitoAuth {
     }
   }
 
+  /** Revoke a refresh token, with every access token issued from it */
+  async revoke(token: string) {
+    const r = await fetch(`https://${this.cfg.authDomain}/oauth2/revoke`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ token, client_id: this.cfg.clientId }),
+    });
+    if (!r.ok) throw new Error(`revoke answered ${r.status}`);
+  }
+
   /** POST /auth/logout: revoke the refresh token and clear cookies */
   async logout(c: Context) {
     const refresh = getCookie(c, COOKIE.refresh);
-    if (refresh) {
-      await fetch(`https://${this.cfg.authDomain}/oauth2/revoke`, {
-        method: "POST",
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({ token: refresh, client_id: this.cfg.clientId }),
-      }).catch(() => undefined);
-    }
+    if (refresh) await this.revoke(refresh).catch(() => undefined);
     // Clear our cookies, then send the browser to Cognito to end its session too
     for (const name of [COOKIE.access, COOKIE.refresh]) deleteCookie(c, name, { path: "/1NEON/api", secure: true });
     const q = new URLSearchParams({ client_id: this.cfg.clientId, logout_uri: `${this.cfg.publicUrl}/1NEON/` });

@@ -6,9 +6,10 @@
 import { newId } from "@1neon/domain";
 import type { Context } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
+import { COOKIE } from "../auth.ts";
 import type { Config } from "../config.ts";
 import { keys, type Repo } from "../store/repo.ts";
-import type { Row } from "../store/types.ts";
+import { ConflictError, type Row } from "../store/types.ts";
 
 
 export const DEVICE_COOKIE = "__Secure-1neon_dv";
@@ -16,7 +17,9 @@ export const DEVICE_COOKIE = "__Secure-1neon_dv";
 export const PASS_COOKIE = "__Host-neon1_pass";
 // A device unused this long is forgotten, so its next sign-in alerts again
 export const DEVICE_KEEP_S = 180 * 24 * 3600;
-const COOKIE_S = 400 * 24 * 3600;
+const COOKIE_S = DEVICE_KEEP_S;
+// A browser that drops its cookie adds a row each time, so the list is capped
+const MAX_DEVICES = 30;
 // Last use is rewritten at most this often
 const SEEN_EVERY_MS = 3600_000;
 
@@ -82,27 +85,63 @@ export async function listDevices(repo: Repo, uid: string): Promise<Device[]> {
 }
 
 
+// Each session's refresh token is kept sealed, so signing it out can revoke it at Cognito too:
+// otherwise a copied token still works against Cognito itself. The key is never in the table
+const sealKey = async (secret: string) => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`1neon-refresh:${secret}`)), "AES-GCM", false, ["encrypt", "decrypt"]);
+export async function seal(secret: string, text: string) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const out = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await sealKey(secret), new TextEncoder().encode(text));
+  return `${Buffer.from(iv).toString("base64url")}.${Buffer.from(out).toString("base64url")}`;
+}
+export async function unseal(secret: string, sealed: string): Promise<string | undefined> {
+  const [iv, data] = sealed.split(".");
+  try {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: Buffer.from(iv!, "base64url") }, await sealKey(secret), Buffer.from(data!, "base64url")));
+  } catch {
+    // Sealed under a key since replaced: there is nothing to revoke with
+    return undefined;
+  }
+}
+
+/** Revoke one stored refresh token; throws when Cognito couldn't be told, so the person can retry */
+export type Revoke = (sealed: string) => Promise<void>;
+
+// A transaction holds 100 writes
+async function remove(repo: Repo, rows: { PK: unknown; SK: unknown }[]) {
+  for (let i = 0; i < rows.length; i += 100) await repo.table.write(rows.slice(i, i + 100).map((r) => ({ delete: { PK: String(r.PK), SK: String(r.SK) } })));
+}
+
 /**
  * Note that this browser is in use by this person, with its session so signing the device out can end
  * it. `unfamiliar` is true when the browser is new to an account that has been signed in before
  */
-export async function noteDevice(repo: Repo, c: Context, cfg: Config, uid: string, jti: string | undefined): Promise<{ device: Device; unfamiliar: boolean }> {
+export async function noteDevice(repo: Repo, c: Context, cfg: Config, uid: string, jti: string | undefined, refresh?: string): Promise<{ device: Device; unfamiliar: boolean }> {
   const id = await ensureDeviceId(c, cfg);
   const key = keys.device(uid, id);
   const prev = await repo.table.get(key.PK, key.SK);
   const at = new Date().toISOString();
   const place = roughPlace(c) || String(prev?.place ?? "");
-  const row = { ...key, type: "device", id, name: deviceName(c.req.header("user-agent")), place, firstSeen: String(prev?.firstSeen ?? at), lastSeen: at, ttl: ttlFrom(DEVICE_KEEP_S) };
-  let unfamiliar = false;
-  // Called after this sign-in's session is saved, so any other session or device means a returning account
-  if (!prev) unfamiliar = (await repo.table.query(`USER#${uid}`, "SESSIONREF#")).some((r) => String(r.SK) !== `SESSIONREF#${jti}`) || (await repo.table.query(`USER#${uid}`, "DEVICE#")).length > 0;
+  let unfamiliar = prev?.unsent === true;
+  if (!prev) {
+    const devices = await repo.table.query(`USER#${uid}`, "DEVICE#");
+    const marker = keys.signedIn(uid);
+    // The marker lasts, so an account idle past every other record still counts as returning. Called
+    // after this sign-in's session is saved, so any other session also means a returning account
+    unfamiliar = devices.length > 0 || Boolean(await repo.table.get(marker.PK, marker.SK)) || (await repo.table.query(`USER#${uid}`, "SESSIONREF#")).some((r) => String(r.SK) !== `SESSIONREF#${jti}`);
+    const extra = devices.sort((a, b) => String(a.lastSeen).localeCompare(String(b.lastSeen))).slice(0, Math.max(0, devices.length - MAX_DEVICES + 1));
+    await remove(repo, extra);
+  }
+  // `unsent` stays until the alert has gone, so a failed send is tried again
+  const row = { ...key, type: "device", id, name: deviceName(c.req.header("user-agent")), place, firstSeen: String(prev?.firstSeen ?? at), lastSeen: at, unsent: unfamiliar, ttl: ttlFrom(DEVICE_KEEP_S) };
+  const session = jti ? keys.deviceSession(uid, id, jti) : undefined;
+  const rt = refresh && cfg.originSecret ? await seal(cfg.originSecret, refresh) : session ? (await repo.table.get(session.PK, session.SK))?.rt : undefined;
   await repo.table.write([
     { put: row, guard: { always: true } },
-    ...(jti ? [{ put: { ...keys.deviceSession(uid, id, jti), ttl: ttlFrom(31 * 24 * 3600) }, guard: { always: true as const } }] : []),
+    { put: { ...keys.signedIn(uid), at }, guard: { always: true } },
+    ...(session ? [{ put: { ...session, ...(rt ? { rt } : {}), ttl: ttlFrom(31 * 24 * 3600) }, guard: { always: true as const } }] : []),
   ]);
   return { device: toDevice(row), unfamiliar };
 }
-
 
 /** Keep last use fresh, and pick up a session signed in before devices were kept */
 export async function seenDevice(repo: Repo, c: Context, cfg: Config, uid: string, jti: string | undefined) {
@@ -111,31 +150,36 @@ export async function seenDevice(repo: Repo, c: Context, cfg: Config, uid: strin
   if (prev && Date.now() - Date.parse(String(prev.lastSeen)) < SEEN_EVERY_MS) return;
   // Without a session there is nothing a device could be signed out of
   if (!jti) return;
-  await noteDevice(repo, c, cfg, uid, jti);
+  await noteDevice(repo, c, cfg, uid, jti, getCookie(c, COOKIE.refresh));
 }
 
+/** The alert for this device went out */
+export async function alerted(repo: Repo, uid: string, id: string) {
+  const key = keys.device(uid, id);
+  const row = await repo.table.get(key.PK, key.SK);
+  if (row) await repo.table.write([{ put: { ...row, unsent: false }, guard: { always: true } }]);
+}
 
 /** Sign one device out: its sessions end at once, and it is forgotten, so its next sign-in alerts */
-export async function signOutDevice(repo: Repo, uid: string, id: string): Promise<boolean> {
+export async function signOutDevice(repo: Repo, uid: string, id: string, revoke: Revoke): Promise<boolean> {
   const key = keys.device(uid, id);
   if (!(await repo.table.get(key.PK, key.SK))) return false;
   const rows = await repo.table.query(`USER#${uid}`, `DSESSION#${id}#`);
   for (const r of rows) await repo.endSession(String(r.SK).split("#")[2]!);
-  for (const r of [...rows, key]) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
+  for (const r of rows) if (typeof r.rt === "string") await revoke(r.rt);
+  await remove(repo, [...rows, key]);
   return true;
 }
 
-
 /** Sign every device out, including sessions older than the device list */
-export async function signOutAll(repo: Repo, uid: string) {
+export async function signOutAll(repo: Repo, uid: string, revoke: Revoke) {
   // Proofs made before now stop counting, even for a session no list knows about
   await repo.raiseAssuranceFloor(uid, new Date().toISOString());
   for (const r of await repo.table.query(`USER#${uid}`, "SESSIONREF#")) await repo.endSession(String(r.SK).slice("SESSIONREF#".length));
-  for (const prefix of ["DEVICE#", "DSESSION#"]) {
-    for (const r of await repo.table.query(`USER#${uid}`, prefix)) await repo.table.write([{ delete: { PK: String(r.PK), SK: String(r.SK) } }]);
-  }
+  const sessions = await repo.table.query(`USER#${uid}`, "DSESSION#");
+  for (const r of sessions) if (typeof r.rt === "string") await revoke(r.rt);
+  await remove(repo, [...sessions, ...(await repo.table.query(`USER#${uid}`, "DEVICE#"))]);
 }
-
 
 // --- "This wasn't me" ------------------------------------------------------------
 export const NOT_ME_S = 7 * 24 * 3600;
@@ -150,15 +194,21 @@ export async function notMeToken(repo: Repo, uid: string): Promise<string> {
 }
 
 
-/** Use a token up; returns whose it was, or undefined when unknown, used, or expired */
-export async function takeNotMe(repo: Repo, token: string): Promise<string | undefined> {
+/**
+ * Whose token this is, or undefined when unknown, used, or expired. `use` spends it, and is called
+ * only after the sign-out has happened, so one that fails part way can be pressed again
+ */
+export async function peekNotMe(repo: Repo, token: string): Promise<{ userId: string; use: () => Promise<void> } | undefined> {
   const key = await notMeKey(token);
   const row = await repo.table.get(key.PK, key.SK);
   if (!row || Date.parse(String(row.expires)) < Date.now()) return undefined;
-  try {
-    await repo.table.write([{ delete: key, guard: { version: Number(row.version), id: String(row.id) } }]);
-  } catch {
-    return undefined;
-  }
-  return String(row.userId);
+  const use = async () => {
+    try {
+      await repo.table.write([{ delete: key, guard: { version: Number(row.version), id: String(row.id) } }]);
+    } catch (e) {
+      // A second press spent it first
+      if (!(e instanceof ConflictError)) throw e;
+    }
+  };
+  return { userId: String(row.userId), use };
 }

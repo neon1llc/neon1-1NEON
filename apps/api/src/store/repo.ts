@@ -48,6 +48,8 @@ export const keys = {
   // A browser the person signed in on (lib/devices.ts), and the sessions it holds
   device: (uid: string, id: string) => ({ PK: `USER#${uid}`, SK: `DEVICE#${id}` }),
   deviceSession: (uid: string, id: string, jti: string) => ({ PK: `USER#${uid}`, SK: `DSESSION#${id}#${jti}` }),
+  // That this person has signed in before; no expiry, removed with the account
+  signedIn: (uid: string) => ({ PK: `USER#${uid}`, SK: "SIGNEDIN" }),
   subjectRef: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `SUBJECTREF#${sub}` }),
   replyToken: (token: string) => ({ PK: `REPLY#${token}`, SK: "META" }),
   replyPointer: (tid: string, token: string) => ({ PK: `T#${tid}`, SK: `REPLY#${token}` }),

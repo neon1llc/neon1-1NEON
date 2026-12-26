@@ -628,7 +628,7 @@ export async function saveMethod(k: K, s: SavedMethod, who: { id: string; name: 
     if (again?.payMethod?.id === s.id) return again.payMethod;
     throw e;
   }
-  await repo.securityEvent(who.id, "payment.saved", `You saved ${methodLabel(payMethod)} for ${t.name}`);
+  await repo.securityEvent(who.id, "payment.saved", `You saved ${methodLabel(payMethod)} for ${t.name}`, 90).catch((e) => console.error(JSON.stringify({ level: "error", message: "security record failed", name: (e as Error).name })));
   await keep(k, `t/${t.id}/pay-method/${ts}.json`, payMethod);
   if (was && was.id !== s.id) await d.payments?.detach(was.id).catch((e) => console.error(JSON.stringify({ level: "error", message: "detach failed", error: String(e).slice(0, 200) })));
   return payMethod;

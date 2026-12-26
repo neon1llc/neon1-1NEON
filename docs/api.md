@@ -11,6 +11,7 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/auth/callback` | Public or signed-in flow | - | none detected |
 | GET | `/auth/login` | Public or signed-in flow | - | none detected |
 | POST | `/auth/logout` | Public or signed-in flow | none detected | none detected |
+| POST | `/auth/not-me` | Public or signed-in flow | none detected | none detected |
 | GET | `/auth/signup` | Public or signed-in flow | - | none detected |
 | POST | `/auth/signup` | Public or signed-in flow | none detected | none detected |
 | POST | `/auth/step` | Public or signed-in flow | none detected | none detected |
@@ -36,8 +37,12 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | GET | `/me/credits/quote` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/me/passkey/finish` | Signed-in tenant member (route permission applies) | credential, z.unknown()) | none detected |
 | POST | `/me/passkey/start` | Signed-in tenant member (route permission applies) | credential, z.unknown()) | none detected |
+| DELETE | `/me/passkeys/:id` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/me/phone/confirm` | Signed-in tenant member (route permission applies) | code | none detected |
 | POST | `/me/phone/verify` | Signed-in tenant member (route permission applies) | code | none detected |
+| GET | `/me/security` | Signed-in tenant member (route permission applies) | - | none detected |
+| DELETE | `/me/security/devices/:id` | Signed-in tenant member (route permission applies) | none detected | none detected |
+| POST | `/me/security/signout-all` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | DELETE | `/me/text-factor` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
 | POST | `/me/text-factor` | Signed-in tenant member (route permission applies) | code, via, "text", "email"]).default("app") | none detected |
 | DELETE | `/me/totp` | Signed-in tenant member (route permission applies) | none detected | none detected |
