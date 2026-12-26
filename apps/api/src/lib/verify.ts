@@ -72,6 +72,7 @@ export function sender(c: Context) {
 export function refuse(r: VerifyAnswer): never {
   if (r.challenge) fail(409, "check_again", "One quick check.", { challenge: r.challenge });
   if (r.reason === "email") fail(403, "check_email", "Verify your email to send this.");
+  if (r.reason === "busy") fail(429, "too_many", r.message ?? "Busy right now. Try again in a moment.");
   if (r.reason === "too_many") fail(429, "too_many", r.message ?? "That's a lot of tries. Email hello@neon1.tech instead.");
   fail(403, "refused", r.message ?? "That didn't go through. Email hello@neon1.tech instead.");
 }
