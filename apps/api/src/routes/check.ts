@@ -28,6 +28,7 @@ export function checkRoutes(app: App, k: Kit) {
     originCheck(c, k);
     const m = await body(c, z.object({ email: Address }));
     const r = await ask(service(), "email.precheck", { email: m.email, ip: sender(c).ip });
+    if (r.reason === "busy") refuse(r);
     return c.json({ ok: r.ok, message: r.message, suggest: r.suggest });
   });
 
@@ -40,6 +41,7 @@ export function checkRoutes(app: App, k: Kit) {
     const gate = await ask(verify, "gate.verify", { ...m.check, ...who, action: "code" });
     if (!gate.ok || !gate.pass) refuse(gate);
     const r = await ask(verify, "code.start", { pass: gate.pass, email: m.email, ip: who.ip, device: who.device });
+    if (r.reason === "busy") refuse(r);
     if (r.known) return c.json({ ok: true, known: true });
     if (!r.ok || !r.send) return c.json({ ok: false, message: r.message, reason: r.reason });
     const mail = siteCodeEmail({ code: r.send.code });
@@ -52,6 +54,7 @@ export function checkRoutes(app: App, k: Kit) {
     originCheck(c, k);
     const m = await body(c, z.object({ email: Address, code: z.string().trim().max(12), ticket: z.string().max(64) }));
     const r = await ask(service(), "code.confirm", { email: m.email, code: m.code, ticket: m.ticket, device: sender(c).device });
+    if (r.reason === "busy") refuse(r);
     if (!r.ok) return c.json({ ok: false, reason: r.reason, message: r.message });
     keep(c, r);
     return c.json({ ok: true });
