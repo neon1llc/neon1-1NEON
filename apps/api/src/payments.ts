@@ -629,6 +629,8 @@ export class DemoPayments implements Payments {
   private n = 0;
   // The payment pages opened since the demo loaded, by invoice
   private opened: (PaymentPage & { invoiceId: string })[] = [];
+  // Who agreed to the authorization, by setup, as the card network keeps it
+  private agreed = new Map<string, SetupRequest["by"]>();
 
   async checkout(r: CheckoutRequest) {
     // Unique across reloads, since the demo's data outlives the page
@@ -643,12 +645,13 @@ export class DemoPayments implements Payments {
 
   async setup(r: SetupRequest) {
     const id = `seti_demo_${r.tenantId}`;
+    this.agreed.set(id, r.by);
     return { id, url: `demo:setup?${new URLSearchParams({ setup: id, tenantId: r.tenantId })}`, customer: r.customer ?? `cus_demo_${r.tenantId}` };
   }
 
   async saved(setupIntent: string): Promise<SavedMethod | undefined> {
     const tenantId = /^seti_demo_(.+)$/.exec(setupIntent)?.[1];
-    return tenantId ? { customer: `cus_demo_${tenantId}`, id: `pm_demo_${tenantId}`, kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, tenantId } : undefined;
+    return tenantId ? { customer: `cus_demo_${tenantId}`, id: `pm_demo_${tenantId}`, kind: "card", brand: "visa", last4: "4242", expMonth: 12, expYear: 2030, tenantId, by: this.agreed.get(setupIntent) } : undefined;
   }
 
   async charge(r: ChargeRequest): Promise<ChargeResult> {
