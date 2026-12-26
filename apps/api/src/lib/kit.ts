@@ -88,6 +88,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     if (was.join() === now_.join()) return undefined;
     const own = isOwnOrg(c.get("tenant").slug);
     check(canNameDecider(who(c).actor, c.get("access"), own));
+    await unheld(c);
     const users = new Map((await Promise.all([...new Set([...was, ...now_])].map((id) => repo.getUser(id)))).filter((u) => u).map((u) => [u!.id, u!]));
     // A client's decider can't be neon1, which proposes; in neon1's own organization it can
     if (!own && now_.some((id) => cfg.operatorEmails.includes(users.get(id)?.email ?? ""))) fail(400, "operator_decider", "neon1 proposes the options, so it can't be this organization's decision maker. Name someone from the organization.");
@@ -139,6 +140,7 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
         lines.push(next !== undefined ? `${by} let ${await nameOf(x.userId)} approve up to ${dollars(next * 100)}` : await takenAway(x.userId));
       }
     }
+    if (lines.length) await unheld(c);
     return { people: stored, lines };
   }
 
@@ -177,6 +179,12 @@ export function kit(d: Deps, drainNow: (queued: WriteOp[]) => Promise<void>) {
     const { user, actor, jti } = who(c);
     const fresh = cfg.devAuth && !jti ? actor.strongSession : await repo.sessionFresh(jti, user.id);
     if (!fresh) fail(403, "fresh_auth_required", why);
+    await unheld(c);
+  }
+
+  /** Refuse a change that commits money or people while a reported sign-in holds them */
+  async function unheld(c: Context<Env>) {
+    const { user, jti } = who(c);
     const until = await heldUntil(repo, user.id, jti);
     if (until) fail(403, "held", heldWords(until, user.timeZone));
   }

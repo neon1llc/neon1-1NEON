@@ -160,6 +160,8 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (r.status === 403 && (data as ApiError | undefined)?.error === "strong_auth_required") dispatchEvent(new CustomEvent("1neon:confirm"));
   // An approval from a session without a recent check opens it too, where an emailed code also works
   if (r.status === 403 && (data as ApiError | undefined)?.error === "fresh_auth_required") dispatchEvent(new CustomEvent("1neon:confirm", { detail: { approve: true } }));
+  // The operator's proof stopped counting: the session check again, which shows "Confirm it's you"
+  if (r.status === 403 && (data as ApiError | undefined)?.error === "passkey_required") dispatchEvent(new CustomEvent("1neon:signed-out"));
   if (!r.ok) throw new HttpError(r.status, (data as ApiError | undefined) ?? { error: "http", message: r.statusText });
   return data as T;
 }

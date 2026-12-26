@@ -36,15 +36,16 @@ export async function afterSignIn(k: Kit, c: Context, user: User, jti: string | 
     const { device, unfamiliar } = await noteDevice(k.repo, c, k.cfg, user.id, jti, refresh);
     await k.repo.securityEvent(user.id, "signin", `Signed in with ${HOW[method]} on ${device.name}${device.place ? `, near ${device.place}` : ""}`, SIGNIN_KEEP_DAYS);
     if (unfamiliar && method !== "machine") {
-      // One email an hour, so a burst can't bury the one that matters; the next says how many were left out
+      // Three an hour, so a burst can't bury the one that matters; the next says how many were left out
       const key = keys.alert(user.id);
       const last = await k.repo.table.get(key.PK, key.SK);
-      if (last && Date.now() - Date.parse(String(last.sentAt)) < 3600_000) {
+      const hour = last && Date.now() - Date.parse(String(last.since)) < 3600_000;
+      if (hour && Number(last.sent) >= 3) {
         await k.repo.table.write([{ put: { ...last, held: Number(last.held ?? 0) + 1 }, guard: { always: true } }]);
       } else {
         const mail = newDeviceEmail({ email: user.email, device: device.name, place: device.place, zone: user.timeZone, notMe: await notMeLink(k, user.id), others: Number(last?.held ?? 0) });
         await bounded((signal) => k.d.mailer.send(user.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as), 8_000);
-        await k.repo.table.write([{ put: { ...key, sentAt: new Date().toISOString(), held: 0 }, guard: { always: true } }]);
+        await k.repo.table.write([{ put: { ...key, since: hour ? last.since : new Date().toISOString(), sent: hour ? Number(last.sent) + 1 : 1, held: 0 }, guard: { always: true } }]);
       }
     }
     if (unfamiliar) await alerted(k.repo, user.id, device.id);
@@ -67,7 +68,9 @@ export const revoker = (k: Kit): Revoke => async (sealed) => {
  * failure is thrown, so nobody is told they're signed out when they may not be
  */
 export async function shutEverything(k: Kit, user: User, what: string, summary: string) {
-  const subs = (await k.repo.table.query(`USER#${user.id}`, "COGNITO#")).map((r) => String(r.sub));
+  // Both the rows written at sign-in and the older links from Cognito identity to person
+  const rows = [...(await k.repo.table.query(`USER#${user.id}`, "COGNITO#")), ...(await k.repo.table.query(`USER#${user.id}`, "SUBJECTREF#"))];
+  const subs = [...new Set(rows.map((r) => String(r.SK).slice(String(r.SK).indexOf("#") + 1)))];
   for (const name of [user.email, ...subs]) await k.d.directory.signOut?.(name);
   await signOutAll(k.repo, user.id, revoker(k));
   await quietly("pass forget", async () => k.d.pass?.forget(user.email));

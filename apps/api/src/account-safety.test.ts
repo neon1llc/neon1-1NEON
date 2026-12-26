@@ -25,6 +25,7 @@ let email: string;
 let uid: string;
 let forgot: string[];
 let revoked: string[];
+let passkeyId: string | undefined;
 
 
 beforeEach(async () => {
@@ -46,7 +47,7 @@ beforeEach(async () => {
     },
     start: async (c: { req: { header(n: string): string | undefined } }, to: string) => ({
       next: { step: "done" },
-      verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: "code", accessToken: "t", refreshToken: `rt-${c.req.header("x-test-session")}` },
+      verified: { sub: `sub-${to}`, jti: c.req.header("x-test-session"), email: to, emailVerified: true, method: passkeyId ? "passkey" : "code", credentialId: passkeyId, accessToken: "t", refreshToken: `rt-${c.req.header("x-test-session")}` },
     }),
     logout: async () => "/1NEON/",
     revoke: async (t: string) => void revoked.push(t),
@@ -307,17 +308,15 @@ describe("sessions 1NEON didn't start", () => {
 });
 
 describe("after a reported sign-in", () => {
-  it("sends one new-device email an hour, then says how many it held", async () => {
+  it("sends at most three new-device emails an hour, then says how many it held", async () => {
     await browser(PHONE).signIn("s1");
-    await browser(PC).signIn("s2");
-    await browser(PC).signIn("s3");
-    await browser(PC).signIn("s4");
-    expect(alerts()).toHaveLength(1);
+    for (const n of [2, 3, 4, 5, 6]) await browser(PC).signIn(`s${n}`);
+    expect(alerts()).toHaveLength(3);
     const row = (await repo.table.get(`USER#${uid}`, "ALERT"))!;
-    await repo.table.write([{ put: { ...row, sentAt: new Date(Date.now() - 3_700_000).toISOString() }, guard: { always: true } }]);
-    await browser(PC).signIn("s5");
-    expect(alerts()).toHaveLength(2);
-    expect(alerts()[1]!.text).toContain("2 other new sign-ins");
+    await repo.table.write([{ put: { ...row, since: new Date(Date.now() - 3_700_000).toISOString() }, guard: { always: true } }]);
+    await browser(PC).signIn("s7");
+    expect(alerts()).toHaveLength(4);
+    expect(alerts()[3]!.text).toContain("2 other new sign-ins");
   });
 
   it("holds agreement, payment, and people changes until a passkey is used, and says who was told", async () => {
@@ -333,7 +332,35 @@ describe("after a reported sign-in", () => {
     }
     expect((await phone.me("s3")).status).toBe(200);
     expect((await phone.send("GET", `/t/${tid}/members`, "s3")).status).toBe(200);
-    await repo.saveSession("s3", uid, true);
+    const days = (n: number) => new Date(Date.now() - n * 86400_000).toISOString();
+    // A passkey added just before the report could be the intruder's
+    await repo.saveSession("s3", uid, true, { keyAt: days(2) });
+    expect(await errorOf(await phone.send("POST", `/t/${tid}/members/invite`, "s3", {}))).toBe("held");
+    await repo.saveSession("s3", uid, true, { keyAt: days(30) });
     expect(await errorOf(await phone.send("POST", `/t/${tid}/members/invite`, "s3", {}))).not.toBe("held");
+    // Lifted for that session only
+    await phone.signIn("s4");
+    expect(await errorOf(await phone.send("POST", `/t/${tid}/members/invite`, "s4", {}))).toBe("held");
+    expect(await errorOf(await phone.send("POST", "/me/credits/checkout", "s4", {}))).toBe("held");
+  });
+});
+
+describe("passkeys 1NEON knows", () => {
+  const passkey = async (session: string, credentialId: string) => {
+    passkeyId = credentialId;
+    await browser(PHONE).signIn(session);
+    passkeyId = undefined;
+    return repo.sessionStrong(session, uid);
+  };
+
+  it("trusts the ones there at first and the ones added here, not one added at Cognito", async () => {
+    directory.passkeys = 1;
+    await browser(PHONE).signIn("s1");
+    expect(await passkey("s2", "pk-0")).toBe(true);
+    directory.passkeys = 2;
+    expect(await passkey("s3", "pk-1")).toBe(false);
+    await repo.saveSession("s4", uid, true);
+    await browser(PHONE).send("POST", "/me/passkey/finish", "s4", { credential: { id: "pk-mine" } });
+    expect(await passkey("s5", "pk-mine")).toBe(true);
   });
 });

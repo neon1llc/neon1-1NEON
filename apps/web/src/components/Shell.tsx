@@ -1242,7 +1242,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       {searched && <Suspense fallback={search ? <EscapeCancels cancel={() => setSearch(false)} /> : null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
       <ConfirmWhenAsked me={me} />
       {/* One Neo everywhere: the public window, with Trin and the chat with neon1 as tabs after it */}
-      {ready && (IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
+      {ready && !me.locked && (IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
     </Shell>
   );
 }

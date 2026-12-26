@@ -23,7 +23,7 @@ const BRIGHT = `${process.env.PUBLIC_URL ?? "https://neon1.tech"}/bright/signin/
 export async function handler(event: PreSignUpTriggerEvent | CustomMessageTriggerEvent) {
   // Nobody changes their own email: 1NEON has no such screen, so a request made straight to Cognito is
   // someone moving the account. Failing this trigger stops the change (email is verified before it updates)
-  if (event.triggerSource === "CustomMessage_UpdateUserAttribute") throw new Error("This can't be changed here. Email hello@neon1.tech.");
+  if (event.triggerSource === "CustomMessage_UpdateUserAttribute" || event.triggerSource === "CustomMessage_VerifyUserAttribute") throw new Error("This can't be changed here. Email hello@neon1.tech.");
   if (event.triggerSource.startsWith("CustomMessage_")) {
     // The person's own time zone, when 1NEON has one; a lookup that fails never holds back a code
     const mail = String((event as CustomMessageTriggerEvent).request.userAttributes?.email ?? "").toLowerCase();

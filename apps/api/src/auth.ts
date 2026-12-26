@@ -43,6 +43,8 @@ export interface Verified {
   // How this sign-in was proved; only a passkey counts as strong
   method: Method;
   refreshToken?: string;
+  // The passkey this sign-in used
+  credentialId?: string;
 }
 
 
@@ -279,7 +281,9 @@ export class CognitoAuth {
         Session: h.session,
         ChallengeResponses: { USERNAME: h.email, [field]: value },
       }));
-      return this.next(c, h.email, kind, r);
+      const next = await this.next(c, h.email, kind, r);
+      if (kind === "passkey" && "verified" in next && next.verified) next.verified.credentialId = String((JSON.parse(value) as { id?: unknown }).id ?? "");
+      return next;
     } catch (e) {
       // A wrong code keeps the step; anything else ends it
       const name = (e as { name?: string }).name;

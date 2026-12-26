@@ -8,6 +8,7 @@ import { TOTP, Secret } from "otpauth";
 import { DynamoDBClient, TransactionCanceledException } from "@aws-sdk/client-dynamodb";
 import { createApp } from "./app.ts";
 import { seed } from "./seed.ts";
+import { knowPasskey } from "./lib/passkeys.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage, MemoryTexter } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
 import { DynamoTable } from "./store/dynamo.ts";
@@ -51,7 +52,7 @@ beforeEach(async () => {
     },
     start: async (c: { req: { header(n: string): string | undefined } }, email: string) => ({
       next: { step: "done" },
-      verified: { sub: `sub-${email}`, jti: c.req.header("x-test-session"), email, emailVerified: true, method: c.req.header("x-test-method") ?? "code", accessToken: "synthetic-access-token" },
+      verified: { sub: `sub-${email}`, jti: c.req.header("x-test-session"), email, emailVerified: true, method: c.req.header("x-test-method") ?? "code", credentialId: c.req.header("x-test-method") === "passkey" ? "synthetic-key" : undefined, accessToken: "synthetic-access-token" },
     }),
     logout: async () => "/1NEON/",
     accessToken: () => "synthetic-access-token",
@@ -80,6 +81,8 @@ async function call(session: { email: string; jti: string; method?: string }, me
 /** Sign in by email code (weak) or passkey (strong) in a new session */
 async function signIn(email: string, jti: string, method: "code" | "passkey" = "code") {
   const sess = { email, jti, method };
+  // A passkey 1NEON already knows: only those count as proof
+  if (method === "passkey") await knowPasskey(repo, (await repo.userIdForEmail(email))!, "synthetic-key", new Date(0).toISOString());
   const r = await call(sess, "POST", "/auth/step", { op: "start", email });
   expect(r.json.step).toBe("done");
   return { email, jti };

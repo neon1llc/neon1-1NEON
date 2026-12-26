@@ -54,6 +54,9 @@ export const keys = {
   cognito: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `COGNITO#${sub}` }),
   // When the last new-device email went, and how many were left out since
   alert: (uid: string) => ({ PK: `USER#${uid}`, SK: "ALERT" }),
+  // Passkeys 1NEON saw being added, or found at this person's first sign-in under this rule
+  passkey: (uid: string, id: string) => ({ PK: `USER#${uid}`, SK: `PASSKEY#${id}` }),
+  passkeysListed: (uid: string) => ({ PK: `USER#${uid}`, SK: "PASSKEYS" }),
   // The hold after "This wasn't me" (lib/hold.ts)
   hold: (uid: string) => ({ PK: `USER#${uid}`, SK: "HOLD" }),
   subjectRef: (uid: string, sub: string) => ({ PK: `USER#${uid}`, SK: `SUBJECTREF#${sub}` }),
@@ -315,19 +318,19 @@ export class Repo {
   // A session's assurance. The row lives as long as its refresh token (30 days), but a passkey or
   // authenticator check only counts for STEP_UP_MS; after that admin actions ask again. `strongAt`
   // is when the proof happened, compared with the person's assurance floor
-  async saveSession(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; live?: true } = {}) {
+  async saveSession(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; keyAt?: string; live?: true } = {}) {
     await this.table.write(this.sessionOps(jti, userId, strong, opts));
   }
 
   /** The session writes on their own, so a proof can land in the same transaction that uses up a code. `live` is a
    * session already under way: one signed out meanwhile stays ended */
-  sessionOps(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; live?: true } = {}): WriteOp[] {
+  sessionOps(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; keyAt?: string; live?: true } = {}): WriteOp[] {
     const ttl = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
     const strongAt = strong ? opts.strongAt ?? new Date().toISOString() : undefined;
     const strongUntil = strong ? opts.strongUntil ?? new Date(Date.now() + STEP_UP_MS).toISOString() : undefined;
     return [
       // A strong proof is also a fresh one, for approvals
-      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ...(strong ? { freshAt: strongAt } : {}), ttl }, guard: opts.live ? { unless: "ended" } : { always: true } },
+      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ...(strong ? { freshAt: strongAt } : {}), ...(strong && opts.keyAt ? { keyAt: opts.keyAt } : {}), ttl }, guard: opts.live ? { unless: "ended" } : { always: true } },
       { put: { ...keys.sessionRef(userId, jti), ttl }, guard: { always: true } },
     ];
   }
@@ -344,7 +347,7 @@ export class Repo {
    * everywhere). `strong`: that proof is recent enough for admin actions; rows without an expiry (written
    * before the time limit) read as not strong, so this fails closed
    */
-  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; known: boolean; strong: boolean; provedAt?: string }> {
+  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; known: boolean; strong: boolean; provedAt?: string; keyAt?: string }> {
     const none = { ended: false, known: false, strong: false };
     if (!jti) return none;
     const row = await this.table.get(keys.session(jti).PK, "META");
@@ -356,7 +359,7 @@ export class Repo {
     // Strictly after: a proof in the same millisecond as the change doesn't survive it
     if (typeof floor?.notBefore === "string" && !(Date.parse(row.strongAt) > Date.parse(floor.notBefore))) return { ...none, known: true };
     const until = typeof row.strongUntil === "string" ? Date.parse(row.strongUntil) : NaN;
-    return { ended: false, known: true, strong: until > Date.now(), provedAt: row.strongAt };
+    return { ended: false, known: true, strong: until > Date.now(), provedAt: row.strongAt, ...(typeof row.keyAt === "string" ? { keyAt: row.keyAt } : {}) };
   }
 
   async sessionStrong(jti: string | undefined, userId: string): Promise<boolean | "ended"> {

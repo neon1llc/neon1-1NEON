@@ -14,7 +14,11 @@ const HELD = [
   /^\/t\/[^/]+\/billing\/(method|details)(\/|$)/,
   /^\/t\/[^/]+\/projects\/[^/]+\/invoices\/[^/]+\/(pay|payments|autopay)(\/|$)/,
   /^\/orgs\/[^/]+\/members(\/|$)/,
-  /^\/invite$/,
+  /^\/t\/[^/]+\/projects\/[^/]+\/(end|end-notice|pause|resume)$/,
+  /^\/orgs(\/[^/]+\/(suspend|recommission|downgrade|keep|off|on))?$/,
+  /^\/clients\/bulk$/,
+  /^\/prospects\/[^/]+\/(promote|delete|suspend)$/,
+  /^\/me\/credits\/checkout$/,
 ];
 export const heldChange = (method: string, path: string) => !["GET", "HEAD", "OPTIONS"].includes(method) && HELD.some((p) => p.test(path.replace(/^\/1NEON\/api/, "")));
 
@@ -23,23 +27,20 @@ export async function hold(repo: Repo, uid: string) {
   await repo.table.write([{ put: { ...keys.hold(uid), at: new Date(now).toISOString(), until: new Date(now + HOLD_S * 1000).toISOString(), ttl: Math.floor(now / 1000) + HOLD_S }, guard: { always: true } }]);
 }
 
+// A passkey this much older than the report can't be an intruder's reaction to their own sign-in
+const TRUSTED_S = 7 * 24 * 3600;
+
 /**
- * When the hold ends, or undefined when there is none. A passkey used after the report lifts it, unless
- * a sign-in method was added since: that one could be the intruder's
+ * When the hold ends for this session, or undefined when nothing is held. A session that used a passkey
+ * after the report, one added well before it, carries on; every other session stays held
  */
 export async function heldUntil(repo: Repo, uid: string, jti: string | undefined): Promise<string | undefined> {
   const key = keys.hold(uid);
   const row = await repo.table.get(key.PK, key.SK);
   if (!row || Date.parse(String(row.until)) <= Date.now()) return undefined;
-  const provedAt = (await repo.sessionState(jti, uid)).provedAt;
-  if (provedAt && provedAt > String(row.at)) {
-    const added = (await repo.listSecurityEvents(uid)).some((e) => /\.(added|replaced)$/.test(e.action) && e.at > String(row.at));
-    if (!added) {
-      await repo.table.write([{ delete: key }]);
-      return undefined;
-    }
-  }
-  return String(row.until);
+  const { provedAt, keyAt } = await repo.sessionState(jti, uid);
+  const cleared = provedAt && keyAt && provedAt > String(row.at) && Date.parse(keyAt) <= Date.parse(String(row.at)) - TRUSTED_S * 1000;
+  return cleared ? undefined : String(row.until);
 }
 
 export const heldWords = (until: string, zone?: string) => `Held after a reported sign-in until ${when(new Date(until), zone)}. Use your passkey to continue now.`;
@@ -56,8 +57,9 @@ export async function tellAdmins(k: Kit, user: User) {
     }
   }
   to.delete(user.email);
-  for (const address of to) {
+  // All at once: one address that fails or stalls doesn't keep the rest from hearing
+  await Promise.allSettled([...to].map((address) => {
     const mail = heldEmail({ name: user.name || user.email, email: user.email, url: `${k.cfg.publicUrl}/1NEON/` });
-    await k.d.mailer.send(address, mail.subject, mail.text, mail.html, mail.replyTo, AbortSignal.timeout(5_000), undefined, mail.as);
-  }
+    return k.d.mailer.send(address, mail.subject, mail.text, mail.html, mail.replyTo, AbortSignal.timeout(5_000), undefined, mail.as);
+  }));
 }

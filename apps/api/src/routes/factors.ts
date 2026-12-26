@@ -2,6 +2,7 @@
 // authenticator app, text-message codes, and confirming it's you for admin actions.
 
 
+import { knowPasskey, listKnown } from "../lib/passkeys.ts";
 import { z } from "zod";
 import { factorRemovedEmail, passkeyEmail } from "../emails.ts";
 import { factorInventory } from "../factors.ts";
@@ -30,7 +31,9 @@ export function factorRoutes(app: App, k: Kit) {
     const { user } = who(c);
     await mayChangeFactors(c);
     const { credential } = await body(c, z.object({ credential: z.record(z.string(), z.unknown()) }));
+    await listKnown(repo, d.directory, user.id, tokenOf(c)).catch(() => undefined);
     await d.directory.finishPasskey(tokenOf(c), credential);
+    if (typeof credential.id === "string") await knowPasskey(repo, user.id, credential.id);
     // The hint may lose a race with another profile save; the passkey itself is already in Cognito
     await repo.saveUser({ ...user, strongAuth: true, passkey: true, version: user.version + 1, updatedAt: now(), updatedBy: user.id }, user.version).catch((e) => {
       if (!(e instanceof ConflictError)) throw e;

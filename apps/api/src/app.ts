@@ -184,7 +184,7 @@ export function createApp(d: Deps) {
     if (session?.ended || (!cfg.devAuth && !session?.known)) fail(401, "signed_out", "Sign in to continue.");
     const strongSession = local ? user.strongAuth || operator : session!.strong;
     // The operator can open every organization, so their session must have proved a passkey or
-    // authenticator. Until then: their own account pages, where one is added
+    // authenticator, or a texted code. Until then: their own account pages, where one is added
     const locked = operator && !local && !session!.provedAt;
     if (locked && !/^\/1NEON\/api\/me(\/|$)/.test(c.req.path)) fail(403, "passkey_required", "Confirm it's you with your passkey to go on.");
     c.set("who", { user, actor: { userId: user.id, operator, strongSession }, jti, sub, locked });
