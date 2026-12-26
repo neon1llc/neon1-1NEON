@@ -102,8 +102,8 @@ jobs:
           id=$(aws ssm get-parameter --name /neon1-site/dev/distribution_id --query Parameter.Value --output text 2>/dev/null || true)
           echo "DISTRIBUTION_ID=$id" >> "$GITHUB_ENV"
 
-      # One dev backend: a re-run of an old run, or a branch that lacks dev's newest work, would undo it. A push
-      # that a newer one overtook is skipped quietly, since that one ships it
+      # One dev backend: a re-run of an old run, or a branch that lacks dev's newest work, would undo it. A push's first
+      # run still ships when a newer commit has arrived: runs go one at a time, so nothing newer is live yet
       - name: Don't undo newer work
         env:
           ROLLBACK: ${{ inputs.rollback }}
@@ -113,15 +113,13 @@ jobs:
           rc=0
           bash scripts/dev-current.sh apps packages package.json package-lock.json tsconfig.base.json || rc=$?
           if [ "$rc" = 3 ] && [ "$EVENT" = push ] && [ "$ATTEMPT" = 1 ]; then
-            echo "SHIP=no" >> "$GITHUB_ENV"
-            echo "::notice::Not shipped: dev has newer code, which its own run ships"
+            echo "::notice::A newer commit is on dev; its run ships next"
           elif [ "$rc" != 0 ]; then
             exit 1
           fi
 
       # API first, as in production
       - name: Ship Lambda functions
-        if: env.SHIP != 'no'
         working-directory: apps/api/dist
         run: |
           for fn in api auth-triggers; do
@@ -133,7 +131,6 @@ jobs:
           done
 
       - name: Upload the web app
-        if: env.SHIP != 'no'
         working-directory: apps/web/dist
         run: |
           # Asset names carry a hash of their content, so a size match means the same file; without
@@ -148,10 +145,9 @@ jobs:
             --cache-control 'no-cache' --content-type 'text/javascript; charset=utf-8'
 
       - name: Invalidate dev's app files
-        if: env.DISTRIBUTION_ID != '' && env.SHIP != 'no'
+        if: env.DISTRIBUTION_ID != ''
         run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths '/1NEON/*' >/dev/null
 
       - name: Where to look
-        if: env.SHIP != 'no'
         run: |
           echo "### On dev: https://dev.neon1.tech/1NEON/ ($(git rev-parse --short=7 HEAD))" >> "$GITHUB_STEP_SUMMARY"
