@@ -78,7 +78,7 @@ function fix([now, user, style, mode, once, skew]) {
       if (once) localStorage.setItem("chaos.seeded", "1");
     }
     // The welcome window offers itself a moment after the first screen, so it stays away except where it is the case
-    if (localStorage.getItem("layout.welcome")) { sessionStorage.removeItem("1neon.tour-offered"); localStorage.setItem("1neon.offer-tour", "1"); }
+    if (localStorage.getItem("layout.welcome")) sessionStorage.setItem("1neon.tour-offered", "ask");
     else sessionStorage.setItem("1neon.tour-offered", "1");
   } catch { /* about:blank has no storage */ }
 }

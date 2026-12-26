@@ -339,7 +339,7 @@ async function runVariant(browser, roleName, role, themeName, theme, viewportNam
     localStorage.setItem("neon1.mode", mode);
     localStorage.setItem("neon1.theme.shared", "1");
     localStorage.setItem("neon1.motion", "off");
-    localStorage.setItem("1neon.offer-tour", "1"); // the welcome window is audited too
+    if (!sessionStorage.getItem("1neon.tour-offered")) sessionStorage.setItem("1neon.tour-offered", "ask"); // the welcome window is audited too
   }, theme);
   const page = await context.newPage();
   page.setDefaultTimeout(8000);

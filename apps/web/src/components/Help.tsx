@@ -225,9 +225,9 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
     // The interactive demo opens on the person's own work; the tour stays under Help. The walkthrough shows the offer as part of its story
     if (me.user.tour === "done") return;
     try {
-      // The browser checks ask for the offer in the demo, to check the window itself
-      if (DEMO && !LIVE && !localStorage.getItem("1neon.offer-tour")) return;
-      if (sessionStorage.getItem("1neon.tour-offered")) return;
+      const offered = sessionStorage.getItem("1neon.tour-offered");
+      // In the demo only the browser checks ask for the offer, to check the window itself
+      if (offered === "1" || (DEMO && !LIVE && offered !== "ask")) return;
     } catch {
       // No storage: offer it anyway
     }
