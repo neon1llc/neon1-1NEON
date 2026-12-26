@@ -2,6 +2,7 @@
 // and that the routes pass on only what they should. The service is a stand-in that records its calls.
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
+import { seed } from "./seed.ts";
 import type { VerifyAnswer } from "./lib/verify.ts";
 import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
 import { MemoryTable } from "./store/memory.ts";
@@ -122,5 +123,32 @@ describe("when neon1-verify is down", () => {
     }
     expect((await down().request("/1NEON/api/check/challenge/contact")).status).toBe(503);
     expect(mailer.sent).toHaveLength(0);
+  });
+});
+
+describe("letting a client's domain through", () => {
+  const OP = "pradeep@neon1.tech";
+  async function setup() {
+    const repo = new Repo(new MemoryTable());
+    await seed(repo, OP);
+    const set: unknown[] = [];
+    const app = createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [OP], devAuth: true }, repo, directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), guard: { setDomain: async (...a: unknown[]) => set.push(a) } as never, verify: { run: async (op, input) => { calls.push([op, input]); return { ok: true }; } } });
+    const put = (email: string, domain: string) =>
+      app.request("/1NEON/api/signup/allowed-domain", { method: "PUT", headers: { "content-type": "application/json", "x-1neon": "1", "x-dev-user": email }, body: JSON.stringify({ domain }) });
+    return { put, set };
+  }
+
+  it("reaches sign-up's list and the check's", async () => {
+    const { put, set } = await setup();
+    expect((await put(OP, " Harborline.example ")).status).toBe(200);
+    expect(set).toHaveLength(1);
+    expect(calls).toEqual([["email.allowDomain", expect.objectContaining({ domain: "harborline.example", why: "client" })]]);
+  });
+  it("is the operator's alone, and takes only a domain", async () => {
+    const { put, set } = await setup();
+    expect((await put("tomas@harborlineoutfitters.example", "example.com")).status).toBe(403);
+    expect((await put(OP, "someone@example.com")).status).toBe(400);
+    expect(set).toHaveLength(0);
+    expect(calls).toHaveLength(0);
   });
 });
