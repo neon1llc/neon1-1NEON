@@ -26,6 +26,7 @@ import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session } from "../lib/signin.ts";
+import { invitedEmail } from "../lib/invite.ts";
 import type { Me, OrgResponse, OrgSummary } from "../lib/types.ts";
 import { limitedProspect, prospectEverywhere } from "../lib/prospect.ts";
 import { Bell } from "./Bell.tsx";
@@ -306,7 +307,7 @@ function SignIn() {
   const [saved] = useState(() => loadStep(session()));
   // Invite links carry the email, so it's filled in already
   // ...or, with Remember me, the email this device signed in with last
-  const [email, setEmail] = useState(() => saved?.email ?? new URLSearchParams(location.search).get("email") ?? keptEmail());
+  const [email, setEmail] = useState(() => saved?.email ?? new URLSearchParams(location.search).get("email") ?? invitedEmail() ?? keptEmail());
   // ...including a link followed while this page is already open
   const { search } = useLocation();
   useEffect(() => {
