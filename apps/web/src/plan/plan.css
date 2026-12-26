@@ -14,12 +14,12 @@
 
 
 /* --- Deliverables: a card each --- */
-.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-7) * 6)), 1fr)); gap: var(--sp-2) var(--sp-4); align-items: stretch; margin-bottom: calc(-1 * var(--sp-2)); }
+.plan-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--sp-7) * 6)), 1fr)); gap: var(--sp-2) var(--sp-4); align-items: stretch; margin-top: calc(-1 * var(--sp-2)); }
 .plan-card, .plan-now { display: grid; gap: var(--sp-2); align-content: start; min-width: 0; }
 /* A deliverable card takes five rows of its row of cards (name, summary, dates and count, bar, items), so a name or summary
    that wraps in one card moves the dates and bars of its neighbours with it, and every card in a row is one height.
-   The cards' grid keeps the card's own row gap, since a subgrid row thinner than the difference (the bar) would stretch; the card's margin makes up the rest */
-.plan-card { grid-row: span 5; grid-template-rows: subgrid; row-gap: var(--sp-2); margin-bottom: var(--sp-2); }
+   The cards' grid keeps the card's own row gap, since a subgrid row thinner than the difference (the bar) would stretch; the card's margin makes up the rest, on top: WebKit's first layout drops it from under the last card */
+.plan-card { grid-row: span 5; grid-template-rows: subgrid; row-gap: var(--sp-2); margin-top: var(--sp-2); }
 .plan-card > .plan-head { grid-row: 1; }
 .plan-card > .plan-sum-line { grid-row: 2; }
 .plan-card > .plan-meta { grid-row: 3; }
