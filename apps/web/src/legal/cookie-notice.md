@@ -12,8 +12,9 @@ neon1.tech monitors its public pages for security and to see how they're used, a
 |---|---|---|
 | `neon1.visitor` (local storage) | A random ID so website monitoring recognizes a return visit | Until you turn monitoring off or clear it |
 | `neon1.visit` and `neon1.visit.seq` (session storage) | A random ID for one visit, and the order of its recording | Until the tab closes |
-| `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and that you've closed the notice | Until you clear it |
+| `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and when you closed the notice. The notice shows again after 6 months | Until you clear it |
 | `neon1.privacy.skip` (local storage) | The parts of monitoring you turned off | Until you change it or clear it |
+| `neon1_privacy` (cookie) | The same choices, so your browser doesn't drop them after a week away | 400 days after your last visit, or until you clear it |
 
 Your browser keeps preferences on your device only. The shared appearance choice is the `n1_look` cookie and the storage items below.
 
