@@ -25,6 +25,7 @@
 - A quick fix is never charged automatically before you accept the work, and a charge held by a pause or turn-off waits for a new day with notice.
 - Messages, emails, and saves are no longer duplicated, lost, or silently skipped.
 - Phone layout, offline, and dark theme faults.
+- Walkthroughs and the sample project show an estimate's two-week invoice, and say texts start once texting is on.
 
 ### Security
 - Drafts, what neon1 wrote on them, chat reports, and private messages stay with neon1.

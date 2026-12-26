@@ -163,6 +163,19 @@ export async function issueDeposit() {
   await issue("deposit");
 }
 
+/** Two weeks in on an estimate: Pradeep bills the hours logged so far, less the deposit */
+export async function issueProgress() {
+  const { t, p, items } = await project();
+  if (items.some((i) => i.kind === "invoice" && i.fields.type === "progress")) return;
+  await as(`/t/${t}/projects/${p.id}/invoices`, "POST", { type: "progress" });
+  await issue("progress");
+}
+
+/** That invoice's bank payment clears */
+export async function progressPaid() {
+  await paid("progress");
+}
+
 /** Pradeep checks the final invoice, drafted when he recorded the handover, and issues it */
 export async function issueFinal() {
   await issue("final");
@@ -524,7 +537,7 @@ export const STORY: Section[] = [
         // A fixed price has no hours table to read, only what it means and when it's paid
         if (await s.has(`${inForce} .basis-table`)) await s.hover(`${inForce} .basis-table`, 1500);
         if (await s.has(`${inForce} .basis-pay`)) {
-          await s.think(`${MONEY.deposit} when I approve, the rest at handover.`);
+          await s.think(MONEY.fixed ? `${MONEY.deposit} when I approve, the rest on delivery.` : `${MONEY.deposit} when I approve, then the hours every two weeks.`);
           await s.hover(`${inForce} .basis-pay`, 1300);
         }
       } else {
@@ -658,6 +671,15 @@ export const STORY: Section[] = [
         if (await s.has("#hours .hours-at")) await s.hover("#hours .hours-at", 1300);
         await s.hover("#hours .hours-table", 1300);
       }
+      if (MONEY.progressCents) {
+        await s.say("On an estimate, the hours are billed every two weeks, less the deposit");
+        await s.others(issueProgress, 900, "Pradeep billed the first two weeks");
+        await s.click({ sel: ".invoice-row.is-open a.title", text: "INV-" }, 1200);
+        await s.think(`${MONEY.progress}: the ${MONEY.loggedAfterBuild} so far, less my ${MONEY.deposit} deposit.`);
+        await s.hover(".doc-sheet tbody", 1400);
+        await s.others(progressPaid, 900, "She paid it by bank transfer, and it cleared");
+        await s.click({ sel: "a", text: "Back to invoices" }, 1000);
+      }
     },
   },
   // A scope change after a failed test, where the story has one: the failure, the revised terms, and her signature
@@ -783,7 +805,7 @@ export const STORY: Section[] = [
     title: "Pay the final invoice",
     why: "Pradeep's email says the final invoice is ready. Let me sign in and check it.",
     run: async (s) => {
-      await s.say(MONEY.fixed ? "Pradeep issues the final invoice: the fixed price, less her deposit" : "Pradeep issues the final invoice: logged hours, less her deposit");
+      await s.say(MONEY.fixed ? "Pradeep issues the final invoice: the fixed price, less her deposit" : "Pradeep issues the final invoice: logged hours, less what she has paid");
       await s.others(issueFinal, 900, "Pradeep issued the final invoice");
       await walkTo(s, `${base}/projects/${KEY}/execute`);
       await s.top();
@@ -791,8 +813,8 @@ export const STORY: Section[] = [
       await s.hover(".next-step", 1000);
       await s.click({ sel: ".next-step a", text: "See and pay" }, 1000);
       await s.click({ sel: ".invoice-row.is-open a.title, .invoice-row.is-overdue a.title", text: "INV-" }, 1200);
-      await s.say(MONEY.fixed ? "The invoice shows the arithmetic: the price agreed, less what was paid" : "The invoice shows the arithmetic, and lists every hour it bills");
-      await s.think(MONEY.fixed ? `${MONEY.high} agreed, less the ${MONEY.deposit} I already paid. Nothing added.` : `${MONEY.logged} worked is ${MONEY.earned}, less the ${MONEY.deposit} I already paid. Inside the ${MONEY.high} the revised terms allow.`);
+      await s.say(MONEY.fixed ? "The invoice shows the arithmetic: the price agreed, less what was paid" : "The invoice shows the arithmetic, down to what was billed before");
+      await s.think(MONEY.fixed ? `${MONEY.high} agreed, less the ${MONEY.deposit} I already paid. Nothing added.` : `${MONEY.logged} worked is ${MONEY.earned}, less the two invoices I already paid. Inside the ${MONEY.high} the revised terms allow.`);
       await s.hover(".doc-sheet tbody", 1600);
       if (await s.has(".doc-sheet .sh-table:not(.cards)")) {
         await s.think("And each hour, with the date and what it was for. Nothing to take on trust.");
@@ -803,7 +825,7 @@ export const STORY: Section[] = [
       await bankCheckout(s, "From the bank account again, like the deposit.");
       await s.click({ sel: "dialog[open] .dc-done button", text: "Return to 1NEON" }, 1000);
       await s.others(finalPaid, 1200, "Her bank payment cleared");
-      await s.think("Paid in full. Both invoices stay here for my accountant.");
+      await s.think(`Paid in full. ${MONEY.progressCents ? "All three" : "Both"} invoices stay here for my accountant.`);
       await s.hover(".doc-sheet tfoot", 1200);
     },
   },
