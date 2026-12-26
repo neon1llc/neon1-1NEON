@@ -29,13 +29,20 @@ export interface Verifier {
   run(op: string, input: Record<string, unknown>): Promise<VerifyAnswer>;
 }
 
+// Every copy of the function is taken, as in a flood. That is "busy", never an outage, so nothing goes unchecked
+function busy(e: unknown): undefined {
+  if ((e as Error)?.name === "TooManyRequestsException") return undefined;
+  throw e;
+}
+
 /** Calls the neon1-verify function directly; IAM allows this role to invoke that one function only */
 export class LambdaVerifier implements Verifier {
   private client = new LambdaClient({});
   constructor(private fn: string) {}
   async run(op: string, input: Record<string, unknown>) {
     // `op` goes last, so nothing from a page can name the operation
-    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify({ ...input, op })) }), { abortSignal: AbortSignal.timeout(8_000) });
+    const r = await this.client.send(new InvokeCommand({ FunctionName: this.fn, Payload: new TextEncoder().encode(JSON.stringify({ ...input, op })) }), { abortSignal: AbortSignal.timeout(8_000) }).catch(busy);
+    if (!r) return { ok: false, reason: "busy" } as VerifyAnswer;
     if (r.FunctionError) throw Object.assign(new Error("verify failed"), { name: "VerifyError" });
     return JSON.parse(new TextDecoder().decode(r.Payload)) as VerifyAnswer;
   }
