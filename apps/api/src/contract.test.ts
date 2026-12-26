@@ -112,7 +112,8 @@ describe("waiting on the client, pausing, and ending", () => {
     expect((await call(OP, "POST", `${path}/waiting`, { version: await v(), need: "Admin access to the POS account" })).status).toBe(200);
     expect((await call(OP, "POST", `${path}/pause`, { version: await v(), reason: "waiting" })).json.error).toBe("not_allowed");
     expect((await call(OP, "POST", `${path}/pause`, { version: await v(), reason: "overdue" })).json.error).toBe("not_allowed");
-    await age("waiting", 15);
+    // Three weeks always holds 10 business days, holidays included
+    await age("waiting", 21);
     expect((await call(OP, "POST", `${path}/pause`, { version: await v(), reason: "waiting" })).status).toBe(200);
     expect((await call(OP, "POST", `${path}/end`, { version: await v(), reason: "waiting", note: "No access after notice" })).json.error).toBe("not_allowed");
     await age("waiting", 20);
