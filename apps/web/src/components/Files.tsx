@@ -293,15 +293,19 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
   const write = useWrite();
   const [reading, setReading] = useState<{ doc: DocumentRecord; text?: string; error?: string }>();
   const isMd = (d: DocumentRecord) => d.contentType === "text/markdown" || /\.md$/i.test(d.name);
+  // Only the file asked for last, and still open, is shown when its text arrives
+  const asked = useRef<string | undefined>(undefined);
   const read = async (d: DocumentRecord) => {
+    asked.current = d.id;
     setReading({ doc: d });
     try {
       const { url } = await api<{ url: string }>(`/t/${org.id}/docs/${d.id}/download${q(d)}`);
       const r = await fetch(await openable(url));
       if (!r.ok) throw new Error("the file didn't open");
-      setReading({ doc: d, text: await r.text() });
+      const text = await r.text();
+      if (asked.current === d.id) setReading({ doc: d, text });
     } catch (e) {
-      setReading({ doc: d, error: e instanceof HttpError ? problem(e) : (e as Error).message });
+      if (asked.current === d.id) setReading({ doc: d, error: e instanceof HttpError ? problem(e) : (e as Error).message });
     }
   };
   // Where a file is filed, set from its menu: organization level, a project, or a layer of one
@@ -359,15 +363,15 @@ export function FileList({ docs, projectName, empty = "No files yet." }: { docs:
           <button className="btn btn-ghost" onClick={() => setMoveDoc(undefined)} autoFocus>Cancel</button>
         </div>
       </Dialog>
-      <Dialog open={Boolean(reading)} onClose={() => setReading(undefined)} label={reading ? reading.doc.name : "File"} className="ask">
+      <Dialog open={Boolean(reading)} onClose={() => { asked.current = undefined; setReading(undefined); }} label={reading ? reading.doc.name : "File"} className="ask">
         <h2>{reading?.doc.name}</h2>
         <div className="reader">
           {reading?.error ? <p className="warn-text" role="alert">{reading.error}</p> : reading?.text === undefined ? <p className="helper" role="status">Opening…</p> : <Markdown source={reading.text} />}
         </div>
         <div className="actions">
-          {reading?.doc.pageId && <button className="btn btn-primary" onClick={() => { const d = reading.doc; setReading(undefined); write.open({ pid: d.projectId, id: d.pageId! }); }}>Edit in Pages</button>}
+          {reading?.doc.pageId && <button className="btn btn-primary" onClick={() => { const d = reading.doc; asked.current = undefined; setReading(undefined); write.open({ pid: d.projectId, id: d.pageId! }); }}>Edit in Pages</button>}
           {reading && <button className="btn btn-ghost" onClick={() => void download(reading.doc)}>Download</button>}
-          <button className="btn btn-ghost" onClick={() => setReading(undefined)} autoFocus>Close</button>
+          <button className="btn btn-ghost" onClick={() => { asked.current = undefined; setReading(undefined); }} autoFocus>Close</button>
         </div>
       </Dialog>
       <div className="files-head" aria-hidden="true"><span>File</span><span>Actions</span></div>

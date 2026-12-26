@@ -78,7 +78,7 @@ export function TriageActions({ item, items, tid, pid, today }: { item: Item; it
       ))}
       {pop("duplicate", "Duplicate", (
         <div className="pl-pick">
-          <input type="search" aria-label="Find the original" placeholder="Find the original" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && originals[0]) { e.preventDefault(); void send({ state: "duplicate", duplicateOf: originals[0].id }, "Duplicate"); } }} />
+          <input type="search" aria-label="Find the original" placeholder="Find the original" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && originals[0] && !busy) { e.preventDefault(); void send({ state: "duplicate", duplicateOf: originals[0].id }, "Duplicate"); } }} />
           <ul className="wk-menu pl-found">
             {originals.map((o) => <li key={o.id}><button type="button" disabled={busy} onClick={() => void send({ state: "duplicate", duplicateOf: o.id }, "Duplicate")}><span>{o.title}</span><small className="muted">{statusWord(o.kind, o.status)}</small></button></li>)}
             {originals.length === 0 && <li className="helper">No match.</li>}

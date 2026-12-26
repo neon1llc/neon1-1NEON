@@ -26,7 +26,7 @@ export const deviceLessMotion = device;
 /** The person's own choice on this browser */
 export function chosenLessMotion(): boolean {
   // The shared record's motion (Settings), else the choice this profile switch kept before the record existed
-  if (prefs.hasRecord() && prefs.get().motion === "reduced") return true;
+  if (prefs.hasRecord()) return prefs.get().motion === "reduced";
   try { return localStorage.getItem(MOTION_KEY) === "reduce"; } catch { return false; }
 }
 /** Should anything move right now? */

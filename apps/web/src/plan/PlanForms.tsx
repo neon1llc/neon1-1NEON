@@ -96,9 +96,11 @@ export function PickDialog({ open, onClose, part, items, statusOf, onAdd }: { op
   const s = useSaving(onClose);
   useEffect(() => { if (open) { setOn(new Set()); s.clear(); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   const list = pickable(items);
+  // After a partly failed add, what did land has left the list and is no longer counted or sent again
+  const chosen = list.filter((i) => on.has(i.id)).map((i) => i.id);
   const flip = (id: string) => setOn((was) => { const next = new Set(was); if (!next.delete(id)) next.add(id); return next; });
   return (
-    <Frame open={open} onClose={onClose} title={part ? `Add work to ${part.name}` : "Add work"} busy={s.busy} error={s.error} ready={on.size > 0} yes={on.size ? `Add ${on.size}` : "Add"} save={() => void s.run(() => onAdd([...on]))}>
+    <Frame open={open} onClose={onClose} title={part ? `Add work to ${part.name}` : "Add work"} busy={s.busy} error={s.error} ready={chosen.length > 0} yes={chosen.length ? `Add ${chosen.length}` : "Add"} save={() => void s.run(() => onAdd(chosen))}>
       {list.length === 0 ? <p className="small muted">All open work is in a part.</p> : (
         <ul className="plan-pick">
           {list.map((i) => (

@@ -118,7 +118,8 @@ export function MePage() {
     if (linkedinBad(d.linkedin)) d.linkedin = savedAuto.current.linkedin;
     if (businessBad(d.businessLinkedin)) d.businessLinkedin = savedAuto.current.businessLinkedin;
     if (websiteBad(d.website)) d.website = savedAuto.current.website;
-    if (same(d, savedAuto.current)) return;
+    // Nothing left to send: an earlier failure whose save did land stops saying so
+    if (same(d, savedAuto.current)) { setStatus((st) => (st === "failed" ? "saved" : st)); return; }
     inflight.current = true;
     pendingQuick.current = false;
     setStatus("saving");

@@ -3,7 +3,7 @@
 // follow Kaneo and Plane; one page with three views follows Linear's Projects.
 
 
-import { type Health, clientMayArchive, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
+import { todayIn, type Health, clientMayArchive, isClosed, isOwnOrg, ownerOf, type Layer, type Project, stagesFor, waitingOn } from "@1neon/domain";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 import { Workflow } from "./Workflow.tsx";
@@ -221,7 +221,7 @@ export function Projects() {
                   <span role="cell"><Standing health={p.health} closed={closed} since={p.stageEnteredAt} ended={p.ended} /></span>
                   <span role="cell" className={`small${on ? "" : " none"}`}><WaitingOn who={on === "paused" ? undefined : on} paused={on === "paused"} note={p.waiting?.need} /></span>
                   <span role="cell" className={`small owner-cell${owner ? "" : " none"}`}>{owner ?? <span className="sr">None</span>}</span>
-                  <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} /></span>
+                  <span role="cell" className={`small${p.targetDate ? "" : " none"}`}><Target date={p.targetDate} closed={closed} today={todayIn(org.timeZone)} /></span>
                 </span>
                 <span role="cell" className="ptr-more">{menu(p)}</span>
               </div>

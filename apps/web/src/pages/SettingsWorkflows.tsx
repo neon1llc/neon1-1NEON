@@ -224,7 +224,7 @@ export function SettingsWorkflows({ canAdmin, prospect }: { canAdmin: boolean; p
             const m = members.data?.find((x) => x.userId === who.userId);
             return (
               <div key={who.userId} className="bp-person">
-                <span>{m ? m.name || m.email : "No longer here"}</span>
+                <span>{m ? m.name || m.email : members.data ? "No longer here" : members.isError ? "Name didn't load" : "Loading…"}</span>
                 <select aria-label={`Role of ${m?.name || m?.email || "this person"}`} value={who.role} disabled={!canAdmin} onChange={(e) => setPeople(people.map((y, i) => (i === n ? { ...y, role: e.target.value as typeof y.role } : y)))}>{ROLES.map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select>
                 {canAdmin && <button type="button" className="btn btn-ghost btn-sm" aria-label={`Remove ${m?.name || m?.email || "this person"}`} onClick={() => setPeople(people.filter((_y, i) => i !== n))}>Remove</button>}
               </div>

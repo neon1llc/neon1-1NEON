@@ -103,7 +103,7 @@ const routes = [
     // Clickable design prototypes: local and dev builds only, left out of a production build
     ...(import.meta.env.DEV || import.meta.env.VITE_LAB ? [{ path: "lab/workflows", lazy: page(() => import("./lab/WorkflowLab.tsx"), "WorkflowLab"), errorElement: <RouteError /> }] : []),
     // A text's short link opens the item it names, or Home once it has expired
-    { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null },
+    { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null, errorElement: <RouteError /> },
     { path: "faq", element: <Navigate to="/faqs" replace /> },
     { path: "help", element: <Navigate to="/faqs" replace /> },
     {

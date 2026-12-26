@@ -161,6 +161,8 @@ function OpenPage({ tid, at, canWrite, mayOn, onBack, toFiles }: { tid: string; 
             void qc.invalidateQueries({ queryKey: ["project", tid] });
             void qc.invalidateQueries({ queryKey: ["pages", tid] });
             void qc.invalidateQueries({ queryKey: ["docs", tid] });
+          } catch (e) {
+            toast(`Not saved to Files: ${e instanceof Error ? e.message : "it didn't finish"}`);
           } finally {
             saving.current = false;
             setBusy(false);

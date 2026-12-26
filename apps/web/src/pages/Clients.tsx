@@ -192,10 +192,14 @@ export function Clients() {
   const tag = params.get("tag") ?? "";
   const [q, setQ] = useState(params.get("q") ?? "");
   const [words, setWords] = useState(q.trim());
-  // The search runs once typing pauses, and stays in the address
+  // The search runs once typing pauses, and stays in the address. The address is written only for a change:
+  // writing it drops the #org- link the page was opened with
+  const written = useRef(q.trim());
   useEffect(() => {
     const id = setTimeout(() => {
       setWords(q.trim());
+      if (written.current === q.trim()) return;
+      written.current = q.trim();
       setParams((now) => { const next = new URLSearchParams(now); if (q.trim()) next.set("q", q.trim()); else next.delete("q"); return next; }, { replace: true });
     }, 300);
     return () => clearTimeout(id);

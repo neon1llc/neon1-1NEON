@@ -338,6 +338,15 @@ export function KeepCard({ orgId, slug, canKeep: mayKeep }: { orgId: string; slu
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const k = keep.data;
+  // A failed read says so: without it the card, and the date in it, would just be missing
+  if (keep.isError && !k) {
+    return (
+      <section className="card keep-card" aria-labelledby="keep-h">
+        <h2 className="section-h" id="keep-h">Your account</h2>
+        <p className="small" role="alert">{problem(keep.error)} <button type="button" className="linkish" onClick={() => void keep.refetch()}>Try again</button></p>
+      </section>
+    );
+  }
   if (!k?.free || k.held || !k.deleteOn) return null;
   const extend = async () => {
     setBusy(true);

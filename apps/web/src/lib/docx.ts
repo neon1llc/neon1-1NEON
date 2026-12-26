@@ -4,6 +4,7 @@
 // (neon1-proposal-id), and the header on every page.
 
 
+import { dateIn } from "@1neon/domain/src/timing.ts";
 import { atEnd, findProposalRef, hoursRange, hoursText, paymentPlan, priceMeaning, priceOf, proposalFileName, proposalRef, type ProposalFields, type ProposalSnapshot } from "@1neon/domain";
 import type { StatusReport } from "./statusReport.ts";
 import type { Closeout, CloseoutLine } from "./closeout.ts";
@@ -291,9 +292,10 @@ export function measureLine(measure: StatusReport["measures"][number]) {
 
 
 /** Build and download the closeout record shown on its page, part for part, the empty ones folded into one closing line */
-export async function downloadCloseoutDocx(record: Closeout, orgName: string, today = new Date().toISOString().slice(0, 10)) {
+export async function downloadCloseoutDocx(record: Closeout, orgName: string, timeZone?: string, today = dateIn(new Date().toISOString(), timeZone)) {
   const k = await wordKit();
-  const day = (iso?: string) => iso?.slice(0, 10);
+  // The organization's calendar date, as the page shows it
+  const day = (iso?: string) => (iso ? dateIn(iso, timeZone) : undefined);
   const line = (row: CloseoutLine) => [row.title, [row.by, day(row.at)].filter(Boolean).join(", "), row.note].filter(Boolean).join(" · ");
   const steps = record.accepted.length + record.notAccepted.length;
   const budget = record.budget;

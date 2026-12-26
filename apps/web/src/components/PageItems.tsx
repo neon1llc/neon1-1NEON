@@ -89,16 +89,21 @@ export function MakeTodo({ editor, project }: { editor: Editor; project: PagePro
     const at = lineToTake(editor);
     if (!at) return;
     setBusy(true);
+    // The line is followed through whatever is typed while the task is made
+    let range = { from: at.from, to: at.to };
+    const follow = ({ transaction }: { transaction: { mapping: { map: (pos: number, side?: number) => number } } }) => { range = { from: transaction.mapping.map(range.from, 1), to: transaction.mapping.map(range.to, -1) }; };
+    editor.on("transaction", follow);
     try {
       const item = await api<Item>(`/t/${org.id}/projects/${project.id}/items`, { method: "POST", body: { kind: "task", title: at.text, fields: { page: project.page } } });
       // The words become the chip where they were; if someone changed them meanwhile, it goes where the cursor is
-      const still = lineToTake(editor);
-      const range = still?.text === at.text ? still : { from: editor.state.selection.to, to: editor.state.selection.to };
-      editor.chain().focus().insertContentAt(range, { type: ITEM_NODE, attrs: { id: item.id, title: item.title } }).run();
+      const here = { from: editor.state.selection.to, to: editor.state.selection.to };
+      const same = range.from < range.to && editor.state.doc.textBetween(range.from, range.to).trim() === at.text.trim();
+      editor.chain().focus().insertContentAt(same ? range : here, { type: ITEM_NODE, attrs: { id: item.id, title: item.title } }).run();
       refresh();
     } catch (e) {
       toast(problem(e));
     } finally {
+      editor.off("transaction", follow);
       setBusy(false);
     }
   }

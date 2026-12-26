@@ -74,7 +74,11 @@ export async function gather(org: Tenant, src: Source, say: Progress): Promise<G
   for (const pid of [undefined, ...live.map((p) => p.id)]) {
     const base = pid ? `/t/${org.id}/projects/${pid}/pages` : `/t/${org.id}/pages`;
     const list = (await src.get<{ id: string }[]>(base).catch(absent)) ?? [];
-    for (const x of list) pages.push({ projectId: pid, ...(await src.get<PageCopy>(`${base}/${x.id}`)) });
+    for (const x of list) {
+      // A page deleted since the list was read is left out rather than failing the whole download
+      const page = await src.get<PageCopy>(`${base}/${x.id}`).catch(absent);
+      if (page) pages.push({ projectId: pid, ...page });
+    }
   }
   for (const d of trash?.projects ?? []) for (const pg of d.pages ?? []) pages.push({ ...pg, projectId: d.project.id });
   // Project files come from each project's own read, which includes uploads that never finished; the

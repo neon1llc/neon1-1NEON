@@ -18,12 +18,13 @@ export const leads = (e: Entry) => e.type !== "event" || LEADING.test(e.action);
 /** Runs of FOLD_AT or more routine changes in a row become one quiet line; a lone change stays as it is */
 const FOLD_AT = 2;
 /** The words for what a run did, most common first: "12 items moved to To do, 3 added" */
-export function foldLabel(run: Pick<Change, "action" | "summary">[]): string {
-  const moved = new Map<string, number>();
+export function foldLabel(run: (Pick<Change, "action" | "summary"> & { target?: string })[]): string {
+  // Counted by item, so one moved twice is one item
+  const moved = new Map<string, Set<unknown>>();
   const rest = { added: 0, edited: 0, removed: 0, billing: 0, other: 0 };
   for (const x of run) {
     const to = /\bstatus [^;]*? → ([^;]+?)(?:;|$)/.exec(x.summary)?.[1];
-    if (/\.updated$/.test(x.action) && to) moved.set(to, (moved.get(to) ?? 0) + 1);
+    if (/\.updated$/.test(x.action) && to) moved.set(to, (moved.get(to) ?? new Set()).add(x.target ?? x));
     else if (/\.created$/.test(x.action)) rest.added++;
     else if (/\.updated$/.test(x.action)) rest.edited++;
     else if (/\.deleted$|^item\.archived$/.test(x.action)) rest.removed++;
@@ -31,7 +32,7 @@ export function foldLabel(run: Pick<Change, "action" | "summary">[]): string {
     else rest.other++;
   }
   const parts: string[] = [];
-  [...moved].sort((a, b) => b[1] - a[1]).forEach(([to, n], i) => parts.push(i ? `${n} to ${to}` : `${n} ${n === 1 ? "item" : "items"} moved to ${to}`));
+  [...moved].map(([to, items]) => [to, items.size] as const).sort((a, b) => b[1] - a[1]).forEach(([to, n], i) => parts.push(i ? `${n} to ${to}` : `${n} ${n === 1 ? "item" : "items"} moved to ${to}`));
   if (rest.added) parts.push(`${rest.added} added`);
   if (rest.edited) parts.push(`${rest.edited} edited`);
   if (rest.removed) parts.push(`${rest.removed} removed`);
