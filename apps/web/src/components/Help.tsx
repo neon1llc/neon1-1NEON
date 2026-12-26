@@ -223,8 +223,10 @@ export function HelpProvider({ me, children }: { me: Me; children: ReactNode }) 
   // Offer the tour once per browser session while it's new or postponed
   useEffect(() => {
     // The interactive demo opens on the person's own work; the tour stays under Help. The walkthrough shows the offer as part of its story
-    if (me.user.tour === "done" || (DEMO && !LIVE)) return;
+    if (me.user.tour === "done") return;
     try {
+      // The browser checks ask for the offer in the demo, to check the window itself
+      if (DEMO && !LIVE && !localStorage.getItem("1neon.offer-tour")) return;
       if (sessionStorage.getItem("1neon.tour-offered")) return;
     } catch {
       // No storage: offer it anyway

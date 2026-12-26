@@ -258,6 +258,8 @@
 .ready-parts { list-style: none; margin: var(--sp-2) 0 0 var(--sp-6); padding: 0; display: grid; gap: var(--sp-2); }
 .ready-parts .act-slot { align-self: center; }
 .ready-parts li > .tick { margin-top: calc((1lh - 16px) / 2); }
+/* A free account's outline sits straight on the card, at body size */
+.readiness > .ready-parts li > .tick { margin-top: var(--sp-1); }
 .ready-part { font-weight: 600; }
 .ready-parts li.done .ready-part { color: var(--muted); font-weight: 400; }
 /* The part's name stands on its own line, then what to add, then what it feeds, as in a checklist's title and notes */
@@ -556,7 +558,13 @@
 /* The round counts: red off track or late, amber at risk, accent asking neon1 */
 .alert-dots { display: inline-flex; flex-wrap: wrap; gap: var(--sp-1); }
 .alert-dot { white-space: nowrap; text-decoration: none; }
-.alert-dot { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
+.alert-dot { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 var(--sp-1); border-radius: var(--r-pill); font: 700 var(--fs-xs) var(--mono); color: var(--badge-ink); }
+/* Under a finger each count is a link with a full-height press area */
+@media (pointer: coarse) {
+  .alert-dots { row-gap: var(--sp-6); }
+  .alert-dot { position: relative; }
+  .alert-dot::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; transform: translateY(-50%); }
+}
 .alert-dot.red { background: var(--red); }
 .alert-dot.amber { background: var(--amber); }
 .alert-dot.neon1 { background: var(--accent); color: var(--accent-ink); }

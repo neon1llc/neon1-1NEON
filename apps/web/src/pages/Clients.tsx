@@ -51,7 +51,7 @@ function Alerts({ a, slug }: { a: ClientRow["alerts"]; slug: string }) {
   if (!shown.length) return <span className="muted small off-phone">None</span>;
   return (
     <span className="alert-dots">
-      {shown.map(([k, n, word, what, to]) => <Link key={k} to={`/o/${slug}/${to}`} className={`alert-dot ${k}`} title={`${n} ${what}`} aria-label={`${n} ${what}`}>{n} {word}</Link>)}
+      {shown.map(([k, n, word, what, to]) => <Link key={k} to={`/o/${slug}/${to}`} className={`alert-dot ${k}`} title={`${n} ${what}`}>{n} {word}</Link>)}
     </span>
   );
 }
