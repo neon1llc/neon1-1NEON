@@ -1,8 +1,8 @@
 {
  "ref": "content-clean",
- "commit": "d5c21c4125e3ae49c76f576abca645b7ea9a5746",
- "digest": "sha256:b8e617de721aa2988414afa8f220a41dd2cb544ae141b42f15deed82e7d42a99",
- "chars": 97008,
+ "commit": "c177ac5d85e574dc9f3e33044079b7caf363ed0d",
+ "digest": "sha256:c5517693427af82b7bc205b4c644e7959552e0ca4ccf2d9bd9d1d9b333253ccf",
+ "chars": 97053,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -327,7 +327,7 @@
   {
    "title": "1NEON help: What if the work needs more hours than the estimate?",
    "href": "/1NEON/faqs#what-if-the-work-needs-more-hours-than-the-estimate",
-   "text": "What if the work needs more hours than the estimate?\nThe high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit. When money has to go back, the credit shows when and how it was sent."
+   "text": "What if the work needs more hours than the estimate?\nThe high end is the most you pay for the approved work. Hours past it are listed, not billed. If the work itself must change, neon1 says so before the high end and issues a revision with the new price, and nothing is added until you approve. If the work takes less than the deposit covered, neon1 refunds the difference as a credit. When money has to go back, the credit shows when and how it was sent, and you're emailed."
   },
   {
    "title": "1NEON help: Where are invoices and payments?",
@@ -342,7 +342,7 @@
   {
    "title": "1NEON help: Can invoices go to our accounts-payable team, with a PO number?",
    "href": "/1NEON/faqs#can-invoices-go-to-our-accounts-payable-team-with-a-po-number",
-   "text": "Can invoices go to our accounts-payable team, with a PO number?\nYes. An admin fills in **Billing details** under **Settings**. New invoices show the PO number, and the address you give gets a copy of each invoice and of any voiding, saying when a saved card or account is charged. A member's address gets their usual notices instead. A tax ID you add shows on invoices only to your admins and neon1."
+   "text": "Can invoices go to our accounts-payable team, with a PO number?\nYes. An admin fills in **Billing details** under **Settings**. New invoices show the PO number, and the address you give gets a copy of each invoice and of any voiding, and word when a charge is scheduled or fails. A member's address gets their usual notices instead. A tax ID you add shows on invoices only to your admins and neon1."
   },
   {
    "title": "1NEON help: What if my bank payment doesn't go through?",
@@ -622,7 +622,7 @@
   {
    "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Notifications and texts",
    "href": "/1NEON/faqs",
-   "text": "Notifications and texts\nThe bell glows when something new happens. Each person chooses per group on the profile whether it also reaches them by email, text, or neither:\n\n| Group | What counts | Email by default |\n|---|---|---|\n| Files, People and access, Decisions and options, Agreements, invoices, and payments, Workflow and lanes, Project messages, Assigned to you | Uploads and removals, invites and access changes, options proposed or approved, agreements, invoices, and payments, projects created or moved or trashed, messages in a project's Updates, work someone assigns you (only you hear of it) | Yes |\n| Comments, Updates and items, Sign-ins and file opens | Comments, status updates and other items, someone signing in or opening a file | No |\n\nA client's bell keeps to what they act on or want on record: becoming a client and signing the agreement show as one welcome, a run of lane moves as the latest, and an invoice since paid as its payment. Option edits before a proposal and neon1's logged time stay on the project. When a delivered project closes, the client's people get a closing email with what was delivered and a link to review neon1 on Google, in place of the move's notice.\n\nThe service agreement's written notices always come by email. A free account also gets **Outline tips** by email, about 3 and 7 days after the last change.\n\nTo turn on texts:\n\n1. Add a mobile number on the profile.\n2. Agree to texts and save.\n3. Reply YES to the setup text, or choose **Text me a code** and type it.\n\nEach text says what happened, where, and who did it, with a short link that opens the item after sign-in. Amounts, message text, and files never go by text. Test organizations never text neon1. Reply STOP to turn them off. To turn them back on, reply START, then agree again. Changing the number turns texts and text codes off until the new one is confirmed."
+   "text": "Notifications and texts\nThe bell glows when something new happens. Each person chooses per group on the profile whether it also reaches them by email, text, or neither:\n\n| Group | What counts | Email by default |\n|---|---|---|\n| Files, People and access, Decisions and options, Agreements, invoices, and payments, Workflow and lanes, Project messages, Assigned to you | Uploads and removals, invites and access changes, options proposed or approved, agreements, invoices, and payments (money sent back included), projects created or moved or trashed, messages in a project's Updates, work someone assigns you (only you hear of it) | Yes |\n| Comments, Updates and items, Sign-ins and file opens | Comments, status updates and other items, someone signing in or opening a file | No |\n\nA client's bell keeps to what they act on or want on record: becoming a client and signing the agreement show as one welcome, a run of lane moves as the latest, and an invoice since paid as its payment. Option edits before a proposal and neon1's logged time stay on the project. When a delivered project closes, the client's people get a closing email with what was delivered and a link to review neon1 on Google, in place of the move's notice.\n\nThe service agreement's written notices always come by email. A free account also gets **Outline tips** by email, about 3 and 7 days after the last change.\n\nTo turn on texts:\n\n1. Add a mobile number on the profile.\n2. Agree to texts and save.\n3. Reply YES to the setup text, or choose **Text me a code** and type it.\n\nEach text says what happened, where, and who did it, with a short link that opens the item after sign-in. Amounts, message text, and files never go by text. Test organizations never text neon1. Reply STOP to turn them off. To turn them back on, reply START, then agree again. Changing the number turns texts and text codes off until the new one is confirmed."
   },
   {
    "title": "1NEON guide: sign-in, confirming it's you, notifications, and texts — Your data and urgent problems",
