@@ -41,6 +41,7 @@ import { QUOTA_SK, accountGuard, prospectGuard, suspensionGuard } from "./lib/gu
 import { commentRoutes } from "./routes/comments.ts";
 import { streamRoutes } from "./routes/stream.ts";
 import { contactRoutes } from "./routes/contact.ts";
+import { checkRoutes } from "./routes/check.ts";
 import { chatInboxRoutes, chatRoutes } from "./routes/chat.ts";
 import { bugRoutes } from "./routes/bug.ts";
 import { feedbackRoutes } from "./routes/feedback.ts";
@@ -151,6 +152,8 @@ export function createApp(d: Deps) {
 
   // --- The contact form on neon1.tech, public and rate limited -----------
   contactRoutes(app, k);
+  // The human check and email code those forms use, when neon1-verify is set up
+  checkRoutes(app, k);
 
   // --- The report-a-bug form on neon1.tech: the same public gates, plus screenshots ---
   gateRoutes(app, k);

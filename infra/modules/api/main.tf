@@ -118,6 +118,13 @@ variable "reply_secret_parameter" {
   type    = string
   default = ""
 }
+# neon1-verify, the human check and email code on neon1.tech's forms. Set, the forms use it and this role may
+# invoke that one function; empty leaves them as they were
+variable "verify_function_arn" {
+  type    = string
+  default = ""
+}
+
 variable "pushover_token_parameter" {
   type    = string
   default = ""
@@ -277,6 +284,15 @@ data "aws_iam_policy_document" "api" {
       sid       = "ReplySecret"
       actions   = ["ssm:GetParameters"]
       resources = ["arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${statement.value}"]
+    }
+  }
+  # The site forms' human check: this one function, nothing else
+  dynamic "statement" {
+    for_each = var.verify_function_arn == "" ? [] : [var.verify_function_arn]
+    content {
+      sid       = "VerifyInvoke"
+      actions   = ["lambda:InvokeFunction"]
+      resources = [statement.value]
     }
   }
   # The Pushover keys for chat alerts, when this environment has them
@@ -620,6 +636,22 @@ resource "aws_apigatewayv2_route" "signup" {
   target    = "integrations/${aws_apigatewayv2_integration.api.id}"
 }
 
+# The public forms and their human check get their own routes for the same reason: a flood of one can't
+# run the API, or the check's table behind it, at the default rate
+locals {
+  public_form_routes = toset([
+    "POST /1NEON/api/contact", "POST /1NEON/api/bug", "POST /1NEON/api/feedback",
+    "ANY /1NEON/api/check/challenge/{action}", "POST /1NEON/api/check/address", "POST /1NEON/api/check/code", "POST /1NEON/api/check/confirm",
+  ])
+}
+
+resource "aws_apigatewayv2_route" "public_form" {
+  for_each  = local.public_form_routes
+  api_id    = aws_apigatewayv2_api.main.id
+  route_key = each.value
+  target    = "integrations/${aws_apigatewayv2_integration.api.id}"
+}
+
 
 # One JSON line per request, for incident review
 resource "aws_cloudwatch_log_group" "access" {
@@ -647,6 +679,16 @@ resource "aws_apigatewayv2_stage" "default" {
     route_key              = aws_apigatewayv2_route.signup.route_key
     throttling_rate_limit  = 1
     throttling_burst_limit = 5
+  }
+
+  # Each form and check route across everyone: five requests a second, ten at once
+  dynamic "route_settings" {
+    for_each = local.public_form_routes
+    content {
+      route_key              = aws_apigatewayv2_route.public_form[route_settings.value].route_key
+      throttling_rate_limit  = 5
+      throttling_burst_limit = 10
+    }
   }
 
   # Request ID, caller, route, status, latency, and integration errors; no bodies or cookies

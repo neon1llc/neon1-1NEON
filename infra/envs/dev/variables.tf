@@ -30,3 +30,9 @@ variable "texts_live" {
   type        = bool
   default     = true
 }
+
+# Dev-only switch for neon1-verify on the site forms
+variable "human_check" {
+  type    = bool
+  default = false
+}

@@ -13,6 +13,10 @@
 - After "This wasn't me", agreement, payment, and people changes wait 24 hours or for a passkey, and admins are told.
 - neon1's own sign-in needs a passkey to open client work.
 - Email addresses can't be changed from outside 1NEON, and only sign-ins made through 1NEON count.
+- The contact form on neon1.tech can use a human check and an emailed code, off unless a dev switch turns it on.
+- A message to the contact, bug, or feedback form whose hidden spam trap was filled now arrives marked "possible spam" instead of being dropped, so a browser's autofill can't lose it.
+- neon1 can let a client's email domain through if a public blocklist ever catches it.
+- The public forms and the check each take at most five requests a second.
 
 ### Fixed
 - A status report no longer lists work as past due while its project is paused.

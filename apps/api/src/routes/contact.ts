@@ -11,6 +11,8 @@ import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { alertNeon1 } from "../lib/alert.ts";
+import { Check, checkForm, refuse, sender, spamShare } from "../lib/verify.ts";
+import { HTTPException } from "hono/http-exception";
 
 
 // Where messages go, and how many are allowed per sender an hour and in all a day
@@ -63,6 +65,8 @@ const Message = z.object({
   timeZone: z.string().trim().max(64).optional(),
   // Hidden from people; a bot that fills every field fills this one too
   website: z.string().max(200).optional().default(""),
+  // The human check's answer, sent when the check is on
+  check: Check.optional(),
 });
 
 
@@ -72,8 +76,8 @@ export function contactRoutes(app: App, k: Kit) {
 
   app.post("/contact", async (c) => {
     const m = await body(c, Message);
-    // A filled hidden field looks like success to the bot, and nothing is sent
-    if (m.website) return c.json({ ok: true });
+    // A filled hidden field marks the message and never drops it, with or without the check, since a
+    // browser's autofill can fill that field for a real person
 
     // Each field's check, the same as sign-up's but lighter on the name (one name is fine here), answered
     // field by field so the site can show each beside its field. Counters don't move for a typo
@@ -93,6 +97,27 @@ export function contactRoutes(app: App, k: Kit) {
     if (other) problems.other = other;
     if (Object.keys(problems).length) failFields(problems);
 
+    // The human check, after the field checks so a typo doesn't spend a challenge. A message from an address
+    // this browser hasn't proved still arrives, marked, as does one sent while the service is down
+    // What to say about the sender when the service is on: nothing, "email not confirmed", or "unchecked"
+    let mark = "";
+    let spam = Boolean(m.website);
+    if (d.verify) {
+      const checked = await checkForm(c, d.verify, "contact", m.check, m.website);
+      mark = checked.unchecked ? " (unchecked)" : "";
+      spam = checked.suspect;
+      if (!mark) {
+        try {
+          const address = await d.verify.run("email.check", { email: m.email });
+          if (address.reason === "blocked") refuse(address);
+          if (!(await d.verify.run("device.check", { email: m.email, device: sender(c).device })).known) mark = " (email not confirmed)";
+        } catch (e) {
+          if (e instanceof HTTPException) throw e;
+          mark = " (unchecked)";
+        }
+      }
+    }
+
     // The sender's address is hashed before it's counted, so no address is stored
     const ip = viewerIp(c);
     // Web Crypto, not node:crypto, so the browser demo can run the same API
@@ -101,7 +126,10 @@ export function contactRoutes(app: App, k: Kit) {
     const hour = new Date().toISOString().slice(0, 13);
     const expiresAt = Math.floor(Date.now() / 1000) + COUNTER_KEEP_S;
     if ((await repo.table.increment("COUNTER", `CONTACT#${who}#${hour}`, 1, expiresAt)) > PER_SENDER_HOURLY) fail(429, "too_many", "That's a lot of messages in an hour. Email hello@neon1.tech instead.");
+    // Before the day's count, so refused spam doesn't use up the form for everyone
+    if (spam) await spamShare(repo.table, "contact", expiresAt);
     if ((await repo.table.increment("COUNTER", `CONTACT#${hour.slice(0, 10)}`, 1, expiresAt)) > DAILY) fail(429, "busy", "The form is paused for today. Email hello@neon1.tech instead.");
+    if (spam) mark += " (possible spam)";
 
     // Every picked topic by name, then their own words; "Not said" when they picked nothing
     const keys = [...new Set([...m.topics, ...(m.topic ? [m.topic] : [])])].filter((t) => t !== "other");
@@ -116,7 +144,7 @@ export function contactRoutes(app: App, k: Kit) {
       zone: DEFAULT_TIME_ZONE, // goes to neon1, so the sent time reads in neon1's zone
     });
     // From "neon1 Reach" (the website's contact form); dev's mailer marks the sender name itself
-    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: contactSubject({ name: m.name, company: m.company }), text, html, replyTo: m.email, as: "requests" } });
+    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}${mark}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: `${contactSubject({ name: m.name, company: m.company })}${mark}`, text, html, replyTo: m.email, as: "requests" } });
     return c.json({ ok: true });
   });
 }

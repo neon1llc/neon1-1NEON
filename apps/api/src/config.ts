@@ -73,7 +73,7 @@ export interface Config {
   phoneHoldKey?: string;
   /** The neon1-notify function that sends neon1's own alerts; unset means they are sent directly */
   notifyFunction?: string;
-  /** neon1-verify, told which browsers just signed in; unset means no passes are given */
+  /** The neon1-verify function, for the site forms' human check and remembered browsers; unset means neither (VERIFY_FUNCTION) */
   verifyFunction?: string;
   /** The secret CloudFront adds to every request (x-origin-verify), and whether requests without it are refused */
   originSecret?: string;

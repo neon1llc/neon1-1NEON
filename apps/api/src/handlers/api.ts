@@ -9,6 +9,7 @@ import { CognitoAuth } from "../auth.ts";
 import { loadConfig, type Config } from "../config.ts";
 import { GetParametersCommand, SSMClient } from "@aws-sdk/client-ssm";
 import { AwsTexter, CognitoDirectory, LambdaNotifier, LambdaPass, PushoverPusher, S3Records, S3Storage, SesMailer, TurnstileCheck } from "../services.ts";
+import { LambdaVerifier } from "../lib/verify.ts";
 import { sweepSignups } from "../routes/signup.ts";
 import { finishPurges, sweepQuietProspects } from "../routes/prospects.ts";
 import { sweepArchives, sweepTestOrgs } from "../routes/archive.ts";
@@ -158,6 +159,8 @@ const deps: Deps = {
   pusher,
   notifier,
   pass: cfg.verifyFunction ? new LambdaPass(cfg.verifyFunction) : undefined,
+  // The site forms' human check, where neon1-verify is set up
+  verify: cfg.verifyFunction ? new LambdaVerifier(cfg.verifyFunction) : undefined,
   replies,
   auth: new CognitoAuth({ userPoolId: cfg.userPoolId, clientId: cfg.clientId, authDomain: cfg.authDomain, publicUrl: cfg.publicUrl }),
   // Messages wait in the outbox for the scheduled worker below, never inside a request

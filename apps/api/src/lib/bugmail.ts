@@ -6,6 +6,10 @@ import { factMail, gist, replyTo, subjectOf } from "./factmail.ts";
 
 /** What the page sent and the route fixed: everything one report holds */
 export interface BugReport {
+  // Sent while neon1-verify could not be reached
+  unchecked?: boolean;
+  // The hidden field was filled, by a script or a browser's autofill
+  spam?: boolean;
   ref: string;
   where: string; // the dropdown's words ("Neo chat")
   what: string;

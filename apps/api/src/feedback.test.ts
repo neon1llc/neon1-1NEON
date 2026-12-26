@@ -51,9 +51,9 @@ describe("feedback", () => {
     expect(Object.keys(b.current.fields).sort()).toEqual(["email", "what"]);
     expect((await send(good)).status).toBe(200);
   });
-  it("sends nothing for a filled hidden field", async () => {
+  it("delivers a message whose hidden field was filled, marked", async () => {
     expect((await send({ ...good, website: "x.com" })).status).toBe(200);
-    expect(mailer.sent).toHaveLength(0);
+    expect(mailer.sent[0]!.subject).toContain("(possible spam)");
   });
   it("caps feedback per sender each hour", async () => {
     for (let i = 0; i < PER_SENDER_HOURLY; i++) expect((await send(good)).status).toBe(200);

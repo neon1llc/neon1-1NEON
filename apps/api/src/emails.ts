@@ -43,6 +43,14 @@ export function signInCodeEmail(opts: { code: string; portal: string; at?: Date;
 }
 
 
+/** The code a visitor on neon1.tech types back to prove an address is theirs; the time in the subject keeps codes apart */
+export function siteCodeEmail(opts: { code: string; at?: Date; zone?: string }) {
+  const sent = when(opts.at ?? new Date(), opts.zone).match(/\d{1,2}:\d{2}\s[AP]M\s[^\s(]+/)?.[0];
+  const mail = factMail({ kicker: "email code", title: "Your code", preheader: `Your neon1 code is ${opts.code}. Works for a few minutes.`, textIntro: [`Your neon1 code is ${opts.code}.`], code: opts.code, codeNote: "Works for a few minutes.", facts: [], why: "Wasn't you? Ignore this email." });
+  return { subject: `Your neon1 code, sent ${sent}`, ...mail, as: "security" as SenderKind };
+}
+
+
 /** The code that confirms it's you just before an approval or signature; the time in the subject keeps codes apart */
 export function approveCodeEmail(opts: { code: string; portal: string; at?: Date; zone?: string }) {
   const sent = when(opts.at ?? new Date(), opts.zone).match(/\d{1,2}:\d{2}\s[AP]M\s[^\s(]+/)?.[0];

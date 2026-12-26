@@ -11,6 +11,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
 import { offNow } from "../lib/off.ts";
+import { ask } from "../lib/verify.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { settling } from "../charges.ts";
 import { storedKeys } from "../files.ts";
@@ -701,6 +702,18 @@ export function prospectRoutes(app: App, k: Kit) {
     }
     if (r.deleted) return c.json({ ok: true, deleted: true });
     return c.json({ ok: true, deleted: false, finishesBy: "pending" in r ? r.pending : undefined }, 202);
+  });
+
+  // Let a client's domain through if a public list ever catches it: sign-up and invites (the shared table), and
+  // the site forms (neon1-verify keeps its own). Addresses blocked one by one stay blocked
+  app.put("/signup/allowed-domain", async (c) => {
+    check(can(who(c).actor, "manage_orgs", undefined));
+    const { domain, why } = await body(c, z.object({ domain: z.string().trim().toLowerCase().max(253).regex(/^([a-z0-9-]+\.)+[a-z]{2,}$/, "Enter a domain like example.com."), why: z.string().max(200).default("client") }));
+    const by = who(c).user.id;
+    await k.d.guard?.setDomain(domain, "allow", by, why);
+    // Safe to send again if this half fails
+    if (k.d.verify) await ask(k.d.verify, "email.allowDomain", { domain, by, why });
+    return c.json({ ok: true, domain });
   });
 
   // Pause or reopen sign-up. Configuration (SIGNUP=on) still has to allow it
