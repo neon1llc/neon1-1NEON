@@ -95,10 +95,16 @@ export class MemoryTable implements TableStore {
   async write(ops: WriteOp[]) {
     // Validate every guard before touching any row
     for (const op of ops) {
+      if ("check" in op) {
+        const row = this.rows.get(k(op.check.PK, op.check.SK));
+        if (!row || this.expired(row) || row.version !== op.version) throw new ConflictError(undefined);
+        continue;
+      }
       const key = "put" in op ? op.put : op.delete;
       if (op.guard) this.check(this.rows.get(k(key.PK, key.SK)), op.guard);
     }
     for (const op of ops) {
+      if ("check" in op) continue;
       if ("put" in op) this.rows.set(k(op.put.PK, op.put.SK), clone(op.put));
       else this.rows.delete(k(op.delete.PK, op.delete.SK));
       this.sorted.delete("put" in op ? op.put.PK : op.delete.PK);

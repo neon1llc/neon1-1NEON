@@ -4,7 +4,7 @@
 // client and draft, issue, void, credit, and record payment for neon1.
 
 
-import { AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
+import { AUTOPAY_NOTICE_DAYS, awaitsAcceptance, chargingNow, methodLabel, AGREEMENT_CHOICES, AGREEMENT_EDITION, SIGN_AUTHORITY, disputeOpen, agreementCovers, type ChoicePicks, type ChoiceValues, InvoiceFields, PaymentFields, SIGN_CONSENT, figuresOn, toSendBack, currentDecision, depositLines, dollars, failedOn, finalLines, refundCredit, reimbursementLines, burnLine, hoursBurn, hoursRange, hoursStanding, hoursText, invoiceState, isOwnOrg, lineCents, money, payableOn, undisputedOn, bankHeldOn, reversedCents, paymentPlan, priceMeaning, priceOf, received, signedNameProblem, todayIn, type BasisLine, type InvoiceLine, type InvoiceType, type Item, type PaymentMethod, type PriceTerms, type Project, changesOutsidePrice } from "@1neon/domain";
 import { STATE_WORDS } from "../lib/invoiceWords.ts";
 import { Act } from "./Act.tsx";
 import { OctagonAlert, Trash2, TriangleAlert, X } from "lucide-react";
@@ -509,6 +509,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
   const [paying, setPaying] = useState<Item>();
+  const [sending, setSending] = useState<Item>();
   const [voiding, setVoiding] = useState<Item>();
   const invoices = items.filter((i) => i.kind === "invoice").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const today = todayIn(org.timeZone);
@@ -575,9 +576,14 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
         const split = fig.held > 0 || (fig.balance > 0 && fig.balance < fig.total);
         // Money received, bank transfers still clearing, and what's left to pay once those are counted
         const on = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === inv.id);
+        // On a credit: what still has to go back to the client for it
+        const reduced = f.type === "credit" && inv.status === "issued" && !f.sent ? items.find((i) => i.id === f.appliesTo) : undefined;
+        const owedBack = reduced ? Math.min(toSendBack(reduced, items), Math.abs(fig.total)) : 0;
         const paidOn = on.filter(received).map((i) => PaymentFields.parse(i.fields));
         const clearing = on.filter((i) => i.status === "pending");
         const payable = payableOn(inv, items);
+        const bankHeld = bankHeldOn(inv, items);
+        const takenBack = on.reduce((s, i) => s + reversedCents(i) - reversedCents(i, "held"), 0);
         // A disputed part waits for its answer, so Pay asks only for the rest
         const due = undisputedOn(inv, items);
         const failed = failedOn(inv, items);
@@ -595,6 +601,8 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
               <div className="purchase-meta">
                 <span>{money(fig.total)}{split ? " total" : ""}</span>
                 {fig.held > 0 && <span>{money(fig.held)} in dispute, held</span>}
+                {bankHeld > 0 && <span>{money(bankHeld)} disputed with the bank</span>}
+                {takenBack > 0 && <span>{money(takenBack)} taken back by the bank</span>}
                 {split && fig.balance > 0 && <span>{money(fig.balance)} balance due</span>}
                 {f.dueDate && state !== "paid" && state !== "void" && state !== "credit" && !(fig.held > 0 && fig.balance === 0) && <span className="muted">due {dateLabel(f.dueDate)}</span>}
                 {paidOn.map((x, i) => <span key={i} className="muted">{money(x.amountCents)} by {METHOD_WORDS[x.method]}, {dateLabel(x.receivedAt)}</span>)}
@@ -608,6 +616,8 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {f.autopay?.status === "charging" && !charging && inv.status === "issued" && <span>the charge to {f.autopay.method} isn't confirmed; it's checked, and tried again if it didn't go through</span>}
                 {f.autopay?.status === "off" && f.autopay.off?.why === "another_way" && inv.status === "issued" && <span className="muted">paying another way</span>}
                 {f.voided && <span className="muted">voided: {f.voided.reason}</span>}
+                {f.sent && <span className="muted">{money(f.sent.cents)} sent back by {METHOD_WORDS[f.sent.method]}, {dateLabel(f.sent.on)}</span>}
+                {me.operator && owedBack > 0 && <span className="warn-text">{money(owedBack)} to send back</span>}
               </div>
               <div className="line" style={{ marginTop: "var(--sp-1)" }}>
                 {/* The client pays what's left; neon1 manages its drafts and records what arrives */}
@@ -622,6 +632,7 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
                 {DEMO && clearing.map((x) => <DemoBank key={x.id} payment={x} onDone={refresh} />)}
                 {me.operator && inv.status === "draft" && <button className="btn btn-primary btn-sm" onClick={() => void act(`${path}/invoices/${inv.id}/issue`, { version: inv.version }, own ? "Issued. It's open to pay now." : "Issued. The client is told and can pay it now.")}>Issue</button>}
                 {me.operator && inv.status === "draft" && <button className="btn btn-ghost btn-sm" onClick={() => void drop(inv)}>Delete</button>}
+                {me.operator && owedBack > 0 && <button className="btn btn-ghost btn-sm" onClick={() => setSending(inv)}>Record money sent</button>}
                 {me.operator && payable > 0 && !charging && <button className="btn btn-ghost btn-sm" onClick={() => setPaying(inv)}>Record a payment</button>}
                 {me.operator && inv.status === "issued" && !charging && !paidOn.length && !clearing.length && f.type !== "credit" && <button className="btn btn-ghost btn-sm" onClick={() => setVoiding(inv)}>Void</button>}
               </div>
@@ -633,10 +644,35 @@ export function Invoices({ items, path, project }: { items: Item[]; path: string
       <NewInvoice open={creating} onClose={() => setCreating(false)} path={path} items={items} issued={invoices.filter((i) => i.status === "issued" || i.status === "paid")} />
       <RecordPayment invoice={paying} items={items} onClose={() => setPaying(undefined)} onSave={(body) => { void act(`${path}/invoices/${paying!.id}/payments`, body, "Payment recorded.").then((ok) => { if (ok) setPaying(undefined); }); }} />
       {payPage}
+      <Dialog open={Boolean(sending)} onClose={() => setSending(undefined)} label="Record money sent">
+        <SentForm onCancel={() => setSending(undefined)} onSave={(body) => { const credit = sending!; void act(`${path}/invoices/${credit.id}/sent`, { ...body, version: (items.find((i) => i.id === credit.id) ?? credit).version }, "Recorded.").then((ok) => { if (ok) setSending(undefined); }); }} />
+      </Dialog>
       <Dialog open={Boolean(voiding)} onClose={() => setVoiding(undefined)} label="Void invoice">
         <VoidForm onCancel={() => setVoiding(undefined)} onVoid={(reason) => { const inv = voiding!; void act(`${path}/invoices/${inv.id}/void`, { version: (items.find((i) => i.id === inv.id) ?? inv).version, reason }, "Voided. It stays on record, marked void.").then((ok) => { if (ok) setVoiding(undefined); }); }} />
       </Dialog>
     </section>
+  );
+}
+
+/** How and when neon1 sent a credit's money back */
+function SentForm({ onSave, onCancel }: { onSave: (body: { method: PaymentMethod; ref: string; sentOn: string }) => void; onCancel: () => void }) {
+  const { org } = useOrg();
+  const [method, setMethod] = useState<PaymentMethod>("card");
+  const [ref, setRef] = useState("");
+  const [on, setOn] = useState(todayIn(org.timeZone));
+  return (
+    <form className="stack-form" onSubmit={(e) => { e.preventDefault(); onSave({ method, ref: ref.trim(), sentOn: on }); }}>
+      <h2>Record money sent</h2>
+      <label htmlFor="sent-method">How it was sent</label>
+      <select id="sent-method" value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>
+        {(Object.keys(METHOD_WORDS) as PaymentMethod[]).map((m) => <option key={m} value={m}>{METHOD_WORDS[m].charAt(0).toUpperCase() + METHOD_WORDS[m].slice(1)}</option>)}
+      </select>
+      <label htmlFor="sent-ref">Reference (optional)</label>
+      <input id="sent-ref" value={ref} onChange={(e) => setRef(e.target.value)} maxLength={120} />
+      <label htmlFor="sent-on">Sent on</label>
+      <input id="sent-on" type="date" value={on} onChange={(e) => setOn(e.target.value)} required style={{ maxWidth: 220 }} />
+      <div className="actions"><button className="btn btn-primary">Record</button><button type="button" className="btn btn-ghost" onClick={onCancel}>Cancel</button></div>
+    </form>
   );
 }
 

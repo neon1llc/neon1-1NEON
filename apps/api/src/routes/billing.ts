@@ -6,7 +6,7 @@
 
 import {
   AGREEMENT_ACCEPTED, AGREEMENT_EDITION, AGREEMENT_TEXT, EARLIER_AGREEMENTS, ChangeChoicesInput, SIGN_AUTHORITY, agreementSigned, choiceLabel, CreateInvoiceInput, IssueInvoiceInput, Item, InvoiceFields, PaymentFields, RecordPaymentInput, SignAgreementInput, UpdateInvoiceInput, VoidInvoiceInput,
-  balanceOf, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
+  balanceOf, toSendBack, bankHeldOn, canonical, dueUncharged, creditRoomOn, lineCents, refundCredit, refundLines, creditTax, linesLeftOn, signedNameProblem, clearingOn, depositLines, finalLines, priceOf, type PriceTerms, invoiceNumber, invoiceTotal, isOwnOrg, money, payableOn, undisputedOn, plusDays, proposalNumber, reimbursementLines, revisions, sha256Hex, signature, todayIn,
   type Project, type Tenant,
   longDay,
 } from "@1neon/domain";
@@ -15,7 +15,8 @@ import { z } from "zod";
 import { actorId, body, fail, need, now, who, type Env, nowFor } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { AUTOPAY_EDITION, AUTOPAY_TEXT, BillingDetailsInput, isQuickFix, methodLabel, quickFixCap, workAccepted, awaitsAcceptance, AUTOPAY_NOTICE_DAYS, Autopay, cardExpired, plusBusinessDays } from "@1neon/domain";
-import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld } from "../charges.ts";
+import { chargeInvoice, issueInvoice, keep as keepRecord, nothingLost, notWhileCharging, onlyPage, retiredMethod, saveMethod, freeHold, markHours, settling, withPagesClosed, writePayment as write, chargesHeld, heldByPause, resumedAt } from "../charges.ts";
+import { pauseSpans } from "../lib/pause.ts";
 import { currentDecision, draftInvoice, from, replayKey } from "./items.ts";
 import { settle } from "../settle.ts";
 
@@ -145,6 +146,13 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     return it;
   }
 
+  /** Refuse a credit for more than is left of its invoice's lines, before tax */
+  const withinLines = (target: Item, lines: unknown, items: Item[]) => {
+    const left = linesLeftOn(target, items);
+    const cents = Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
+    if (cents > left) fail(400, "invalid", `${String(target.fields.number)} has ${money(left)} left to credit${InvoiceFields.parse(target.fields).taxCents ? " before tax" : ""}. A credit can't be more than that.`);
+  };
+
   /** Draft an invoice; without lines, 1NEON suggests them from the decision or what neon1 bought */
   app.post("/t/:tid/projects/:pid/invoices", async (c) => {
     neon1(c);
@@ -164,9 +172,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A credit takes back money asked for, so it can't be more than is left on the invoice it names
     if (input.type === "credit") {
       const target = items.find((i) => i.id === input.appliesTo)!;
-      const left = linesLeftOn(target, items);
-      const cents = Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) }));
-      if (cents > left) fail(400, "invalid", `${String(target.fields.number)} has ${money(left)} left to credit${InvoiceFields.parse(target.fields).taxCents ? " before tax" : ""}. A credit can't be more than that.`);
+      withinLines(target, lines, items);
     }
     // A credit for exactly what 1NEON says is owed back, with or without the drafts counted, is that refund. Entered
     // again after it was issued (a double press), it still is, so it can't be given twice
@@ -189,10 +195,11 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     return c.json(draft, 201);
   });
 
-  // A credit draft's share of tax follows its lines
+  // A credit draft's share of tax follows its lines, which stay within what is left on its invoice
   const creditTaxFor = async (p: Project, it: Item, lines: InvoiceFields["lines"]) => {
     const items = (await repo.listItems(p.tenantId, p.id)).filter((i) => i.id !== it.id);
     const target = items.find((i) => i.id === it.fields.appliesTo);
+    if (target) withinLines(target, lines, items);
     return target ? creditTax(target, Math.abs(invoiceTotal({ type: "credit", taxCents: 0, lines: InvoiceFields.shape.lines.parse(lines) })), items) : 0;
   };
 
@@ -205,7 +212,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const input = await body(c, UpdateInvoiceInput);
     if (input.version !== it.version) fail(409, "conflict", "This draft changed since you opened it.", it);
     const f = InvoiceFields.parse(it.fields);
-    const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents: input.taxCents ?? (input.lines && f.type === "credit" ? await creditTaxFor(p, it, input.lines) : f.taxCents), termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
+    // A credit's tax always comes from its invoice, whatever the edit sends
+    const taxCents = f.type === "credit" && (input.lines || input.taxCents !== undefined) ? await creditTaxFor(p, it, input.lines ?? f.lines) : input.taxCents ?? f.taxCents;
+    const fields = InvoiceFields.parse({ ...f, lines: input.lines ?? f.lines, taxCents, termsDays: input.termsDays ?? f.termsDays, note: input.note ?? f.note });
     const next: Item = { ...it, fields, version: it.version + 1, updatedAt: now(), updatedBy: actorId(c) };
     await repo.table.write([repo.itemOp(next, { version: it.version })]);
     return c.json(next);
@@ -251,6 +260,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     const carried = it.fields.type === "credit" && items.find((i) => i.kind === "invoice" && (i.status === "issued" || i.status === "paid") && InvoiceFields.parse(i.fields).lines.some((l) => l.ref === it.id));
     if (carried) fail(409, "carried", `${String(carried.fields.number)} already takes this credit off. Void it first.`);
     // A payment received, or a bank transfer on its way, ties money to it; one the bank refused doesn't
+    if (it.fields.sent) fail(409, "money_sent", "Money was sent back for this credit, so it stays on record.");
     const tied = items.filter((i) => i.kind === "payment" && i.fields.invoiceId === it.id && i.status !== "failed");
     if (tied.some((i) => i.status === "pending")) fail(409, "has_payments", "A bank payment is on its way for this invoice. Once it clears, issue a credit instead, so the record stays whole.");
     if (tied.length) fail(409, "has_payments", "Payments were made on this invoice. Issue a credit instead, so the record stays whole.");
@@ -279,6 +289,30 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
   // --- Payments -----------------------------------------------------------------------------
 
   /** neon1 records a payment received outside Stripe: a check, Zelle, or wire */
+  /** Record that neon1 sent a credit's money back: how and when. 1NEON moves no money itself */
+  app.post("/t/:tid/projects/:pid/invoices/:iid/sent", async (c) => {
+    neon1(c);
+    const p = await project(c);
+    const it = await invoiceOf(c, p);
+    const input = await body(c, z.object({ version: z.number().int().positive(), method: z.enum(["card", "ach", "check", "zelle", "wire", "other"]), ref: z.string().trim().max(120).default(""), sentOn: z.string().date() }));
+    if (input.version !== it.version) fail(409, "conflict", "This credit changed since you opened it.", it);
+    const f = InvoiceFields.parse(it.fields);
+    if (it.status !== "issued" || f.type !== "credit" || f.sent) fail(409, "not_owed", "Money is recorded as sent once, on an issued credit.");
+    const items = await repo.listItems(p.tenantId, p.id);
+    const target = items.find((i) => i.id === f.appliesTo);
+    const cents = target ? Math.min(toSendBack(target, items), Math.abs(invoiceTotal(f))) : 0;
+    if (!target || cents <= 0) fail(409, "not_owed", "Nothing has to be sent back for this credit.");
+    const ts = now(), u = who(c).user;
+    const next: Item = { ...it, fields: { ...f, sent: { cents, method: input.method, ref: input.ref, on: input.sentOn, by: u.id } }, version: it.version + 1, updatedAt: ts, updatedBy: u.id };
+    // The invoice is guarded too, so two credits on it can't both record the same money
+    await repo.table.write([
+      repo.itemOp(next, { version: it.version }),
+      repo.itemOp({ ...target, version: target.version + 1, updatedAt: ts, updatedBy: u.id }, { version: target.version }),
+      repo.auditOp({ tenantId: p.tenantId, actorId: u.id, action: "invoice.money_sent", target: target.id, summary: `${p.key}: ${money(cents)} sent back on ${String(f.number)}` }),
+    ]);
+    return c.json(next);
+  });
+
   app.post("/t/:tid/projects/:pid/invoices/:iid/payments", async (c) => {
     neon1(c);
     const p = await project(c);
@@ -315,6 +349,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     if (balanceOf(it, all) <= 0) fail(409, "not_open", "Nothing is owed on this invoice.");
     // A bank transfer already started covers it: paying again would take the money twice
     const left = payableOn(it, all);
+    if (left <= 0 && bankHeldOn(it, all) > 0) fail(409, "clearing", "The payment on this invoice is disputed with the bank, which holds it until it decides. There's nothing to pay meanwhile.");
     if (left <= 0) fail(409, "clearing", "A bank payment for this invoice is on its way. It takes a few business days to clear, and you'll be told when it does. There's nothing more to pay.");
     const due = undisputedOn(it, all);
     if (due <= 0) fail(409, "disputed", "What's left on this invoice is in dispute. neon1 answers on the invoice.");
@@ -407,8 +442,9 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // A bank account still waiting on its small test deposits is kept once Stripe says it's verified
     if (!m) return c.json({ method: null, verifying: true });
     if (m.tenantId !== t.id) fail(404, "not_found", "That doesn't belong to this organization.");
-    const u = who(c).user;
-    const kept = await saveMethod(k, m, m.by ?? { id: u.id, name: u.name || u.email, email: u.email, edition: AUTOPAY_EDITION, hash: await authorizationHash() });
+    // As in the webhook, only the original setup can establish who agreed and to which terms
+    if (!m.by) fail(409, "authorization_missing", "The payment authorization is missing. Start again to save a card or bank account.");
+    const kept = await saveMethod(k, m, m.by);
     return c.json({ method: kept ? { label: methodLabel(kept), kind: kept.kind, last4: kept.last4 } : null });
   });
 
@@ -427,10 +463,12 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       for (const p of await repo.listProjects(t.id)) for (const { id, kind, status } of await repo.listItems(t.id, p.id)) if (kind === "invoice" && status === "issued") await settling(async () => {
         const i = await repo.getItem(t.id, p.id, id);
         const f = i?.status === "issued" ? InvoiceFields.parse(i.fields) : undefined;
-        if (!i || f?.autopay?.status !== "scheduled") return;
-        const next: Item = { ...i, fields: { ...i.fields, dueDate: dueUncharged(f, t.timeZone), autopay: { ...f.autopay, status: "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "removed" } } }, version: i.version + 1, updatedAt: ts, updatedBy: u.id };
+        if (!i || !f?.autopay || !["scheduled", "started", "charging"].includes(f.autopay.status)) return;
+        // A debit already sent still has to settle, but a refusal must not schedule another
+        const pending = f.autopay.status !== "scheduled";
+        const next: Item = { ...i, fields: { ...i.fields, dueDate: dueUncharged(f, t.timeZone), autopay: { ...f.autopay, status: pending ? f.autopay.status : "off", off: { by: u.id, name: u.name || u.email, at: ts, why: "removed" } } }, version: i.version + 1, updatedAt: ts, updatedBy: u.id };
         await repo.table.write([repo.itemOp(next, { version: i.version })]);
-        await freeHold(k, next);
+        if (!pending) await freeHold(k, next);
       }).catch((e) => { failed++; console.error(JSON.stringify({ level: "error", message: "invoice still set to charge a removed method", invoice: id, error: String(e).slice(0, 200) })); });
       if (failed) fail(503, "try_again", "The card or bank account was removed, but not every invoice was updated. On any invoice still set to be charged, choose to pay another way.");
     };
@@ -439,6 +477,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
       return c.json({ method: null });
     }
     await repo.table.write([
+      { put: retiredMethod(t.id, m.id), guard: { create: true } },
       repo.tenantOp({ ...t, payMethod: undefined, version: t.version + 1, updatedAt: ts, updatedBy: u.id }, { version: t.version }),
       repo.auditOp({ tenantId: t.id, actorId: u.id, action: "billing.method_removed", target: t.id, summary: `${u.name || u.email} removed ${methodLabel(m)}. Invoices are paid from 1NEON from now on` }),
     ]);
@@ -468,7 +507,7 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
   /** neon1 charges an invoice now: after the client replaced a declined card, or an invoice issued before the method was saved */
   app.post("/t/:tid/projects/:pid/invoices/:iid/autopay/charge", async (c) => {
     neon1(c);
-    if (await chargesHeld(k, c.get("tenant"))) fail(409, "charges_held", "Nothing is charged while this organization is turned off or 1NEON is paused.");
+    if (await chargesHeld(k, c.get("tenant"))) fail(409, "charges_held", "Nothing is charged while this organization is turned off, on hold, or 1NEON is paused.");
     const p = await project(c);
     const it = await invoiceOf(c, p);
     const t = c.get("tenant");
@@ -487,8 +526,10 @@ export function billingRoutes(app: App, k: Kit, pay: ReturnType<typeof stripeWeb
     // Charged now only once the invoice has shown its day. Otherwise it shows one first, with the usual notice
     if (f.autopay?.status === "scheduled" && f.autopay.on > today) fail(409, "scheduled", `It's charged on ${longDay(f.autopay.on)}.`);
     if (awaitsAcceptance(p, await repo.listItems(p.tenantId, p.id), f.type)) fail(409, "not_accepted", "The client hasn't accepted this work, so it isn't charged automatically. They can pay it from the invoice.");
-    // Held over a pause: it shows a new day first, with the usual notice
-    if (!f.autopay || f.autopay.status === "off" || f.autopay.held) {
+    // Check the original day even when the hourly pass hasn't marked the hold yet
+    const resumed = resumedAt(t, (await pauseSpans(k, ts)).at(-1)?.to);
+    if (!f.autopay || f.autopay.status === "off" || f.autopay.off?.why === "removed" || heldByPause(f.autopay, f.issuedAt, resumed, t.timeZone)) {
+      if (f.autopay?.asked) await nothingLost(k, it, today, true);
       if (cardExpired(m, today)) fail(409, "no_method", "The saved card has expired.");
       const amount = undisputedOn(it, await repo.listItems(p.tenantId, p.id));
       if (amount <= 0) fail(409, "not_open", "Nothing on this invoice can be charged now.");

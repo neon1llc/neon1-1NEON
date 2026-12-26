@@ -10,7 +10,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { itemQuota } from "../lib/guards.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { keys, type Repo } from "../store/repo.ts";
-import { ConflictError, StoreBusyError } from "../store/types.ts";
+import { ConflictError, StoreBusyError, type WriteOp } from "../store/types.ts";
 import { issueProposal } from "../proposals.ts";
 import { checkPlan } from "../lib/plan.ts";
 import { noteHoursBurn } from "../lib/hoursBurn.ts";
@@ -288,6 +288,15 @@ export function itemRoutes(app: App, k: Kit) {
     return c.json({ ok: true });
   });
 
+  // Authority must still hold at commit. A quick fix moving lanes already guards the project in its write
+  function approvalChecks(c: Context<Env>, p: Project, moving = false): WriteOp[] {
+    const member = c.get("member");
+    const checks: WriteOp[] = [{ check: keys.tenant(p.tenantId), version: c.get("tenant").version }];
+    if (member) checks.push({ check: keys.member(p.tenantId, member.userId), version: member.version });
+    if (!moving) checks.push({ check: keys.project(p.tenantId, p.id), version: p.version });
+    return checks;
+  }
+
   /**
    * Approve an option of the issued proposal: records an immutable decision tied to the exact option
    * version and its ID in the revision (0039-r2-B). An option changed since the revision was issued, or
@@ -388,6 +397,7 @@ export function itemRoutes(app: App, k: Kit) {
     // A quick fix's card moves to Build with its approval (the board's own move, in the same write)
     const build = followWork(repo, tenant, p, "build", "quote approved", ts, by);
     await repo.table.write([
+      ...approvalChecks(c, p, Boolean(build)),
       repo.itemOp(approved, { version: option.version }),
       repo.itemOp(decision, { create: true }),
       ...(build?.ops ?? []),
@@ -546,7 +556,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (input.version !== it.version) fail(409, "conflict", "This purchase changed since you read it. Review it again.", it);
     if (PurchaseFields.parse(it.fields).buyer !== "neon1") fail(400, "invalid", "Only items neon1 buys for you need your agreement.");
     const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "purchase.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) agreed neon1 buys "${it.title}", paid back at cost${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
+    await repo.table.write([...approvalChecks(c, p), repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "purchase.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) agreed neon1 buys "${it.title}", paid back at cost${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
     return c.json(next);
   });
 
@@ -558,7 +568,7 @@ export function itemRoutes(app: App, k: Kit) {
     if (["done", "declined", "cancelled"].includes(it.status)) fail(409, "invalid_status", "This change is closed, so there's nothing to approve.");
     if (!changesTheDeal(f)) fail(400, "invalid", "This change doesn't affect the agreed time or cost, so it needs no approval.");
     const next: Item = { ...it, fields: { ...it.fields, agreed: { by, name: u.name || u.email, initials: input.initials, at: ts, ...(limit ? { limit } : {}) } }, version: it.version + 1, updatedAt: ts, updatedBy: by };
-    await repo.table.write([repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${effect(f)}${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
+    await repo.table.write([...approvalChecks(c, p), repo.itemOp(next, { version: it.version }), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "change.agreed", target: it.id, summary: `${p.key}: ${u.name || u.email} (${input.initials}) approved the change "${it.title}"${effect(f)}${limit ? `, under ${limit.setBy}'s limit of ${dollars(limit.upTo * 100)}` : ""}` })]);
     return c.json(next);
   });
 
@@ -581,7 +591,8 @@ export function itemRoutes(app: App, k: Kit) {
     for (let attempt = 0; ; attempt++) {
       const rev = await repo.handoverRev(p.tenantId, p.id);
       const items = await repo.listItems(p.tenantId, p.id);
-      const project = attempt ? (await repo.getProject(p.tenantId, p.id)) ?? p : p;
+      // Never adopt a newer project version on retry without a new approval
+      if (attempt && (await repo.getProject(p.tenantId, p.id))?.version !== p.version) throw new ConflictError(undefined);
       const steps = items.filter((i) => i.kind === "handoff" && i.status !== "cancelled").map((i) => (i.id === it.id ? next : i));
       const all = steps.every((i) => i.fields.accepted);
       const decision = currentDecision(items);
@@ -590,12 +601,12 @@ export function itemRoutes(app: App, k: Kit) {
       // A final drafted at handover, before this acceptance, gets the hold now
       drafted = all && billed?.status === "draft" ? billed : undefined;
       // A quick fix's card moves to Hand over once its step is accepted; closing stays manual, after payment
-      const handed = all ? followWork(repo, c.get("tenant"), project, "handover", "handover accepted", ts, by) : undefined;
+      const handed = all ? followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by) : undefined;
       try {
-        await repo.table.write([repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...[final, credit].flatMap((d) => (d ? [repo.itemOp(d, { create: true })] : [])), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
+        await repo.table.write([...approvalChecks(c, p, Boolean(handed)), repo.itemOp(next, { version: it.version }), repo.handoverRevOp(p.tenantId, p.id, rev), ...[final, credit].flatMap((d) => (d ? [repo.itemOp(d, { create: true })] : [])), ...(handed?.ops ?? []), repo.auditOp({ tenantId: p.tenantId, actorId: by, action: "handoff.accepted", target: it.id, summary: `${p.key}: ${u.name || u.email} accepted "${it.title}"${input.note ? `: ${input.note}` : ""}, signed by ${input.signature.typedName}` })]);
         break;
       } catch (e) {
-        if (attempt >= 5 || !(e instanceof ConflictError || e instanceof StoreBusyError) || (await repo.getItem(p.tenantId, p.id, it.id))?.version !== it.version) throw e;
+        if (attempt >= 5 || (e instanceof ConflictError && !e.current) || !(e instanceof ConflictError || e instanceof StoreBusyError) || (await repo.getItem(p.tenantId, p.id, it.id))?.version !== it.version) throw e;
         await new Promise((r) => setTimeout(r, Math.random() * 20 * 2 ** attempt));
       }
     }
@@ -639,6 +650,7 @@ export function itemRoutes(app: App, k: Kit) {
     // Every step is done here, so a quick fix's card moves to Hand over (closing stays manual)
     const handed = followWork(repo, c.get("tenant"), p, "handover", "handover accepted", ts, by);
     await repo.table.write([
+      ...approvalChecks(c, p, Boolean(handed)),
       ...accepted.map((next, n) => repo.itemOp(next, { version: waiting[n]!.version })),
       repo.handoverRevOp(p.tenantId, p.id, rev),
       ...[final, credit].flatMap((d) => (d ? [repo.itemOp(d, { create: true })] : [])),

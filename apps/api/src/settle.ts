@@ -6,6 +6,7 @@
 import { money, type Item, type PaymentFields, type Project, type Tenant } from "@1neon/domain";
 import { UNREAD, recordCharge, saveMethod, settling, stripePaymentId, writePayment } from "./charges.ts";
 import { isDev, testActor, testRun } from "./dev-guard.ts";
+import { settleDispute } from "./disputes.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { bookSession } from "./lib/credits.ts";
 import { factMail, subjectOf } from "./lib/factmail.ts";
@@ -28,6 +29,7 @@ const METHOD: Record<string, PaymentFields["method"]> = { us_bank_account: "ach"
  */
 export async function settle(k: K, e: PaymentEvent) {
   const { repo } = k;
+  if (e.dispute) return settleDispute(k, e);
   // A charge to a saved method: only 1NEON's own (marked autopay), never Checkout's intents
   const pi = e.intent;
   if (pi && pi.metadata.autopay === "1" && pi.metadata.tenantId && pi.metadata.projectId && pi.metadata.invoiceId) {
@@ -244,10 +246,10 @@ async function alertOnce(k: K, what: string, at: Date, build: () => Promise<Aler
 const notRecorded = (k: K, x: Omit<About, "title" | "said">) =>
   paymentAlert(k, { ...x, title: "Payment not recorded", said: (amount, number) => `${amount} on ${number} is ${x.state} at Stripe, and 1NEON hasn't recorded it for over an hour.` });
 
-interface About { t: Tenant; p: Project; invoice: Item; id: string; state: ReturnType<typeof stateOf>; amountCents: number; why: string; title: string; said: (amount: string, number: string) => string }
+export interface About { t: Tenant; p: Project; invoice: Item; id: string; state: string; amountCents: number; why: string; title: string; said: (amount: string, number: string) => string }
 
 /** An alert to neon1 about one payment, with the client and invoice named */
-async function paymentAlert(k: K, x: About): Promise<Alert> {
+export async function paymentAlert(k: K, x: About): Promise<Alert> {
   const { cfg, repo } = k, { t, p, invoice } = x;
   const number = String(invoice.fields.number), amount = money(x.amountCents);
   const url = `${cfg.publicUrl}/1NEON/o/${t.slug}/projects/${p.key}/execute?invoice=${invoice.id}`;

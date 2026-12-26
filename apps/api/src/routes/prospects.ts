@@ -6,7 +6,7 @@
 // deleted by it, and neither are suspended accounts, which wait on neon1's review list.
 
 
-import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, prospectClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant, suspensionOf } from "@1neon/domain";
+import { afterPauses, atEnd, longDay, PROSPECT_GRACE_DAYS, RECORD_KINDS, can, formatClientId, isOwnOrg, isProspect, quietClock, prospectDeleteOn, prospectKeepUntil, quietDeletionDue, quietStep, type PauseSpan, type Tenant, suspensionOf } from "@1neon/domain";
 import type { Context } from "hono";
 import { z } from "zod";
 import { body, check, fail, need, now, who, type Env } from "../lib/http.ts";
@@ -157,7 +157,7 @@ export async function startPurge(k: PurgeKit, tid: string, opts: { quiet?: boole
     return { started: true as const };
   }
   const last = await lastActive(k, t);
-  if (opts.quiet && (t.off || t.hold || t.suspended || t.archive || !quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t))) return { started: false as const };
+  if (opts.quiet && (t.off || t.hold || t.suspended || t.archive || !quietDeletionDue(t.prospect!, last, at, await pauseSpans(k, at.toISOString())) || await underContract(k, t) || await activePause(k))) return { started: false as const };
   const ts = at.toISOString();
   const marked: Tenant = { ...t, ...(client ? { deletingAt: ts } : { prospect: { ...t.prospect!, deletingAt: ts } }), version: t.version + 1, updatedAt: ts };
   const row: PurgeJob = { PK: PURGE_PK, SK: tid, markedAt: ts, reason: client ? "request" : opts.quiet ? "quiet" : "operator", ...(opts.quiet ? { quietSince: last } : {}), ...(opts.request ? { request: opts.request } : {}), version: 1 };
@@ -263,9 +263,12 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   if (at.getTime() < ready) return { deleted: false, pending: new Date(ready).toISOString() };
 
   // A legal hold placed after the mark stops the purge wherever it is, until it's lifted; each step below asks again
-  const held = async () => Boolean((await repo.getTenant(tid))?.hold);
+  // A platform pause can begin after the queue was read. Requested erasures
+  // still proceed, but the clock must wait at each deletion boundary.
+  const paused = async () => job.reason === "quiet" && Boolean(await activePause(k));
+  const held = async () => Boolean((await repo.getTenant(tid))?.hold) || await paused();
   const waits = { deleted: false, pending: "held" };
-  if (t?.hold) return waits;
+  if (t?.hold || await paused()) return waits;
   if (!job.inventory) {
     // A client is deleted only on request (promotion refuses a marked organization), so never otherwise
     if (t && !isProspect(t) && job.reason !== "request") {
@@ -294,7 +297,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   // Anything the organization's remaining records still point to joins the inventory (nothing should,
   // after the wait, but it costs one read to be sure)
   t = await repo.getTenant(tid);
-  if (t?.hold) return waits;
+  if (t?.hold || await paused()) return waits;
   if (t) {
     const now = await take(k, t);
     const pks = [...new Set([...inv.pks, ...now.pks])];
@@ -312,6 +315,10 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
   const filesDone = new Set(job.filesDone ?? []);
   for (const key of files) {
     if (filesDone.has(key)) continue;
+    if (await held()) {
+      await saveJob(k, job, { filesDone: [...filesDone] });
+      return waits;
+    }
     await retried(() => d.storage.remove(key)).then(() => filesDone.add(key), () => failed.push(`file ${key.split("/").at(-1)}`));
   }
   // Sign-in accounts of people who belong nowhere else; someone who has since joined another
@@ -326,6 +333,10 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
     if ((await repo.membershipsOf(p.uid)).some((x) => x.tenantId !== tid)) continue;
     leaving.push(p);
     if (accountsDone.has(p.uid) || !d.directory.removeUser) continue;
+    if (await held()) {
+      await saveJob(k, job, { filesDone: [...filesDone], accountsDone: [...accountsDone] });
+      return waits;
+    }
     await retried(() => d.directory.removeUser!(p.email)).then(() => accountsDone.add(p.uid), () => failed.push(`account ${p.uid}`));
   }
   job = await saveJob(k, job, { filesDone: [...filesDone], accountsDone: [...accountsDone], attempts: (job.attempts ?? 0) + 1 });
@@ -379,9 +390,15 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
       numberRows.push(...(await repo.table.query(key.PK)).map((r) => ({ PK: String(r.PK), SK: String(r.SK) })));
     }
   }
-  for (let i = 0; i < numberRows.length; i += 25) await repo.table.write(numberRows.slice(i, i + 25).map((r): WriteOp => ({ delete: r })));
+  for (let i = 0; i < numberRows.length; i += 25) {
+    if (await held()) return waits;
+    await repo.table.write(numberRows.slice(i, i + 25).map((r): WriteOp => ({ delete: r })));
+  }
   const rows = [...(await rowsOf()), ...(await extra())];
-  for (let i = 0; i < rows.length; i += 25) await repo.table.write(rows.slice(i, i + 25).map((r): WriteOp => ({ delete: r })));
+  for (let i = 0; i < rows.length; i += 25) {
+    if (await held()) return waits;
+    await repo.table.write(rows.slice(i, i + 25).map((r): WriteOp => ({ delete: r })));
+  }
 
   // Check every step before the receipt: no rows left, no files left
   const left = [...(await rowsOf()), ...(await extra())];
@@ -398,6 +415,7 @@ export async function finishPurge(k: PurgeKit, tid: string, at = new Date()): Pr
 
   // The receipt, the organization's own record, and the job row, together
   const total = rows.length + 1;
+  if (await held()) return waits;
   await repo.table.write([
     { delete: { PK: `T#${tid}`, SK: "META" } },
     { delete: { PK: PURGE_PK, SK: tid }, guard: { version: job.version } },
@@ -479,9 +497,9 @@ export function quietEmail(t: Tenant, portal: string, step: "nudge" | "final", w
 
 
 /** The day the clock deletes a quiet account, moved back by the pauses since it was counted from */
-const deleteOn = (pauses: PauseSpan[], clock: string, warnedAt?: string) => {
-  const moved = (since: string) => afterPauses(pauses, since, new Date().toISOString());
-  return prospectDeleteOn(moved(clock), warnedAt && moved(warnedAt));
+const deleteOn = (pauses: PauseSpan[], p: NonNullable<Tenant["prospect"]>, last: string) => {
+  const ts = now();
+  return prospectDeleteOn(quietClock(p, last, pauses, ts), p.warnedAt && afterPauses(pauses, p.warnedAt, ts));
 };
 
 /** The quiet-prospect pass, at most once a day: check-ins, the final notice, then deletion (prospect.ts quietStep) */
@@ -521,10 +539,11 @@ export async function sweepQuietProspects(k: Pick<Kit, "repo" | "d" | "cfg">, at
         if (q.notices || q.warnedAt) await repo.saveTenant({ ...t, prospect: { ...q, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: ts }, t.version);
         continue;
       }
-      const clock = afterPauses(pauses, prospectClock(last, q.keptUntil), ts);
+      const clock = quietClock(q, last, pauses, ts);
       const step = quietStep((at.getTime() - Date.parse(clock)) / DAY_MS, q.notices ?? 0, q.warnedAt ? (at.getTime() - Date.parse(afterPauses(pauses, q.warnedAt, ts))) / DAY_MS : undefined);
       // With paid work there is no deletion, so no emails that say there will be one
       if (!step || await underContract(k, t)) continue;
+      if (await activePause(k)) break;
       if (step === "delete") {
         // Started here, with every condition checked again on a fresh read; finished after the wait
         try {
@@ -615,7 +634,7 @@ export function prospectRoutes(app: App, k: Kit) {
         id: t.id, slug: t.slug, name: t.name, clientId: t.clientId, place: t.place, link: t.link, linkedin: t.linkedin, prospect: p, people,
         projects: projects.filter((x) => !x.deletedAt).length, files: files.length, bytes: files.reduce((n, x) => n + (x.size ?? 0), 0), lastActive: last,
         // When the clock deletes it if nothing changes; none while held, suspended, or being deleted
-        deleteOn: p.heldAt || p.suspendedAt || p.deletingAt || p.fromClient ? undefined : deleteOn(pauses, prospectClock(last, p.keptUntil), p.warnedAt),
+        deleteOn: p.heldAt || p.suspendedAt || p.deletingAt || p.fromClient ? undefined : deleteOn(pauses, p, last),
       };
     }));
     const pending = (await repo.table.query(SIGNUP_PK)).length;
@@ -706,7 +725,7 @@ export function keepRoutes(app: App, k: Kit) {
     const p = t.prospect!;
     // A legal hold reads as held too: there is no date to show while it lasts
     const held = Boolean(p.heldAt || p.fromClient || t.hold);
-    return c.json({ free: true, held, deleteOn: held ? undefined : deleteOn(await pauseSpans(k, now()), prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt), kept: p.keptAt, canKeep: !p.keptAt && !p.heldAt && !p.fromClient });
+    return c.json({ free: true, held, deleteOn: held ? undefined : deleteOn(await pauseSpans(k, now()), p, await lastActive(k, t)), kept: p.keptAt, canKeep: !p.keptAt && !p.heldAt && !p.fromClient });
   });
 
   // Keep it 30 more days, once: 30 days past the date shown now (Pradeep, 2026-11-16), so pressing it
@@ -718,7 +737,7 @@ export function keepRoutes(app: App, k: Kit) {
     const p = t.prospect!;
     if (p.keptAt) fail(409, "kept", "This account was already kept once. Any change you make keeps it longer, or ask neon1 to keep it.");
     const at = now();
-    const shown = deleteOn(await pauseSpans(k, now()), prospectClock(await lastActive(k, t), p.keptUntil), p.warnedAt);
+    const shown = deleteOn(await pauseSpans(k, now()), p, await lastActive(k, t));
     const keptUntil = prospectKeepUntil(shown, new Date(at));
     const next: Tenant = { ...t, prospect: { ...p, keptAt: at, keptUntil, notices: undefined, noticeAt: undefined, warnedAt: undefined }, version: t.version + 1, updatedAt: at, updatedBy: who(c).user.id };
     // Guarded by the organization's version, so it can't cross a deletion that began meanwhile

@@ -7,12 +7,14 @@
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
 ### Added
+- The restore drill runs on production with `--env prod`: copies are restored, checked, and deleted. First run: table back in 4 minutes.
 - Work, a new view of a project: list, board, timeline, and calendar, with priorities, labels, sub-items, relations, deliverables, and parts. Plan shows deliverables and their due dates.
 - Updates, shared pages, and saved views. Search finds work, people, and files.
 - Built-in and custom workflows, project types by service, and quick fixes that can grow into projects.
 - Change approvals, risks, care hours, a status report, and a closeout record.
 - Free accounts can invite two people and sign neon1's service agreement.
 - Billing details for organizations, credits marked as a discount or a refund, and automatic charges with notice.
+- Bank disputes and returns show on the invoice, and neon1 records money it sends back.
 - Settings: themes, size, and billing details. Neo's Project tab answers about your work, paid from AI credit.
 - For neon1: clients, chat, suspensions, access that can be turned off, and pausing all of 1NEON.
 

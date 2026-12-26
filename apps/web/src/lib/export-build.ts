@@ -4,7 +4,7 @@
 // file has been tried. No api.ts import, so tests drive it with a fake API.
 
 
-import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, PaymentFields, revisions, type AuditEvent, type BillingDetails, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
+import { InvoiceFields, invoiceTotal, KIND_LAYER, OptionFields, reversedCents, PaymentFields, revisions, type AuditEvent, type BillingDetails, type ChatMessage, type DocumentRecord, type Item, type Project, type Tenant, stagesFor } from "@1neon/domain";
 import { csv } from "./csv.ts";
 import { expectedBytes, manifest, permanent, plan, readme, reason, sha256, size, type FileEntry, type Held, type Manifest, type Planned, type Reads, type RecordEntry } from "./export-plan.ts";
 import type { MemberRow } from "./types.ts";
@@ -125,8 +125,8 @@ export function records(org: Tenant, g: Pick<Gathered, "at" | "held" | "members"
   const invoiceNo = new Map(all.filter(({ i }) => i.kind === "invoice").map(({ i }) => [i.id, String((i.fields as { number?: string }).number ?? "")]));
   out.push(["payments.csv", csv(all.filter(({ i }) => i.kind === "payment").map(({ i, key }) => {
     const f = PaymentFields.safeParse(i.fields).data;
-    return { project: key, invoice: f ? invoiceNo.get(f.invoiceId) ?? "" : "", amount: dollars(f?.amountCents), method: f?.method ?? "", reference: f?.ref ?? "", receivedAt: f?.receivedAt ?? "", status: i.status === "done" ? "received" : i.status };
-  }), ["project", "invoice", "amount", "method", "reference", "receivedAt", "status"])]);
+    return { project: key, invoice: f ? invoiceNo.get(f.invoiceId) ?? "" : "", amount: dollars(f?.amountCents), takenBack: dollars(reversedCents(i) || undefined), method: f?.method ?? "", reference: f?.ref ?? "", receivedAt: f?.receivedAt ?? "", status: i.status === "done" ? "received" : i.status };
+  }), ["project", "invoice", "amount", "takenBack", "method", "reference", "receivedAt", "status"])]);
   out.push(["risks.csv", csv(all.filter(({ i }) => i.kind === "risk").map(({ i, key }) => ({
     project: key,
     title: i.title,

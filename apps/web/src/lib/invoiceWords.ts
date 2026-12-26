@@ -2,6 +2,6 @@
 // invoices and the Files page.
 
 
-export const STATE_WORDS = { draft: "draft, only neon1 sees it", open: "open", partly_paid: "partly paid", clearing: "bank payment clearing", overdue: "overdue", paid: "paid", void: "void", credit: "credit" } as const;
+export const STATE_WORDS = { draft: "draft, only neon1 sees it", open: "open", partly_paid: "partly paid", clearing: "bank payment clearing", bank_dispute: "disputed with the bank", overdue: "overdue", paid: "paid", void: "void", credit: "credit" } as const;
 
 export type InvoiceState = keyof typeof STATE_WORDS;
