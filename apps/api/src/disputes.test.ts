@@ -2,7 +2,7 @@
 // once at each turn. Memory store, synthetic data; Stripe is MemoryPayments, and its notices are signed as Stripe signs them.
 
 
-import { balanceOf, invoiceState, payableOn, type Item } from "@1neon/domain";
+import { balanceOf, invoiceState, payableOn, plusDays, todayIn, type Item } from "@1neon/domain";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.ts";
 import { MemoryPayments } from "./payments.ts";
@@ -71,6 +71,9 @@ describe("a disputed payment", () => {
     expect(await dispute("lost", "charge.dispute.created")).toBe(200);
     expect(await dispute("needs_response")).toBe(200);
     expect(await now()).toEqual({ status: "issued", owed: 225_000, payable: 225_000, state: "open" });
+    // Due again on the invoice's terms from today, so it isn't overdue the moment it reopens
+    const due = (await items()).find((i) => i.id === inv.id)!.fields.dueDate as string;
+    expect(due >= plusDays(todayIn(s.acme.timeZone), 15)).toBe(true);
     const history = (await call(s.raj.email, "GET", `${path}/items/${inv.id}/comments`)).json.history;
     expect(history.map((h: { action: string }) => h.action)).toContain("payment.reversed");
   });

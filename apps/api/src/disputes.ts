@@ -3,7 +3,7 @@
 // at each turn. A card issuer's inquiry moves no money, so only neon1 hears of it.
 
 
-import { PaymentFields, balanceOf, money, type Item, type PaymentReversal } from "@1neon/domain";
+import { InvoiceFields, PaymentFields, balanceOf, money, longDay, plusDays, todayIn, type Item, type PaymentReversal } from "@1neon/domain";
 import { settling } from "./charges.ts";
 import { alertNeon1, type Alert } from "./lib/alert.ts";
 import { factMail } from "./lib/factmail.ts";
@@ -40,7 +40,7 @@ export async function settleDispute(k: K, e: PaymentEvent) {
     const items = await k.repo.listItems(tenantId, projectId);
     const payment = items.find((i) => i.kind === "payment" && i.fields.invoiceId === invoiceId && ((i.fields.stripe as { intent?: string } | undefined)?.intent === d.intent || String(i.fields.ref ?? "").includes(d.intent!)));
     if (!payment) return { t, p, invoice, matched: false };
-    if (state !== "inquiry") await record(k, d, state, invoice, payment, items);
+    if (state !== "inquiry") await record(k, d, state, t.timeZone, invoice, payment, items);
     return { t, p, invoice, matched: true };
   });
   if (!found) return;
@@ -58,7 +58,7 @@ export async function settleDispute(k: K, e: PaymentEvent) {
 
 
 /** Write what the bank took or gave back on the payment, and move the invoice between paid and open */
-async function record(k: K, d: Dispute, state: PaymentReversal["state"], invoice: Item, payment: Item, items: Item[]) {
+async function record(k: K, d: Dispute, state: PaymentReversal["state"], timeZone: string | undefined, invoice: Item, payment: Item, items: Item[]) {
   const { repo } = k;
   const f = PaymentFields.parse(payment.fields);
   const had = f.reversals?.find((r) => r.id === d.id);
@@ -72,14 +72,21 @@ async function record(k: K, d: Dispute, state: PaymentReversal["state"], invoice
   const after = items.map((i) => (i.id === payment.id ? changed : i));
   const left = balanceOf(invoice, after);
   const status = invoice.status === "paid" && left > 0 ? "issued" : invoice.status === "issued" && left === 0 ? "paid" : invoice.status;
-  const next: Item = { ...invoice, status, completedAt: status === "paid" ? invoice.completedAt ?? ts : status === "issued" ? undefined : invoice.completedAt, version: invoice.version + 1, updatedAt: ts, updatedBy: "stripe" };
+  // Money taken back from a settled invoice wasn't late on its old date, so it gets the invoice's terms again
+  const settled = balanceOf(invoice, items.map((i) => (i.id === payment.id ? { ...payment, fields: { ...payment.fields, reversals: (f.reversals ?? []).filter((r) => r.id !== d.id) } } : i))) === 0;
+  const terms = InvoiceFields.parse(invoice.fields);
+  const redue = plusDays(todayIn(timeZone), terms.termsDays || 15);
+  const dueDate = state === "lost" && settled && left > 0 && (!terms.dueDate || terms.dueDate < redue) ? redue : undefined;
+  const next: Item = { ...invoice, ...(dueDate ? { fields: { ...invoice.fields, dueDate } } : {}), status, completedAt: status === "paid" ? invoice.completedAt ?? ts : status === "issued" ? undefined : invoice.completedAt, version: invoice.version + 1, updatedAt: ts, updatedBy: "stripe" };
   const number = String(invoice.fields.number), amount = money(d.amount), key = (await repo.getProject(invoice.tenantId, invoice.projectId))!.key;
   const summary = state === "held" ? `${key}: the payment of ${amount} on ${number} is disputed with the bank, which holds it until it decides`
-    : state === "lost" ? `${key}: the bank took back ${amount} paid on ${number}. ${money(left)} is owed`
+    : state === "lost" ? `${key}: the bank took back ${amount} paid on ${number}. ${money(left)} is owed${dueDate ? `, due ${longDay(dueDate)}` : ""}`
     : `${key}: the dispute on ${number} was decided for neon1, and ${amount} counts as paid again`;
   await repo.table.write([
     repo.itemOp(changed, { version: payment.version }),
     repo.itemOp(next, { version: invoice.version }),
+    // A new due date can be missed afresh, so it gets its own reminder
+    ...(dueDate ? [{ delete: { PK: `T#${invoice.tenantId}`, SK: `REMIND#inv#${invoice.id}` } }] : []),
     repo.auditOp({ tenantId: invoice.tenantId, actorId: "stripe", action: state === "won" ? "payment.restored" : "payment.reversed", target: invoice.id, summary }),
   ]);
 }

@@ -7,6 +7,7 @@
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
 ### Fixed
+- A payment the bank takes back reopens its invoice with the invoice's terms from that day, not already overdue.
 - Going from dark to light, Neo's button turns white as gently as the page does.
 - A disputed invoice says whether an agreed credit is already off the balance, and shows one deadline.
 - Home, project boards, and status reports say what is late and whose move it is; a free account's draft no longer says it waits on neon1.
