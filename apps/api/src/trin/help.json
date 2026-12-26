@@ -1,8 +1,8 @@
 {
- "ref": "0d44a974ec0adc03d3a259bf0ce93a82bfc475f0",
- "commit": "0d44a974ec0adc03d3a259bf0ce93a82bfc475f0",
- "digest": "sha256:073bed723917452681923881c13ebabfe5002bc91ec9cf1e6b213d0fa7885abd",
- "chars": 96473,
+ "ref": "content-clean",
+ "commit": "da7355989e084938aa0ce6cce90cd8cef36a9fc8",
+ "digest": "sha256:a6b122222464147780b9116df9740e5a1e5f70bf7f253b0515a663e48c651859",
+ "chars": 96650,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -53,6 +53,11 @@
    "title": "1NEON help: I didn't get the sign-in code.",
    "href": "/1NEON/faqs#i-didn-t-get-the-sign-in-code",
    "text": "I didn't get the sign-in code.\nCheck spam or promotions, wait a minute, then choose **Send a new code**. A code works for a few minutes, in the browser that asked. [Watch it](https://neon1.tech/1NEON/live?play=invite)."
+  },
+  {
+   "title": "1NEON help: How do I see where I'm signed in?",
+   "href": "/1NEON/faqs#how-do-i-see-where-i-m-signed-in",
+   "text": "How do I see where I'm signed in?\nOpen your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out."
   },
   {
    "title": "1NEON help: What do I do first in a new account?",
