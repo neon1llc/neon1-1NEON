@@ -24,11 +24,11 @@ Monitoring records are kept 90 days, session recordings 30 days, and access logs
 
 ### Stopping abuse
 
-To stop abuse of the forms and sign-up, I may ask you to complete a short puzzle or enter a code I email you. Your browser may report whether it's automated and whether you used a keyboard, mouse, or touch, unless you turned monitoring off. I keep short-lived security records, listed under **How long I keep it**. Addresses and networks are stored scrambled, except where I block one, log that, or receive your review request. These records are used only for security. If you were refused by mistake, email [security@neon1.tech](mailto:security@neon1.tech).
+To stop abuse of the forms and sign-up, I may ask you to complete a short puzzle or enter a code I email you. Your browser may send counts of key presses, pointer moves, and touches, and whether it's automated, which are checked and not stored. With monitoring off, none are sent. I keep short-lived security records, listed under **How long I keep it**, and deleting them can lag by a few days. Addresses and networks are kept as one-way codes, except where I block one, log that, or receive your review request. These records are used only for security. If you were refused by mistake, email [security@neon1.tech](mailto:security@neon1.tech).
 
 ### The contact form and email
 
-When you send the contact form, your name, email address, organization, message, and, if you pick one, how you found neon1 (in your own words if you choose "Somewhere else") are emailed to my inbox (hello@neon1.tech) through Amazon's email service, with your address set as the one I reply to. The form doesn't save your message anywhere else. To stop floods, it counts messages per sender with a one-way code made from the IP address, not the address itself. Before sending, the form checks your email address the same way sign-up does (below).
+When you send the contact form, your name, email address, organization, message, and, if you pick one, how you found neon1 (in your own words if you choose "Somewhere else") are emailed to my inbox (hello@neon1.tech) through Amazon's email service, with your address set as the one I reply to. The form doesn't save your message anywhere else. To stop floods, it counts messages per sender with a one-way code made from the IP address, not the address itself. Before sending, the form checks your email address the same way sign-up does (below). It may email you a code to confirm the address. You can skip it, and your message arrives marked unconfirmed, unless there are signs of abuse.
 
 Emails you send me, through the form or directly, are kept in my business email (Google Workspace) as correspondence.
 
@@ -205,11 +205,13 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 | Neo's search index (lists of numbers made from your organization's text) | Up to 120 days, and deleted with your organization's data |
 | AI credit records (the date, which tool, how many tokens went in and out, and what it cost, never your question or the answer) | 7 years, as payment records |
 | Contact, bug report, and feedback form counters | A day after their first count |
-| Emailed security codes and one-time checks | Minutes |
-| Abuse counters for an address or network | Two days |
-| Flags on a network | A day |
+| Emailed security codes and one-time checks | About 10 minutes |
+| When a code was last sent to an address | A day |
+| Abuse counters for an address or network | One to two days |
+| A flag on a network, or a passed security check | 24 hours |
 | A confirmed browser, so you aren't asked again | 90 days |
-| Blocks on an address or browser | 30 to 180 days |
+| An automatic block | 30 days |
+| A block neon1 sets, which keeps the address itself | 180 days |
 | Block logs and review requests | One year |
 | Bug report screenshots | 90 days. A copy attached to the report's email is kept as correspondence |
 | My list of inquiries and booked calls | While useful for following up, or until you ask me to delete your entry |
