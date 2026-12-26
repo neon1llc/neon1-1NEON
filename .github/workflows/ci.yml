@@ -70,6 +70,10 @@ jobs:
       - name: Check tokens against the served site
         run: node scripts/served-tokens.mjs || [ $? -eq 2 ]
 
+      # Help and legal words are edited in neon1-corpus only: this fails a copy edited by hand here
+      - name: Copies match the corpus commit they came from
+        run: node scripts/corpus-copies.mjs check "$(node -p 'require("./apps/api/src/trin/help.json").commit')"
+
       # The legal pages, FAQs, page help, and Neo's project help are copies of neon1-corpus. Dev says when they fall behind the
       # corpus branch the dev site reads; it never fails the run, since the corpus moves on its own
       - name: Compare the corpus copies

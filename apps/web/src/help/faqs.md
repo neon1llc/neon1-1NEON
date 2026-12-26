@@ -57,7 +57,7 @@ neon1, or your decision maker (your admins when none is named), accepts it, snoo
 Projects, work items such as tasks and risks by title or details, people, and files in your organization, and any page of 1NEON. Choose search in the top bar, or press **Ctrl K** or **⌘K**, and type two letters or more.
 
 ### Where is a status report?
-On a project's **Overview**, under Status. It's one page you can print or download as Word: where the project stands, what was done, what's next, and what's needed from you.
+On a project's **Overview**, under Status. It's one page you can print or download as Word: where the project stands, what was done, what's past due, what's next, and what's needed from you.
 
 ### What should I do first on a project?
 Read **Next step** at the top. It says what has to happen now and who it's waiting on. On a new project, **Ready for Execute** says what to write next. [Watch it](/1NEON/live?play=propose).

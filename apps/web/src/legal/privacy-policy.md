@@ -1,10 +1,8 @@
 # Privacy and data policy
 
-*Last updated December 25, 2026.*
+*Last updated December 26, 2026.* neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
 
-neon1 LLC ("neon1", "I", "me") runs the website neon1.tech, Neo (the assistant on the website), and the 1NEON client portal at neon1.tech/1NEON, and does technology work for clients. This policy covers all of them. The [cookie and browser storage notice](https://neon1.tech/1NEON/cookies) is part of it. [How neon1 is built](https://neon1.tech/knowledge/company/architecture/) describes the systems.
-
-Turn website monitoring on or off in your [privacy settings](https://neon1.tech/#privacy-settings).
+Turn website monitoring on or off in your [privacy settings](https://neon1.tech/#privacy-settings). [How neon1 monitors its website](https://neon1.tech/knowledge/company/monitoring/) walks through it on one page.
 
 ## What I collect, and why
 
@@ -14,7 +12,7 @@ There are no accounts on neon1.tech. To protect users, keep its systems secure, 
 
 - **Your device and browser:** the browser and operating system, language, time zone, screen and window size, and similar details, with a random ID saved in your browser so a return visit is recognized.
 - **Your connection:** your IP address, network, connection details, and approximate location (country, region, and city) worked out from them.
-- **What you do:** the pages you view and how you reached them, clicks, scrolling, time on a page, loading speed and errors, that a form was sent, and how much text you copy.
+- **What you do:** the pages you view and how you reached them, clicks, scrolling, time on a page, loading speed and errors, where your pointer moves and rests, repeated or unanswered clicks, time away from the tab, that you copied or pasted (not the words), which form fields you use and for how long (not what you enter), that a form was sent, and how much text you copy. Searches you submit are counted apart from your visit, with anything that looks like an email address or a number removed.
 - **Session recordings:** a replay of the pages as you see and use them. What you type is masked, Neo's panel is left out, and forms in the Knowledge Center aren't recorded.
 
 It never records passwords, sign-in codes, payment details, or what you type, and it doesn't run inside 1NEON, its demo, or its walkthrough.
@@ -23,7 +21,7 @@ Monitoring is on unless you turn it off. Under **cookies: manage** at the foot o
 
 Whatever you choose, the servers that deliver neon1.tech and 1NEON (Amazon CloudFront) keep an access log of each request for security: your IP address, browser, country and network, the page or file asked for, the page you came from, and the response. Query strings and cookies are left out.
 
-Monitoring records are kept 90 days, session recordings 30 days, and access logs 90 days, in my AWS account in the United States. Only I see them. I don't sell them or use them for advertising. Your browser also saves the rain display settings you pick, on your device only.
+Monitoring records are kept 90 days, session recordings 30 days, and access logs 90 days, in my AWS account in the United States. Only I see them. I don't sell them or use them for advertising. To protect the site, I may look up an IP address with public network and security services, such as IPinfo, ARIN, and AbuseIPDB, which then receive that address. To stop floods, a one-way code made from your IP address and the date is kept for about seven days, whatever you turn off. Your browser also saves the rain display settings you pick, on your device only.
 
 ### The contact form and email
 
@@ -182,11 +180,11 @@ Clients' projects and files are never deleted on a schedule, and I never sell, r
 
 | Information | How long it's kept |
 |---|---|
-| Projects, items, comments, uploaded files, and projects moved to the trash | Until your organization asks me to delete them, including after our work ends. Trashed projects are hidden from everyone but kept |
-| Files you delete | Removed right away, and earlier copies of deleted or replaced files are erased after 90 days |
 | Website monitoring records | 90 days |
 | Session recordings from the website | 30 days |
 | Website and portal access logs | 90 days |
+| Projects, items, comments, uploaded files, and projects moved to the trash | Until your organization asks me to delete them, including after our work ends. Trashed projects are hidden from everyone but kept |
+| Files you delete | Removed right away, and earlier copies of deleted or replaced files are erased after 90 days |
 | Database backups | 35 days |
 | Signatures, issued invoices, and payments | Write-protected for seven years from the day they're made, as my business practice, subject to applicable obligations and legal holds. Only an administrator with a special permission can shorten that |
 | Audit records of sign-ins and changes | Up to 3 years, then deleted. Removed sooner when the account or organization is deleted |
