@@ -1,8 +1,8 @@
 {
  "ref": "content-clean",
- "commit": "da7355989e084938aa0ce6cce90cd8cef36a9fc8",
- "digest": "sha256:a6b122222464147780b9116df9740e5a1e5f70bf7f253b0515a663e48c651859",
- "chars": 96650,
+ "commit": "78d2693eea20885506d62f8911ce2fb0c0e26ca0",
+ "digest": "sha256:314a85696718fddf94a439e316cb4ca7024f956eba99f9939ea9f94675d24df7",
+ "chars": 96782,
  "pieces": [
   {
    "title": "How 1NEON accounts work — How it goes",
@@ -57,7 +57,7 @@
   {
    "title": "1NEON help: How do I see where I'm signed in?",
    "href": "/1NEON/faqs#how-do-i-see-where-i-m-signed-in",
-   "text": "How do I see where I'm signed in?\nOpen your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out."
+   "text": "How do I see where I'm signed in?\nOpen your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before."
   },
   {
    "title": "1NEON help: What do I do first in a new account?",

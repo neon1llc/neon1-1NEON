@@ -20,7 +20,7 @@ When sign-up is open, choose **Create an account** on the sign-in screen. Otherw
 Check spam or promotions, wait a minute, then choose **Send a new code**. A code works for a few minutes, in the browser that asked. [Watch it](/1NEON/live?play=invite).
 
 ### How do I see where I'm signed in?
-Open your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out.
+Open your profile and find **Your devices**. Sign out one or all. A new browser emails you; choose **This wasn't me** to sign every device out. After that, changes to agreements, payments, and people wait 24 hours, or until you use a passkey you added at least 7 days before.
 
 ### What do I do first in a new account?
 Outline up to three projects, then ask for an assessment under **Next step** on Home. **Get to know 1NEON** links to a sample project, a walkthrough, the demo, and these FAQs. [Watch it](/1NEON/live?play=free).
