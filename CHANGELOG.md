@@ -8,6 +8,7 @@
 
 ### Fixed
 - A payment the bank takes back reopens its invoice with the invoice's terms from that day, not already overdue.
+- A phone held sideways: long statuses and names stay in their rows, the Clients table's heads don't collide, and small links have full-size tap areas.
 - Going from dark to light, Neo's button turns white as gently as the page does.
 - A disputed invoice says whether an agreed credit is already off the balance, and shows one deadline.
 - Home, project boards, and status reports say what is late and whose move it is; a free account's draft no longer says it waits on neon1.

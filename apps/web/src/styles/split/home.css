@@ -80,6 +80,10 @@
 .next-form { display: grid; gap: var(--sp-2); }
 .next-actions { justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
 .next-call { white-space: normal; }
+@media (pointer: coarse) {
+  .next-call a { position: relative; }
+  .next-call a::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 44px; transform: translateY(-50%); }
+}
 .review-list { padding-left: var(--sp-4); display: grid; gap: var(--sp-1); }
 /* Get to know 1NEON */
 .guide-links { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }

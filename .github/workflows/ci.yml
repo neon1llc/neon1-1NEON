@@ -240,6 +240,7 @@ jobs:
             run: |
               npm run layout -- --folds --looks sentinel-light,matrix-dark --screens desktop-webkit
               node layout/ink.mjs
+          - { name: sideways, run: "npm run layout -- --folds --looks sentinel-light --screens side-667,side-740,side-844,side-932" }
           - name: phones
             run: |
               npm run layout -- --folds --looks sentinel-dark,matrix-light --screens iphone

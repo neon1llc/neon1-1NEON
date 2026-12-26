@@ -614,7 +614,8 @@ html:has(.signin), html:has(.signin) body { background: var(--void); color-schem
   .two { grid-template-columns: 1fr; }
   .hide-sm { display: none; }
   /* Only the magnifier is left, so it centers by its box */
-  .top .search-btn > svg:first-child { margin-inline-start: 0; }
+  .top .search-btn { padding: 0; justify-content: center; }
+  :root .top .search-btn > svg:first-child { margin-inline-start: 0; }
 }
 /* Respect reduced motion everywhere */
 @media (prefers-reduced-motion: reduce) {
@@ -1029,6 +1030,7 @@ details.history summary { cursor: pointer; font: var(--fs-xs) var(--mono); color
 .pp-who > .s, .pp-id > .s { grid-column: 2; grid-row: 2; }
 .pp-role select { width: 100%; }
 .ptr.gone :is(.t, .s) { color: var(--muted); }
+.ptr .health { min-width: 0; white-space: normal; }
 /* Beside the Mini rail on a small phone, access moves to its own line so a name isn't broken */
 /* Projects timeline: a legend, a dated grid, and one bar per project from start to target */
 /* The name column grows with the page, from 144px to 384px, so most names show whole and the track keeps the rest */
@@ -1222,6 +1224,7 @@ html.body-scrolls body:has(.demo-bar) #root { padding-top: var(--demo-h); }
 .pub-foot { position: relative; z-index: 2; align-self: end; justify-self: stretch; margin-top: var(--sp-7); text-align: left; --glow: var(--accent); }
 .signin:not(.awake) .pub-foot { --glow: var(--neon); --muted: var(--m-muted, #CBD1CC); --text: var(--m-ink, #EDF1ED); --line: rgb(0 255 65 / .16); }
 .pub-foot .legal { text-transform: none; } /* FAQs, LLC, and New York keep their capitals */
+.pub-foot .legal { align-items: baseline; } /* page links and the © line share a baseline where they share a line */
 .pub-foot .legal .pub-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2) var(--sp-2); }
 .pub-foot .legal .policies { flex-wrap: nowrap; }
 .pub-foot .legal :is(.owner, .policies) .sep { display: inline; }

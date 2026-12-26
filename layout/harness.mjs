@@ -25,6 +25,11 @@ export const SCREENS = {
   desktop: { engine: chromium, opts: { viewport: { width: 1440, height: 900 } } },
   "desktop-webkit": { engine: webkit, opts: { viewport: { width: 1280, height: 800 } } },
   short: { engine: chromium, opts: { viewport: { width: 900, height: 548 } } },
+  // A phone on its side, both engines, the sizes of common phones
+  "side-667": { engine: webkit, opts: { viewport: { width: 667, height: 375 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, touch: true },
+  "side-740": { engine: chromium, opts: { viewport: { width: 740, height: 360 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, touch: true },
+  "side-844": { engine: webkit, opts: { viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, touch: true },
+  "side-932": { engine: webkit, opts: { viewport: { width: 932, height: 430 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, touch: true },
   iphone: { engine: webkit, opts: { ...devices["iPhone 13"] }, touch: true },
   phone: { engine: chromium, opts: { viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, touch: true },
 };

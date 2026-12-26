@@ -140,6 +140,8 @@
 .pp-who > .av { grid-column: 1; grid-row: 1; }
 .pp-name { grid-column: 2; grid-row: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-0) var(--sp-2); min-width: 0; }
 .pp-name .t { overflow-wrap: anywhere; }
+/* A long status wraps inside a narrow name column, as on a phone held sideways */
+.ptable.people .pp-name > .tag { min-width: 0; max-width: 100%; white-space: normal; }
 .pp-contact { display: grid; min-width: 0; }
 .pp-contact .mono { overflow-wrap: anywhere; }
 @media (max-width: 640px) {
@@ -523,7 +525,7 @@
 /* --- All clients: Clients (pages/Clients.tsx) and Settings (pages/AllSettings.tsx), docs/clients.md ---------------
    One grid with a subgrid row per organization, as .ptable: pick, organization, alerts, access, people, age, last
    active, actions. On a phone each row is the name line, then the facts in one wrapping line */
-.ctable { display: grid; grid-template-columns: var(--hit) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, .5fr) minmax(0, .5fr) minmax(0, .9fr) var(--hit); column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ctable { display: grid; grid-template-columns: var(--hit) minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(56px, .5fr) minmax(36px, .5fr) minmax(0, 1fr) var(--hit); column-gap: var(--sp-3); border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .ct-pick { display: grid; place-items: center; min-height: var(--hit); }
 .ct-pick label { display: grid; place-items: center; width: var(--hit); height: var(--hit); cursor: pointer; }
 .ct-pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
@@ -562,6 +564,7 @@
 /* Under a finger each count is a link with a full-height press area */
 @media (pointer: coarse) {
   .alert-dots { row-gap: var(--sp-6); }
+  .ct-name > a { display: inline-flex; align-items: center; min-height: var(--hit); }
   .alert-dot { position: relative; }
   .alert-dot::after { content: ""; position: absolute; left: 0; top: 50%; width: 100%; min-width: 44px; height: 44px; transform: translateY(-50%); }
 }
