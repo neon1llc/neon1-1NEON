@@ -8,6 +8,7 @@
 
 ### Fixed
 - Going from dark to light, Neo's button turns white as gently as the page does.
+- Escape pressed while search is still loading now cancels it, so it doesn't open afterwards.
 
 ### Added
 - The restore drill runs on production with `--env prod`: copies are restored, checked, and deleted. First run: table back in 4 minutes.

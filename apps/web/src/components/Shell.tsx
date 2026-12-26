@@ -837,6 +837,16 @@ function MenuThemeControls({ theme }: { theme: string }) {
 
 
 // The frame itself, inside the help context so the ? button and search can use it
+/** Search's code may still be on its way when Escape is pressed; that press counts, so it doesn't open afterwards */
+function EscapeCancels({ cancel }: { cancel: () => void }) {
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") cancel(); };
+    addEventListener("keydown", key);
+    return () => removeEventListener("keydown", key);
+  }, [cancel]);
+  return null;
+}
+
 function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  // The frame and its page are drawn: what waits for the first screen may start (lib/settled.ts)
   useEffect(onScreen, []);
   const me = useSession();
@@ -1223,7 +1233,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
         )}
         <button type="button" className="menu-btn" onClick={(e) => { if (open) shut(); else { menuTrigger.current = e.currentTarget; trigger.current = e.currentTarget; setOpen(true); } }} aria-expanded={open}><MenuIcon size={20} aria-hidden="true" /><span>Menu</span></button>
       </TabBar>
-      {searched && <Suspense fallback={null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
+      {searched && <Suspense fallback={search ? <EscapeCancels cancel={() => setSearch(false)} /> : null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
       <ConfirmWhenAsked me={me} />
       {/* One Neo everywhere: the public window, with Trin and the chat with neon1 as tabs after it */}
       {ready && (IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
