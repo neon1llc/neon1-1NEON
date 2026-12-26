@@ -63,3 +63,9 @@ variable "texts_live" {
 }
 
 
+
+variable "neo_live" {
+  description = "Offer the Project tab, AI credit and usage metering. Needs the neon1-credits-prod table."
+  type        = bool
+  default     = false
+}

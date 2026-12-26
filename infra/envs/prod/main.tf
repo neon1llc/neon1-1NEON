@@ -106,6 +106,10 @@ module "api" {
   turnstile_site_key = "0x4AAAAAAGCHPE2pRvBUzJiO"
   # On since v0.16.1: neon1.tech sends the secret (neon1-aws-core v0.11.0), so anything else is refused
   origin_lock = true
+  # The Project tab's model and the shared credit ledger, off until neo_live (neon1-aws-core's credits-prod stack first)
+  credits_table_name = var.neo_live ? "neon1-credits-prod" : ""
+  credits_table_arn  = var.neo_live ? "arn:aws:dynamodb:us-east-1:${data.aws_caller_identity.current.account_id}:table/neon1-credits-prod" : ""
+  trin_model         = var.neo_live ? "qwen.qwen3-next-80b-a3b" : ""
 }
 
 
