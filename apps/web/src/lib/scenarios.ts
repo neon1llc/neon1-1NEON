@@ -263,7 +263,7 @@ const HARBORLINE: Scenario = {
     intro: "Priya runs operations at Harborline Outfitters, a fictional outdoor-gear retailer with three stores and a web store. Each store's POS, the web store, and the warehouse keep their own stock count, and Tomas reconciles them by hand every Monday. She doesn't want to replace a system. Pradeep at neon1 has invited her to 1NEON.",
     recap: "Priya asked for help with stock counts that disagree, compared three options, and approved the exception report. A dry run showed Pradeep had assumed the wrong thing about the warehouse's file, so he revised the terms and she approved them before more hours were worked. Unexplained differences fell from 38 a week to 4, Tomas ran Monday's check from the report alone, and the final invoice matched the logged hours.",
     previewIntro: "Priya runs operations at Harborline Outfitters, a fictional outdoor-gear retailer. Its POS, web store, and warehouse each keep their own stock count, and she has asked Pradeep at neon1 for help without replacing any of them.",
-    previewRecap: "Priya asked for help in one sentence, compared options with the hours behind each price, signed for one, saw the work and a failed dry run, and took over the runbook. The full story shows the revised terms and both invoices.",
+    previewRecap: "Priya asked for help in one sentence, compared options with the hours behind each price, signed for one, saw the work and a failed dry run, and took over the runbook. The full story shows the revised terms and every invoice.",
     previewReason: "The stock counts never agree. Let me sign in and ask Pradeep for help.",
     teamSay: "She invites Tomas, who leads inventory, as an editor",
     teamThink: "Tomas lives in these counts. He should see this too.",
@@ -675,6 +675,9 @@ export function moneyOf(s: Scenario) {
   const through = (...phases: string[]) => s.hours.filter((h) => phases.includes(h.phase)).reduce((n, h) => n + h.hours, 0);
   const depositCents = first.kind === "fixed" ? Math.round((first.totalCents * (first.depositPercent ?? DEPOSIT_PERCENT)) / 100) : Math.round((first.lowCents * (first.depositPercent ?? DEPOSIT_PERCENT)) / 100);
   const earnedCents = now.kind === "fixed" ? now.totalCents : Math.round(Math.min(logged, now.hoursHigh) * now.rateCents);
+  // An estimate's hours are billed every two weeks, less the deposit: one such invoice, for the work planned and built
+  const progressCents = first.kind === "estimate" ? Math.max(0, Math.round(through("plan", "build") * first.rateCents) - depositCents) : 0;
+  const finalCents = earnedCents - depositCents - progressCents;
   const e = (p: Price) => p as Extract<Price, { kind: "estimate" }>;
   return {
     depositPct: first.depositPercent ?? DEFAULT_DEPOSIT_PERCENT,
@@ -692,8 +695,9 @@ export function moneyOf(s: Scenario) {
     logged: hoursText(logged),
     loggedAfterBuild: hoursText(through("plan", "build")),
     earned: dollars(earnedCents),
-    final: dollars(earnedCents - depositCents),
-    depositCents, earnedCents, finalCents: earnedCents - depositCents,
+    progress: dollars(progressCents),
+    final: dollars(finalCents),
+    depositCents, earnedCents, progressCents, finalCents,
   };
 }
 

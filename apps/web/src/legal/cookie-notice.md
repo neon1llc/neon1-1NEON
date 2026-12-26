@@ -2,17 +2,17 @@
 
 *Last updated December 24, 2026.* Your theme, light or dark, size, and motion are one choice, kept in **Settings** and shared by neon1.tech, 1NEON, the admin, and bright. A product can keep its own with **Use here only**. Older theme preferences remain readable during migration.
 
-This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics, and neon1.tech counts visits to its public pages unless you turn it off.
+This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/privacy) and lists every cookie and item neon1 saves in your browser. Neither neon1.tech nor the 1NEON portal uses advertising or third-party tracking. The portal has no analytics. neon1.tech monitors its public pages unless you turn that off.
 
 ## neon1.tech
 
-neon1.tech counts visits with its own counter, and no third party sees them. A notice on your first visit says so, with **OK** and **Settings** side by side. **Settings**, and **privacy settings** at the foot of a page, give a Yes or No for each kind of count. The counts cover public pages: page views, link and search use, time on sections, and scroll depth. They leave out what you type, your account, and full addresses of pages elsewhere, and are not used for advertising. Choosing No for all of them turns counting off and asks neon1 to delete the raw events already counted. If your browser sends Global Privacy Control, nothing is counted. Raw events are kept at most 30 days, and totals at most 395 days.
+neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says. A notice on your first visit says so, and **cookies: manage** at the foot of a page turns it off. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it, and a Global Privacy Control signal keeps it off.
 
-| Saved item, on pages that count visits | What it's for | How long it lasts |
+| Saved item, on monitored pages | What it's for | How long it lasts |
 |---|---|---|
-| `neon1.amplify.choice` (local storage) | Your Yes or No for each kind of count | Until you change it or clear it |
-| `neon1.amplify.notice` (local storage) | That you have seen the notice | Until you clear it |
-| `amplify_consent` (cookie) | A random receipt that ties counts to your choices and lets you delete them. Not set if you turn counting off or your browser sends Global Privacy Control | Up to 180 days, removed when you turn counting off. Each receipt counts for 30 minutes and renews while you browse |
+| `neon1.visitor` (local storage) | A random ID so website monitoring recognizes a return visit | Until you turn monitoring off or clear it |
+| `neon1.visit` and `neon1.visit.seq` (session storage) | A random ID for one visit, and the order of its recording | Until the tab closes |
+| `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and that you've closed the notice | Until you clear it |
 
 Your browser keeps preferences on your device only. The shared appearance choice is the `n1_look` cookie and the storage items below.
 

@@ -56,9 +56,14 @@ describe.each(all)("$org.name", (s: Scenario) => {
     expect(deposit.reduce((n, l) => n + Math.round(l.qty * l.unitCents), 0)).toBe(money.depositCents);
     const invoice = { id: "i_inv1", kind: "invoice", status: "paid", fields: { type: "deposit", lines: deposit } };
     // After a scope change the final invoice bills the revised terms: its figure is the story's own
-    const final = finalLines(s.revision ? { ...decision, fields: { ...decision.fields, terms: { title: chosen.title, ...now } } } : decision, [...time, invoice]);
+    // An estimate also bills the hours planned and built, two weeks in, the same way the portal drafts it
+    const early = time.filter((_, i) => ["plan", "build"].includes(s.hours[i]!.phase));
+    const progress = priceOf(chosen.fields)!.kind === "estimate" ? finalLines(decision, [...early, invoice]) : [];
+    expect(progress.reduce((n, l) => n + Math.round(l.qty * l.unitCents), 0)).toBe(money.progressCents);
+    const billed = progress.length ? [invoice, { id: "i_inv2", kind: "invoice", status: "paid", fields: { type: "progress", lines: progress } }] : [invoice];
+    const final = finalLines(s.revision ? { ...decision, fields: { ...decision.fields, terms: { title: chosen.title, ...now } } } : decision, [...time, ...billed]);
     expect(final.reduce((n, l) => n + Math.round(l.qty * l.unitCents), 0)).toBe(money.finalCents);
-    expect(money.depositCents + money.finalCents).toBe(money.earnedCents);
+    expect(money.depositCents + money.progressCents + money.finalCents).toBe(money.earnedCents);
   });
 
   it("names its people and files without repeating a person or leaving a file out", () => {

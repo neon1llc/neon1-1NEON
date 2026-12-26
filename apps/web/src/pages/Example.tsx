@@ -58,7 +58,7 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
           tag: n === s.chosen ? "chosen" : s.declined.includes(n) ? "set aside" : undefined,
         })) },
         { title: "Decision", lines: [
-          `${first} read the proposal, signed the service agreement once for ${s.org.name}, then approved 0039-r1-${"ABC"[s.chosen]}, ${chosen.title.replace(/^[A-C]\. /, "")}, with a typed signature and one condition: ${lower(s.condition)} The approval restated the terms first, including payment: ${M.deposit} at approval, the rest at handover. The decision, who made it, and those terms stay with the project.`,
+          `${first} read the proposal, signed the service agreement once for ${s.org.name}, then approved 0039-r1-${"ABC"[s.chosen]}, ${chosen.title.replace(/^[A-C]\. /, "")}, with a typed signature and one condition: ${lower(s.condition)} The approval restated the terms first, including payment: ${M.deposit} at approval, then ${M.fixed ? "the rest on delivery" : "the hours worked every two weeks"}. The decision, who made it, and those terms stay with the project.`,
           `Why this one: ${String(chosen.fields.why ?? "")}`,
           ...(declinedNames.length ? [`Set aside: ${declinedNames.join(", ")}. Kept in the record as declined, never issued.`] : []),
         ] },
@@ -85,7 +85,8 @@ function storyOf(s: Scenario): Record<Layer, { lead: string; cards: Card[] }> {
         ...(s.purchase ? [{ title: "Purchases", lines: ["From the approved option, bought in the client's own name."], list: [{ text: `${s.purchase.name}: paid ${s.purchase.paid}, receipt attached`, state: "done" as const }] }] : []),
         { title: "Invoices", lines: ["Each invoice says what it's for and how it was worked out. Pay by bank transfer or card from the project."], list: [
           { text: `INV-0039-01, deposit: ${M.deposit}, ${M.fixed ? `${M.depositPct}% of the fixed price` : `${M.depositPct}% of the estimate's low end (${M.firstLow})`}. Paid`, state: "done" },
-          { text: `INV-0039-02, final: ${M.fixed ? `the fixed price, ${M.earned}` : `${M.logged} worked is ${M.earned}`}, less the deposit, ${M.final}. It lists ${M.fixed ? "what it bills" : "every hour it bills"}. Paid`, state: "done" },
+          ...(M.progressCents ? [{ text: `INV-0039-02, two weeks in: ${M.loggedAfterBuild} worked, less the deposit, ${M.progress}. Paid`, state: "done" as const }] : []),
+          { text: `INV-0039-0${M.progressCents ? 3 : 2}, final: ${M.fixed ? `the fixed price, ${M.earned}` : `${M.logged} worked is ${M.earned}`}, less ${M.progressCents ? "what was already billed" : "the deposit"}, ${M.final}. Paid`, state: "done" },
           { text: `Total for the work: ${M.earned}${M.fixed ? "" : `, inside the ${M.range} approved`}` },
         ] },
       ],
