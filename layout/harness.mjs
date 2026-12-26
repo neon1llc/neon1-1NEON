@@ -125,6 +125,9 @@ export async function person(browser, screen, look, who, live = null) {
 export async function settle(page) {
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
+  // Neo's tabs and its count join a signed-in screen only once that screen is in (lib/settled.ts), so a
+  // picture taken before then would catch the bare launcher
+  if (await page.waitForFunction(() => !document.querySelector(".help-btn") || document.querySelector(".n1chat-only-mark"), null, { timeout: 10000 }).then(() => true, () => false)) await page.waitForTimeout(400);
   // Two equal readings of the page's text and height in a row
   await page.evaluate(async () => {
     let was = "";

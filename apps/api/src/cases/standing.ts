@@ -27,7 +27,6 @@ export async function pinStanding(k: Pick<Kit, "repo" | "d" | "cfg">, picks: Sta
   const all = await repo.listTenants();
   const byId = new Map(all.map((t) => [t.id, t]));
   const kept = new Set(picks.map((p) => p.tenantId));
-  const cases = new Set(picks.map((p) => p.case));
   const names = new Set(picks.map((p) => baseName(p.name)));
   const out = { pinned: [] as string[], restored: [] as string[], unpinned: [] as string[], expiring: [] as string[], refused: [] as string[], listed: [] as string[] };
   const save = async (tid: string, change: Partial<Tenant>) => {
@@ -51,6 +50,8 @@ export async function pinStanding(k: Pick<Kit, "repo" | "d" | "cfg">, picks: Sta
       if (opts.apply) await giveAccess(k, t.id, at);
     }
   }
+  // Only a pick that was pinned moves its case; a refused one leaves the case's showcase as it is
+  const cases = new Set(out.pinned);
   for (const t of all) {
     if (kept.has(t.id) || t.test !== true || t.hold || t.deletingAt) continue;
     if (t.standing && cases.has(t.standing)) {

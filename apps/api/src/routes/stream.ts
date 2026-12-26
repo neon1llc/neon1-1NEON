@@ -7,7 +7,7 @@
 // timeline of comments and events.
 
 
-import { actionOn, can, RequestId, inChangesFeed, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
+import { actionOn, can, RequestId, neon1Only, newId, saidOnDraft, suspensionOf, type AuditEvent, type Project, unshared } from "@1neon/domain";
 import { z } from "zod";
 import { body, fail, need, now, who } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
@@ -38,24 +38,25 @@ const quiet = (action: string) => QUIET.has(action) || action.startsWith("commen
  * what is said and done on them, reach only neon1 */
 export async function projectStream(repo: Repo, p: Project, operator: boolean, limit = 80): Promise<StreamEntry[]> {
   const [all, members, audit, thread] = await Promise.all([
-    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listAuditMatching(p.tenantId, 600, (e) => inChangesFeed(e.action) && (operator || !neon1Only(e.action))), repo.listComments(p.tenantId, p.id, THREAD),
+    repo.listItems(p.tenantId, p.id), repo.listMembers(p.tenantId), repo.listChanges(p.tenantId, 600, (e) => operator || !neon1Only(e.action)), repo.listComments(p.tenantId, p.id, THREAD),
   ]);
   const items = operator ? all : all.filter((i) => !unshared(i));
   const name = (id: string) => members.find((m) => m.userId === id)?.name || (id === "stripe" ? "Stripe" : "");
   // Comments on the project's items, read together (a project holds tens of items, not thousands)
-  const live = items.slice(0, 120);
+  // The most recently changed first, so the cap leaves out the quietest
+  const live = [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 120);
   const onItems = (await Promise.all(live.map((i) => repo.listComments(p.tenantId, p.id, i.id).then((x) => (operator ? x : x.filter((m) => !saidOnDraft(i, m.at))))))).flat();
   const byId = new Map(live.map((i) => [i.id, i]));
   // Staff are not members of a client's organization: read their names, so their updates and changes are signed like their comments
   const staff = new Map<string, string>();
-  const actors = [...live.filter((i) => i.kind === "update").map((i) => i.updatedBy), ...audit.map((e) => e.actorId)];
+  const actors = [...items.filter((i) => i.kind === "update").map((i) => i.updatedBy), ...audit.map((e) => e.actorId)];
   await Promise.all([...new Set(actors.filter((id) => !name(id)))].map(async (id) => { const u = await repo.getUser(id); if (u?.name) staff.set(id, u.name); }));
   const signed = (id: string) => name(id) || staff.get(id) || "";
-  const ids = new Set(live.map((i) => i.id));
+  const ids = new Set(items.map((i) => i.id));
   const prefix = `${p.key}: `;
   const out: StreamEntry[] = [
     ...thread.map((c): StreamEntry => ({ type: "message", id: c.id, at: c.at, by: c.authorName, authorId: c.authorId, body: c.body, ...(c.via ? { via: c.via } : {}) })),
-    ...live.filter((i) => i.kind === "update").map((i): StreamEntry => ({ type: "update", id: i.id, at: i.createdAt, by: signed(i.updatedBy) || "Someone", authorId: i.updatedBy, title: i.title, body: i.body, health: i.fields.health ? String(i.fields.health) : undefined })),
+    ...items.filter((i) => i.kind === "update").map((i): StreamEntry => ({ type: "update", id: i.id, at: i.createdAt, by: signed(i.updatedBy) || "Someone", authorId: i.updatedBy, title: i.title, body: i.body, health: i.fields.health ? String(i.fields.health) : undefined })),
     ...onItems.map((c): StreamEntry => ({ type: "comment", id: c.id, at: c.at, by: c.authorName, authorId: c.authorId, body: c.body, itemId: c.itemId, itemTitle: byId.get(c.itemId)?.title ?? "", itemKind: byId.get(c.itemId)?.kind ?? "" })),
     ...audit.filter((e: AuditEvent) => !e.to && !quiet(e.action) && (e.summary.startsWith(prefix) || ids.has(e.target) || e.target === p.id))
       .map((e): StreamEntry => ({ type: "event", id: e.id, at: e.at, by: signed(e.actorId), ...(signed(e.actorId) ? { authorId: e.actorId } : {}), summary: e.summary.startsWith(prefix) ? e.summary.slice(prefix.length) : e.summary, action: e.action, target: e.target })),

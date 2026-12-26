@@ -40,9 +40,17 @@ const shiftMonth = (m: string, n: number) => {
   const d = new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1 + n, 1));
   return d.toISOString().slice(0, 7);
 };
-const monthName = (m: string, style: "long" | "short" = "long") => new Date(m + "-15T12:00:00Z").toLocaleDateString(undefined, { month: style, year: "numeric", timeZone: "UTC" });
-const dayName = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" });
-const short = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" });
+// Each formatter is made once, on first use: building one for every day cell is slow on a phone
+const made = new Map<string, Intl.DateTimeFormat>();
+const said = (at: string, options: Intl.DateTimeFormatOptions) => {
+  const key = Object.values(options).join();
+  let f = made.get(key);
+  if (!f) made.set(key, (f = new Intl.DateTimeFormat(undefined, { ...options, timeZone: "UTC" })));
+  return f.format(new Date(at));
+};
+const monthName = (m: string, style: "long" | "short" = "long") => said(m + "-15T12:00:00Z", { month: style, year: "numeric" });
+const dayName = (d: string) => said(d + "T12:00:00Z", { weekday: "long", month: "short", day: "numeric" });
+const short = (d: string) => said(d + "T12:00:00Z", { month: "short", day: "numeric" });
 
 
 /** Does an entry fall on day d (a span covers each of its days)? */

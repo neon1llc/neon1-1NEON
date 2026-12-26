@@ -70,6 +70,8 @@ export function memberRoutes(app: App, k: Kit) {
       const m = uid ? await repo.getMember(t.id, uid) : undefined;
       if (m && (m.status === "deactivated" || RANK[p.access] > RANK[m.access])) fail(403, "neon1_only", "neon1's access is managed by neon1. Write to hello@neon1.tech to change it.");
     }
+    // A free account's seats are counted against this revision, so two invitations at once can't both pass
+    let seats = isProspect(t) ? await repo.membershipRev(t.id) : undefined;
     // A free account invites two more editors and up to five viewers, never admins
     if (isProspect(t)) {
       if (people.some((p) => p.access === "admin")) fail(403, "free_access", "A free account invites people as editors or viewers.");
@@ -111,7 +113,8 @@ export function memberRoutes(app: App, k: Kit) {
       if (existing && existing.status !== "deactivated") {
         if (RANK[p.access] <= RANK[existing.access]) { out.push(existing); continue; }
         const next: Member = { ...existing, access: p.access, version: existing.version + 1, updatedAt: ts, updatedBy: inviter.id };
-        await repo.table.write([repo.memberOp(next, { version: existing.version }), repo.membershipRevOp(t.id, await repo.membershipRev(t.id)), repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.updated", target: uid, ...(memberRecord(existing, next) ?? { summary: `${p.email} is now ${p.access}` }) })]);
+        await repo.table.write([repo.memberOp(next, { version: existing.version }), repo.membershipRevOp(t.id, seats ?? await repo.membershipRev(t.id)), repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.updated", target: uid, ...(memberRecord(existing, next) ?? { summary: `${p.email} is now ${p.access}` }) })]);
+        if (seats !== undefined) seats++;
         out.push(next);
         continue;
       }
@@ -135,12 +138,13 @@ export function memberRoutes(app: App, k: Kit) {
       };
       // The Cognito user exists before the email goes out, so the link works on first click
       await d.directory.ensureUser(p.email);
-      const rev = await repo.membershipRev(t.id);
+      const rev = seats ?? await repo.membershipRev(t.id);
       // The membership and its invitation email are queued together; the email's state shows on People
       const invite = inviteOutbox(t, m, inviter);
       m.invite = { state: "queued", queuedAt: invite.at };
       // One transaction: membership, membership revision, invitation outbox row, and audit event
       await repo.table.write([repo.memberOp(m, existing ? { version: existing.version } : { create: true }), repo.membershipRevOp(t.id, rev), invite.op, repo.auditOp({ tenantId: t.id, actorId: inviter.id, action: "member.invited", target: uid, summary: `Invited ${p.email} as ${p.access}` })]);
+      if (seats !== undefined) seats++;
       if ((d.outbox ?? "inline") === "inline") await drainNow([invite.op]);
       out.push((await repo.getMember(t.id, uid)) ?? m);
     }

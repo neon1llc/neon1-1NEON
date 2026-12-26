@@ -20,6 +20,7 @@ import { aimDropdowns, applyMotion, keepPageWithAddress, quietSkippedTransitions
 import { setCache, setNavigate } from "./lib/nav.ts";
 import { keyFirstEntry } from "./lib/scrollmemory.ts";
 import { offline } from "./lib/reads.ts";
+import { settled } from "./lib/settled.ts";
 import "./styles/app.css";
 import "./styles/sentinel.css";
 import "./styles/pairs.css";
@@ -41,6 +42,7 @@ quietSkippedTransitions();
 // The profile's "Reduced" motion choice, kept in this browser, marks the page before anything draws
 applyMotion();
 // The shared settings dialog loads when a gear is first pointed at or pressed, or long after the page is up, so the first screen never carries it; any element marked data-n1-settings-open opens it
+let loadSettings: () => unknown;
 {
   let loading: Promise<unknown> | undefined;
   const load = () => (loading ||= import("./lib/ui/settings.js").then(() => {
@@ -52,8 +54,7 @@ applyMotion();
   const gear = (e: Event) => (e.target as Element | null)?.closest?.("[data-n1-settings-open]") ?? null;
   document.addEventListener("click", (e) => { const b = gear(e) as HTMLElement | null; if (b && !customElements.get("n1-settings")) { e.preventDefault(); load().then(() => customElements.get("n1-settings") && b.click()); } }, true);
   for (const type of ["pointerover", "focusin", "touchstart"]) document.addEventListener(type, (e) => { if (gear(e)) load(); }, { capture: true, passive: true });
-  const later = () => ("requestIdleCallback" in window ? requestIdleCallback(() => void load(), { timeout: 8000 }) : setTimeout(() => void load(), 4000));
-  if (document.readyState === "complete") later(); else addEventListener("load", later, { once: true });
+  loadSettings = load;
 }
 // A dropdown's list opens above when there's no room below, with its arrow turned up
 aimDropdowns();
@@ -103,7 +104,7 @@ const routes = [
     // Clickable design prototypes: local and dev builds only, left out of a production build
     ...(import.meta.env.DEV || import.meta.env.VITE_LAB ? [{ path: "lab/workflows", lazy: page(() => import("./lab/WorkflowLab.tsx"), "WorkflowLab"), errorElement: <RouteError /> }] : []),
     // A text's short link opens the item it names, or Home once it has expired
-    { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null },
+    { path: "t/:code", loader: async ({ params }: { params: { code?: string } }) => redirect((await shortPath(params.code!)) ?? "/"), element: null, errorElement: <RouteError /> },
     { path: "faq", element: <Navigate to="/faqs" replace /> },
     { path: "help", element: <Navigate to="/faqs" replace /> },
     {
@@ -249,7 +250,7 @@ const mountChat = () => import(/* @vite-ignore */ CHAT)
     // The shared chat is mounted outside React. Close it at the portal boundary when a
     // different app control is used; this covers buttons and controls in React portals too.
     const dismissNeo = (event: Event) => {
-      if (!(event.target instanceof Element) || event.target.closest(".n1chat, .n1chat-launch")) return;
+      if (!(event.target instanceof Element) || event.target.closest(".n1chat, .n1chat-launch, .live-bar, .live-card")) return;
       if (!event.target.closest("button, a[href], input, select, textarea, [role=button]")) return;
       neo.close();
     };
@@ -267,7 +268,11 @@ const mountChat = () => import(/* @vite-ignore */ CHAT)
     });
   })
   .catch(() => undefined);
-if (!LIVE) void mountChat();
+// Neo and the settings dialog wait for the first screen, so neither competes with it on a slow phone
+void settled(queries).then(() => {
+  if (!LIVE) void mountChat();
+  if ("requestIdleCallback" in window) requestIdleCallback(() => void loadSettings(), { timeout: 8000 }); else setTimeout(() => void loadSettings(), 4000);
+});
 
 
 // /1NEON/live: the controls above the portal and the card that introduces the walkthrough

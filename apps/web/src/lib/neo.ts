@@ -55,8 +55,12 @@ export function blocks(text: string): Block[] {
       const top = open[open.length - 1];
       // Two or more spaces deeper than the list above, to three levels: a list under its last item
       if (top && indent >= top.indent + 2 && open.length < 3) {
-        const list: List = { kind, items: [body] };
-        (top.list.under ??= [])[top.list.items.length - 1] = list;
+        // An item may already have a list under it (an outdent landed between two depths): join it
+        const at = top.list.items.length - 1;
+        const have = top.list.under?.[at];
+        const list: List = have ?? { kind, items: [] };
+        list.items.push(body);
+        (top.list.under ??= [])[at] = list;
         open.push({ indent, list });
       } else if (top && (top.list.kind === kind || open.length > 1)) top.list.items.push(body);
       else {

@@ -35,6 +35,7 @@ function Add({ item, items, rows, tid, pid }: { item: Item; items: readonly Item
   const found = relatable(item, items, rows, q).slice(0, 8);
   const close = () => { setOpen(false); setQ(""); };
   const relate = async (other: Item) => {
+    if (writes.add.isPending) return;
     try {
       await writes.add.mutateAsync({ from: item.id, to: other.id, type });
       close();
@@ -53,7 +54,7 @@ function Add({ item, items, rows, tid, pid }: { item: Item; items: readonly Item
         <input type="search" aria-label="Find an item" placeholder="Find an item" value={q} maxLength={80} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && found[0]) { e.preventDefault(); void relate(found[0]); } }} />
         <ul className="wk-menu pl-found">
           {found.map((i) => (
-            <li key={i.id}><button type="button" onClick={() => void relate(i)}><span>{i.title}</span><small className="muted">{statusWord(i.kind, i.status)}</small></button></li>
+            <li key={i.id}><button type="button" disabled={writes.add.isPending} onClick={() => void relate(i)}><span>{i.title}</span><small className="muted">{statusWord(i.kind, i.status)}</small></button></li>
           ))}
           {found.length === 0 && <li className="helper">{q.trim() ? "No match" : "Nothing to relate"}</li>}
         </ul>

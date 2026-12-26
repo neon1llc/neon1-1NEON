@@ -13,6 +13,12 @@ import { read } from "../lib/reads.ts";
 import { ago, useToast } from "./ui.tsx";
 
 
+/** A read that failed says so, so an empty list isn't taken for no messages */
+function Unread({ again }: { again: () => void }) {
+  return <p className="talk-hint" role="alert">Messages didn't load. <button type="button" className="n1chat-tool" onClick={again}>Try again</button></p>;
+}
+
+
 /** The organization a conversation belongs to */
 export interface ChatOrg { id: string; name: string; slug: string }
 
@@ -147,7 +153,8 @@ function Inbox({ pick, only }: { pick: (o: ChatOrg) => void; only?: "potential" 
     <div className="n1chat-log">
       <input className="talk-find" type="search" value={find} onChange={(e) => setFind(e.target.value)} placeholder={only ? "Find a potential" : "Find an organization"} aria-label="Find an organization" />
       {q.isPending && <p className="talk-hint">Loading…</p>}
-      {!q.isPending && !threads.length && !rest.length && <p className="talk-hint">{find ? "No match." : only ? "No potentials yet." : "No organizations yet."}</p>}
+      {q.isError && <Unread again={() => void q.refetch()} />}
+      {!q.isPending && !(q.isError && !q.data) && !threads.length && !rest.length && <p className="talk-hint">{find ? "No match." : only ? "No potentials yet." : "No organizations yet."}</p>}
       {threads.map((t) => (
         <button key={t.tenantId} type="button" className={`talk-row${t.ownerUnread ? " new" : ""}`} onClick={() => pick({ id: t.tenantId, name: t.orgName, slug: t.orgSlug })}>
           <span className="talk-row-name">{t.orgName}{tag(t.tenantId, t.free)}{t.ownerUnread ? <b className="talk-badge">{t.ownerUnread}</b> : null}{t.ownerFlagged ? <b className="talk-badge talk-badge-flag" title="Flagged or reported">{t.ownerFlagged}!</b> : null}</span>
@@ -309,6 +316,7 @@ function Thread({ org, me, operator, active, inbox, note }: { org: ChatOrg; me: 
       {operator && <p className="talk-hint"><button type="button" className="n1chat-tool" onClick={inbox}>inbox</button> {org.name}</p>}
       {h && !operator && <p className="talk-hint">{h.open ? "neon1 is reading now." : `neon1 next reads messages ${nextWindow(h.nextAt)}.`}{note ? ` ${note}` : ""}</p>}
       <div ref={log} className="n1chat-log" role="log" aria-live="polite">
+        {q.isError && <Unread again={() => void q.refetch()} />}
         {messages.map((m) => <Bubble key={m.id + (m.editedAt ?? "")} m={m} me={me} operator={operator} who={who} edit={edit} mod={mod} />)}
       </div>
       <Composer org={org} operator={operator} people={people} block={q.data?.block} send={send} messages={messages} />

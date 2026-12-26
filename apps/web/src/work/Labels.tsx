@@ -7,7 +7,7 @@
 
 import { LabelColor, type Label } from "@1neon/domain";
 import { Check, Plus, Tag } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 import { enterChoice, listedLabels } from "../lib/labelpick.ts";
 import { labelName, useLabelWrites } from "../lib/work.ts";
 import { Pop } from "./Pop.tsx";
@@ -74,6 +74,9 @@ function Picker({ tid, pid, labels, selected, onChange, onManage }: {
   const text = q.trim().toLowerCase();
   const rows = listedLabels(labels, q);
   const same = labels.some((l) => l.name.toLowerCase() === text);
+  // The ticks as they stand when a new label comes back, not as they were when it was asked for
+  const ticked = useRef(selected);
+  ticked.current = selected;
   const toggle = (id: string) => onChange(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   // A typed name that isn't a label yet becomes one, in the next color, and goes on the item
   const create = async () => {
@@ -82,7 +85,7 @@ function Picker({ tid, pid, labels, selected, onChange, onManage }: {
     try {
       const made = await writes.create.mutateAsync({ name, color: COLORS[labels.length % COLORS.length]! });
       setQ((now) => (now.trim() === name ? "" : now));
-      onChange([...selected, made.id]);
+      onChange([...ticked.current, made.id]);
     } catch (e) {
       report(e, "the labels");
     }

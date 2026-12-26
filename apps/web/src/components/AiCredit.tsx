@@ -131,6 +131,8 @@ export function AiCredit() {
           <button className="btn btn-primary" type="button" disabled={busy || !q} onClick={() => void add()}>{q ? `Add ${q.credit}` : "Add credit"}</button>
         </fieldset>
       )}
+      {/* With no top-up form there is no other place to say a read failed */}
+      {error && !state.topUp && <p className="muted" role="alert">{error}</p>}
       <details className="ai-credit-how">
         <summary>How the price is set</summary>
         <p>Each AI call costs what Amazon Bedrock charges for its tokens, plus $0.000025 for the servers that run it. Credit is added at exactly what you pay minus the {method === "bank" ? "bank" : "card"} fee, so nothing is added for profit. It never expires and unused credit is refundable.</p>

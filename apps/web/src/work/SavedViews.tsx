@@ -103,7 +103,7 @@ export function ViewTabs({ tid, views, current, onOpen, triage, canChange }: { t
         ))}
       </nav></div>
       {renaming && <NameDialog title="Rename view" start={renaming.name} yes="Rename" onClose={() => setRenaming(undefined)} onDone={async (name) => {
-        try { await writes.update.mutateAsync({ id: renaming.id, version: renaming.version, name }); return true; } catch (e) { toast(problem(e)); return false; }
+        try { await writes.update.mutateAsync({ id: renaming.id, version: views.find((x) => x.id === renaming.id)?.version ?? renaming.version, name }); return true; } catch (e) { toast(problem(e)); return false; }
       }} />}
     </>
   );

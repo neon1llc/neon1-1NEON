@@ -6,7 +6,7 @@
 
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
-import { BatchWriteCommand, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
+import { BatchWriteCommand, type BatchWriteCommandInput, DynamoDBDocumentClient, ScanCommand } from "@aws-sdk/lib-dynamodb";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { CognitoDirectory, MemoryStorage } from "../services.ts";
 import { DynamoTable } from "../store/dynamo.ts";
@@ -77,7 +77,12 @@ async function removeEarlier(id: string) {
       start = r.LastEvaluatedKey;
     } while (start);
     for (let n = 0; n < doomed.length; n += 25) {
-      await db.send(new BatchWriteCommand({ RequestItems: { [TO.table]: doomed.slice(n, n + 25).map((Key) => ({ DeleteRequest: { Key } })) } }));
+      // A throttled table hands some deletes back: they are sent again until none are left
+      let left: BatchWriteCommandInput["RequestItems"] = { [TO.table]: doomed.slice(n, n + 25).map((Key) => ({ DeleteRequest: { Key } })) };
+      for (let wait = 100; left && Object.keys(left).length; wait = Math.min(wait * 2, 5000)) {
+        left = (await db.send(new BatchWriteCommand({ RequestItems: left }))).UnprocessedItems;
+        if (left && Object.keys(left).length) await new Promise((done) => setTimeout(done, wait));
+      }
     }
     console.log(`${id}: removed the earlier copy (${doomed.length} rows)`);
   }

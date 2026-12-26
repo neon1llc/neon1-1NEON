@@ -348,7 +348,7 @@ export function workRoutes(app: App, k: Kit) {
     const set = moveSet(items, item.id);
     const moving = new Set(set.map((i) => i.id));
     const [labels, targetLabels, relations, targetItems, docs, quota] = await Promise.all([
-      repo.listLabels(p.tenantId, p.id), repo.listLabels(p.tenantId, to.id), repo.listRelations(p.tenantId, p.id), repo.listItems(p.tenantId, to.id), repo.listDocs(p.tenantId, p.id), itemQuota(k, c, to.id),
+      repo.listLabels(p.tenantId, p.id), repo.listLabels(p.tenantId, to.id), repo.listRelations(p.tenantId, p.id), repo.listItems(p.tenantId, to.id), repo.listDocs(p.tenantId, p.id), itemQuota(k, c, to.id, set.length),
     ]);
     const used = [...new Set(set.flatMap((i) => i.labelIds ?? []))].filter((l) => labels.some((x) => x.id === l));
     const plan = planLabels(used, labels, targetLabels, () => newId("l"), Math.max(0, MAX_LABELS - targetLabels.length));

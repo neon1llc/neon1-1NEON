@@ -238,7 +238,8 @@ export function dragDates(item: Pick<Item, "startDate" | "dueDate">, mode: "move
   if (kind === "milestone") return { dueDate: addDays(item.dueDate!, by) };
   const start = item.startDate!;
   const due = item.dueDate && item.dueDate >= start ? item.dueDate : start;
-  if (mode === "move") return { startDate: addDays(start, by), dueDate: addDays(due, by) };
+  // A bar with only a start date moves that date; a move never invents a deadline
+  if (mode === "move") return item.dueDate ? { startDate: addDays(start, by), dueDate: addDays(due, by) } : { startDate: addDays(start, by) };
   if (mode === "start") {
     const next = addDays(start, by) > due ? due : addDays(start, by);
     return next === start ? undefined : { startDate: next };

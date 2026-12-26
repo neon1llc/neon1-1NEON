@@ -104,8 +104,8 @@ export const laneAt = <S extends { id: string; step?: Step }>(stages: readonly S
 
 
 /**
- * Where a project in lane `from` belongs among `to`'s lanes: the lane for the same step, else the last
- * shown lane of the same phase at or before a later step's lane, else that phase's first, else the first shown.
+ * Where a project in lane `from` belongs among `to`'s lanes: the lane for the same step, else that
+ * phase's first, else the first shown.
  * Open work never lands in the closing lane.
  * Used when a project changes workflow, when its lane is removed, and to place every client's work on
  * neon1's own lanes (All clients)

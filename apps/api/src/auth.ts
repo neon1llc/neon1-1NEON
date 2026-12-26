@@ -137,8 +137,8 @@ export class CognitoAuth {
 
   /** Sets the session cookies from a finished Cognito sign-in, as the on-page steps do */
   adopt(c: Context, method: Method, r: AuthenticationResultType, remember = true) {
-    setCookie(c, COOKIE.remember, remember ? "1" : "0", this.cookieOpts(300));
-    return this.finish(c, method, r.AccessToken, r.IdToken, r.RefreshToken);
+    // The choice goes with the call: a cookie set on this response isn't on the request finish reads
+    return this.finish(c, method, r.AccessToken, r.IdToken, r.RefreshToken, remember);
   }
 
   /** The caller's current access token, for Cognito calls made on their behalf (passkeys) */
@@ -178,13 +178,13 @@ export class CognitoAuth {
   }
 
   // Sets the session cookies from fresh tokens; the ID token carries the email the invite check needs
-  private async finish(c: Context, method: Method, access?: string, idToken?: string, refresh?: string): Promise<Verified | undefined> {
+  private async finish(c: Context, method: Method, access?: string, idToken?: string, refresh?: string, remember?: boolean): Promise<Verified | undefined> {
     if (!access || !idToken) return undefined;
     const id = await this.idt.verify(idToken);
     const at = await this.access.verify(access);
     // Remember me (the default) keeps the refresh cookie 30 days; without it the refresh cookie ends
     // with the browser. The access cookie always does, so a refresh can't make it outlive the choice
-    const forget = getCookie(c, COOKIE.remember) === "0";
+    const forget = remember === undefined ? getCookie(c, COOKIE.remember) === "0" : !remember;
     deleteCookie(c, COOKIE.remember, { path: "/1NEON/api", secure: true });
     setCookie(c, COOKIE.access, access, this.sessionOnly());
     if (refresh) setCookie(c, COOKIE.refresh, refresh, forget ? this.sessionOnly() : this.cookieOpts(30 * 24 * 3600));

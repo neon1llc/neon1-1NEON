@@ -21,6 +21,7 @@ import { SIGN_IN_METHODS } from "../lib/methods.ts";
 import { drew, fade, lessMotion } from "../lib/motion.ts";
 import { REWIND } from "../lib/nav.ts";
 import { useEntryScroll } from "../lib/scrollmemory.ts";
+import { onScreen, settled } from "../lib/settled.ts";
 import { useLandOnHash } from "../lib/land.ts";
 import { usePersisting } from "../lib/persist.ts";
 import { cleanCode, clearStep, loadStep, saveStep, session } from "../lib/signin.ts";
@@ -162,8 +163,8 @@ function App() {
     if (!me.data || IN_DEMO) return;
     const slug = where === "/" ? (me.data.operator ? undefined : (me.data.orgs.find((o) => o.slug !== "neon1") ?? me.data.orgs[0])?.slug) : /^\/o\/([^/]+)\/workspace\/?$/.exec(where)?.[1];
     const home = slug ? me.data.orgs.find((o) => o.slug === slug) : undefined;
-    if (home && !home.off) startHomeReads(qc, me.data, home);
-  }, [me.data, where, qc]);
+    if (home && !home.off) startHomeReads(qc, me.data, home, where === "/" ? undefined : loc);
+  }, [me.data, where, loc.search, loc.hash, qc]);
   // Remember whether this browser was last signed in, so a reload starts on the right background
   useEffect(() => {
     const state = me.data ? "in" : me.error instanceof HttpError && me.error.status === 401 ? "out" : undefined;
@@ -589,9 +590,9 @@ export function OrgLayout() {
   // 1NEON paused as a whole reads only, like a suspension (components/PauseBar.tsx)
   const paused = Boolean(useStatus().data?.pause);
   // Opening on Home: its reads start now, beside the organization's, not after it
-  const { pathname } = useLocation();
+  const { pathname, search, hash } = useLocation();
   const home = pathname.endsWith("/workspace") && !summary?.off ? summary : undefined;
-  useEffect(() => { if (home) startHomeReads(qc, me, home); }, [home, me, qc]);
+  useEffect(() => { if (home) startHomeReads(qc, me, home, { search, hash }); }, [home, me, search, hash, qc]);
   // Signed in already: the site's chat link carries ?signup=1, which only a signed-out visitor needs
   useEffect(() => {
     const q = new URLSearchParams(location.search);
@@ -836,7 +837,9 @@ function MenuThemeControls({ theme }: { theme: string }) {
 
 
 // The frame itself, inside the help context so the ? button and search can use it
-function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  const me = useSession();
+function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgSummary; all?: boolean; reads?: Read[]; banner?: ReactNode; pen?: ReactNode; children: ReactNode }) {  // The frame and its page are drawn: what waits for the first screen may start (lib/settled.ts)
+  useEffect(onScreen, []);
+  const me = useSession();
   // The session query itself, for marking the frame when a background check of it fails
   const meRead = useMe();
   const help = useHelp();
@@ -906,7 +909,19 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
   if (search && !searched) setSearched(true);
   // Loaded a moment after the page settles, so the first Ctrl+K opens at once and keeps what is typed right after it. A download that
   // fails, or is cut off by leaving the page, changes nothing here
-  useEffect(() => { const t = window.setTimeout(() => void import("./Palette.tsx").then(() => setSearched(true), () => undefined), 1500); return () => window.clearTimeout(t); }, []);
+  // Neo waits for the same moment: its code and the schemas it brings would otherwise delay the first screen
+  const [ready, setReady] = useState(false);
+  const cache = useQueryClient();
+  useEffect(() => {
+    let timer: number | undefined;
+    let gone = false;
+    void settled(cache).then(() => {
+      if (gone) return;
+      setReady(true);
+      timer = window.setTimeout(() => void import("./Palette.tsx").then(() => setSearched(true), () => undefined), 1200);
+    });
+    return () => { gone = true; window.clearTimeout(timer); };
+  }, [cache]);
   useSearch(me.user.id, org?.id, setSearch);
   const [top, setTop] = useState<ReactNode>(null);
   const loc = useLocation();
@@ -1211,7 +1226,7 @@ function FrameBody({ org, all, reads = [], banner, pen, children }: { org?: OrgS
       {searched && <Suspense fallback={null}><Palette me={me} org={org} open={search} setOpen={setSearch} onHelp={help.open} onTour={help.welcomeTour} /></Suspense>}
       <ConfirmWhenAsked me={me} />
       {/* One Neo everywhere: the public window, with Trin and the chat with neon1 as tabs after it */}
-      {(IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
+      {ready && (IN_DEMO || newAccount !== undefined) && (navOrg || me.operator) && <Suspense fallback={null}><PublicTalk org={navOrg ? { id: navOrg.id, name: navOrg.name, slug: navOrg.slug } : undefined} me={{ id: me.user.id, operator: me.operator }} demo={IN_DEMO} trin={Boolean(me.trin) && !held} /></Suspense>}
     </Shell>
   );
 }

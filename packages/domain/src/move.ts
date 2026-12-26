@@ -32,7 +32,7 @@ function whyStays(kind: string, copy = false): string {
 
 
 /** The request kind moves only while nobody has decided it: a decision (accepted, declined, duplicate) is this project's */
-const undecided = (i: Pick<Item, "kind" | "triage">) => i.kind !== "request" || !i.triage || i.triage.state === "pending";
+const undecided = (i: Pick<Item, "kind" | "triage">) => i.kind !== "request" || !["accepted", "declined", "duplicate"].includes(i.triage?.state ?? "");
 
 
 /** Why one item can't move as it stands, or undefined when it can; `copy` words the reasons for a duplicate */
@@ -82,8 +82,9 @@ export function movedItems(set: readonly Item[], to: { projectId: string; lastRa
   let rank = to.lastRank ?? "";
   return set.map((i, n) => {
     rank = rankBetween(rank, "");
-    const { page: _page, ...fields } = i.fields as Record<string, unknown>;
-    void _page;
+    // A copy has no page of its own yet, and hasn't turned into anything
+    const { page: _page, became: _became, ...fields } = i.fields as Record<string, unknown>;
+    void _page, void _became;
     const labelIds = [...new Set((i.labelIds ?? []).flatMap((l) => (to.labelMap.has(l) ? [to.labelMap.get(l)!] : [])))];
     const next: Item = { ...i, projectId: to.projectId, rank, labelIds, fields, version: i.version + 1, updatedAt: to.at, updatedBy: to.by };
     delete next.deliverableId;

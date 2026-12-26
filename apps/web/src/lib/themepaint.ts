@@ -6,12 +6,14 @@
 
 
 import { dawn } from "./dawn.ts";
+import { lessMotion } from "./motion.ts";
 import { isDarkLook, isSentinel, normalizeLook, onLookChange, paintExtras, readLook, resolveTheme, styleChoice, watchPaper, watchPrefs } from "./style.ts";
 
 
 // The device's dark and reduced-motion settings
 const deviceDark = () => matchMedia("(prefers-color-scheme: dark)").matches;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+// The device's setting or the person's own in 1NEON
+const still = () => lessMotion();
 
 
 /** Apply a theme to the page; with no attribute the styles show awake */
@@ -97,5 +99,5 @@ export function watchTheme() {
   addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) paintTheme({ instant: true }); });
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") paintTheme({ instant: true }); });
   const device = matchMedia("(prefers-color-scheme: dark)");
-  device.addEventListener?.("change", () => { if (account === "device" && styleChoice() === "sentinel") paintTheme({ instant: true }); else syncDark(); });
+  device.addEventListener?.("change", () => { if (account === "device") paintTheme({ instant: true }); else syncDark(); });
 }

@@ -313,9 +313,9 @@ export function Due({ date, late, className = "" }: { date?: string; late: numbe
 }
 
 /** A project's target date for lists */
-export function Target({ date, closed }: { date?: string; closed: boolean }) {
+export function Target({ date, closed, today }: { date?: string; closed: boolean; today?: string }) {
   // No date leaves the cell empty to the eye and says "None" to a screen reader
-  return date ? <Due date={date} late={daysLate(date, closed)} /> : <span className="sr">None</span>;
+  return date ? <Due date={date} late={daysLate(date, closed, today)} /> : <span className="sr">None</span>;
 }
 
 /** Whose move a project is, for lists. A phone hides the column names, so the cell says "Waiting on" itself there */

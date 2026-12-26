@@ -118,7 +118,8 @@ export function MePage() {
     if (linkedinBad(d.linkedin)) d.linkedin = savedAuto.current.linkedin;
     if (businessBad(d.businessLinkedin)) d.businessLinkedin = savedAuto.current.businessLinkedin;
     if (websiteBad(d.website)) d.website = savedAuto.current.website;
-    if (same(d, savedAuto.current)) return;
+    // Nothing left to send: an earlier failure whose save did land stops saying so
+    if (same(d, savedAuto.current)) { setStatus((st) => (st === "failed" ? "saved" : st)); return; }
     inflight.current = true;
     pendingQuick.current = false;
     setStatus("saving");
@@ -210,13 +211,24 @@ export function MePage() {
   };
   const save = async () => {
     setBusy(true);
+    // One write at a time: an auto-save under way finishes first, and none starts until this one has
+    clearTimeout(timer.current);
+    while (inflight.current) await new Promise((done) => setTimeout(done, 60));
+    inflight.current = true;
+    // Addresses that are half-typed or wrong are held back, as auto-save holds them
+    const kept = {
+      ...(nameError ? { name: savedAuto.current.name } : {}),
+      ...(linkedinBad(draft.linkedin) ? { linkedin: savedAuto.current.linkedin } : {}),
+      ...(businessBad(draft.businessLinkedin) ? { businessLinkedin: savedAuto.current.businessLinkedin } : {}),
+      ...(websiteBad(draft.website) ? { website: savedAuto.current.website } : {}),
+    };
     try {
       const changingPhone = draft.phone !== me.user.phone;
       const startingTexts = draft.smsConsent && !me.user.smsConsentAt && draft.phone === me.user.phone;
-      const user = await api<User>("/me", { method: "PATCH", body: { version: version.current, ...draft, ...(nameError ? { name: savedAuto.current.name } : {}) } });
+      const user = await api<User>("/me", { method: "PATCH", body: { version: version.current, ...draft, ...kept } });
       // This save carried the other fields too, so they are saved as well
       version.current = user.version;
-      savedAuto.current = autoPatch({ ...draft, ...(nameError ? { name: savedAuto.current.name } : {}) });
+      savedAuto.current = autoPatch({ ...draft, ...kept });
       qc.setQueryData(["me"], { ...me, user });
       setDraft((current) => ({ ...current, phone: user.phone, smsConsent: Boolean(user.smsConsentAt) }));
       // The text state depends on what was saved; read it back fresh
@@ -228,6 +240,8 @@ export function MePage() {
       toast(problem(e));
       qc.invalidateQueries({ queryKey: ["me"] });
     }
+    inflight.current = false;
+    if (again.current) { again.current = false; setTimeout(() => void flush(), 60); }
     setBusy(false);
   };
   // Make a passkey on this device and register it with the account

@@ -8,17 +8,23 @@ import { BedrockRuntimeClient, ConverseCommand, InvokeModelCommand } from "@aws-
 import { EMBED_CHARS, type TrinModel } from "./trin.ts";
 
 
-/** Bedrock calls bounded to 15 seconds each, a few embeddings at a time */
+// One question's model calls fit inside the API's 28 seconds: all the embedding, then the answer, retries included
+const EMBED_MS = 8_000;
+const ANSWER_MS = 17_000;
+
+
+/** Bedrock calls bounded in time, a few embeddings at a time */
 export function bedrockTrin(modelId: string, embedId: string, region = process.env.AWS_REGION ?? "us-east-1"): TrinModel {
   const client = new BedrockRuntimeClient({ region, maxAttempts: 2, requestHandler: { requestTimeout: 15_000 } as never });
-  const one = async (text: string) => {
-    const r = await client.send(new InvokeModelCommand({ modelId: embedId, contentType: "application/json", accept: "application/json", body: JSON.stringify({ inputText: text.slice(0, EMBED_CHARS), dimensions: 256, normalize: true }) }));
+  const one = async (text: string, abortSignal: AbortSignal) => {
+    const r = await client.send(new InvokeModelCommand({ modelId: embedId, contentType: "application/json", accept: "application/json", body: JSON.stringify({ inputText: text.slice(0, EMBED_CHARS), dimensions: 256, normalize: true }) }), { abortSignal });
     return (JSON.parse(new TextDecoder().decode(r.body)) as { embedding: number[] }).embedding;
   };
   return {
     async embed(texts) {
       const out: number[][] = [];
-      for (let i = 0; i < texts.length; i += 8) out.push(...(await Promise.all(texts.slice(i, i + 8).map(one))));
+      const until = AbortSignal.timeout(EMBED_MS);
+      for (let i = 0; i < texts.length; i += 8) out.push(...(await Promise.all(texts.slice(i, i + 8).map((t) => one(t, until)))));
       return out;
     },
     async answer(system, messages) {
@@ -27,7 +33,7 @@ export function bedrockTrin(modelId: string, embedId: string, region = process.e
         system: [{ text: system }],
         messages: messages.map((m) => ({ role: m.role, content: [{ text: m.text }] })),
         inferenceConfig: { maxTokens: 700, temperature: 0.3 },
-      }));
+      }), { abortSignal: AbortSignal.timeout(ANSWER_MS) });
       const text = r.output?.message?.content?.map((c) => c.text ?? "").join("") ?? "";
       return { text, inputTokens: r.usage?.inputTokens ?? 0, outputTokens: r.usage?.outputTokens ?? 0 };
     },

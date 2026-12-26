@@ -4,6 +4,7 @@
 
 
 import { z } from "zod";
+import { dateIn } from "./timing.ts";
 import { ItemKind, Priority, RECORD_KINDS, TriageState, id, isFinished, isoDate, versioned, type Item } from "./model.ts";
 
 
@@ -30,8 +31,10 @@ export function isOpenWork(i: Pick<Item, "kind" | "status" | "archivedAt">): boo
 
 /** The day a project's due dates are read against: today, or the day work paused or ended, since the agreement
  * stops the clock then. Work late before the pause stays late; nothing falls late while it lasts */
-export const clockDay = (p: { paused?: { at: string }; ended?: { at: string } }, today: string) => {
-  const stop = (p.ended ?? p.paused)?.at.slice(0, 10);
+export const clockDay = (p: { paused?: { at: string }; ended?: { at: string } }, today: string, timeZone?: string) => {
+  const at = (p.ended ?? p.paused)?.at;
+  // The organization's calendar date of that moment, like today and the due dates
+  const stop = at ? dateIn(at, timeZone) : undefined;
   return stop && stop < today ? stop : today;
 };
 
@@ -44,10 +47,10 @@ export const isOverdue = (i: Pick<Item, "kind" | "status" | "archivedAt" | "dueD
 
 /** The one lateness rule every count uses: a project's overdue work, read on its own clock (a paused or ended project falls no later), none once it is closed or ended */
 export function lateItems<T extends Pick<Item, "kind" | "status" | "archivedAt" | "dueDate">>(
-  p: { paused?: { at: string }; ended?: { at: string } }, items: readonly T[], today: string, closed = false,
+  p: { paused?: { at: string }; ended?: { at: string } }, items: readonly T[], today: string, closed = false, timeZone?: string,
 ): T[] {
   if (closed || p.ended) return [];
-  const day = clockDay(p, today);
+  const day = clockDay(p, today, timeZone);
   return items.filter((i) => isOverdue(i, day));
 }
 
@@ -197,6 +200,7 @@ export function triageProblem(
     if (!of || of.kind !== "request") return "That request is not in this project.";
     // The original must stand on its own, or a chain of repeats could loop back
     if (of.triage?.state === "duplicate") return "That request is itself a duplicate. Point to the original.";
+    if (others.some((o) => o.triage?.state === "duplicate" && o.triage.duplicateOf === item.id)) return "Other requests point to this one as their original. Point them elsewhere first.";
   } else if (input.duplicateOf) return "Only a duplicate names the request it repeats.";
   return undefined;
 }

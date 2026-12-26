@@ -8,11 +8,20 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 // Today as the browser sees it, to notice the date changing
 const today = () => new Date().toDateString();
 
+// Fields a person has changed and not emptied: one with text in it is kept even after the cursor leaves it
+const edited = new Set<HTMLInputElement | HTMLSelectElement>();
+const note = (e: Event) => {
+  if (e.target instanceof HTMLSelectElement || (e.target instanceof HTMLInputElement && !["search", "checkbox", "radio", "file"].includes(e.target.type))) edited.add(e.target);
+};
+if (typeof document !== "undefined") for (const type of ["input", "change"]) document.addEventListener(type, note, true);
+
+
 /** Starting over would drop what someone has typed, so the new day waits for an open window or a field in use */
 const writing = () =>
   !!document.querySelector("dialog[open]")
   || !!document.activeElement?.matches("input, textarea, select, [contenteditable]")
-  || [...document.querySelectorAll("textarea")].some((t) => t.value);
+  || [...document.querySelectorAll("textarea")].some((t) => t.value)
+  || [...edited].some((f) => f.isConnected && f.value);
 
 /** A tab that comes back (or a minute that passes) on another date starts its screens over on the new one */
 export function NewDay({ children, onNewDay }: { children: ReactNode; onNewDay?: () => void }) {

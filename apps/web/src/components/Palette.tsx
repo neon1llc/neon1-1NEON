@@ -127,6 +127,8 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
   const people = useQuery({ queryKey: qk.members(org?.id ?? ""), queryFn: () => read<MemberRow[]>(`/t/${org!.id}/members`, "array"), enabled: deep, staleTime: 30_000 });
   const files = useQuery({ queryKey: ["project", org?.id, "docs"], queryFn: () => read<{ docs: DocumentRecord[] }>(`/t/${org!.id}/docs`, { docs: "array", projects: "array" }), enabled: deep || (recentOn && last.some((r) => r.k === "file")), staleTime: 30_000 });
   const searching = deep && (details.some((d) => d.isPending) || people.isPending || files.isPending);
+  // A read that failed leaves results out, which must not read as "nothing matches"
+  const failed = [projects, ...details, people, files].filter((q) => q.isError);
   // The matches, best few per group; cmdk's own filter then ranks them against the words
   const found = useMemo(() => {
     if (!deep) return { items: [], people: [], files: [] };
@@ -219,6 +221,7 @@ function PaletteBody({ me, org, open, setOpen, onHelp, onTour }: PaletteProps) {
               ))}
             </Command.Group>
           )}
+          {!ax?.step && failed.length > 0 && <p className="palette-failed helper" role="alert">Some of the search didn't load. <button type="button" className="linkish" onClick={() => failed.forEach((q) => void q.refetch())}>Try again</button></p>}
           {!ax?.step && <>
           {/* What can be done to the open item or project leads, and narrows with the rest as words are typed */}
           {ax && ax.actions.length > 0 && (

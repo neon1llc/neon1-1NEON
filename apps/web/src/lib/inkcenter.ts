@@ -8,9 +8,8 @@
 const ICONS = ":is(.act, .icon-btn, .icon-act, .bell-btn) > svg.lucide, :is(.act, .icon-btn, .icon-act) > svg.help-mark";
 const done = new WeakSet<SVGSVGElement>();
 
-// Shift one icon so its drawn shape sits on its box's center
-function center(svg: SVGSVGElement) {
-  if (done.has(svg)) return;
+// How far one icon's drawn shape is from its box's center; nothing for one that isn't drawn yet
+function measure(svg: SVGSVGElement): [SVGSVGElement, number, number] | undefined {
   const vb = svg.viewBox.baseVal;
   const size = svg.getBoundingClientRect();
   if (!vb || !vb.width || !size.width) return;
@@ -18,20 +17,23 @@ function center(svg: SVGSVGElement) {
   try { box = svg.getBBox(); } catch { return; }
   if (!box.width || !box.height) return;
   const k = size.width / vb.width;
-  const dx = (vb.x + vb.width / 2 - (box.x + box.width / 2)) * k;
-  const dy = (vb.y + vb.height / 2 - (box.y + box.height / 2)) * k;
   // Under a quarter pixel is noise; the shift never moves an icon more than 2px
   const clamp = (v: number) => (Math.abs(v) < 0.25 ? 0 : Math.max(-2, Math.min(2, v)));
-  const x = clamp(dx), y = clamp(dy);
-  if (x || y) svg.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
-  done.add(svg);
+  return [svg, clamp((vb.x + vb.width / 2 - (box.x + box.width / 2)) * k), clamp((vb.y + vb.height / 2 - (box.y + box.height / 2)) * k)];
 }
 
-// Center every matching icon, at most once a frame
+// Center every matching icon, at most once a frame. All are measured before any is moved, so the page is laid
+// out once rather than once for each icon
 let queued = false;
 function run() {
   queued = false;
-  for (const svg of document.querySelectorAll<SVGSVGElement>(ICONS)) center(svg);
+  const found = [...document.querySelectorAll<SVGSVGElement>(ICONS)].filter((svg) => !done.has(svg)).map(measure);
+  for (const one of found) {
+    if (!one) continue;
+    const [svg, x, y] = one;
+    if (x || y) svg.style.translate = `${x.toFixed(2)}px ${y.toFixed(2)}px`;
+    done.add(svg);
+  }
 }
 
 /** Start centering icons in icon-only controls, now and as the page changes */

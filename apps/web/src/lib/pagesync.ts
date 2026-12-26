@@ -74,6 +74,7 @@ export function usePageSync(path: string, text: () => string) {
 
     // One round trip: send what's queued with this copy's state, apply what comes back
     async function sync() {
+      if (!loaded) return load();
       if (busy) { again = true; return; }
       busy = true;
       const out = pending;
@@ -106,8 +107,11 @@ export function usePageSync(path: string, text: () => string) {
       sendTimer = setTimeout(() => void sync(), SEND_MS);
     };
 
-    // Load, then start listening and polling
-    void (async () => {
+    // Load, then start listening and polling; a load that fails is tried again by the same poll
+    let loaded = false, loading = false;
+    async function load() {
+      if (loading) return;
+      loading = true;
       try {
         const x = await api<PageMeta & { state: string; here: Here[] }>(path);
         if (!alive) return;
@@ -116,10 +120,15 @@ export function usePageSync(path: string, text: () => string) {
         setHere(x.here);
         doc.on("update", onUpdate);
         setReady(true);
+        setTrouble(undefined);
+        loaded = true;
       } catch (e) {
         if (alive) setTrouble(e instanceof HttpError ? problem(e) : "Can't reach 1NEON.");
+      } finally {
+        loading = false;
       }
-    })();
+    }
+    void load();
     const poll = setInterval(() => { if (!document.hidden && alive) void sync(); }, POLL_MS);
     const back = () => { if (!document.hidden && alive) void sync(); };
     document.addEventListener("visibilitychange", back);
