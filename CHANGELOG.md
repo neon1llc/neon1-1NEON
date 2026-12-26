@@ -7,6 +7,7 @@
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
 ### Added
+- The restore drill runs on production with `--env prod`: copies are restored, checked, and deleted. First run: table back in 4 minutes.
 - Work, a new view of a project: list, board, timeline, and calendar, with priorities, labels, sub-items, relations, deliverables, and parts. Plan shows deliverables and their due dates.
 - Updates, shared pages, and saved views. Search finds work, people, and files.
 - Built-in and custom workflows, project types by service, and quick fixes that can grow into projects.
@@ -31,6 +32,11 @@
 - Drafts, what neon1 wrote on them, chat reports, and private messages stay with neon1.
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, and offer a review request.
 - Free accounts with work, a hold, or a turn-off aren't deleted early. Deleting an organization removes its sign-in accounts.
+
+## v0.29.2 - 2026-12-25
+
+### Fixed
+- Booking links go to calendly.com/book-neon1/initial. The old link stopped working.
 
 ## v0.29.1 - 2026-12-21
 
