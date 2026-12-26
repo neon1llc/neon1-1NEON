@@ -230,7 +230,7 @@ const passkey: Show = {
       title: "Sign in with it",
       run: async (s) => {
         pretendPasskeys();
-        await s.say("Next time she signs in, the passkey replaces the emailed code");
+        await s.say("Next time she signs in, she can use the passkey instead of an emailed code");
         await profile(s);
         await s.click({ sel: "button", text: "Sign out" }, 1400);
         await s.type("#email", OWNER, 300);
@@ -326,7 +326,7 @@ const texts: Show = {
   id: "texts",
   title: "Texts and text codes",
   blurb: "Notices by text, and a texted code to confirm it's you",
-  intro: { text: [`1NEON can text the notices you choose, and text a code when it needs to confirm it's you. Watch ${owner}, ${S.owner.role} (a made-up company), add her number, agree to texts, and pick what reaches her.`] },
+  intro: { text: [`Once texting is switched on, 1NEON can text the notices you choose and a code to confirm it's you. Watch ${owner}, ${S.owner.role} (a made-up company), add her number, agree to texts, and pick what reaches her.`] },
   length: "about three minutes",
   end: "Texts for what matters to her, and a texted code whenever 1NEON asks.",
   sections: [
@@ -509,7 +509,7 @@ const trin: Show = {
         await s.type(".n1chat-input", "What should we do next?", 300);
         await s.key("Enter", 1800);
         await s.hover({ sel: ".n1chat-msg.n1chat-in", text: "Start with" }, 2200);
-        await s.say("Neo suggests; it can't change anything. Each person can ask 40 questions a day");
+        await s.say("Neo suggests and can't change anything. Each answer comes from her AI credit, up to 40 questions a day");
         await s.hover({ sel: ".n1chat-note", text: "About this" }, 1400);
       },
     },
