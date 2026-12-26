@@ -73,6 +73,8 @@ export interface Config {
   phoneHoldKey?: string;
   /** The neon1-notify function that sends neon1's own alerts; unset means they are sent directly */
   notifyFunction?: string;
+  /** The neon1-verify function behind the site forms' human check; unset means no check (VERIFY_FUNCTION) */
+  verifyFunction?: string;
   /** The secret CloudFront adds to every request (x-origin-verify), and whether requests without it are refused */
   originSecret?: string;
   originLock?: boolean;
@@ -130,6 +132,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     // Local runs have no secret store, and hold only made-up numbers
     phoneHoldKey: env.PHONE_HOLD_KEY || ((env.APP_ENV ?? "local") === "local" ? "local-phone-hold" : undefined),
     notifyFunction: env.NOTIFY_FUNCTION || undefined,
+    verifyFunction: env.VERIFY_FUNCTION || undefined,
     originSecret: env.ORIGIN_SECRET || undefined,
     originLock: env.ORIGIN_LOCK?.trim().toLowerCase() === "on",
     trinModel: env.TRIN_MODEL || undefined,

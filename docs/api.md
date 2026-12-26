@@ -18,10 +18,14 @@ Generated from `apps/api/src/routes` by `npm run api:doc`.
 | POST | `/bug` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/bug/:ref/:token/image` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | GET | `/chat/inbox` | Signed-in tenant member (route permission applies) | - | none detected |
+| POST | `/check/address` | Public or signed-in flow | email | code |
+| GET | `/check/challenge/:action` | Public or signed-in flow | - | code |
+| POST | `/check/code` | Public or signed-in flow | email, check | code |
+| POST | `/check/confirm` | Public or signed-in flow | email, code, ticket | none detected |
 | GET | `/clients` | Signed-in tenant member (route permission applies) | - | none detected |
 | POST | `/clients/bulk` | Signed-in tenant member (route permission applies) | on, note, until | none detected |
 | GET | `/clients/search` | Signed-in tenant member (route permission applies) | - | none detected |
-| POST | `/contact` | Public or signed-in flow | none detected | none detected |
+| POST | `/contact` | Public or signed-in flow | none detected | contact |
 | GET | `/dev-files/:key` | Signed-in tenant member (route permission applies) | - | none detected |
 | PUT | `/dev-files/:key` | Signed-in tenant member (route permission applies) | none detected | none detected |
 | POST | `/feedback` | Signed-in tenant member (route permission applies) | none detected | none detected |

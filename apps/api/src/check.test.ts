@@ -1,0 +1,79 @@
+// apps/api/src/check.test.ts - The contact form with the human check on: what each answer from neon1-verify does,
+// and that the routes pass on only what they should. The service is a stand-in that records its calls.
+import { beforeEach, describe, expect, it } from "vitest";
+import { createApp } from "./app.ts";
+import type { VerifyAnswer } from "./lib/verify.ts";
+import { MemoryDirectory, MemoryMailer, MemoryStorage } from "./services.ts";
+import { MemoryTable } from "./store/memory.ts";
+import { Repo } from "./store/repo.ts";
+
+let mailer: MemoryMailer;
+let calls: [string, Record<string, unknown>][];
+let answers: Record<string, VerifyAnswer>;
+
+function make(on = true) {
+  return createApp({ cfg: { env: "local", publicUrl: "https://neon1.tech", operatorEmails: [], devAuth: true }, repo: new Repo(new MemoryTable()), directory: new MemoryDirectory(), mailer, storage: new MemoryStorage(), ...(on ? { verify: { run: async (op, input) => { calls.push([op, input]); return answers[op] ?? { ok: true }; } } } : {}) });
+}
+beforeEach(() => {
+  mailer = new MemoryMailer();
+  calls = [];
+  answers = { "gate.verify": { ok: true, pass: "p" }, "device.check": { ok: true, known: true }, "code.start": { ok: true, send: { to: "tomas@example.com", code: "123456" }, ticket: "t" } };
+});
+
+const good = { name: "Tomas Greer", email: "tomas@example.com", today: "We retype orders from email every Friday." };
+const post = (app: ReturnType<typeof make>, path: string, body: unknown, headers: Record<string, string> = {}) =>
+  app.request(`/1NEON/api${path}`, { method: "POST", headers: { "content-type": "application/json", "x-1neon": "1", "x-forwarded-for": "203.0.113.7", ...headers }, body: JSON.stringify(body) });
+const check = { id: "a".repeat(32), nonce: "1" };
+
+describe("contact form with the human check", () => {
+  it("is as before when the service is off", async () => {
+    const app = make(false);
+    expect((await post(app, "/contact", good)).status).toBe(200);
+    expect((await app.request("/1NEON/api/check/challenge/contact")).status).toBe(404);
+  });
+  it("sends a proved address plainly and marks an unproved one", async () => {
+    await post(make(), "/contact", { ...good, check });
+    expect(mailer.sent[0]!.subject).not.toContain("not confirmed");
+    answers["device.check"] = { ok: true, known: false };
+    await post(make(), "/contact", { ...good, check });
+    expect(mailer.sent[1]!.subject).toContain("(email not confirmed)");
+  });
+  it("sends nothing when the check asks for more or refuses", async () => {
+    const cases: [VerifyAnswer, number, string][] = [
+      [{ ok: false, reason: "ask", challenge: { id: "x" } }, 409, "check_again"],
+      [{ ok: false, reason: "email" }, 403, "check_email"],
+      [{ ok: false, reason: "too_many" }, 429, "too_many"],
+      [{ ok: false, reason: "refused" }, 403, "refused"],
+    ];
+    for (const [answer, status, error] of cases) {
+      answers["gate.verify"] = answer;
+      const r = await post(make(), "/contact", { ...good, check });
+      expect(r.status).toBe(status);
+      expect(((await r.json()) as { error: string }).error).toBe(error);
+    }
+    answers["gate.verify"] = { ok: true };
+    answers["email.check"] = { ok: false, reason: "blocked" };
+    expect((await post(make(), "/contact", { ...good, check })).status).toBe(403);
+    expect(mailer.sent).toHaveLength(0);
+  });
+  it("names its own operation and action, whatever the page sends", async () => {
+    await post(make(), "/check/code", { email: good.email, check: { ...check, op: "email.unblock", action: "contact" }, op: "device.remember" });
+    expect(calls.map(([op]) => op)).toEqual(["gate.verify", "code.start"]);
+    expect(calls[0]![1].action).toBe("code");
+    expect(mailer.sent[0]).toMatchObject({ to: "tomas@example.com" });
+  });
+  it("answers the page with the ticket and never the code, and keeps the cookies off scripts", async () => {
+    const started = await (await post(make(), "/check/code", { email: good.email, check })).text();
+    expect(started).toContain('"ticket":"t"');
+    expect(started).not.toContain("123456");
+    answers["code.confirm"] = { ok: true, device: "d.tag", clearance: "c.tag" };
+    const r = await post(make(), "/check/confirm", { email: good.email, code: "123456", ticket: "t" });
+    const cookies = r.headers.getSetCookie();
+    expect(cookies).toHaveLength(2);
+    for (const cookie of cookies) expect(cookie).toMatch(/^__Host-neon1_(pass|clear)=.*Path=\/; HttpOnly; Secure; SameSite=Lax/);
+    expect(await r.text()).not.toContain("d.tag");
+  });
+  it("refuses another site's page", async () => {
+    expect((await post(make(), "/check/address", { email: good.email }, { origin: "https://example.com" })).status).toBe(403);
+  });
+});

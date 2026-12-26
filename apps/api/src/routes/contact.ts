@@ -11,6 +11,7 @@ import type { App, Kit } from "../lib/kit.ts";
 import { viewerIp } from "../lib/edge.ts";
 import { contactMail, contactSubject, localTimeOf } from "../lib/contactmail.ts";
 import { alertNeon1 } from "../lib/alert.ts";
+import { Check, refuse, sender } from "../lib/verify.ts";
 
 
 // Where messages go, and how many are allowed per sender an hour and in all a day
@@ -63,6 +64,8 @@ const Message = z.object({
   timeZone: z.string().trim().max(64).optional(),
   // Hidden from people; a bot that fills every field fills this one too
   website: z.string().max(200).optional().default(""),
+  // The human check's answer, sent when the check is on
+  check: Check.optional(),
 });
 
 
@@ -72,8 +75,12 @@ export function contactRoutes(app: App, k: Kit) {
 
   app.post("/contact", async (c) => {
     const m = await body(c, Message);
-    // A filled hidden field looks like success to the bot, and nothing is sent
-    if (m.website) return c.json({ ok: true });
+    // A filled hidden field looks like success to the bot, and nothing is sent. With the check on, it is
+    // told first, since a second one is a strong sign
+    if (m.website) {
+      if (d.verify) await d.verify.run("gate.verify", { action: "contact", ...sender(c), hidden: "filled" });
+      return c.json({ ok: true });
+    }
 
     // Each field's check, the same as sign-up's but lighter on the name (one name is fine here), answered
     // field by field so the site can show each beside its field. Counters don't move for a typo
@@ -92,6 +99,19 @@ export function contactRoutes(app: App, k: Kit) {
     const other = textProblem(m.other, "the topic");
     if (other) problems.other = other;
     if (Object.keys(problems).length) failFields(problems);
+
+    // The human check, after the field checks so a typo doesn't spend a challenge. A message from an address
+    // this browser hasn't proved still arrives, marked
+    let confirmed = true;
+    if (d.verify) {
+      const gate = await d.verify.run("gate.verify", { action: "contact", ...(m.check ?? {}), ...sender(c) });
+      if (!gate.ok) refuse(gate);
+      if (!gate.degraded) {
+        const address = await d.verify.run("email.check", { email: m.email });
+        if (address.reason === "blocked") refuse(address);
+        confirmed = Boolean((await d.verify.run("device.check", { email: m.email, device: sender(c).device })).known);
+      }
+    }
 
     // The sender's address is hashed before it's counted, so no address is stored
     const ip = viewerIp(c);
@@ -116,7 +136,7 @@ export function contactRoutes(app: App, k: Kit) {
       zone: DEFAULT_TIME_ZONE, // goes to neon1, so the sent time reads in neon1's zone
     });
     // From "neon1 Reach" (the website's contact form); dev's mailer marks the sender name itself
-    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: contactSubject({ name: m.name, company: m.company }), text, html, replyTo: m.email, as: "requests" } });
+    await alertNeon1(d, { testRun: testRun(d.cfg, undefined, m.email), severity: "important", title: `Contact: ${m.company || m.name}${confirmed ? "" : " (email not confirmed)"}`, text: `${m.name} asked about ${keys.map((t) => TOPICS[t]).join(", ") || "something else"}. The message is in your email.`, source: "contact-form", to: [CONTACT_TO], mail: { subject: `${contactSubject({ name: m.name, company: m.company })}${confirmed ? "" : " (email not confirmed)"}`, text, html, replyTo: m.email, as: "requests" } });
     return c.json({ ok: true });
   });
 }

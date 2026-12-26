@@ -6,6 +6,10 @@
 
 [Every change in this release](https://github.com/neon1llc/neon1-1NEON/blob/v0.30.0/docs/releases/v0.30.0.md).
 
+### Added
+
+- The contact form on neon1.tech can use a human check and an emailed code, off unless a dev switch turns it on.
+
 ### Fixed
 - A status report no longer lists work as past due while its project is paused.
 - Files lists invoices and proposals before uploads, and work that is late but not yours sits under Project delays.

@@ -112,6 +112,13 @@ variable "reply_secret_parameter" {
   type    = string
   default = ""
 }
+# neon1-verify, the human check and email code on neon1.tech's forms. Set, the forms use it and this role may
+# invoke that one function; empty leaves them as they were
+variable "verify_function_arn" {
+  type    = string
+  default = ""
+}
+
 variable "pushover_token_parameter" {
   type    = string
   default = ""
@@ -263,6 +270,15 @@ data "aws_iam_policy_document" "api" {
       sid       = "ReplySecret"
       actions   = ["ssm:GetParameters"]
       resources = ["arn:aws:ssm:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:parameter${statement.value}"]
+    }
+  }
+  # The site forms' human check: this one function, nothing else
+  dynamic "statement" {
+    for_each = var.verify_function_arn == "" ? [] : [var.verify_function_arn]
+    content {
+      sid       = "VerifyInvoke"
+      actions   = ["lambda:InvokeFunction"]
+      resources = [statement.value]
     }
   }
   # The Pushover keys for chat alerts, when this environment has them
@@ -499,6 +515,7 @@ resource "aws_lambda_function" "api" {
       TURNSTILE_SITE_KEY                  = var.turnstile_site_key
       TURNSTILE_SECRET_PARAM              = aws_ssm_parameter.turnstile_secret.name
       NOTIFY_FUNCTION                     = var.notify_function_arn
+      VERIFY_FUNCTION                     = var.verify_function_arn
       PUSHOVER_TOKEN_PARAM                = var.pushover_token_parameter
       PUSHOVER_USER_PARAM                 = var.pushover_user_parameter
       REPLY_DOMAIN                        = var.reply_domain
