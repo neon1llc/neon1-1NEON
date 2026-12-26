@@ -44,6 +44,11 @@
 - Sign-up and invitations refuse blocked, temporary, and malicious email addresses, and offer a review request.
 - Free accounts with work, a hold, or a turn-off aren't deleted early. Deleting an organization removes its sign-in accounts.
 
+## v0.29.3 - 2026-12-25
+
+### Changed
+- The privacy policy and cookie notice describe neon1.tech's new visitor monitoring and access logs. 1NEON itself isn't monitored.
+
 ## v0.29.2 - 2026-12-25
 
 ### Fixed
