@@ -2,6 +2,7 @@
 // chooser, top bar, and the org context.
 
 
+import { UNKNOWN_PASSKEY } from "../lib/stepup.ts";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { lazyChunk } from "../lib/lazychunk.ts";
@@ -217,6 +218,7 @@ function PasskeyFirst({ me }: { me: Me }) {
     <div className="content">
       <h1 className="page-title">Confirm it's you</h1>
       <p className="lead">Your account can open every organization, so it needs your passkey.</p>
+      {me.unknownPasskey && <p className="helper warn" role="alert">{UNKNOWN_PASSKEY}</p>}
       <div className="actions">
         <button className="btn btn-primary" type="button" onClick={() => dispatchEvent(new CustomEvent("1neon:confirm"))}>Use passkey</button>
         <Link className="btn btn-ghost" to="/me#security">Add a passkey</Link>

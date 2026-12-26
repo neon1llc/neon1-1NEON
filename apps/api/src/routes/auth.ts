@@ -3,12 +3,15 @@
 
 
 import type { Context } from "hono";
+import type { User } from "@1neon/domain";
 import { z } from "zod";
+import { unknownPasskeyEmail } from "../emails.ts";
+import { bounded } from "../outbox.ts";
 import type { Verified } from "../auth.ts";
 import { factorInventory } from "../factors.ts";
 import { assurance } from "../lib/assurance.ts";
 import { peekNotMe } from "../lib/devices.ts";
-import { afterSignIn, shutEverything } from "../lib/signins.ts";
+import { afterSignIn, notMeLink, shutEverything } from "../lib/signins.ts";
 import { body, fail } from "../lib/http.ts";
 import type { App, Kit } from "../lib/kit.ts";
 import { isDev, neon1Only } from "../dev-guard.ts";
@@ -24,8 +27,18 @@ export function authRoutes(app: App, k: Kit) {
   const { d, repo, cfg } = k;
   const { refreshEnrolled } = assurance(k);
 
+  /** Tell the person, in case it isn't theirs. A failed email never fails the sign-in */
+  async function notLinked(user: User) {
+    try {
+      const mail = unknownPasskeyEmail({ zone: user.timeZone, email: user.email, url: `${cfg.publicUrl}/1NEON/me#security`, notMe: await notMeLink(k, user.id) });
+      await bounded((signal) => d.mailer.send(user.email, mail.subject, mail.text, mail.html, mail.replyTo, signal, undefined, mail.as), 8_000);
+    } catch (e) {
+      console.error(JSON.stringify({ level: "error", message: "passkey notice failed", name: (e as Error).name }));
+    }
+  }
+
   /** After any sign-in: invite check, link the Cognito identity, refresh strong sign-in */
-  async function admit(c: Context, r: Verified | undefined): Promise<"ok" | "failed" | "not_invited"> {
+  async function admit(c: Context, r: Verified | undefined): Promise<"ok" | "unknown_passkey" | "failed" | "not_invited"> {
     if (!r || !r.emailVerified) return "failed";
     // Dev is a private test site on sample data: only neon1's own people may sign in there
     if (isDev(cfg) && !neon1Only(cfg, r.email)) return "not_invited";
@@ -40,13 +53,15 @@ export function authRoutes(app: App, k: Kit) {
     // A machine sign-in (dev only) proved a 256-bit key, at least as strong as a passkey
     await listKnown(repo, d.directory, uid, r.accessToken).catch(() => undefined);
     const keyAt = r.method === "passkey" ? await knownPasskey(repo, uid, r.credentialId) : undefined;
-    if (r.jti) await repo.saveSession(r.jti, uid, Boolean(keyAt) || r.method === "machine", { keyAt });
+    const unknownKey = r.method === "passkey" && !keyAt;
+    if (r.jti) await repo.saveSession(r.jti, uid, Boolean(keyAt) || r.method === "machine", { keyAt, unknownKey });
     const user = await repo.getUser(uid);
     // Refresh the profile's display hint of enrolled factors. An unknown lookup keeps what we knew,
     // and the app's own authenticator always counts, so an email sign-in can't erase enrollment
     if (user) await refreshEnrolled(user, await factorInventory(repo, d.directory, user, r.accessToken, d.cfg.smsAllowedDestinations)).catch(() => undefined);
     if (user) await afterSignIn(k, c, user, r.jti, r.method, r.refreshToken);
-    return "ok";
+    if (user && unknownKey) await notLinked(user);
+    return unknownKey ? "unknown_passkey" : "ok";
   }
 
   // Managed Login: Google goes straight to Google; anything else is the auth.neon1.tech fallback
@@ -60,7 +75,7 @@ export function authRoutes(app: App, k: Kit) {
   app.get("/auth/callback", async (c) => {
     if (!d.auth) return c.redirect("/1NEON/");
     const result = await admit(c, await d.auth.callback(c));
-    return c.redirect(result === "ok" ? "/1NEON/" : `/1NEON/?signin=${result}`);
+    return c.redirect(result === "ok" || result === "unknown_passkey" ? "/1NEON/" : `/1NEON/?signin=${result}`);
   });
 
   // On-page sign-in: each call returns the next step; "done" means the cookies are set
@@ -76,6 +91,7 @@ export function authRoutes(app: App, k: Kit) {
     if (r.next.step !== "done") return c.json({ ...r.next, wrong: "wrong" in r ? r.wrong : undefined });
     const result = await admit(c, "verified" in r ? r.verified : undefined);
     // Not invited: drop the cookies Cognito's tokens just set
+    if (result === "unknown_passkey") return c.json({ step: "done", unknownPasskey: true });
     if (result !== "ok") await d.auth.logout(c);
     return c.json(result === "ok" ? { step: "done" } : { step: result });
   });

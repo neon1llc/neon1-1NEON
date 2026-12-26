@@ -16,6 +16,10 @@ export class StepUpError extends Error {
 export const NO_PASSKEY = "No passkey works on this site yet. Add one on your profile, or use a code.";
 
 
+// The passkey signed in, but 1NEON never saw it being added
+export const UNKNOWN_PASSKEY = "1NEON doesn't recognize that passkey. Use another one or a code, or email security@neon1.tech.";
+
+
 /** Confirm with a passkey: a fresh passkey sign-in for the same email, which marks the session strong */
 export async function confirmWithPasskey(email: string) {
   const r = await api<{ step: string; options?: unknown }>("/auth/step", { method: "POST", body: { op: "start", email, prefer: "passkey" } });
@@ -23,7 +27,8 @@ export async function confirmWithPasskey(email: string) {
   if (r.step === "failed") throw new StepUpError("The passkey check didn't start. Try again in a minute, or use a code.");
   if (r.step !== "passkey") throw new StepUpError("This account has no passkey yet. Add one on your profile, or use a code.", "no_passkey");
   const credential = await passkeyAssertion(r.options as Parameters<typeof passkeyAssertion>[0]);
-  const done = await api<{ step: string }>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value: credential } });
+  const done = await api<{ step: string; unknownPasskey?: boolean }>("/auth/step", { method: "POST", body: { op: "answer", kind: "passkey", value: credential } });
+  if (done.unknownPasskey) throw new StepUpError(UNKNOWN_PASSKEY);
   if (done.step !== "done") throw new StepUpError("The passkey wasn't accepted. Try again, or use a code.");
 }
 

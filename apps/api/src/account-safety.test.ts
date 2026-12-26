@@ -359,6 +359,13 @@ describe("passkeys 1NEON knows", () => {
     expect(await passkey("s2", "pk-0")).toBe(true);
     directory.passkeys = 2;
     expect(await passkey("s3", "pk-1")).toBe(false);
+    // Said plainly, to the person and by email, not a silent loop
+    passkeyId = "pk-1";
+    const phone = browser(PHONE);
+    expect(await (await phone.signIn("s3b")).json()).toEqual({ step: "done", unknownPasskey: true });
+    passkeyId = undefined;
+    expect(((await (await phone.me("s3b")).json()) as { unknownPasskey?: boolean }).unknownPasskey).toBe(true);
+    expect(mailer.sent.some((m) => m.to === email && m.text.includes("didn't add"))).toBe(true);
     await repo.saveSession("s4", uid, true);
     await browser(PHONE).send("POST", "/me/passkey/finish", "s4", { credential: { id: "pk-mine" } });
     expect(await passkey("s5", "pk-mine")).toBe(true);

@@ -52,6 +52,7 @@ export function meRoutes(app: App, k: Kit) {
       user,
       operator: actor.operator,
       ...(locked ? { locked } : {}),
+      ...(!actor.strongSession && (await repo.sessionState(jti, user.id)).unknownKey ? { unknownPasskey: true } : {}),
       // Whether this session is confirmed with a passkey, authenticator, or texted code, which admin actions need
       strongSession: actor.strongSession,
       // Which second steps the person has set up: the app's own authenticator is read live, text codes

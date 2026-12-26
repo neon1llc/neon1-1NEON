@@ -318,19 +318,19 @@ export class Repo {
   // A session's assurance. The row lives as long as its refresh token (30 days), but a passkey or
   // authenticator check only counts for STEP_UP_MS; after that admin actions ask again. `strongAt`
   // is when the proof happened, compared with the person's assurance floor
-  async saveSession(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; keyAt?: string; live?: true } = {}) {
+  async saveSession(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; keyAt?: string; unknownKey?: boolean; live?: true } = {}) {
     await this.table.write(this.sessionOps(jti, userId, strong, opts));
   }
 
   /** The session writes on their own, so a proof can land in the same transaction that uses up a code. `live` is a
    * session already under way: one signed out meanwhile stays ended */
-  sessionOps(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; keyAt?: string; live?: true } = {}): WriteOp[] {
+  sessionOps(jti: string, userId: string, strong: boolean, opts: { strongAt?: string; strongUntil?: string; keyAt?: string; unknownKey?: boolean; live?: true } = {}): WriteOp[] {
     const ttl = Math.floor(Date.now() / 1000) + 30 * 24 * 3600;
     const strongAt = strong ? opts.strongAt ?? new Date().toISOString() : undefined;
     const strongUntil = strong ? opts.strongUntil ?? new Date(Date.now() + STEP_UP_MS).toISOString() : undefined;
     return [
       // A strong proof is also a fresh one, for approvals
-      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ...(strong ? { freshAt: strongAt } : {}), ...(strong && opts.keyAt ? { keyAt: opts.keyAt } : {}), ttl }, guard: opts.live ? { unless: "ended" } : { always: true } },
+      { put: { ...keys.session(jti), userId, strong, strongAt, strongUntil, ...(strong ? { freshAt: strongAt } : {}), ...(strong && opts.keyAt ? { keyAt: opts.keyAt } : {}), ...(opts.unknownKey ? { unknownKey: true } : {}), ttl }, guard: opts.live ? { unless: "ended" } : { always: true } },
       { put: { ...keys.sessionRef(userId, jti), ttl }, guard: { always: true } },
     ];
   }
@@ -347,13 +347,13 @@ export class Repo {
    * everywhere). `strong`: that proof is recent enough for admin actions; rows without an expiry (written
    * before the time limit) read as not strong, so this fails closed
    */
-  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; known: boolean; strong: boolean; provedAt?: string; keyAt?: string }> {
+  async sessionState(jti: string | undefined, userId: string): Promise<{ ended: boolean; known: boolean; strong: boolean; provedAt?: string; keyAt?: string; unknownKey?: boolean }> {
     const none = { ended: false, known: false, strong: false };
     if (!jti) return none;
     const row = await this.table.get(keys.session(jti).PK, "META");
     if (row?.ended === true) return { ...none, ended: true };
     if (row?.userId !== userId) return none;
-    if (row.strong !== true || typeof row.strongAt !== "string") return { ...none, known: true };
+    if (row.strong !== true || typeof row.strongAt !== "string") return { ...none, known: true, ...(row.unknownKey === true ? { unknownKey: true } : {}) };
     // Only sessions with a proof pay for the second read
     const floor = await this.table.get(keys.assurance(userId).PK, keys.assurance(userId).SK);
     // Strictly after: a proof in the same millisecond as the change doesn't survive it

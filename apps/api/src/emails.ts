@@ -75,12 +75,12 @@ export function codeEmail(o: { kind: string; title: string; says: string; lead?:
 
 /** Notice that a sign-in method was added or removed or replaced, with where to check; it goes out even when the
  * person did it. The time stays: for a security notice it is the record */
-function securityEmail(opts: { url: string; what: string; how: "added" | "removed" | "replaced"; email?: string; at?: Date; zone?: string; effect: string; notMe?: string }) {
+function securityEmail(opts: { url: string; what: string; how: "added" | "removed" | "replaced" | "used"; email?: string; at?: Date; zone?: string; effect: string; notMe?: string }) {
   const at = opts.at ?? new Date();
   const mail = factMail({
     kicker: "security notice",
     title: `${opts.what} was ${opts.how}`,
-    sub: `${{ added: "to", removed: "from", replaced: "on" }[opts.how]} your 1NEON account`,
+    sub: `${{ added: "to", removed: "from", replaced: "on", used: "on" }[opts.how]} your 1NEON account`,
     preheader: `${opts.what} was just ${opts.how} on your account.`,
     intro: [opts.effect],
     facts: [
@@ -99,6 +99,12 @@ function securityEmail(opts: { url: string; what: string; how: "added" | "remove
 export function passkeyEmail(opts: { url: string; what?: string; email?: string; at?: Date; zone?: string; notMe?: string }) {
   const what = opts.what ?? "A passkey";
   return securityEmail({ ...opts, what, how: "added", effect: "You can now use it to confirm admin actions." });
+}
+
+
+/** A passkey signed in that 1NEON never saw being added */
+export function unknownPasskeyEmail(opts: { url: string; email?: string; at?: Date; zone?: string; notMe?: string }) {
+  return securityEmail({ ...opts, what: "A passkey 1NEON didn't add", how: "used", effect: "It can't confirm admin actions." });
 }
 
 
