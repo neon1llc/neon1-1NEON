@@ -14,7 +14,7 @@ There are no accounts on neon1.tech. neon1 monitors its public pages to protect 
 
 | Item | What it covers | Kept |
 |---|---|---|
-| **security** | Logs of each request: IP address, browser, country, network, the page or file, the page you came from, and the response. A passed human check is also remembered 90 days, and a browser you've signed in to 1NEON on 180 days, to warn you of new ones | 90 days, or up to a year after an attack |
+| **security** | Logs of each request: IP address, browser, country, network, the page or file, and the response. A passed human check is also remembered 90 days, and a browser you've signed in to 1NEON on 180 days, to warn you of new ones | 90 days, or up to a year after an attack |
 | **privacy** | Your privacy choices | Until you clear them |
 | **sessions** | Staying signed in to 1NEON | Up to 30 days |
 | **preferences** | Your display settings | Until you clear them |
@@ -49,7 +49,7 @@ Closing the notice isn't agreement. neon1 doesn't change what it monitors for a 
 
 ### Logs, abuse, and forms
 
-- Security logs come from the servers that deliver neon1.tech and 1NEON (Amazon CloudFront), whatever you choose. Cookies and the requested address's query string are left out. The page you came from can include a campaign or page tag, never your search words.
+- Security logs come from the servers that deliver neon1.tech and 1NEON (Amazon CloudFront), whatever you choose. Cookies, the requested address's query string, and the page you came from are left out.
 - Website records are stored in my AWS account in the United States. Daily totals that name no address or visitor are kept indefinitely. Only I see the logs.
 - If requests look like an attack, I may keep their times, addresses, and requests up to a year and report them to the network they came from.
 - To protect the site, I may look up an IP address with services such as IPinfo, ARIN, and AbuseIPDB, which then receive it.
