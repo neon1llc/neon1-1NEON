@@ -6,13 +6,14 @@ This notice is part of the [privacy and data policy](https://neon1.tech/1NEON/pr
 
 ## neon1.tech
 
-neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says. A notice on your first visit says so, and **cookies: manage** at the foot of a page turns it off. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it, and a Global Privacy Control signal keeps it off.
+neon1.tech monitors its public pages for security and to see how they're used, as the [privacy policy](https://neon1.tech/1NEON/privacy) says. A notice on your first visit says so, and **cookies: manage** at the foot of a page turns it off. In the EU, the EEA, the UK, and Switzerland it stays off unless you allow it. A Global Privacy Control or Do Not Track signal from your browser doesn't change this.
 
 | Saved item, on monitored pages | What it's for | How long it lasts |
 |---|---|---|
 | `neon1.visitor` (local storage) | A random ID so website monitoring recognizes a return visit | Until you turn monitoring off or clear it |
 | `neon1.visit` and `neon1.visit.seq` (session storage) | A random ID for one visit, and the order of its recording | Until the tab closes |
 | `neon1.privacy` and `neon1.privacy.seen` (local storage) | Your choice about monitoring, and that you've closed the notice | Until you clear it |
+| `neon1.privacy.skip` (local storage) | The parts of monitoring you turned off | Until you change it or clear it |
 
 Your browser keeps preferences on your device only. The shared appearance choice is the `n1_look` cookie and the storage items below.
 
